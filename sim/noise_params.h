@@ -1950,13 +1950,6 @@
 #define NZP_HYD_OFFSET 1.0
 
 /**
- * Nominal DC bus voltage, V.
- *
- * MIL-STD-704. Source: standard: MIL-STD-704. Status: imported.
- */
-#define NZP_BUS_V 28.0
-
-/**
  * Bus voltage measurement noise, 1 sigma, V.
  *
  * Sensor error model setting of an assumed sensor class (noise-models.md); no unit data. Source:

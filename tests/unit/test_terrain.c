@@ -18,6 +18,8 @@
 
 #include "commands.h"
 #include "geo_start.h"
+#include "ig_geo.h"
+#include "phys_params.h"
 #include "terrain.h"
 #include "terrain_params.h"
 #include "ut.h"
@@ -26,6 +28,7 @@
 #define TMP_GRID "ut_terrain_tmp.azt"
 #define TMP_DIR "ut_terrain_dir"
 #define TMP_GEO "ut_geo_origin_tmp.cfg"
+#define TMP_SPOTS "ut_airport_spots_tmp.csv"
 
 static world_t W;
 
@@ -484,6 +487,98 @@ static void t_geo_start(void)
     remove(TMP_GEO);
 }
 
+/** The start spot: when the geo origin is the reference point of an airport in the table, a start
+    that names no place is on the airport's spot (a helipad, or the low end of its longest runway),
+    heading along the runway; the origin stays; other origins and starts that name a place are as
+    they were; without a table nothing changes. */
+static void t_geo_spot(void)
+{
+    char path[256], line[256];
+    const geo_spot_t *sp;
+    FILE *f;
+    double n, e, lat, lon;
+    ig_geo_origin_t o;
+    UT_ASSERT(geo_start_spot_path("groundstation", path, sizeof(path)));
+    UT_ASSERT(strcmp(path, "groundstation/" GEO_SPOT_FILE) == 0);
+    UT_ASSERT(!geo_start_spot_path("", path, sizeof(path)) && path[0] == '\0');
+    UT_ASSERT(!geo_start_spot_path(NULL, path, sizeof(path)));
+    f = fopen(TMP_SPOTS, "w");
+    UT_ASSERT(f != NULL);
+    if (f == NULL) return;
+    fputs("# test table\n", f);
+    fputs("KLAX,33.942501,-118.407997,38.1,33.935556,-118.422089,83.0,RWY 7L\n", f);
+    fputs("broken line\n", f);
+    fputs("KNKX,32.868401,-117.142998,145.4,32.864566,-117.164848,75.0,H 1\n", f);
+    fclose(f);
+    /* at the reference point of KLAX (as the pages send it): the low end of runway 7L, 1.5 km away */
+    fresh_world();
+    UT_ASSERT(sim_command(&W, "geo origin 33.9425010 -118.4079970 38.1 KLAX"));
+    sp = geo_start_spot(&W, TMP_SPOTS);
+    UT_ASSERT(sp->found);
+    UT_ASSERT(strcmp(sp->name, "KLAX RWY 7L") == 0);
+    ig_geo_set_origin(&o, W.geo_lat, W.geo_lon, W.geo_elev);
+    ig_geo_to_local(&o, 33.935556, -118.422089, &n, &e);
+    UT_NEAR(sp->n, n, 1e-6);
+    UT_NEAR(sp->e, e, 1e-6);
+    UT_ASSERT(sp->n < -700.0 && sp->n > -800.0 && sp->e < -1250.0 && sp->e > -1350.0); /* south-west of the terminals */
+    UT_NEAR(sp->hdg, 83.0, 0.05); /* the runway's heading (the grid convergence 1.5 km away is 0.01 deg) */
+    /* a reset is there, on the ground, along the runway; the origin has not moved */
+    geo_start_reset(&W, TMP_SPOTS, HELI_RESET_GROUND);
+    UT_NEAR(W.heli.pos[0], sp->n, 1e-9);
+    UT_NEAR(W.heli.pos[1], sp->e, 1e-9);
+    UT_NEAR(W.heli.psi / PHYS_D2R, sp->hdg, 1e-6);
+    UT_ASSERT(heli_height(&W.heli) < 3.0);
+    UT_NEAR(W.geo_lat, 33.942501, 1e-9);
+    ig_geo_to_geo(&o, W.heli.pos[0], W.heli.pos[1], &lat, &lon);
+    UT_NEAR(lat, 33.935556, 1e-7); /* the aircraft stands on the threshold */
+    UT_NEAR(lon, -118.422089, 1e-7);
+    /* hover and cruise resets start above the spot */
+    geo_start_reset(&W, TMP_SPOTS, HELI_RESET_HOVER);
+    UT_NEAR(W.heli.pos[0], sp->n, 1e-9);
+    UT_NEAR(heli_height(&W.heli), HELI_HOVER_HEIGHT, 1e-6);
+    geo_start_reset(&W, TMP_SPOTS, HELI_RESET_CRUISE);
+    UT_NEAR(W.heli.pos[1], sp->e, 1e-9);
+    UT_NEAR(heli_height(&W.heli), HELI_CRUISE_HEIGHT, 1e-6);
+    /* a start command that names no place gets the spot, and its heading unless it gives one */
+    UT_ASSERT(geo_start_rewrite(&W, TMP_SPOTS, "start ground_run", line, sizeof(line)));
+    printf("    start ground_run at KLAX: %s\n", line);
+    UT_ASSERT(strncmp(line, "start ground_run n=-7", 21) == 0 && strstr(line, " e=-1299.") != NULL && strstr(line, " hdg=83.0") != NULL);
+    UT_ASSERT(sim_command(&W, line));
+    UT_NEAR(W.heli.pos[0], sp->n, 0.06);
+    UT_ASSERT(geo_start_rewrite(&W, TMP_SPOTS, "start ground hdg=250", line, sizeof(line)));
+    UT_ASSERT(strstr(line, "hdg=250 n=-7") != NULL && strstr(line, "hdg=83") == NULL);
+    UT_ASSERT(geo_start_rewrite(&W, TMP_SPOTS, "start air height=100 speed=30", line, sizeof(line)));
+    UT_ASSERT(sim_command(&W, line));
+    UT_NEAR(W.heli.pos[1], sp->e, 0.06);
+    /* a start that names a place, and other commands: as they are */
+    UT_ASSERT(!geo_start_rewrite(&W, TMP_SPOTS, "start ground n=10 e=20", line, sizeof(line)));
+    UT_ASSERT(strcmp(line, "start ground n=10 e=20") == 0);
+    UT_ASSERT(!geo_start_rewrite(&W, TMP_SPOTS, "start ground_run e=5", line, sizeof(line)));
+    UT_ASSERT(!geo_start_rewrite(&W, TMP_SPOTS, "sim reset ground", line, sizeof(line)));
+    UT_ASSERT(!geo_start_rewrite(&W, TMP_SPOTS, "starter", line, sizeof(line)));
+    geo_start_say(&W, TMP_SPOTS);
+    UT_ASSERT(strstr(W.ev[(W.ev_count - 1u) % WORLD_EVENTS].text, "Start spot KLAX RWY 7L: 1") != NULL);
+    UT_ASSERT(strstr(W.ev[(W.ev_count - 1u) % WORLD_EVENTS].text, "m west of the airport reference point, heading 083") != NULL ||
+              strstr(W.ev[(W.ev_count - 1u) % WORLD_EVENTS].text, "m south-west of the airport reference point, heading 083") != NULL);
+    /* 31 m from the reference point is no longer the airport: no spot, a reset at the origin */
+    UT_ASSERT(sim_command(&W, "geo origin 33.9427800 -118.4079970 38.1 near"));
+    sp = geo_start_spot(&W, TMP_SPOTS);
+    UT_ASSERT(!sp->found);
+    geo_start_reset(&W, TMP_SPOTS, HELI_RESET_GROUND);
+    UT_NEAR(hypot(W.heli.pos[0], W.heli.pos[1]), 0.0, 1e-9);
+    UT_ASSERT(!geo_start_rewrite(&W, TMP_SPOTS, "start ground", line, sizeof(line)));
+    /* a helipad line, a runway end chosen in the launcher (not the reference point), no table */
+    UT_ASSERT(sim_command(&W, "geo origin 32.868401 -117.142998 145.4 KNKX"));
+    UT_ASSERT(geo_start_spot(&W, TMP_SPOTS)->found && strcmp(geo_start_spot(&W, TMP_SPOTS)->name, "KNKX H 1") == 0);
+    UT_ASSERT(sim_command(&W, "geo origin 33.935556 -118.422089 38.1 KLAX RWY 7L"));
+    UT_ASSERT(!geo_start_spot(&W, TMP_SPOTS)->found);
+    UT_ASSERT(sim_command(&W, "geo origin 33.9425010 -118.4079970 38.1 KLAX"));
+    UT_ASSERT(!geo_start_spot(&W, "no_such_table.csv")->found);
+    UT_ASSERT(sim_command(&W, "geo origin 33.9425011 -118.4079970 38.1 KLAX"));
+    UT_ASSERT(!geo_start_spot(&W, "")->found);
+    remove(TMP_SPOTS);
+}
+
 void suite_terrain(void);
 void suite_terrain(void)
 {
@@ -496,6 +591,7 @@ void suite_terrain(void)
         { "the grid files of an origin, in name order", t_patch_files },
         { "an uploaded route against the grids", t_route_coverage },
         { "start location: kept origin, else KSEA", t_geo_start },
+        { "start spot: an airport's runway end or helipad, never its reference point", t_geo_spot },
     };
     (void)ut_run("Simulator terrain", cases, UT_COUNT(cases));
 }

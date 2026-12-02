@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "mission.h"
 #include "obst_icd.h"
@@ -168,7 +169,7 @@ static void fly(mis_t *m, double tmax, double fail_t, const char *on_ga)
             if (o->phase != f->phase || o->to != f->to) m->lane_mismatch = true;
         }
         if (f->started && f->phase >= FMS_CRUISE && f->phase <= FMS_APPROACH && !f->turn && f->ga == 0u) {
-            const hal_wpt_t *p = (f->to > 0u) ? &f->route.wpt[f->to - 1u] : NULL;
+            const fcs_wpt_t *p = (f->to > 0u) ? &f->route.wpt[f->to - 1u] : NULL;
             bool after_fo = (p != NULL) && (p->type == HAL_WPT_FLYOVER) &&
                             (hypot(W.heli.pos[0] - p->n, W.heli.pos[1] - p->e) < 1500.0);
             double *mx = after_fo ? &m->max_xte_fo : &m->max_xte;
@@ -180,7 +181,7 @@ static void fly(mis_t *m, double tmax, double fail_t, const char *on_ga)
             m->max_dev_app = fabs(tl->path_dev);
         }
         if (f->dwell) {
-            const hal_wpt_t *w = &f->route.wpt[f->to];
+            const fcs_wpt_t *w = &f->route.wpt[f->to];
             double d = hypot(W.heli.pos[0] - w->n, W.heli.pos[1] - w->e);
             dwell += dt;
             if (d > dwell_far) dwell_far = d;
@@ -203,7 +204,7 @@ static void fly(mis_t *m, double tmax, double fail_t, const char *on_ga)
         }
         if (!W.heli.wow) was_air = true;
         if (was_air && W.heli.wow && !m->touched) {
-            const hal_wpt_t *lp = &f->route.wpt[f->route.n - 1u];
+            const fcs_wpt_t *lp = &f->route.wpt[f->route.n - 1u];
             m->touched = true;
             m->td_dist = hypot(W.heli.pos[0] - lp->n, W.heli.pos[1] - lp->e);
             m->td_vs = W.heli.vel_ned[2];
@@ -281,6 +282,106 @@ static void s_mission_calm(void)
     UT_ASSERT(all_engaged());
     UT_EQ(fms(0)->flt.active, 0);
     UT_EQ(ap(0) & AP_FMS, 0);
+}
+
+/**
+ * The same 16 km mission flown 406 km from the route's reference point (the simulator's origin,
+ * 52 N), where the meridians have converged by 4 deg: the receivers give WGS-84 positions and
+ * true velocities, the AHRS a true heading; the lanes navigate from an anchor near the aircraft
+ * and fly each leg in the frame of its end. Tracking, the approach and the touchdown are as at
+ * the origin, and the lanes compute the same commands.
+ * @verifies HLR-FCS-250 HLR-FCS-251 HLR-FCS-252 HLR-FCS-253 LLR-FCS-FMS-254 LLR-FCS-FMS-255
+ *           LLR-FCS-FMS-256 LLR-FCS-FMS-257 LLR-FCS-FMS-258 LLR-FCS-FMS-250 LLR-FCS-FMS-251
+ *           LLR-FCS-FMS-253 LLR-FCS-GUI-250 LLR-FCS-SER-250 LLR-FCS-SER-251 LLR-HAL-BUS-250
+ *           LLR-HAL-BUS-172 LLR-HAL-BUS-173
+ */
+static void s_mission_far(void)
+{
+    static const uint8_t k_seq[] = { FMS_TAKEOFF, FMS_CLIMB, FMS_CRUISE, FMS_DESCENT,
+                                     FMS_APPROACH, FMS_LANDING, FMS_LANDED };
+    const double n0 = 250000.0, e0 = -320000.0;
+    const fcs_p0_t *p0 = &W.lane[0].fcs.p0;
+    mis_t m;
+    char cmd[160];
+    double conv, lat, lon, dn, de;
+    hal_geo_t anchor0;
+    int i;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env elev 9"));
+    (void)snprintf(cmd, sizeof(cmd), "start ground_run n=%.0f e=%.0f hdg=90", n0, e0);
+    UT_ASSERT(sim_command(&W, cmd));
+    UT_ASSERT(sim_command(&W, "route clear"));
+    (void)snprintf(cmd, sizeof(cmd), "route add %.0f %.0f 300 50 flyby", n0 - 1500.0, e0 + 6000.0);
+    UT_ASSERT(sim_command(&W, cmd));
+    (void)snprintf(cmd, sizeof(cmd), "route add %.0f %.0f 300 50 flyby", n0 - 5045.0, e0 + 12364.0);
+    UT_ASSERT(sim_command(&W, cmd));
+    (void)snprintf(cmd, sizeof(cmd), "route add %.0f %.0f 3 30 land", n0 - 4370.0, e0 + 15287.0);
+    UT_ASSERT(sim_command(&W, cmd));
+    UT_ASSERT(sim_command(&W, "route activate"));
+    run(3.0);
+    /* where the aircraft is: 4 deg of grid convergence; the lanes read a true heading */
+    conv = W.geo_conv * 57.29577951;
+    printf("    406 km from the origin: grid convergence %.2f deg, lane heading %.2f deg true (simulator 90.00)\n",
+           conv, (double)p0->nav.psi * 57.29577951);
+    UT_ASSERT(fabs(conv) > 3.5 && fabs(conv) < 4.5);
+    UT_NEAR((double)p0->nav.psi * 57.29577951, 90.0 + conv, 0.3);
+    /* the navigation position is the aircraft's WGS-84 position, to the receivers' error */
+    world_geo_deg(&W, W.heli.pos[0], W.heli.pos[1], &lat, &lon);
+    UT_ASSERT(p0->nav.vel_ok);
+    UT_NEAR((double)p0->nav.pos.lat / 2147483648.0 * 180.0, lat, 5.0 / 111000.0);
+    UT_NEAR((double)p0->nav.pos.lon / 2147483648.0 * 180.0, lon, 5.0 / 65000.0);
+    /* the anchor is at the aircraft, not at the origin 406 km away */
+    UT_ASSERT(fabsf(p0->navf.pn) <= FNP_ANCHOR_D && fabsf(p0->navf.pe) <= FNP_ANCHOR_D);
+    anchor0 = p0->navf.anchor;
+    /* the route is the one uploaded: waypoints in the coordinates of the route, 406 km out */
+    UT_EQ(fms(0)->stat, ROUTE_OK);
+    UT_NEAR(fms(0)->route.wpt[2].n, n0 - 4370.0, 0.5);
+    UT_NEAR(fms(0)->route.wpt[2].e, e0 + 15287.0, 0.5);
+    /* the leg on the Earth: the simulator's plane (the sphere of its origin's radius, 0.07 %
+       stretched across the line from the origin here) and the lanes' sphere of the local
+       radius differ by 0.02 % */
+    UT_NEAR(fms(0)->len[1], hypot(3545.0, 6364.0), 4.0);
+    UT_ASSERT(fms(0)->avail && fms(1)->avail && fms(2)->avail);
+    engage();
+    run(0.1);
+    UT_ASSERT((ap(0) & AP_FMS) != 0u && (ap(0) & AP_AUTO_TO) != 0u);
+    mis_reset(&m);
+    fly(&m, 700.0, -1.0, NULL);
+    print_order(&m);
+    printf("    mission 406 km out: %.0f s, max xte %.1f m, alt error cruise %.1f m approach %.1f m, "
+           "touchdown %.2f m from the point at %.2f m/s, lane difference %.1e\n",
+           m.t, m.max_xte, m.max_dev_crz, m.max_dev_app, m.td_dist, m.td_vs, m.max_lane_diff);
+    UT_ASSERT(!m.crashed);
+    UT_ASSERT(phases_in_order(&m, k_seq, (int)UT_COUNT(k_seq)));
+    UT_EQ(m.order[m.n_order - 1], FMS_LANDED);
+    UT_ASSERT(m.max_xte < 15.0);
+    UT_ASSERT(m.max_dev_crz < 3.0);
+    UT_ASSERT(m.max_dev_app < 5.0);
+    UT_ASSERT(m.touched && m.td_dist >= 0.0 && m.td_dist < 3.0);
+    UT_ASSERT(m.td_vs < 1.0);
+    UT_ASSERT(m.max_lane_diff < 1e-6);
+    UT_ASSERT(!m.lane_mismatch);
+    UT_ASSERT(all_engaged());
+    UT_EQ(fms(0)->flt.active, 0);
+    /* the anchor followed the aircraft over the 16 km, the same in every lane to a few metres */
+    UT_ASSERT(!fcs_geo_same(anchor0, p0->navf.anchor));
+    for (i = 1; i < (int)HAL_LANES; i++) {
+        float an, ae;
+        fcs_geo_delta(p0->navf.anchor, W.lane[i].fcs.p0.navf.anchor, &an, &ae);
+        UT_ASSERT(hypotf(an, ae) < 2.0f * FNP_ANCHOR_D);
+        fcs_geo_delta(p0->nav.pos, W.lane[i].fcs.p0.nav.pos, &an, &ae);
+        UT_ASSERT(hypotf(an, ae) < 0.05f); /* the lanes' positions agree to centimetres */
+    }
+    /* the touchdown in WGS-84: the landing point as it was uploaded */
+    world_geo_local(&W, (double)fms(0)->up.wpt[2].pos.lat / 2147483648.0 * 180.0,
+                    (double)fms(0)->up.wpt[2].pos.lon / 2147483648.0 * 180.0, &dn, &de);
+    UT_NEAR(hypot(W.heli.pos[0] - dn, W.heli.pos[1] - de), m.td_dist, 0.5);
+    /* the no-fault record: no navigation, sensor or FMS fault in any lane */
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(!fault_seen(i, FLT_SENSOR));
+        UT_ASSERT(!fault_seen(i, FLT_FMS_DISAGREE));
+        UT_ASSERT(!fault_seen(i, FLT_INPUT));
+    }
 }
 
 /**
@@ -920,6 +1021,220 @@ static void s_fms_equalisation(void)
     UT_ASSERT(all_engaged());
 }
 
+/* ---- Terrain-safe routes ----------------------------------------------------------------------- */
+
+/* Ground made in memory for the terrain missions (no elevation data, no network): flat at the
+   origin's elevation, with a ridge 400 m high and 1 km wide on top across the track 14 km east
+   of the origin. 200 m spacing, 10 km either side of the track, 10 km west to 60 km east. */
+#define TG_SP 200.0
+#define TG_N0 (-10000.0)
+#define TG_E0 (-10000.0)
+#define TG_NX 351
+#define TG_NY 101
+#define TG_RIDGE_E 14000.0
+#define TG_RIDGE_H 400.0
+static float g_tg[TG_NX * TG_NY];
+
+/** The world on the ground at the origin (field elevation 20 m) over the ridge ground, the
+    routes uploaded with their minimum safe altitudes. */
+static void terrain_world(void)
+{
+    int r, c;
+    for (r = 0; r < TG_NY; r++) {
+        for (c = 0; c < TG_NX; c++) {
+            double d = fabs(TG_E0 + c * TG_SP - TG_RIDGE_E);
+            g_tg[r * TG_NX + c] = (float)(d < 500.0 ? TG_RIDGE_H : (d < 2500.0 ? TG_RIDGE_H * (2500.0 - d) / 2000.0 : 0.0));
+        }
+    }
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env elev 20"));
+    UT_ASSERT(terrain_set(&W.terrain, TG_NX, TG_NY, TG_SP, TG_N0, TG_E0, g_tg));
+    UT_ASSERT(sim_command(&W, "route terrain on"));
+}
+
+/** Height of the aircraft above the ground under it, m. */
+static double above_ground(void)
+{
+    return -W.heli.pos[2] - terrain_height(&W.terrain, W.heli.pos[0], W.heli.pos[1]);
+}
+
+/**
+ * A route across a ridge, below its minimum safe altitude: the simulator's mission data loader
+ * computes the minimum of the leg from its terrain grid (the ridge of 420 m above mean sea level
+ * within 8 km of the track, plus 300 m) and sends it with the route; every lane refuses the
+ * route (TERRAIN, fault 260), the FMS cannot be engaged, and the status says which leg, at what
+ * altitude, the minimum and the terrain. Raised to the minimum the route is accepted and flown
+ * from the take-off to the landing: 300 m over the ridge, never below the minimum that applies.
+ * @verifies HLR-FCS-255 HLR-FCS-256 HLR-FCS-257 LLR-FCS-FMS-258 LLR-FCS-FMS-260 LLR-FCS-FMS-261
+ *           LLR-FCS-FMS-262 LLR-FCS-FMS-263 LLR-FCS-FMS-264 LLR-FCS-FMS-266
+ */
+static void s_terrain_route(void)
+{
+    static char js[SIM_MISSION_JSON_MAX];
+    double t = 0.0, clr_ridge = 1e9, low = 1e9, max_xte = 0.0, td;
+    bool air = false;
+    int i;
+    terrain_world();
+    UT_ASSERT(sim_command(&W, "start ground_run hdg=90"));
+    /* 300 m above the field (320 m): 400 m below the leg's minimum */
+    UT_ASSERT(sim_command(&W, "route load 0,26000,300,50,flyby 0,29000,0,30,land"));
+    UT_EQ(W.mis.up.wpt[0].msa_cm, 72000);
+    UT_EQ(W.mis.up.wpt[1].msa_cm, HAL_ROUTE_MSA_NONE);
+    run(3.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_EQ(fms(i)->stat, ROUTE_E_TERRAIN);
+        UT_EQ(fms(i)->bad, 0);
+        UT_ASSERT(!fms(i)->loaded && !fms(i)->avail);
+        UT_ASSERT(fault_seen(i, FLT_FMS_ROUTE_TERRAIN));
+    }
+    UT_ASSERT(sim_mission_json(&W, js, sizeof(js)) > 0u);
+    UT_ASSERT(strstr(js, "\"route\":\"TERRAIN\"") != NULL);
+    UT_ASSERT(strstr(js, "rejected: leg 1 at 320 m is below its minimum safe altitude 720 m (terrain 420 m + 300 m)") != NULL);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    run(1.0);
+    (void)sim_command(&W, "route engage");
+    run(1.0);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_EQ(ap(i) & AP_FMS, 0);
+
+    /* at its minimum: accepted by every lane, and flown */
+    UT_ASSERT(sim_command(&W, "route load 0,26000,700,50,flyby 0,29000,0,30,land"));
+    UT_ASSERT(W.mis.up_plan.safe);
+    run(3.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_EQ(fms(i)->stat, ROUTE_OK);
+        UT_ASSERT(fms(i)->msa_ok[0] && !fms(i)->msa_ok[1]);
+        UT_NEAR(fms(i)->msa[0], 720.0, 1e-3);
+    }
+    engage();
+    run(0.1);
+    UT_ASSERT((ap(0) & AP_FMS) != 0u);
+    while (t < 1500.0 && fms(0)->phase != (uint8_t)FMS_LANDED && !W.heli.crashed) {
+        double e = W.heli.pos[1], alt = 20.0 - W.heli.pos[2];
+        run(0.25);
+        t += 0.25;
+        if (!W.heli.wow) air = true;
+        if (fabs(e - TG_RIDGE_E) < 2500.0 && above_ground() < clr_ridge) clr_ridge = above_ground();
+        if (air && fms(0)->min_alt > 0.0f && alt - (double)fms(0)->min_alt < low) low = alt - (double)fms(0)->min_alt;
+        if (fms(0)->phase == (uint8_t)FMS_CRUISE && fabs((double)fms(0)->tlm.xte) > max_xte) max_xte = fabs((double)fms(0)->tlm.xte);
+    }
+    td = hypot(W.heli.pos[0] - 0.0, W.heli.pos[1] - 29000.0);
+    printf("    over the ridge: %.0f s, %.0f m above the ridge, never more than %.0f m under the minimum that applies, "
+           "max xte %.1f m, touchdown %.2f m from the point\n", t, clr_ridge, (low < 0.0) ? -low : 0.0, max_xte, td);
+    UT_ASSERT(!W.heli.crashed);
+    UT_EQ(fms(0)->phase, FMS_LANDED);
+    UT_ASSERT(air && W.heli.wow);
+    UT_ASSERT(td < 3.0);
+    UT_ASSERT(clr_ridge > 285.0 && clr_ridge < 330.0); /* 300 m over the 400 m ridge, at the leg's minimum */
+    UT_ASSERT(low > -(double)FMS_MSA_TOL);
+    UT_ASSERT(max_xte < 15.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(!fault_seen(i, FLT_FMS_BELOW_MSA));
+        UT_ASSERT(!has_cas(i, CAS_BELOW_MSA));
+    }
+    UT_ASSERT(all_engaged());
+}
+
+/**
+ * Below the active leg's minimum safe altitude in flight: with the mission under way toward the
+ * ridge the crew takes over and descends; more than 30 m under the minimum for 3 s every lane
+ * raises the BELOW MSA caution (fault 261; a caution is spoken once), the status says so, and
+ * the caution clears when the FMS, engaged again, has climbed back.
+ * @verifies HLR-FCS-257 LLR-FCS-FMS-264 LLR-FCS-FMS-265 LLR-FCS-FMS-266 LLR-FCS-FMS-046
+ */
+static void s_below_msa(void)
+{
+    static char js[SIM_MISSION_JSON_MAX];
+    double t;
+    int i;
+    terrain_world();
+    UT_ASSERT(sim_command(&W, "start air n=0 e=4000 height=700 hdg=90 speed=50")); /* the ridge is ahead */
+    UT_ASSERT(sim_command(&W, "route load 0,45000,700,50,flyby 0,48000,0,30,land"));
+    run(2.0);
+    engage();
+    run(10.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT((ap(i) & AP_FMS) != 0u);
+        UT_NEAR(fms(i)->tlm.msa, 720.0, 1e-3);
+        UT_NEAR(fms(i)->min_alt, 720.0, 1e-3); /* joined in flight at the minimum, far from the approach */
+        UT_ASSERT(!fault_seen(i, FLT_FMS_BELOW_MSA));
+    }
+    /* the crew lowers the lever: the FMS drops out, the aircraft descends */
+    UT_ASSERT(sim_command(&W, "in 0 0 0.3 0"));
+    for (t = 0.0; t < 90.0 && 20.0 - W.heli.pos[2] > 720.0 - 60.0; t += 0.5) run(0.5);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    UT_ASSERT(20.0 - W.heli.pos[2] <= 720.0 - 60.0);
+    UT_EQ(ap(0) & AP_FMS, 0);
+    UT_ASSERT(fms(0)->started);
+    run(4.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(fault_on(i, FLT_FMS_BELOW_MSA, 0u));
+        UT_ASSERT(has_cas(i, CAS_BELOW_MSA));
+        UT_ASSERT((fms(i)->tlm.flags2 & FMS_F2_BELOW_MSA) != 0u);
+    }
+    UT_ASSERT(sim_mission_json(&W, js, sizeof(js)) > 0u);
+    UT_ASSERT(strstr(js, "\"msa\":{\"leg\":720,\"min\":720,\"below\":true}") != NULL);
+    printf("    below the minimum: %.0f m under 720 m after %.0f s of descent, caution in every lane\n",
+           720.0 - (20.0 - W.heli.pos[2]), t);
+    /* the FMS again: it climbs back to the leg's level, and the caution goes */
+    UT_ASSERT(sim_command(&W, "btn fms"));
+    run(0.5);
+    UT_ASSERT((ap(0) & AP_FMS) != 0u);
+    for (t = 0.0; t < 90.0 && fault_on(0, FLT_FMS_BELOW_MSA, 0xFFu); t += 0.5) run(0.5);
+    run(2.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(!fault_on(i, FLT_FMS_BELOW_MSA, 0xFFu));
+        UT_ASSERT(!has_cas(i, CAS_BELOW_MSA));
+    }
+    UT_ASSERT(20.0 - W.heli.pos[2] > 720.0 - (double)FMS_MSA_TOL);
+    UT_ASSERT(!W.heli.crashed);
+}
+
+/**
+ * A fast cruise does not take the climb away: with a 70 m/s leg at 1000 m above a field at sea
+ * level the FMS takes off, climbs at the climb speed (50 m/s) at its full rate, and accelerates
+ * to 70 m/s when the level is reached. The gradient over the first 10 km is well above the 3.3 %
+ * the climb-out is planned and monitored with (at 70 m/s from the start the same aircraft climbs
+ * at 1.5 %).
+ * @verifies HLR-FCS-259 LLR-FCS-FMS-280 LLR-FCS-FMS-281
+ */
+static void s_climb_speed(void)
+{
+    double t, alt10 = -1.0, t_level = -1.0, gs_climb = 0.0, vs_sum = 0.0, alt_min = 1e9;
+    int n_vs = 0;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env elev 0"));
+    UT_ASSERT(sim_command(&W, "start ground_run hdg=90"));
+    UT_ASSERT(sim_command(&W, "route load 0,60000,1000,70,flyby 0,63000,0,30,land"));
+    run(3.0);
+    engage();
+    for (t = 0.0; t < 600.0 && !W.heli.crashed; t += 0.5) {
+        double e = W.heli.pos[1], alt = -W.heli.pos[2];
+        run(0.5);
+        if (alt10 < 0.0 && e >= 10000.0) alt10 = alt;
+        if (alt > 300.0 && alt < 900.0) {
+            if (gs() > gs_climb) gs_climb = gs();
+            vs_sum += -W.heli.vel_ned[2];
+            n_vs++;
+        }
+        if (t_level < 0.0 && alt > 985.0) t_level = t;
+        if (t_level >= 0.0 && t > t_level + 15.0 && -W.heli.pos[2] < alt_min) alt_min = -W.heli.pos[2];
+        if (t_level >= 0.0 && t > t_level + 120.0) break;
+    }
+    printf("    70 m/s leg to 1000 m: %.0f m gained in the first 10 km (%.1f %%), %.1f m/s at %.0f m/s in the climb, "
+           "level after %.0f s, then %.1f m/s with the altitude never under %.0f m\n", alt10, alt10 / 100.0,
+           (n_vs > 0) ? vs_sum / n_vs : 0.0, gs_climb, t_level, gs(), alt_min);
+    UT_ASSERT(!W.heli.crashed);
+    UT_ASSERT(alt10 > 600.0);                 /* more than 6 % over the first 10 km, the take-off included */
+    UT_ASSERT(n_vs > 0 && vs_sum / n_vs > 3.5); /* the full climb rate */
+    UT_ASSERT(gs_climb < 53.0);               /* at the climb speed */
+    UT_ASSERT(t_level > 0.0 && t_level < 330.0);
+    UT_ASSERT(gs() > 68.0 && gs() < 72.0);    /* and then the cruise's, 80 s later */
+    UT_ASSERT(alt_min > 1000.0 - 15.0);       /* without giving up the level for it */
+    UT_ASSERT(fabs(-W.heli.pos[2] - 1000.0) < 10.0);
+    UT_EQ(fms(0)->phase, FMS_CRUISE);
+    UT_EQ(fms(0)->flt.active, 0);
+}
+
 void suite_missions(void)
 {
     static const ut_case_t cases[] = {
@@ -927,6 +1242,10 @@ void suite_missions(void)
         { "obstacle list uplink with the route, CRC refused in one lane", s_obstacle_uplink },
         { "FMS equalisation across lanes and the disagreement monitor", s_fms_equalisation },
         { "mission KPDX to KTTD in calm air", s_mission_calm },
+        { "mission 406 km from the route's reference point", s_mission_far },
+        { "terrain: a route below its minimum is refused; at its minimum it is flown over the ridge", s_terrain_route },
+        { "terrain: below the minimum safe altitude in flight, caution and recovery", s_below_msa },
+        { "mission: climb at the climb speed, then the 70 m/s cruise", s_climb_speed },
         { "mission in wind with fly-over and hover points", s_mission_wind },
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },
         { "mission: engine failure in cruise", s_mission_oei },

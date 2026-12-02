@@ -41,6 +41,10 @@
  *  - Missions: `route clear`, `route add <n> <e> <alt> <spd> [flyby|flyover|hover|land]`,
  *    `route activate`, `route load <n,e,alt,spd[,type]> ...`, `route engage`,
  *    `route corrupt [A|B|C]` (see mission.h); `btn fms`.
+ *  - Obstacles: `obs add|move|del|clear|list|save|load|sets|know ...` (obstacles.h); `hidden=1`
+ *    keeps one from the flight computers.
+ *  - Forward cameras: `cam on|off`, `cam fault left|right|both none|fail|freeze|blind|shift`,
+ *    `cam noise <scale 0..10>` (camera.h).
  *  - Start: `start ground|ground_run|air [n=] [e=] [height=] [hdg=] [speed=] [vs=]` (speed is
  *    airspeed above 10 m/s, ground speed up to 10 m/s),
  *    `scn run <id>`, `scn stop`.
@@ -64,6 +68,13 @@ bool sim_command(world_t *w, const char *line);
 void sim_scenario_clear(world_t *w);
 /** Run the timed commands that are due; call after every world_step. */
 void sim_tick(world_t *w);
+
+/**
+ * Follow the terrain grids being built (`terrain build`): call it with the clock time (s). When
+ * the tool has finished, the grids of the origin are loaded again and, on the ground, the
+ * aircraft is put back on its skids on the new ground.
+ */
+void sim_terrain_poll(world_t *w, double now);
 /** Start a scenario: weather, start condition, and its commands queued for the release. */
 bool sim_scenario_run(world_t *w, const scenario_t *s);
 /** Density altitude for a density ratio, m. */

@@ -1,6 +1,7 @@
 /**
  * @file main.c
  * @brief Runs every unit-test suite. Exit status is the number of failed cases (capped).
+ *        Takes the case selection of ut_args (--list, --case NAME, --shard I/N).
  */
 #include "ut.h"
 
@@ -11,8 +12,10 @@ void suite_fcs_faults(void);
 void suite_buses(void);
 void suite_obstacles(void);
 void suite_sim_obstacles(void);
+void suite_route_plan(void);
 void suite_drivetrain(void);
 void suite_fms(void);
+void suite_geo(void);
 void suite_plan(void);
 void suite_fms_path(void);
 void suite_terrain(void);
@@ -26,10 +29,17 @@ void suite_gtiles(void);
 void suite_bit(void);
 void suite_aural(void);
 void suite_app(void);
+void suite_safety(void);
+void suite_elec(void);
+void suite_camera(void);
+void suite_advice(void);
 
-int main(void)
+int main(int argc, char **argv)
 {
     int failures;
+    if (ut_args(argc, argv) != 0) {
+        return 2;
+    }
     suite_azos();
     suite_azos_os();
     suite_fcs();
@@ -37,11 +47,13 @@ int main(void)
     suite_buses();
     suite_obstacles();
     suite_drivetrain();
+    suite_geo();
     suite_fms();
     suite_plan();
     suite_fms_path();
     suite_terrain();
     suite_sim_obstacles();
+    suite_route_plan();
     suite_cue();
     suite_pad();
     suite_act();
@@ -52,6 +64,10 @@ int main(void)
     suite_bit();
     suite_aural();
     suite_app();
+    suite_safety();
+    suite_elec();
+    suite_camera();
+    suite_advice();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

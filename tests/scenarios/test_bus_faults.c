@@ -160,8 +160,8 @@ static void b_nominal(void)
         UT_NEAR(s->air.tat, L->io.air.tat, 0.5);
         UT_NEAR(s->imu.temp, L->io.imu.temp, 0.2);
         UT_NEAR(s->radalt.height, L->io.radalt.height, 0.5);
-        UT_NEAR(s->gnss.pos_n, L->io.gnss.pos_n, 0.5);
-        UT_NEAR(s->gnss.pos_e, L->io.gnss.pos_e, 0.5);
+        UT_EQ(s->gnss.pos.lat, L->io.gnss.pos.lat); /* the position codes arrive bit for bit */
+        UT_EQ(s->gnss.pos.lon, L->io.gnss.pos.lon);
         UT_NEAR(s->eng[0].n1, L->io.eng[0].n1, 0.5);
         UT_NEAR(L->fcs.p0.cond.tot_x[1], L->io.eng[1].tot, 2.0); /* TOT before its lag compensation */
         UT_NEAR(s->rotor.nr, L->io.rotor.nr, 0.2);

@@ -27,7 +27,9 @@
  *
  * Positions are n= e= (simulator frame, m) or lat= lon= (deg); heights are height= (from the
  * bottom to the top) and base= (bottom above the ground), or bottom_msl= top_msl= (m above
- * mean sea level). A saved set (obstacles/<name>.obs) holds one `obs add` argument list per
+ * mean sea level). hidden=1 on any shape (add or move) makes it a hidden obstacle: it stands in
+ * the world, is drawn, seen by the cameras (sim/camera.h) and can be hit, but the route upload
+ * leaves it out, so the flight computers know of it only when they see it. A saved set (obstacles/<name>.obs) holds one `obs add` argument list per
  * line, in latitude, longitude and heights above mean sea level.
  *
  * Design and test-equipment requirements TE-OBS-*: docs/design/obstacles.md. Test equipment:
@@ -69,6 +71,8 @@ typedef struct {
     double bottom, top;   /**< Bottom and top above the origin's elevation, m. */
     double ground;        /**< Ground under the centre above the origin's elevation, m. */
     double c, s;          /**< Cosine and sine of the heading. */
+    bool hidden;          /**< In the world (it is drawn, seen by the cameras and can be hit) but not
+                               sent to the flight computers with the route: they have to see it. */
 } sim_obst_t;
 
 /** A channel: two walls along a centreline, with an optional roof. */
@@ -81,6 +85,7 @@ typedef struct {
     double thick;         /**< Thickness of each wall, m. */
     double bottom_msl;    /**< Bottom of the walls above mean sea level, m. */
     double top_msl;       /**< Top of the walls and of the roof above mean sea level, m. */
+    bool hidden;          /**< Its walls and roof are hidden obstacles (sim_obst_t hidden). */
 } sim_channel_t;
 
 /** A scenario check (scenario files: `check no_collision [pending]`, `check landed <m> [pending]`). */
@@ -139,6 +144,9 @@ bool sim_obstacles_command(struct world_s *w, char **tok, int n);
 void sim_obstacles_restart(struct world_s *w);
 /** Every simulation step: collision checks, closest obstacle, scenario checks. */
 void sim_obstacles_step(struct world_s *w);
+/** The aircraft touched scenery outside the set (a building or the terrain the image generator
+    draws, sim/ig_host.c): COLLISION alert and crash, as an obstacle hit; part and what name them. */
+void sim_obstacles_scenery_hit(struct world_s *w, const char *part, const char *what);
 /** The aircraft has crashed (called once per crash): the scenario checks fail. */
 void sim_obstacles_crashed(struct world_s *w);
 /** The obstacle list for a route upload: upload number id, heights above elev (m above MSL);

@@ -1547,42 +1547,6 @@
 #define BP_GNSS_BURST_US 5000u
 
 /**
- * Radians per position code count (pi / 2^31), rad.
- *
- * Source: definition. Status: imported.
- */
-#define BP_POS_LSB_RAD 1.46291808e-9f
-
-/**
- * Navigation origin latitude 52 deg N as a position code.
- *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
- */
-#define BP_NAV_LAT0_CODE 620622816
-
-/**
- * Navigation origin longitude 5 deg E as a position code.
- *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
- */
-#define BP_NAV_LON0_CODE 59652323
-
-/**
- * Mean Earth radius of the local projection, m.
- *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
- */
-#define BP_EARTH_R_M 6371008.8f
-
-/**
- * cos(52 deg): metres east per metre of longitude arc.
- *
- * Source: definition: cos(52 deg); icd: docs/icd/avionics-buses.md section 2, GNSS local frame
- * about 52 N, 5 E. Status: imported.
- */
-#define BP_COS_LAT0 0.615661475f
-
-/**
  * FCC maintenance word: CBIT result page, discrete.
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
@@ -2162,20 +2126,18 @@
 #define BP_ROUTE_SEG_LEN 5u
 
 /**
- * Serialised route header: id, n, elev, bytes.
+ * Serialised route header: id, n, reference latitude, longitude and elevation, bytes.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * imported.
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments.
  */
-#define BP_ROUTE_HDR_BYTES 9u
+#define BP_ROUTE_HDR_BYTES 17u
 
 /**
- * Serialised waypoint: n, e, alt, spd, type, bytes.
+ * Serialised waypoint: latitude, longitude, altitude, minimum safe altitude, speed, type, bytes.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * imported.
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments.
  */
-#define BP_ROUTE_WPT_BYTES 17u
+#define BP_ROUTE_WPT_BYTES 19u
 
 /**
  * Serialised CRC, bytes.
@@ -2186,12 +2148,12 @@
 #define BP_ROUTE_CRC_BYTES 4u
 
 /**
- * Longest serialised route.
+ * Longest serialised route, bytes.
  *
  * HAL_ROUTE_MAX waypoints. Source: icd: docs/icd/avionics-buses.md section 3, route segments
- * (16-waypoint route, 285 bytes). Status: imported.
+ * (16-waypoint route, 325 bytes).
  */
-#define BP_ROUTE_BYTES_MAX 285u
+#define BP_ROUTE_BYTES_MAX 325u
 
 /**
  * Offset of the waypoint count in the serialised route.
@@ -2202,12 +2164,18 @@
 #define BP_ROUTE_N_BYTE 4u
 
 /**
- * Offset of the elevation.
+ * Offset of the reference elevation.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * imported.
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments.
  */
-#define BP_ROUTE_ELEV_BYTE 5u
+#define BP_ROUTE_ELEV_BYTE 13u
+
+/**
+ * Offset of the reference point (latitude, then longitude) in the serialised route.
+ *
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments.
+ */
+#define BP_ROUTE_REF_BYTE 5u
 
 /**
  * Serialised obstacle list header: upload number (4), obstacle count (1), bytes.
@@ -2255,12 +2223,14 @@
 #define BP_OBST_SEGS_MAX 194u
 
 /**
- * Largest distance of an obstacle centre from the origin, north or east, m.
+ * Largest distance of an obstacle centre from the route's reference point, north or east, m.
  *
- * The range the flight management accepts for a waypoint (FMS_POS_MAX). Valid range 1000.0 ..
- * 1000000.0 m. Source: design: same limit as the route waypoints (HLR-FCS-121).
+ * The range the flight management accepts for a waypoint (FMS_POS_MAX, 4000 km: what
+ * single-precision metres resolve to 0.25 m), so that obstacles can stand at the destination of a
+ * long route. Valid range 1000.0 .. 8.0e6 m. Source: design: same limit as the route waypoints
+ * (HLR-FCS-252).
  */
-#define BP_OBST_POS_MAX 200000.0f
+#define BP_OBST_POS_MAX 4.0e6f
 
 /**
  * Largest half length or half width (radius) of an obstacle, m.
@@ -2300,6 +2270,13 @@
  * imported.
  */
 #define BP_U32_BYTES 4u
+
+/**
+ * Bytes of a 16-bit value, bytes.
+ *
+ * Valid range 2 .. 2 bytes. Source: definition.
+ */
+#define BP_U16_BYTES 2u
 
 /**
  * MCE status 2 link word: channel state HAL_MCE_ST_* in bits 8-9, bit.
@@ -3859,25 +3836,25 @@
 #define BP_FLT_GROUP_MASK 7u
 
 /**
- * Fault code: index in group 0..31, mask.
+ * Fault code: index in group 0..63, mask.
  *
- * Source: design: fault-catalogue.md (hal_bus: index 0-31 in the low byte).
+ * Source: design: fault-catalogue.md (hal_bus: index 0-63 in the low byte).
  */
-#define BP_FLT_INDEX_MASK 0x1Fu
+#define BP_FLT_INDEX_MASK 0x3Fu
 
 /**
  * Fault counters per group, count.
  *
- * Source: design: fault-catalogue.md (hal_bus: index 0-31 in the low byte).
+ * Source: design: fault-catalogue.md (hal_bus: index 0-63 in the low byte).
  */
-#define BP_FLT_GROUP_SLOTS 32u
+#define BP_FLT_GROUP_SLOTS 64u
 
 /**
  * Fault counters, count.
  *
- * 8 groups x 32. Source: design: fault-catalogue.md (8 groups of 32 codes).
+ * 8 groups x 64. Source: design: fault-catalogue.md (8 groups of 64 codes).
  */
-#define BP_FLT_SLOTS 256u
+#define BP_FLT_SLOTS 512u
 
 /**
  * Fault records kept.
@@ -4061,6 +4038,147 @@
  */
 #define HAL_SITL_MAINT_LINES 64u
 
+/* ---- Electrical power monitor on CAN-B (electrical voltage, current, battery charge, status) ---- */
+
+/**
+ * Function code of the electrical power monitor.
+ *
+ * 100 + ATA 24: above every other function code of CAN-B, so that the slow electrical data have the
+ * lowest priority and delay no engine, drive-train or fuel message (ATA 24 itself would put them
+ * above the engine commands). Valid range 74 .. 127. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_FID_EPM 124u
+
+/**
+ * CAN-B, EPM -> FCC: bus voltage; instances DC BUS 1, DC BUS 2, essential bus, battery bus.
+ *
+ * next free data object codes after the mission data loader. Valid range 0 .. 0x3FFF. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
+ */
+#define BP_DOC_ELEC_V 0x3F0u
+
+/**
+ * CAN-B, EPM -> FCC: current; instances generator 1, generator 2, battery (positive: discharging).
+ *
+ * after the voltages, with room for four more. Valid range 0 .. 0x3FFF. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
+ */
+#define BP_DOC_ELEC_A 0x3F8u
+
+/**
+ * CAN-B, EPM -> FCC: battery state of charge.
+ *
+ * after the currents. Valid range 0 .. 0x3FFF. Source: icd: docs/icd/avionics-buses.md section 3,
+ * message catalogue (electrical data).
+ */
+#define BP_DOC_ELEC_SOC 0x3FCu
+
+/**
+ * CAN-B, EPM -> FCC: status word (HAL_ELEC_ST_*).
+ *
+ * after the state of charge. Valid range 0 .. 0x3FFF. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_DOC_ELEC_ST 0x3FDu
+
+/**
+ * Electrical data messages, us (5 Hz).
+ *
+ * slow data: the alerts have persistence times of 0.5 s and more; nine 4-byte frames at 5 Hz add
+ * 1.1 % to the CAN-B load. Valid range 6250 .. 1000000 us (5 Hz). Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_PERIOD_US 200000u
+
+/**
+ * Voltage LSB, V.
+ *
+ * uint16: 0 to 655 V. Valid range 0.0 .. 1.0 V. Source: icd: docs/icd/avionics-buses.md section 3,
+ * message catalogue (electrical data).
+ */
+#define BP_SCALE_VOLT 0.01f
+
+/**
+ * Current LSB, A.
+ *
+ * int16: -3276 to 3276 A, above the current into a bus fault. Valid range 0.0 .. 10.0 A. Source:
+ * icd: docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
+ */
+#define BP_SCALE_AMP 0.1f
+
+/**
+ * Instances of the electrical voltage message, count.
+ *
+ * DC BUS 1, DC BUS 2, essential bus, battery bus. Valid range 4 .. 4 count. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_V_COUNT 4u
+
+/**
+ * Electrical voltage instance: DC BUS 1.
+ *
+ * instance order of the message. Valid range 0 .. 3. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_V_BUS1 0u
+
+/**
+ * Electrical voltage instance: DC BUS 2.
+ *
+ * instance order of the message. Valid range 0 .. 3. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_V_BUS2 1u
+
+/**
+ * Electrical voltage instance: essential bus.
+ *
+ * instance order of the message. Valid range 0 .. 3. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_V_ESS 2u
+
+/**
+ * Electrical voltage instance: battery bus.
+ *
+ * instance order of the message. Valid range 0 .. 3. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_V_BATT 3u
+
+/**
+ * Instances of the electrical current message, count.
+ *
+ * generator 1, generator 2, battery. Valid range 3 .. 3 count. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_A_COUNT 3u
+
+/**
+ * Electrical current instance: generator 1.
+ *
+ * instance order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_A_GEN1 0u
+
+/**
+ * Electrical current instance: generator 2.
+ *
+ * instance order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_A_GEN2 1u
+
+/**
+ * Electrical current instance: battery (positive: discharging).
+ *
+ * instance order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_A_BAT 2u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT((BP_DOC_OBST) <= (0x3FFF), prm_BP_DOC_OBST);
@@ -4071,6 +4189,7 @@ AZOS_STATIC_ASSERT(((BP_OBST_REC_BYTES) >= 30u) && ((BP_OBST_REC_BYTES) <= 30u),
 AZOS_STATIC_ASSERT(((BP_OBST_CRC_BYTES) >= 4u) && ((BP_OBST_CRC_BYTES) <= 4u), prm_BP_OBST_CRC_BYTES);
 AZOS_STATIC_ASSERT(((BP_OBST_BYTES_MAX) >= 969u) && ((BP_OBST_BYTES_MAX) <= 969u), prm_BP_OBST_BYTES_MAX);
 AZOS_STATIC_ASSERT(((BP_OBST_SEGS_MAX) >= 1u) && ((BP_OBST_SEGS_MAX) <= 255u), prm_BP_OBST_SEGS_MAX);
+AZOS_STATIC_ASSERT(((BP_U16_BYTES) >= 2u) && ((BP_U16_BYTES) <= 2u), prm_BP_U16_BYTES);
 AZOS_STATIC_ASSERT((BP_ENG1_F_N1) <= 2u, prm_BP_ENG1_F_N1);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TOT) <= 2u, prm_BP_ENG1_F_TOT);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TORQUE) <= 2u, prm_BP_ENG1_F_TORQUE);
@@ -4091,6 +4210,21 @@ AZOS_STATIC_ASSERT((BP_ADIS_Y) <= 2u, prm_BP_ADIS_Y);
 AZOS_STATIC_ASSERT((BP_ADIS_Z) <= 2u, prm_BP_ADIS_Z);
 AZOS_STATIC_ASSERT(((BP_HDLC_ESC_BYTES) >= 2u) && ((BP_HDLC_ESC_BYTES) <= 2u), prm_BP_HDLC_ESC_BYTES);
 AZOS_STATIC_ASSERT(((HAL_SITL_MAINT_LINES) >= 1u) && ((HAL_SITL_MAINT_LINES) <= 1024u), prm_HAL_SITL_MAINT_LINES);
+AZOS_STATIC_ASSERT(((BP_FID_EPM) >= 74u) && ((BP_FID_EPM) <= 127u), prm_BP_FID_EPM);
+AZOS_STATIC_ASSERT((BP_DOC_ELEC_V) <= (0x3FFF), prm_BP_DOC_ELEC_V);
+AZOS_STATIC_ASSERT((BP_DOC_ELEC_A) <= (0x3FFF), prm_BP_DOC_ELEC_A);
+AZOS_STATIC_ASSERT((BP_DOC_ELEC_SOC) <= (0x3FFF), prm_BP_DOC_ELEC_SOC);
+AZOS_STATIC_ASSERT((BP_DOC_ELEC_ST) <= (0x3FFF), prm_BP_DOC_ELEC_ST);
+AZOS_STATIC_ASSERT(((BP_ELEC_PERIOD_US) >= 6250u) && ((BP_ELEC_PERIOD_US) <= 1000000u), prm_BP_ELEC_PERIOD_US);
+AZOS_STATIC_ASSERT(((BP_ELEC_V_COUNT) >= 4u) && ((BP_ELEC_V_COUNT) <= 4u), prm_BP_ELEC_V_COUNT);
+AZOS_STATIC_ASSERT((BP_ELEC_V_BUS1) <= 3u, prm_BP_ELEC_V_BUS1);
+AZOS_STATIC_ASSERT((BP_ELEC_V_BUS2) <= 3u, prm_BP_ELEC_V_BUS2);
+AZOS_STATIC_ASSERT((BP_ELEC_V_ESS) <= 3u, prm_BP_ELEC_V_ESS);
+AZOS_STATIC_ASSERT((BP_ELEC_V_BATT) <= 3u, prm_BP_ELEC_V_BATT);
+AZOS_STATIC_ASSERT(((BP_ELEC_A_COUNT) >= 3u) && ((BP_ELEC_A_COUNT) <= 3u), prm_BP_ELEC_A_COUNT);
+AZOS_STATIC_ASSERT((BP_ELEC_A_GEN1) <= 2u, prm_BP_ELEC_A_GEN1);
+AZOS_STATIC_ASSERT((BP_ELEC_A_GEN2) <= 2u, prm_BP_ELEC_A_GEN2);
+AZOS_STATIC_ASSERT((BP_ELEC_A_BAT) <= 2u, prm_BP_ELEC_A_BAT);
 
 #include "bus_faults.h"
 

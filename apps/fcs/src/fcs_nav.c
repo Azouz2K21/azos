@@ -7,8 +7,10 @@
  */
 #include <math.h>
 
+#include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
+#include "fcs_util_params.h"
 
 /**
  * @brief Vertical acceleration (up) from body specific force and attitude.
@@ -88,17 +90,18 @@ static azos_bool declare(azos_u16 *bad_n, azos_u16 *ok_n, azos_bool checked, azo
  * @brief Set the horizontal filter to the GNSS solution and fill its history.
  *
  * @llr LLR-FCS-NAV-103 A horizontal filter reset shall set the velocity and position estimates
- *      and every delayed estimate to the voted GNSS velocity and position, and restart the
- *      settling count.
+ *      and every delayed estimate to the voted GNSS velocity and position (metres north and east
+ *      of the navigation anchor), and restart the settling count.
  * @trace HLR-FCS-114, HLR-FCS-118
  */
-static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
+static void horiz_reset(fcs_navf_t *f, const fcs_voted_t *v)
 {
+    const hal_gnss_t *g = &v->gnss;
     azos_u8 i;
     f->vn = g->vel_n;
     f->ve = g->vel_e;
-    f->pn = g->pos_n;
-    f->pe = g->pos_e;
+    f->pn = v->gnss_n;
+    f->pe = v->gnss_e;
     for (i = 0u; i < FNP_DELAY; i++) {
         f->h_vn[i] = f->vn;
         f->h_ve[i] = f->ve;
@@ -109,6 +112,78 @@ static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
     f->reject_n = 0u;
     f->coast_n = 0u;
     f->settle_n = 0u;
+}
+
+/**
+ * @brief Give the navigation anchor its first position.
+ *
+ * @llr LLR-FCS-NAV-250 Without an anchor, fcs_nav_anchor shall take the GNSS position of the
+ *      first lane whose message is fresh with the GNSS valid as the anchor, and compute the
+ *      metres of a latitude and of a longitude code there (fcs_geo_scale); without such a lane
+ *      the anchor shall stay unset with the scales of its present position.
+ * @trace HLR-FCS-250
+ */
+void fcs_nav_anchor(fcs_p0_t *p0)
+{
+    fcs_navf_t *f = &p0->navf;
+    azos_u8 l;
+    if (!f->anchor_ok) {
+        for (l = 0u; (l < HAL_LANES) && !f->anchor_ok; l++) {
+            if (p0->sens_fresh[l] && ((p0->rx_sens[l].valid & (azos_u16)(1u << (azos_u8)SG_GNSS)) != 0u) &&
+                fcs_geo_valid(p0->rx_sens[l].gnss.pos)) {
+                f->anchor = p0->rx_sens[l].gnss.pos;
+                f->anchor_ok = true;
+            }
+        }
+        fcs_geo_scale(f->anchor.lat, &f->kn, &f->ke);
+    }
+}
+
+/**
+ * @brief North and east distance from the estimated position to a position near it.
+ *
+ * @llr LLR-FCS-NAV-253 fcs_nav_delta shall give the differences of the position's codes from the
+ *      navigation anchor's, times the metres of a code there, less the position estimate (north
+ *      and east of the anchor): the distance to the position with the part of the estimate
+ *      finer than a code.
+ * @trace HLR-FCS-250
+ */
+void fcs_nav_delta(const fcs_p0_t *p0, hal_geo_t to, azos_f32 *dn, azos_f32 *de)
+{
+    const fcs_navf_t *f = &p0->navf;
+    *dn = ((azos_f32)fcs_geo_diff(to.lat, f->anchor.lat) * f->kn) - f->pn;
+    *de = ((azos_f32)fcs_geo_diff(to.lon, f->anchor.lon) * f->ke) - f->pe;
+}
+
+/**
+ * @brief Keep the navigation anchor near the aircraft.
+ *
+ * @llr LLR-FCS-NAV-251 When the position estimate is more than FNP_ANCHOR_D north, south, east
+ *      or west of the anchor, anchor_follow shall move the anchor by the whole number of codes
+ *      nearest to the estimate, subtract the metres of that move from the position estimate and
+ *      from every delayed position estimate, and compute the metres of a code at the new anchor.
+ * @trace HLR-FCS-250
+ */
+static void anchor_follow(fcs_navf_t *f)
+{
+    if ((fcs_absf(f->pn) > FNP_ANCHOR_D) || (fcs_absf(f->pe) > FNP_ANCHOR_D)) {
+        hal_geo_t to;
+        azos_f32 sn;
+        azos_f32 se;
+        azos_u8 i;
+        to.lat = fcs_geo_code(f->anchor.lat, f->pn / f->kn);
+        to.lon = fcs_geo_code(f->anchor.lon, f->pe / f->ke);
+        sn = (azos_f32)fcs_geo_diff(to.lat, f->anchor.lat) * f->kn;
+        se = (azos_f32)fcs_geo_diff(to.lon, f->anchor.lon) * f->ke;
+        f->pn -= sn;
+        f->pe -= se;
+        for (i = 0u; i < FNP_DELAY; i++) {
+            f->h_pn[i] -= sn;
+            f->h_pe[i] -= se;
+        }
+        f->anchor = to;
+        fcs_geo_scale(f->anchor.lat, &f->kn, &f->ke);
+    }
 }
 
 /**
@@ -133,7 +208,11 @@ static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
  * @llr LLR-FCS-NAV-117 A reset of a running filter to the GNSS shall add the step it makes in the
  *      position estimate to the position-hold reference, so that position hold does not fly the
  *      step.
- * @trace HLR-FCS-114, HLR-FCS-118
+ * @llr LLR-FCS-NAV-252 The position estimate is in metres north and east of the navigation
+ *      anchor. While the filter runs the anchor shall follow the aircraft (anchor_follow), and
+ *      the position shall be given as the anchor moved by the estimate divided by the metres of
+ *      a code there (WGS-84 position codes), and in metres from the anchor.
+ * @trace HLR-FCS-114, HLR-FCS-118, HLR-FCS-250
  */
 static void horiz_filter(fcs_p0_t *p0)
 {
@@ -147,7 +226,7 @@ static void horiz_filter(fcs_p0_t *p0)
 
     if (!f->h_init) {
         if (gnss) {
-            horiz_reset(f, &v->gnss);
+            horiz_reset(f, v);
         }
     } else {
         azos_f32 an = 0.0f;
@@ -163,8 +242,8 @@ static void horiz_filter(fcs_p0_t *p0)
         if (gnss) {
             dvn = v->gnss.vel_n - f->h_vn[f->head];
             dve = v->gnss.vel_e - f->h_ve[f->head];
-            dpn = v->gnss.pos_n - f->h_pn[f->head];
-            dpe = v->gnss.pos_e - f->h_pe[f->head];
+            dpn = v->gnss_n - f->h_pn[f->head];
+            dpe = v->gnss_e - f->h_pe[f->head];
             used = (sqrtf((dpn * dpn) + (dpe * dpe)) <= FNP_GATE_POS) &&
                    (sqrtf((dvn * dvn) + (dve * dve)) <= FNP_GATE_VEL);
         }
@@ -175,7 +254,7 @@ static void horiz_filter(fcs_p0_t *p0)
                 f->settle_n++;
             }
         } else if (gnss && ((azos_u32)f->settle_n < FNP_SETTLE)) {
-            horiz_reset(f, &v->gnss); /* still aligning: take the GNSS */
+            horiz_reset(f, v); /* still aligning: take the GNSS */
             shifted = true;
             dvn = 0.0f;
             dve = 0.0f;
@@ -209,7 +288,7 @@ static void horiz_filter(fcs_p0_t *p0)
             ((azos_u32)f->reject_n >= FNP_REJECT_RESET)) {
             f->reset_hold = (azos_u16)FCP_EVENT_HOLD;
             if (gnss) {
-                horiz_reset(f, &v->gnss);
+                horiz_reset(f, v);
                 shifted = fcs_finite(pn_old) && fcs_finite(pe_old);
             } else {
                 f->h_init = false;
@@ -217,8 +296,11 @@ static void horiz_filter(fcs_p0_t *p0)
         }
     }
     if (shifted) {
-        p0->pos_ref_n += f->pn - pn_old;
-        p0->pos_ref_e += f->pe - pe_old;
+        p0->pos_ref.lat = fcs_geo_code(p0->pos_ref.lat, (f->pn - pn_old) / f->kn);
+        p0->pos_ref.lon = fcs_geo_code(p0->pos_ref.lon, (f->pe - pe_old) / f->ke);
+    }
+    if (f->h_init) {
+        anchor_follow(f);
     }
     if (f->reset_hold > 0u) {
         f->faults |= NF_RESET;
@@ -233,6 +315,8 @@ static void horiz_filter(fcs_p0_t *p0)
         n->vd = gnss ? v->gnss.vel_d : -p0->hdot_f;
         n->pos_n = f->pn;
         n->pos_e = f->pe;
+        n->pos.lat = fcs_geo_code(f->anchor.lat, f->pn / f->kn);
+        n->pos.lon = fcs_geo_code(f->anchor.lon, f->pe / f->ke);
         n->vx = (n->vn * cps) + (n->ve * sps);
         n->vy = (-n->vn * sps) + (n->ve * cps);
         n->gs = sqrtf((n->vn * n->vn) + (n->ve * n->ve));
@@ -449,20 +533,83 @@ static void air_data(fcs_p0_t *p0)
 }
 
 /**
- * @brief Wind estimate and airspeed reliability.
+ * @brief Sideslip measured from the balance of the side forces.
+ *
+ * @llr LLR-FCS-NAV-240 With true airspeed, attitude, rotor speed and servo positions valid, the
+ *      airspeed not declared unreliable and the aircraft airborne, the side-force balance shall
+ *      be FNP_SLIP_TR_SHARE x sigma x nr x (FNP_SLIP_TR_K x nr x tail rotor pitch +
+ *      FNP_SLIP_TR_KV x yaw rate x FNP_SLIP_TR_ARM) - FNP_SLIP_MASS x lateral specific force,
+ *      with the tail rotor pitch FNP_SLIP_TR_PITCH0 - FNP_SLIP_TR_RANGE x voted tail servo
+ *      position, nr the rotor speed over FNP_SLIP_NR_REF and sigma the square of calibrated over true
+ *      airspeed (limited to FNP_SLIP_SIGMA_MIN..FNP_SLIP_SIGMA_MAX), filtered with the time
+ *      constant FNP_SLIP_AY_TAU (set to its input on the first frame). The measured sideslip
+ *      shall be that balance divided by FNP_SLIP_TR_SHARE x sigma x nr x FNP_SLIP_TR_KV x true
+ *      airspeed + dynamic pressure x FNP_SLIP_FIN_SA, limited to +-FNP_SLIP_MAX, with the dynamic
+ *      pressure FCP_RHO0 / 2 x calibrated airspeed squared; its confidence shall rise from 0 at
+ *      FNP_SLIP_V0 to 1 at FNP_SLIP_V1 of calibrated airspeed. Otherwise, or with a divisor below
+ *      FNP_SLIP_DEN_MIN, the sideslip and the confidence shall be 0 and the filter restarted.
+ * @trace HLR-FCS-243
+ */
+static azos_f32 slip_measure(fcs_p0_t *p0, azos_f32 *conf)
+{
+    fcs_navf_t *f = &p0->navf;
+    const fcs_nav_t *n = &p0->nav;
+    const fcs_voted_t *v = &p0->v;
+    azos_f32 beta = 0.0f;
+    *conf = 0.0f;
+    if (n->tas_ok && !f->ias_unrel && n->att_ok && v->ok[SG_NR] && v->ok[SG_LVDT] && !v->wow) {
+        azos_f32 cas = v->air.ias;
+        azos_f32 ratio = (n->tas > FNP_WIND_TAS_MIN) ? (cas / n->tas) : 1.0f;
+        azos_f32 sigma = fcs_clamp(ratio * ratio, FNP_SLIP_SIGMA_MIN, FNP_SLIP_SIGMA_MAX);
+        azos_f32 nr = v->nr / FNP_SLIP_NR_REF;
+        azos_f32 pitch = FNP_SLIP_TR_PITCH0 - (FNP_SLIP_TR_RANGE * v->act_pos[HAL_ACT_TAIL]);
+        azos_f32 k = FNP_SLIP_TR_SHARE * sigma * nr;
+        azos_f32 bal = (k * ((FNP_SLIP_TR_K * nr * pitch) + (FNP_SLIP_TR_KV * n->r * FNP_SLIP_TR_ARM))) -
+                       (FNP_SLIP_MASS * n->ay);
+        azos_f32 den = (k * FNP_SLIP_TR_KV * n->tas) + (UTL_HALF * FCP_RHO0 * cas * cas * FNP_SLIP_FIN_SA);
+        if (!f->slip_init) {
+            f->slip_f = bal;
+            f->slip_init = true;
+        } else {
+            f->slip_f += (bal - f->slip_f) * (FCS_DT / FNP_SLIP_AY_TAU);
+        }
+        if (den >= FNP_SLIP_DEN_MIN) {
+            beta = fcs_clamp(f->slip_f / den, -FNP_SLIP_MAX, FNP_SLIP_MAX);
+            *conf = fcs_clamp((cas - FNP_SLIP_V0) / (FNP_SLIP_V1 - FNP_SLIP_V0), 0.0f, 1.0f);
+        }
+    } else {
+        f->slip_init = false;
+    }
+    return (*conf > 0.0f) ? beta : 0.0f;
+}
+
+/**
+ * @brief Wind estimate, sideslip estimate and airspeed reliability.
  *
  * @llr LLR-FCS-NAV-110 With true airspeed, velocity and attitude valid, the horizontal filter
  *      settled (FNP_SETTLE), and the true airspeed
- *      above FNP_WIND_TAS_MIN, not declared unreliable and (once a wind is held) within
- *      FNP_WIND_FREEZE of the predicted airspeed, the measured wind (velocity minus true airspeed
- *      along the heading) shall initialise the wind estimate or be followed by it through a
- *      first-order lag of FNP_WIND_TAU.
+ *      above FNP_WIND_TAS_MIN and not declared unreliable, the wind estimate shall be updated in
+ *      heading axes: its component along the heading shall follow the ground speed along the
+ *      heading less the true airspeed times the cosine of the estimated sideslip through a
+ *      first-order lag of FNP_WIND_TAU, only while the true airspeed is within FNP_WIND_FREEZE of
+ *      the predicted airspeed; its component across the heading shall follow the lateral ground
+ *      speed less the true airspeed times the sine of the measured sideslip (LLR-FCS-NAV-240)
+ *      through a first-order lag of FNP_SLIP_TAU divided by the confidence of that measurement,
+ *      and shall be kept (in earth axes) without confidence. The first estimate shall be the
+ *      velocity minus the true airspeed along the heading turned by the measured sideslip times
+ *      its confidence.
+ * @llr LLR-FCS-NAV-241 The estimated sideslip shall be the angle of the velocity minus the wind
+ *      estimate from the heading, positive with the relative wind from the right, valid while a
+ *      wind estimate is held, velocity and attitude are valid, the horizontal filter is settled,
+ *      the true airspeed is valid and above FNP_WIND_TAS_MIN and the airspeed is not declared
+ *      unreliable. Otherwise it shall be the measured sideslip (LLR-FCS-NAV-240), valid while
+ *      that measurement has full confidence; otherwise 0 and invalid.
  * @llr LLR-FCS-NAV-111 The predicted airspeed shall be the component along the heading of the
  *      velocity minus the wind. With the filter settled, a wind held and the measured or predicted airspeed above
  *      FNP_IAS_CHECK_MIN, a difference above FNP_IAS_DIFF shall be a disagreement; persisting
  *      FNP_IAS_PERSIST frames it shall declare the airspeed unreliable (NF_AIRSPEED), cleared
  *      per LLR-FCS-NAV-102.
- * @trace HLR-FCS-110, HLR-FCS-115
+ * @trace HLR-FCS-110, HLR-FCS-115, HLR-FCS-243
  */
 static void wind_airspeed(fcs_p0_t *p0, azos_f32 *pred, azos_bool *pred_ok)
 {
@@ -470,8 +617,13 @@ static void wind_airspeed(fcs_p0_t *p0, azos_f32 *pred, azos_bool *pred_ok)
     fcs_nav_t *n = &p0->nav;
     azos_bool checked = false;
     azos_bool bad = false;
+    azos_f32 conf = 0.0f;
+    azos_f32 beta_m = slip_measure(p0, &conf);
     *pred_ok = false;
     *pred = 0.0f;
+    n->beta = 0.0f;
+    n->beta_ok = false;
+    n->beta_ay = beta_m;
     if (n->vel_ok && n->att_ok && ((azos_u32)f->settle_n >= FNP_SETTLE)) {
         azos_f32 cps = cosf(n->psi);
         azos_f32 sps = sinf(n->psi);
@@ -483,20 +635,37 @@ static void wind_airspeed(fcs_p0_t *p0, azos_f32 *pred, azos_bool *pred_ok)
             azos_f32 diff = n->tas - *pred;
             checked = *pred_ok && ((n->tas > FNP_IAS_CHECK_MIN) || (*pred > FNP_IAS_CHECK_MIN));
             bad = checked && (fcs_absf(diff) > FNP_IAS_DIFF);
-            if ((n->tas > FNP_WIND_TAS_MIN) && !f->ias_unrel &&
-                (!f->wind_init || (fcs_absf(diff) <= FNP_WIND_FREEZE))) {
-                azos_f32 wn = n->vn - (n->tas * cps);
-                azos_f32 we = n->ve - (n->tas * sps);
+            if ((n->tas > FNP_WIND_TAS_MIN) && !f->ias_unrel) {
                 if (!f->wind_init) {
-                    f->wind_n = wn;
-                    f->wind_e = we;
+                    azos_f32 b0 = conf * beta_m;
+                    f->wind_n = n->vn - (n->tas * cosf(n->psi + b0));
+                    f->wind_e = n->ve - (n->tas * sinf(n->psi + b0));
                     f->wind_init = true;
                 } else {
-                    f->wind_n += (wn - f->wind_n) * (FCS_DT / FNP_WIND_TAU);
-                    f->wind_e += (we - f->wind_e) * (FCS_DT / FNP_WIND_TAU);
+                    /* heading axes: x along the heading, y to the right */
+                    azos_f32 wx = (f->wind_n * cps) + (f->wind_e * sps);
+                    azos_f32 wy = (-f->wind_n * sps) + (f->wind_e * cps);
+                    azos_f32 ahead = n->vx - wx;
+                    azos_f32 b = atan2f(n->vy - wy, (ahead > FNP_WIND_TAS_MIN) ? ahead : FNP_WIND_TAS_MIN);
+                    azos_f32 dx = (fcs_absf(diff) <= FNP_WIND_FREEZE)
+                                      ? (((n->vx - (n->tas * cosf(b))) - wx) * (FCS_DT / FNP_WIND_TAU))
+                                      : 0.0f;
+                    azos_f32 dy = ((n->vy - (n->tas * sinf(beta_m))) - wy) * conf * (FCS_DT / FNP_SLIP_TAU);
+                    f->wind_n += (dx * cps) - (dy * sps);
+                    f->wind_e += (dx * sps) + (dy * cps);
                 }
             }
         }
+        if (f->wind_init && n->tas_ok && !f->ias_unrel && (n->tas > FNP_WIND_TAS_MIN)) {
+            azos_f32 ax = ((n->vn - f->wind_n) * cps) + ((n->ve - f->wind_e) * sps);
+            azos_f32 ay = (-(n->vn - f->wind_n) * sps) + ((n->ve - f->wind_e) * cps);
+            n->beta = atan2f(ay, (ax > FNP_WIND_TAS_MIN) ? ax : FNP_WIND_TAS_MIN);
+            n->beta_ok = true;
+        }
+    }
+    if (!n->beta_ok && (conf >= 1.0f)) {
+        n->beta = beta_m; /* no wind estimate yet, or no velocity: the side-force balance alone */
+        n->beta_ok = true;
     }
     f->ias_unrel = declare(&f->ias_n, &f->ias_ok_n, checked, bad, f->ias_unrel, FNP_IAS_PERSIST);
     if (f->ias_unrel) {

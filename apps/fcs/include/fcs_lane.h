@@ -11,6 +11,8 @@
 
 #include "azos/azos.h"
 #include "fcs_act.h"
+#include "fcs_elec.h"
+#include "fcs_power.h"
 #include "fcs_cond.h"
 #include "fcs_cue.h"
 #include "fcs_types.h"
@@ -72,6 +74,7 @@ typedef struct {
     azos_bool gnd_learned;                       /**< ground_elev learned from the radar altimeter. */
     azos_f32 ay_f;                               /**< Filtered lateral specific force (turn coordination), m/s^2. */
     azos_f32 phi_trim;                           /**< Bank trim learned by forward-flight heading hold, rad. */
+    azos_f32 tail_f;                             /**< Filtered tail-wind component along the heading (low-speed speed range), m/s. */
     /* Modes */
     fcs_phase_t phase;                           /**< Flight phase. */
     fcs_law_t law;                               /**< Control law. */
@@ -82,7 +85,7 @@ typedef struct {
     azos_bool alt_hold;                          /**< Altitude hold active. */
     azos_bool pos_hold;                          /**< Position hold active. */
     azos_u8 hover_phase;                         /**< Automatic hover phase (fcs_hover_phase_t). */
-    azos_f32 pos_ref_n, pos_ref_e;               /**< Position hold reference, m. */
+    hal_geo_t pos_ref;                           /**< Position hold reference, WGS-84. */
     azos_f32 psi_ref;                            /**< Heading reference, rad. */
     azos_f32 alt_ref;                            /**< Altitude reference, m. */
     azos_f32 spd_ref;                            /**< Forward speed reference, m/s. */
@@ -122,6 +125,7 @@ typedef struct {
     msg_health_to_fcs_t health;                  /**< Latest health commands. */
     fcs_cue_state_t cue;                         /**< Tactile cues of the active inceptors. */
     fcs_act_p0_t act;                            /**< Actuator management (fcs_act.c). */
+    fcs_pwr_t pwr;                               /**< Lane power supply management (fcs_power.c). */
 } fcs_p0_t;
 
 /** Exceedance monitors of an engine (fcs_engine_t::exc_n). */
@@ -226,6 +230,10 @@ typedef struct {
     azos_u8 n_pending;                 /**< Entries waiting. */
     azos_u32 uptime_frames;            /**< Minor frames since start (for time stamps). */
     azos_u16 power_cycles;             /**< Power-ups recorded in NVM. */
+    /* Power and electrical system */
+    fcs_elec_t elec;                   /**< Electrical power system monitoring (fcs_elec.c). */
+    azos_u16 pwr_int_seen;             /**< Supply interrupts of this lane already recorded. */
+    azos_u8 pwr_rejoin_seen[HAL_LANES]; /**< Rejoins of each lane already recorded. */
     /* Background checks */
     azos_u32 scrub[FCS_SCRUB_WORDS];   /**< Background RAM test region. */
     azos_u8 slack_phase;               /**< Next background check. */

@@ -289,18 +289,20 @@
 #define IG_COMPONENT_PHASE 1u
 
 /**
- * HOT requests: 10 Hz, frames.
+ * HOT requests: 30 Hz, frames.
  *
- * Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 6 == 4, 10 Hz).
+ * The simulator's ground follows the IG's terrain under the aircraft: at 70 m/s a 10 Hz answer was
+ * up to 7 m behind, at 30 Hz with the lead of IG_HOT_LEAD_MAX_S it is under 1 m. Valid range 1 .. 8
+ * frames. Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 2 == 0, 30 Hz).
  */
-#define IG_HOT_EVERY 6u
+#define IG_HOT_EVERY 2u
 
 /**
  * (Rates), frames.
  *
- * Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 6 == 4, 10 Hz).
+ * Valid range 0 .. 7 frames. Source: icd: cigi-ig.md Timing (HAT/HOT Request at f % 2 == 0, 30 Hz).
  */
-#define IG_HOT_PHASE 4u
+#define IG_HOT_PHASE 0u
 
 /**
  * Celestial, atmosphere, weather: 1 Hz, frames.
@@ -1220,7 +1222,7 @@
  *
  * Source: icd: Status object for the ground station. Status: imported.
  */
-#define IG_STATUS_JSON_MAX 768u
+#define IG_STATUS_JSON_MAX 1280u
 
 /**
  * "ig <sub>", "hot" + 1.
@@ -1553,8 +1555,505 @@
  */
 #define IG_GROUND_MSL_MAX_M 9000.0
 
+/* ---- Solid scenery, start check and crash screen (docs/icd/cigi-ig.md) ----------------------- */
+
+/**
+ * Longest lead of the terrain request ahead of the aircraft (its velocity times the round trip and
+ * half the request period), s.
+ *
+ * The answer is the ground where the aircraft is when it is used; a stalled link must not ask far
+ * ahead. Valid range 0.0 .. 1.0 s. Source: design. Status: assumed.
+ */
+#define IG_HOT_LEAD_MAX_S 0.2
+
+/**
+ * Collision detection segments of the hull at most (Segment ID is 8 bits), count.
+ *
+ * Valid range 33 .. 255 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SEG_MAX 40u
+
+/**
+ * Lines along the fuselage capsule, on its surface, count.
+ *
+ * 1 m apart on a capsule of 1 m radius: a wall touches a line within 0.13 m of the capsule. Valid
+ * range 3 .. 16 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SIDES_CABIN 6u
+
+/**
+ * Lines along the tail boom capsule, on its surface, count.
+ *
+ * Valid range 3 .. 16 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SIDES_BOOM 4u
+
+/**
+ * Diameters of the main rotor disc, count.
+ *
+ * Valid range 1 .. 16 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SPOKES_MR 4u
+
+/**
+ * Chords round the edge of the main rotor disc, count.
+ *
+ * 2.6 m apart: a wall corner entering the disc meets one within half a metre. Valid range 3 .. 32
+ * count. Source: design. Status: assumed.
+ */
+#define IG_HULL_RIM_MR 12u
+
+/**
+ * Diameters of the tail rotor disc, count.
+ *
+ * Valid range 1 .. 16 count. Source: design. Status: assumed.
+ */
+#define IG_HULL_SPOKES_TR 2u
+
+/**
+ * Material Mask bit and Material Code of the terrain.
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_MAT_TERRAIN 1u
+
+/**
+ * Material Mask bit and Material Code of a building.
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_MAT_BUILDING 2u
+
+/**
+ * After a start, and after an IG connects, a contact with the scenery counts once the hull has been
+ * clear of it for this long, s.
+ *
+ * A start against a wall, or scenery that loads round the aircraft, is no crash. Valid range 0.0 ..
+ * 60.0 s. Source: design. Status: assumed.
+ */
+#define IG_COLL_ARM_S 2.0
+
+/**
+ * After a start check that found the spot clear, a contact with the scenery counts as soon as the
+ * aircraft has moved this far from the checked spot, m.
+ *
+ * The check clears the rotor disc and 3 m round it: nothing can be touched within the first 3 m, so
+ * a contact there is scenery loading in, and one beyond it is a collision; without this an air
+ * start at speed would fly IG_COLL_ARM_S seconds (120 m at 60 m/s) with no collision. Valid range
+ * 0.0 .. 50.0 m. Source: design. Status: assumed.
+ */
+#define IG_COLL_ARM_MOVE_M 3.0
+
+/**
+ * A rotor contact with the terrain counts when it lasts this long, s.
+ *
+ * The terrain is redrawn in finer tiles as the aircraft comes near; a coarse tile may cross the
+ * disc for a moment. Valid range 0.0 .. 5.0 s. Source: design. Status: assumed.
+ */
+#define IG_COLL_TERRAIN_S 0.3
+
+/**
+ * A terrain contact that stops for this long starts afresh, s.
+ *
+ * Valid range 0.0 .. 5.0 s. Source: design. Status: assumed.
+ */
+#define IG_COLL_GAP_S 0.2
+
+/**
+ * Skids this far under the terrain the IG draws, in the air: the aircraft is in the picture's
+ * ground, m.
+ *
+ * More than the difference a finer terrain tile makes under a low hover. Valid range 0.5 .. 50.0 m.
+ * Source: design. Status: assumed.
+ */
+#define IG_BELOW_TOL_M 3.0
+
+/**
+ * Terrain answers in a row with the skids under the drawn terrain before the flight ends as a crash
+ * (0.1 s at 30 Hz), count.
+ *
+ * Valid range 1 .. 30 count. Source: design. Status: assumed.
+ */
+#define IG_BELOW_COUNT 3u
+
+/**
+ * The simulator waits this long for the IG to check a start spot, then starts where it is, s.
+ *
+ * The IG gives up loading the scenery after 40 s. Valid range 1.0 .. 600.0 s. Source: design.
+ * Status: assumed.
+ */
+#define IG_SPOT_WAIT_S 45.0
+
+/**
+ * Moves to a clear spot for one start at most, count.
+ *
+ * Valid range 1 .. 10 count. Source: design. Status: assumed.
+ */
+#define IG_SPOT_MOVES_MAX 3u
+
+/**
+ * A start counts as new for the start check for this long (simulation time); later only an aircraft
+ * on the ground is checked when an IG connects, ms.
+ *
+ * Source: design. Status: assumed.
+ */
+#define IG_SPOT_NEW_MS 2000u
+
+/**
+ * A ground start this near the origin is at the start location: its heading is kept for "fly again
+ * from the start location", m.
+ *
+ * Valid range 0.0 .. 100.0 m. Source: design. Status: assumed.
+ */
+#define IG_SPOT_ORIGIN_M 1.0
+
+/**
+ * Event Notification identifier of the start check answer (IG to host).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_EVENT_SPOT 2u
+
+/**
+ * Start check answer, Event Data 1: the result above the 16-bit serial, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash
+ * screen). Status: assumed.
+ */
+#define IG_SPOT_RESULT_SHIFT 16u
+
+/**
+ * Start check answer, Event Data 1: the reason above the result, bit.
+ *
+ * Valid range 24 .. 24 bit. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash
+ * screen). Status: assumed.
+ */
+#define IG_SPOT_REASON_SHIFT 24u
+
+/**
+ * System component: why the aircraft crashed (State 1 = it hit something, 2 = another crash;
+ * Instance ID = part 0 to 2 of the text; Data 1 to 6 = 24 ASCII characters, 4 a word, first
+ * character in the high byte).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen). Status: assumed.
+ */
+#define IG_COMP_SYS_CRASH_TEXT 7u
+
+/**
+ * Crash text State: the aircraft hit an obstacle, a building or the terrain (COLLISION).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_CRASH_HIT 1u
+
+/**
+ * Crash text State: any other crash (CRASHED).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_CRASH_OTHER 2u
+
+/**
+ * Crash text components sent together (24 characters each), count.
+ *
+ * "Collision: main rotor with the wall of channel g12 (obstacle 123)" is cut at 72 characters.
+ * Valid range 1 .. 8 count. Source: design. Status: assumed.
+ */
+#define IG_CRASH_TEXT_PARTS 3u
+
+/**
+ * Characters in the six data words of a text component, bytes.
+ *
+ * Valid range 24 .. 24 bytes. Source: standard: CIGI ICD version 3.3, Component Control (six 32-bit
+ * data words).
+ */
+#define IG_TEXT_CHARS 24u
+
+/**
+ * Frame phase of the 10 Hz crash text: f % IG_COMPONENT_EVERY == IG_SCENE_PHASE, frames.
+ *
+ * A phase without other 10 Hz packets: the component frame (phase 1) keeps its size. Valid range 0
+ * .. 5 frames. Source: icd: cigi-ig.md Timing. Status: assumed.
+ */
+#define IG_SCENE_PHASE 3u
+
+/**
+ * Simulation state component, Data 3 bit 0: the aircraft is on the ground (skids loaded).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_STATE_FLAG_GROUND 1u
+
+/**
+ * Simulation state component, Data 3 bit 1: the simulator waits for the start check (the IG hides
+ * the picture).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_STATE_FLAG_CHECK 2u
+
+/**
+ * Simulation state component, Data 3 bit 2: this start was moved to a clear spot (Data 5: how far).
+ *
+ * Valid range 4 .. 4. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_STATE_FLAG_MOVED 4u
+
+/**
+ * Simulation state component, Data 3 bit 3: Data 4 holds the simulator's ground under the aircraft
+ * (the IG draws it where it has no terrain).
+ *
+ * Valid range 8 .. 8. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash screen).
+ * Status: assumed.
+ */
+#define IG_STATE_FLAG_SIM_GROUND 8u
+
+/**
+ * IG state flags, bit 5: the IG reports contacts of the hull with its scenery and checks start
+ * spots.
+ *
+ * Valid range 32 .. 32. Source: icd: docs/icd/cigi-ig.md (Solid scenery, start check, crash
+ * screen). Status: assumed.
+ */
+#define IG_EVT_SOLID 32u
+
+/**
+ * IG state flags, bit 6: the IG's scenery did not load where the aircraft is (network): it draws
+ * flat ground at the simulator's height (status ig.no_scenery, the overlay page's note).
+ *
+ * Valid range 64 .. 64. Source: icd: docs/icd/cigi-ig.md (Solid scenery). Status: assumed.
+ */
+#define IG_EVT_NO_SCENERY 64u
+
+/**
+ * Skids higher than this above the ground: the aircraft is in the air for the start check, m.
+ *
+ * Valid range 0.1 .. 10.0 m. Source: design. Status: assumed.
+ */
+#define IG_SPOT_AIR_M 1.0
+
+/* ---- Pilot aids: engine switches, autopilot and help from the IG's menu (docs/icd/cigi-ig.md) ---- */
+
+/**
+ * System component: pilot aids (State 1; Data 1 = engaged autopilot modes, the flight computers'
+ * AP_* bits; Data 2 = IG_AIDS_FLAG_* bits).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_COMP_SYS_AIDS 8u
+
+/**
+ * Frame phase of the 10 Hz pilot aids component: f % IG_COMPONENT_EVERY == IG_AIDS_PHASE, frames.
+ *
+ * The lightest phase (only the 1 Hz web server component): the component frame (phase 1) has no
+ * room left. Valid range 0 .. 5 frames. Source: icd: cigi-ig.md Timing. Status: assumed.
+ */
+#define IG_AIDS_PHASE 5u
+
+/**
+ * Pilot aids, Data 2 bit 0: the simulator takes the engine switch and autopilot requests of the
+ * IG's menu (an older one does not: the IG leaves those rows out).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_REQUESTS 1u
+
+/**
+ * Pilot aids, Data 2 bit 1: Data 1 holds the autopilot modes of the flight computers (their
+ * telemetry is coming).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_FCS 2u
+
+/**
+ * Pilot aids, Data 2 bit 2: the simulator has the pilot guidance (overlay page, ui help and ui
+ * advice): the IG offers its help and advice rows.
+ *
+ * Valid range 4 .. 4. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_GUIDE 4u
+
+/**
+ * Pilot aids, Data 2 bit 3: alert advice is shown on the overlay (ui advice on).
+ *
+ * Valid range 8 .. 8. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_ADVICE 8u
+
+/**
+ * Pilot aids, Data 2 bit 4: the controls and help card is shown on the overlay (ui help on).
+ *
+ * Valid range 16 .. 16. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_HELP 16u
+
+/**
+ * Engine components, Data 4 = the engine control switch position (HAL_ENG_SW_*: 0 OFF, 1 IDLE, 2
+ * FLY) + this; 0: not given (an older simulator).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md Component Control (Entity components 5, 6).
+ * Status: assumed.
+ */
+#define IG_ENG_SW_GIVEN 1u
+
+/**
+ * Engine components, Data 5 = the engine control state of the flight computers (fcs_eng_state_t: 0
+ * OFF, 1 CRANK, 2 LIGHTOFF, 3 ACCEL, 4 IDLE, 5 FLY, 6 OEI, 7 RELIGHT, 8 SHUTDOWN, 9 MOTOR, 10
+ * ABORT, 11 FAILED) + this; 0: not known (no flight computer telemetry, or an older simulator).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md Component Control (Entity components 5, 6).
+ * Status: assumed.
+ */
+#define IG_ENG_STATE_GIVEN 1u
+
+/* ---- Obstacles and the mission destination (docs/icd/cigi-ig.md) ----------------------------- */
+
+/**
+ * Entity ID of the first obstacle: obstacle k of the set (0 to HAL_OBST_MAX - 1) is entity
+ * IG_OBST_ENTITY_BASE + k.
+ *
+ * Valid range 1 .. 65503. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_ENTITY_BASE 1000u
+
+/**
+ * Entity Type of a block; cylinder, wall and roof follow (the type is this plus the shape,
+ * obs_shape_t).
+ *
+ * Valid range 1 .. 65531. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_TYPE_BASE 200u
+
+/**
+ * Entity ID of the mission destination marker.
+ *
+ * Valid range 1 .. 65535. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_DEST_ENTITY_ID 1100u
+
+/**
+ * Entity Type of the mission destination marker.
+ *
+ * Valid range 1 .. 65535. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_DEST_TYPE 210u
+
+/**
+ * Entity component of an obstacle entity (Instance ID = its Entity ID): its shape (State) and sizes
+ * (Data 1 = half length m, 2 = half width m, 3 = height m, floats; 4 = flags; 5 = obstacle number
+ * and channel group; 6 = radius of the simulator's Earth sphere m, float).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_COMP_OBST_SHAPE 20u
+
+/**
+ * Obstacle shape, Data 4 bit 0: the obstacle stands on the ground (the IG draws it down to its
+ * terrain).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_FLAG_GROUNDED 1u
+
+/**
+ * Obstacle shape, Data 4 bit 1: the obstacle is hidden from the flight computers (the IG draws it
+ * all the same).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_FLAG_HIDDEN 2u
+
+/**
+ * Obstacle shape, Data 5: the channel group above the 16-bit obstacle number, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_GROUP_SHIFT 16u
+
+/**
+ * An obstacle whose bottom is less than this above the simulator's ground under its centre stands
+ * on the ground, m.
+ *
+ * The simulator's ground follows the IG's under the aircraft only, so the ground under an obstacle
+ * drawn on it can be a few metres off; a roof or a raised obstacle is higher than this. Valid range
+ * 0.0 .. 100.0 m. Source: design. Status: assumed.
+ */
+#define IG_OBST_GROUNDED_M 5.0
+
+/**
+ * System component: the obstacle set (Data 1 = revision, 2 = obstacles, 3 = obstacle number of the
+ * proximity alert, 4 = obstacle number hit, 5 = flags: bit 0 a destination is marked).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_COMP_SYS_OBST 9u
+
+/**
+ * Obstacle set, Data 5 bit 0: the destination marker entity is active.
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_SET_FLAG_DEST 1u
+
+/**
+ * Entity slots the obstacles take turns in: one per obstacle of the set (HAL_OBST_MAX, 32), and the
+ * destination marker.
+ *
+ * Valid range 2 .. 256. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_SLOTS 33u
+
+/**
+ * Obstacle slots sent in every frame when nothing changed (all 33 in 0.55 s: a late IG has them
+ * within a second), count.
+ *
+ * Valid range 1 .. 32 count. Source: design. Status: assumed.
+ */
+#define IG_FILL_STEADY 1u
+
+/**
+ * An obstacle slot no longer used is sent as destroyed this many times (each pass of the slots),
+ * then left alone.
+ *
+ * A lost datagram does not leave an obstacle drawn; an IG that connects later never had it. Valid
+ * range 1 .. 60. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_OBST_GONE_SENDS 3u
+
+/**
+ * IG state flags, bit 4: the IG draws the destination marker.
+ *
+ * Valid range 16 .. 16. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_EVT_DEST_DRAWN 16u
+
+/**
+ * IG state flags, bits 16-23: obstacles the IG draws, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_EVT_OBST_SHIFT 16u
+
+/**
+ * IG state flags: mask of the obstacle count after the shift.
+ *
+ * Valid range 255 .. 255. Source: icd: docs/icd/cigi-ig.md (Obstacles). Status: assumed.
+ */
+#define IG_EVT_OBST_MASK 255u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT(((IG_HOT_EVERY) >= 1u) && ((IG_HOT_EVERY) <= 8u), prm_IG_HOT_EVERY);
+AZOS_STATIC_ASSERT((IG_HOT_PHASE) <= 7u, prm_IG_HOT_PHASE);
 AZOS_STATIC_ASSERT((IG_EVENT_STATE) <= 65535u, prm_IG_EVENT_STATE);
 AZOS_STATIC_ASSERT((IG_EVT_WORD_FLAGS) <= 2u, prm_IG_EVT_WORD_FLAGS);
 AZOS_STATIC_ASSERT((IG_EVT_WORD_VOLUME) <= 2u, prm_IG_EVT_WORD_VOLUME);
@@ -1575,5 +2074,51 @@ AZOS_STATIC_ASSERT(((IG_AURAL_TEXT_MAX) >= 1u) && ((IG_AURAL_TEXT_MAX) <= 25u), 
 AZOS_STATIC_ASSERT(((IG_CMD_QUEUE) >= 1u) && ((IG_CMD_QUEUE) <= 64u), prm_IG_CMD_QUEUE);
 AZOS_STATIC_ASSERT(((IG_HOT_ASKS) >= 16u) && ((IG_HOT_ASKS) <= 16u), prm_IG_HOT_ASKS);
 AZOS_STATIC_ASSERT(((IG_VIEW_ACK_MSGS) >= 1u) && ((IG_VIEW_ACK_MSGS) <= 600u), prm_IG_VIEW_ACK_MSGS);
+AZOS_STATIC_ASSERT(((IG_HULL_SEG_MAX) >= 33u) && ((IG_HULL_SEG_MAX) <= 255u), prm_IG_HULL_SEG_MAX);
+AZOS_STATIC_ASSERT(((IG_HULL_SIDES_CABIN) >= 3u) && ((IG_HULL_SIDES_CABIN) <= 16u), prm_IG_HULL_SIDES_CABIN);
+AZOS_STATIC_ASSERT(((IG_HULL_SIDES_BOOM) >= 3u) && ((IG_HULL_SIDES_BOOM) <= 16u), prm_IG_HULL_SIDES_BOOM);
+AZOS_STATIC_ASSERT(((IG_HULL_SPOKES_MR) >= 1u) && ((IG_HULL_SPOKES_MR) <= 16u), prm_IG_HULL_SPOKES_MR);
+AZOS_STATIC_ASSERT(((IG_HULL_RIM_MR) >= 3u) && ((IG_HULL_RIM_MR) <= 32u), prm_IG_HULL_RIM_MR);
+AZOS_STATIC_ASSERT(((IG_HULL_SPOKES_TR) >= 1u) && ((IG_HULL_SPOKES_TR) <= 16u), prm_IG_HULL_SPOKES_TR);
+AZOS_STATIC_ASSERT(((IG_MAT_TERRAIN) >= 1u) && ((IG_MAT_TERRAIN) <= 1u), prm_IG_MAT_TERRAIN);
+AZOS_STATIC_ASSERT(((IG_MAT_BUILDING) >= 2u) && ((IG_MAT_BUILDING) <= 2u), prm_IG_MAT_BUILDING);
+AZOS_STATIC_ASSERT(((IG_BELOW_COUNT) >= 1u) && ((IG_BELOW_COUNT) <= 30u), prm_IG_BELOW_COUNT);
+AZOS_STATIC_ASSERT(((IG_SPOT_MOVES_MAX) >= 1u) && ((IG_SPOT_MOVES_MAX) <= 10u), prm_IG_SPOT_MOVES_MAX);
+AZOS_STATIC_ASSERT(((IG_EVENT_SPOT) >= 2u) && ((IG_EVENT_SPOT) <= 2u), prm_IG_EVENT_SPOT);
+AZOS_STATIC_ASSERT(((IG_SPOT_RESULT_SHIFT) >= 16u) && ((IG_SPOT_RESULT_SHIFT) <= 16u), prm_IG_SPOT_RESULT_SHIFT);
+AZOS_STATIC_ASSERT(((IG_SPOT_REASON_SHIFT) >= 24u) && ((IG_SPOT_REASON_SHIFT) <= 24u), prm_IG_SPOT_REASON_SHIFT);
+AZOS_STATIC_ASSERT(((IG_CRASH_HIT) >= 1u) && ((IG_CRASH_HIT) <= 1u), prm_IG_CRASH_HIT);
+AZOS_STATIC_ASSERT(((IG_CRASH_OTHER) >= 2u) && ((IG_CRASH_OTHER) <= 2u), prm_IG_CRASH_OTHER);
+AZOS_STATIC_ASSERT(((IG_CRASH_TEXT_PARTS) >= 1u) && ((IG_CRASH_TEXT_PARTS) <= 8u), prm_IG_CRASH_TEXT_PARTS);
+AZOS_STATIC_ASSERT(((IG_TEXT_CHARS) >= 24u) && ((IG_TEXT_CHARS) <= 24u), prm_IG_TEXT_CHARS);
+AZOS_STATIC_ASSERT((IG_SCENE_PHASE) <= 5u, prm_IG_SCENE_PHASE);
+AZOS_STATIC_ASSERT(((IG_STATE_FLAG_GROUND) >= 1u) && ((IG_STATE_FLAG_GROUND) <= 1u), prm_IG_STATE_FLAG_GROUND);
+AZOS_STATIC_ASSERT(((IG_STATE_FLAG_CHECK) >= 2u) && ((IG_STATE_FLAG_CHECK) <= 2u), prm_IG_STATE_FLAG_CHECK);
+AZOS_STATIC_ASSERT(((IG_STATE_FLAG_MOVED) >= 4u) && ((IG_STATE_FLAG_MOVED) <= 4u), prm_IG_STATE_FLAG_MOVED);
+AZOS_STATIC_ASSERT(((IG_STATE_FLAG_SIM_GROUND) >= 8u) && ((IG_STATE_FLAG_SIM_GROUND) <= 8u), prm_IG_STATE_FLAG_SIM_GROUND);
+AZOS_STATIC_ASSERT(((IG_EVT_SOLID) >= 32u) && ((IG_EVT_SOLID) <= 32u), prm_IG_EVT_SOLID);
+AZOS_STATIC_ASSERT(((IG_EVT_NO_SCENERY) >= 64u) && ((IG_EVT_NO_SCENERY) <= 64u), prm_IG_EVT_NO_SCENERY);
+AZOS_STATIC_ASSERT((IG_AIDS_PHASE) <= 5u, prm_IG_AIDS_PHASE);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_REQUESTS) >= 1u) && ((IG_AIDS_FLAG_REQUESTS) <= 1u), prm_IG_AIDS_FLAG_REQUESTS);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_FCS) >= 2u) && ((IG_AIDS_FLAG_FCS) <= 2u), prm_IG_AIDS_FLAG_FCS);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_GUIDE) >= 4u) && ((IG_AIDS_FLAG_GUIDE) <= 4u), prm_IG_AIDS_FLAG_GUIDE);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_ADVICE) >= 8u) && ((IG_AIDS_FLAG_ADVICE) <= 8u), prm_IG_AIDS_FLAG_ADVICE);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_HELP) >= 16u) && ((IG_AIDS_FLAG_HELP) <= 16u), prm_IG_AIDS_FLAG_HELP);
+AZOS_STATIC_ASSERT(((IG_ENG_SW_GIVEN) >= 1u) && ((IG_ENG_SW_GIVEN) <= 1u), prm_IG_ENG_SW_GIVEN);
+AZOS_STATIC_ASSERT(((IG_ENG_STATE_GIVEN) >= 1u) && ((IG_ENG_STATE_GIVEN) <= 1u), prm_IG_ENG_STATE_GIVEN);
+AZOS_STATIC_ASSERT(((IG_OBST_ENTITY_BASE) >= 1u) && ((IG_OBST_ENTITY_BASE) <= 65503u), prm_IG_OBST_ENTITY_BASE);
+AZOS_STATIC_ASSERT(((IG_OBST_TYPE_BASE) >= 1u) && ((IG_OBST_TYPE_BASE) <= 65531u), prm_IG_OBST_TYPE_BASE);
+AZOS_STATIC_ASSERT(((IG_DEST_ENTITY_ID) >= 1u) && ((IG_DEST_ENTITY_ID) <= 65535u), prm_IG_DEST_ENTITY_ID);
+AZOS_STATIC_ASSERT(((IG_DEST_TYPE) >= 1u) && ((IG_DEST_TYPE) <= 65535u), prm_IG_DEST_TYPE);
+AZOS_STATIC_ASSERT(((IG_OBST_FLAG_GROUNDED) >= 1u) && ((IG_OBST_FLAG_GROUNDED) <= 1u), prm_IG_OBST_FLAG_GROUNDED);
+AZOS_STATIC_ASSERT(((IG_OBST_FLAG_HIDDEN) >= 2u) && ((IG_OBST_FLAG_HIDDEN) <= 2u), prm_IG_OBST_FLAG_HIDDEN);
+AZOS_STATIC_ASSERT(((IG_OBST_GROUP_SHIFT) >= 16u) && ((IG_OBST_GROUP_SHIFT) <= 16u), prm_IG_OBST_GROUP_SHIFT);
+AZOS_STATIC_ASSERT(((IG_SET_FLAG_DEST) >= 1u) && ((IG_SET_FLAG_DEST) <= 1u), prm_IG_SET_FLAG_DEST);
+AZOS_STATIC_ASSERT(((IG_OBST_SLOTS) >= 2u) && ((IG_OBST_SLOTS) <= 256u), prm_IG_OBST_SLOTS);
+AZOS_STATIC_ASSERT(((IG_FILL_STEADY) >= 1u) && ((IG_FILL_STEADY) <= 32u), prm_IG_FILL_STEADY);
+AZOS_STATIC_ASSERT(((IG_OBST_GONE_SENDS) >= 1u) && ((IG_OBST_GONE_SENDS) <= 60u), prm_IG_OBST_GONE_SENDS);
+AZOS_STATIC_ASSERT(((IG_EVT_DEST_DRAWN) >= 16u) && ((IG_EVT_DEST_DRAWN) <= 16u), prm_IG_EVT_DEST_DRAWN);
+AZOS_STATIC_ASSERT(((IG_EVT_OBST_SHIFT) >= 16u) && ((IG_EVT_OBST_SHIFT) <= 16u), prm_IG_EVT_OBST_SHIFT);
+AZOS_STATIC_ASSERT(((IG_EVT_OBST_MASK) >= 255u) && ((IG_EVT_OBST_MASK) <= 255u), prm_IG_EVT_OBST_MASK);
 
 #endif /* SIM_IG_PARAMS_H */

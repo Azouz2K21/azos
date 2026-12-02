@@ -1,0 +1,9 @@
+name Departure into a 20 m/s head wind
+category Weather
+order 60
+desc Hovering at 30 m facing a 20 m/s wind: 20 m/s of airspeed over a fixed spot, and the hover law
+desc still holds it. Push the cyclic forward: at 5 m/s over the ground the forward-flight law takes
+desc over (it follows the airspeed, not the ground speed). Fly at 10 m/s over the ground, turn with
+desc bank alone, then press HOVER and watch the aircraft come back to a spot.
+env wind 0 20 0.1
+start air height=30 hdg=0

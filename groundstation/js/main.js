@@ -11,6 +11,9 @@ import { EngineDisplay, CasList } from './engines.js';
 import { Input } from './input.js';
 import { Panels } from './panels.js';
 import { followApp } from './app_window.js';
+import { OverlayLayer } from './overlay_layer.js';
+import { installHelpKey } from './guide.js';
+import { CameraWindow } from './camera_view.js';
 import { $, fmtTime, isTyping, reportError, setText, setClass } from './util.js';
 import { CAMERA } from './visual_config.js';
 
@@ -37,6 +40,15 @@ const cas = new CasList($('#cas'), store, net);
 const input = new Input(net, store, $('#input-ind'), { fly: !viewOff });
 const panels = new Panels($('#tabs'), $('#tab-body'), store, net, input);
 followApp(store);
+
+// pilot guidance: the state notes over the 3D view (what a press did: "ENGINES: FLY", "HOVER not
+// available: on the ground") and the controls and help card over the page (F1 or ?, or "ui help
+// on" from any window). The advice of the alerts is on the CAS panel.
+const notes = viewOff ? null : new OverlayLayer($('#view3d'), store, { advice: false, notes: true, help: false });
+const help = new OverlayLayer(document.body, store, { advice: false, notes: false, help: true });
+help.root.classList.add('ov-fixed');
+help.onHelpClick = () => net.send('ui help off');
+installHelpKey(net, store, (what) => help.toggleLocalHelp(what));
 
 // ---------------------------------------------------------------- top bar
 const tb = {
@@ -79,6 +91,14 @@ store.on('status', (s) => {
 store.on('schema', () => {
   banner.hidden = true;
 });
+// forward camera: a floating window with the left camera's live picture (?camera=1 opens it)
+const camwin = new CameraWindow(net, store);
+const tbCamera = $('#tb-camera');
+tbCamera.addEventListener('click', () => {
+  setClass(tbCamera, 'btn sm' + (camwin.toggle() ? ' on' : ''));
+  tbCamera.blur();
+});
+if (params.get('camera') === '1') tbCamera.click();
 tb.pause.addEventListener('click', () => {
   const paused = store.status && store.status.paused;
   net.send(paused ? 'sim resume' : 'sim pause');
@@ -179,4 +199,4 @@ requestAnimationFrame(loop);
 net.connect();
 
 // handle for debugging from the browser console
-window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels, buses: panels.bus };
+window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels, buses: panels.bus, camwin, notes, help };

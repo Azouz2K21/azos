@@ -52,6 +52,7 @@ namespace AzosIG
 	constexpr uint16 CompSysAural = 4;   // the aural alert: state = kind, Data 1 serial, 2 message, 3 warning on, 4 IG plays
 	constexpr uint16 CompSysMenu = 5;    // the controller's menu presses (counters, Data 1..5 and 6 low/high half)
 	constexpr uint16 CompSysAuralText = 6; // the alert's text, 4 ASCII characters a word, first in the high byte
+	constexpr uint16 CompSysCrashText = 7; // why the aircraft crashed (Instance ID = part of the text; AzosScene::FCrashText)
 
 	// Aural alert kinds (System component Aural, state)
 	enum class EAural : uint8
@@ -80,6 +81,8 @@ namespace AzosIG
 	constexpr uint32 StateSoundOn = 2u;
 	constexpr uint32 StateMenuAvailable = 4u;
 	constexpr uint32 StateViewShift = 8u;
+	constexpr uint32 StateSolid = 32u; // the IG reports contacts of the hull with its scenery and checks start spots
+	constexpr uint32 StateNoScenery = 64u; // the scenery did not load where the aircraft is: flat ground at the simulator's height
 	enum class ERequest : uint8
 	{
 		None,
@@ -88,7 +91,23 @@ namespace AzosIG
 		OpenMission,
 		OpenLauncher,
 		Acknowledge,
-		Quit
+		Quit,
+		FlyHere,  // the crash screen: on the ground where the aircraft is, rotor turning
+		FlyStart, // the crash screen: on the ground at the start location
+		// the pilot aids of the menu (docs/icd/cigi-ig.md "Pilot aids")
+		EnginesUp,   // both engine switches one step up (OFF > IDLE > FLY)
+		EnginesDown, // one step down (on the ground only)
+		ApHover,
+		ApAlt,
+		ApHdg,
+		ApSpd,
+		AutoTakeoff,
+		AutoLand,
+		ApOff,
+		Mission,     // the FMS engaged on the loaded route, or disengaged
+		Help,        // the controls and help card shown or hidden
+		AdviceOn,
+		AdviceOff,
 	};
 
 	// Weather layers

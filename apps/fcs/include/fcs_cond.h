@@ -74,7 +74,13 @@ typedef struct {
 
 /** Navigation-filter state (partition P0). */
 typedef struct {
-    azos_f32 vn, ve, pn, pe;        /**< Horizontal velocity and position estimates. */
+    azos_f32 vn, ve, pn, pe;        /**< Horizontal velocity (true north and east, m/s) and
+                                         position (north and east of the anchor, m) estimates. */
+    hal_geo_t anchor;               /**< Navigation anchor: the WGS-84 position the horizontal
+                                         position estimates and the voted GNSS position are
+                                         measured from; it follows the aircraft. */
+    azos_bool anchor_ok;            /**< The anchor has been given a position. */
+    azos_f32 kn, ke;                /**< Metres of a latitude and of a longitude code at the anchor. */
     azos_f32 h_vn[FNP_DELAY], h_ve[FNP_DELAY], h_pn[FNP_DELAY], h_pe[FNP_DELAY]; /**< Past estimates. */
     azos_f32 alt, hdot;             /**< Vertical estimates. */
     azos_f32 h_alt[FNP_DELAY], h_hdot[FNP_DELAY];
@@ -94,6 +100,8 @@ typedef struct {
     azos_u16 baro_init_n;           /**< Frames with GNSS and air data valid before initialisation. */
     azos_f32 wind_n, wind_e;        /**< Wind estimate, m/s. */
     azos_bool wind_init;
+    azos_f32 slip_f;                /**< Filtered side-force balance of the sideslip measurement, N. */
+    azos_bool slip_init;            /**< slip_f holds a sample. */
     azos_u16 ias_n, alt_n, vs_n, hdg_n;    /**< Disagreement persistence counters. */
     azos_u16 ias_ok_n, alt_ok_n, vs_ok_n, hdg_ok_n; /**< Agreement persistence counters. */
     azos_bool ias_unrel, alt_unrel, vs_unrel, hdg_dis; /**< Declarations. */

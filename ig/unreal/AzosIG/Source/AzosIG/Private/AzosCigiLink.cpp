@@ -240,8 +240,11 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			else if (C.Id == CompEngine1 || C.Id == CompEngine2)
 			{
 				const int32 E = C.Id - CompEngine1;
-				S.bEngineRunning[E] = C.State != 0;
-				S.EngineN1[E] = AzosCigi::FloatFromWord(C.Data[0]);
+				const AzosScene::FEngine Eng = AzosScene::DecodeEngine(C);
+				S.bEngineRunning[E] = Eng.bRunning;
+				S.EngineN1[E] = Eng.N1Pct;
+				S.EngineSwitch[E] = Eng.Switch;
+				S.EngineState[E] = Eng.State;
 			}
 			else if (C.Id == CompRotor)
 			{
@@ -270,6 +273,17 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 		{
 			S.SimState = C.State <= static_cast<uint8>(ESimState::Crashed) ? static_cast<ESimState>(C.State) : ESimState::Running;
 			S.SimSpeed = AzosCigi::FloatFromWord(C.Data[0]);
+			S.Sim = AzosScene::DecodeSimState(C);
+			S.bHaveSim = true;
+		}
+		else if (C.Class == ClassSystem && C.Id == CompSysCrashText)
+		{
+			(void)S.Crash.Take(C);
+		}
+		else if (C.Class == ClassSystem && C.Id == AzosScene::CompPilotAids)
+		{
+			S.Aids = AzosScene::DecodePilotAids(C);
+			S.bHaveAids = true;
 		}
 		else if (C.Class == ClassView && C.Id == CompViewMode)
 		{
@@ -378,12 +392,20 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 	case AzosCigi::IdHotReq:
 		HotRequests.Add({ P.HotReq, LastHostFrame });
 		break;
+	case AzosCigi::IdCollSegDef:
+		if (P.CollSegDef.Entity == OwnshipId && P.CollSegDef.Segment < AzosScene::MaxHullSegments)
+		{
+			S.Hull[P.CollSegDef.Segment] = AzosScene::DecodeHullSegment(P.CollSegDef);
+			S.HullCount = FMath::Max(S.HullCount, static_cast<int32>(P.CollSegDef.Segment) + 1);
+		}
+		break;
 	default:
 		break; // IG-to-host packets from the host are ignored
 	}
 }
 
-void FAzosCigiLink::SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& Responses, const AzosCigi::FEvent& State)
+void FAzosCigiLink::SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& Responses, const AzosCigi::FEvent& State,
+	const AzosCigi::FEvent& Spot, const AzosCigi::FCollSegNotif* Contact)
 {
 	if (Socket == nullptr || !HostAddr.IsValid())
 	{
@@ -401,7 +423,12 @@ void FAzosCigiLink::SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& 
 	Sof.Timestamp = static_cast<uint32>(FPlatformTime::Seconds() / AzosCigi::SecondsPerTick);
 	Sof.LastHostFrame = LastHostFrame;
 	(void)W.PutSof(Sof);
-	(void)W.PutEvent(State); // before the answers: it always fits
+	(void)W.PutEvent(State); // before the answers: these always fit
+	(void)W.PutEvent(Spot);
+	if (Contact != nullptr)
+	{
+		(void)W.PutCollSegNotif(*Contact);
+	}
 	for (const AzosCigi::FHotResp& R : Responses)
 	{
 		AzosCigi::FHotResp Out = R;

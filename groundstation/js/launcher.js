@@ -1,7 +1,9 @@
 // AZOS launcher (launcher.html): the window the Start-menu entry opens. It shows what runs (the
 // simulator and its port, the game controller, the Unreal IG, the location) and starts the rest:
 // the Unreal IG on the chosen monitor, the telemetry window, the ground station pages, a new start
-// location; it keeps the app settings and quits AZOS. Every action is a simulator command
+// location; it keeps the app settings and quits AZOS. HOW TO FLY is the first flight in five steps
+// (js/guide.js), open until it is closed once; after a crash a card says what happened and offers
+// to fly again (status.crash). Every action is a simulator command
 // (docs/icd/ground-station-protocol.md, "AZOS app"): ui open, ig start, ig stop, app set, app quit,
 // geo origin, start.
 //
@@ -16,6 +18,8 @@ import { sharedElevation } from './world/elevation.js';
 import { seaFloor } from './world/terrarium.js';
 import * as WC from './world/world_config.js';
 import { followApp, inApp, APP_CLOSE_MS } from './app_window.js';
+import { howToFly } from './guide.js';
+import { crashInfo } from './advice.js';
 
 const L = Object.freeze({
   QUIT_ARM_MS: 4000, // QUIT AZOS: a second click within this time quits
@@ -32,6 +36,7 @@ const L = Object.freeze({
   DRAG_PX: 4,
   MON_MAP_PAD: 8, // px round the monitor schematic
   STORE_KEY: 'azos.launcher',
+  HOW_KEY: 'azos.launcher.how', // false once HOW TO FLY was closed by hand
   // pages for a simulator without the app host (opened as ordinary windows)
   FALLBACK_URLS: { telemetry: 'telemetry.html', groundstation: './', mission: './?tab=mis&view=off', scenarios: './?tab=scn&view=off' },
 });
@@ -73,6 +78,10 @@ function openPage(page) {
 
 const B = {
   fly: big('FLY IN UNREAL', 'Unreal on the chosen monitor', () => send('ig start'), 'primary'),
+  how: big('HOW TO FLY', 'The first flight in five steps', () => {
+    togglePanel('how');
+    storageSet(L.HOW_KEY, !panels.how.hidden); // stays as it was left
+  }),
   tel: big('TELEMETRY', 'Flight data, map, lanes', () => openPage('telemetry')),
   gs: big('GROUND STATION', 'Everything, with the 3D view', () => openPage('groundstation')),
   mis: big('MISSION & OBSTACLES', 'Plan a route, place obstacles', () => openPage('mission')),
@@ -83,7 +92,7 @@ const B = {
 };
 $('l-buttons').append(...Object.values(B));
 
-const panels = { loc: $('p-loc'), set: $('p-set') };
+const panels = { how: $('p-how'), loc: $('p-loc'), set: $('p-set') };
 function togglePanel(id) {
   for (const k in panels) {
     const open = k === id ? panels[k].hidden : false;
@@ -190,7 +199,48 @@ store.on('status', (s) => {
   if (a) setText(B.tel.sub, `Flight data, map, lanes · ${monName(a.windows_monitor)}`);
   setText(B.quit.sub, a && !a.by_app ? 'Stop Unreal; the simulator (started by hand) keeps running' : 'Stop Unreal and the simulator');
   renderSettings();
+  renderCrash(s);
 });
+
+// ------------------------------------------------------------------------------------ crash
+
+const crashEl = $('p-crash');
+let crashSig = '';
+/** After a crash: what happened and the ways to fly again (the commands are the simulator's). */
+function renderCrash(s) {
+  const c = crashInfo(s);
+  const sig = JSON.stringify(c);
+  if (sig === crashSig) return;
+  crashSig = sig;
+  crashEl.hidden = !c;
+  if (!c) {
+    crashEl.replaceChildren();
+    return;
+  }
+  const choice = (label, hint, onclick, cls) => h('button', { class: 'btn ' + cls, onclick }, label, h('small', null, hint));
+  crashEl.replaceChildren(
+    h('div', { class: 't' }, c.title),
+    h('div', { class: 'r' }, c.text),
+    h('div', { class: 'l-line' },
+      ...c.again.map((a) => choice(String(a.label), String(a.hint || ''), () => send(String(a.cmd)), 'go')),
+      choice('CHANGE LOCATION', 'another airport or a point on the map', () => {
+        if (panels.loc.hidden) togglePanel('loc');
+      }, '')));
+}
+
+// ------------------------------------------------------------------------------------ how to fly
+
+function buildHow() {
+  panels.how.append(
+    h('h2', null, 'HOW TO FLY'),
+    h('div', { class: 'hint lead' }, 'Your first flight, with the controller. FLY IN UNREAL opens the flying view (the scenery loads first). ' +
+      'You start on the ground: on a helipad, else at the end of the longest runway, facing along it.'),
+    howToFly());
+  if (storageGet(L.HOW_KEY, true) !== false) {
+    panels.how.hidden = false; // open until it is closed once
+    B.how.classList.add('open');
+  }
+}
 
 const stopIg = h('button', { class: 'btn warn', style: 'margin-left:10px;padding:2px 8px', hidden: true, onclick: () => send('ig stop'), title: 'Stop the Unreal IG AZOS started' }, 'STOP UNREAL');
 
@@ -610,6 +660,7 @@ class MiniMap {
 let miniMap = null;
 buildSettings();
 buildLocation();
+buildHow();
 net.connect();
 
 window.azosLauncher = { store, net, panels, miniMap }; // for tests and debugging

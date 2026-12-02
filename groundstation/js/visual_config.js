@@ -393,10 +393,14 @@ export const COCKPIT = {
   // small knobs on the panel wings below the side displays (panel frame x, y)
   WING_KNOBS: { Y: -0.128, X: [-0.46, -0.36, -0.26, 0.26, 0.46], R: 0.007, H: 0.01 },
   // engine control strip on the centre stack: printed face [w, h] at y; two rotary switches (OFF /
-  // IDLE / FLT) and two guarded toggles at panel x (m)
+  // IDLE / FLT) and two guarded toggles at panel x (m). Each rotary's pointer [w, l, h] sits
+  // POINTER_OFFSET up the face from its centre (its tip past the knob's rim) and turns about the face
+  // normal to SW_DEG of the switch position (SW_NAMES as status.engines[i].switch; + = to the left,
+  // toward the printed OFF) at SW_RATE_DPS
   ENG_STRIP: {
     Y: -0.318, SIZE: [0.27, 0.06], PX: [512, 114], ROTARY_X: [-0.075, 0.075], ROTARY_R: 0.013, ROTARY_H: 0.014,
-    POINTER: [0.004, 0.022, 0.006], TOGGLE_X: [-0.014, 0.014], GUARD: [0.014, 0.022, 0.012],
+    POINTER: [0.004, 0.022, 0.006], POINTER_OFFSET: 0.005, TOGGLE_X: [-0.014, 0.014], GUARD: [0.014, 0.022, 0.012],
+    SW_NAMES: ['OFF', 'IDLE', 'FLY'], SW_DEG: [60, 0, -60], SW_IDLE: 1, SW_RATE_DPS: 600,
   },
   // centre console: side profile (X, Y) from the stack down to the floor, HALF_W either side; the
   // printed face (FACE_W wide) runs from FACE[0] (front, top) to FACE[1] (aft, low)
@@ -483,7 +487,15 @@ export const DISPLAYS = {
   ND: { CY_FRAC: 0.6, R_FRAC: 0.42, TICK_PX: [14, 7], LABEL_IN_PX: 30, FONT_PX: 18, MIN_TRACK_SPEED: 2 },
   // crew alerting display: font and line height (fractions of the height), margin (px), flash period
   // of new messages (ms), header lamp boxes [w, h] (px)
-  CAS: { FONT_FRAC: 0.06, LINE_FRAC: 0.082, MARGIN_PX: 14, FLASH_MS: 800, LAMP_PX: [118, 26] },
+  CAS: {
+    FONT_FRAC: 0.06, LINE_FRAC: 0.082, MARGIN_PX: 14, FLASH_MS: 800, LAMP_PX: [118, 26],
+    // advice of the newest alert under the list: share of the height, font and line height
+    // (fractions of the height), most lines of the why
+    ADVICE_FRAC: 0.5, ADVICE_FONT_FRAC: 0.0415, ADVICE_LINE_FRAC: 0.051, ADVICE_WHY_LINES: 3,
+  },
+  // flight-mode annunciator on the PFD (cockpit displays): height (fraction of the display height,
+  // within MIN..MAX px) of the strip between the speed and altitude tape labels
+  FMA: { H_FRAC: 0.056, MIN_PX: 16, MAX_PX: 30 },
 };
 
 export const MATERIALS = {

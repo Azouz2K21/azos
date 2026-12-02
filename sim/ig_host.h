@@ -20,6 +20,21 @@
  * (R1), its look (R1 + right stick), its menu buttons and the aural alerts go the other way, in
  * components (docs/icd/cigi-ig.md).
  *
+ * Solid scenery (docs/icd/cigi-ig.md, "Solid scenery"): the hull of the aircraft goes to the IG as
+ * collision detection segments (the simulator's collision model, docs/design/obstacles.md section 4);
+ * a contact the IG reports with a building, or of the main rotor with the terrain it draws, ends the
+ * flight as an obstacle hit does, once the hull has been clear of the scenery since the start. A
+ * terrain answer that puts the skids IG_BELOW_TOL_M under the drawn terrain in the air ends it too.
+ * Start check: after every start (and when an IG connects with the aircraft on the ground) the
+ * simulation pauses until the IG has loaded the scenery there and checked the spot; a spot in or
+ * against a building is moved to the nearest clear one the IG finds. The crash reason goes to the IG
+ * for its crash screen, whose choices come back as requests.
+ *
+ * Pilot aids (docs/icd/cigi-ig.md, "Pilot aids"): the engine control switch positions (engine
+ * components) and the engaged autopilot modes (System pilot aids component) go to the IG, whose menu
+ * steps the engine switches (down on the ground only, as the controller's D-pad), engages the
+ * autopilot modes and the mission, and turns the overlay's help and advice on and off, as requests.
+ *
  * The IG's origin follows the simulator's geo origin ("geo origin", also from a scenario or the
  * ground station's WORLD card): each new geo origin is adopted, with the geoid back to automatic.
  * "ig origin" sets another one, kept until the next geo origin.
@@ -30,6 +45,7 @@
  *   ig light nav|strobe|landing|search on|off|auto | ig search <pan deg> <tilt deg>
  *   ig origin <lat> <lon> <elev m> | ig geoid <m>|auto | ig tower <n> <e> <height m>
  *   ig date <yyyy-mm-dd>|today | ig menu (open or close the IG's menu) | ig ground on|off
+ *   ig collide on|off (contacts with the IG's scenery crash, default on) | ig spot on|off (start check)
  *   hot                 terrain under the aircraft from the IG (event)
  *   hot <n> <e>         ask the IG for the terrain height at a point (answer as an event)
  *
@@ -64,18 +80,48 @@ typedef enum {
     IG_FAIL_RECV, IG_FAIL_FOREIGN, IG_FAIL_SEND, IG_FAIL_OVERFLOW, IG_FAIL_COUNT
 } ig_fail_t;
 
-/** Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md). */
+/** Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md). From IG_REQ_ENG_UP on:
+    the pilot aids of the IG's menu (engine switches, autopilot, help and advice on the overlay). */
 typedef enum {
     IG_REQ_NONE, IG_REQ_OPEN_TELEMETRY, IG_REQ_OPEN_GROUNDSTATION, IG_REQ_OPEN_MISSION, IG_REQ_OPEN_LAUNCHER,
-    IG_REQ_ACK, IG_REQ_QUIT, IG_REQ_COUNT
+    IG_REQ_ACK, IG_REQ_QUIT, IG_REQ_FLY_HERE, IG_REQ_FLY_START,
+    IG_REQ_ENG_UP, IG_REQ_ENG_DOWN,
+    IG_REQ_AP_HOVER, IG_REQ_AP_ALT, IG_REQ_AP_HDG, IG_REQ_AP_SPD, IG_REQ_AUTO_TO, IG_REQ_AUTO_LAND, IG_REQ_AP_OFF,
+    IG_REQ_MISSION,
+    IG_REQ_HELP, IG_REQ_ADVICE_ON, IG_REQ_ADVICE_OFF, IG_REQ_COUNT
 } ig_req_t;
+
+/** Parts of the hull, as the collision model names them (sim/obstacles.c). */
+typedef enum {
+    IG_HULL_FUSELAGE, IG_HULL_BOOM, IG_HULL_FIN, IG_HULL_SKID_LEFT, IG_HULL_SKID_RIGHT, IG_HULL_TAIL_ROTOR,
+    IG_HULL_MAIN_ROTOR, IG_HULL_PARTS
+} ig_hull_part_t;
+
+/** Answers of the IG's start check (Event IG_EVENT_SPOT, result field). */
+typedef enum {
+    IG_SPOT_CHECKING, IG_SPOT_CLEAR, IG_SPOT_MOVE, IG_SPOT_NONE_FOUND, IG_SPOT_NOT_CHECKED, IG_SPOT_RESULTS
+} ig_spot_result_t;
+
+/** Why a start spot is not clear (start check answer, reason field). */
+typedef enum {
+    IG_SPOT_WHY_NONE, IG_SPOT_WHY_INSIDE, IG_SPOT_WHY_NEAR, IG_SPOT_WHY_UNEVEN, IG_SPOT_WHY_BELOW, IG_SPOT_WHYS
+} ig_spot_why_t;
+
+/** One collision detection segment of the hull: body axes x forward, y right, z down, m. */
+typedef struct {
+    float a[AX_N], b[AX_N]; /**< Start and end. */
+    uint8_t part;           /**< ig_hull_part_t. */
+    uint32_t mask;          /**< Scenery it is tested against (IG_MAT_*). */
+} ig_hull_seg_t;
 
 /** One ownship terrain request, kept to match its answer (frame number's 4 low bits). */
 typedef struct {
     bool used;        /**< Sent and not answered. */
     uint32_t frame;   /**< Host frame it went in. */
-    double n, e;      /**< Point, m about the origin. */
+    double n, e;      /**< Point, m about the origin (ahead of the aircraft by its lead). */
     uint32_t start;   /**< world_t start_serial when it was asked. */
+    double skids;     /**< Bottom of the skids there, m above the origin's elevation. */
+    bool air;         /**< The aircraft was in the air (skids not loaded). */
 } ig_hot_ask_t;
 
 /** One aural alert for the image generator (sim/aural.c chooses it). */
@@ -159,9 +205,13 @@ typedef struct {
     bool look_sent;                     /**< The last Look component sent was not at rest. */
     uint32_t menu_count[IG_MENU_KEYS]; /**< Controller menu presses (pad_sim_menu_counts), set by the loop. */
     uint32_t menu_toggle;               /**< Menu open or close requests of the host (OPTIONS, "ig menu"). */
+    uint32_t menu_cmd[IG_MENU_KEYS];    /**< Menu presses of the "ig menu <key>" command, added to the controller's. */
     uint32_t menu_sent[IG_MENU_KEYS]; /**< Counters in the last Menu Input component sent. */
     ig_aural_t aural;                   /**< Aural alert to play (set by the simulator loop). */
     uint32_t aural_sent;                /**< seq in the last Aural component sent. */
+    bool guide;                         /**< The simulator has the pilot guidance (overlay page, ui help, ui advice): set by its loop. */
+    bool advice_on;                     /**< Alert advice is shown on the overlay (set by the simulator loop). */
+    bool help_on;                       /**< The controls and help card is shown (set by the simulator loop). */
     /* the IG's own state (IG state event) */
     bool ig_state_seen;                 /**< An IG state event arrived since connect. */
     bool ig_menu_open;                  /**< The IG's menu is open (kept when the link is lost). */
@@ -171,7 +221,8 @@ typedef struct {
     int ig_view;                        /**< Its view, -1 unknown. */
     uint32_t ig_req_serial;             /**< Serial of the last IG request seen. */
     bool menu_was_open;                 /**< ig_menu_open at the last poll. */
-    bool menu_paused;                   /**< The menu paused the simulation (resume on close). */
+    bool menu_paused;                   /**< The link paused the simulation, for the menu or a start check
+                                             (it resumes it when neither is left). */
     char cmd[IG_CMD_QUEUE][IG_CMD_MAX]; /**< Commands for the simulator (ig_host_pop_command). */
     uint32_t cmd_head, cmd_count;
     /* ground from the IG */
@@ -189,9 +240,47 @@ typedef struct {
     bool hot_invalid_reported;          /**< "No terrain" reported (once until a valid answer). */
     ig_hot_query_t query[IG_HOT_QUERIES];
     uint32_t next_query;                /**< Slot of the next query. */
+    /* solid scenery: hull segments, contacts, the skids under the drawn terrain */
+    ig_hull_seg_t hull[IG_HULL_SEG_MAX]; /**< Collision detection segments (ig_host_init). */
+    uint8_t hull_n;                     /**< Segments used. */
+    uint8_t hull_next;                  /**< Next segment definition to send. */
+    uint8_t hull_burst;                 /**< Definitions still to send at once (an IG connected). */
+    bool collide_off;                   /**< "ig collide off": contacts and the terrain check do nothing. */
+    bool ig_solid;                      /**< The IG reports contacts and checks start spots (IG state). */
+    bool ig_no_scenery;                 /**< The IG's scenery did not load where the aircraft is (IG state). */
+    bool coll_armed;                    /**< The hull has been clear since the start: a contact counts. */
+    double coll_clear_t;                /**< Wall time since which the hull is clear (or the start). */
+    uint32_t coll_start;                /**< world_t start_serial coll_clear_t belongs to. */
+    bool coll_told;                     /**< "touches the scenery at the start" reported for this start. */
+    bool coll_checked;                  /**< The start check found this start's spot clear and nothing was touched since. */
+    double coll_p0[AX_N];               /**< Position at which the start check found the spot clear, m (north, east;
+                                             the third is the height above the ground there). */
+    uint32_t coll_frame0;               /**< Host frame of the start: the IG's reports of older frames are of the place before. */
+    uint32_t ig_echo;                   /**< Last host frame the IG had read when it sent its last message. */
+    double terrain_t0;                  /**< Wall time the present rotor contact with the terrain began. */
+    double terrain_t;                   /**< Wall time of its last report (-1: none). */
+    uint32_t contacts;                  /**< Contact reports received. */
+    uint32_t below;                     /**< Terrain answers in a row with the skids under the terrain. */
+    uint32_t scenery_crashes;           /**< Flights ended by the scenery (contact or under the terrain). */
+    /* start check */
+    bool spot_off;                      /**< "ig spot off": starts are not checked. */
+    bool spot_need;                     /**< The present start (or IG) has not been checked. */
+    bool spot_pending;                  /**< The simulation waits for the IG's answer. */
+    bool spot_own;                      /**< The present start is a move of the check itself. */
+    uint32_t spot_serial;               /**< Check asked of the IG (Simulation state, Data 2). */
+    uint32_t spot_start;                /**< world_t start_serial last looked at. */
+    bool spot_start_seen;               /**< spot_start is valid. */
+    double spot_t0;                     /**< Wall time the check was asked. */
+    uint8_t spot_moves;                 /**< Moves made for this start. */
+    bool spot_moved;                    /**< This start was moved (Simulation state flag, until the next). */
+    double spot_dist;                   /**< By how far, m. */
+    uint8_t spot_result;                /**< Last answer taken (ig_spot_result_t). */
+    bool home_valid;                    /**< home_hdg holds the heading of a ground start at this origin. */
+    double home_hdg;                    /**< Heading of the last ground start at the origin, deg. */
     /* simulation state given to ig_host_poll */
     bool paused;
     double speed;
+    double now_s;                       /**< Wall time of the present poll or message. */
 } ig_host_t;
 
 /** Defaults: not connected, origin as geo.js, chase view, lights automatic. */
@@ -231,5 +320,7 @@ bool ig_host_menu_available(const ig_host_t *ig);
 void ig_host_menu_toggle(ig_host_t *ig);
 /** The IG plays the aural alerts now (it answers with its sound on); otherwise the ground station. */
 bool ig_host_plays_aural(const ig_host_t *ig);
+/** Name of a part of the hull ("main rotor", ...). */
+const char *ig_host_hull_name(uint8_t part);
 
 #endif /* SIM_IG_HOST_H */

@@ -14,12 +14,14 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "advice.h"
 #include "app_host.h"
 #include "aural.h"
 #include "azos_port_host_params.h"
 #include "bit_json.h"
 #include "buses.h"
 #include "busmon.h"
+#include "cam_stream.h"
 #include "commands.h"
 #include "commands_params.h"
 #include "fcs_internal.h"
@@ -47,6 +49,12 @@
 static world_t W;
 static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
 static aural_t g_aural; /* aural alerts: what to sound, played by the IG or the ground station (sim/aural.h) */
+static advice_t g_advice; /* pilot guidance: advice of the alerts, state notes (sim/advice.h) */
+static advice_in_t g_adv_in; /* what the guidance last looked at; the status takes the advice from it */
+static advice_cas_t g_adv_cas[FCS_CAS_MAX];
+static advice_fault_t g_adv_faults[FCS_FAULTS_MAX];
+static char g_adv_inj[ADVICE_INJ_MAX][ST_INJECTED_TEXT];
+static const char *g_adv_inj_p[ADVICE_INJ_MAX];
 static app_host_t g_app; /* the AZOS desktop app: app windows, the IG it starts, settings (sim/app_host.h) */
 static bit_track_t g_bit; /* BIT view of the lanes (sim/bit_json.c) */
 static volatile sig_atomic_t g_quit = 0;
@@ -57,6 +65,7 @@ static uint32_t g_miscompares[HAL_LANES];
 static bool g_mis_prev[HAL_LANES];
 static uint32_t g_resets_seen;
 static char g_geo_file[CMD_LINE_MAX]; /* the start location kept for the next start (sim/geo_start.h) */
+static char g_spot_file[CMD_LINE_MAX]; /* the table of airport start spots (sim/geo_start.h) */
 
 static const char *const k_phase[] = { "POWER_UP", "PBIT", "GROUND_OFF", "MAINTENANCE", "ENGINE_START",
                                        "GROUND_IDLE", "GROUND_RUN", "TAKEOFF", "HOVER", "FORWARD_FLIGHT",
@@ -278,6 +287,83 @@ static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
     }
 }
 
+static const char *const k_el_contactor[] = { "OPEN", "CLOSED", "TRIPPED" };
+static const char *const k_el_gen[] = { "OFF", "ON LINE", "FAILED", "TRIPPED" };
+static const char *const k_el_fault[] = { "NONE", "SHORT", "INTERRUPT" };
+static const char *const k_pwr_state[] = { "OK", "INTERRUPT", "DOWN" };
+/** States of k_el_contactor, k_el_gen and k_el_fault. */
+enum { EL_VIEW_OPEN = 0, EL_VIEW_CLOSED, EL_VIEW_TRIPPED };
+enum { EL_VIEW_GEN_OFF = 0, EL_VIEW_GEN_ON, EL_VIEW_GEN_FAILED, EL_VIEW_GEN_TRIPPED };
+enum { EL_VIEW_FAULT_NONE = 0, EL_VIEW_FAULT_SHORT, EL_VIEW_FAULT_INTERRUPT };
+
+/** Electrical power system: the simulator's truth (elec.*) and what the flight computers read from
+    the electrical power monitor (fcs.elec_*), for the ELEC page. */
+static void elec_signals(sigctx_t *s, bool ok, const msg_tlm_health_t *hl)
+{
+    const elec_t *e = &W.elec;
+    const fcs_elec_tlm_t *fe = &hl->elec;
+    const char *grp = "Electrical power";
+    const double X = NAN;
+    char nm[ST_SIGNAL_NAME_TEXT];
+    double end = elec_endurance_min(e);
+    bool fok = ok && fe->ok != 0u;
+    int i;
+    for (i = 0; i < EL_BUS_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.%s_v", elec_bus_keys[i]);
+        S(nm, "V", e->v[i]);
+        snprintf(nm, sizeof(nm), "elec.%s_load", elec_bus_keys[i]);
+        S(nm, "A", e->load_a[i]);
+        snprintf(nm, sizeof(nm), "elec.%s_fault", elec_bus_keys[i]);
+        SE(nm, k_el_fault, e->f_short[i] ? EL_VIEW_FAULT_SHORT : (e->intr_s[i] > 0.0 ? EL_VIEW_FAULT_INTERRUPT : EL_VIEW_FAULT_NONE));
+    }
+    for (i = 0; i < EL_GENS; i++) {
+        snprintf(nm, sizeof(nm), "elec.gen%d", i + 1);
+        SE(nm, k_el_gen, e->f_gen[i] ? EL_VIEW_GEN_FAILED
+                             : (e->k_trip[EL_K_GC1 + i] ? EL_VIEW_GEN_TRIPPED
+                                                        : (elec_gen_online(e, (uint8_t)i) ? EL_VIEW_GEN_ON : EL_VIEW_GEN_OFF)));
+        snprintf(nm, sizeof(nm), "elec.gen%d_a", i + 1);
+        S(nm, "A", e->gen_a[i]);
+        snprintf(nm, sizeof(nm), "elec.tie%d_a", i + 1);
+        S(nm, "A", e->tie_a[i]);
+        snprintf(nm, sizeof(nm), "elec.sw_gen%d", i + 1);
+        S(nm, "", e->sw_gen[i] ? 1.0 : 0.0);
+        snprintf(nm, sizeof(nm), "elec.sw_tie%d", i + 1);
+        S(nm, "", e->sw_tie[i] ? 1.0 : 0.0);
+    }
+    for (i = 0; i < EL_FEEDS; i++) {
+        snprintf(nm, sizeof(nm), "elec.feed%d_a", i + 1);
+        S(nm, "A", e->feed_a[i]);
+    }
+    S("elec.batt_a", "A", e->bat_a);
+    S("elec.batt_soc", "%", e->soc * ELEC_PCT);
+    S("elec.batt_fail", "", e->f_bat ? 1.0 : 0.0);
+    S("elec.epu_a", "A", e->epu_a);
+    S("elec.endurance", "min", end >= 0.0 ? end : X);
+    S("elec.sw_bat", "", e->sw_bat ? 1.0 : 0.0);
+    S("elec.sw_shed", "", e->sw_shed_emer ? 1.0 : 0.0);
+    S("elec.sw_epu", "", e->sw_epu ? 1.0 : 0.0);
+    for (i = 0; i < EL_K_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.k_%s", elec_contactor_names[i]);
+        SE(nm, k_el_contactor, e->k_trip[i] ? EL_VIEW_TRIPPED : (e->k_on[i] ? EL_VIEW_CLOSED : EL_VIEW_OPEN));
+    }
+    for (i = 0; i < EL_C_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.c_%s", elec_consumers[i].key);
+        S(nm, "", elec_powered(e, (uint8_t)i) ? 1.0 : 0.0);
+    }
+    S("fcs.elec_ok", "", ok ? (double)fe->ok : X);
+    S("fcs.elec_bus1_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_BUS1] : X);
+    S("fcs.elec_bus2_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_BUS2] : X);
+    S("fcs.elec_ess_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_ESS] : X);
+    S("fcs.elec_gen1_a", "A", fok ? fe->d.gen_amps[0] : X);
+    S("fcs.elec_gen2_a", "A", fok ? fe->d.gen_amps[1] : X);
+    S("fcs.elec_batt_a", "A", fok ? fe->d.bat_amps : X);
+    S("fcs.elec_batt_v", "V", fok ? fe->d.bat_volts : X);
+    S("fcs.elec_batt_soc", "%", fok ? fe->d.bat_soc : X);
+    S("fcs.elec_status", "", fok ? (double)fe->d.status : X);
+    S("fcs.elec_det", "", ok ? (double)fe->det : X);
+    S("fcs.elec_endurance", "min", (fok && fe->endurance_min >= 0.0f) ? fe->endurance_min : X);
+}
+
 static void signals(sigctx_t *s)
 {
     const heli_t *h = &W.heli;
@@ -461,6 +547,9 @@ static void signals(sigctx_t *s)
     S("fcs.dens_alt", "m", ok && f->nav.tas_ok ? f->nav.dens_alt : X);
     S("fcs.wind_n", "m/s", ok ? f->nav.wind_n : X);
     S("fcs.wind_e", "m/s", ok ? f->nav.wind_e : X);
+    S("fcs.ay", "m/s2", ok ? f->nav.ay : X);
+    S("fcs.beta", "deg", ok && f->nav.beta_ok ? f->nav.beta * ST_DEG_PER_RAD : X);
+    S("fcs.beta_ay", "deg", ok && f->nav.beta_ok ? f->nav.beta_ay * ST_DEG_PER_RAD : X);
     S("fcs.mag_hdg", "deg", ok && f->nav.mag_ok ? deg360(f->nav.mag_hdg) : X);
     S("fcs.ias_unreliable", "", ok ? (f->nav.ias_unrel ? 1.0 : 0.0) : X);
     S("fcs.baro_unreliable", "", ok ? (f->nav.baro_unrel ? 1.0 : 0.0) : X);
@@ -526,6 +615,8 @@ static void signals(sigctx_t *s)
         }
     }
 
+    elec_signals(s, ok, hl);
+
     grp = "FMS";
     SE("fms.phase", sim_fms_phase_names, ok ? f->fms.phase : X);
     S("fms.leg", "", ok ? f->fms.leg : X);
@@ -556,6 +647,11 @@ static void signals(sigctx_t *s)
         S(LN("cpu"), "%", lok ? L->tlm.cpu_pct10 / ST_PCT10_PER_PCT : X);
         S(LN("claw_us"), "us", lok ? L->tlm.claw_us : X);
         S(LN("overruns"), "", lok ? L->tlm.overruns : X);
+        S(LN("powered"), "", L->powered ? 1.0 : 0.0);
+        S(LN("supply_v"), "V", lok ? L->tlm.fcs.bus_lane[i] : X);
+        SE(LN("pwr"), k_pwr_state, lok ? L->tlm.fcs.pwr_state : X);
+        S(LN("pwr_interrupts"), "", lok ? L->tlm.fcs.pwr_interrupts : X);
+        S(LN("away"), "", ok ? (((f->pwr_away >> i) & 1u) ? 1.0 : 0.0) : X);
 #undef LN
     }
 }
@@ -605,11 +701,12 @@ static const char *lane_state_name(const sim_lane_t *L)
     return name_of(k_lane_state, N_OF(k_lane_state), L->tlm.fcs.lane_state);
 }
 
-static void injected(jbuf_t *b)
+/** The injected failures in words, one per entry of out (at most max); returns how many. */
+static int injected_list(char out[][ST_INJECTED_TEXT], int max)
 {
     int i, g, n = 0;
     char t[ST_INJECTED_TEXT];
-#define ADD() do { jb_add(b, n++ ? "," : ""); jb_str(b, t); } while (0)
+#define ADD() do { if (n < max) snprintf(out[n++], ST_INJECTED_TEXT, "%s", t); } while (0)
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
         for (g = 0; g < SF_COUNT; g++) {
@@ -626,6 +723,9 @@ static void injected(jbuf_t *b)
         for (g = 0; g < SENS_FAULT_KINDS; g++) {
             if (sensors_fault_text(&W, (uint8_t)i, g, t, sizeof(t))) ADD();
         }
+    }
+    for (i = 0; i < CAM_EYES; i++) {
+        if (sim_camera_fault_text(&W, i, t, sizeof(t))) ADD();
     }
     for (i = 0; i < (int)HAL_ENGINES; i++) { /* engine i + 1 and hydraulic system i + 1 */
         if (W.eng_flameout[i]) { snprintf(t, sizeof(t), "eng %d flameout", i + 1); ADD(); }
@@ -660,6 +760,10 @@ static void injected(jbuf_t *b)
     for (i = 0; buses_fault_text(&W.bus, (uint32_t)i, t, sizeof(t)); i++) {
         ADD();
     }
+    for (i = 0; i < elec_injected(&W.elec, -1, NULL, 0u); i++) {
+        (void)elec_injected(&W.elec, i, t, sizeof(t));
+        ADD();
+    }
     {
         char dt[DT_INJ_MAX][DT_INJ_TEXT];
         int nd = drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
@@ -669,7 +773,101 @@ static void injected(jbuf_t *b)
         }
     }
 #undef ADD
+    return n;
 }
+
+static void injected(jbuf_t *b)
+{
+    static char list[ADVICE_INJ_MAX][ST_INJECTED_TEXT];
+    int i, n = injected_list(list, (int)ADVICE_INJ_MAX);
+    for (i = 0; i < n; i++) {
+        jb_add(b, i ? "," : "");
+        jb_str(b, list[i]);
+    }
+}
+
+/** Pilot guidance: the alerts, the injected failures, the fault records and the aircraft state as
+ *  the guidance takes them; its state notes go out as events of level NOTE or REFUSED. */
+static void advice_tick(void)
+{
+    const sim_lane_t *SL = &W.lane[world_fcs_lane(&W)];
+    bool ok = SL->tlm_ok && SL->run == LP_RUNNING;
+    const msg_tlm_fcs_t *f = &SL->tlm.fcs;
+    const msg_tlm_health_t *hl = &SL->tlm.health;
+    const fcs_p2_t *p2 = &SL->fcs.p2;
+    advice_in_t *in = &g_adv_in;
+    advice_out_t out;
+    uint8_t why = ok ? f->fms.why : (uint8_t)FMS_WHY_NONE;
+    int i, n = 0;
+    memset(in, 0, sizeof(*in));
+    in->ok = ok;
+    for (i = 0; ok && i < (int)hl->n_cas && i < (int)FCS_CAS_MAX; i++) {
+        if (hl->cas[i] < (uint8_t)CAS_COUNT) {
+            g_adv_cas[n].msg = hl->cas[i];
+            g_adv_cas[n].level = (uint8_t)fcs_cas_table()[hl->cas[i]].level;
+            g_adv_cas[n].unack = (hl->cas_unack & (1u << i)) != 0u;
+            n++;
+        }
+    }
+    in->cas = g_adv_cas;
+    in->n_cas = n;
+    n = injected_list(g_adv_inj, (int)ADVICE_INJ_MAX);
+    for (i = 0; i < n; i++) g_adv_inj_p[i] = g_adv_inj[i];
+    in->injected = g_adv_inj_p;
+    in->n_injected = n;
+    n = 0;
+    for (i = 0; ok && i < (int)p2->n_faults && n < (int)FCS_FAULTS_MAX; i++) {
+        if (p2->faults[i].active) {
+            g_adv_faults[n].code = p2->faults[i].code;
+            g_adv_faults[n].detail = p2->faults[i].detail;
+            n++;
+        }
+    }
+    in->faults = g_adv_faults;
+    in->n_faults = n;
+    for (i = 0; i < (int)HAL_ENGINES; i++) {
+        in->eng_sw[i] = W.ck.eng_sw[i];
+        in->eng_state[i] = ok ? SL->tlm.eng.state[i] : (uint8_t)ENG_OFF;
+    }
+    in->maint = ok && hl->maint_active;
+    in->ap = ok ? f->ap : 0u;
+    in->law = ok ? f->law : (uint8_t)LAW_NORMAL;
+    in->phase = ok ? f->phase : (uint8_t)PH_POWER_UP;
+    in->wow = W.heli.wow;
+    in->vel_ok = ok && f->nav.vel_ok;
+    in->att_ok = ok && f->nav.att_ok;
+    in->alt_ok = ok && f->nav.alt_ok;
+    in->gs = ok ? (double)f->nav.gs : 0.0;
+    in->fms_why = (why == (uint8_t)FMS_WHY_ROUTE && !W.mis.uploaded) ? "no route uploaded (MISSION tab)" : sim_fms_why_text(why);
+    in->buttons = W.btn_seen;
+    W.btn_seen = 0u;
+    advice_step(&g_advice, in, sim_t(), &out);
+    for (i = 0; i < out.n; i++) {
+        world_event(&W, out.note[i].level, "%s", out.note[i].text);
+    }
+}
+
+/** What a crash screen needs (status "crash"). */
+static void crash_json(jbuf_t *b)
+{
+    static char cj[ADVICE_CRASH_JSON];
+    advice_crash_t c;
+    memset(&c, 0, sizeof(c));
+    c.crashed = W.heli.crashed;
+    c.reason = W.heli.crash_reason;
+    c.collided = W.obs.collided;
+    c.obstacle = (unsigned)W.obs.hit_id;
+    c.hit_text = W.obs.hit;
+    c.agl = world_agl(&W);
+    c.n = W.heli.pos[VEC_X];
+    c.e = W.heli.pos[VEC_Y];
+    c.hdg_deg = deg360(W.heli.psi);
+    c.pos_max = SCN_POS_MAX_M;
+    c.ig_ground = W.ground_ig && g_ig.connected;
+    c.terrain = W.terrain.loaded;
+    jb_add(b, ",\"crash\":%s", (advice_crash_json(&c, cj, sizeof(cj)) > 0u) ? cj : "{\"crashed\":false}");
+}
+
 
 /** Aural alerts from the source lane's crew alerts and the annunciator; the IG gets the latest. */
 static void aural_tick(double now)
@@ -772,9 +970,22 @@ static void send_status(void)
         const fcs_cas_def_t *d = &fcs_cas_table()[hl->cas[i]];
         jb_add(b, "%s{\"level\":\"%s\",\"text\":", n++ ? "," : "", name_of(k_cas_level, N_OF(k_cas_level), d->level));
         jb_str(b, d->text);
-        jb_add(b, ",\"new\":%s}", (hl->cas_unack & (1u << i)) ? "true" : "false");
+        jb_add(b, ",\"new\":%s", (hl->cas_unack & (1u << i)) ? "true" : "false");
+        {
+            /* why the alert is on and what to do (sim/advice.h) */
+            static char item[ADVICE_ITEM_JSON];
+            if (advice_item_json(&g_adv_in, hl->cas[i], item, sizeof(item)) > 0u) jb_add(b, ",%s", item);
+        }
+        jb_add(b, "}");
     }
     jb_add(b, "]");
+    {
+        /* the alert to read now: the newest unacknowledged warning, else caution */
+        static char adv[ADVICE_STATUS_JSON];
+        jb_add(b, ",\"advice\":%s",
+               (advice_status_json(&g_advice, &g_adv_in, adv, sizeof(adv)) > 0u) ? adv : "{\"current\":null,\"unack\":0}");
+    }
+    crash_json(b);
     /* cockpit annunciators as driven through the HAL (hardware truth, not the P3 display path) */
     jb_add(b, ",\"annunc\":{\"master_warning\":%s,\"master_caution\":%s,\"aural\":",
            W.annunc.master_warning ? "true" : "false", W.annunc.master_caution ? "true" : "false");
@@ -857,6 +1068,11 @@ static void send_status(void)
         static char obs[OBS_JSON_MAX];
         (void)sim_obstacles_json(&W, obs, sizeof(obs));
         jb_add(b, ",\"obstacles\":%s", obs);
+    }
+    {
+        char cam[CAM_JSON_MAX];
+        (void)sim_camera_json(&W, cam, sizeof(cam));
+        jb_add(b, ",\"camera\":%s", cam);
     }
     {
         char igj[IG_STATUS_JSON_MAX];
@@ -1035,7 +1251,7 @@ static void command(int client, const char *text)
             else if (strcmp(tok[CMD_ARG1], "ground") != 0) ok = false;
             if (ok) {
                 sim_scenario_clear(&W);
-                world_reset(&W, m);
+                geo_start_reset(&W, g_spot_file, m); /* on the airport's start spot, when the origin has one */
             }
         } else if (strcmp(tok[1], "pause") == 0 && n == CMD_WORDS_NOARG) {
             g_paused = true;
@@ -1052,18 +1268,29 @@ static void command(int client, const char *text)
         ok = true;
     } else if (strcmp(tok[0], "pad") == 0) {
         ok = pad_sim_command(&W, line);
+    } else if (strcmp(tok[0], "cam") == 0 && n == CMD_WORDS_1ARG && strcmp(tok[1], "watch") == 0) {
+        ok = cam_stream_watch(client, tok[CMD_ARG1]); /* the live picture, for this client only */
     } else if (app_host_is_command(line)) {
         ok = app_host_command(&g_app, &W, &g_ig, line, now_s());
     } else if (ig_host_is_command(line)) {
         ok = ig_host_command(&g_ig, &W, line);
     } else {
+        char placed[CMD_LINE_MAX];
         if (strcmp(tok[0], "in") == 0) pad_sim_browser_input(); /* the ground station takes control */
-        ok = sim_command(&W, line);
+        /* a start that names no place is on the airport's start spot, not on its reference point */
+        (void)geo_start_rewrite(&W, g_spot_file, line, placed, sizeof(placed));
+        ok = sim_command(&W, placed);
     }
     if (!ok) {
         world_event(&W, "WARN", "Rejected command: %s", line);
-    } else if (geo_start_is_origin(line) && g_geo_file[0] != '\0' && !geo_start_save(&W, g_geo_file)) {
-        world_event(&W, "WARN", "Cannot write %s: the origin is not kept for the next start", g_geo_file);
+    } else if (geo_start_is_origin(line)) {
+        if (geo_start_spot(&W, g_spot_file)->found) {
+            geo_start_say(&W, g_spot_file);
+            geo_start_reset(&W, g_spot_file, HELI_RESET_GROUND); /* the origin's reset was on the reference point */
+        }
+        if (g_geo_file[0] != '\0' && !geo_start_save(&W, g_geo_file)) {
+            world_event(&W, "WARN", "Cannot write %s: the origin is not kept for the next start", g_geo_file);
+        }
     }
 }
 
@@ -1112,7 +1339,7 @@ static void usage(void)
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
            "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--obstacles DIR]\n"
            "                 [--ig HOST:PORT] [--open] [--no-pad] [--app] [--ui PAGE]\n"
-           "                 [--pad-list] [--pad-probe] [--tile-usage FILE]\n"
+           "                 [--pad-list] [--pad-probe] [--tile-usage FILE] [--no-camera]\n"
            "  --nvm        folder of the lanes' NVM images (default build/nvm); the last geo origin set\n"
            "               from the ground station is kept next to it in geo_origin.cfg and is the\n"
            "               start location (KSEA when none is kept)\n"
@@ -1130,6 +1357,7 @@ static void usage(void)
            "  --app        started by the AZOS app (tools/app): app quit stops the simulator; refuses to\n"
            "               start when another simulator runs with the same NVM folder\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
+           "  --no-camera  start with the forward cameras off (cam on switches them on; sim/camera.h)\n"
            "  --pad-list   list the game controllers and exit\n"
            "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n"
            "  --tile-usage Google 3D Tiles usage file to use instead of the one shared with the Unreal IG\n"
@@ -1205,9 +1433,10 @@ int main(int argc, char **argv)
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     bool pad = true;
+    bool camera = true;
     int pad_probe = -1; /* -1 none, 0 list, 1 list and pulse */
     server_cb_t cb = { on_open, on_text, NULL, on_app };
-    double last, next_frame, next_status, next_bus, budget = 0.0;
+    double last, next_frame, next_status, next_bus, next_advice, budget = 0.0;
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
@@ -1239,6 +1468,8 @@ int main(int argc, char **argv)
             open = true;
         } else if (strcmp(argv[i], "--no-pad") == 0) {
             pad = false;
+        } else if (strcmp(argv[i], "--no-camera") == 0) {
+            camera = false;
         } else if (strcmp(argv[i], "--pad-list") == 0) {
             pad_probe = 0;
         } else if (strcmp(argv[i], "--pad-probe") == 0) {
@@ -1278,21 +1509,31 @@ int main(int argc, char **argv)
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
     W.realtime = true; /* the lanes' frame deadline is watched (AZOS_PORT_HOST_DEADLINE_US) */
+    W.cam.on = camera; /* the forward cameras are on unless --no-camera (sim/camera.h) */
     bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
+    snprintf(W.www_root, sizeof(W.www_root), "%s", root); /* the terrain tool is next to this folder */
     if (obs_dir != NULL) sim_obstacles_set_dir(&W.obs, obs_dir);
     (void)geo_start_path(nvm, g_geo_file, sizeof(g_geo_file));
+    (void)geo_start_spot_path(root, g_spot_file, sizeof(g_spot_file));
     if (geo_start_apply(&W, g_geo_file)) {
         printf("Start location: %s (kept in %s)\n", W.geo_name, g_geo_file);
     } else {
         printf("Start location: %s (no origin kept%s%s)\n", W.geo_name, g_geo_file[0] ? " in " : "", g_geo_file);
     }
+    if (geo_start_spot(&W, g_spot_file)->found) {
+        const geo_spot_t *sp = geo_start_spot(&W, g_spot_file);
+        geo_start_say(&W, g_spot_file);
+        geo_start_reset(&W, g_spot_file, HELI_RESET_GROUND);
+        printf("Start spot: %s, %.0f m from the reference point (%s)\n", sp->name, hypot(sp->n, sp->e), g_spot_file);
+    }
     ig_host_init(&g_ig);
     aural_init(&g_aural);
+    advice_init(&g_advice);
     if (ig_addr != NULL) {
         (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);
     }
-    if (start != HELI_RESET_GROUND) world_reset(&W, start);
+    if (start != HELI_RESET_GROUND) geo_start_reset(&W, g_spot_file, start);
     pad_sim_init(&W, nvm, pad);
     printf("Scenarios: %d loaded from %s\n", scn_load_dir(scn_dir), scn_dir);
     if (scn_first != NULL) {
@@ -1339,6 +1580,7 @@ int main(int argc, char **argv)
     next_frame = last;
     next_status = last;
     next_bus = last;
+    next_advice = last;
     while (!g_quit) {
         double t = now_s();
         double dt = t - last;
@@ -1357,6 +1599,7 @@ int main(int argc, char **argv)
             /* restarted (reset, start or scenario): new signal set, counters from zero */
             g_resets_seen = W.resets;
             memset(g_miscompares, 0, sizeof(g_miscompares));
+            advice_reset(&g_advice); /* a new start: the state found is not the pilot's doing */
             send_schema(-1);
         }
         /* cannot keep up: slow down instead of spiralling. The window is the lanes' frame
@@ -1381,7 +1624,13 @@ int main(int argc, char **argv)
             pn = pad_sim_message(pm, sizeof(pm), t);
             if (pn > 0 && server_clients() > 0) server_send(-1, pm, (size_t)pn);
         }
+        if (t >= next_advice) {
+            advice_tick(); /* before the events go out: its notes are events */
+            next_advice += 1.0 / ADVICE_STEP_HZ;
+            if (next_advice < t) next_advice = t + 1.0 / ADVICE_STEP_HZ;
+        }
         drain_events();
+        cam_stream_poll(&W); /* the camera picture, to the clients that watch it */
         if (t >= next_frame) {
             if (server_clients() > 0) send_frame();
             next_frame += 1.0 / ST_FRAME_HZ;
@@ -1404,6 +1653,9 @@ int main(int argc, char **argv)
         g_ig.view_pad = pad_sim_camera_count();   /* R1 tapped: the IG's next view too */
         pad_sim_look(&g_ig.look_x, &g_ig.look_y); /* R1 held + right stick: the IG's camera turns */
         pad_sim_menu_counts(g_ig.menu_count);
+        g_ig.guide = true; /* the overlay page, ui help and ui advice: the IG's menu offers them */
+        g_ig.advice_on = g_app.set.advice;
+        g_ig.help_on = g_app.help;
         aural_tick(t);
         ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
         pad_sim_set_menu(g_ig.connected && g_ig.ig_menu_open);
@@ -1414,6 +1666,7 @@ int main(int argc, char **argv)
             }
         }
         app_host_poll(&g_app, &W, &g_ig, t);
+        sim_terrain_poll(&W, t); /* grids being built for the MISSION tab (terrain build) */
         app_close_pages();
         if (g_app.quit && quit_t <= 0.0) quit_t = t + APP_QUIT_LINGER_S; /* the pages get the quit message */
         if (quit_t > 0.0 && t >= quit_t) g_quit = 1;

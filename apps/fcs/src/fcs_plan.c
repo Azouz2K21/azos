@@ -143,7 +143,7 @@ static void fail(fcs_plan_t *p, fcs_plan_err_t e, azos_u32 bad)
  */
 static azos_f32 level(const fcs_plan_t *p, azos_u32 k)
 {
-    const hal_route_t *r = &p->req.route;
+    const fcs_route_t *r = &p->req.route;
     azos_f32 l = r->wpt[k].alt;
     if (r->wpt[k].type == (azos_u8)HAL_WPT_LAND) {
         l = (k == 0u) ? (r->wpt[k].alt + FMS_MA_HGT) : r->wpt[k - 1u].alt;
@@ -162,7 +162,7 @@ static azos_f32 level(const fcs_plan_t *p, azos_u32 k)
  */
 static azos_f32 ceil_after(const fcs_plan_t *p, azos_u32 k)
 {
-    const hal_route_t *r = &p->req.route;
+    const fcs_route_t *r = &p->req.route;
     azos_f32 h = PLN_INF;
     azos_f32 d = 0.0f;
     azos_u32 j;
@@ -217,7 +217,7 @@ static void emit(fcs_plan_t *p, fcs_pt_t q, azos_f32 alt, azos_f32 spd, azos_u8 
  */
 static void emit_wpt(fcs_plan_t *p, azos_u32 k, azos_u32 rel)
 {
-    const hal_wpt_t *w = &p->req.route.wpt[k];
+    const fcs_wpt_t *w = &p->req.route.wpt[k];
     emit(p, wpt_pt(p, k), w->alt, w->spd, w->type, 0u, k, rel);
 }
 
@@ -815,7 +815,7 @@ static void st_check(fcs_plan_t *p)
  */
 static void st_leg(fcs_plan_t *p)
 {
-    const hal_route_t *r = &p->req.route;
+    const fcs_route_t *r = &p->req.route;
     azos_u32 k = p->k;
     if (k >= (azos_u32)r->n) {
         p->i = 1u;

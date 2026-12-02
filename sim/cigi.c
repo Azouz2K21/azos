@@ -125,6 +125,10 @@ uint8_t cigi_packet_size(uint8_t id)
         return CIGI_SIZE_HOT_XRESP;
     case CIGI_ID_EVENT:
         return CIGI_SIZE_EVENT;
+    case CIGI_ID_COLL_SEG_DEF:
+        return CIGI_SIZE_COLL_SEG_DEF;
+    case CIGI_ID_COLL_SEG_NOTIF:
+        return CIGI_SIZE_COLL_SEG_NOTIF;
     default:
         return 0u;
     }
@@ -529,6 +533,44 @@ cigi_status_t cigi_put_event(cigi_writer_t *w, const cigi_event_t *p)
     return finish(w, s, CIGI_SIZE_EVENT);
 }
 
+cigi_status_t cigi_put_coll_seg_def(cigi_writer_t *w, const cigi_coll_seg_def_t *p)
+{
+    size_t s = w->len;
+    if (!room(w, CIGI_SIZE_COLL_SEG_DEF)) {
+        return CIGI_E_OVERFLOW;
+    }
+    w_header(w, CIGI_ID_COLL_SEG_DEF, CIGI_SIZE_COLL_SEG_DEF);
+    w_u16(w, p->entity_id);
+    w_u8(w, p->segment_id);
+    w_u8(w, flag(p->enable, 0u));
+    w_u16(w, 0u);
+    w_f32(w, p->x1);
+    w_f32(w, p->y1);
+    w_f32(w, p->z1);
+    w_f32(w, p->x2);
+    w_f32(w, p->y2);
+    w_f32(w, p->z2);
+    w_u32(w, p->material_mask);
+    w_u32(w, 0u);
+    return finish(w, s, CIGI_SIZE_COLL_SEG_DEF);
+}
+
+cigi_status_t cigi_put_coll_seg_notif(cigi_writer_t *w, const cigi_coll_seg_notif_t *p)
+{
+    size_t s = w->len;
+    if (!room(w, CIGI_SIZE_COLL_SEG_NOTIF)) {
+        return CIGI_E_OVERFLOW;
+    }
+    w_header(w, CIGI_ID_COLL_SEG_NOTIF, CIGI_SIZE_COLL_SEG_NOTIF);
+    w_u16(w, p->entity_id);
+    w_u8(w, p->segment_id);
+    w_u8(w, flag(p->entity_hit, 0u));
+    w_u16(w, p->contacted_id);
+    w_u32(w, p->material);
+    w_f32(w, p->distance);
+    return finish(w, s, CIGI_SIZE_COLL_SEG_NOTIF);
+}
+
 /* ---- Reader --------------------------------------------------------------------------------- */
 
 /** Read an n-byte unsigned field in the sender's byte order. */
@@ -912,6 +954,34 @@ static void d_event(cigi_reader_t *r, cigi_event_t *p)
     }
 }
 
+static void d_coll_seg_def(cigi_reader_t *r, cigi_coll_seg_def_t *p)
+{
+    r_skip(r, CIGI_HEADER_BYTES);
+    p->entity_id = r_u16(r);
+    p->segment_id = r_u8(r);
+    p->enable = get_flag(r_u8(r), 0u);
+    r_skip(r, CIGI_U16_BYTES);
+    p->x1 = r_f32(r);
+    p->y1 = r_f32(r);
+    p->z1 = r_f32(r);
+    p->x2 = r_f32(r);
+    p->y2 = r_f32(r);
+    p->z2 = r_f32(r);
+    p->material_mask = r_u32(r);
+    r_skip(r, CIGI_U32_BYTES);
+}
+
+static void d_coll_seg_notif(cigi_reader_t *r, cigi_coll_seg_notif_t *p)
+{
+    r_skip(r, CIGI_HEADER_BYTES);
+    p->entity_id = r_u16(r);
+    p->segment_id = r_u8(r);
+    p->entity_hit = get_flag(r_u8(r), 0u);
+    p->contacted_id = r_u16(r);
+    p->material = r_u32(r);
+    p->distance = r_f32(r);
+}
+
 cigi_status_t cigi_reader_next(cigi_reader_t *r, cigi_packet_t *p)
 {
     size_t start = r->pos;
@@ -981,6 +1051,12 @@ cigi_status_t cigi_reader_next(cigi_reader_t *r, cigi_packet_t *p)
         break;
     case CIGI_ID_EVENT:
         d_event(r, &p->u.event);
+        break;
+    case CIGI_ID_COLL_SEG_DEF:
+        d_coll_seg_def(r, &p->u.coll_def);
+        break;
+    case CIGI_ID_COLL_SEG_NOTIF:
+        d_coll_seg_notif(r, &p->u.coll_notif);
         break;
     default:
         p->known = false;

@@ -1,7 +1,8 @@
 // Engine and rotor display (canvas) and the crew alerting (CAS) list.
 
-import { CanvasBox, clamp, isNum, D2R, fmt, MONO, COL, h, setText } from './util.js';
+import { CanvasBox, clamp, isNum, D2R, fmt, MONO, COL, h, setText, displayOff } from './util.js';
 import { AuralPlayer } from './aural.js';
+import { adviceCard, updateValues, pickAdvice, adviceFor, currentAdvice, ackHint, alertKey } from './advice.js';
 
 // Display limits (ground-station presentation only; not defined by the ICD).
 const NR_GREEN = [97, 103];
@@ -17,6 +18,25 @@ const STATE_COL = {
   OEI: COL.amber, RELIGHT: COL.amber, SHUTDOWN: COL.amber, MOTOR: COL.amber,
   OFF: COL.dim, FAILED: COL.red, ABORT: COL.red,
 };
+// The engine control state (FADEC, fcs_eng_state_t) in the words a pilot uses. The start phases
+// are one word; OEI is FLY at the one-engine limits.
+const STATE_WORD = {
+  OFF: 'OFF', CRANK: 'STARTING', LIGHTOFF: 'STARTING', ACCEL: 'STARTING', IDLE: 'IDLE', FLY: 'FLY', OEI: 'FLY (OEI)',
+  RELIGHT: 'RELIGHT', SHUTDOWN: 'STOPPING', MOTOR: 'ABORTED', ABORT: 'ABORTED', FAILED: 'FAILED',
+};
+
+/** An engine's state in words: OFF, STARTING, IDLE, FLY (and FLY (OEI), RELIGHT, STOPPING, ABORTED, FAILED). */
+export function engineWord(state) {
+  return STATE_WORD[state] || String(state || '---');
+}
+
+/** { sw, state, word, col } of engine n (1 or 2): its switch, FADEC state, the state in words and its colour. */
+export function engineSummary(store, n) {
+  const st = store.status;
+  const se = st && Array.isArray(st.engines) ? st.engines.find((q) => Number(q.id) === n) : null;
+  const state = store.label(`fcs.eng${n}_state`) || (se && se.state) || '---';
+  return { sw: (se && se.switch) || '---', state, word: engineWord(state), col: STATE_COL[state] || COL.white };
+}
 
 export class EngineDisplay {
   constructor(canvas, store) {
@@ -44,6 +64,7 @@ export class EngineDisplay {
     const S = this.s;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
+    if (displayOff(ctx, W, H, S, 'eng', 'ENGINE DISPLAY')) return; // DC BUS 1 is off
 
     let nr = S.get('fcs.nr');
     if (!isNum(nr)) nr = S.get('sim.nr');
@@ -171,10 +192,8 @@ export class EngineDisplay {
 
   _engine(ctx, x, w, H, e) {
     const S = this.s;
-    const st = S.status;
-    const se = st && Array.isArray(st.engines) ? st.engines.find((q) => Number(q.id) === e) : null;
-    const state = S.label(`fcs.eng${e}_state`) || (se && se.state) || '---';
-    const sw = (se && se.switch) || '---';
+    const { sw, state, word, col: stateCol } = engineSummary(S, e);
+    const k = clamp(H / 300, 1, 1.5); // header scale: larger type on a large display
     const vals = {
       n1: S.get(`sim.eng${e}_n1`),
       tot: S.get(`sim.eng${e}_tot`),
@@ -186,23 +205,48 @@ export class EngineDisplay {
     ctx.strokeStyle = '#18242d';
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 0.5, 4.5, w - 6, H - 9);
+    // header: the engine, its switch, and its state in words (OFF, STARTING, IDLE, FLY), large
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
-    ctx.font = `bold 13px ${MONO}`;
+    ctx.font = `bold ${Math.round(13 * k)}px ${MONO}`;
     ctx.fillStyle = COL.white;
-    ctx.fillText(`ENG ${e}`, x + 7, 20);
+    ctx.fillText(`ENG ${e}`, x + 7, 6 + 14 * k);
     ctx.textAlign = 'right';
-    ctx.fillStyle = STATE_COL[state] || COL.white;
-    ctx.fillText(state, x + w - 12, 20);
-    ctx.font = `10px ${MONO}`;
-    ctx.fillStyle = COL.dim;
-    ctx.textAlign = 'left';
-    ctx.fillText(`SW ${sw}`, x + 7, 34);
-    ctx.textAlign = 'right';
+    ctx.font = `${Math.round(10 * k)}px ${MONO}`;
     ctx.fillStyle = run >= 0.5 ? COL.green : COL.dim;
-    ctx.fillText(isNum(run) ? (run >= 0.5 ? 'RUNNING' : 'STOPPED') : '', x + w - 12, 34);
+    ctx.fillText(isNum(run) ? (run >= 0.5 ? 'RUNNING' : 'STOPPED') : '', x + w - 12, 6 + 14 * k);
+    ctx.textAlign = 'left';
+    ctx.font = `${Math.round(11 * k)}px ${MONO}`;
+    ctx.fillStyle = COL.dim;
+    ctx.fillText('SWITCH', x + 7, 8 + 28 * k);
+    ctx.fillStyle = sw === 'OFF' || sw === '---' ? COL.dim : COL.white;
+    ctx.font = `bold ${Math.round(11 * k)}px ${MONO}`;
+    ctx.fillText(sw, x + 7 + 46 * k, 8 + 28 * k);
+    const by = 12 + 32 * k;
+    const bhgt = Math.round(19 * k);
+    ctx.strokeStyle = stateCol;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + 6.5, by + 0.5, w - 19, bhgt);
+    ctx.fillStyle = stateCol;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let fpx = Math.round(14 * k);
+    ctx.font = `bold ${fpx}px ${MONO}`;
+    while (fpx > 9 && ctx.measureText(word).width > w - 25) {
+      fpx -= 1;
+      ctx.font = `bold ${fpx}px ${MONO}`;
+    }
+    ctx.fillText(word, x + 6 + (w - 19) / 2, by + bhgt / 2 + 1);
+    if (word !== state && state !== '---') {
+      // the FADEC's own state under the word while they differ (CRANK, LIGHTOFF, ACCEL, OEI, MOTOR ...)
+      ctx.font = `${Math.round(9 * k)}px ${MONO}`;
+      ctx.fillStyle = COL.dim;
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(state, x + 6 + (w - 19) / 2, by + bhgt + 10 * k);
+    }
+    ctx.textBaseline = 'alphabetic';
 
-    const top = 58;
+    const top = Math.round(by + bhgt + 26 * k);
     const bot = H - 24;
     const bh = Math.max(20, bot - top);
     const slot = (w - 10) / 3;
@@ -265,20 +309,51 @@ export function casItems(status) {
 
 export class CasList {
   /** opts.aural false: no aural alerts from this page (the telemetry window: the cockpit or the
-      ground station sounds them); opts.readOnly: the lamps do not acknowledge. */
+      ground station sounds them); opts.readOnly: the lamps do not acknowledge; opts.advice
+      'panel': the advice of the selected or newest alert inside the panel (a wide one), 'flyout'
+      (default): in a card beside the panel, shown while an alert is selected or unacknowledged. */
   constructor(root, store, net, opts = {}) {
     this.net = net;
     this.store = store;
     this.sig = '';
+    this.selected = ''; // the alert clicked in the list, '' none
+    this.advSig = '';
+    this.closedKey = ''; // the alert to read now whose card was closed by a click
+    this.curKey = '';
+    this.adv = h('div', { class: `cas-advice ${opts.advice === 'panel' ? 'in-panel' : 'flyout'}`, hidden: true });
+    this.advMode = opts.advice === 'panel' ? 'panel' : 'flyout';
+    this.adviceBtn = h('button', { class: 'aural-btn', title: 'Advice card of a new alert on/off in every window (ui advice on|off). Click an alert to read its advice at any time.',
+      onclick: () => this.net.send(`ui advice ${this.adviceOn ? 'off' : 'on'}`) }, 'ADVICE ON');
+    this.adviceOn = true;
     this.cnt = h('span', { class: 'cas-cnt' });
     this.audioBtn = h('button', { class: 'aural-btn', title: 'Aural alerts on/off', onclick: () => this.aural.toggle() });
     this.mw = h('button', { class: 'lamp w', title: 'MASTER WARNING: press to acknowledge the warnings (M)', onclick: () => this.ack('mw_ack') }, 'MASTER WARNING');
     this.mc = h('button', { class: 'lamp c', title: 'MASTER CAUTION: press to acknowledge the cautions (M)', onclick: () => this.ack('mc_ack') }, 'MASTER CAUTION');
     this.list = h('div', { class: 'cas-list' }, h('div', { class: 'cas-empty' }, 'NO STATUS'));
+    this.list.addEventListener('click', (e) => {
+      const item = e.target.closest('.cas-item');
+      if (!item) return;
+      this.selected = this.selected === item.dataset.key ? '' : item.dataset.key; // a second click closes it
+      this.sig = '';
+      if (this.store.status) this.onStatus(this.store.status);
+    });
+    this.adv.addEventListener('click', () => {
+      // a click closes the card: a selected alert is deselected; the alert to read now stays closed
+      // until another one is to be read
+      if (this.selected) this.selected = '';
+      else this.closedKey = this.curKey;
+      this.sig = '';
+      if (this.store.status) this.onStatus(this.store.status);
+    });
+    root.classList.add('cas-root');
     root.append(
-      h('div', { class: 'cas-head' }, h('span', { class: 'cas-title' }, 'CAS'), this.cnt, this.audioBtn),
+      h('div', { class: 'cas-head' }, h('span', { class: 'cas-title' }, 'CAS'), this.cnt, this.adviceBtn, this.audioBtn),
       h('div', { class: 'lamps' }, this.mw, this.mc),
-      this.list);
+      this.list,
+      this.adv);
+    setInterval(() => {
+      if (this.card && this.advData) updateValues(this.card, this.advData, this.store);
+    }, 250);
     // the aural alerts, when the simulator gives them to the ground station (aural.js); none from
     // a page that only shows (the telemetry window)
     this.aural = opts.aural === false
@@ -286,12 +361,50 @@ export class CasList {
       : new AuralPlayer(store, (on) => setText(this.audioBtn, on ? 'AURAL ON' : 'AURAL OFF'));
     if (opts.aural === false) this.audioBtn.hidden = true;
     this.readOnly = opts.readOnly === true; // shows the lamps; pressing them acknowledges nothing
-    store.on('status', (s) => {
-      this.update(casItems(s));
-      const a = s.annunc || {};
-      this.mw.classList.toggle('on', !!a.master_warning);
-      this.mc.classList.toggle('on', !!a.master_caution);
-    });
+    store.on('status', (s) => this.onStatus(s));
+  }
+
+  onStatus(s) {
+    this.update(casItems(s));
+    const a = s.annunc || {};
+    this.mw.classList.toggle('on', !!a.master_warning);
+    this.mc.classList.toggle('on', !!a.master_caution);
+    this.updateAdvice(s);
+  }
+
+  /** Why and what to do, for the selected alert, else the one to read now (advice.js). */
+  updateAdvice(s) {
+    const ui = s.app && s.app.ui;
+    this.adviceOn = !(ui && ui.advice === false);
+    // the switch of the card that opens by itself: not on a simulator without the setting, nor
+    // where the advice is always in the panel
+    this.adviceBtn.hidden = !ui || this.advMode === 'panel';
+    setText(this.adviceBtn, this.adviceOn ? 'ADVICE ON' : 'ADVICE OFF');
+    if (this.selected && !(Array.isArray(s.cas) ? s.cas : []).some((c) => c.text === this.selected)) this.selected = '';
+    // in the panel: the selected alert, else the one to read now, else the first warning or caution;
+    // beside the panel: the selected alert, else (with the advice setting on) the one to read now,
+    // unless its card was closed by a click
+    const cur = currentAdvice(s);
+    if (this.closedKey && (!cur || cur.text !== this.closedKey)) this.closedKey = '';
+    let adv = null;
+    if (this.selected) adv = adviceFor(s, this.selected);
+    else if (this.advMode === 'panel') adv = pickAdvice(s, '');
+    else if (cur && this.adviceOn && cur.text !== this.closedKey) adv = cur;
+    this.curKey = cur ? cur.text : '';
+    const sig = adv ? JSON.stringify([adv.text, adv.level, adv.why, adv.do, adv.unack, ackHint(s), this.selected]) : '';
+    if (sig === this.advSig) return;
+    this.advSig = sig;
+    this.advData = adv;
+    this.adv.hidden = !adv;
+    if (!adv) {
+      this.card = null;
+      this.adv.replaceChildren();
+      return;
+    }
+    const note = this.selected ? 'selected' : adv.unack ? 'new' : '';
+    this.card = adviceCard(adv, { ack: adv.unack && !this.readOnly ? ackHint(s) : '', source: true, note });
+    this.adv.replaceChildren(this.card);
+    updateValues(this.card, adv, this.store);
   }
 
   ack(which) {
@@ -300,14 +413,18 @@ export class CasList {
   }
 
   update(list) {
-    const sig = JSON.stringify(list);
+    const sig = JSON.stringify(list) + this.selected;
     if (sig === this.sig) return;
     this.sig = sig;
     const n = { WARNING: 0, CAUTION: 0, ADVISORY: 0 };
     this.list.textContent = '';
     for (const c of list) {
       if (n[c.level] !== undefined) n[c.level]++;
-      this.list.append(h('div', { class: `cas-item lvl-${c.level}${c.fresh ? ' flash' : ''}` }, c.text));
+      const key = alertKey(c.text);
+      const item = h('div', { class: `cas-item lvl-${c.level}${c.fresh ? ' flash' : ''}${key === this.selected ? ' sel' : ''}`,
+        title: 'Click: why this alert is on and what to do' }, c.text);
+      item.dataset.key = key;
+      this.list.append(item);
     }
     if (!list.length) this.list.append(h('div', { class: 'cas-empty' }, 'NO ALERTS'));
     setText(this.cnt, `W${n.WARNING} C${n.CAUTION} A${n.ADVISORY}`);

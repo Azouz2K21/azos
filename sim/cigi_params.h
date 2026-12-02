@@ -201,6 +201,22 @@
 #define CIGI_ID_HOT_XRESP 103u
 
 /**
+ * Packet ID of Collision Detection Segment Definition (host to IG).
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
+ */
+#define CIGI_ID_COLL_SEG_DEF 22u
+
+/**
+ * Packet ID of Collision Detection Segment Notification (IG to host).
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
+ * imported.
+ */
+#define CIGI_ID_COLL_SEG_NOTIF 113u
+
+/**
  * Packet ID of Event Notification (IG to host).
  *
  * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet identifiers). Status:
@@ -321,6 +337,22 @@
  * imported.
  */
 #define CIGI_SIZE_HOT_XRESP 40u
+
+/**
+ * Size of the Collision Detection Segment Definition packet, bytes.
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
+ */
+#define CIGI_SIZE_COLL_SEG_DEF 40u
+
+/**
+ * Size of the Collision Detection Segment Notification packet, bytes.
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Table 1 (packet sizes). Status:
+ * imported.
+ */
+#define CIGI_SIZE_COLL_SEG_NOTIF 16u
 
 /**
  * Size of the Event Notification packet, bytes.
@@ -890,6 +922,22 @@
  * imported.
  */
 #define CIGI_ENTITY_ACTIVE 1u
+
+/**
+ * Entity State value Destroyed: the IG removes the entity.
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control, Entity State. Status:
+ * imported.
+ */
+#define CIGI_ENTITY_DESTROYED 2u
+
+/**
+ * Ground/Ocean Clamp value Non-Conformal: the IG puts the entity on its terrain, attitude as sent.
+ *
+ * Source: standard: CIGI ICD version 3.3 (SISO, Nov. 2008), Entity Control, Ground/Ocean Clamp.
+ * Status: imported.
+ */
+#define CIGI_CLAMP_NON_CONFORMAL 1u
 
 /**
  * HAT/HOT Request Type value HOT.

@@ -14,13 +14,17 @@
 #include "azos/azos.h"
 #include "azos_port_host.h"
 #include "bus_types.h"
+#include "camera.h"
 #include "drivetrain.h"
+#include "elec.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
 #include "heli.h"
 #include "actuator.h"
 #include "obstacles.h"
+#include "route_plan_types.h"
 #include "sensors.h"
+#include "terrain_job.h"
 #include "world_params.h"
 
 /** Sensor groups that can be faulted. */
@@ -45,7 +49,8 @@ typedef struct {
 
 /** One lane on the backplane. */
 typedef struct {
-    bool powered;                 /**< Lane power switch. */
+    bool powered;                 /**< Lane powered: its power switch on and its power supply delivering. */
+    bool sw;                      /**< Lane power switch (after the hold-up reservoir: OFF cuts the lane at once). */
     uint8_t run;                  /**< LP_*. */
     uint64_t boot_at_ms;          /**< Backplane time of the next boot. */
     uint32_t boots;               /**< Boots since simulator start. */
@@ -125,10 +130,30 @@ typedef struct {
     char cmd[WORLD_CMD_LEN]; /**< Simulator command. */
 } world_sched_t;
 
+/** A waypoint of the mission data loader, as entered or as uploaded (sim/mission.c). */
+typedef struct {
+    double lat, lon;     /**< Position, deg WGS-84. */
+    double n, e;         /**< The same in the simulator's frame (north and east of the origin), m. */
+    double alt;          /**< Altitude, m: above the origin elevation, or above mean sea level (msl). */
+    bool msl;            /**< alt is above mean sea level. */
+    double spd;          /**< Ground speed on the leg to it, m/s. */
+    double msa;          /**< Minimum safe altitude of the leg to it, m above mean sea level; NAN:
+                              none declared. */
+    uint8_t type;        /**< HAL_WPT_*. */
+} sim_wpt_t;
+
+/** A route of the mission data loader in the simulator's frame and units. */
+typedef struct {
+    uint8_t n;                      /**< Waypoints. */
+    double elev;                    /**< Reference (origin) elevation the uploaded route carries, m above MSL. */
+    sim_wpt_t wpt[HAL_ROUTE_MAX];   /**< Waypoints; uploaded: alt above elev (msl false). */
+} sim_route_t;
+
 /** Mission data loader: the flight-management route sent to the lanes (sim/mission.c). */
 typedef struct {
-    hal_route_t draft;   /**< Route being entered (route add). */
-    hal_route_t up;      /**< Route uploaded to the lanes. */
+    sim_route_t draft;   /**< Route being entered (route add, route addgeo). */
+    hal_route_t up;      /**< Route uploaded to the lanes (WGS-84, scaled integers). */
+    sim_route_t loc;     /**< The uploaded route in the simulator's frame and units. */
     bool uploaded;       /**< A route has been uploaded. */
     uint32_t next_id;    /**< Last upload number used. */
     uint8_t corrupt;     /**< Lane bits whose copy carries a corrupted CRC (fault injection). */
@@ -136,6 +161,10 @@ typedef struct {
                                   when the flight computers are not told of the obstacles). */
     uint8_t obst_corrupt;    /**< Lane bits whose copy of the obstacle list carries a corrupted CRC
                                   (fault injection). */
+    bool msa_on;             /**< `route terrain on`: the upload carries the minimum safe altitude of
+                                  every leg (sim/route_plan.h) and is refused without terrain data. */
+    route_plan_t plan;       /**< The last plan made: of the draft (`route plan`) or of the upload. */
+    route_plan_t up_plan;    /**< The plan of the uploaded route, made at its upload. */
     double terrain_km;       /**< Length of the uploaded route from the aircraft, km. */
     double terrain_off_km;   /**< Of it, off the simulator's terrain grids (sim/terrain.h), km. */
 } world_mission_t;
@@ -173,6 +202,7 @@ typedef struct world_s {
     world_env_t env;               /**< Weather and atmosphere. */
     bool tr_drive_fail;            /**< Fault: tail rotor drive. */
     drivetrain_t dt;               /**< Drive train, engine oil and fuel system (drivetrain.h). */
+    elec_t elec;                   /**< Electrical power system (elec.h). */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
     bool scn_active;               /**< A scenario is running. */
@@ -190,6 +220,8 @@ typedef struct world_s {
     uint8_t fcs_src;               /**< Lane used for FCS telemetry. */
     uint64_t epoch_ms;             /**< Start of frame 0 of the lanes (frame alignment). */
     uint32_t resets;               /**< Simulator resets (schema resend). */
+    uint32_t btn_seen;             /**< Cockpit buttons pressed (HAL_BTN_*) since the pilot guidance last
+                                        looked (sim/sitl_main.c, sim/advice.h). */
     world_mission_t mis;           /**< Mission data loader. */
     /* Geo-reference ("geo origin"): where the flat world sits on the Earth. North and east are
        the azimuthal-equidistant projection about the origin (groundstation/js/geo.js); heights
@@ -197,10 +229,17 @@ typedef struct world_s {
     double geo_lat, geo_lon;       /**< Origin, deg WGS84. */
     double geo_elev;               /**< Origin elevation, m above MSL; "env reset" restores the field elevation to it. */
     char geo_name[WORLD_GEO_NAME_LEN]; /**< Origin name ("" when none was given). */
-    double mag_ned[AX_N];          /**< Earth's magnetic field at the origin (WMM2025), NED, nT. */
-    double mag_var;                /**< Magnetic variation (declination) at the origin, rad east. */
+    double mag_ned[AX_N];          /**< Earth's magnetic field at the aircraft (WMM2025) along the
+                                        simulator's north, east and down axes, nT. */
+    double mag_var;                /**< Magnetic variation (declination) at the aircraft, rad east of true north. */
+    double geo_conv;               /**< True bearing of the simulator's north axis at the aircraft, rad
+                                        (grid convergence: 0 at the origin). A true heading is the
+                                        simulator's heading plus it. */
     terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
     char terrain_dir[WORLD_DIR_LEN]; /**< Folder searched for a grid after "geo origin" ("" for none). */
+    terrain_job_t tj;              /**< Terrain grids being built along a route (sim/terrain_job.h). */
+    double tj_next;                /**< Clock time of the next look at that job, s. */
+    char www_root[WORLD_DIR_LEN];  /**< The ground-station folder: the terrain tool is next to it ("" when not known). */
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
     bool ground_ig;                /**< The image generator's terrain sets the ground (sim/ig_host.c):
                                         terrain.corr is slewed to ground_ig_corr; otherwise to 0. */
@@ -211,6 +250,7 @@ typedef struct world_s {
     sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
     sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
     sim_obstacles_t obs;           /**< Obstacles, collisions and scenario checks (sim/obstacles.h). */
+    sim_camera_t cam;              /**< Forward stereo camera pair and its renderer (sim/camera.h). */
 } world_t;
 
 
@@ -221,9 +261,24 @@ void world_reset(world_t *w, heli_reset_t mode);
 bool world_start(world_t *w, const heli_start_t *s);
 /** Default weather: ISA, calm, clear, noon. */
 void world_env_defaults(world_t *w);
-/** Earth's magnetic field and variation at the geo origin and today's date (WMM2025, sim/wmm.h),
-    into mag_ned and mag_var; called whenever the origin is set. */
+/** Density, pressure and temperature ratios to ISA sea level at height h (m) above the field
+    of the weather e (its elevation and temperature; lapse rate 6.5 K/km). */
+void world_atmosphere(const world_env_t *e, double h, double *sigma, double *delta, double *theta);
+/** The grid convergence at the aircraft (geo_conv) and the Earth's magnetic field and variation
+    there at today's date (WMM2025, sim/wmm.h), into mag_ned (the simulator's axes) and mag_var;
+    called whenever the origin is set and at every GNSS epoch, so both follow the aircraft along a
+    route. */
 void world_mag_update(world_t *w);
+/** WGS-84 position of a point of the simulator's frame, as position codes (hal_geo_t). */
+hal_geo_t world_geo(const world_t *w, double n, double e);
+/** Latitude and longitude (deg) of a point of the simulator's frame. */
+void world_geo_deg(const world_t *w, double n, double e, double *lat, double *lon);
+/** Point of the simulator's frame at a latitude and longitude (deg). */
+void world_geo_local(const world_t *w, double lat, double lon, double *n, double *e);
+/** A position moved north and east by metres (for sensor fault injection). */
+hal_geo_t world_geo_shift(hal_geo_t p, double dn, double de);
+/** Position code of an angle in degrees (pi / 2^31 rad a code, wrapping at +-180 deg). */
+int32_t world_geo_code(double deg);
 /** Simulation time, s. */
 double world_time(const world_t *w);
 /** Queue a command: at simulation time t (armed) or t s after the aircraft release (not armed). */

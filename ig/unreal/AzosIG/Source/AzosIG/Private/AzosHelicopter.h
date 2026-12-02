@@ -170,6 +170,7 @@ private:
 	TArray<USceneComponent*> GltfCyclics;
 	TArray<USceneComponent*> GltfCollectives;
 	TArray<USceneComponent*> GltfPedals;         // left seat l, r, right seat l, r
+	TArray<USceneComponent*> GltfEngSwitches;    // engine 1, 2 control switches (a model without them: none)
 	USceneComponent* GltfPilot = nullptr;
 	FVector HazeLocal[2] = { FVector(-230.0, -65.0, 135.0), FVector(-230.0, 65.0, 135.0) };
 

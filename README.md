@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-01: 238 high-level and
-988 low-level requirements, 288 test cases, 221 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 277 high-level and
+1187 low-level requirements, 444 test cases, 325 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -50,12 +50,17 @@ How it works, with a glossary of every term and variable, is explained in
 | Launcher button | What it does |
 |---|---|
 | FLY IN UNREAL | starts the Unreal IG (the packaged build in `D:\AzosIG\package`, else the editor's game mode) on the chosen monitor and connects it; STOP UNREAL next to its status stops it |
+| HOW TO FLY | the first flight in five steps with the controller, and where the autopilot, the missions and the help are. Open when the launcher starts, until you close it once ([Help, state notes and alert advice](#help-state-notes-and-alert-advice)) |
 | TELEMETRY | flight data without a 3D view, for a second monitor: primary flight display, engines and rotor, fuel and drive train, crew alerts, map with the route, flown path and obstacles, the three lanes and injected faults, live plots. It only shows: it sends no pilot input |
 | GROUND STATION | the full ground station, with its 3D view |
 | MISSION & OBSTACLES, SCENARIOS | the ground station's MISSION or SCENARIOS tab without the 3D view |
 | CHANGE LOCATION | an airport (ICAO, IATA, name or city), then a runway end or helipad: **START AT**; or click a point on the map and give a heading: **START AT MAP POINT**. The simulator restarts on the ground there (rotor turning unless you untick it); Unreal and every window follow |
 | SETTINGS | the monitor for Unreal and for the other windows (a sketch of your monitors shows which is which), Unreal's sound, and the scenery: free Cesium (default) or Google 3D (billed per tile; it shows this month's Google tile requests against the cap) |
 | QUIT AZOS | stops the Unreal IG and the simulator AZOS started, and closes the AZOS windows |
+
+After a crash the launcher shows a red card with what happened (the reason, and what was hit) and
+the ways to fly again: FLY AGAIN FROM HERE (a hover 30 m above the place), FLY AGAIN FROM THE START
+LOCATION, CHANGE LOCATION. The telemetry window shows a CRASHED banner with the reason.
 
 ![The AZOS telemetry window in cruise: primary flight display and mode annunciator, rotor and
 engine gauges, fuel and drive train, map, height, speed and rotor plots, the three lanes, crew
@@ -100,6 +105,7 @@ prints the address; `--port N` asks for one port and stops if it is taken). Ctrl
 | Shift | Fine stick (35 %) |
 | Space | Autopilot off |
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
+| F1 or ? | Controls and help card, on and off in every window |
 | V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
 | P | Cockpit view: glance at the panel (all five displays) and back; tap to toggle, or hold |
 
@@ -122,12 +128,16 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | △ (Y) | Collective to 0.5, the hold detent |
 | R1 (RB) | Camera |
 | D-pad left | Cockpit view: glance at the panel and back |
+| D-pad right | Next autopilot mode. In flight: ALT, HDG, SPD (hold the height, heading and speed you have now), HOVER, AUTO LAND, then off. On the ground with the rotor at flight speed: AUTO T/O (takes off and hovers at 10 m) |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
 | OPTIONS (Menu) | Pause / resume |
 
 With the controller a whole flight needs no keyboard: D-pad up twice (IDLE, then FLY once the
-engines reach IDLE), right stick up to lift off, △ to hold the height, ✕ to stop and hover.
+engines reach IDLE), right stick up to lift off, △ to hold the height, ✕ to stop and hover. Or let
+the autopilot do it: D-pad right on the ground is AUTO T/O, and D-pad right in the hover steps to
+AUTO LAND. Every press is answered by a short note in the flying view (`ENGINES: IDLE`,
+`AUTOPILOT: HOVER`, or why it was refused).
 
 ### Controller feedback
 
@@ -185,9 +195,10 @@ that the triggers and LEDs need. The mapping, the feedback model and the setting
 2. Hold **R** to raise the collective above 0.5. The aircraft lifts off; press **C** to hold
    the height. With the stick centred it holds its position; deflecting the stick commands a
    ground speed (translational-rate command).
-3. Push **W** to fly forward. Above 15 m/s it changes to forward flight: the stick moves the
-   speed reference, which is held when you let go; **A**/**D** bank, and the heading is held
-   when the stick is centred again.
+3. Push **W** to fly forward. Above 15 m/s of airspeed it changes to forward flight: the stick
+   moves the speed reference, which is held when you let go; **A**/**D** bank, and the heading is
+   held when the stick is centred again. (The airspeed decides, not the ground speed: into a
+   20 m/s wind the change comes at 5 m/s over the ground, with a 20 m/s tail wind at 35 m/s.)
 4. Press **HOVER** on the AUTOPILOT tab at any speed: the aircraft slows down at 1.5 m/s²
    holding heading and altitude (FMA: HOVER DECEL) and then holds the spot (HOVER HOLD).
 5. Lower the collective with **F** to descend and land.
@@ -195,19 +206,79 @@ that the triggers and LEDs need. The mapping, the feedback model and the setting
 Then break it: on the FAULTS tab inject a sensor fault in one lane, halt a lane, blow out or
 flame out an engine, give it a hot or hung start, fail a hydraulic system, starve an engine of
 fuel, fail a fuel pump, drain the main gearbox oil or put metal on a chip detector; on the
-ACTUATORS tab, fail one actuator's motor electronics channel or jam a servo; and watch the
+ACTUATORS tab, fail one actuator's motor electronics channel or jam a servo; on the ELEC tab,
+fail a generator, short a bus or cut its power for a moment; and watch the
 voting, the crew alerts, the lane panels on the FCS tab and the signal charts. New warnings and
 cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until you press the
 lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
 `faultlog`, `clearlog`, `params`, `rig`, `ibit`); maintenance mode, rigging and initiated BIT
 need the aircraft on the ground with the engines off.
 
+### Help, state notes and alert advice
+
+Three things tell the pilot what is going on, in the flying view and in every window. They are
+the same everywhere because the simulator makes them and sends them with its status.
+
+**Controls and help card.** F1 or ? in a window, or Help in the image generator's menu, shows every
+control on one screen, controller and keyboard: starting the engines, lifting off, holding the
+height, each autopilot mode and how to engage it, the views, acknowledging, the menu. The same key
+(or Esc, or a click on the card) hides it. The command is `ui help on|off|toggle`; every window
+follows.
+
+![The controls and help card over the outside view](docs/images/overlay-help.png)
+
+**State notes.** When something you did takes effect, a short line says so for about three
+seconds: `ENGINES: STARTING`, `ENGINES: IDLE`, `ENGINES: FLY`, `ROTOR AT FLIGHT SPEED: READY TO
+LIFT OFF`, `AUTOPILOT: ALT HDG`, `AUTOPILOT OFF: a control was moved`, `MISSION ENGAGED`. When it
+does not, the note is amber and gives the reason: `HOVER not available: on the ground`, `AUTO LAND
+not available: ground speed above 5 m/s (HOVER first)`, `ENGINE 1 did not start: its start was
+aborted. Switch OFF, then start again`. The notes are also in the EVENTS tab (PILOT NOTES).
+
+**Alert advice.** Every crew alert comes with why it is on and what to do, in at most three
+steps. The newest unacknowledged warning (else caution) is shown as a card in the flying view; it
+names the cause when the simulator knows it (an injected failure, or the fault record), shows the
+values to watch against their limits, and says which button acknowledges. A few seconds after the
+acknowledge it leaves. An alert that is only the consequence of another waits for it: after a
+double engine failure the card stays on DUAL ENG OUT (the autorotation) when BATT ONLY comes on.
+
+![The advice card of an engine failure and a state note, over the outside view](docs/images/overlay-advice.png)
+
+*`overlay.html` with a test background: the advice card of ENG 1 FAIL after `fault eng 1
+flameout`, and the note of the HOVER button.*
+
+| Where | What it shows |
+|---|---|
+| `overlay.html` | The page made to be drawn over the image generator's outside view: transparent, and empty while there is nothing to say. The advice card (top left), the notes (top right) and the help card on request ([ground-station-protocol.md](docs/icd/ground-station-protocol.md), "Overlay page") |
+| Ground station | Click an alert in the CAS panel for its advice; a new warning or caution opens the card by itself (ADVICE ON/OFF on the panel turns that off in every window: `ui advice on\|off`, kept for the next start). The notes appear over the 3D view |
+| Telemetry window | The advice of the selected or newest alert inside the CAS panel, with its source |
+| Cockpit CAS display (`display.html?d=cas`) | The alert list, and under it WHY and DO for the newest alert |
+
+The engine display (`display.html?d=eng`, and the engine panel of the windows) shows each engine's
+switch and its state in words (OFF, STARTING, IDLE, FLY), and the cockpit PFD carries the mode
+annunciator: the engaged autopilot modes in green (`AP HOVER HOLD`), `AP OFF` when none is, and
+the control law when it is not NORMAL.
+
+The advice is a database, `advice/cas.ini`: one entry per alert with the message, why, do, the
+source of the procedure and what makes the action right for this simulator (how long a part
+lasts in its model, which modes are lost, what the flight computers do by themselves). The
+sources are the FAA Helicopter Flying Handbook (FAA-H-8083-21B, chapter 11), the EHEST leaflet
+HE 11 for the levels of urgency, and the type-certificate data sheets for the limits; the
+electrical alerts follow the feed table of [docs/design/electrical-power.md](docs/design/electrical-power.md)
+(one bus lost: carry on; battery only: land inside the endurance, the computers stop with it).
+`python tools/gen_advice.py --check` (in `make params-check` and CI) fails when an alert has no
+entry and prints the lines to add. Format, sources and every entry:
+[docs/design/alert-advice.md](docs/design/alert-advice.md). It is training material for this
+simulator, not a flight manual.
+
+![The launcher at its first start: HOW TO FLY is open](docs/images/launcher-howto.png)
+
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 27 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 41 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
 main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
-approach, hot and high, fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
+approach, departures in a 20 m/s head or tail wind, hot and high (a take-off, and a hover at the
+ceiling), fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
 modes, and commands at set or random times after the release.
 
 ```
@@ -279,17 +350,45 @@ map, the 3D world, the terrain and the IG open at Portland; the MISSION map move
 origin and fits a route uploaded from elsewhere. From a terminal, `route load` and
 `route engage` do the same (`docs/icd/ground-station-protocol.md`).
 
-Before UPLOAD the page checks the terrain 1 km either side of every cruise leg (Terrain Tiles,
-the 3D view's elevation) and warns when a leg is less than 150 m above it, naming the highest
-terrain and the nearest airport; SAFE CRUISE raises the cruise height to clear it. When ENGAGE
-does nothing the page says why next to it (e.g. the collective out of its hold detent) and what
-to press with the input in use. The flight computers take waypoints within 200 km north and east
-of the departure (`FMS_POS_MAX`): the page says so before UPLOAD, and a longer flight (KLAX to
-KSFO, 542 km) is flown in stages.
+**Terrain-safe routes.** After START AT the simulator plans the route you are entering from its
+own terrain grids, and the page shows the plan
+([mission-planning.md](docs/design/mission-planning.md)):
+
+- The **minimum safe altitude** of every en-route leg: the highest terrain within 8 km either
+  side plus 300 m, or 600 m over mountains (ICAO Annex 2, 5.1.2). A leg below its minimum is
+  named in red with the terrain, the place and the altitude needed, and drawn in red on the map.
+  **RAISE CRUISE** puts the whole route at the highest minimum; **STEP CLIMBS** adds waypoints
+  every 40 km or so and flies each leg at its own minimum, high only where the ground is.
+- **BUILD TERRAIN**, when the grids do not hold the route: one click and the simulator downloads
+  the elevation along the route in the background (free AWS Terrain Tiles, no key), with the
+  progress on the page. It is kept in the terrain folder, so the route needs no network again.
+- The **performance** from the helicopter model at the mass on board and the day's temperature:
+  the power margin in the hover at both ends, in the climb to the highest level and in the
+  cruise. When the power does not allow the plan, **SET SPEED** takes the fastest cruise it does.
+
+UPLOAD sends the minima with the route, and the flight computers enforce them: a route with a
+leg below its minimum is refused in every lane (the Mission card says which leg, the terrain and
+the altitude needed), the vertical path never goes under the active leg's minimum, and in flight
+the BELOW MSA caution sounds when the aircraft is more than 30 m under it (the climb-out and the
+approach excepted). Whatever the cruise speed, the climb is flown at 50 m/s, where the full climb
+rate is available (8 %); the cruise speed is taken up when the level is held. TERRAIN CHECK OFF uploads without minima, for low flights between obstacles.
+When ENGAGE does nothing the page says why next to it (e.g. the collective out of its hold
+detent) and what to press with the input in use.
+
+**Long flights.** The route goes up as WGS-84 latitude, longitude and altitude. The flight
+computers keep every position as an integer code (9 mm), navigate from an anchor that follows
+the aircraft and fly each leg as the great circle to its end, in a frame centred there. A
+mission is limited by the fuel, not by a distance from the departure: KLAX to KSFO (543 km) is
+one route. What is left are the limits of the numbers themselves: 89 deg of latitude, and
+4000 km from the departure to any waypoint
+([long-range-navigation.md](docs/design/long-range-navigation.md) has the error budget: 0.2 m
+at 542 km).
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
-![KLAX to KSFO at 538 m MSL: the terrain check names the 1882 m ridge near Santa Paula and offers SAFE CRUISE 2000 m](docs/images/mission-terrain-check.png)
+![KLAX to KSFO at 300 m: the leg is 2872 m below its minimum safe altitude (2608 m of terrain near Mount Pinos plus 600 m), with RAISE CRUISE and STEP CLIMBS](docs/images/mission-terrain-check.png)
+
+![The same route raised to its minimum and slowed to what the power allows: terrain and performance green, uploaded](docs/images/mission-terrain-safe.png)
 
 ### Obstacles and point destinations
 
@@ -382,7 +481,8 @@ on board, the three lanes on their own and in agreement:
 - **OBSTACLE.** If the aircraft comes closer than 15 m to an obstacle (beside it, below its top
   plus 10 m), whoever is flying, the caution **OBSTACLE** comes on and the stick shaker runs,
   stronger as the aircraft gets closer. With the FMS flying, it stops and hovers.
-- **Limits.** Only the obstacles uploaded are known: nothing is sensed in flight. At most 32
+- **Limits.** Only the obstacles uploaded are known: the flight computers do not yet use what
+  the [forward cameras](#forward-cameras) see. At most 32
   obstacles and 48 path points. On each leg the planner uses two altitudes: the leg's own and one
   climb over the obstacles; a path needing more is flown round or refused. Planning takes a
   fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
@@ -399,6 +499,45 @@ flight started on the ground at the DEP point: START AT DEP POINT, then UPLOAD, 
 The design, the numbers and their reasons are in
 [docs/design/obstacle-avoidance.md](docs/design/obstacle-avoidance.md); the requirements are
 HLR-FCS-140 to HLR-FCS-149.
+
+### Forward cameras
+
+The aircraft has two cameras under its nose that look ahead, so that it can come to see
+obstacles nobody told it about. The simulator draws their pictures itself, from what it already
+knows (the terrain grid, the obstacles, the weather, the time of day): no map or satellite
+imagery is used, no graphics card and no Unreal, and the same run gives the same pictures bit for
+bit, so the tests draw them too.
+
+- **The pair.** 2.0 m apart, 480 × 270 pixels each, 51° wide, 10 frames a second, delivered
+  60 ms after the exposure. A surface 570 m ahead, where a stop from 40 m/s must begin, stands
+  1.75 pixels apart in the two pictures.
+- **What the picture has.** Ground and terrain, the obstacles as textured concrete, sky and
+  cloud; fog (contrast falls as exp(−3.9 × distance / visibility)), rain, overcast, sunset, dusk
+  and night; sun glare; a lens with distortion and a sensor with automatic exposure and noise.
+  Obstacle edges are placed to a tenth of a pixel, the same in both pictures.
+- **See it.** **CAMERA** on the ground station's top bar opens a window with the left picture,
+  live, its frame counter, pictures per second, exposure and the time the simulator took to draw
+  the frame (9 to 12 ms of one processor per stereo frame over open ground). ↗ puts it in a
+  window of its own (`camera.html`).
+- **Hidden obstacles.** On the MISSION tab tick **HIDDEN** in the Obstacles card, then draw a
+  block, a tower, a wall or a channel. It is drawn with a dashed magenta edge. It stands in the
+  world, can be hit, and is in the cameras' picture, but UPLOAD does not send it to the flight
+  computers. (`obs add ... hidden=1` from a terminal.)
+- **Break it.** FAIL LEFT / RIGHT in the camera window: `fail` (no picture), `freeze` (the same
+  picture again and again), `blind` (flooded with light), `shift` (knocked 0.5° out of alignment).
+
+This is the first of three steps. The second is a vision computer (`apps/vision`) that turns the
+two pictures into obstacle reports; the third is the flight computers using those reports. Until
+then the aircraft flies into a hidden obstacle.
+
+![The camera window: the left camera's live picture. The tower and the block in front were hidden from the flight computers; the wall behind was uploaded](docs/images/camera-window.png)
+
+![The left camera 400 m from a block: clear noon, fog with 600 m visibility, overcast, the heaviest rain, sunset, and dusk half an hour later](docs/images/camera-weather.png)
+
+![MISSION tab with the camera window open: two hidden obstacles (magenta, dashed) on the route; the flight computers' path (cyan) goes round the wall they were told of, and straight through the hidden ones](docs/images/obstacle-hidden.png)
+
+How the picture is drawn, the numbers and their reasons, and the tests:
+[docs/design/camera.md](docs/design/camera.md).
 
 ### Real world
 
@@ -441,10 +580,11 @@ python tools/build_terrain.py --route=KLAX/KSFO             # a mission: patches
 Grids go to `terrain_cache/` (gitignored). `geo origin` (START AT) loads every grid made for the
 origin by itself, and the World card shows `sim terrain` or `sim flat`. Skid contact on slopes,
 crash detection, the radar altimeter, `sim.agl` and the wind near the ground then follow the
-terrain. A mission between airports needs the ground along the whole route: `--route` adds 20 km
-patches at 60 m covering 5 km either side of every leg (airport codes or `lat,lon` points
-separated by `/`, the first the origin), some 25 MB for KLAX to KSFO (542 km); after UPLOAD the
-MISSION tab says how much of the route the grids miss and gives the command. Off every grid the
+terrain. A mission between airports needs the ground along the whole route: the MISSION tab's
+BUILD TERRAIN makes it with one click (the simulator runs the tool itself), or `--route` from a
+terminal: 20 km patches at 60 m covering 9 km either side of every leg (airport codes or
+`lat,lon` points separated by `/`, the first the origin), some 105 MB with the elevation tiles
+for KLAX to KSFO (542 km). Off every grid the
 simulator holds the nearest grid's edge height (with the Unreal IG connected, its ground). It
 never downloads anything itself: what it flies over is what is in the folder, so runs repeat.
 `geo terrain <file>|off` loads a grid or removes it by hand. `azos_sitl --terrain <dir>` sets
@@ -545,7 +685,9 @@ has no oil pressure, so its OIL P bar is grey rather than red.
 
 **Crew alerting.** A hydraulic failure and an engine flame-out in cruise: the flight software
 lights MASTER WARNING and MASTER CAUTION, the engine tries to relight, and engine 2 goes to its
-one-engine-inoperative rating.
+one-engine-inoperative rating. A warning is spoken until it is acknowledged, a caution once.
+Click an alert for why it is on and what to do
+([Help, state notes and alert advice](#help-state-notes-and-alert-advice)).
 
 ![CAS: master warning and master caution lit](docs/images/cas.png)
 
@@ -563,6 +705,22 @@ hover with under 0.5 % force fight. Design and measured detection times:
 [docs/design/actuators-mce.md](docs/design/actuators-mce.md).
 
 ![ACTUATORS tab: four actuator failures, each isolated](docs/images/actuators.png)
+
+**Electrical power.** Two engine-driven generators, a battery, DC BUS 1 and DC BUS 2 tied through
+the battery bus, an essential bus behind diodes and two shed buses, as on the H135. Lane A, its
+sensors and its actuator channels are fed from DC BUS 1, lane B from DC BUS 2 and lane C from the
+essential bus, so no single electrical failure removes more than one lane. Here DC BUS 1 has
+shorted to ground: its bus tie opened in 30 ms and its generator tripped, lanes B and C rode
+through the dip on the 200 ms of hold-up of their power supplies, and lane A, the engine display
+and generator 1 are lost. A lane that loses its bus shuts down in order and, when the bus comes
+back, restarts and re-engages by itself (2 s after a 1 s interrupt, with no step in the servo
+commands). On the battery alone the flight computers show the endurance (about 30 min) with
+the warning BATT ONLY. Design, feed table and measured numbers:
+[docs/design/electrical-power.md](docs/design/electrical-power.md).
+
+![ELEC tab: DC BUS 1 shorted to ground; lane A and the engine display are off, the others rode through](docs/images/elec.png)
+
+![ELEC tab on the battery alone with 17 % of charge: BATT ONLY and BATT LOW, 3 min of endurance, shed buses dropped](docs/images/elec-battery-only.png)
 
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
@@ -592,6 +750,17 @@ B's CAN bus has a bit error rate of 2e-3 and its AHRS line 1e-2. Error frames ar
 the controller is error passive, and the A429 parity CBIT test has failed on lane B only.
 
 ![BUS tab: bus faults injected on lane B](docs/images/buses.png)
+
+**Flying in wind.** The flight computers have no sideslip sensor: they estimate the sideslip
+from the lateral acceleration, with the tail rotor's side force taken out, and from the wind they
+estimate. In forward flight the nose stays in the relative wind and a track is held with a crab
+angle. Here the autopilot cruises east at 50 m/s with 10 m/s from the north: the heading is 090,
+the green track diamond is 11 deg down wind of it, and the sideslip is half a degree (it was
+11 deg while the nose followed the ground track). Under the aircraft symbol the slip ball shows
+the lateral acceleration and, beside it, the estimated sideslip; the ball sits slightly left
+because the aircraft flies with 2 deg of left bank against the tail rotor.
+
+![Primary flight display in a 10 m/s cross wind: heading 090, track diamond 11 deg right, slip ball and estimated sideslip above the heading readout, wind 359/10](docs/images/pfd-slip.png)
 
 **3D view and sound.** The aircraft is a light twin of the H135 class, and every moving part
 follows the simulator's truth signals: the servo rods tilt and raise the swashplate, the pitch
@@ -627,8 +796,8 @@ Photorealistic 3D Tiles (billed per tile). The simulator drives it over CIGI 3.3
 (`docs/icd/cigi-ig.md`): position and attitude at 60 Hz with rates for extrapolation, the
 articulated rotor (hub, blade flap, lead-lag and feathering, swashplate, servos), cockpit
 controls, lights, engines, sun, visibility, wind, cloud and rain. The IG answers each frame and
-reports the terrain height under the aircraft; the simulator shows it but never uses it for
-ground contact. The IG has a cockpit view with mouse head look, chase, orbit, tower and free
+reports the terrain height under the aircraft, which is the simulator's ground: what is seen is
+what is hit, and nothing that is drawn can be flown through (below). The IG has a cockpit view with mouse head look, chase, orbit, tower and free
 views, sky atmosphere, volumetric clouds and fog, rain with wet surfaces, downwash dust, heat
 haze, landing light and searchlight, a rotor disc instead of strobing blades and a procedural
 rotor sound. Without a Cesium ion token or a Google key it shows a flat ground.
@@ -731,6 +900,36 @@ simulator's command line. The IG's origin follows `geo origin`; `ig origin` over
 the geo origin changes again. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
 the link without the engine.
 
+**Nothing you can see can be flown through** (`docs/icd/cigi-ig.md`, "Solid scenery"). The
+buildings of the Cesium world are solid: when any part of the helicopter (fuselage, tail boom,
+fin, skids, main or tail rotor) touches one, the flight ends as a collision, with the same
+COLLISION banner and resets as an obstacle hit (`Collision: main rotor with a building`). A roof
+is no landing place. The main rotor against a slope the IG draws is a collision too, and an
+aircraft that gets under the drawn terrain in the air ends as `Ground impact`; the IG never draws
+the helicopter under its terrain, not even for the frames this takes against a cliff. Where the
+scenery has not loaded (a network fault leaves a hole), the IG draws a flat ground at the
+simulator's height and says so for as long as it lasts. The simulator decides; the IG only reports
+(`ig collide off` turns it off). `ig/unreal/tests/solid_trials.py` tries to break all of this with
+the real IG and prints what happened.
+
+**The start is always in the clear.** Starting at an airport never puts the aircraft on the
+airport's reference point (at KLAX that is among the terminals): it stands on a helipad, or on the
+low end of the longest runway, facing along it. After every start, reset or change of location the
+IG shows "Loading scenery" until the terrain and the buildings there are loaded and it has checked
+the spot (no roof overhead, nothing within the rotor disc and 3 m, even ground); a start in or
+against a building is moved to the nearest clear spot, with a note that says how far. The
+simulation waits meanwhile: a second or two at a place seen before, up to 25 s at a new one
+(`ig spot off` turns the check off).
+
+**A crash is unmistakable.** An impact sound, a jolt and a flash, then the crash screen over the
+frozen view: CRASHED or COLLISION, the simulator's reason in words, and four choices for the
+controller, the keyboard or the mouse: Fly again from here, Fly again from the start location,
+Change location, Menu. A reset from the ground station closes it as well.
+
+![The IG's crash screen after a collision with a building](docs/images/ig-crash-screen.png)
+
+![Scenery that failed to load: flat ground at the simulator's height, and a note while it lasts](docs/images/ig-scenery-not-loaded.png)
+
 ![The IG's menu over the chase view: the simulation paused](docs/images/ig-menu.png)
 
 ![The IG's cockpit view glancing at the panel: ENG 1 FAIL on the CAS display, spoken until acknowledged](docs/images/ig-cockpit-cas.png)
@@ -823,6 +1022,11 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
   topping in the FADEC.
 - *Redundancy*: output voting, lane monitoring and 2-out-of-3 disconnect, integrator and
   guidance equalisation, re-engagement after an FCC reset.
+- *Electrical power*: each lane measures its own supply, rides through interrupts of up to
+  150 ms, shuts down in order when its bus is lost (the other lanes do not vote it failed) and
+  restarts and re-engages by itself when the bus is back; generator, bus and battery monitoring
+  with the battery endurance and the alerts GEN n DISCON, DC BUS n OFF, ESS BUS OFF, BATT ONLY,
+  BATT LOW, BATT DISCON, BATT DISCH, BUS TIE OPEN and FCC POWER.
 - *Actuators*: each lane commands its own MCE channel of each actuator over a checked actuator
   bus, and accepts its status. The lanes share the channel records over the CCDL. Each lane
   equalises its channel's current towards the median against force fight, and disengages a
@@ -839,10 +1043,14 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 lanes on their own AZOS instances, the CCDL, relays, watchdogs, NVM files, wind and turbulence,
 the engine power turbines and freewheels, oil systems, main and tail gearboxes, the fuel
 system (main and supply tanks, transfer and boost pumps, filters, leaks) with the aircraft mass
-following the fuel burnt, and fault injection, stepped together once per AZOS tick (1.6 kHz). It
+following the fuel burnt, the electrical power system (generators, battery, buses, contactors
+with their protection, and the hold-up of every consumer), and fault injection, stepped together
+once per AZOS tick (1.6 kHz). It
 also models the actuators: three electro-hydraulic swashplate servos (dual tandem rams,
 jam-tolerant valve, three-coil direct-drive valve motor) and an electromechanical tail actuator.
 Each has three MCE channels running their own firmware: loops, monitors, self-test and watchdog.
+It carries the two [forward cameras](#forward-cameras) and draws their pictures with its own
+software renderer, ten stereo frames a second.
 `azos_sitl` runs it in real
 time and serves the
 ground station (`groundstation/`) over the WebSocket protocol in
@@ -860,8 +1068,9 @@ messages:
   message definition and one encoder and decoder shared by the FCC and the MCE firmware. CAN-B
   (500 kbit/s) carries the engine interface units (N1, N2, TOT, torque, oil, fuel flow and
   pressure, chips, filters), the drive-train monitor (gearbox oil, chips, vibration, torque),
-  the fuel quantity unit and the mission data loader's flight-management route. Every payload
-  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 43.6 %; a unit
+  the fuel quantity unit, the electrical power monitor and the mission data loader's
+  flight-management route. Every payload
+  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 47.9 %; a unit
   test computes the worst case of every bus from the schedule tables and fails above 50 %.
 - *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422. The sensor and command
   messages inside are serialised byte by byte in a versioned layout with their own CRC-32; each
@@ -888,14 +1097,16 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 239 unit test cases and 95 closed-loop scenarios (scenarios in parallel)
+make test       # 331 unit test cases and 126 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
 make params     # regenerate the parameter headers and fault catalogues from params/ and faults/,
-                # and the function names of the fault records (tools/gen_func_names.py)
-make params-check  # check them: in step with the databases and sources, values in range, codes unique
+                # the function names of the fault records (tools/gen_func_names.py) and the
+                # alert advice table from advice/ (tools/gen_advice.py)
+make params-check  # check them: in step with the databases and sources, values in range, codes unique,
+                # an advice entry for every crew alert
 make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), unit tests run
 ```
 
@@ -904,7 +1115,9 @@ database (`params/*.ini`, with unit, range and source) and every fault code an e
 catalogue database (`faults/*.ini`). The `*_params.h`, `azos_limits.h`, `azos_faults.h`,
 `bus_faults.h` and `fcs_faults.h` headers are generated from them; edit the database and run
 `make params` ([docs/design/parameters.md](docs/design/parameters.md),
-[docs/design/fault-catalogue.md](docs/design/fault-catalogue.md)).
+[docs/design/fault-catalogue.md](docs/design/fault-catalogue.md)). The advice of the crew alerts
+is a third database (`advice/cas.ini`, [docs/design/alert-advice.md](docs/design/alert-advice.md)):
+a new alert in the CAS table needs its entry there.
 
 The scenario tests fly with nominal sensor noise. Set `AZOS_NOISE=off` or `AZOS_NOISE=high` to
 use another level.
@@ -920,14 +1133,18 @@ the I-th) to run part of the suite by hand.
 
 The unit tests (`tests/unit/`) exercise the kernel and the flight software functions. The
 scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter model: take-off
-and hover, wind, cruise, HOVER from cruise, lane hardover and halt, sensor faults, CCDL babble,
+and hover, wind, cruise, HOVER from cruise, 20 m/s head and tail winds (the forward-flight law follows the airspeed), a
+10 m/s cross wind in cruise and on a mission leg (nose in the relative wind, track held with a
+crab angle), lane hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
 autorotation entry, master warning and caution, maintenance mode, IBIT, complete missions between
 airports (calm, wind, go-around, engine failure, pilot override, bad uploads), flights among
 obstacles (the example scenarios, a route flown into a wall, the landing check) and the fault log
 across a power cycle, and every drive-train, oil and fuel failure from the sensor to the crew alert:
 fuel starvation, pumps and filter, low fuel and endurance, a fuel leak, engine and gearbox oil
-loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight.
+loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight;
+and every electrical failure: a generator, a short on each bus, the battery alone to the end of
+its charge, power interrupts with the restart of a lane in flight, and both DC buses lost.
 
 Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -Wpedantic
 -Wshadow -Wconversion -Wdouble-promotion -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual
@@ -949,9 +1166,10 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `obstacles/` | Saved obstacle sets of the MISSION map (`obs save`, `obs load`) |
 | `params/` | Parameter database: every constant with type, unit, range and source (headers generated from it) |
 | `faults/` | Fault catalogue database: every fault code with severity, meaning, detection, crew alert and maintenance message |
+| `advice/` | Alert advice database: for every crew alert, why it is on, what to do and the source of the procedure (the table the simulator serves is generated from it) |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
 | `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |
-| `tools/` | Traceability tool, coding-rule checker, scenario runner, glossary, parameter and fault catalogue generators and importers, airport and terrain builders, mock ground-station server and IG |
+| `tools/` | Traceability tool, coding-rule checker, scenario runner, glossary, parameter, fault catalogue and alert advice generators and importers, airport and terrain builders, mock ground-station server and IG |
 
 ## Licence
 

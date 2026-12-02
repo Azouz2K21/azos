@@ -16,7 +16,8 @@ station (`groundstation/`). The ground station is test equipment, not airborne s
   either family, also when its bind does not exclude others (it could share the port, and
   `localhost` may resolve to `::1` first).
 - Live data uses one WebSocket on `ws://<host>/ws`.
-- Server to client: JSON text frames.
+- Server to client: JSON text frames, and, only to a client that asked for it with
+  `cam watch on`, the camera picture as binary frames ([Camera](#camera)).
 - Client to server: plain-text command frames, one command per frame, fields separated by
   single spaces.
 
@@ -57,7 +58,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "overruns":0,"miscompares":0,"faults":0,"boots":1}],
  "engines":[{"id":1,"switch":"FLY","state":"FLY","abort":"NONE","relights":0},{"id":2,"switch":"FLY","state":"FLY","abort":"NONE","relights":0}],
  "fuel":{"valid":true,"qty_kg":412.6,"burn_kgh":238.4,"endurance_min":103.8,"low":false},
- "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
+ "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true,"why":"...","do":["..."],"source":"...","cause":"eng 1 flameout","fault":null,"values":[]},
+        {"level":"CAUTION","text":"FCC LANE B","new":false,"why":"...","do":["..."],"source":"...","cause":null,"fault":null,"values":[]}],
+ "advice":{"current":{"msg":0,"text":"ENG 1 FAIL","level":"WARNING","why":"...","do":["..."],"source":"...","cause":"eng 1 flameout","fault":null,"values":[]},"unack":1},
+ "crash":{"crashed":false},
  "annunc":{"master_warning":true,"master_caution":false,"aural":"ENG 1 FAIL"},
  "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
  "injected":["ahrs B bias 10","fuel 2 pump","chip mgb on","bus can B ber 0.001"],
@@ -72,7 +76,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "os":[{"id":"A","state":"RUNNING"}],
  "bit":{"t":12.3,"lanes":[],"mce":[]},
  "pad":{"backend":"sdl","enabled":true,"connected":true,"active":true,
-        "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""}}
+        "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""},
+ "camera":{"on":true,"w":480,"h":270,"hz":10.00,"latency_ms":60.0,"baseline_m":2.00,"f_px":500.0,
+           "seq":123,"t":12.300,"exp_ms":0.427,"gain":1.00,"mean":[94.0,93.8],"valid":[true,true],
+           "fault":["none","none"],"noise":1.00,"frame_ms":9.50,"slice_ms":0.180}}
 ```
 
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
@@ -103,8 +110,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `aural/<clip>.wav` (`tools/gen_aural.py`). `warning`: a warning is unacknowledged. `player`:
   who plays it, `ig` (the image generator, connected with its sound on) or `gs` (this page,
   `js/aural.js`, one page only), so each alert is heard once.
+- `cas[]` advice, `advice`, `crash`: see [Pilot guidance](#pilot-guidance).
 - `engines[].state`: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`,
-  `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`.
+  `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`. The displays show it in words: `STARTING` for the three
+  start states, `FLY (OEI)`, `STOPPING`, `ABORTED` (`engineWord` in `js/engines.js`).
 - `engines[].abort`: reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`,
   `HUNG`, `TIMEOUT`. `engines[].relights`: automatic relight attempts since power-up.
 - `fuel`: the fuel state the flight computer computes (source lane, HLR-FCS-163/168): `qty_kg`
@@ -153,6 +162,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `conn`: `usb` or `bluetooth`; `count`: controllers found; `error`: why there is none.
 - `obstacles`: the obstacles of the simulated world, the collision and the scenario checks; see
   [Obstacles](#obstacles).
+- `camera`: the forward stereo cameras (sim/camera.h); see [Camera](#camera).
 - `ig`: the image generator link over CIGI 3.3 (`enabled`, `connected`, `addr`, `fps`, `hot`,
   `origin`, ...); fields in `docs/icd/cigi-ig.md`, "Simulator commands and status".
 - `app`: the AZOS app host (monitors, app settings, the IG process it started); see
@@ -209,9 +219,24 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "unstable":false,"hold":false,"fix":false,"go_arounds":0,"dtg":10272,"eta":270,
            "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
            "tod":4980,"draft":3,
-           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
-                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}],
-                       "terrain":{"km":10.3,"off_km":0.0}}}
+           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","ref":{"lat":45.5887000,"lon":-122.5975000},
+                       "obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
+                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby",
+                                "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
+                       "terrain":{"km":10.3,"off_km":0.0}},
+           "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},
+           "plan":{"token":7,"km":541.9,"terrain":true,"covered":true,"safe":false,"worst":0,"short":2872,
+                   "msa_max":3210,"climb_grad":0.0533,"mass":2700,"oat":15.0,"perf_ok":false,"spd_ok":60,
+                   "corridor_km":8.0,"margin_min":5,"grad_min":0.0330,
+                   "climb":{"margin":40,"at_km":1.0,"terrain":41,"alt":89,"len_km":5.7},
+                   "descent":{"margin":29,"at_km":0.3,"terrain":2,"alt":56,"len_km":3.3},
+                   "hover_dep":{"trim":true,"alt":36,"tas":0.0,"vs":0.0,"torque":62.1,"power_kw":537,
+                                "avail_kw":674,"margin":20.4,"ff_kgh":278.1},
+                   "hover_dest":{"...":"as hover_dep"},"climb_top":{"...":"as hover_dep"},
+                   "legs":[{"km":539.90,"crs":320.0,"spd":75.0,"level":338,"entry":36,"land":false,"cover":1.000,
+                            "msa":3210,"terrain":2608,"t_lat":34.81204,"t_lon":-119.18617,"mtn":true,"clr":600,
+                            "low":true,"climb_km":5.7,"climb_short":false,"cruise":{"...":"as hover_dep"}}]},
+           "terrain_job":{"state":"running","done":12,"total":63,"text":"patch 13 of 63, 96 tiles downloaded","runs":1}}
 ```
 
 - `phase`: `PREFLIGHT`, `TAKEOFF`, `CLIMB`, `CRUISE`, `DESCENT`, `APPROACH`, `LANDING`, `LANDED`,
@@ -219,8 +244,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `route`: `NONE`, `OK` (loaded in every lane), `PENDING` (waiting for the other lanes to agree),
   or a rejection: `CRC`, `COUNT`, `VALUE`, `TYPE`, `LAND` (the landing point must be the last
   waypoint, and only the last), `LEG` (two waypoints closer than 50 m), `FINAL` (final leg
-  shorter than 500 m), `MISMATCH` (the lanes hold different routes). `reason` says it in words,
-  with the waypoint (from 1).
+  shorter than 500 m), `MISMATCH` (the lanes hold different routes), `TERRAIN` (a leg is flown,
+  or entered, below the minimum safe altitude it declares, HLR-FCS-255). `reason` says it in
+  words, with the waypoint (from 1). `VALUE` includes a position beyond 89 deg of latitude, a
+  waypoint more than 4000 km from the route's reference point and a leg longer than that.
 - `why`: why the FMS is not engaged: the reason the last press of the FMS button was refused, or
   the FMS dropped out (HLR-FCS-216); empty while engaged or before any press. `route` (no route
   loaded in every lane; `why_text` gives the route state), `law` (not the NORMAL law), `nav` (no
@@ -237,8 +264,46 @@ The order of `signals` is the order of the values in every `frame` message. A si
   altitude minus target (m), `spd_tgt` ground speed target (m/s), `wpt_dist` distance to the
   active waypoint (m), `crs` course of the leg (deg true), `tod` distance to the top of descent
   (m, 0 once descending).
-- `draft`: waypoints entered with `route add` and not uploaded yet. `uploaded`: the last route
-  sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`. Its `obst` is
+- `terrain_check`: `route terrain on`: uploads carry the minimum safe altitude of every en-route
+  leg. `msa` (or `null`: the active leg declares none, or no telemetry): the active leg's minimum
+  (`leg`, m above mean sea level), the minimum that applies now (`min`: the lowest of it, the
+  climb-out line and the approach path; 0 when none applies) and `below` (the BELOW MSA caution,
+  HLR-FCS-257).
+- `plan` (or `null`): the simulator's plan of the draft, made by `route plan` and at every
+  upload ([mission-planning.md](../design/mission-planning.md)). `token`: the number given with
+  `route plan`; `km`: length from the aircraft; `terrain`: a terrain grid is loaded; `covered`:
+  every en-route leg has a minimum (the grids hold its corridor of `corridor_km` either side);
+  `safe`: covered and no leg below its minimum; `worst`: the leg farthest below (from 0, -1:
+  none) and by how much (`short`, m); `msa_max`: the highest minimum (m above mean sea level);
+  `climb_grad`: the climb gradient planned on the first leg (the FMS's climb rate over its climb
+  speed `climb_spd`, m/s), `grad_min` the gradient of the flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
+  performance was computed at; `perf_ok`: every condition trims with `margin_min` per cent of
+  power in hand; when a cruise does not, `spd_ok` is the fastest ground speed at which it does
+  (m/s, 0: none, or not needed). `climb` and `descent` (or `null`: not covered): the least margin of the
+  climb-out and of the approach path over the terrain (`margin`, m, negative: terrain in the
+  way), where (`at_km` from the departure or the landing point), the terrain and the path there
+  (m above mean sea level) and the length checked. A performance condition (`hover_dep`,
+  `hover_dest`, `climb_low` and `climb_top`: the climb at the climb speed leaving the departure
+  and arriving at the highest level, a leg's `cruise`; `null` when not computed): `trim` (the model holds
+  it), altitude, true airspeed, vertical speed, torque of each engine (%), power required and
+  available (kW, both engines), `margin` (% of the power available) and fuel flow (kg/h, both
+  engines). A leg: length, course in the simulator's frame, speed, the altitude it is flown at
+  (`level`) and entered at (`entry`), `land` (the approach: no minimum), `cover` (part of its
+  corridor the grids hold), and with a minimum `msa`, the terrain that sets it (`terrain`, m
+  above mean sea level, at `t_lat`, `t_lon`), `mtn` (mountainous: `clr` is 600 m, else 300 m),
+  `low` (flown or entered below it); `climb_km` the distance its climb takes and `climb_short`
+  when that is more than the leg.
+- `terrain_job`: the terrain build (`terrain build`): `state` (`idle`, `running`, `done`,
+  `failed`), steps `done` of `total`, `text` (the last progress line, the result or the reason of
+  a failure) and `runs` (builds started).
+- `draft`: waypoints entered with `route add` or `route addgeo` and not uploaded yet.
+  `uploaded`: the last route sent to the lanes or `null`: upload number, reference elevation
+  (`elev`, m above mean sea level) and reference point (`ref`, deg WGS-84: the simulator's
+  origin), CRC, and the waypoints. The route goes up as WGS-84 position codes
+  ([avionics-buses.md](avionics-buses.md) section 3, route segments); each waypoint is given as
+  uploaded (`lat`, `lon` in deg, `alt_msl` in m, `msa`: the minimum safe altitude of the leg to
+  it in m above mean sea level, or `null` when none is declared) and in the simulator's frame
+  (`n`, `e` in m from the origin, `alt` in m above the reference elevation). Its `obst` is
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
   section 3, obstacle segments). Its `terrain`: the route's length from the aircraft (`km`) and
@@ -500,7 +565,9 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 {"type":"event","t":12.3,"level":"INFO","text":"Lane B disengaged: output miscompare"}
 ```
 
-`level` is `INFO`, `WARN` or `ALERT`.
+`level` is `INFO`, `WARN` or `ALERT`, or a state note of the pilot guidance: `NOTE` (something the
+pilot did took effect) or `REFUSED` (it did not, with the reason); see
+[Pilot guidance](#pilot-guidance).
 
 ## Client to server
 
@@ -508,16 +575,24 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | --- | --- |
 | `in <lon> <lat> <coll> <ped>` | Pilot inceptors. `lon`, `lat`, `ped` in [-1, 1], `coll` in [0, 1]. Stick forward, stick right and right pedal are positive. Sent at 50 Hz while the page has focus. |
 | `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit`, `mw_ack` (MASTER WARNING lamp), `mc_ack` (MASTER CAUTION lamp), `fms` (flight management: engage with a route loaded, the collective in its detent; press again to disengage) |
+| `ap next` | The next autopilot mode, without the panel (the controller's D-pad right, the image generator's menu). In flight, in this order: ALT, HDG, SPD (only while the forward-flight law flies), HOVER, AUTO LAND, then autopilot off; ALT, HDG and SPD hold what the aircraft has now. On the ground: AUTO T/O. Not used while the mission flies or AUTO T/O climbs. With the simulator's game controller in use its lever goes to the hold detent first and the button follows 0.5 s later (as `route engage`). The flight computers decide whether the mode engages; the result is a state note |
+| `ap hold <alt\|hdg\|spd>` | Set the selection to the present altitude, heading or forward speed (as `sel`) and engage the mode when it is not engaged |
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
-| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power |
+| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power switch. It acts behind the lane's hold-up reservoir: OFF stops the lane at once, without the orderly shutdown of a lost bus (`fault elec ...`) |
 | `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
 | `route clear` | Empty the route being entered (the draft) |
 | `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`). `alt` may be `gnd`: the ground under the point (terrain, or the origin's elevation), for a landing point picked on the map |
-| `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
+| `route addgeo <lat_deg> <lon_deg> <alt_msl_m> <speed_mps> [type] [msa_m\|none]` | The same by WGS-84 latitude and longitude (within 89 deg of latitude), with the altitude above mean sea level (or `gnd`) and, after the type, the minimum safe altitude of the leg to the waypoint in m above mean sea level (`none`, or left out: none declared). The MISSION tab uploads with it: the route does not depend on the simulator's frame |
+| `route activate` (or `route upload`) | Upload the draft to the three lanes as WGS-84 positions (scaled integers), with a new upload number, the simulator's origin as the route's reference point, the field elevation (`env elev`) as its elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
 | `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
+| `route terrain <on\|off>` | On: every upload carries the minimum safe altitude of each en-route leg, computed from the terrain grids (the highest terrain within 8 km plus 300 m, 600 m over mountains; [mission-planning.md](../design/mission-planning.md)), and a route whose corridor the grids do not hold is not uploaded (the command is refused, with a WARN event). Off (the default): no minima are added; one given with `route addgeo` goes up as given. The MISSION tab sends it before every upload (TERRAIN CHECK) |
+| `route plan [number]` | Plan the draft: minimum safe altitudes, climb-out, descent and performance, reported in `status.mission.plan` with the number (0 to 4294967295) as its `token`. Nothing is uploaded |
+| `terrain build` | Build the terrain grids along the draft (the uploaded route when the draft is empty), from the origin through where the aircraft stands: the simulator runs `tools/build_terrain.py --route` in the background (free AWS Terrain Tiles, kept in the terrain folder) and reports it in `status.mission.terrain_job`; when it is done the grids are loaded. Refused without a route or a terrain folder, or while a build runs |
+| `terrain cancel` | Stop the build this simulator started |
+| `terrain reload` | Load the grids of the present origin from the terrain folder again |
 | `route engage` | Press the FMS button (same as `btn fms`). With the simulator's game controller in use and its lever out of the hold detent, the lever goes to the detent first (as triangle [Y]) and the button is pressed 0.5 s later (`SIM_MISSION_ENGAGE_DELAY_S`), so one ENGAGE is enough |
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
@@ -528,6 +603,14 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow\|spool\|bypass1\|bypass2>` | Actuator fault. `jam`: the ram seizes where it is; `slow`: ram rate limited to 0.15 of full stroke per second; `spool`: the primary valve slide jams (main-rotor servos only; the secondary slide takes over); `bypass1`, `bypass2`: that half's bypass valve sticks open (main-rotor servos only). `none` removes them all |
 | `fault mce <fwd\|left\|right\|tail> <A\|B\|C> <failure\|none> [value]` | Failure of one Motor Control Electronics channel (lane A, B or C drives channel A, B or C). `failure`: `coil_open` (coil or winding set open), `coil_short` (short across the coil terminals), `stuck_on` (power stage stuck on at full supply), `halt` (MCE processor stops), `bus` (MCE loses its actuator bus), `lvdt` (one secondary winding of the channel's ram LVDT opens), `isense` (bias on the control current sensor; `value` in A, default 0.5 A on the main-rotor servos and 5 A on the tail), `overtemp` (cooling lost; `value` is the heating rate in K/s, default 20). `none` removes the channel's failures; a halted MCE then restarts. A channel that has failed stays failed until `btn fcc_reset`. See docs/design/actuators-mce.md |
+| `fault elec gen <1\|2\|both> <fail\|none>` | Generator failure: no output, its contactor opens (GEN n DISCON); the other generator carries both buses ([electrical-power.md](../design/electrical-power.md)) |
+| `fault elec bus <1\|2\|batt\|ess> <short\|none>` | DC BUS 1, DC BUS 2, the battery bus or the essential bus shorted to ground: the protection isolates it in 30 to 70 ms and the lane, displays and generator on it are lost. `none` repairs it and resets the protection |
+| `fault elec batt <fail\|none>` | Battery open circuit (BATT DISCON) |
+| `fault elec tie <1\|2> <open\|none>` | Bus tie contactor stuck open (BUS TIE OPEN): its DC bus depends on its own generator |
+| `fault elec interrupt <1\|2\|batt\|ess> <ms>` | Power interrupt: the bus is cut off for 1 to 60000 ms and comes back by itself. A lane rides through 150 ms, then shuts down in order and rejoins by itself when the bus is back |
+| `fault elec battonly` / `fault elec none` | Both generators fail (BATT ONLY, the endurance counts down) / remove every electrical failure and reset the protection |
+| `elec sw <bat\|gen1\|gen2\|tie1\|tie2\|epu> <on\|off>` / `elec sw shed <norm\|emer>` | Cockpit switches: BAT MSTR, GEN 1, GEN 2 (`on` also resets a tripped generator), BUS TIE 1 and 2 (`norm` is accepted for `on`), external power (on the ground only), SHED BUS |
+| `elec reset` / `elec soc <percent>` | Reset the tripped contactors / set the battery's state of charge (0 to 100) |
 | `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
 | `fault fuel <1\|2> <pump\|xfer\|filter\|starve\|none>` | Fuel system of engine 1 or 2. `pump`: the supply-tank boost pump fails (suction feed only: FUEL n PRESS and FUEL n PUMP; flame-out above about 3000 m pressure altitude). `xfer`: the transfer pump from the main tank fails (XFER PUMP; the supply tank drains and its low-level switch closes after about 5 min in cruise). `filter`: the filter clogs (FUEL n FILTER when the impending-bypass switch closes after 30 s, bypass at 40 s). `starve`: the feed line is blocked (FUEL n PRESS, flame-out 3 s later). `none` removes all four and clears the clog |
 | `fault fuel main leak [kg_per_h]` / `fault fuel main none` | Main tank leak, 150 kg/h by default, 2000 at most (FUEL LEAK after three 15 s windows of unexplained loss) |
@@ -556,17 +639,21 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `env preset <calm\|breezy\|gusty\|storm\|hot_high\|fog\|night\|cold>` / `env reset` | Weather presets; ISA sea level, calm, clear and noon (`env reset` also puts full tanks back for the next start) |
 | `env fuel <kg>` | Fuel on board, 0 to 560 kg (main tank 500, two supply tanks 30 each; the supply tanks take half each, up to 30 kg, the rest goes in the main tank). Applies now and at every later start or reset until changed. The aircraft mass follows the fuel |
 | `at <s> <command>` / `at <s1>..<s2> <command>` / `at clear` | Run a command after a delay, or at a random time in a window (the event log does not show which command) |
-| `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive |
-| `obs ...` | Obstacles of the simulated world: add, move, delete, clear, list, save, load, tell the planner or not; see [Obstacles](#obstacles) |
+| `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive. Without `n=` and `e=` the place is the origin, or the airport's [start spot](#start-spot) when the origin is an airport's reference point (then also its heading, unless `hdg=` is given) |
+| `obs ...` | Obstacles of the simulated world: add, move, delete, clear, list, save, load, tell the planner or not, hide one from the lanes; see [Obstacles](#obstacles) |
+| `cam on\|off` / `cam fault ...` / `cam noise <0..10>` / `cam watch on\|off` | The forward cameras: switch them, inject a failure, scale the noise, receive the live picture; see [Camera](#camera) |
 | `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
-| `sim reset <ground\|hover\|cruise>` | Restart in a given condition |
+| `sim reset <ground\|hover\|cruise>` | Restart in a given condition, at the origin or on the airport's [start spot](#start-spot) |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
 | `geo origin <lat_deg> <lon_deg> <elev_m> [name ...]` | Move the origin of the flat world to a point on the Earth (see [Real world](#real-world-geo-reference)). The simulator resets on the ground at the origin, sets the field elevation (`env elev`) to `elev_m`, and loads a terrain grid made for this origin from its terrain folder, if there is one. The IG's origin follows (`docs/icd/cigi-ig.md`). In a scenario file a `geo origin` line is applied before the start, in order with the `env` lines. Refused outside lat -89..89, lon -180..180, elev -500..9000 m |
 | `ig connect <host:port> [local port]` / `ig off` / `ig status` / `ig view\|fov\|light\|search\|origin\|geoid\|tower\|date ...` / `hot [<n> <e>]` | Image generator link (Unreal Engine IG over CIGI 3.3) and the IG's terrain height; see `docs/icd/cigi-ig.md` |
 | `ig view next` | The next of cockpit, chase, orbit, tower after the view the IG shows (the controller's R1) |
 | `ig menu` | Open or close the IG's menu (the controller's OPTIONS when the IG has one: `status.ig.menu.avail`); the simulation pauses while it is open |
+| `ig menu <up\|down\|select\|back\|left\|right\|toggle>` | One press of a key of the IG's menu or crash screen, as the controller's buttons give them |
 | `ig glance` | The IG's cockpit view: glance at the panel, or back (the ground station's P key sends it while the IG shows the cockpit) |
 | `ig ground on\|off` | Ground contact on the terrain the IG draws (default) or on the simulator's own terrain |
+| `ig collide on\|off` | A contact of the helicopter with a building or the terrain the IG draws ends the flight as a collision (default), or is ignored; see `docs/icd/cigi-ig.md`, "Solid scenery" |
+| `ig spot on\|off` | After every start the simulation waits until the IG has loaded the scenery and checked the start spot, and moves a start that is in or against a building to the nearest clear spot (default), or starts at once; see `docs/icd/cigi-ig.md`, "Start check" |
 | `geo terrain <file>` / `geo terrain off` | Load a terrain grid file made for the present origin (refused when it was made for another origin), or go back to flat ground. On the ground, the aircraft is reset onto the new ground |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
 | `pad list` | List the game controllers in the event log |
@@ -577,6 +664,8 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `pad set <key> <value>` | Feedback settings, saved in `controller.cfg`: `intensity <0..1>`, `native <0\|1>`, `coll <stick\|r2>`, `pedal_feel <0..8>`, `calm <r,g,b>`, `select <name>`, `fx.<seat\|rotor\|drive\|etl\|vrs\|stall\|turb\|engine\|ground\|failures\|soft_stop\|detent\|shaker> <0\|1>`, `out.<triggers\|lightbar\|player_leds\|mute_led> <0\|1>` |
 | `pad save` | Save the settings now |
 | `ui open <launcher\|telemetry\|groundstation\|mission\|scenarios>` | Open an AZOS app window, or bring it to the front when it is open; see [AZOS app](#azos-app). Used by the launcher and the Unreal IG's Esc menu |
+| `ui help <on\|off\|toggle>` | Show or hide the controls and help card in every window (the overlay of the flying view, the ground station, the telemetry window): `app.ui.help` in the status. Not kept: hidden at every start. F1 or ? in a browser window sends `toggle`, Esc `off`; the image generator's menu sends it too |
+| `ui advice <on\|off>` | Show or hide the advice card of the newest alert (the overlay, the CAS panel's card): `app.ui.advice` in the status. Kept in `groundstation/app_settings.json`. The alerts and their advice in the status are not affected |
 | `ig start [<monitor 0-8>] [<udp port>]` / `ig stop` | Start the Unreal IG on a monitor (0: the app setting) and connect to it on that CIGI port (47100 by default); stop the IG the simulator started; see [AZOS app](#azos-app) |
 | `app set <unreal_monitor\|telemetry_monitor> <0-8>` / `app set sound <on\|off>` / `app set scenery <cesium\|google>` | AZOS app settings, kept in `groundstation/app_settings.json` |
 | `app quit` | Stop the IG the simulator started, close the AZOS app windows, and stop the simulator when the AZOS app started it (`--app`) |
@@ -592,7 +681,7 @@ http://<simulator host:port>/display.html?d=<pfd|nd|eng|cas>[&w=<px>&h=<px>][&ws
 
 | Parameter | Meaning |
 |---|---|
-| `d` | `pfd` primary flight display, `nd` navigation display, `eng` engine and rotor page, `cas` crew alerting (master warning and caution, warning / caution / advisory messages) |
+| `d` | `pfd` primary flight display with its mode annunciator (engaged autopilot modes in green, `AP OFF`, the law when it is not NORMAL), `nd` navigation display, `eng` engine and rotor page (each engine's switch and its state in words: OFF, STARTING, IDLE, FLY), `cas` crew alerting (master warning and caution, warning / caution / advisory messages, and under them why the newest alert is on and what to do) |
 | `w`, `h` | picture size in pixels, whole numbers 64 to 4096; default 640 x 480 for `pfd`, 512 x 384 for the others (`DISPLAYS.PX` in `groundstation/js/visual_config.js`) |
 | `ws` | simulator WebSocket, as on the main page; default the page's own host (`ws://<host>/ws`) |
 
@@ -613,6 +702,141 @@ http://<simulator host:port>/display.html?d=<pfd|nd|eng|cas>[&w=<px>&h=<px>][&ws
 - glTF screens (docs/design/heli-model.md, Cockpit): `SCREEN_PFD` and `SCREEN_STBY` show `d=pfd`,
   `SCREEN_ND` `d=nd`, `SCREEN_ENG` `d=eng`, `SCREEN_CAS` `d=cas`; their texture coordinate (0, 0)
   is the top-left of the page.
+
+## Start spot
+
+The reference point of an airport is no place to stand: at a large airport it is in the middle of
+the terminal area (KLAX: among the terminal buildings). The simulator therefore keeps a table of
+start spots, `groundstation/data/airport_spots.txt` (`tools/gen_airport_spots.py` writes it from
+`airports.json.gz`; 13,597 airports): for each airport a helipad that has coordinates, else the low
+end of its longest runway, with the runway's heading.
+
+When the geo origin is within 30 m (`GEO_SPOT_ARP_M`) of the reference point of an airport in the
+table, every start that names no place is on that spot, heading along the runway: the simulator's
+own start with the kept location, the start after a `geo origin` command, `sim reset
+ground|hover|cruise`, `start ...` without `n=` and `e=` (a `hdg=` given is kept), and the IG's "fly
+again from the start location". The event log says where the spot is (`Start spot KLAX RWY 7L:
+1512 m south-west of the airport reference point, heading 083`). The **origin stays** where it was
+set: routes, obstacles, terrain grids and the MISSION page measure from it. An origin that is not
+an airport's reference point (a runway end chosen in the launcher, a map point), an airport
+without a spot in the table, and scenario files (they start where they say) are as before. With
+the Unreal IG a start is checked on the scenery as well, and moved when it is not clear
+(`docs/icd/cigi-ig.md`, "Start check").
+
+## Overlay page (external renderers)
+
+The pilot guidance of the flying view, to be composited over the outside view by a renderer that
+shows web pages (the Unreal image generator), and openable in a browser for tests:
+
+```
+http://<simulator host:port>/overlay.html[?ig=1][&ws=<host:port>][&bg=<sky|ground|split|css colour>]
+```
+
+| Parameter | Meaning |
+|---|---|
+| `ig` | `1`: the image generator shows the page. The page then never draws what the image generator draws itself: a crash (its crash screen) and the loading of the scenery. It draws no crash card without the parameter either |
+| `ws` | simulator WebSocket, as on the display page; default the page's own host (`ws://<host>/ws`) |
+| `bg` | tests and screenshots only: a background behind the page (`sky` bright, `ground` dark, `split` both, or a CSS colour). Without it the page is transparent |
+
+- The file has `<title>AZOS overlay</title>` (check it before showing the page, as for the display
+  page) and a **transparent background** (`html`, `body`: `background: transparent`); the widget
+  must be created with transparency.
+- **It draws nothing while there is nothing to say**: no frame, no title, no link state. A page
+  without an alert, a note or the help card is fully transparent. While the link is down it draws
+  nothing either, and reconnects every 2 s; a script error shows as a red line at the bottom.
+- What it draws (`js/overlay_layer.js`, styles in `overlay.css`):
+  - **the advice card**, top left, at most half the width: the message of `advice.current` in its
+    alert colour (red warning, amber caution), `Why:`, `Do:` with one to three steps, the live
+    values with their limits, and which button acknowledges (`Square button or M`, `X button or M`
+    with an Xbox controller). It stays 6 s after the acknowledge (marked ACKNOWLEDGED) or after the
+    alert went out (CLEARED), then leaves. `ui advice off` hides it;
+  - **state notes**, top right, each for about 3 s: events of level `NOTE` (green bar) and
+    `REFUSED` (amber): `ENGINES: FLY`, `AUTOPILOT: HOVER`, `HOVER not available: on the ground`;
+  - **the controls and help card**, centred, while `app.ui.help` is true (`ui help on`): every
+    control of the controller and the keyboard on one screen. It hides the card and the notes.
+- Sizes are multiples of 1 % of the page height: the body type is 23 px at 1080p and 31 px at
+  1440p. Every text sits on a dark plate of 86 % opacity (92 % for the help card), so it reads
+  over a bright sky and over dark ground.
+- It reads `status`, `event` and (for the live values) `schema` and `frame`, and sends nothing
+  unless it has the keyboard: F1 or ? sends `ui help toggle`, Esc and a click on the help card
+  `ui help off`.
+- It does not draw a crash: the image generator has its own crash screen, from `crash` in the
+  status ([Pilot guidance](#pilot-guidance)).
+- It is quiet while the image generator checks the start spot and shows its "Loading scenery":
+  while `ig.solid.spot.pending` in the status is true the page draws nothing (no card, no note, no
+  help card), and the notes of that time are dropped. A status without the field counts as not
+  loading.
+- Without `ig=1` it shows a lasting note, in the style of the state notes, while the image
+  generator's scenery has not loaded where the aircraft is (`ig.no_scenery` in the status is true;
+  `docs/icd/cigi-ig.md`, "Simulator commands and status"): "SCENERY NOT LOADED here (network): flat
+  ground at the simulator's height". The image generator draws that note itself, so with `ig=1`
+  the page leaves it out. A status without the field counts as loaded.
+
+## Pilot guidance
+
+What the simulator tells the pilot beyond the displays (`sim/advice.c`): the advice of the crew
+alerts, the state notes, and the crash record. The advice comes from the alert advice database
+`advice/cas.ini` ([docs/design/alert-advice.md](../design/alert-advice.md)).
+
+**Advice of an alert.** Every element of `cas` carries, besides `level`, `text` and `new`:
+
+| Field | Meaning |
+|---|---|
+| `why` | What the aircraft has detected, one sentence. When the simulator knows the direct cause it is named: an injected failure (`Engine 1 flamed out and cannot relight (injected failure 'eng 1 flameout').`), else the fault record that raised the alert (`... (fault HYD PRESS LOW, detail 0).`) |
+| `do` | What the pilot does now: one to three steps, in order |
+| `source` | Where the procedure comes from, for a window that has room for it |
+| `cause` | The injected failure that is the direct cause, as in `injected`, or `null` |
+| `fault` | The fault record that raised it: `{"code":55,"detail":0,"name":"HYD PRESS LOW"}` (FCS fault code, its detail, its maintenance message), or `null`. Given only when no injected failure explains the alert |
+| `values` | Live values worth showing: `[{"label":"HYD 1","signal":"sim.hyd1","unit":"bar","limit":100,"kind":"min"}]`. `signal` is a signal of the schema (read its value from the frames); `kind` is `min` (bad below the limit), `max` (bad above) or empty with `limit` `null` |
+
+**`advice` in `status`.** `current`: the alert the pilot should read now, with `msg` (its number
+in the CAS table), `text`, `level` and the fields above; `null` when there is none. It is the
+newest unacknowledged warning, else the newest unacknowledged caution; advisories never. An alert
+the database marks as the consequence of another (`follows`, `docs/design/alert-advice.md`)
+waits while that one is unacknowledged: BATT ONLY does not replace DUAL ENG OUT. It ends
+when the alert is acknowledged (`btn mw_ack`, `btn mc_ack`) or goes out. `unack`: how many
+warnings and cautions are unacknowledged.
+
+**State notes** are `event` messages of level `NOTE` and `REFUSED`, made when something the pilot
+did takes effect or fails to (never for the state a reset, a start or a scenario sets up):
+
+| Note | When |
+|---|---|
+| `ENGINES: STARTING`, `ENGINES: IDLE`, `ENGINES: FLY`, `ENGINES: SHUTTING DOWN`, `ENGINES: OFF`; `ENGINE 1: IDLE` | An engine's control state changes. Both engines changing within 1.5 s give one note; a relight, an abort or a failure is left to the crew alerts |
+| `ROTOR AT FLIGHT SPEED: READY TO LIFT OFF` | On the ground, the flight phase becomes GROUND_RUN after a start |
+| `AUTOPILOT: ALT HDG HOVER` | The engaged modes changed (stable for 0.4 s): the modes now engaged |
+| `AUTOPILOT OFF`, `AUTOPILOT OFF: a control was moved`, `: control law DEGRADED`, `: landed` | No mode is engaged any more; the reason unless the pilot pressed an autopilot button in the last 3 s |
+| `MISSION ENGAGED`, `MISSION OFF: collective out of the hold detent. AUTOPILOT: HOVER` | The FMS mode came on or went off (with the flight computers' reason, `mission.why_text`) |
+| `REFUSED` `HOVER not available: on the ground` | A mode button was pressed and its mode is not engaged 0.8 s later. The reason is the first condition of the mode logic that is not met (LLR-FCS-MOD-010, -011), from the same telemetry: on the ground, control law, no valid ground speed, attitude or altitude, the rotor not at flight speed, ground speed above 5 m/s (AUTO LAND), the lever out of its detent or a control out of its centre |
+| `REFUSED` `MISSION not engaged: no route uploaded (MISSION tab)` | The FMS button, with the flight computers' own reason |
+| `REFUSED` `ENGINE 1 did not start: its start was aborted. Switch OFF, then start again` | An engine switch was moved up and the engine is still OFF, ABORT or FAILED 2 s later (also: it has failed; maintenance mode is on) |
+| `REFUSED` `AUTOPILOT step not used: the MISSION is flying (autopilot off takes over)` | `ap next` while the mission flies or AUTO T/O climbs |
+
+**`crash` in `status`**: what a crash screen needs. `{"crashed":false}` in flight; after a crash:
+
+```json
+"crash":{"crashed":true,"reason":"Hard landing (4.2 m/s)","kind":"ground",
+         "hit":"the ground or a building of the Unreal scenery","obstacle":0,
+         "pos":{"n":120.0,"e":-35.5,"hdg":87,"agl":0.4},
+         "again":[{"id":"here","label":"FLY AGAIN FROM HERE","hint":"in a hover 30 m above this place",
+                   "cmd":"start air n=120.0 e=-35.5 hdg=87 height=30 speed=0"},
+                  {"id":"start","label":"FLY AGAIN FROM THE START LOCATION","hint":"on the ground, engines off",
+                   "cmd":"sim reset ground"}],
+         "reset":["sim reset ground","sim reset hover","sim reset cruise"]}
+```
+
+| Field | Meaning |
+|---|---|
+| `crashed` | The aircraft has crashed and the model is frozen (also `crashed` at the top level, with `crash_reason`) |
+| `reason` | The model's reason in words: `Hard landing (4.2 m/s)`, `Touchdown too fast (12 m/s)`, `Touchdown attitude`, `Dynamic rollover`, `Fuselage or tail strike`, `Main rotor strike`, `Ground impact`, `Structural overspeed`, `Overstress`, `Rotor overspeed`, `Collision: main rotor with obstacle 3` |
+| `kind` | `obstacle`: it hit an obstacle of the MISSION map (`obstacles.collided`); `ground`: a contact with the ground (no obstacle hit, at most 8 m above the ground); `in_flight`: a failure in flight |
+| `hit` | What was hit, in words. `obstacle`: `main rotor hit obstacle 3 (cyl)` (the part of the aircraft, the obstacle's id and shape; `obstacle` is its id). `ground`: `the ground or a building of the Unreal scenery` while the image generator's scenery sets the simulator's ground (the simulator cannot tell a roof from the ground), `the terrain` with a terrain grid, else `the ground`. `in_flight`: empty |
+| `pos` | Where: metres north and east of the origin, heading in degrees, height above the ground |
+| `again` | The ways to fly again, each a simulator command to send as it is: `here` (a trimmed hover 30 m above the crash position, same heading; left out when the position is outside what `start` takes) and `start` (what RESET GROUND sends) |
+| `reset` | The commands of the ground station's crash buttons RESET GROUND, RESET HOVER and RESET CRUISE |
+
+The launcher shows a crash card with the `again` choices and CHANGE LOCATION; the telemetry window
+a CRASHED banner (it only shows); the ground station its banner with the three RESET buttons.
 
 ## Real world (geo-reference)
 
@@ -740,8 +964,9 @@ A number for a monitor that is not there is taken as 0. The IG gets the same num
   close the link. An IG started by hand is never stopped. The IG exiting by itself is reported in
   the event log and closes the link.
 
-**Settings.** `groundstation/app_settings.json` (gitignored), written on each `app set`:
-`{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium"}`. `scenery` is the
+**Settings.** `groundstation/app_settings.json` (gitignored), written on each `app set` and
+`ui advice`: `{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium","advice":true}`.
+`advice`: the advice card of the newest alert is shown (`ui advice on|off`). `scenery` is the
 IG's world (`-AzosWorld`): `cesium` (free; default) or `google` (billed per tile, see
 [Google 3D Tiles budget](#google-3d-tiles-budget)). A missing or unreadable file gives these
 defaults.
@@ -752,14 +977,17 @@ defaults.
 "app":{"port":8080,"pid":1234,"by_app":true,"browser":true,
        "monitors":[{"n":1,"x":0,"y":0,"w":1920,"h":1080,"primary":true},{"n":2,"x":1920,"y":0,"w":1920,"h":1080,"primary":false}],
        "unreal_monitor":1,"windows_monitor":2,
-       "settings":{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium"},
+       "settings":{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium","advice":true},
+       "ui":{"help":false,"advice":true},
        "ig_proc":{"running":true,"pid":5678,"monitor":1,"world":"cesium","cigi_port":47100,"editor":false},
        "msg":"Unreal IG starting on monitor 1 (cesium world, packaged build, PID 5678); the picture comes in about 20 s"}
 ```
 
 `port` and `pid`: the simulator's. `by_app`: started with `--app` (`app quit` stops it).
 `browser`: Edge or Chrome found. `monitors`: rectangles in virtual-screen pixels.
-`unreal_monitor`, `windows_monitor`: the monitors chosen now (settings resolved). `ig_proc`: the
+`unreal_monitor`, `windows_monitor`: the monitors chosen now (settings resolved). `ui`: what
+every window shows of the pilot guidance: `help` (the controls and help card, `ui help`) and
+`advice` (the advice card of the newest alert, `ui advice`). `ig_proc`: the
 IG process the simulator started (`editor`: the editor's game mode). `msg`: the app host's last
 event log message.
 
@@ -818,6 +1046,12 @@ Positions are `n= e=` (m north and east of the origin) or `lat= lon=` (deg); hei
 ground under it, m; default 0), or `bottom_msl= top_msl=` (m above mean sea level). Lengths in m,
 headings in deg true. A refused command changes nothing and is logged (`Rejected command`).
 
+`hidden=1` on any shape, when it is added or with `obs move`, makes it a **hidden obstacle**
+(`hidden=0` an ordinary one again): it stands in the world, is drawn, can be hit and is seen by
+the forward cameras ([Camera](#camera)), but the route upload leaves it out, so the lanes know of
+it only when they see it. A channel's walls and roof are hidden together. A saved set keeps the
+key.
+
 | Command | Effect |
 |---|---|
 | `obs add block n= e= len= wid= [hdg=] [height=] [base=]` (or `box`) | A box: length along the heading, width across it |
@@ -827,7 +1061,7 @@ headings in deg true. A refused command changes nothing and is logged (`Rejected
 | `obs move <id>\|g<k> key=value ...` | Change an obstacle or a channel: the keys of its shape, `dn= de=` to shift it; a wall also takes `n= e= len= hdg=` (about its middle), a channel `n= e=` (its middle). A channel's wall or roof number moves the whole channel |
 | `obs del <id>\|g<k>` / `obs clear` | Delete one (a channel's part deletes the channel) / every obstacle |
 | `obs list` | One event per obstacle and channel |
-| `obs know on\|off` | Whether the lanes are told: `off` sends an empty obstacle list with the next upload (the route is flown as drawn). Default `on` |
+| `obs know on\|off` | Whether the lanes are told: `off` sends an empty obstacle list with the next upload (the route is flown as drawn). Default `on`. A hidden obstacle is never sent |
 | `obs save <name>` / `obs load <name>` / `obs sets` | Save the set as `<name>.obs` in the obstacle folder (`obstacles/`, or `--obstacles DIR`) / replace the set with a saved one / list the saved sets. Names: letters, digits, `-`, `_` |
 
 In a scenario file, `obs` lines run before the start on an emptied set, and
@@ -838,11 +1072,11 @@ In a scenario file, `obs` lines run before the start on an emptied set, and
 ```json
 "obstacles":{"rev":12,"up_rev":12,"know":true,"max":32,"margin":25.0,
   "list":[{"id":1,"shape":"block","g":0,"n":610.00,"e":750.00,"lat":45.5941780,"lon":-122.5883722,
-           "hl":90.00,"hw":100.00,"hdg":90.00,"bot":0.00,"top":140.00,"gnd":0.00},
+           "hl":90.00,"hw":100.00,"hdg":90.00,"bot":0.00,"top":140.00,"gnd":0.00,"hid":false},
           {"id":5,"shape":"wall","g":1,"n":47.50,"e":2450.00,"lat":45.5891264,"lon":-122.5665000,
-           "hl":450.00,"hw":2.50,"hdg":90.00,"bot":0.00,"top":150.00,"gnd":0.00}],
+           "hl":450.00,"hw":2.50,"hdg":90.00,"bot":0.00,"top":150.00,"gnd":0.00,"hid":false}],
   "ch":[{"g":1,"roof":false,"n1":0.00,"e1":2000.00,"n2":0.00,"e2":2900.00,"gap":90.00,"thick":5.00,
-         "bot":0.00,"top":150.00,"gnd":0.00}],
+         "bot":0.00,"top":150.00,"gnd":0.00,"hid":false}],
   "up_ids":[1,5,6],"sets":["demo_course"],"dir":"obstacles",
   "closest":412.3,"closest_id":1,"collided":false,"crashed":false,"hit_id":0,"hit":"",
   "dest":{"n":0.00,"e":3600.00},
@@ -858,10 +1092,13 @@ In a scenario file, `obs` lines run before the start on an emptied set, and
   channel group, 0 for none. `n`, `e`: centre (m from the origin); `lat`, `lon`: the same, deg.
   `hl`, `hw`: half length (along `hdg`) and half width, m; a cylinder's radius is `hl`. `hdg`:
   deg true. `bot`, `top`: bottom and top, m above the origin elevation; `gnd`: the lowest ground
-  under it, same reference (height above the ground = `top - gnd`).
-- `ch[]`: every channel: the ends of its centreline, `gap`, wall `thick`ness, `roof`, heights.
-- `up_ids`: the obstacle numbers in the order of the last upload; the lanes' `mission.fms.prox`
-  (index + 1 in that list) names the obstacle the aircraft is too close to.
+  under it, same reference (height above the ground = `top - gnd`). `hid`: a hidden obstacle,
+  not sent to the lanes.
+- `ch[]`: every channel: the ends of its centreline, `gap`, wall `thick`ness, `roof`, heights,
+  `hid`.
+- `up_ids`: the obstacle numbers in the order of the last upload (the hidden ones are not in
+  it); the lanes' `mission.fms.prox` (index + 1 in that list) names the obstacle the aircraft is
+  too close to.
 - `sets`: saved sets in `dir`.
 - `closest`: clearance of the closest part of the helicopter to the closest obstacle, m (`null`
   without obstacles; 0 in contact); `closest_id` that obstacle.
@@ -873,6 +1110,71 @@ In a scenario file, `obs` lines run before the start on an emptied set, and
   does not have to pass). `text`: why it passed or failed.
 
 The crash banner is titled COLLISION when `collided` is true.
+
+## Camera
+
+The aircraft's forward stereo cameras, drawn by the simulator's own software renderer from its
+terrain grid, obstacles and weather (no map imagery; design and requirements:
+[camera.md](../design/camera.md)). `azos_sitl` starts with the cameras on (`--no-camera`: off).
+
+### Commands
+
+| Command | Effect |
+|---|---|
+| `cam on` / `cam off` | Switch the cameras. The frame counter starts again |
+| `cam fault <left\|right\|both> <none\|fail\|freeze\|blind\|shift>` | Inject or remove a camera failure. `fail`: no picture; `freeze`: the last picture again and again, the frame counter running; `blind`: flooded with stray light, next to no contrast; `shift`: turned 0.5° about two axes, so that the calibration no longer fits. `fault clear` removes them too |
+| `cam noise <0..10>` | Scale of the sensor noise (1 nominal, 0 none) |
+| `cam watch on` / `cam watch off` | Send this client the picture messages below, or stop. Up to 8 clients watch at a time; the command is refused for a ninth |
+
+A refused command changes nothing and is logged (`Rejected command`). In a scenario file a `cam`
+line runs when the aircraft is released, like any command without a time.
+
+### `camera` in `status`
+
+```json
+"camera":{"on":true,"w":480,"h":270,"hz":10.00,"latency_ms":60.0,"baseline_m":2.00,"f_px":500.0,
+          "seq":123,"t":12.300,"exp_ms":0.427,"gain":1.00,"mean":[94.0,93.8],"valid":[true,true],
+          "fault":["none","none"],"noise":1.00,"frame_ms":9.50,"slice_ms":0.180}
+```
+
+- `on`: the cameras are switched on. `w`, `h`: the picture, pixels. `hz`: frames a second of
+  simulation time. `latency_ms`: from the exposure to the delivery of a frame. `baseline_m`,
+  `f_px`: distance between the cameras and nominal focal length.
+- `seq`: counter of the latest delivered frame (0: none since the cameras were switched on or
+  the simulation started); `t`: simulation time of its exposure, s. `exp_ms`, `gain`: its
+  exposure time and analogue gain. `mean`: mean grey level of the left and of the right
+  picture. `valid`: each camera delivered a picture.
+- `fault`: the injected failure of the left and of the right camera (`none`, `fail`, `freeze`,
+  `blind`, `shift`). `noise`: the noise scale.
+- `frame_ms`: processor time the simulator spent drawing that stereo frame; `slice_ms`: the
+  longest piece of it done in one simulation step.
+
+### Picture message (binary, 10 a second, only to clients that sent `cam watch on`)
+
+One binary WebSocket frame per delivered camera frame: the **left** picture. 32 bytes, then
+`width` × `height` grey levels (0 black to 255 white), row by row from the top. Multi-byte fields
+are little-endian.
+
+| Offset | Size | Field |
+|---:|---:|---|
+| 0 | 4 | `AZCM` |
+| 4 | 1 | Layout version, 1 |
+| 5 | 1 | Camera: 0 left, 1 right |
+| 6 | 1 | Flags: bit 0 the camera delivered a picture, bit 1 the cameras are on |
+| 7 | 1 | Injected failure of that camera: 0 none, 1 fail, 2 freeze, 3 blind, 4 shift |
+| 8 | 4 | Frame counter |
+| 12 | 4 | Simulation time of the exposure, ms |
+| 16 | 2 | Width, pixels |
+| 18 | 2 | Height, pixels |
+| 20 | 4 | Exposure time, µs |
+| 24 | 2 | Analogue gain × 100 |
+| 26 | 1 | Mean grey level |
+| 27 | 5 | 0 |
+
+A message is left out for a client that has more than 2 MB unsent: a page that draws slower than
+the cameras skips pictures instead of falling behind. A client that did not ask gets none, so the
+other pages carry no extra load. `camera.html` on the simulator's port shows the picture in a
+window of its own; the ground station's CAMERA button shows it over the page.
 
 ## Signals
 
@@ -974,3 +1276,30 @@ Flight management, group `FMS` (from the first engaged lane):
 
 `fms.phase` (enum), `fms.leg`, `fms.engaged` (0/1), `fms.dtg` m, `fms.eta` s, `fms.xte` m,
 `fms.alt_tgt` m, `fms.alt_dev` m, `fms.spd_tgt` m/s, `fms.wpt_dist` m, `fms.go_arounds`.
+
+Electrical power, group `Electrical power` ([electrical-power.md](../design/electrical-power.md)).
+The simulator's truth: `elec.bus1_v` `elec.bus2_v` `elec.batt_v` `elec.ess_v` V (DC BUS 1, DC BUS 2,
+battery bus, essential bus), `elec.<bus>_load` A, `elec.<bus>_fault` (NONE, SHORT, INTERRUPT);
+`elec.gen1` `elec.gen2` (OFF, ON LINE, FAILED, TRIPPED), `elec.gen1_a` `elec.gen2_a` A,
+`elec.tie1_a` `elec.tie2_a` A (from the DC bus to the battery bus), `elec.feed1_a` `elec.feed2_a`
+`elec.feed3_a` A (essential bus feeders from DC BUS 1, DC BUS 2, battery bus), `elec.batt_a` A
+(positive: discharging), `elec.batt_soc` %, `elec.batt_fail` (0/1), `elec.epu_a` A,
+`elec.endurance` min (no value unless the battery is the only source); the switches `elec.sw_bat`
+`elec.sw_gen1` `elec.sw_gen2` `elec.sw_tie1` `elec.sw_tie2` `elec.sw_shed` (1: EMERG) `elec.sw_epu`
+(0/1); the contactors `elec.k_gc1` `elec.k_gc2` `elec.k_btc1` `elec.k_btc2` `elec.k_bc` `elec.k_ef1`
+`elec.k_ef2` `elec.k_ebc` `elec.k_sbc1` `elec.k_sbc2` `elec.k_epu` (OPEN, CLOSED, TRIPPED); and
+the power of each consumer `elec.c_lane_a` `elec.c_lane_b` `elec.c_lane_c` `elec.c_pfd` `elec.c_nd`
+`elec.c_eng` `elec.c_cas` `elec.c_stby` `elec.c_ess` `elec.c_main1` `elec.c_main2` `elec.c_shed1`
+`elec.c_shed2` (0/1). A display page shows NO POWER while its `elec.c_<display>` is 0.
+
+What the source lane reads from the electrical power monitor: `fcs.elec_ok` (0/1),
+`fcs.elec_bus1_v` `fcs.elec_bus2_v` `fcs.elec_ess_v` `fcs.elec_batt_v` V, `fcs.elec_gen1_a`
+`fcs.elec_gen2_a` `fcs.elec_batt_a` A, `fcs.elec_batt_soc` %, `fcs.elec_status` (`HAL_ELEC_ST_*`
+bits), `fcs.elec_det` (bit m: monitor m of `fcs_elec_mon_t` confirmed: 0 data, 1 and 2 generators,
+3 to 5 DC BUS 1, DC BUS 2, ESS BUS off, 6 battery only, 7 battery low, 8 battery off line, 9 battery
+discharging, 10 and 11 bus ties), `fcs.elec_endurance` min (no value unless on battery only).
+
+Per lane, in group `Lane A` (B, C): `laneA.powered` (0/1, truth), `laneA.supply_v` V (the voltage
+the lane measures at its supply input), `laneA.pwr` (OK, INTERRUPT, DOWN), `laneA.pwr_interrupts`
+(supply interrupts ridden through), `laneA.away` (0/1: the source lane holds this lane as away
+after its announced power-down).

@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "cigi.h"
+#include "commands.h"
 #include "ig_geo.h"
 #include "ig_host.h"
 #include "ut.h"
@@ -796,7 +797,7 @@ static void t_frame_content(void)
     UT_NEAR(f.rate_part[1].yaw_rate, IG_OMEGA_NOMINAL_RAD_S * IG_TR_GEAR_RATIO * IG_DEG_PER_RAD, 1e-1);
     UT_ASSERT(f.has_cel && f.n_weather == 2 && f.has_view_def && f.has_view_ctrl);
     UT_EQ(f.n_comp, 1); /* the view's Glance component */
-    UT_EQ(f.n_hot, 0);
+    UT_EQ(f.n_hot, 1); /* the terrain under the ownship, 30 Hz */
 
     /* blades: pitch = coll - lon sin(psi) - lat cos(psi), flap = cone + bf cos(psi) - br sin(psi) */
     psi = ig.mr_azimuth_rad;
@@ -993,6 +994,16 @@ static void t_glance(void)
 static const char *last_event(void)
 {
     return (W.ev_count > 0u) ? W.ev[(W.ev_count - 1u) % WORLD_EVENTS].text : "";
+}
+
+/** Whether one of the last few events holds the text (a start writes events of its own). */
+static bool recent_event(const char *text)
+{
+    uint32_t k;
+    for (k = 1u; k <= 8u && k <= W.ev_count; k++) {
+        if (strstr(W.ev[(W.ev_count - k) % WORLD_EVENTS].text, text) != NULL) return true;
+    }
+    return false;
 }
 
 static size_t ig_message(uint8_t *buf, size_t cap, uint32_t last_host, uint16_t hot_id, bool valid, double h)
@@ -1370,6 +1381,24 @@ static void t_ig_state(void)
     UT_ASSERT(!W.ground_ig);
     UT_ASSERT(ig_host_command(&ig, &W, "ig menu"));
     UT_EQ(ig.menu_toggle, 2u);
+    /* "ig menu <key>": one press of a key of the IG's menu, counted with the controller's */
+    {
+        uint32_t down0 = ig.menu_count[IG_MENU_KEY_DOWN];
+        UT_ASSERT(ig_host_command(&ig, &W, "ig menu down"));
+        UT_ASSERT(ig_host_command(&ig, &W, "ig menu select"));
+        UT_ASSERT(ig_host_command(&ig, &W, "ig menu select"));
+        UT_ASSERT(!ig_host_command(&ig, &W, "ig menu sideways"));
+        n = ig_host_build_frame(&ig, &W, 9.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        {
+            const cigi_component_ctrl_t *c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_MENU);
+            UT_ASSERT(c != NULL);
+            if (c != NULL) {
+                UT_EQ(c->data[IG_MENU_KEY_DOWN], down0 + 1u);
+                UT_EQ(c->data[IG_MENU_KEY_SELECT], ig.menu_count[IG_MENU_KEY_SELECT] + 2u);
+            }
+        }
+    }
     W.ground_ig = false;
 }
 
@@ -1526,6 +1555,1018 @@ static void t_follow_geo(void)
     UT_ASSERT(strstr(last_event(), "outside the IG's range") != NULL);
 }
 
+/* ---- solid scenery, start check, crash text --------------------------------------------------- */
+
+/** The IG's state with extra packets after it: a writer left open at the end of ig_state_message. */
+static void ig_more(cigi_writer_t *w, uint8_t *buf, size_t cap, size_t len)
+{
+    w->buf = buf;
+    w->cap = cap;
+    w->len = len;
+    w->overflow = false;
+}
+
+/** A contact report of the IG for a hull segment. */
+static size_t ig_contact_message(uint8_t *buf, size_t cap, uint32_t flags, uint8_t segment, uint32_t material)
+{
+    cigi_writer_t w;
+    cigi_coll_seg_notif_t c;
+    size_t n = ig_state_message(buf, cap, 4, flags, 0u, false, 0.0);
+    ig_more(&w, buf, cap, n);
+    memset(&c, 0, sizeof(c));
+    c.entity_id = IG_OWNSHIP_ID;
+    c.segment_id = segment;
+    c.material = material;
+    c.distance = 1.5f;
+    (void)cigi_put_coll_seg_notif(&w, &c);
+    return w.len;
+}
+
+/** A start check answer of the IG. */
+static size_t ig_spot_message(uint8_t *buf, size_t cap, uint32_t flags, uint32_t serial, ig_spot_result_t result,
+                              ig_spot_why_t why, float north, float east)
+{
+    cigi_writer_t w;
+    cigi_event_t e;
+    size_t n = ig_state_message(buf, cap, 4, flags, 0u, false, 0.0);
+    ig_more(&w, buf, cap, n);
+    memset(&e, 0, sizeof(e));
+    e.event_id = IG_EVENT_SPOT;
+    e.data[0] = (serial & 0xFFFFu) | ((uint32_t)result << IG_SPOT_RESULT_SHIFT) | ((uint32_t)why << IG_SPOT_REASON_SHIFT);
+    e.data[1] = cigi_word_from_float(north);
+    e.data[2] = cigi_word_from_float(east);
+    (void)cigi_put_event(&w, &e);
+    return w.len;
+}
+
+/** Bytes of a component as the encoder writes it, against golden bytes. */
+static int same_component(const cigi_component_ctrl_t *c, const unsigned char *golden, size_t size)
+{
+    uint8_t buf[CIGI_SIZE_COMPONENT_CTRL];
+    cigi_writer_t w;
+    cigi_writer_init(&w, buf, sizeof(buf));
+    (void)cigi_put_component_ctrl(&w, c);
+    return same_bytes(buf, w.len, golden, size);
+}
+
+/** The first hull segment of a part with a material in its mask. */
+static uint8_t hull_segment(const ig_host_t *ig, ig_hull_part_t part)
+{
+    uint8_t k;
+    for (k = 0; k < ig->hull_n; k++) {
+        if (ig->hull[k].part == (uint8_t)part) return k;
+    }
+    return 255u;
+}
+
+/** The new packets against the golden bytes of the ICD layouts, both ways. */
+static void t_solid_golden(void)
+{
+    uint8_t buf[64];
+    cigi_writer_t w;
+    cigi_reader_t r;
+    cigi_packet_t p;
+    cigi_coll_seg_def_t d;
+    cigi_coll_seg_notif_t c;
+    cigi_event_t e;
+    size_t n;
+    memset(&d, 0, sizeof(d));
+    d.entity_id = 0;
+    d.segment_id = 7;
+    d.enable = true;
+    d.x1 = 5.125f;
+    d.z1 = -1.5f;
+    d.x2 = -5.125f;
+    d.y2 = 0.25f;
+    d.z2 = -1.5f;
+    d.material_mask = IG_MAT_TERRAIN | IG_MAT_BUILDING;
+    cigi_writer_init(&w, buf, sizeof(buf));
+    UT_EQ(cigi_put_coll_seg_def(&w, &d), CIGI_OK);
+    UT_ASSERT(same_bytes(buf, w.len, g_coll_seg_def, sizeof(g_coll_seg_def)));
+    memset(&c, 0, sizeof(c));
+    c.segment_id = 7;
+    c.material = IG_MAT_BUILDING;
+    c.distance = 3.25f;
+    cigi_writer_init(&w, buf, sizeof(buf));
+    UT_EQ(cigi_put_coll_seg_notif(&w, &c), CIGI_OK);
+    UT_ASSERT(same_bytes(buf, w.len, g_coll_seg_notif, sizeof(g_coll_seg_notif)));
+    memset(&e, 0, sizeof(e));
+    e.event_id = IG_EVENT_SPOT;
+    e.data[0] = 5u | ((uint32_t)IG_SPOT_MOVE << IG_SPOT_RESULT_SHIFT) | ((uint32_t)IG_SPOT_WHY_INSIDE << IG_SPOT_REASON_SHIFT);
+    e.data[1] = cigi_word_from_float(12.5f);
+    e.data[2] = cigi_word_from_float(-40.0f);
+    cigi_writer_init(&w, buf, sizeof(buf));
+    UT_EQ(cigi_put_event(&w, &e), CIGI_OK);
+    UT_ASSERT(same_bytes(buf, w.len, g_event_spot, sizeof(g_event_spot)));
+    UT_EQ(cigi_packet_size(CIGI_ID_COLL_SEG_DEF), 40);
+    UT_EQ(cigi_packet_size(CIGI_ID_COLL_SEG_NOTIF), 16);
+
+    /* decoded from the golden bytes: the definition in a host message, the report in an IG message */
+    n = cat(buf, 0, g_ig_ctrl, sizeof(g_ig_ctrl));
+    n = cat(buf, n, g_coll_seg_def, sizeof(g_coll_seg_def));
+    UT_EQ(cigi_reader_begin(&r, buf, n), CIGI_OK);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
+    UT_ASSERT(p.known && p.id == CIGI_ID_COLL_SEG_DEF);
+    UT_EQ(p.u.coll_def.entity_id, 0);
+    UT_EQ(p.u.coll_def.segment_id, 7);
+    UT_ASSERT(p.u.coll_def.enable);
+    UT_NEAR(p.u.coll_def.x1, 5.125, 0.0);
+    UT_NEAR(p.u.coll_def.y1, 0.0, 0.0);
+    UT_NEAR(p.u.coll_def.z1, -1.5, 0.0);
+    UT_NEAR(p.u.coll_def.x2, -5.125, 0.0);
+    UT_NEAR(p.u.coll_def.y2, 0.25, 0.0);
+    UT_NEAR(p.u.coll_def.z2, -1.5, 0.0);
+    UT_EQ(p.u.coll_def.material_mask, 3u);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_END);
+    n = cat(buf, 0, g_sof, sizeof(g_sof));
+    n = cat(buf, n, g_coll_seg_notif, sizeof(g_coll_seg_notif));
+    UT_EQ(cigi_reader_begin(&r, buf, n), CIGI_OK);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
+    UT_ASSERT(p.known && p.id == CIGI_ID_COLL_SEG_NOTIF);
+    UT_EQ(p.u.coll_notif.entity_id, 0);
+    UT_EQ(p.u.coll_notif.segment_id, 7);
+    UT_ASSERT(!p.u.coll_notif.entity_hit);
+    UT_EQ(p.u.coll_notif.contacted_id, 0);
+    UT_EQ(p.u.coll_notif.material, 2u);
+    UT_NEAR(p.u.coll_notif.distance, 3.25, 0.0);
+    /* a report cut short is a malformed packet */
+    UT_EQ(cigi_reader_begin(&r, buf, n - 3u), CIGI_OK);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_OK);
+    UT_EQ(cigi_reader_next(&r, &p), CIGI_E_SHORT);
+}
+
+/** The hull goes to the IG as collision detection segments of the collision model: every part,
+    the rotor against the terrain too; one definition a frame, all at once for a new IG. */
+static void t_hull_segments(void)
+{
+    static ig_host_t ig;
+    uint8_t buf[IG_MSG_MAX_BYTES], in[128];
+    cigi_reader_t r;
+    cigi_packet_t p;
+    uint32_t seen[IG_HULL_SEG_MAX];
+    uint32_t parts[IG_HULL_PARTS];
+    uint32_t i, k, frames, defs;
+    size_t n;
+    set_state();
+    ig_host_init(&ig);
+    UT_EQ(ig.hull_n, 33u); /* rotor 4 + 12, fuselage 1 + 6, boom 1 + 4, fin, two skids, tail rotor 2 */
+    memset(parts, 0, sizeof(parts));
+    for (k = 0; k < ig.hull_n; k++) {
+        const ig_hull_seg_t *s = &ig.hull[k];
+        double reach_a = sqrt((double)s->a[0] * s->a[0] + (double)s->a[1] * s->a[1] + (double)s->a[2] * s->a[2]);
+        double reach_b = sqrt((double)s->b[0] * s->b[0] + (double)s->b[1] * s->b[1] + (double)s->b[2] * s->b[2]);
+        UT_ASSERT(s->part < IG_HULL_PARTS);
+        parts[s->part]++;
+        UT_ASSERT((s->mask & IG_MAT_BUILDING) != 0u); /* every part against the buildings */
+        UT_EQ((s->mask & IG_MAT_TERRAIN) != 0u, s->part == IG_HULL_MAIN_ROTOR);
+        UT_ASSERT(reach_a < 7.5 && reach_b < 7.5); /* within the helicopter: the fin's end is 7.0 m aft */
+        UT_ASSERT(strcmp(ig_host_hull_name(s->part), "?") != 0);
+    }
+    UT_EQ(parts[IG_HULL_MAIN_ROTOR], 16u);
+    UT_EQ(parts[IG_HULL_FUSELAGE], 7u);
+    UT_EQ(parts[IG_HULL_BOOM], 5u);
+    UT_EQ(parts[IG_HULL_FIN], 1u);
+    UT_EQ(parts[IG_HULL_SKID_LEFT], 1u);
+    UT_EQ(parts[IG_HULL_SKID_RIGHT], 1u);
+    UT_EQ(parts[IG_HULL_TAIL_ROTOR], 2u);
+    /* the rotor's first diameter lies along the body x axis at the hub height, tip to tip */
+    UT_NEAR(ig.hull[0].a[0], -HELI_R_MR, 1e-6);
+    UT_NEAR(ig.hull[0].b[0], HELI_R_MR, 1e-6);
+    UT_NEAR(ig.hull[0].a[2], HELI_HUB_Z, 1e-6);
+    /* the rim chords end on the disc edge */
+    for (k = 4; k < 16; k++) {
+        UT_NEAR(hypot(ig.hull[k].a[0], ig.hull[k].a[1]), HELI_R_MR, 1e-5);
+        UT_NEAR(hypot(ig.hull[k].b[0], ig.hull[k].b[1]), HELI_R_MR, 1e-5);
+        UT_NEAR(ig.hull[k].b[0], ig.hull[(k == 15u) ? 4u : k + 1u].a[0], 1e-5); /* a closed ring */
+    }
+    /* the fuselage axis runs from the nose to behind the cabin, its side lines 1 m off it */
+    k = hull_segment(&ig, IG_HULL_FUSELAGE);
+    UT_NEAR(ig.hull[k].a[0], HELI_NOSE_X, 1e-6);
+    UT_NEAR(ig.hull[k].b[0], HELI_SKID_X_AFT - OBS_CABIN_R_M, 1e-6);
+    UT_NEAR(hypot(ig.hull[k + 1u].a[1], ig.hull[k + 1u].a[2] - OBS_CABIN_Z_M), OBS_CABIN_R_M, 1e-6);
+    UT_NEAR(ig.hull[hull_segment(&ig, IG_HULL_SKID_LEFT)].a[1], -HELI_SKID_Y, 1e-6);
+    UT_NEAR(ig.hull[hull_segment(&ig, IG_HULL_SKID_RIGHT)].a[2], HELI_SKID_Z, 1e-6);
+
+    /* in the frames: one definition a frame in turn; the ownship asks for collision detection */
+    memset(seen, 0, sizeof(seen));
+    for (i = 0; i < ig.hull_n; i++) {
+        defs = 0;
+        n = ig_host_build_frame(&ig, &W, (double)i / 60.0, buf, sizeof(buf));
+        UT_ASSERT(!ig.frame_overflow && n <= IG_MSG_MAX_BYTES);
+        UT_EQ(cigi_reader_begin(&r, buf, n), CIGI_OK);
+        while (cigi_reader_next(&r, &p) == CIGI_OK) {
+            if (p.id == CIGI_ID_ENTITY_CTRL) UT_ASSERT(p.u.entity.collision);
+            if (p.id == CIGI_ID_COLL_SEG_DEF) {
+                const cigi_coll_seg_def_t *d = &p.u.coll_def;
+                defs++;
+                UT_EQ(d->entity_id, IG_OWNSHIP_ID);
+                UT_ASSERT(d->enable && d->segment_id < ig.hull_n);
+                if (d->segment_id < ig.hull_n) {
+                    seen[d->segment_id]++;
+                    UT_EQ(d->material_mask, ig.hull[d->segment_id].mask);
+                    UT_NEAR(d->x1, ig.hull[d->segment_id].a[0], 0.0);
+                    UT_NEAR(d->y1, ig.hull[d->segment_id].a[1], 0.0);
+                    UT_NEAR(d->z1, ig.hull[d->segment_id].a[2], 0.0);
+                    UT_NEAR(d->x2, ig.hull[d->segment_id].b[0], 0.0);
+                    UT_NEAR(d->y2, ig.hull[d->segment_id].b[1], 0.0);
+                    UT_NEAR(d->z2, ig.hull[d->segment_id].b[2], 0.0);
+                }
+            }
+        }
+        UT_EQ(defs, 1u);
+    }
+    for (k = 0; k < ig.hull_n; k++) UT_EQ(seen[k], 1u);
+    /* an IG answers: every definition again in the next frames, as they have room */
+    n = ig_state_message(in, sizeof(in), 4, IG_EVT_SOLID, 0u, false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 2.0);
+    memset(seen, 0, sizeof(seen));
+    defs = 0;
+    for (frames = 0; frames < 8u && defs < ig.hull_n; frames++) {
+        n = ig_host_build_frame(&ig, &W, 2.0 + (double)frames / 60.0, buf, sizeof(buf));
+        UT_ASSERT(!ig.frame_overflow && n <= IG_MSG_MAX_BYTES);
+        UT_EQ(cigi_reader_begin(&r, buf, n), CIGI_OK);
+        while (cigi_reader_next(&r, &p) == CIGI_OK) {
+            if (p.id == CIGI_ID_COLL_SEG_DEF && p.u.coll_def.segment_id < ig.hull_n) {
+                seen[p.u.coll_def.segment_id]++;
+                defs++;
+            }
+        }
+    }
+    UT_ASSERT(frames <= 4u); /* 33 definitions of 40 bytes in the room of three or four frames */
+    for (k = 0; k < ig.hull_n; k++) UT_ASSERT(seen[k] >= 1u);
+    printf("    %u hull segments, all sent to a new IG within %u frames\n", (unsigned)ig.hull_n, (unsigned)frames);
+    /* "ig collide off": no collision detection asked of the IG */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig collide off"));
+    n = ig_host_build_frame(&ig, &W, 3.0, buf, sizeof(buf));
+    UT_EQ(cigi_reader_begin(&r, buf, n), CIGI_OK);
+    while (cigi_reader_next(&r, &p) == CIGI_OK) {
+        if (p.id == CIGI_ID_ENTITY_CTRL) UT_ASSERT(!p.u.entity.collision);
+    }
+    UT_ASSERT(ig_host_command(&ig, &W, "ig collide on"));
+    UT_ASSERT(!ig_host_command(&ig, &W, "ig collide maybe"));
+}
+
+/** Bring a link up against an IG that reports contacts and checks start spots, in flight. */
+static void solid_link(ig_host_t *ig, uint8_t *in, size_t cap, double t)
+{
+    size_t n;
+    set_state();
+    W.ms = 100000u;      /* long after the start: an IG that comes now finds the aircraft in flight */
+    W.start_ms = 0u;
+    W.heli.wow = false;
+    ig_host_init(ig);
+    ig->enabled = true;
+    n = ig_state_message(in, cap, 4, IG_EVT_SOLID | IG_EVT_MENU_AVAIL, 0u, false, 0.0);
+    ig_host_receive(ig, &W, in, n, t);
+    ig_host_service(ig, &W);
+}
+
+/** A contact of the hull with a building ends the flight as an obstacle hit does, once the hull
+    has been clear since the start; the rotor on the terrain when it lasts; nothing while not armed,
+    paused, switched off or for a segment that is not tested against that surface. */
+static void t_solid_contact(void)
+{
+    static ig_host_t ig;
+    uint8_t in[128];
+    char json[IG_STATUS_JSON_MAX];
+    size_t n;
+    uint8_t rotor, skid;
+    const uint32_t fl = IG_EVT_SOLID | IG_EVT_MENU_AVAIL;
+
+    solid_link(&ig, in, sizeof(in), 10.0);
+    rotor = hull_segment(&ig, IG_HULL_MAIN_ROTOR);
+    skid = hull_segment(&ig, IG_HULL_SKID_LEFT);
+    UT_ASSERT(ig.ig_solid && !ig.coll_armed && !ig.spot_pending); /* in flight: no start check */
+    /* a contact before the hull has been clear for IG_COLL_ARM_S: told once, no crash */
+    n = ig_contact_message(in, sizeof(in), fl, rotor, IG_MAT_BUILDING);
+    ig_host_receive(&ig, &W, in, n, 10.5);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!W.heli.crashed);
+    UT_ASSERT(strstr(last_event(), "touches a building at the start") != NULL);
+    ig_host_receive(&ig, &W, in, n, 11.0); /* still touching: the time starts again */
+    ig_host_service(&ig, &W);
+    ig.now_s = 11.0 + IG_COLL_ARM_S - 0.1;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.coll_armed);
+    ig.now_s = 11.0 + IG_COLL_ARM_S + 0.1;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_armed);
+    /* paused: no crash */
+    ig.paused = true;
+    ig_host_receive(&ig, &W, in, n, 14.0);
+    UT_ASSERT(!W.heli.crashed);
+    ig.paused = false;
+    /* a skid on the terrain is the simulator's own ground contact: nothing */
+    n = ig_contact_message(in, sizeof(in), fl, skid, IG_MAT_TERRAIN);
+    ig_host_receive(&ig, &W, in, n, 14.1);
+    UT_ASSERT(!W.heli.crashed);
+    /* "ig collide off": nothing */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig collide off"));
+    n = ig_contact_message(in, sizeof(in), fl, rotor, IG_MAT_BUILDING);
+    ig_host_receive(&ig, &W, in, n, 14.2);
+    UT_ASSERT(!W.heli.crashed);
+    UT_ASSERT(ig_host_command(&ig, &W, "ig collide on"));
+    /* armed, running: the main rotor on a building is a collision at once */
+    ig_host_receive(&ig, &W, in, n, 14.3);
+    UT_ASSERT(W.heli.crashed);
+    UT_ASSERT(strcmp(W.heli.crash_reason, "Collision: main rotor with a building") == 0);
+    UT_ASSERT(W.obs.collided && W.obs.hit_id == 0u);
+    UT_ASSERT(strcmp(W.obs.hit, "main rotor hit a building") == 0);
+    UT_ASSERT(strstr(last_event(), "COLLISION: main rotor hit a building") != NULL);
+    ig_host_status_json(&ig, &W, 14.4, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"solid\":{\"ig\":true,\"collide\":true,\"armed\":true,\"segments\":33") != NULL);
+    UT_ASSERT(strstr(json, "\"crashes\":1") != NULL);
+
+    /* a skid against a building counts too; each part is named */
+    solid_link(&ig, in, sizeof(in), 20.0);
+    ig.now_s = 23.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_armed);
+    n = ig_contact_message(in, sizeof(in), fl, skid, IG_MAT_BUILDING);
+    ig_host_receive(&ig, &W, in, n, 23.1);
+    UT_ASSERT(W.heli.crashed && strcmp(W.heli.crash_reason, "Collision: left skid with a building") == 0);
+
+    /* the rotor on the terrain: only when it lasts IG_COLL_TERRAIN_S without a gap */
+    solid_link(&ig, in, sizeof(in), 30.0);
+    ig.now_s = 33.0;
+    ig_host_service(&ig, &W);
+    n = ig_contact_message(in, sizeof(in), fl, rotor, IG_MAT_TERRAIN);
+    ig_host_receive(&ig, &W, in, n, 33.00);
+    ig_host_receive(&ig, &W, in, n, 33.10);
+    UT_ASSERT(!W.heli.crashed);
+    ig_host_receive(&ig, &W, in, n, 33.15 + IG_COLL_GAP_S); /* a gap: a new contact */
+    ig_host_receive(&ig, &W, in, n, 33.30 + IG_COLL_GAP_S);
+    UT_ASSERT(!W.heli.crashed);
+    ig_host_receive(&ig, &W, in, n, 33.46 + IG_COLL_GAP_S);
+    UT_ASSERT(W.heli.crashed && strcmp(W.heli.crash_reason, "Collision: main rotor with the terrain") == 0);
+
+    /* a report the IG made before it had read a frame of this start is of the place before it */
+    solid_link(&ig, in, sizeof(in), 40.0);
+    ig.now_s = 43.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_armed);
+    n = ig_contact_message(in, sizeof(in), fl, rotor, IG_MAT_BUILDING); /* (the IG has read host frame 4) */
+    ig.coll_frame0 = 4u; /* the start went out in host frame 4: not read yet when the report was made */
+    ig_host_receive(&ig, &W, in, n, 43.1);
+    UT_ASSERT(!W.heli.crashed);
+    ig.coll_frame0 = 3u;
+    ig_host_receive(&ig, &W, in, n, 43.2);
+    UT_ASSERT(W.heli.crashed);
+
+    /* a new start clears the collision and the count starts again */
+    world_reset(&W, HELI_RESET_HOVER);
+    UT_ASSERT(!W.heli.crashed && !W.obs.collided);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.coll_armed);
+
+    /* an IG that does not report contacts (no flag): never armed; a report for an entity or an
+       unknown segment: ignored */
+    solid_link(&ig, in, sizeof(in), 40.0);
+    n = ig_state_message(in, sizeof(in), 4, IG_EVT_MENU_AVAIL, 0u, false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 40.1);
+    ig.now_s = 50.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.coll_armed);
+    solid_link(&ig, in, sizeof(in), 60.0);
+    ig.now_s = 63.0;
+    ig_host_service(&ig, &W);
+    n = ig_contact_message(in, sizeof(in), fl, 200u, IG_MAT_BUILDING);
+    ig_host_receive(&ig, &W, in, n, 63.1);
+    UT_ASSERT(!W.heli.crashed);
+}
+
+/** The last line of defence: terrain answers that put the skids IG_BELOW_TOL_M under the drawn
+    terrain, in the air, IG_BELOW_COUNT times in a row, end the flight; not on the ground, not once. */
+static void t_below_terrain(void)
+{
+    static ig_host_t ig;
+    uint8_t buf[IG_MSG_MAX_BYTES], in[128];
+    const uint32_t fl = IG_EVT_SOLID | IG_EVT_MENU_AVAIL;
+    size_t n;
+    uint32_t i;
+    double t = 10.0;
+    double skids_msl;
+    solid_link(&ig, in, sizeof(in), t);
+    W.geo_lat = ig.origin.lat; /* the IG's origin is the geo origin: its ground is used */
+    W.geo_lon = ig.origin.lon;
+    W.geo_elev = ig.origin.elev;
+    W.heli.vel_ned[0] = W.heli.vel_ned[1] = W.heli.vel_ned[2] = 0.0;
+    skids_msl = ig.origin.elev + 75.0 - HELI_SKID_Z;
+    ig.now_s = 13.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_armed);
+    /* the drawn terrain 2 m above the skids: within the tolerance, however often */
+    for (i = 0; i < 12u; i++) {
+        n = ig_host_build_frame(&ig, &W, t, buf, sizeof(buf));
+        n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, fl, 0u, true, skids_msl + 2.0);
+        ig_host_receive(&ig, &W, in, n, 13.0 + 0.01 * i);
+    }
+    UT_ASSERT(!W.heli.crashed && ig.below == 0u);
+    /* 4 m above the skids: one answer too few, then a good one, is no crash */
+    for (i = 0; i < 2u * IG_BELOW_COUNT; i++) {
+        bool hot;
+        n = ig_host_build_frame(&ig, &W, t, buf, sizeof(buf));
+        hot = ((ig.host_frame - 1u) % IG_HOT_EVERY) == IG_HOT_PHASE;
+        n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, fl, 0u, hot, skids_msl + 4.0);
+        ig_host_receive(&ig, &W, in, n, 14.0 + 0.01 * i);
+        if (ig.below == IG_BELOW_COUNT - 1u) break;
+    }
+    UT_EQ(ig.below, IG_BELOW_COUNT - 1u);
+    UT_ASSERT(!W.heli.crashed);
+    do {
+        n = ig_host_build_frame(&ig, &W, t, buf, sizeof(buf));
+    } while (((ig.host_frame - 1u) % IG_HOT_EVERY) != IG_HOT_PHASE);
+    n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, fl, 0u, true, skids_msl - 10.0);
+    ig_host_receive(&ig, &W, in, n, 14.5);
+    UT_EQ(ig.below, 0u);
+    /* IG_BELOW_COUNT in a row: the flight ends */
+    for (i = 0; i < 4u * IG_BELOW_COUNT && !W.heli.crashed; i++) {
+        bool hot;
+        n = ig_host_build_frame(&ig, &W, t, buf, sizeof(buf));
+        hot = ((ig.host_frame - 1u) % IG_HOT_EVERY) == IG_HOT_PHASE;
+        n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, fl, 0u, hot, skids_msl + 4.0);
+        ig_host_receive(&ig, &W, in, n, 15.0 + 0.01 * i);
+    }
+    UT_ASSERT(W.heli.crashed);
+    UT_ASSERT(strcmp(W.heli.crash_reason, "Ground impact: under the terrain of the picture") == 0);
+    UT_ASSERT(!W.obs.collided); /* a crash, not a collision with an object */
+
+    /* on the ground the skids may be under a new terrain answer (the correction slews): no crash */
+    solid_link(&ig, in, sizeof(in), 20.0);
+    W.geo_lat = ig.origin.lat;
+    W.geo_lon = ig.origin.lon;
+    W.geo_elev = ig.origin.elev;
+    W.heli.wow = true;
+    ig.now_s = 23.0;
+    ig_host_service(&ig, &W);
+    for (i = 0; i < 6u * IG_BELOW_COUNT; i++) {
+        n = ig_host_build_frame(&ig, &W, t, buf, sizeof(buf));
+        n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, fl, 0u, true, skids_msl + 4.0);
+        ig_host_receive(&ig, &W, in, n, 23.0 + 0.01 * i);
+    }
+    UT_ASSERT(!W.heli.crashed);
+}
+
+/** The terrain request leads the aircraft by its velocity times the round trip and half the
+    request period; nothing while paused. */
+static void t_hot_lead(void)
+{
+    static ig_host_t ig;
+    uint8_t buf[IG_MSG_MAX_BYTES];
+    frame_t f;
+    size_t n;
+    double lat, lon, lead;
+    set_state(); /* 20 m/s north, 5 m/s west */
+    W.heli.wow = false;
+    ig_host_init(&ig);
+    n = ig_host_build_frame(&ig, &W, 1.0, buf, sizeof(buf));
+    decode_frame(buf, n, &f);
+    UT_EQ(f.n_hot, 1); /* frame 0: a terrain request, 30 Hz */
+    lead = 0.5 * (double)IG_HOT_EVERY / IG_FRAME_HZ; /* no round trip measured yet */
+    ig_geo_to_geo(&ig.origin, 1200.0 + 20.0 * lead, -800.0 - 5.0 * lead, &lat, &lon);
+    UT_NEAR(f.hot[0].lat, lat, 1e-12);
+    UT_NEAR(f.hot[0].lon, lon, 1e-12);
+    UT_NEAR(ig.ask[0].n, 1200.0 + 20.0 * lead, 1e-9);
+    UT_NEAR(ig.ask[0].skids, 75.0 - 1.5 * lead - HELI_SKID_Z, 1e-9); /* sinking 1.5 m/s */
+    UT_ASSERT(ig.ask[0].air);
+    n = ig_host_build_frame(&ig, &W, 1.0 + 1.0 / 60.0, buf, sizeof(buf));
+    decode_frame(buf, n, &f);
+    UT_EQ(f.n_hot, 0);
+    /* a measured round trip of 50 ms adds to the lead; a long one is limited */
+    ig.latency_valid = true;
+    ig.latency_s = 0.05;
+    n = ig_host_build_frame(&ig, &W, 1.0 + 2.0 / 60.0, buf, sizeof(buf));
+    decode_frame(buf, n, &f);
+    lead += 0.05;
+    UT_NEAR(ig.ask[2].n, 1200.0 + 20.0 * lead, 1e-9);
+    ig.latency_s = 3.0;
+    (void)ig_host_build_frame(&ig, &W, 1.0 + 3.0 / 60.0, buf, sizeof(buf));
+    (void)ig_host_build_frame(&ig, &W, 1.0 + 4.0 / 60.0, buf, sizeof(buf));
+    UT_NEAR(ig.ask[4].n, 1200.0 + 20.0 * IG_HOT_LEAD_MAX_S, 1e-9);
+    /* paused: the point is the aircraft's */
+    ig.paused = true;
+    (void)ig_host_build_frame(&ig, &W, 1.0 + 5.0 / 60.0, buf, sizeof(buf));
+    (void)ig_host_build_frame(&ig, &W, 1.0 + 6.0 / 60.0, buf, sizeof(buf));
+    UT_NEAR(ig.ask[6].n, 1200.0, 1e-9);
+    UT_NEAR(ig.ask[6].skids, 75.0 - HELI_SKID_Z, 1e-9);
+}
+
+/** The Simulation state component of a frame at the 10 Hz component phase. */
+static const cigi_component_ctrl_t *state_comp(ig_host_t *ig, frame_t *f, double t)
+{
+    static uint8_t buf[IG_MSG_MAX_BYTES];
+    uint32_t i;
+    for (i = 0; i < IG_COMPONENT_EVERY; i++) {
+        size_t n = ig_host_build_frame(ig, &W, t, buf, sizeof(buf));
+        const cigi_component_ctrl_t *c;
+        decode_frame(buf, n, f);
+        c = find_comp(f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_STATE);
+        if (c != NULL) return c;
+    }
+    return NULL;
+}
+
+/** The start check: after a start the simulation pauses until the IG has checked the spot; a spot
+    in a building is moved to the clear one the IG names; no answer, no IG or "ig spot off": the
+    simulation goes on. */
+static void t_start_check(void)
+{
+    static ig_host_t ig;
+    static frame_t f;
+    uint8_t in[128];
+    char cmd[IG_CMD_MAX];
+    const cigi_component_ctrl_t *c;
+    const uint32_t fl = IG_EVT_SOLID | IG_EVT_MENU_AVAIL;
+    size_t n;
+    double n0, e0, gam;
+
+    /* an IG comes while the aircraft stands on the ground: checked, the simulation paused */
+    world_init(&W, "");
+    ig_host_init(&ig);
+    ig.enabled = true;
+    W.ms = 60000u; /* a minute after the start */
+    n = ig_state_message(in, sizeof(in), 4, fl, 0u, false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 5.0);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.spot_pending);
+    UT_EQ(ig.spot_serial, 1u);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    ig.paused = true;
+    c = state_comp(&ig, &f, 5.1);
+    UT_ASSERT(c != NULL);
+    if (c != NULL) {
+        UT_EQ(c->data[1], 1u);                                            /* the check's serial */
+        UT_EQ(c->data[2], IG_STATE_FLAG_CHECK | IG_STATE_FLAG_SIM_GROUND | (W.heli.wow ? IG_STATE_FLAG_GROUND : 0u));
+        UT_NEAR(cigi_float_from_word(c->data[3]), ig.origin.elev, 1e-6);   /* the simulator's ground, m MSL */
+    }
+    /* "checking" and an answer to another check change nothing */
+    n = ig_spot_message(in, sizeof(in), fl, 1u, IG_SPOT_CHECKING, IG_SPOT_WHY_NONE, 0.0f, 0.0f);
+    ig_host_receive(&ig, &W, in, n, 5.2);
+    n = ig_spot_message(in, sizeof(in), fl, 7u, IG_SPOT_CLEAR, IG_SPOT_WHY_NONE, 0.0f, 0.0f);
+    ig_host_receive(&ig, &W, in, n, 5.3);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.spot_pending && !ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    /* resumed by hand during the check (the picture is covered): paused again, once */
+    ig.paused = false;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    ig.paused = true;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    /* clear: resumed */
+    n = ig_spot_message(in, sizeof(in), fl, 1u, IG_SPOT_CLEAR, IG_SPOT_WHY_NONE, 0.0f, 0.0f);
+    ig_host_receive(&ig, &W, in, n, 5.4);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.spot_pending);
+    UT_ASSERT(strstr(last_event(), "start spot clear") != NULL);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim resume") == 0);
+    ig.paused = false;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.spot_pending && !ig_host_pop_command(&ig, cmd, sizeof(cmd))); /* once per start */
+    /* the checked spot is clear, but a building that loads in on the aircraft there is no crash:
+       the hull must be clear for IG_COLL_ARM_S again before a contact counts */
+    UT_ASSERT(ig.coll_checked && !ig.coll_armed);
+    n = ig_contact_message(in, sizeof(in), fl, hull_segment(&ig, IG_HULL_MAIN_ROTOR), IG_MAT_BUILDING);
+    ig_host_receive(&ig, &W, in, n, 5.5);
+    UT_ASSERT(!W.heli.crashed && !ig.coll_checked);
+    W.heli.pos[0] += IG_COLL_ARM_MOVE_M + 0.5;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.coll_armed);
+
+    /* a start: checked again; in a building: the same start 30 m north-east, then clear */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig origin 47.4638 -122.308 132"));
+    {
+        heli_start_t s;
+        memset(&s, 0, sizeof(s));
+        s.n = 5000.0;
+        s.e = -3000.0;
+        s.hdg_deg = 120.0;
+        s.rotor = true;
+        (void)world_start(&W, &s);
+    }
+    ig.now_s = 6.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.spot_pending);
+    UT_EQ(ig.spot_serial, 2u);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    ig.paused = true;
+    n0 = W.heli.pos[0];
+    e0 = W.heli.pos[1];
+    n = ig_spot_message(in, sizeof(in), fl, 2u, IG_SPOT_MOVE, IG_SPOT_WHY_INSIDE, 21.0f, 21.5f);
+    ig_host_receive(&ig, &W, in, n, 6.5);
+    gam = ig_geo_grid_convergence(&ig.origin, n0, e0) * IG_RAD_PER_DEG; /* true north to the simulator's */
+    UT_NEAR(W.heli.pos[0], n0 + 21.0 * cos(gam) + 21.5 * sin(gam), 1e-6);
+    UT_NEAR(W.heli.pos[1], e0 - 21.0 * sin(gam) + 21.5 * cos(gam), 1e-6);
+    UT_NEAR(W.heli.psi * IG_DEG_PER_RAD, 120.0, 1e-6);         /* the same heading */
+    UT_NEAR(W.heli.omega, IG_OMEGA_NOMINAL_RAD_S, 1.0);        /* and the rotor still turning */
+    UT_ASSERT(recent_event("Start spot in or under a building: aircraft moved 30 m"));
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.spot_pending && ig.spot_moved);
+    UT_EQ(ig.spot_serial, 3u); /* the new place is checked too */
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd))); /* still paused: no second pause */
+    c = state_comp(&ig, &f, 6.6);
+    if (c != NULL) {
+        UT_EQ(c->data[1], 3u);
+        UT_ASSERT((c->data[2] & IG_STATE_FLAG_MOVED) != 0u && (c->data[2] & IG_STATE_FLAG_CHECK) != 0u);
+        UT_NEAR(cigi_float_from_word(c->data[4]), hypot(21.0, 21.5), 1e-3);
+    }
+    n = ig_spot_message(in, sizeof(in), fl, 3u, IG_SPOT_CLEAR, IG_SPOT_WHY_NONE, 0.0f, 0.0f);
+    ig_host_receive(&ig, &W, in, n, 6.8);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.spot_pending);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim resume") == 0);
+    ig.paused = false;
+    /* checked clear: a contact counts as soon as the aircraft is IG_COLL_ARM_MOVE_M from the spot
+       (an air start at speed has no IG_COLL_ARM_S of flight through walls) */
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_checked && !ig.coll_armed);
+    W.heli.pos[1] += IG_COLL_ARM_MOVE_M - 0.5;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.coll_armed);
+    W.heli.pos[1] += 1.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_armed);
+    n = ig_contact_message(in, sizeof(in), fl, hull_segment(&ig, IG_HULL_FUSELAGE), IG_MAT_BUILDING);
+    ig_host_receive(&ig, &W, in, n, 6.9);
+    UT_ASSERT(W.heli.crashed && strcmp(W.heli.crash_reason, "Collision: fuselage with a building") == 0);
+
+    /* at most IG_SPOT_MOVES_MAX moves, then the start stays where it is, with a warning */
+    world_reset(&W, HELI_RESET_GROUND);
+    ig.now_s = 7.0;
+    ig_host_service(&ig, &W);
+    {
+        uint32_t k;
+        for (k = 0; k < IG_SPOT_MOVES_MAX + 1u; k++) {
+            n = ig_spot_message(in, sizeof(in), fl, ig.spot_serial, IG_SPOT_MOVE, IG_SPOT_WHY_NEAR, 40.0f, 0.0f);
+            ig_host_receive(&ig, &W, in, n, 7.1 + 0.1 * k);
+            ig_host_service(&ig, &W);
+        }
+    }
+    UT_EQ(ig.spot_moves, IG_SPOT_MOVES_MAX);
+    UT_ASSERT(!ig.spot_pending);
+    UT_ASSERT(strstr(last_event(), "found no clear spot") != NULL);
+    while (ig_host_pop_command(&ig, cmd, sizeof(cmd))) {
+    }
+
+    /* no answer: given up after IG_SPOT_WAIT_S, the simulation goes on */
+    ig.paused = false;
+    world_reset(&W, HELI_RESET_GROUND);
+    ig.now_s = 100.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.spot_pending);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    ig.paused = true;
+    ig.now_s = 100.0 + IG_SPOT_WAIT_S - 1.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.spot_pending);
+    ig.now_s = 100.0 + IG_SPOT_WAIT_S + 1.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.spot_pending);
+    UT_ASSERT(strstr(last_event(), "was not checked") != NULL);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim resume") == 0);
+    ig.paused = false;
+
+    /* paused by the user before the start: checked, but not resumed */
+    ig.paused = true;
+    world_reset(&W, HELI_RESET_GROUND);
+    ig.now_s = 200.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.spot_pending && !ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    n = ig_spot_message(in, sizeof(in), fl, ig.spot_serial, IG_SPOT_CLEAR, IG_SPOT_WHY_NONE, 0.0f, 0.0f);
+    ig_host_receive(&ig, &W, in, n, 200.5);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.spot_pending && !ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    ig.paused = false;
+
+    /* "ig spot off", an IG that does not check, and an aircraft in flight when the IG comes: no check */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig spot off"));
+    world_reset(&W, HELI_RESET_GROUND);
+    ig.now_s = 300.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.spot_pending && !ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    UT_ASSERT(ig_host_command(&ig, &W, "ig spot on"));
+    n = ig_state_message(in, sizeof(in), 4, IG_EVT_MENU_AVAIL, 0u, false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 301.0);
+    world_reset(&W, HELI_RESET_GROUND);
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.spot_pending);
+    solid_link(&ig, in, sizeof(in), 400.0); /* in flight, long after the start */
+    UT_ASSERT(!ig.spot_pending && !ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    /* but a start in the air is checked while it is new */
+    world_reset(&W, HELI_RESET_HOVER);
+    ig.now_s = 401.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.spot_pending);
+    /* the link is lost during a check: the simulation goes on */
+    ig.connected = false;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.spot_pending);
+}
+
+/** The crash reason goes to the IG for its crash screen, and the screen's choices come back as
+    requests: fly again from here, from the start location, change location. */
+static void t_crash_screen(void)
+{
+    static ig_host_t ig;
+    static frame_t f;
+    uint8_t buf[IG_MSG_MAX_BYTES], in[128];
+    char cmd[IG_CMD_MAX], text[3 * 24 + 1];
+    const cigi_component_ctrl_t *c;
+    const uint32_t fl = IG_EVT_SOLID | IG_EVT_MENU_AVAIL;
+    uint32_t i, k, parts = 0;
+    size_t n;
+
+    world_init(&W, "");
+    ig_host_init(&ig);
+    ig.enabled = true;
+    UT_ASSERT(ig_host_command(&ig, &W, "ig origin 47.4638 -122.308 37.5"));
+    ig.spot_serial = 5u;
+    ig.spot_pending = true;
+    ig.spot_need = false;
+    W.heli.wow = true;
+    /* not crashed: no crash text in any frame */
+    for (i = 0; i < 12u; i++) {
+        n = ig_host_build_frame(&ig, &W, (double)i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        UT_ASSERT(find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_CRASH_TEXT) == NULL);
+    }
+    /* a collision: the reason in three components at 10 Hz, with the state crashed */
+    sim_obstacles_scenery_hit(&W, "main rotor", "a building");
+    UT_ASSERT(W.heli.crashed);
+    memset(text, 0, sizeof(text));
+    for (i = 0; i < 6u; i++) {
+        n = ig_host_build_frame(&ig, &W, 1.0 + (double)i / 60.0, buf, sizeof(buf));
+        UT_ASSERT(!ig.frame_overflow);
+        decode_frame(buf, n, &f);
+        for (k = 0; (int)k < f.n_comp && k < 16u; k++) {
+            c = &f.comp[k];
+            if (c->component_class == CIGI_CLASS_SYSTEM && c->component_id == IG_COMP_SYS_CRASH_TEXT) {
+                uint32_t j;
+                UT_EQ(f.igc.host_frame % IG_COMPONENT_EVERY, IG_SCENE_PHASE);
+                UT_EQ(c->component_state, IG_CRASH_HIT);
+                UT_ASSERT(c->instance_id < 3u);
+                for (j = 0; j < 24u && c->instance_id < 3u; j++) {
+                    text[c->instance_id * 24u + j] = (char)((c->data[j / 4u] >> (8u * (3u - j % 4u))) & 0xFFu);
+                }
+                if (c->instance_id == 0u) UT_ASSERT(same_component(c, g_comp_crash_text, sizeof(g_comp_crash_text)));
+                parts++;
+            }
+        }
+        c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_STATE);
+        if (c != NULL) {
+            /* crashed, speed 1, start check 5 wanted, on the ground, the simulator's ground 37.5 m MSL */
+            UT_ASSERT(same_component(c, g_comp_sim_state, sizeof(g_comp_sim_state)));
+        }
+    }
+    UT_EQ(parts, 3u);
+    UT_ASSERT(strcmp(text, "Collision: main rotor with a building") == 0);
+    /* another crash: State 2, the model's reason; a long reason is cut at 72 characters */
+    world_reset(&W, HELI_RESET_GROUND);
+    heli_crash(&W.heli, "Touchdown too fast (17 m/s)");
+    memset(text, 0, sizeof(text));
+    for (i = 0; i < 6u; i++) {
+        n = ig_host_build_frame(&ig, &W, 2.0 + (double)i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        for (k = 0; (int)k < f.n_comp && k < 16u; k++) {
+            c = &f.comp[k];
+            if (c->component_class == CIGI_CLASS_SYSTEM && c->component_id == IG_COMP_SYS_CRASH_TEXT && c->instance_id < 3u) {
+                uint32_t j;
+                UT_EQ(c->component_state, IG_CRASH_OTHER);
+                for (j = 0; j < 24u; j++) {
+                    text[c->instance_id * 24u + j] = (char)((c->data[j / 4u] >> (8u * (3u - j % 4u))) & 0xFFu);
+                }
+            }
+        }
+    }
+    UT_ASSERT(strcmp(text, "Touchdown too fast (17 m/s)") == 0);
+
+    /* the crash screen's choices: requests of the IG become start commands */
+    ig.spot_pending = false;
+    W.heli.pos[0] = 812.34;
+    W.heli.pos[1] = -45.67;
+    W.heli.psi = 200.0 * IG_RAD_PER_DEG;
+    n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_MENU_OPEN, req(1, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 3.0); /* the baseline */
+    while (ig_host_pop_command(&ig, cmd, sizeof(cmd))) {
+    }
+    n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_MENU_OPEN, req(2, IG_REQ_FLY_HERE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 3.1);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    UT_ASSERT(strcmp(cmd, "start ground_run n=812.3 e=-45.7 hdg=200.0") == 0);
+    UT_ASSERT(sim_command(&W, cmd)); /* a command the simulator takes: on the ground there, rotor turning */
+    UT_ASSERT(!W.heli.crashed);
+    UT_NEAR(W.heli.pos[0], 812.3, 1e-9);
+    /* from the start location: the origin, with the heading of the last start there */
+    {
+        heli_start_t s;
+        memset(&s, 0, sizeof(s));
+        s.hdg_deg = 83.0;
+        (void)world_start(&W, &s);
+        ig_host_service(&ig, &W);
+        s.n = 2000.0;
+        s.hdg_deg = 10.0;
+        (void)world_start(&W, &s); /* a start elsewhere does not change it */
+        ig_host_service(&ig, &W);
+    }
+    UT_NEAR(ig.home_hdg, 83.0, 1e-6);
+    UT_ASSERT(ig.home_valid);
+    while (ig_host_pop_command(&ig, cmd, sizeof(cmd))) {
+    }
+    n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_MENU_OPEN, req(3, IG_REQ_FLY_START), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 3.2);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    UT_ASSERT(strcmp(cmd, "start ground_run hdg=83.0") == 0);
+    UT_ASSERT(sim_command(&W, cmd));
+    UT_NEAR(hypot(W.heli.pos[0], W.heli.pos[1]), 0.0, 1e-9);
+    n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_MENU_OPEN, req(4, IG_REQ_OPEN_LAUNCHER), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 3.3);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "ui open launcher") == 0);
+    /* another origin, no start at it yet (an airport's reference point: the start is on its spot):
+       no heading is given, the simulator's start takes the spot's */
+    UT_ASSERT(sim_command(&W, "geo origin 33.9425010 -118.4079970 38.1 KLAX"));
+    ig.enabled = false;
+    ig_host_poll(&ig, &W, 3.4, false, 1.0); /* (no link: only the geo origin is followed) */
+    UT_ASSERT(!ig.home_valid);
+    ig.enabled = true;
+    n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_MENU_OPEN, req(5, IG_REQ_FLY_START), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 3.5);
+    while (ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strncmp(cmd, "start", 5) != 0) {
+    }
+    UT_ASSERT(strcmp(cmd, "start ground_run") == 0);
+}
+
+/** The next command the IG's requests gave ("" when none). */
+static const char *next_cmd(ig_host_t *ig)
+{
+    static char cmd[IG_CMD_MAX];
+    if (!ig_host_pop_command(ig, cmd, sizeof(cmd))) {
+        cmd[0] = '\0';
+    }
+    return cmd;
+}
+
+/** Pilot aids: the engine switch positions and the engaged autopilot modes go to the IG; the menu's
+    engine, autopilot, help and advice requests become the simulator's own commands. */
+static void t_pilot_aids(void)
+{
+    static ig_host_t ig;
+    static frame_t f;
+    uint8_t buf[IG_MSG_MAX_BYTES], in[128];
+    const cigi_component_ctrl_t *c;
+    const uint32_t fl = IG_EVT_SOLID | IG_EVT_MENU_AVAIL | IG_EVT_MENU_OPEN;
+    uint32_t i, k, aids = 0, serial = 1;
+    size_t n;
+
+    world_init(&W, "");
+    ig_host_init(&ig);
+    ig.enabled = true;
+    UT_ASSERT(ig_host_command(&ig, &W, "ig origin 47.4638 -122.308 37.5"));
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm_ok = true;
+        W.lane[k].run = LP_RUNNING;
+        W.lane[k].tlm.fcs.ap = (azos_u16)(AP_ALT | AP_HOVER);
+        W.lane[k].tlm.eng.state[0] = (uint8_t)ENG_FLY;
+        W.lane[k].tlm.eng.state[1] = (uint8_t)ENG_ACCEL;
+    }
+    ig.guide = true;
+    ig.advice_on = true;
+    W.ck.eng_sw[0] = HAL_ENG_SW_FLY;
+    W.ck.eng_sw[1] = HAL_ENG_SW_IDLE;
+    W.heli.eng[0].lit = true;
+    W.heli.eng[0].n1 = 98.5;
+    W.heli.eng[0].tot = 640.0;
+    W.heli.eng[0].torque = 55.0;
+    for (i = 0; i < 12u; i++) {
+        n = ig_host_build_frame(&ig, &W, (double)i / 60.0, buf, sizeof(buf));
+        UT_ASSERT(!ig.frame_overflow);
+        decode_frame(buf, n, &f);
+        c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_AIDS);
+        if (c != NULL) {
+            /* 10 Hz, in the light phase; ALT | HOVER engaged; takes the requests, modes valid, guidance, advice on */
+            UT_EQ(f.igc.host_frame % IG_COMPONENT_EVERY, IG_AIDS_PHASE);
+            UT_ASSERT(same_component(c, g_comp_pilot_aids, sizeof(g_comp_pilot_aids)));
+            aids++;
+        }
+        for (k = 0; (int)k < f.n_comp && k < 16u; k++) {
+            c = &f.comp[k];
+            if (c->component_class == CIGI_CLASS_ENTITY && c->component_id == IG_COMP_ENGINE1) {
+                /* running, N1, TOT, torque and the switch: FLY */
+                UT_ASSERT(same_component(c, g_comp_engine, sizeof(g_comp_engine)));
+            }
+            if (c->component_class == CIGI_CLASS_ENTITY && c->component_id == IG_COMP_ENGINE1 + 1u) {
+                UT_EQ(c->data[IG_WORD_D], (uint32_t)HAL_ENG_SW_IDLE + IG_ENG_SW_GIVEN);
+                UT_EQ(c->data[IG_WORD_E], (uint32_t)ENG_ACCEL + IG_ENG_STATE_GIVEN);
+            }
+        }
+    }
+    UT_EQ(aids, 2u);
+    /* no flight computer telemetry: no modes, and the flag says so */
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm_ok = false;
+    }
+    for (i = 0; i < 6u; i++) {
+        n = ig_host_build_frame(&ig, &W, 1.0 + (double)i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        c = find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_AIDS);
+        if (c != NULL) {
+            UT_EQ(c->data[IG_WORD_A], 0u);
+            UT_EQ(c->data[IG_WORD_B] & IG_AIDS_FLAG_FCS, 0u);
+            UT_ASSERT((c->data[IG_WORD_B] & IG_AIDS_FLAG_REQUESTS) != 0u);
+        }
+        c = find_comp(&f, CIGI_CLASS_ENTITY, IG_COMP_ENGINE1);
+        if (c != NULL) {
+            UT_EQ(c->data[IG_WORD_E], 0u); /* the engine state not known */
+        }
+    }
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm_ok = true;
+    }
+
+    /* the requests: the baseline serial, then one at a time */
+    n = ig_state_message(in, sizeof(in), 4, fl, req(serial++, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 2.0);
+    while (next_cmd(&ig)[0] != '\0') {
+    }
+#define ASK(code)                                                                    \
+    do {                                                                             \
+        n = ig_state_message(in, sizeof(in), 4, fl, req(serial++, code), false, 0.0); \
+        ig_host_receive(&ig, &W, in, n, 2.0 + 0.1 * (double)serial);                 \
+    } while (0)
+    /* Engines up from OFF / IDLE: one step each, the one at FLY stays */
+    W.ck.eng_sw[0] = HAL_ENG_SW_OFF;
+    W.ck.eng_sw[1] = HAL_ENG_SW_IDLE;
+    W.heli.wow = true;
+    ASK(IG_REQ_ENG_UP);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng1 IDLE") == 0);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng2 FLY") == 0);
+    UT_ASSERT(next_cmd(&ig)[0] == '\0');
+    UT_ASSERT(sim_command(&W, "sw eng1 IDLE") && sim_command(&W, "sw eng2 FLY"));
+    ASK(IG_REQ_ENG_UP);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng1 FLY") == 0);
+    UT_ASSERT(next_cmd(&ig)[0] == '\0');
+    /* down: in the air never (the D-pad's rule), on the ground one step */
+    W.heli.wow = false;
+    ASK(IG_REQ_ENG_DOWN);
+    UT_ASSERT(next_cmd(&ig)[0] == '\0');
+    UT_ASSERT(strstr(last_event(), "on the ground only") != NULL);
+    W.heli.wow = true;
+    ASK(IG_REQ_ENG_DOWN);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng1 OFF") == 0);
+    UT_ASSERT(strcmp(next_cmd(&ig), "sw eng2 IDLE") == 0);
+    /* the autopilot page: each mode's button, which the simulator takes */
+    {
+        static const struct {
+            ig_req_t code;
+            const char *cmd;
+        } k_ap[] = { { IG_REQ_AP_HOVER, "btn hover" },     { IG_REQ_AP_ALT, "btn ap_alt" },
+                     { IG_REQ_AP_HDG, "btn ap_hdg" },      { IG_REQ_AP_SPD, "btn ap_spd" },
+                     { IG_REQ_AUTO_TO, "btn auto_to" },    { IG_REQ_AUTO_LAND, "btn auto_land" },
+                     { IG_REQ_AP_OFF, "btn ap_off" } };
+        for (k = 0; k < sizeof(k_ap) / sizeof(k_ap[0]); k++) {
+            const char *got;
+            ASK(k_ap[k].code);
+            got = next_cmd(&ig);
+            UT_ASSERT(strcmp(got, k_ap[k].cmd) == 0);
+            UT_ASSERT(sim_command(&W, got));
+        }
+    }
+    /* the mission: engaged on the route, disengaged when the FMS is engaged */
+    ASK(IG_REQ_MISSION);
+    UT_ASSERT(strcmp(next_cmd(&ig), "route engage") == 0);
+    for (k = 0; k < HAL_LANES; k++) {
+        W.lane[k].tlm.fcs.ap = (azos_u16)AP_FMS;
+    }
+    ASK(IG_REQ_MISSION);
+    UT_ASSERT(strcmp(next_cmd(&ig), "btn fms") == 0);
+    /* the overlay's help card and advice */
+    ASK(IG_REQ_HELP);
+    UT_ASSERT(strcmp(next_cmd(&ig), "ui help toggle") == 0);
+    ASK(IG_REQ_ADVICE_OFF);
+    UT_ASSERT(strcmp(next_cmd(&ig), "ui advice off") == 0);
+    ASK(IG_REQ_ADVICE_ON);
+    UT_ASSERT(strcmp(next_cmd(&ig), "ui advice on") == 0);
+    /* the same serial again is not a new request */
+    serial--;
+    ASK(IG_REQ_ADVICE_ON);
+    UT_ASSERT(next_cmd(&ig)[0] == '\0');
+#undef ASK
+    /* the IG's scenery did not load where the aircraft is: the status says so (the overlay's note) */
+    {
+        static char json[IG_STATUS_JSON_MAX];
+        n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_NO_SCENERY, req(serial - 1u, IG_REQ_ADVICE_ON), false, 0.0);
+        ig_host_receive(&ig, &W, in, n, 9.0);
+        ig_host_status_json(&ig, &W, 9.0, json, sizeof(json));
+        UT_ASSERT(strstr(json, "\"no_scenery\":true") != NULL);
+        n = ig_state_message(in, sizeof(in), 4, fl, req(serial - 1u, IG_REQ_ADVICE_ON), false, 0.0);
+        ig_host_receive(&ig, &W, in, n, 9.1);
+        ig_host_status_json(&ig, &W, 9.1, json, sizeof(json));
+        UT_ASSERT(strstr(json, "\"no_scenery\":false") != NULL);
+        UT_ASSERT(next_cmd(&ig)[0] == '\0');
+    }
+}
+
 void suite_cigi(void);
 void suite_cigi(void)
 {
@@ -1548,6 +2589,14 @@ void suite_cigi(void)
         { "IG host: commands", t_commands },
         { "IG host: lights, weather, UTC date and pause", t_lights_and_weather },
         { "IG host: the origin follows the geo origin", t_follow_geo },
+        { "solid scenery: segment and start check packets against the golden bytes", t_solid_golden },
+        { "solid scenery: the hull as collision detection segments", t_hull_segments },
+        { "solid scenery: a contact with a building or the terrain ends the flight", t_solid_contact },
+        { "solid scenery: the skids under the drawn terrain end the flight", t_below_terrain },
+        { "IG host: the terrain request leads the aircraft", t_hot_lead },
+        { "start check: paused until the IG has checked the spot, moved when blocked", t_start_check },
+        { "crash screen: the reason to the IG, its choices back", t_crash_screen },
+        { "pilot aids: engine switches and autopilot modes to the IG, the menu's requests back", t_pilot_aids },
     };
     (void)ut_run("Image generator link (CIGI 3.3)", cases, UT_COUNT(cases));
 }

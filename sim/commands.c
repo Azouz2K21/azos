@@ -13,6 +13,10 @@
 #include "commands_params.h"
 #include "drivetrain_params.h"
 #include "mission.h"
+#include "mission_params.h"
+#include "pad_params.h"
+#include "pad_sim.h"
+#include "phys_params.h"
 
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -193,8 +197,13 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         buses_fault_clear(&w->bus);
         drivetrain_clear_faults(&w->dt);
         sensors_fault_clear(w);
+        elec_faults_clear(&w->elec);
+        sim_camera_fault_clear(w);
         world_event(w, "INFO", "All injected faults removed");
         return true;
+    }
+    if (n >= CMD_WORDS_NOARG && strcmp(tok[1], "elec") == 0) {
+        return elec_command(w, tok, n, 1); /* electrical failures (sim/elec.c) */
     }
     if (n == CMD_WORDS_NOARG && strcmp(tok[1], "random") == 0) {
         int pick = (int)(world_random(w) * (double)N_OF(k_random_faults));
@@ -637,6 +646,83 @@ static bool cmd_geo(world_t *w, char **tok, int n)
     return false;
 }
 
+/** Load every grid of the present origin from the terrain folder again (after a build). On the
+    ground the aircraft is put back where it is, on the new ground. */
+static bool terrain_reload(world_t *w)
+{
+    terrain_dir_report_t rep;
+    bool on_ground = w->heli.wow && !w->heli.crashed;
+    terrain_find_t found = terrain_load_dir(&w->terrain, w->terrain_dir, w->geo_lat, w->geo_lon, w->geo_elev, &rep);
+    w->off_grid = false;
+    if (found != TERRAIN_FOUND) {
+        world_event(w, "WARN", "No terrain grid for this origin in %s", w->terrain_dir[0] ? w->terrain_dir : "(none set)");
+        return false;
+    }
+    terrain_event(w);
+    if (on_ground) {
+        char cmd[CMD_LINE_MAX];
+        snprintf(cmd, sizeof(cmd), "start %s n=%.2f e=%.2f hdg=%.1f", (heli_nr(&w->heli) > CMD_ROTOR_RUN_NR) ? "ground_run" : "ground",
+                 w->heli.pos[AX_X], w->heli.pos[AX_Y], fmod(w->heli.psi / PHYS_D2R + PHYS_DEG_REV, PHYS_DEG_REV));
+        (void)sim_command(w, cmd);
+    }
+    return true;
+}
+
+/** `terrain build`: grids along the route being entered (the uploaded one when none is), from
+    the origin; `terrain cancel`: stop the build; `terrain reload`: load the origin's grids again. */
+static bool cmd_terrain(world_t *w, char **tok, int n)
+{
+    if (n != CMD_WORDS_NOARG) return false;
+    if (strcmp(tok[1], "build") == 0) {
+        const sim_route_t *r = (w->mis.draft.n > 0u) ? &w->mis.draft : &w->mis.loc;
+        char route[(HAL_ROUTE_MAX + 1 + 1) * TJ_ROUTE_POINT_LEN]; /* the origin, the aircraft, the waypoints */
+        size_t k;
+        uint8_t i;
+        if (r->n == 0u) {
+            world_event(w, "WARN", "Terrain not built: no route (enter one first)");
+            return false;
+        }
+        k = (size_t)snprintf(route, sizeof(route), "%.6f,%.6f", w->geo_lat, w->geo_lon);
+        if (hypot(w->heli.pos[AX_X], w->heli.pos[AX_Y]) > TJ_START_OFF_M) {
+            /* the first leg starts where the aircraft stands (a helipad, a runway end), not at the origin */
+            double lat, lon;
+            world_geo_deg(w, w->heli.pos[AX_X], w->heli.pos[AX_Y], &lat, &lon);
+            k += (size_t)snprintf(route + k, sizeof(route) - k, "/%.6f,%.6f", lat, lon);
+        }
+        for (i = 0; i < r->n && i < HAL_ROUTE_MAX && k < sizeof(route); i++) {
+            k += (size_t)snprintf(route + k, sizeof(route) - k, "/%.6f,%.6f", r->wpt[i].lat, r->wpt[i].lon);
+        }
+        if (!terrain_job_start(&w->tj, w->www_root, w->terrain_dir, route, w->geo_lat, w->geo_lon)) {
+            world_event(w, "WARN", "Terrain not built: %s", (w->tj.state == TJ_RUNNING) ? "a build is running" : w->tj.text);
+            return false;
+        }
+        world_event(w, "INFO", "Building the terrain along the route (%u points) in %s", (unsigned)r->n + 1u, w->terrain_dir);
+        return true;
+    }
+    if (strcmp(tok[1], "cancel") == 0) {
+        terrain_job_cancel(&w->tj);
+        return true;
+    }
+    if (strcmp(tok[1], "reload") == 0) {
+        return terrain_reload(w);
+    }
+    return false;
+}
+
+void sim_terrain_poll(world_t *w, double now)
+{
+    if (w->tj.state != TJ_RUNNING || now < w->tj_next) return;
+    w->tj_next = now + TJ_POLL_S;
+    if (terrain_job_poll(&w->tj)) {
+        world_event(w, "INFO", "Terrain built: %s", w->tj.text);
+        if (fabs(w->tj.lat - w->geo_lat) < TERRAIN_ORIGIN_TOL_DEG && fabs(w->tj.lon - w->geo_lon) < TERRAIN_ORIGIN_TOL_DEG) {
+            (void)terrain_reload(w);
+        }
+    } else if (w->tj.state == TJ_FAILED) {
+        world_event(w, "WARN", "Terrain not built: %s", w->tj.text);
+    }
+}
+
 /* ---- Timed commands, start and scenarios ------------------------------------------------------ */
 
 static bool cmd_at(world_t *w, char **tok, int n)
@@ -735,6 +821,89 @@ void sim_tick(world_t *w)
     }
 }
 
+/* ---- Autopilot without the panel -------------------------------------------------------------- */
+
+/**
+ * Press a cockpit button with the collective lever in its hold detent: with the game controller
+ * flying, its lever goes to the detent first and the button follows once the flight computers'
+ * lever filter has settled (as "route engage" does); otherwise the button is pressed at once.
+ */
+static bool press_from_detent(world_t *w, const char *button)
+{
+    char cmd[CMD_LINE_MAX];
+    snprintf(cmd, sizeof(cmd), "btn %s", button);
+    if (pad_sim_active() && fabs(w->ck.coll - PAD_LEVER_DETENT) > SIM_MISSION_DETENT_TOL) {
+        pad_sim_lever(w, PAD_LEVER_DETENT);
+        return world_schedule(w, world_time(w) + SIM_MISSION_ENGAGE_DELAY_S, true, cmd);
+    }
+    return sim_command(w, cmd);
+}
+
+/** Set a selection to the present value and engage its mode when it is not ("ap hold"). */
+static bool ap_hold(world_t *w, const msg_tlm_fcs_t *f, const char *what)
+{
+    char cmd[CMD_LINE_MAX];
+    uint16_t bit;
+    const char *button;
+    if (strcmp(what, "alt") == 0) {
+        snprintf(cmd, sizeof(cmd), "sel alt %.1f", (double)f->nav.alt);
+        bit = (uint16_t)AP_ALT;
+        button = "ap_alt";
+    } else if (strcmp(what, "hdg") == 0) {
+        snprintf(cmd, sizeof(cmd), "sel hdg %.1f", (double)f->nav.psi / PHYS_D2R);
+        bit = (uint16_t)AP_HDG;
+        button = "ap_hdg";
+    } else if (strcmp(what, "spd") == 0) {
+        snprintf(cmd, sizeof(cmd), "sel spd %.1f", (f->nav.vx > 0.0f) ? (double)f->nav.vx : 0.0);
+        bit = (uint16_t)AP_SPD;
+        button = "ap_spd";
+    } else {
+        return false;
+    }
+    if (!sim_command(w, cmd)) return false;
+    return ((f->ap & bit) != 0u) ? true : press_from_detent(w, button);
+}
+
+/**
+ * Autopilot without the panel (the controller's D-pad right, the image generator's menu):
+ * `ap hold alt|hdg|spd` holds the present altitude, heading or speed (the selection is set to
+ * the present value and the mode engaged); `ap next` engages the next mode of the list ALT, HDG,
+ * SPD (while the forward-flight law flies), HOVER, AUTO LAND, then autopilot off; on the ground it
+ * is AUTO T/O.
+ * The flight computers decide whether a mode engages: a refusal comes back as a state note
+ * (sim/advice.h).
+ */
+static bool cmd_ap(world_t *w, char **tok, int n)
+{
+    const sim_lane_t *SL = &w->lane[world_fcs_lane(w)];
+    const msg_tlm_fcs_t *f = &SL->tlm.fcs;
+    uint16_t ap;
+    bool next = (n == CMD_WORDS_NOARG) && strcmp(tok[1], "next") == 0;
+    bool hold = (n == CMD_WORDS_1ARG) && strcmp(tok[1], "hold") == 0;
+    if (!next && !hold) return false;
+    if (!SL->tlm_ok || SL->run != LP_RUNNING) {
+        world_event(w, "REFUSED", "AUTOPILOT not available: the flight computers are not ready");
+        return true;
+    }
+    ap = f->ap;
+    if (hold) return ap_hold(w, f, tok[CMD_ARG1]);
+    if ((ap & (uint16_t)AP_FMS) != 0u) {
+        world_event(w, "REFUSED", "AUTOPILOT step not used: the MISSION is flying (autopilot off takes over)");
+        return true;
+    }
+    if (w->heli.wow) return press_from_detent(w, "auto_to");
+    if ((ap & (uint16_t)AP_AUTO_TO) != 0u) {
+        world_event(w, "REFUSED", "AUTOPILOT step not used: AUTO T/O is climbing, wait for the hover");
+        return true;
+    }
+    if ((ap & (uint16_t)AP_AUTO_LAND) != 0u) return sim_command(w, "btn ap_off");
+    if ((ap & (uint16_t)AP_ALT) == 0u) return ap_hold(w, f, "alt");
+    if ((ap & (uint16_t)AP_HDG) == 0u) return ap_hold(w, f, "hdg");
+    if ((ap & (uint16_t)(AP_SPD | AP_HOVER)) == 0u && f->phase == (uint8_t)PH_FORWARD_FLIGHT) return ap_hold(w, f, "spd");
+    if ((ap & (uint16_t)AP_HOVER) == 0u) return sim_command(w, "btn hover");
+    return press_from_detent(w, "auto_land");
+}
+
 /* ---- Interpreter ------------------------------------------------------------------------------ */
 
 bool sim_command(world_t *w, const char *text)
@@ -761,6 +930,9 @@ bool sim_command(world_t *w, const char *text)
         if (i < 0) return false;
         world_button(w, 1u << i);
         return true;
+    }
+    if (strcmp(tok[0], "ap") == 0 && n >= CMD_WORDS_NOARG) {
+        return cmd_ap(w, tok, n);
     }
     if (strcmp(tok[0], "sw") == 0 && n >= CMD_WORDS_1ARG) {
         const char *pos = tok[CMD_ARG1];
@@ -813,11 +985,20 @@ bool sim_command(world_t *w, const char *text)
     if (strcmp(tok[0], "fault") == 0) {
         return cmd_fault(w, tok, n);
     }
+    if (strcmp(tok[0], "elec") == 0 && n >= CMD_WORDS_NOARG) {
+        return elec_command(w, tok, n, 0);
+    }
     if (strcmp(tok[0], "route") == 0) {
         return sim_mission_command(w, tok, n);
     }
+    if (strcmp(tok[0], "terrain") == 0) {
+        return cmd_terrain(w, tok, n);
+    }
     if (strcmp(tok[0], "obs") == 0) {
         return sim_obstacles_command(w, tok, n);
+    }
+    if (strcmp(tok[0], "cam") == 0 && n >= CMD_WORDS_NOARG) {
+        return sim_camera_command(w, tok, n);
     }
     if (strcmp(tok[0], "env") == 0) {
         return cmd_env(w, tok, n);

@@ -14,7 +14,7 @@
 static scenario_t g_lib[SCN_MAX];
 static int g_n;
 
-static const char *const k_order[] = { "Normal", "Emergencies", "Systems", "Weather", "Training" };
+static const char *const k_order[] = { "Normal", "Emergencies", "Systems", "Electrical", "Weather", "Training" };
 
 /** Separator of the two times of a window (`at 20..90`). */
 static const char k_window[] = "..";

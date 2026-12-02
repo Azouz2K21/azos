@@ -2,7 +2,8 @@
 // Attitude spans the whole display behind translucent tapes: speed (kt, m/s label) on the left,
 // altitude (m) with radar height and VSI (m/s) on the right, heading tape along the bottom.
 
-import { CanvasBox, clamp, isNum, D2R, KT_PER_MPS, wrap360, wrap180, fmt, MONO, COL, h, setText, setClass } from './util.js';
+import { CanvasBox, clamp, isNum, D2R, KT_PER_MPS, wrap360, wrap180, fmt, MONO, COL, h, setText, setClass, displayOff } from './util.js';
+import { DISPLAYS } from './visual_config.js';
 
 const SKY_TOP = '#0b3f8c';
 const SKY_HOR = '#3c7fcf';
@@ -26,6 +27,7 @@ export class PFD {
     this.s = store;
     this.dirty = true;
     this.lastDraw = 0;
+    this.showModes = false; // draw the flight-mode annunciator on the display (cockpit displays)
     const mark = () => {
       this.dirty = true;
     };
@@ -47,6 +49,7 @@ export class PFD {
     const H = b.h;
     const S = this.s;
     const g = (n) => S.get(n);
+    if (displayOff(ctx, W, H, S, 'pfd', 'PFD')) return; // the essential bus is off
     const phi = g('fcs.phi');
     const th = g('fcs.theta');
     const psi = g('fcs.psi');
@@ -89,6 +92,7 @@ export class PFD {
     }
     this._aircraftSymbol(ctx, cx, cy, k);
     this._bankScale(ctx, cx, cy, Math.min(attH * 0.4, W * 0.3), P, k);
+    this._slip(ctx, cx, attH - 46 * k, k, g('fcs.ay'), g('fcs.beta'));
     if (!attOk) this._flag(ctx, cx, cy - 40, 'ATT');
 
     // tapes
@@ -133,6 +137,7 @@ export class PFD {
 
     this._vsi(ctx, vx, tapeY, vsiW, tapeH, hdot);
     this._heading(ctx, W, H, hdgH, psi, sel.hdg);
+    if (this.showModes) this._modes(ctx, sx + spdW + 6, ax - 6, H, st);
 
     if (S.stale) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -142,6 +147,55 @@ export class PFD {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(S.signals.length ? 'NO DATA' : 'NO SCHEMA', cx, cy);
+    }
+  }
+
+  /**
+   * Flight-mode annunciator between the tape labels: the engaged autopilot modes in green, armed
+   * modes in a white box, AP OFF in white when none is engaged, and the control law when it is not
+   * NORMAL (DEGRADED amber, DIRECT red).
+   */
+  _modes(ctx, x0, x1, H, st) {
+    const F = DISPLAYS.FMA;
+    const hgt = Math.round(clamp(H * F.H_FRAC, F.MIN_PX, F.MAX_PX));
+    const y = 2;
+    const m = (st && st.modes) || {};
+    const ap = Array.isArray(m.ap) ? m.ap.map(String) : [];
+    const armed = Array.isArray(m.armed) ? m.armed.map(String) : [];
+    const hover = typeof m.hover === 'string' ? m.hover : '';
+    const law = (st && st.law) || '';
+    const parts = [['AP', COL.dim, false]];
+    for (const a of ap) parts.push([a === 'HOVER' && hover ? `HOVER ${hover}` : a, COL.green, false]);
+    for (const a of armed) parts.push([a, COL.white, true]);
+    if (!st) parts.push(['---', COL.dim, false]);
+    else if (!ap.length && !armed.length) parts.push(['OFF', COL.white, false]);
+    if (law === 'DEGRADED' || law === 'DIRECT') parts.push([`LAW ${law}`, law === 'DIRECT' ? COL.red : COL.amber, true]);
+    let px = Math.round(hgt * 0.62);
+    const gap = () => px * 0.7;
+    const width = () => {
+      ctx.font = `bold ${px}px ${MONO}`;
+      return parts.reduce((s, p) => s + ctx.measureText(p[0]).width + (p[2] ? 8 : 0), 0) + gap() * (parts.length - 1);
+    };
+    while (px > 8 && width() > x1 - x0 - 10) px -= 1;
+    const w = width();
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(x0, y, x1 - x0, hgt);
+    ctx.strokeStyle = '#33444f';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, hgt - 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    let x = (x0 + x1) / 2 - w / 2;
+    for (const [text, col, box] of parts) {
+      const tw = ctx.measureText(text).width;
+      if (box) {
+        ctx.strokeStyle = col;
+        ctx.strokeRect(Math.round(x) + 0.5, y + 2.5, tw + 7, hgt - 5);
+        x += 4;
+      }
+      ctx.fillStyle = col;
+      ctx.fillText(text, x, y + hgt / 2 + 1);
+      x += tw + (box ? 4 : 0) + gap();
     }
   }
 
@@ -251,6 +305,54 @@ export class PFD {
     }
     ctx.fillRect(-4, -4, 8, 8);
     ctx.strokeRect(-4, -4, 8, 8);
+    ctx.restore();
+  }
+
+  // Slip ball: the lateral specific force as an inclinometer shows it (the ball goes to the side
+  // the pedal must be pressed on: positive ay, a side force to the right, moves it left), over
+  // +/-8 deg of apparent tilt; the index lines are one ball apart. Next to it the sideslip the
+  // flight computers estimate (positive: relative wind from the right), blank when not valid.
+  _slip(ctx, cx, y, k, ay, beta) {
+    const half = 46 * k; // half length of the tube
+    const r = 6 * k; // ball radius
+    const G = 9.80665;
+    const FULL = 8; // deg of apparent tilt at the end of the tube
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    ctx.rect(cx - half - r - 2, y - r - 2, 2 * (half + r + 2), 2 * (r + 2));
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - r - 1.5, y - r - 2);
+    ctx.lineTo(cx - r - 1.5, y + r + 2);
+    ctx.moveTo(cx + r + 1.5, y - r - 2);
+    ctx.lineTo(cx + r + 1.5, y + r + 2);
+    ctx.stroke();
+    if (isNum(ay)) {
+      const tilt = Math.atan2(-ay, G) / D2R;
+      const off = Math.abs(tilt) > FULL / 2;
+      ctx.fillStyle = off ? COL.amber : '#fff';
+      ctx.beginPath();
+      ctx.arc(cx + clamp(tilt / FULL, -1, 1) * half, y, r, 0, 2 * Math.PI);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = COL.red; // no lateral acceleration: a red cross in the tube
+      ctx.beginPath();
+      ctx.moveTo(cx - half, y - r);
+      ctx.lineTo(cx + half, y + r);
+      ctx.moveTo(cx - half, y + r);
+      ctx.lineTo(cx + half, y - r);
+      ctx.stroke();
+    }
+    ctx.font = `11px ${MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = isNum(beta) && Math.abs(beta) > 5 ? COL.amber : COL.white;
+    ctx.fillText(isNum(beta) ? `β ${beta >= 0 ? '+' : '−'}${fmt(Math.abs(beta), 1)}°` : 'β ---',
+      cx + half + r + 8, y);
     ctx.restore();
   }
 

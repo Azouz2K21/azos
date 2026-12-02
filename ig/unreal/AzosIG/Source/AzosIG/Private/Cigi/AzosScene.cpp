@@ -1,0 +1,228 @@
+// See AzosScene.h and docs/icd/cigi-ig.md.
+#include "AzosScene.h"
+
+#include <cmath>
+#include <cstring>
+
+namespace AzosScene
+{
+	namespace
+	{
+		constexpr double Pi = 3.14159265358979323846;
+		constexpr int MinRingPlaces = 8;
+
+		uint32_t WordFromFloat(float F)
+		{
+			uint32_t W;
+			std::memcpy(&W, &F, sizeof(W));
+			return W;
+		}
+	}
+
+	FSimState DecodeSimState(const AzosCigi::FComponent& C)
+	{
+		FSimState S;
+		S.State = C.State <= SimCrashed ? C.State : SimRunning;
+		S.Speed = AzosCigi::FloatFromWord(C.Data[0]);
+		S.CheckSerial = C.Data[1];
+		const uint32_t F = C.Data[2];
+		S.bOnGround = (F & FlagOnGround) != 0u;
+		S.bCheckPending = (F & FlagCheck) != 0u;
+		S.bStartMoved = (F & FlagMoved) != 0u;
+		S.bHaveSimGround = (F & FlagSimGround) != 0u;
+		S.SimGroundMslM = S.bHaveSimGround ? AzosCigi::FloatFromWord(C.Data[3]) : 0.0f;
+		S.StartMovedM = S.bStartMoved ? AzosCigi::FloatFromWord(C.Data[4]) : 0.0f;
+		if (!std::isfinite(S.SimGroundMslM))
+		{
+			S.bHaveSimGround = false;
+			S.SimGroundMslM = 0.0f;
+		}
+		if (!std::isfinite(S.StartMovedM))
+		{
+			S.StartMovedM = 0.0f;
+		}
+		return S;
+	}
+
+	const char* ApModeName(uint32_t Bit)
+	{
+		static const char* const Names[ApModes] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND", "FMS" };
+		for (int I = 0; I < ApModes; ++I)
+		{
+			if (Bit == (1u << I))
+			{
+				return Names[I];
+			}
+		}
+		return "---";
+	}
+
+	FPilotAids DecodePilotAids(const AzosCigi::FComponent& C)
+	{
+		FPilotAids A;
+		const uint32_t F = C.Data[1];
+		A.bRequests = C.State != 0 && (F & AidsRequests) != 0u;
+		A.bModesValid = (F & AidsFcs) != 0u;
+		A.bGuide = (F & AidsGuide) != 0u;
+		A.bAdvice = (F & AidsAdvice) != 0u;
+		A.bHelp = (F & AidsHelp) != 0u;
+		A.Modes = A.bModesValid ? (C.Data[0] & ((1u << ApModes) - 1u)) : 0u;
+		return A;
+	}
+
+	FEngine DecodeEngine(const AzosCigi::FComponent& C)
+	{
+		FEngine E;
+		E.bRunning = C.State != 0;
+		E.N1Pct = AzosCigi::FloatFromWord(C.Data[0]);
+		E.TotC = AzosCigi::FloatFromWord(C.Data[1]);
+		E.TorquePct = AzosCigi::FloatFromWord(C.Data[2]);
+		E.Switch = (C.Data[3] >= 1u && C.Data[3] <= 3u) ? static_cast<int>(C.Data[3]) - 1 : Unknown;
+		E.State = (C.Data[4] >= 1u && C.Data[4] <= static_cast<uint32_t>(EngineStates)) ? static_cast<int>(C.Data[4]) - 1 : Unknown;
+		return E;
+	}
+
+	const char* SwitchName(int Switch)
+	{
+		static const char* const Names[] = { "OFF", "IDLE", "FLY" };
+		return (Switch >= SwitchOff && Switch <= SwitchFly) ? Names[Switch] : "---";
+	}
+
+	const char* EngineWord(int State)
+	{
+		// OFF, CRANK, LIGHTOFF, ACCEL, IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR, ABORT, FAILED
+		static const char* const Words[EngineStates] = { "OFF", "STARTING", "STARTING", "STARTING", "IDLE", "FLY", "FLY (OEI)",
+			"RELIGHT", "STOPPING", "ABORTED", "ABORTED", "FAILED" };
+		return (State >= 0 && State < EngineStates) ? Words[State] : "---";
+	}
+
+	int DecodeText(const AzosCigi::FComponent& C, char* Out)
+	{
+		int N = 0;
+		std::memset(Out, 0, TextChars);
+		for (int I = 0; I < TextChars; ++I)
+		{
+			const char Ch = static_cast<char>((C.Data[I / 4] >> (8 * (3 - I % 4))) & 0xFFu);
+			if (Ch == 0)
+			{
+				break;
+			}
+			Out[N++] = (Ch >= 32 && Ch < 127) ? Ch : '?';
+		}
+		return N;
+	}
+
+	bool FCrashText::Take(const AzosCigi::FComponent& C)
+	{
+		if (C.Instance >= CrashTextParts)
+		{
+			return false;
+		}
+		Kind = C.State == CrashHit ? CrashHit : CrashOther;
+		(void)DecodeText(C, Part[C.Instance]);
+		return true;
+	}
+
+	void FCrashText::Get(char* Out) const
+	{
+		int N = 0;
+		for (int P = 0; P < CrashTextParts; ++P)
+		{
+			int K = 0;
+			while (K < TextChars && Part[P][K] != 0)
+			{
+				Out[N++] = Part[P][K++];
+			}
+			if (K < TextChars)
+			{
+				break; // the text ended in this part
+			}
+		}
+		Out[N] = 0;
+	}
+
+	void FCrashText::Clear()
+	{
+		Kind = 0;
+		std::memset(Part, 0, sizeof(Part));
+	}
+
+	FHullSegment DecodeHullSegment(const AzosCigi::FCollSegDef& D)
+	{
+		FHullSegment S;
+		S.bEnabled = D.Enable;
+		S.A[0] = D.X1;
+		S.A[1] = D.Y1;
+		S.A[2] = -static_cast<double>(D.Z1); // the packet's z is down
+		S.B[0] = D.X2;
+		S.B[1] = D.Y2;
+		S.B[2] = -static_cast<double>(D.Z2);
+		S.Mask = D.MaterialMask;
+		for (int K = 0; K < 3; ++K)
+		{
+			if (!std::isfinite(S.A[K]) || !std::isfinite(S.B[K]))
+			{
+				S.bEnabled = false;
+			}
+		}
+		return S;
+	}
+
+	AzosCigi::FEvent EncodeSpot(const FSpotAnswer& A)
+	{
+		AzosCigi::FEvent E {};
+		E.Id = EventSpot;
+		E.Data[0] = (A.Serial & 0xFFFFu) | (static_cast<uint32_t>(A.Result) << 16) | (static_cast<uint32_t>(A.Why) << 24);
+		E.Data[1] = WordFromFloat(A.NorthM);
+		E.Data[2] = WordFromFloat(A.EastM);
+		return E;
+	}
+
+	const char* SpotWhyText(ESpotWhy Why)
+	{
+		switch (Why)
+		{
+		case ESpotWhy::Inside: return "in or under a building";
+		case ESpotWhy::Near: return "a building within the rotor disc";
+		case ESpotWhy::Uneven: return "steep or uneven ground";
+		case ESpotWhy::Below: return "under the terrain";
+		default: return "not clear";
+		}
+	}
+
+	bool FContactFilter::Step(uint32_t Material)
+	{
+		if (Material == 0u)
+		{
+			Reset();
+			return false;
+		}
+		Count = (Material == Last) ? Count + 1 : 1;
+		Last = Material;
+		return Count >= Frames;
+	}
+
+	bool SearchPlace(int Index, double StepM, double MaxM, double& NorthM, double& EastM)
+	{
+		if (Index < 0 || StepM <= 0.0)
+		{
+			return false;
+		}
+		for (int Ring = 1; Ring * StepM <= MaxM + 1.0e-9; ++Ring)
+		{
+			const double R = Ring * StepM;
+			int Places = static_cast<int>(std::ceil(2.0 * Pi * R / StepM));
+			Places = Places < MinRingPlaces ? MinRingPlaces : Places;
+			if (Index < Places)
+			{
+				// start to the north and go round by the east; odd rings half a place on
+				const double Ang = 2.0 * Pi * (Index + 0.5 * (Ring % 2)) / Places;
+				NorthM = R * std::cos(Ang);
+				EastM = R * std::sin(Ang);
+				return true;
+			}
+			Index -= Places;
+		}
+		return false;
+	}
+}

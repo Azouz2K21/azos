@@ -20,7 +20,7 @@ Golden bytes for every packet: `tools/cigi_golden.py`.
 | IG address | `--ig HOST:PORT` on the simulator command line, or the `ig connect` command. Default port of the Unreal IG: 47100 |
 | Host port | Any free port (or the one given to `ig connect`); shown in the status (`local_port`) |
 | IG answers | To the source address and port of the host's datagrams |
-| Largest message | 1400 bytes (worst case of the subset: 1256 bytes) |
+| Largest message | 1400 bytes (worst case of the subset: 1384 bytes; the hull's segment definitions go only into the room a frame has left) |
 | Byte order | The host sends big-endian (magic number 8000h in bytes 6..7 of IG Control). Both ends accept a little-endian peer (magic read as 0080h) |
 | Versions | Major 3, minor 3 |
 | First packet | IG Control (host to IG), Start of Frame (IG to host). Anything else is a malformed message |
@@ -39,13 +39,17 @@ the ownship between host frames from Rate Control. Slow packets are spread over 
 | Component Control (lights, engines, rotor, system origin, system state, view mode) | `f % 6 == 1` (10 Hz) |
 | Celestial Sphere, Atmosphere, 2 Weather Control | `f % 60 == 2` (1 Hz), and at once after connect |
 | View Definition, View Control, Component Control (view glance) | `f % 60 == 3` (1 Hz), and at once after `ig view`, `ig fov`, a glance press or connect |
-| HAT/HOT Request (ownship, then open point queries) | `f % 6 == 4` (10 Hz) |
+| HAT/HOT Request (ownship, then open point queries) | `f % 2 == 0` (30 Hz) |
+| Collision Detection Segment Definition (the hull) | one segment a frame in turn (all 33 in half a second), all at once when an IG starts answering, as the frames have room |
+| Component Control (crash text, 3 packets) | `f % 6 == 3` (10 Hz), only while the aircraft is crashed |
 | Component Control (system web server) | `f % 60 == 5` (1 Hz) |
 | Component Control (menu input, aural alert and its text) | `f % 6 == 1` (10 Hz), and at once on a controller press or a new alert |
 | Component Control (view look) | every frame while the controller looks round, once more at rest |
 
 The IG answers every host message with one message that starts with Start of Frame and
-carries the IG state (Event Notification) and the HAT/HOT responses that are ready. The host counts the link as connected while a
+carries the IG state and its start check answer (two Event Notifications), a contact of the hull
+with the scenery when there is one (Collision Detection Segment Notification) and the HAT/HOT
+responses that are ready. The host counts the link as connected while a
 Start of Frame arrived within the last 1.0 s.
 
 ## Coordinate conventions
@@ -89,7 +93,8 @@ Start of Frame arrived within the last 1.0 s.
 |---|---|
 | Entity ID | 0 |
 | Entity State | 1 Active |
-| Attach State, Collision Detection, Inherit Alpha, Ground Clamp | 0 (no clamping: the simulator owns ground contact) |
+| Collision Detection Enable | 1: the IG tests the hull's segments against its scenery (0 after `ig collide off`) |
+| Attach State, Inherit Alpha, Ground Clamp | 0 (no clamping: the simulator owns ground contact) |
 | Animation fields | 0 |
 | Extrapolation/Interpolation Enable | 1 |
 | Alpha | 255 |
@@ -144,6 +149,36 @@ Blade angles at azimuth psi_k = hub azimuth + k x 90 deg:
 Swashplate: the plane through the three servo attachment points (forward servo 0.25 m ahead of
 the mast, left and right servos 0.125 m behind it and 0.2165 m to each side).
 
+### Collision Detection Segment Definition (22, 40 bytes): the hull of the ownship
+
+The simulator's collision model of the helicopter (docs/design/obstacles.md section 4: capsules for
+the fuselage, the tail boom, the fin and the skids, discs for the two rotors) as 33 line segments
+in the ownship's body axes (x forward, y right, z down, m from the reference point). The IG has no
+sizes of its own: what it tests is what the simulator's obstacle check uses.
+
+| Field | Value |
+|---|---|
+| Entity ID | 0 |
+| Segment ID | 0..32 |
+| Segment Enable | 1 |
+| X1, Y1, Z1, X2, Y2, Z2 | the two ends, m |
+| Material Mask | scenery the segment is tested against: bit 0 (1) the terrain, bit 1 (2) buildings |
+
+| Segments | Part | How | Material Mask |
+|---|---|---|---|
+| 0..3 | main rotor | 4 diameters of the disc (radius 5.1 m, 1.5 m above the reference point) | 3 |
+| 4..15 | main rotor | 12 chords round its edge, a closed ring | 3 |
+| 16 | fuselage | the capsule's axis, longer by its radius (1.0 m) at each end: nose tip to behind the cabin | 2 |
+| 17..22 | fuselage | 6 lines along the capsule, on its surface | 2 |
+| 23, 24..27 | tail boom | the axis (radius 0.4 m), and 4 lines on its surface | 2 |
+| 28 | fin | the axis, longer by its radius at each end | 2 |
+| 29, 30 | left, right skid | the axis | 2 |
+| 31, 32 | tail rotor | 2 diameters of the disc (radius 0.6 m) | 2 |
+
+Every part is tested against buildings. Only the main rotor is tested against the terrain: the
+skids and the fuselage on the ground are the simulator's own ground contact, and the tail's and the
+nose's are its own strike checks.
+
 ### Component Control (4, 32 bytes), 10 Hz
 
 Floats in the data words are IEEE-754 single precision; a double occupies two words, high word
@@ -155,14 +190,16 @@ first (the bit pattern split in two).
 | 0 Entity | 0 | 2 Anti-collision strobes | 0/1 | - |
 | 0 Entity | 0 | 3 Landing light | 0/1 | - |
 | 0 Entity | 0 | 4 Searchlight | 0/1 | - |
-| 0 Entity | 0 | 5, 6 Engine 1, 2 | 0 stopped, 1 running | 1: N1 %, 2: turbine outlet temperature degC, 3: torque % (floats) |
+| 0 Entity | 0 | 5, 6 Engine 1, 2 | 0 stopped, 1 running | 1: N1 %, 2: turbine outlet temperature degC, 3: torque % (floats), 4: the engine control switch + 1: 1 OFF, 2 IDLE, 3 FLY (unsigned integer; 0 from a simulator older than this, and the IG leaves its switch knobs where they are) |
 | 0 Entity | 0 | 7 Main rotor | 1 when turning (Nr > 5 %) | 1: Nr %, 2: thrust N, 3: power W, 4: induced velocity m/s, 5: coning deg, 6: engine rating W (`HELI_P_MCP`, 432 kW: the IG's scale of the power for the blade slap) (floats) |
 | 13 System | 0 | 1 Geodetic origin | 1 when the geoid separation is given (`ig geoid`) | 1-2: latitude deg (double), 3-4: longitude deg (double), 5: elevation m MSL (float), 6: geoid separation m (float) |
-| 13 System | 0 | 2 Simulation state | 0 running, 1 paused, 2 crashed | 1: simulation speed (float) |
+| 13 System | 0 | 2 Simulation state | 0 running, 1 paused, 2 crashed | 1: simulation speed (float), 2: start check serial (unsigned integer: a new one asks the IG for a new check), 3: flags: bit 0 the aircraft is on the ground, bit 1 the simulator waits for the start check (the IG covers the picture), bit 2 this start was moved to a clear spot, bit 3 word 4 is given, 4: the simulator's ground under the aircraft, m above mean sea level (float), 5: how far the start was moved, m (float) |
+| 13 System | part 0..2 | 7 Crash text (`f % 6 == 3`, while crashed) | 1 something was hit (COLLISION), 2 another crash (CRASHED) | the simulator's reason in words, 24 ASCII characters a part (4 a word, the first in the high byte), the text ending at a zero: "Collision: main rotor with a building", "Touchdown too fast (17 m/s)" |
 | 13 System | 0 | 3 Web server (1 Hz, `f % 60 == 5`) | 1 | 1: the simulator's HTTP port (unsigned integer, its `--port`) |
 | 13 System | 0 | 4 Aural alert | 0 none, 1 warning, 2 caution | 1: alert serial (a new one is a new alert to play), 2: CAS message number, 3: 1 while a warning is unacknowledged, 4: 1 when the IG is the player (unsigned integers) |
 | 13 System | 0 | 5 Menu input | 1 | presses of the controller, counted since the start (unsigned integers): 1 menu (OPTIONS [Menu], and `ig menu`), 2 up, 3 down, 4 select (cross [A]), 5 back (circle [B]), 6: left (low 16 bits) and right (high 16 bits) |
 | 13 System | 0 | 6 Aural text | 1 | the alert's CAS text, 4 ASCII characters a word, the first in the high byte, ending at a zero (at most 24) |
+| 13 System | 0 | 8 Pilot aids (`f % 6 == 5`) | 1 | 1: the engaged autopilot modes, the flight computers' bits: 0 ALT, 1 HDG, 2 SPD, 3 NAV, 4 HOVER, 5 AUTO T/O, 6 AUTO LAND, 7 FMS; 2: flags: bit 0 the simulator takes the menu's requests 9-21, bit 1 word 1 is the flight computers' (their telemetry is there), bit 2 the pilot guidance is there (advice and the help card), bit 3 its advice is on, bit 4 the help card is shown (unsigned integers) |
 | 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float), 6: view serial (unsigned integer: each view command of the host, the same view again included, has a new one) |
 | 1 View | 0 | 3 Look | 1 while the controller looks round (R1 held + right stick) | 1: x right, 2: y up (-1..1), 3: rate deg/s at full deflection (floats) |
 | 1 View | 0 | 2 Glance (with View Definition, 1 Hz, and at once on a press) | 1 | 1: glance presses (unsigned integer), 2: glance yaw deg right of the nose, 3: pitch deg, 4: horizontal FOV deg, 5: ease time s, 6: key hold time s (floats) |
@@ -244,12 +281,17 @@ has sent its state and has its sound on; else the ground station (`groundstation
 or the chime (caution), then the voice, from the ground station's clips
 (`http://<host>:<port>/aural/<clip>.wav`, `tools/gen_aural.py`).
 
-### HAT/HOT Request (24, 32 bytes), 10 Hz
+### HAT/HOT Request (24, 32 bytes), 30 Hz
 
 | HAT/HOT ID | Request | Coordinates |
 |---|---|---|
-| 0 | Terrain under the ownship | Request Type 1 HOT, Coordinate System 0 geodetic, latitude/longitude of the ownship, altitude its MSL altitude |
+| 0 | Terrain under the ownship | Request Type 1 HOT, Coordinate System 0 geodetic, latitude/longitude of the point the ownship reaches in the lead time (below), altitude its MSL altitude |
 | 1..8 | `hot <n> <e>` point queries, repeated in every HOT frame until answered | geodetic, altitude = origin elevation |
+
+The ownship's request leads the aircraft: the point asked is its position plus its velocity times
+(the measured round trip + half the request period, at most 0.2 s), in simulation time (no lead
+while paused or crashed), so that the answer is the ground where the aircraft is while the answer
+is in use. At 70 m/s this takes the ground's lag from 7 m (10 Hz, no lead) to under 1 m.
 
 ## IG to host
 
@@ -268,14 +310,40 @@ Event ID 1. Three data words (unsigned integers unless noted):
 
 | Word | Content |
 |---|---|
-| 1 | bit 0 menu open, bit 1 sound on, bit 2 the IG has a menu, bits 8-11 the view it shows (0 cockpit .. 4 free) |
+| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bit 6 its scenery has not loaded where the aircraft is (it draws flat ground at the simulator's height there and shows a note; `status.ig.no_scenery`), bits 8-11 the view it shows (0 cockpit .. 4 free) |
 | 2 | sound volume 0..1 (float) |
-| 3 | request: serial (low 16 bits; a new serial is a new request) and code (bits 16-23): 1 open the telemetry window, 2 open the ground station, 3 open the mission page, 4 open the launcher (`ui open telemetry\|groundstation\|mission\|launcher`), 5 acknowledge MASTER WARNING and MASTER CAUTION (`btn mw_ack`, `btn mc_ack`), 6 the IG quits from its menu |
+| 3 | request: serial (low 16 bits; a new serial is a new request) and code (bits 16-23): 1 open the telemetry window, 2 open the ground station, 3 open the mission page, 4 open the launcher (`ui open telemetry\|groundstation\|mission\|launcher`), 5 acknowledge MASTER WARNING and MASTER CAUTION (`btn mw_ack`, `btn mc_ack`), 6 the IG quits from its menu, 7 fly again from here (`start ground_run n=.. e=.. hdg=..` where the aircraft is), 8 fly again from the start location (`start ground_run hdg=..` at the origin, with the heading of the last ground start there); the pilot aids (below): 9 engines one step up, 10 one step down, 11 HOVER, 12 ALT, 13 HDG, 14 SPD, 15 AUTO T/O, 16 AUTO LAND, 17 autopilot off, 18 the mission (FMS) engaged or disengaged, 19 the help card shown or hidden, 20 advice on, 21 advice off |
 
 The first state the host sees is a baseline (its request is not acted on). While the menu is open
 the host pauses the simulation (`sim pause`) and resumes it when the menu closes, unless it was
 paused already or resumed by hand meanwhile; after a quit request it stays paused. With the menu
 available, the controller's OPTIONS opens and closes it instead of pausing.
+
+A request is sent in at least three IG messages before the next one takes its place.
+
+### Event Notification (116, 16 bytes), in every IG message: the start check answer
+
+Event ID 2. See [Start check](#start-check).
+
+| Word | Content |
+|---|---|
+| 1 | bits 0-15 the start check serial answered (Simulation state, word 2), bits 16-23 the result: 0 checking (the scenery is loading), 1 clear, 2 not clear and a clear spot is at the offsets, 3 not clear and no clear spot within 360 m, 4 not checked (the scenery did not load in 40 s); bits 24-31 why it is not clear: 1 in or under a building, 2 a building within the rotor disc and its margin, 3 steep or uneven ground, 4 under the terrain (a start in the air) |
+| 2 | the clear spot, m true north of the spot checked (float) |
+| 3 | m true east (float) |
+
+### Collision Detection Segment Notification (113, 16 bytes), while the hull touches the scenery
+
+| Field | Value |
+|---|---|
+| Entity ID | 0 |
+| Segment ID | the segment touched (a building's before the terrain's when several are) |
+| Collision Type | 0 non-entity (the scenery) |
+| Contacted Entity ID | 0 |
+| Material Code | 1 the terrain, 2 a building |
+| Intersection Distance | m from the segment's first end |
+
+One in every IG message while a contact lasts, from the second IG frame in a row that sees it. See
+[Solid scenery](#solid-scenery).
 
 ### HAT/HOT Response (102, 16 bytes) or Extended Response (103, 40 bytes)
 
@@ -308,11 +376,165 @@ above it); answers asked before the start are dropped. Without an IG (or `ig gro
 answers out of -500..9000 m) the correction slews back to 0: the simulator alone stays
 deterministic. Status: `ig.ground` (`source`, `corr`, `target`, `answers`).
 
-The IG also never draws the ownship into the ground (the skids up to 5 m above the trace while
-the correction settles) and keeps its cameras clear: chase and orbit sweep a 0.5 m sphere from
+The IG also never draws the ownship into the ground: when the simulator's position would put the
+skids under the terrain of the picture, the ownship is drawn standing on it, by as much as it
+takes (the correction settling; a steep wall met at speed, where the simulator's position is
+inside the wall for the frames until it ends the flight: 4 m at 60 m/s, some 50 m at 4 x
+simulation speed). With a simulator that does not fly on the IG's ground (it does not set the
+"ground height given" flag of the Simulation state) the raise is at most 5 m. The IG keeps its
+cameras clear as well: chase and orbit sweep a 0.5 m sphere from
 the aircraft to the camera, and every camera stays 1.5 m above the terrain or a building under it.
-The OSM buildings are no ground contact (the simulator does not know them): they only stop the
-cameras (`BuildingCollision`).
+The OSM buildings are no ground to land on (the height of terrain is the terrain's, under a
+building too): a building is solid and touching it ends the flight, see below.
+
+Cesium shows, and gives a physics mesh to, only the tiles its cameras select. The IG therefore keeps
+five more Cesium cameras at the ownship (four level ones round the compass and one straight down,
+each 90 deg wide and `CollisionViewPixels` = 384 pixels square), so that the terrain under the
+aircraft and the buildings beside and behind it are loaded and solid in every view: the cockpit
+view looks ahead only, the tower view from far away.
+
+**Where the scenery has not loaded.** A tile that fails to load (a network fault) leaves a hole in
+the world: no terrain is drawn there, the height queries have no answer (Valid = 0) and the
+simulator keeps its last correction. When the IG has had no terrain under the ownship for 1 s it
+draws a flat ground at the height the simulator gives (Simulation state, word 4: its own terrain
+plus the correction held), with a note on the picture, until the terrain is back for 0.5 s: what is
+seen is still what is hit.
+
+## Solid scenery
+
+Nothing that is drawn can be flown through. The simulator stays the authority: the IG reports, the
+simulator decides.
+
+- **What the IG tests.** Every frame the IG traces the hull's segments (Collision Detection Segment
+  Definition), placed where the simulator has the aircraft, against the physics meshes of the
+  Cesium OSM Buildings and of the terrain, each segment in both directions and at every metre of
+  the way since the last frame (at most four steps). A contact seen in two frames in a row is
+  reported (Collision Detection Segment Notification), in every message while it lasts. Nothing is
+  tested while the simulation is paused or crashed.
+- **A building.** The simulator ends the flight at once, as an obstacle hit does: the ALERT event
+  `COLLISION: main rotor hit a building`, the crash reason `Collision: main rotor with a building`,
+  the COLLISION banner of the ground station and the IG's crash screen, the same resets. Every part
+  counts: fuselage, tail boom, fin, both skids, both rotors.
+- **A roof is no landing place.** The height of terrain under a building is the ground it stands
+  on, so a descent onto a roof is a contact of the skids with the building: a collision. Landing
+  on roofs would need the roofs in the height queries and a contact rule for the skids on them;
+  it is left out on purpose.
+- **The terrain.** The skids and the fuselage meet the ground in the simulator's own model, on the
+  IG's ground height. The main rotor against the terrain the IG draws (a slope beside the aircraft,
+  a cliff ahead) is a collision when the contact lasts 0.3 s (`IG_COLL_TERRAIN_S`): for a moment a
+  coarser terrain tile may cross the disc while the finer one loads.
+- **No crash from the start.** A contact counts only once the hull has been clear of the scenery
+  for 2 s (`IG_COLL_ARM_S`) since the start, since the IG began to answer and since the start check
+  ended: a start against a wall, or buildings that load round a standing aircraft, are no crash
+  (the event log says once that the aircraft touches the scenery). The start check below moves such
+  a start to a clear spot. After a start check that found the spot clear the 2 s are not waited
+  for: a contact counts as soon as the aircraft is 3 m (`IG_COLL_ARM_MOVE_M`, the margin of the
+  check) from the checked spot, so an air start at speed has no stretch of flight through walls;
+  a contact inside those 3 m is scenery that loaded in on the aircraft, and puts the 2 s rule back.
+- **Reports of the place before a start.** The IG's message says which host frame it had read
+  (Start of Frame, last host frame number); a report made before the IG had read a frame of the
+  present start is ignored.
+- **Under the drawn terrain.** The last line of defence: when three terrain answers in a row (0.1 s)
+  put the bottom of the skids, at the point and height the answer was asked for, more than 3 m
+  (`IG_BELOW_TOL_M`) under the terrain the IG draws, with the aircraft in the air, the flight ends
+  with the reason `Ground impact: under the terrain of the picture`. On the ground the correction
+  lifts the aircraft instead. The simulator's ground follows the IG's at 60 m/s; this is for what
+  is steeper or later than that.
+- **Latency.** From the contact to the report: two IG frames (33 ms at 60 frames per second, 16 ms
+  at 125) and the message of the second one; the simulator applies it when it reads the message
+  (its loop runs every millisecond). Measured with the mock IG: 17 ms from the report sent to the
+  collision in the simulator's 30 Hz telemetry. At 70 m/s the aircraft is 3 to 4 m into the wall
+  when it stops.
+- **Without an IG**, with the flat or the Google world (no physics meshes), with an IG that does
+  not set bit 5 of its state, or after `ig collide off`, nothing of this happens: the simulator
+  alone is as before, and its tests are deterministic.
+
+## Start check
+
+The pilot never sees the inside of a wall, and never falls through a tile that has not loaded.
+
+1. **The simulator asks.** After every start (a reset, `start ...`, a new geo origin, a scenario),
+   and when an IG with solid scenery begins to answer while the aircraft stands on the ground, the
+   simulator takes a new start check serial, sets the "waits" flag (Simulation state) and pauses
+   the simulation (unless it was paused: then it stays paused afterwards). A resume by hand while
+   the check goes on is undone at once: nothing moves behind the covered picture, and the
+   simulation runs when the check is over.
+2. **The IG covers the picture** ("Loading scenery", with the percentage loaded) and waits until
+   its datum is known and the terrain and the buildings are loaded where the ownship is (at least
+   1 s, loaded for 0.5 s; the height answers start then, and the simulator stands the aircraft on
+   the IG's ground at once). Loaded means: every tile the views ask for; or 90 % of them after
+   8 s; or, after 25 s, what there is (the tiles nearest the aircraft load first; at a place never
+   visited the far ones can take a minute). At a place visited before this takes a second or two.
+3. **The IG checks the spot** on its own scenery: no building surface straight above it (a roof
+   overhead, or the spot inside a building); nothing of a building in a box of the rotor radius
+   plus 3 m each way, from 0.4 m to 6 m above the bottom of the skids; the terrain at eight points
+   under the edge of the rotor disc within 1.2 m of the spot's (a start on the ground), or 3 m
+   under the skids (a start in the air).
+4. **Clear:** the IG answers 1, the simulator resumes, the IG uncovers the picture.
+5. **Not clear:** the IG looks for the nearest clear spot on rings 12 m apart, a place every 12 m,
+   out to 360 m, and answers 2 with its offset. The simulator makes the same start there (heading,
+   rotor state, height and speed kept), says so in the event log (`Start spot in or under a
+   building: aircraft moved 62 m (...)`), and the new place is checked in turn (at most 3 moves).
+   The picture stays covered meanwhile; afterwards the IG shows a note with the distance.
+6. **No answer in time:** the IG answers 4 when it has no terrain under the spot after 40 s; the
+   simulator gives up after 45 s (`IG_SPOT_WAIT_S`) or when the link is lost, with a warning, and
+   goes on where the aircraft is.
+
+An IG that begins to answer with the aircraft in flight is not asked (the aircraft is not moved in
+flight); it covers the picture on its own until the scenery there has loaded (at most 26 s).
+`ig spot off` turns the check off.
+
+Starting at an airport is a separate matter in the simulator (`sim/geo_start.c`): when the geo
+origin is an airport's reference point, a start that names no place is on the airport's start spot
+(a helipad, else the low end of its longest runway), never on the reference point; see
+[ground-station-protocol.md](ground-station-protocol.md).
+
+## Crash screen
+
+A crash is unmistakable in the IG. When the Simulation state goes to crashed the IG plays an impact
+sound, shakes the picture for half a second with a flash that fades, and after 0.7 s shows its
+crash screen over the frozen view: **COLLISION** (Crash text State 1) or **CRASHED** (State 2), the
+simulator's reason in words, and four choices that the controller, the keyboard and the mouse work
+like its menu (the simulator sees "menu open"):
+
+| Choice | Request | The simulator runs |
+|---|---|---|
+| Fly again from here | 7 | `start ground_run n=<n> e=<e> hdg=<heading>` at the place of the crash; the start check moves it when the place is not clear |
+| Fly again from the start location | 8 | `start ground_run hdg=<heading>` (the origin; on the airport's start spot when the origin is an airport's reference point) |
+| Change location | 4 | `ui open launcher` (its CHANGE LOCATION) |
+| Menu | - | the IG's menu; Esc or Resume comes back to the crash screen |
+
+The screen closes when the simulator leaves the crash by any route: these requests, the ground
+station's RESET buttons, a scenario, the launcher. The reason is drawn by the IG; a page composited
+over the IG's picture must not draw it again. The simulator's `ig menu up|down|select|back` press
+the choices as the controller does (a ground station without a controller, a test). With a
+simulator older than these requests (it does not set the "ground height given" flag of the
+Simulation state) the two "fly again" rows are left out and the reason reads "The simulator gave
+no reason".
+
+## Pilot aids
+
+The IG's menu (Esc, OPTIONS [Menu]) has the pilot's everyday aids, so nobody needs the ground
+station to start the engines, engage the autopilot or find the controls. Each row is a request
+(above) that the simulator turns into its own command, the one its panels and the controller use:
+
+| Row | Request | The simulator runs |
+|---|---|---|
+| Engines: start (one step up) | 9 | `sw eng1 <next>`, `sw eng2 <next>`: OFF to IDLE, IDLE to FLY; a switch at FLY stays |
+| Engines: shut down (one step down) | 10 | one step down, on the ground only (the controller's D-pad rule); in the air an event says so and nothing moves |
+| Autopilot: HOVER, ALT, HDG, SPD, AUTO T/O, AUTO LAND | 11-16 | `btn hover`, `btn ap_alt`, `btn ap_hdg`, `btn ap_spd`, `btn auto_to`, `btn auto_land`: each toggles its mode as the panel's button does; the row shows ON while the mode is engaged (Pilot aids word 1) |
+| Autopilot: all off | 17 | `btn ap_off` |
+| Autopilot: mission | 18 | `route engage` (the loaded route, the collective in its detent), or `btn fms` when the FMS is engaged |
+| Controls and help | 19 | `ui help toggle`: the ground station's help card in the overlay over the IG's picture |
+| Advice on / off | 20, 21 | `ui advice on\|off`: the advice under the alerts in the overlay |
+
+The Engines row shows both switches (OFF, IDLE, FLY) and the cockpit's rotary switches turn to
+them (the engine components' Data 4; the glTF nodes `ck_eng_switch_1`, `_2`,
+`docs/design/heli-model.md`). The rows the simulator cannot serve are left out: with a simulator
+older than this (no Pilot aids component, or flag bit 0 clear) the menu is as before; without the
+flight computers' telemetry (flag bit 1) the Autopilot rows show no ON; without the pilot guidance
+(flag bit 2) there is no Controls and help row and no Advice row. On its first start the IG shows
+"OPTIONS / Esc: menu and help" for 8 s.
 
 ## Datum
 
@@ -332,7 +554,11 @@ ig view cockpit|chase|orbit|tower|free|next
 ig fov <deg>
 ig glance            the IG's cockpit view: glance at the panel, or back
 ig menu              open or close the IG's menu (the controller's OPTIONS does it)
+ig menu <key>        one press of up|down|select|back|left|right|toggle in the IG's menu or crash
+                     screen, as the controller's buttons give them
 ig ground on|off     ground contact on the IG's terrain (default on) or the simulator's own
+ig collide on|off    contacts with the IG's buildings and terrain end the flight (default on)
+ig spot on|off       start spots are checked on the IG's scenery (default on)
 ig light nav|strobe|landing|search on|off|auto
 ig search <pan deg> <tilt deg>
 ig origin <lat> <lon> <elev m MSL>     override, until the geo origin changes again
@@ -352,8 +578,16 @@ The status message to the ground station carries an `ig` object:
       "hot":{"valid":true,"msl":12.99,"local":15.99,"agl":14.15,"age":0.05},
       "origin":{"lat":52.3105000,"lon":4.7683000,"elev":-3.00},
       "ground":{"source":"ig","corr":-18.40,"target":-18.40,"answers":312},
-      "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase"}
+      "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase","no_scenery":false,
+      "solid":{"ig":true,"collide":true,"armed":true,"segments":33,"contacts":0,"crashes":0,
+               "spot":{"check":true,"pending":false,"result":"clear","moved":0.0}}}
 ```
+
+`no_scenery`: the IG's scenery has not loaded where the aircraft is (IG state bit 6): it draws
+flat ground at the simulator's height there; the overlay page without `ig=1` then shows a note.
+`solid.ig`: the IG has solid scenery; `armed`: the hull has been clear since the start, a contact
+counts; `contacts`: reports received; `crashes`: flights ended by the scenery; `spot.result`:
+`checking`, `clear`, `moved`, `none found` or `not checked`; `spot.moved`: m.
 
 and the aural alert as `aural` at the top level:
 `{"seq":7,"kind":"warning","text":"ENG 1 FAIL","clip":"eng-1-fail","warning":true,"player":"ig"}`.
@@ -401,9 +635,19 @@ then every 600th time (per kind, counted afresh at each connect):
   the ICD layouts, decode of a little-endian peer, each malformed case, `ig_geo` against
   geo.js reference points (1e-11 deg), frame content and size, Start of Frame, HOT and
   failure handling, commands.
-- `tools/mock_cigi_ig.py --check`: closed loop against a running simulator.
-- `ig/unreal/AzosIG/Source/AzosIG/Private/Cigi/`: the IG's decoder, also tested against the
-  golden bytes with a stand-alone C++ build (`ig/unreal/tests`).
+- `tests/unit/test_cigi.c`, solid scenery: the segment, report and start check packets against
+  the golden bytes; the hull's 33 segments; contacts (arming, building, rotor on the terrain,
+  switched off, paused); the skids under the terrain; the lead of the terrain request; the start
+  check (clear, moved, moves used up, no answer, paused by the user, link lost); the crash text and
+  the crash screen's requests.
+- `tools/mock_cigi_ig.py --check`: closed loop against a running simulator (56 checks), the mock
+  also as an IG with solid scenery: segments received, start check answered and a start moved, a
+  contact with a building and with the terrain, the crash reason, the crash screen's requests, the
+  drawn terrain above the skids.
+- `ig/unreal/AzosIG/Source/AzosIG/Private/Cigi/`: the IG's decoder and what the AZOS packets mean
+  (`AzosScene`: simulation state, crash text, hull segments, start check answer, contact filter,
+  the search for a clear spot), also tested against the golden bytes with a stand-alone C++ build
+  (`ig/unreal/tests`).
 
 ## Obstacles (planned)
 

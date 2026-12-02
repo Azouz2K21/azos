@@ -61,7 +61,7 @@ static void req_begin(float n, float e, float alt)
 
 static void req_add(float n, float e, float alt, float spd, uint8_t type)
 {
-    hal_wpt_t *w = &g_req.route.wpt[g_req.route.n];
+    fcs_wpt_t *w = &g_req.route.wpt[g_req.route.n];
     w->n = n;
     w->e = e;
     w->alt = alt;
@@ -285,7 +285,7 @@ static void t_plan_no_obstacle(void)
     UT_EQ(g_p.path[0].flags, PLN_F_START);
     for (i = 0u; i < g_req.route.n; i++) {
         const fcs_plan_pt_t *x = &g_p.path[i + 1u];
-        const hal_wpt_t *w = &g_req.route.wpt[i];
+        const fcs_wpt_t *w = &g_req.route.wpt[i];
         UT_ASSERT(x->n == w->n && x->e == w->e && x->alt == w->alt && x->spd == w->spd);
         UT_EQ(x->type, w->type);
         UT_EQ(x->flags, 0u);

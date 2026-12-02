@@ -1,0 +1,8 @@
+name Essential bus short in cruise
+category Electrical
+order 30
+desc Cruise at 300 m and 50 m/s. The essential bus shorts to ground after 10 s: its three feeders
+desc trip in 30 ms. Lane C, the PFD and the CAS display are lost; lanes A and B fly on with both
+desc generators. Fly on the standby instrument and the ND.
+start air height=300 speed=50 hdg=90
+at 10 fault elec bus ess short

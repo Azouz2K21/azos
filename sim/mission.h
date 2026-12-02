@@ -9,9 +9,13 @@
  *    east of the origin, m; altitude above the origin elevation, m, or `gnd` for the ground
  *    under the point (a landing point picked on the map); ground speed on the leg to it, m/s;
  *    type, fly-by when omitted).
- *  - `route activate` (or `route upload`): upload the route to the lanes with the present field
- *    elevation (`env elev`) as origin elevation and a new upload number, with the obstacle list
- *    of the world (sim/obstacles.h; an empty list after `obs know off`).
+ *  - `route addgeo <lat> <lon> <alt> <spd> [type] [msa|none]`: the same by latitude and
+ *    longitude (deg WGS-84), with the altitude above mean sea level (m, or `gnd`) and, after the
+ *    type, the minimum safe altitude of the leg to the waypoint (m above mean sea level).
+ *  - `route activate` (or `route upload`): upload the route to the lanes as WGS-84 positions
+ *    (scaled integers, docs/icd/avionics-buses.md section 3), with the simulator's origin and
+ *    the present field elevation (`env elev`) as its reference point and a new upload number,
+ *    with the obstacle list of the world (sim/obstacles.h; an empty list after `obs know off`).
  *  - `route load <n,e,alt,spd[,type]> ...`: clear, add each waypoint and upload, in one line.
  *  - `route engage`: press the FMS button (same as `btn fms`).
  *  - `route corrupt [A|B|C]`: upload with a corrupted CRC in every lane or in one lane (fault
@@ -35,5 +39,8 @@ extern const char *const sim_wpt_type_names[HAL_WPT_COUNT];     /**< flyby, flyo
 bool sim_mission_command(world_t *w, char **tok, int n);
 /** Write the "mission" JSON object for the status message; returns the length. */
 size_t sim_mission_json(const world_t *w, char *out, size_t size);
+
+/** Why the FMS mode is not engaged, in words ("" for none or an unknown value). */
+const char *sim_fms_why_text(uint8_t why);
 
 #endif /* SIM_MISSION_H */

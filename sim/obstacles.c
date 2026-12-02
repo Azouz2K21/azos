@@ -48,11 +48,11 @@ enum { CW_KIND = 0, CW_RADIUS, CW_LANDED_WORDS };
 /** Keys of the key=value words. */
 enum {
     K_N, K_E, K_LAT, K_LON, K_N1, K_E1, K_N2, K_E2, K_LAT1, K_LON1, K_LAT2, K_LON2, K_LEN, K_WID, K_R, K_HDG,
-    K_HEIGHT, K_BASE, K_BOTTOM_MSL, K_TOP_MSL, K_THICK, K_GAP, K_ROOF, K_DN, K_DE, K_COUNT
+    K_HEIGHT, K_BASE, K_BOTTOM_MSL, K_TOP_MSL, K_THICK, K_GAP, K_ROOF, K_DN, K_DE, K_HIDDEN, K_COUNT
 };
 static const char *const k_keys[K_COUNT] = {
     "n", "e", "lat", "lon", "n1", "e1", "n2", "e2", "lat1", "lon1", "lat2", "lon2", "len", "wid", "r", "hdg",
-    "height", "base", "bottom_msl", "top_msl", "thick", "gap", "roof", "dn", "de"
+    "height", "base", "bottom_msl", "top_msl", "thick", "gap", "roof", "dn", "de", "hidden"
 };
 
 #define KB(k) ((uint32_t)1u << (uint32_t)(k))
@@ -64,13 +64,13 @@ static const char *const k_keys[K_COUNT] = {
 
 /** Keys each shape takes when it is added (a move also takes KS_SHIFT; for a wall KS_POS, len=
     and hdg=, which stretch and turn it about its middle; for a channel KS_POS). The last entry is
-    a channel's. */
+    a channel's. hidden=0|1: in the world, but not sent to the flight computers. */
 static const uint32_t k_allowed[OBS_SHAPE_COUNT + 1] = {
-    KS_POS | KB(K_LEN) | KB(K_WID) | KB(K_HDG) | KS_HEIGHTS,
-    KS_POS | KB(K_R) | KS_HEIGHTS,
-    KS_ENDS | KB(K_THICK) | KS_HEIGHTS,
+    KS_POS | KB(K_LEN) | KB(K_WID) | KB(K_HDG) | KS_HEIGHTS | KB(K_HIDDEN),
+    KS_POS | KB(K_R) | KS_HEIGHTS | KB(K_HIDDEN),
+    KS_ENDS | KB(K_THICK) | KS_HEIGHTS | KB(K_HIDDEN),
     0u,
-    KS_ENDS | KB(K_GAP) | KB(K_THICK) | KB(K_ROOF) | KS_HEIGHTS,
+    KS_ENDS | KB(K_GAP) | KB(K_THICK) | KB(K_ROOF) | KS_HEIGHTS | KB(K_HIDDEN),
 };
 /** Index of a channel's entry in k_allowed. */
 #define OBS_ALLOWED_CHANNEL OBS_SHAPE_COUNT
@@ -367,6 +367,7 @@ static void build_channel(world_t *w, const sim_channel_t *ch)
         o->hdg = hdg;
         o->bottom_msl = ch->bottom_msl;
         o->top_msl = ch->top_msl;
+        o->hidden = ch->hidden;
         localise_one(w, o);
     }
     if (ch->roof) {
@@ -378,6 +379,7 @@ static void build_channel(world_t *w, const sim_channel_t *ch)
         o->hdg = hdg;
         o->top_msl = ch->top_msl;
         o->bottom_msl = fmax(ch->bottom_msl, ch->top_msl - OBS_ROOF_THICK_M);
+        o->hidden = ch->hidden;
         localise_one(w, o);
     }
 }
@@ -422,6 +424,10 @@ static bool obst_apply(const world_t *w, const args_t *a, sim_obst_t *o, bool cr
     if (a->set[K_THICK]) hw = a->v[K_THICK] * OBS_HALF;
     if (a->set[K_R]) hl = hw = a->v[K_R];
     if (a->set[K_HDG]) hdg = a->v[K_HDG];
+    if (a->set[K_HIDDEN]) {
+        if ((a->v[K_HIDDEN] != 0.0) && (a->v[K_HIDDEN] != 1.0)) return false;
+        t.hidden = a->v[K_HIDDEN] != 0.0;
+    }
     if (create && (o->shape == OBS_SHAPE_BLOCK) && !(a->set[K_LEN] && a->set[K_WID])) return false;
     if (create && (o->shape == OBS_SHAPE_CYL) && !a->set[K_R]) return false;
     hdg = (o->shape == OBS_SHAPE_CYL) ? 0.0 : wrap360(hdg);
@@ -483,6 +489,10 @@ static bool channel_apply(const world_t *w, const args_t *a, sim_channel_t *ch, 
         if ((a->v[K_ROOF] != 0.0) && (a->v[K_ROOF] != 1.0)) return false;
         t.roof = a->v[K_ROOF] != 0.0;
     }
+    if (a->set[K_HIDDEN]) {
+        if ((a->v[K_HIDDEN] != 0.0) && (a->v[K_HIDDEN] != 1.0)) return false;
+        t.hidden = a->v[K_HIDDEN] != 0.0;
+    }
     len = hypot(p2[AX_X] - p1[AX_X], p2[AX_Y] - p1[AX_Y]);
     if (!size_ok(len * OBS_HALF) || !size_ok(t.thick * OBS_HALF) || (t.gap < OBS_CHANNEL_GAP_MIN_M) ||
         !size_ok(t.gap * OBS_HALF + t.thick)) {
@@ -530,8 +540,8 @@ static bool add(world_t *w, const char *shape, char **tok, int n, bool quiet)
         build_channel(w, &ch);
         ob->rev++;
         if (!quiet) {
-            world_event(w, "INFO", "Channel g%u added: gap %.0f m, %.0f m high%s", (unsigned)ch.g, ch.gap,
-                        ch.top_msl - ch.bottom_msl, ch.roof ? ", roofed" : "");
+            world_event(w, "INFO", "Channel g%u added: gap %.0f m, %.0f m high%s%s", (unsigned)ch.g, ch.gap,
+                        ch.top_msl - ch.bottom_msl, ch.roof ? ", roofed" : "", ch.hidden ? ", hidden" : "");
         }
         return true;
     }
@@ -552,8 +562,8 @@ static bool add(world_t *w, const char *shape, char **tok, int n, bool quiet)
         *o = t;
         ob->rev++;
         if (!quiet) {
-            world_event(w, "INFO", "Obstacle %u added: %s at N %.0f E %.0f, top %.0f m above the ground", (unsigned)o->id,
-                        k_shape[o->shape], o->n, o->e, o->top - o->ground);
+            world_event(w, "INFO", "Obstacle %u added: %s at N %.0f E %.0f, top %.0f m above the ground%s", (unsigned)o->id,
+                        k_shape[o->shape], o->n, o->e, o->top - o->ground, o->hidden ? ", hidden" : "");
         }
     }
     return true;
@@ -629,10 +639,12 @@ static void scan_sets(sim_obstacles_t *ob)
 }
 
 /** The `obs add` arguments of an obstacle (i >= 0) or of a channel (ci >= 0), in latitude,
-    longitude and heights above mean sea level. (TE-OBS-L29) */
+    longitude and heights above mean sea level; a hidden one ends with hidden=1. (TE-OBS-L29) */
 static void def_line(const world_t *w, int i, int ci, char *buf, size_t size)
 {
     const sim_obstacles_t *ob = &w->obs;
+    const bool hidden = (ci >= 0) ? ob->ch[ci].hidden : ob->o[i].hidden;
+    size_t len;
     if (ci >= 0) {
         const sim_channel_t *c = &ob->ch[ci];
         snprintf(buf, size, "%s lat1=%.7f lon1=%.7f lat2=%.7f lon2=%.7f gap=%.2f thick=%.2f roof=%d bottom_msl=%.2f top_msl=%.2f",
@@ -655,6 +667,8 @@ static void def_line(const world_t *w, int i, int ci, char *buf, size_t size)
                      o->bottom_msl, o->top_msl);
         }
     }
+    len = strlen(buf);
+    if (hidden && len < size) snprintf(buf + len, size - len, " %s=1", k_keys[K_HIDDEN]);
 }
 
 /**
@@ -791,9 +805,9 @@ static void list(world_t *w)
     for (i = 0; i < (int)ob->n; i++) {
         const sim_obst_t *o = &ob->o[i];
         if (o->group != 0u) continue;
-        world_event(w, "INFO", "%u: %s N %.0f E %.0f, %.0f x %.0f m, hdg %.0f, %.0f to %.0f m above the ground",
+        world_event(w, "INFO", "%u: %s N %.0f E %.0f, %.0f x %.0f m, hdg %.0f, %.0f to %.0f m above the ground%s",
                     (unsigned)o->id, k_shape[o->shape], o->n, o->e, o->half_len / OBS_HALF, o->half_wid / OBS_HALF,
-                    o->hdg, o->bottom - o->ground, o->top - o->ground);
+                    o->hdg, o->bottom - o->ground, o->top - o->ground, o->hidden ? ", hidden" : "");
     }
     for (i = 0; i < (int)ob->n_ch; i++) {
         def_line(w, -1, i, line, sizeof(line));
@@ -885,8 +899,9 @@ bool sim_obstacles_command(world_t *w, char **tok, int n)
 
 /**
  * sim_obstacles_upload shall fill the obstacle list of a route upload with the route's number, every obstacle
- * (none when the planner is not told) with its heights above the route origin's elevation, leave out with a
- * warning those the uplink cannot carry, record their order (up_ids) and compute the CRC-32. (TE-OBS-L37)
+ * that is not hidden (none when the planner is not told) with its heights above the route origin's elevation,
+ * leave out with a warning those the uplink cannot carry, record their order (up_ids) and compute the CRC-32.
+ * (TE-OBS-L37)
  */
 void sim_obstacles_upload(world_t *w, hal_obstacles_t *out, uint32_t id, double elev)
 {
@@ -898,6 +913,7 @@ void sim_obstacles_upload(world_t *w, hal_obstacles_t *out, uint32_t id, double 
     for (i = 0u; ob->know && i < ob->n; i++) {
         const sim_obst_t *o = &ob->o[i];
         hal_obst_t *h = &out->obst[out->n];
+        if (o->hidden) continue; /* in the world, but the flight computers are not told of it */
         ob->up_id[out->n++] = o->id;
         h->kind = (uint8_t)((o->shape == OBS_SHAPE_CYL) ? HAL_OBST_CYLINDER : HAL_OBST_BOX);
         h->group = o->group;
@@ -1145,6 +1161,23 @@ static void collision(world_t *w, const sim_obst_t *o, const char *part)
     heli_crash(&w->heli, why);
 }
 
+/**
+ * sim_obstacles_scenery_hit shall record a contact with scenery that is no obstacle of the set (a building or
+ * the terrain the image generator draws), raise the ALERT event `COLLISION: <part> hit <what>` and crash the
+ * aircraft with the reason `Collision: <part> with <what>`. (TE-OBS-L64)
+ */
+void sim_obstacles_scenery_hit(world_t *w, const char *part, const char *what)
+{
+    sim_obstacles_t *ob = &w->obs;
+    char why[HELI_CRASH_TEXT];
+    ob->collided = true;
+    ob->hit_id = 0u;
+    snprintf(ob->hit, sizeof(ob->hit), "%s hit %s", part, what);
+    world_event(w, "ALERT", "COLLISION: %s", ob->hit);
+    snprintf(why, sizeof(why), "Collision: %s with %s", part, what);
+    heli_crash(&w->heli, why);
+}
+
 /** One collision check: clearance to every obstacle near enough to be the closest. (TE-OBS-L49) */
 static void check(world_t *w)
 {
@@ -1201,7 +1234,7 @@ static void result(obs_check_t *c, uint8_t res, const char *fmt, ...)
 /** Destination: the landing point that ends the uploaded route. (TE-OBS-L51) */
 static bool destination(const world_t *w, double *n, double *e)
 {
-    const hal_route_t *r = &w->mis.up;
+    const sim_route_t *r = &w->mis.loc;
     if (!w->mis.uploaded || r->n == 0u || r->n > HAL_ROUTE_MAX || r->wpt[r->n - 1u].type != (uint8_t)HAL_WPT_LAND) {
         return false;
     }
@@ -1416,9 +1449,9 @@ size_t sim_obstacles_json(world_t *w, char *out, size_t size)
     for (i = 0; i < (int)ob->n; i++) {
         const sim_obst_t *o = &ob->o[i];
         jo(&j, "%s{\"id\":%u,\"shape\":\"%s\",\"g\":%u,\"n\":%.2f,\"e\":%.2f,\"lat\":%.7f,\"lon\":%.7f,\"hl\":%.2f,"
-               "\"hw\":%.2f,\"hdg\":%.2f,\"bot\":%.2f,\"top\":%.2f,\"gnd\":%.2f}",
+               "\"hw\":%.2f,\"hdg\":%.2f,\"bot\":%.2f,\"top\":%.2f,\"gnd\":%.2f,\"hid\":%s}",
            (i > 0) ? "," : "", (unsigned)o->id, k_shape[o->shape], (unsigned)o->group, o->n, o->e, o->lat, o->lon,
-           o->half_len, o->half_wid, o->hdg, o->bottom, o->top, o->ground);
+           o->half_len, o->half_wid, o->hdg, o->bottom, o->top, o->ground, o->hidden ? "true" : "false");
     }
     jo(&j, "],\"ch\":[");
     for (i = 0; i < (int)ob->n_ch; i++) {
@@ -1427,10 +1460,10 @@ size_t sim_obstacles_json(world_t *w, char *out, size_t size)
         to_local(w, c->lat1, c->lon1, &n1, &e1);
         to_local(w, c->lat2, c->lon2, &n2, &e2);
         jo(&j, "%s{\"g\":%u,\"roof\":%s,\"n1\":%.2f,\"e1\":%.2f,\"n2\":%.2f,\"e2\":%.2f,\"gap\":%.2f,\"thick\":%.2f,"
-               "\"bot\":%.2f,\"top\":%.2f,\"gnd\":%.2f}",
+               "\"bot\":%.2f,\"top\":%.2f,\"gnd\":%.2f,\"hid\":%s}",
            (i > 0) ? "," : "", (unsigned)c->g, c->roof ? "true" : "false", n1, e1, n2, e2, c->gap, c->thick,
            c->bottom_msl - w->geo_elev, c->top_msl - w->geo_elev,
-           world_ground(w, (n1 + n2) * OBS_HALF, (e1 + e2) * OBS_HALF));
+           world_ground(w, (n1 + n2) * OBS_HALF, (e1 + e2) * OBS_HALF), c->hidden ? "true" : "false");
     }
     jo(&j, "],\"up_ids\":[");
     for (i = 0; i < (int)ob->n_up; i++) jo(&j, "%s%u", (i > 0) ? "," : "", (unsigned)ob->up_id[i]);

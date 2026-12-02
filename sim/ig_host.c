@@ -33,6 +33,7 @@
 #endif
 
 #include "cigi.h"
+#include "commands.h"
 
 /* ---- Sockets -------------------------------------------------------------------------------- */
 
@@ -117,6 +118,11 @@ static void net_stop(void)
 static const char *const k_view_names[IG_VIEW_COUNT] = { "cockpit", "chase", "orbit", "tower", "free" };
 static const char *const k_light_names[IG_LIGHT_COUNT] = { "nav", "strobe", "landing", "search" };
 static const char *const k_light_modes[] = { "auto", "on", "off" };
+static const char *const k_hull_names[IG_HULL_PARTS] = { "fuselage", "tail boom", "fin",       "left skid",
+                                                         "right skid", "tail rotor", "main rotor" };
+static const char *const k_spot_results[IG_SPOT_RESULTS] = { "checking", "clear", "moved", "none found", "not checked" };
+static const char *const k_spot_whys[IG_SPOT_WHYS] = { "not clear", "in or under a building", "a building within the rotor disc",
+                                                       "steep or uneven ground", "under the terrain" };
 
 static double clampd(double v, double lo, double hi)
 {
@@ -205,6 +211,121 @@ static double alt_msl(const ig_host_t *ig, const world_t *w)
     return ig->origin.elev + heli_height(&w->heli);
 }
 
+/* ---- Hull: collision detection segments ----------------------------------------------------- */
+
+const char *ig_host_hull_name(uint8_t part)
+{
+    return (part < (uint8_t)IG_HULL_PARTS) ? k_hull_names[part] : "?";
+}
+
+static void hull_add(ig_host_t *ig, ig_hull_part_t part, uint32_t mask, const double a[AX_N], const double b[AX_N])
+{
+    ig_hull_seg_t *s;
+    uint32_t k;
+    if (ig->hull_n >= IG_HULL_SEG_MAX) {
+        return;
+    }
+    s = &ig->hull[ig->hull_n++];
+    s->part = (uint8_t)part;
+    s->mask = mask;
+    for (k = 0u; k < (uint32_t)AX_N; k++) {
+        s->a[k] = (float)a[k];
+        s->b[k] = (float)b[k];
+    }
+}
+
+/** A capsule of the collision model: its axis, longer by the radius at each end, and lines on its
+    surface (none for sides = 0). */
+static void hull_capsule(ig_host_t *ig, ig_hull_part_t part, uint32_t mask, const double a[AX_N], const double b[AX_N],
+                         double r, uint32_t sides)
+{
+    double u[AX_N], p[AX_N], q[AX_N], a2[AX_N], b2[AX_N];
+    double len = sqrt((b[AX_X] - a[AX_X]) * (b[AX_X] - a[AX_X]) + (b[AX_Y] - a[AX_Y]) * (b[AX_Y] - a[AX_Y]) +
+                      (b[AX_Z] - a[AX_Z]) * (b[AX_Z] - a[AX_Z]));
+    uint32_t k, i;
+    if (len <= 0.0) {
+        return;
+    }
+    for (i = 0u; i < (uint32_t)AX_N; i++) {
+        u[i] = (b[i] - a[i]) / len;
+        a2[i] = a[i] - r * u[i];
+        b2[i] = b[i] + r * u[i];
+    }
+    hull_add(ig, part, mask, a2, b2);
+    /* p: across the axis and level (the axes of the model lie in its plane of symmetry); q: the third */
+    p[AX_X] = 0.0;
+    p[AX_Y] = 1.0;
+    p[AX_Z] = 0.0;
+    q[AX_X] = u[AX_Y] * p[AX_Z] - u[AX_Z] * p[AX_Y];
+    q[AX_Y] = u[AX_Z] * p[AX_X] - u[AX_X] * p[AX_Z];
+    q[AX_Z] = u[AX_X] * p[AX_Y] - u[AX_Y] * p[AX_X];
+    for (k = 0u; k < sides; k++) {
+        double ang = IG_TWO_PI * ((double)k + IG_HALF) / (double)sides;
+        for (i = 0u; i < (uint32_t)AX_N; i++) {
+            double off = r * (cos(ang) * p[i] + sin(ang) * q[i]);
+            a2[i] = a[i] + off;
+            b2[i] = b[i] + off;
+        }
+        hull_add(ig, part, mask, a2, b2);
+    }
+}
+
+/** A disc of the collision model (centre c, unit axes d1 and d2 in its plane): diameters, and
+    chords round its edge (none for rim = 0). */
+static void hull_disc(ig_host_t *ig, ig_hull_part_t part, uint32_t mask, const double c[AX_N], const double d1[AX_N],
+                      const double d2[AX_N], double r, uint32_t spokes, uint32_t rim)
+{
+    double a[AX_N], b[AX_N];
+    uint32_t k, i;
+    for (k = 0u; k < spokes; k++) {
+        double ang = IG_PI * (double)k / (double)spokes;
+        for (i = 0u; i < (uint32_t)AX_N; i++) {
+            double d = r * (cos(ang) * d1[i] + sin(ang) * d2[i]);
+            a[i] = c[i] - d;
+            b[i] = c[i] + d;
+        }
+        hull_add(ig, part, mask, a, b);
+    }
+    for (k = 0u; k < rim; k++) {
+        double a0 = IG_TWO_PI * ((double)k + IG_HALF) / (double)rim;
+        double a1 = IG_TWO_PI * ((double)k + 1.0 + IG_HALF) / (double)rim;
+        for (i = 0u; i < (uint32_t)AX_N; i++) {
+            a[i] = c[i] + r * (cos(a0) * d1[i] + sin(a0) * d2[i]);
+            b[i] = c[i] + r * (cos(a1) * d1[i] + sin(a1) * d2[i]);
+        }
+        hull_add(ig, part, mask, a, b);
+    }
+}
+
+/** The hull as segments: the parts and sizes of the collision model (sim/obstacles.c k_parts,
+    docs/design/obstacles.md section 4). Every part is tested against buildings; the main rotor
+    against the terrain too (the simulator's own ground contact takes the skids and the fuselage). */
+static void hull_build(ig_host_t *ig)
+{
+    static const double k_x[AX_N] = { 1.0, 0.0, 0.0 }, k_y[AX_N] = { 0.0, 1.0, 0.0 }, k_z[AX_N] = { 0.0, 0.0, 1.0 };
+    const double cabin_a[AX_N] = { HELI_NOSE_X - OBS_CABIN_R_M, 0.0, OBS_CABIN_Z_M };
+    const double cabin_b[AX_N] = { HELI_SKID_X_AFT, 0.0, OBS_CABIN_Z_M };
+    const double boom_a[AX_N] = { HELI_SKID_X_AFT, 0.0, OBS_BOOM_Z_M };
+    const double boom_b[AX_N] = { -HELI_L_TR, 0.0, OBS_BOOM_Z_M };
+    const double fin_a[AX_N] = { HELI_STINGER_X + OBS_BOOM_R_M, 0.0, HELI_STINGER_Z - OBS_BOOM_R_M };
+    const double fin_b[AX_N] = { -HELI_L_TR, 0.0, OBS_FIN_TOP_Z_M + OBS_BOOM_R_M };
+    const double skl_a[AX_N] = { HELI_SKID_X_FWD, -HELI_SKID_Y, HELI_SKID_Z };
+    const double skl_b[AX_N] = { HELI_SKID_X_AFT, -HELI_SKID_Y, HELI_SKID_Z };
+    const double skr_a[AX_N] = { HELI_SKID_X_FWD, HELI_SKID_Y, HELI_SKID_Z };
+    const double skr_b[AX_N] = { HELI_SKID_X_AFT, HELI_SKID_Y, HELI_SKID_Z };
+    const double tr_c[AX_N] = { -HELI_L_TR, 0.0, HELI_Z_TR };
+    const double mr_c[AX_N] = { 0.0, 0.0, HELI_HUB_Z };
+    ig->hull_n = 0u;
+    hull_disc(ig, IG_HULL_MAIN_ROTOR, IG_MAT_BUILDING | IG_MAT_TERRAIN, mr_c, k_x, k_y, HELI_R_MR, IG_HULL_SPOKES_MR,
+              IG_HULL_RIM_MR);
+    hull_capsule(ig, IG_HULL_FUSELAGE, IG_MAT_BUILDING, cabin_a, cabin_b, OBS_CABIN_R_M, IG_HULL_SIDES_CABIN);
+    hull_capsule(ig, IG_HULL_BOOM, IG_MAT_BUILDING, boom_a, boom_b, OBS_BOOM_R_M, IG_HULL_SIDES_BOOM);
+    hull_capsule(ig, IG_HULL_FIN, IG_MAT_BUILDING, fin_a, fin_b, OBS_BOOM_R_M, 0u);
+    hull_capsule(ig, IG_HULL_SKID_LEFT, IG_MAT_BUILDING, skl_a, skl_b, OBS_SKID_R_M, 0u);
+    hull_capsule(ig, IG_HULL_SKID_RIGHT, IG_MAT_BUILDING, skr_a, skr_b, OBS_SKID_R_M, 0u);
+    hull_disc(ig, IG_HULL_TAIL_ROTOR, IG_MAT_BUILDING, tr_c, k_x, k_z, OBS_TR_R_M, IG_HULL_SPOKES_TR, 0u);
+}
+
 /* ---- Set-up --------------------------------------------------------------------------------- */
 
 void ig_host_init(ig_host_t *ig)
@@ -227,6 +348,9 @@ void ig_host_init(ig_host_t *ig)
     ig->env_dirty = true;
     ig->view_dirty = true;
     ig->ig_view = -1;
+    ig->terrain_t = -1.0;
+    ig->spot_need = true;
+    hull_build(ig);
 }
 
 /** Queue a command for the simulator (ig_host_pop_command); the oldest is dropped when full. */
@@ -278,6 +402,15 @@ static void forget_ig(ig_host_t *ig, world_t *w)
     ig->ground_valid = false;
     memset(ig->ask, 0, sizeof(ig->ask));
     w->ground_ig = false;
+    ig->ig_solid = false;
+    ig->ig_no_scenery = false;
+    ig->coll_armed = false;
+    ig->coll_clear_t = ig->now_s;
+    ig->terrain_t = -1.0;
+    ig->below = 0u;
+    ig->hull_burst = ig->hull_n; /* a new IG has no segments */
+    ig->spot_need = true;        /* nor has it checked where the aircraft stands */
+    ig->spot_pending = false;
 }
 
 /** Adopt the world's geo origin when it is new ("ig origin" overrides it until the next one). */
@@ -290,6 +423,7 @@ static void follow_geo(ig_host_t *ig, world_t *w)
     ig->geo_lat = w->geo_lat;
     ig->geo_lon = w->geo_lon;
     ig->geo_elev = w->geo_elev;
+    ig->home_valid = false; /* another start location: its heading is not known yet */
     if ((fabs(w->geo_lat) >= IG_LAT_LIMIT_DEG) || (fabs(w->geo_lon) > IG_HALF_CIRCLE_DEG) || (w->geo_elev < IG_ELEV_MIN_M) ||
         (w->geo_elev > IG_ELEV_MAX_M)) {
         world_event(w, "WARN", "IG link: geo origin %.6f %.6f, %.1f m is outside the IG's range; IG origin kept", w->geo_lat,
@@ -585,6 +719,7 @@ static void put_ownship(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr
     e.entity_id = IG_OWNSHIP_ID;
     e.state = CIGI_ENTITY_ACTIVE;
     e.extrapolation = true;
+    e.collision = !ig->collide_off; /* the IG tests the hull segments against its scenery */
     e.alpha = IG_ALPHA_OPAQUE;
     e.entity_type = IG_OWNSHIP_TYPE;
     e.roll = (float)(h->phi * IG_DEG_PER_RAD);
@@ -642,11 +777,15 @@ static void put_components(const ig_host_t *ig, const world_t *w, cigi_writer_t 
                       ig_host_light_on(ig, w, (ig_light_t)i) ? 1u : 0u);
         (void)cigi_put_component_ctrl(wr, &c);
     }
+    const sim_lane_t *L = &w->lane[world_fcs_lane(w)];
+    const bool fcs_ok = L->tlm_ok && (L->run == (uint8_t)LP_RUNNING);
     for (i = 0u; i < (uint32_t)HELI_ENGINES; i++) {
         c = component(CIGI_CLASS_ENTITY, IG_OWNSHIP_ID, IG_COMP_ENGINE1 + i, h->eng[i].lit ? 1u : 0u);
         c.data[IG_WORD_A] = cigi_word_from_float((float)h->eng[i].n1);
         c.data[IG_WORD_B] = cigi_word_from_float((float)h->eng[i].tot);
         c.data[IG_WORD_C] = cigi_word_from_float((float)h->eng[i].torque);
+        c.data[IG_WORD_D] = (uint32_t)w->ck.eng_sw[i] + IG_ENG_SW_GIVEN; /* the switch on the centre stack */
+        c.data[IG_WORD_E] = fcs_ok ? (uint32_t)L->tlm.eng.state[i] + IG_ENG_STATE_GIVEN : 0u; /* the FADEC's state */
         (void)cigi_put_component_ctrl(wr, &c);
     }
     c = component(CIGI_CLASS_ENTITY, IG_OWNSHIP_ID, IG_COMP_ROTOR, (nr_pct(h) > IG_NR_TURNING_PCT) ? 1u : 0u);
@@ -668,6 +807,13 @@ static void put_components(const ig_host_t *ig, const world_t *w, cigi_writer_t 
     c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_STATE,
                   h->crashed ? (uint32_t)IG_SYS_CRASHED : (ig->paused ? (uint32_t)IG_SYS_PAUSED : (uint32_t)IG_SYS_RUNNING));
     c.data[IG_WORD_A] = cigi_word_from_float((float)ig->speed);
+    c.data[IG_WORD_B] = ig->spot_serial;
+    c.data[IG_WORD_C] = ((h->wow || (world_agl(w) < IG_SPOT_AIR_M)) ? IG_STATE_FLAG_GROUND : 0u) |
+                        (ig->spot_pending ? IG_STATE_FLAG_CHECK : 0u) |
+                        (ig->spot_moved ? IG_STATE_FLAG_MOVED : 0u) | IG_STATE_FLAG_SIM_GROUND;
+    /* the simulator's ground under the aircraft: the IG draws it where it has no terrain */
+    c.data[IG_WORD_D] = cigi_word_from_float((float)(ig->origin.elev + world_ground(w, h->pos[AX_X], h->pos[AX_Y])));
+    c.data[IG_WORD_E] = cigi_word_from_float((float)ig->spot_dist);
     (void)cigi_put_component_ctrl(wr, &c);
 
     c = component(CIGI_CLASS_VIEW, IG_VIEW_ID, IG_COMP_VIEW_MODE, (uint32_t)ig->view);
@@ -684,7 +830,11 @@ static void put_menu(ig_host_t *ig, cigi_writer_t *wr)
 {
     cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_MENU, 1u);
     uint32_t k[IG_MENU_KEYS];
+    uint32_t i;
     memcpy(k, ig->menu_count, sizeof(k));
+    for (i = 0u; i < IG_MENU_KEYS; i++) {
+        k[i] += ig->menu_cmd[i];
+    }
     k[IG_MENU_KEY_TOGGLE] += ig->menu_toggle;
     c.data[IG_WORD_A] = k[IG_MENU_KEY_TOGGLE];
     c.data[IG_WORD_B] = k[IG_MENU_KEY_UP];
@@ -701,7 +851,7 @@ static bool menu_changed(const ig_host_t *ig)
 {
     uint32_t i;
     for (i = 0u; i < IG_MENU_KEYS; i++) {
-        uint32_t v = ig->menu_count[i] + ((i == IG_MENU_KEY_TOGGLE) ? ig->menu_toggle : 0u);
+        uint32_t v = ig->menu_count[i] + ig->menu_cmd[i] + ((i == IG_MENU_KEY_TOGGLE) ? ig->menu_toggle : 0u);
         if (v != ig->menu_sent[i]) {
             return true;
         }
@@ -729,6 +879,72 @@ static void put_aural(ig_host_t *ig, cigi_writer_t *wr)
     ig->aural_sent = ig->aural.seq;
     (void)cigi_put_component_ctrl(wr, &c);
     (void)cigi_put_component_ctrl(wr, &t);
+}
+
+/** A text in a component's data words: 4 characters a word, the first in the high byte. */
+static void text_words(cigi_component_ctrl_t *c, const char *text, size_t len)
+{
+    uint32_t i;
+    for (i = 0u; i < IG_TEXT_CHARS && i < len; i++) {
+        uint32_t ch = (uint32_t)(uint8_t)text[i];
+        c->data[i / IG_CHARS_PER_WORD] |= ch << (IG_BITS_PER_CHAR * (IG_CHARS_PER_WORD - 1u - (i % IG_CHARS_PER_WORD)));
+    }
+}
+
+/** Why the aircraft crashed, for the IG's crash screen: the model's reason in IG_CRASH_TEXT_PARTS
+    components (while crashed). */
+static void put_crash_text(const world_t *w, cigi_writer_t *wr)
+{
+    const char *why = w->heli.crash_reason;
+    size_t len = strlen(why);
+    uint32_t k;
+    for (k = 0u; k < IG_CRASH_TEXT_PARTS; k++) {
+        cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, k, IG_COMP_SYS_CRASH_TEXT,
+                                            w->obs.collided ? IG_CRASH_HIT : IG_CRASH_OTHER);
+        size_t at = (size_t)k * IG_TEXT_CHARS;
+        if (at < len) {
+            text_words(&c, why + at, len - at);
+        }
+        (void)cigi_put_component_ctrl(wr, &c);
+    }
+}
+
+/** Room in the frame for a packet that can wait for the next one. */
+static bool fits(const cigi_writer_t *wr, size_t bytes)
+{
+    return (wr->len <= wr->cap) && (wr->cap - wr->len >= bytes);
+}
+
+/** Hull segment definitions: one in every frame in turn, all at once for a new IG, as the frame
+    has room (they never push another packet out). */
+static void fill_hull(ig_host_t *ig, cigi_writer_t *wr)
+{
+    uint32_t todo = (ig->hull_burst > 0u) ? ig->hull_burst : 1u;
+    while ((todo > 0u) && (ig->hull_n > 0u) && fits(wr, CIGI_SIZE_COLL_SEG_DEF)) {
+        const ig_hull_seg_t *s;
+        cigi_coll_seg_def_t d;
+        if (ig->hull_next >= ig->hull_n) {
+            ig->hull_next = 0u;
+        }
+        s = &ig->hull[ig->hull_next];
+        memset(&d, 0, sizeof(d));
+        d.entity_id = IG_OWNSHIP_ID;
+        d.segment_id = ig->hull_next;
+        d.enable = true;
+        d.x1 = s->a[AX_X];
+        d.y1 = s->a[AX_Y];
+        d.z1 = s->a[AX_Z];
+        d.x2 = s->b[AX_X];
+        d.y2 = s->b[AX_Y];
+        d.z2 = s->b[AX_Z];
+        d.material_mask = s->mask;
+        (void)cigi_put_coll_seg_def(wr, &d);
+        ig->hull_next++;
+        todo--;
+        if (ig->hull_burst > 0u) {
+            ig->hull_burst--;
+        }
+    }
 }
 
 /** The controller's look (R1 + right stick): the IG turns its chase or orbit camera. */
@@ -896,6 +1112,29 @@ static void put_web(const ig_host_t *ig, cigi_writer_t *wr)
     (void)cigi_put_component_ctrl(wr, &c);
 }
 
+/** Engaged autopilot modes of the flight computers (AP_* bits, from the lane whose telemetry the
+    simulator shows); *valid: that telemetry is coming. */
+static uint32_t ap_modes(const world_t *w, bool *valid)
+{
+    const sim_lane_t *L = &w->lane[world_fcs_lane(w)];
+    bool ok = L->tlm_ok && (L->run == (uint8_t)LP_RUNNING);
+    if (valid != NULL) {
+        *valid = ok;
+    }
+    return ok ? (uint32_t)L->tlm.fcs.ap : 0u;
+}
+
+/** The pilot aids of the IG's menu (10 Hz): engaged autopilot modes, what the simulator takes. */
+static void put_aids(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
+{
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_AIDS, 1u);
+    bool fcs = false;
+    c.data[IG_WORD_A] = ap_modes(w, &fcs);
+    c.data[IG_WORD_B] = IG_AIDS_FLAG_REQUESTS | (fcs ? IG_AIDS_FLAG_FCS : 0u) | (ig->guide ? IG_AIDS_FLAG_GUIDE : 0u) |
+                        (ig->advice_on ? IG_AIDS_FLAG_ADVICE : 0u) | (ig->help_on ? IG_AIDS_FLAG_HELP : 0u);
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
 /** Glance presses (controller D-pad left and "ig glance"): each one turns the IG's cockpit view to
     the panel or back. */
 static unsigned glance_count(const ig_host_t *ig)
@@ -939,23 +1178,37 @@ static void put_view(ig_host_t *ig, cigi_writer_t *wr)
     (void)cigi_put_component_ctrl(wr, &g);
 }
 
+/** Lead of the ownship's terrain request, s of wall time: the answer is used from its arrival to
+    the next one, so the point asked is where the aircraft is in the middle of that time. */
+static double hot_lead_s(const ig_host_t *ig)
+{
+    double trip = ig->latency_valid ? ig->latency_s : 0.0;
+    return clampd(trip + IG_HALF * (double)IG_HOT_EVERY / IG_FRAME_HZ, 0.0, IG_HOT_LEAD_MAX_S);
+}
+
 static void put_hot(ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
 {
+    const heli_t *h = &w->heli;
     cigi_hot_req_t q;
     uint32_t i;
     ig_hot_ask_t *a = &ig->ask[ig->host_frame % IG_HOT_ASKS];
+    double lead = rate_scale(ig, w) * hot_lead_s(ig); /* simulation time: nothing while frozen */
+    double n = h->pos[AX_X] + h->vel_ned[AX_X] * lead;
+    double e = h->pos[AX_Y] + h->vel_ned[AX_Y] * lead;
     memset(&q, 0, sizeof(q));
     q.hot_id = IG_HOT_ID_OWNSHIP;
     q.request_type = CIGI_HOT_TYPE_HOT;
     q.coord = CIGI_HOT_COORD_GEODETIC;
-    ig_geo_to_geo(&ig->origin, w->heli.pos[0], w->heli.pos[1], &q.lat, &q.lon);
+    ig_geo_to_geo(&ig->origin, n, e, &q.lat, &q.lon);
     q.alt = alt_msl(ig, w);
     if (cigi_put_hot_req(wr, &q) == CIGI_OK) {
         a->used = true;
         a->frame = ig->host_frame;
-        a->n = w->heli.pos[0];
-        a->e = w->heli.pos[1];
+        a->n = n;
+        a->e = e;
         a->start = w->start_serial;
+        a->skids = heli_height(h) - h->vel_ned[IG_NED_DOWN] * lead - HELI_SKID_Z;
+        a->air = !h->wow;
     }
     for (i = 0u; i < IG_HOT_QUERIES; i++) {
         const ig_hot_query_t *p = &ig->query[i];
@@ -1016,6 +1269,9 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     if ((ig->http_port != 0u) && ((f % IG_WEB_EVERY) == IG_WEB_PHASE)) {
         put_web(ig, &wr);
     }
+    if ((f % IG_COMPONENT_EVERY) == IG_AIDS_PHASE) {
+        put_aids(ig, w, &wr);
+    }
     if (((f % IG_COMPONENT_EVERY) == IG_COMPONENT_PHASE) || menu_changed(ig)) {
         put_menu(ig, &wr);
     }
@@ -1025,7 +1281,11 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     if ((ig->look_x != 0.0) || (ig->look_y != 0.0) || ig->look_sent) {
         put_look(ig, &wr);
     }
+    if (w->heli.crashed && ((f % IG_COMPONENT_EVERY) == IG_SCENE_PHASE)) {
+        put_crash_text(w, &wr);
+    }
     ig->frame_overflow = wr.overflow;
+    fill_hull(ig, &wr); /* in the room left: never an overflow */
     ig->tx_time[f % IG_TX_HISTORY] = now_s;
     ig->host_frame = f + 1u;
     return wr.len;
@@ -1037,6 +1297,7 @@ static void on_sof(ig_host_t *ig, world_t *w, const cigi_sof_t *s, double now_s)
 {
     uint32_t last = s->last_host_frame;
     ig->ig_frame = s->ig_frame;
+    ig->ig_echo = last;
     ig->ig_mode = s->ig_mode;
     ig->ig_status = s->ig_status;
     ig->last_sof_t = now_s;
@@ -1044,6 +1305,7 @@ static void on_sof(ig_host_t *ig, world_t *w, const cigi_sof_t *s, double now_s)
         ig->connected = true;
         ig->fps_t0 = now_s;
         ig->fps_count = 0u;
+        ig->hull_burst = ig->hull_n; /* the IG may be a new one: all the hull segments at once */
         world_event(w, "INFO", "IG link: IG answering (IG frame %u, mode %u, status %u)", (unsigned)s->ig_frame,
                     (unsigned)s->ig_mode, (unsigned)s->ig_status);
     }
@@ -1091,6 +1353,21 @@ static void ground_answer(ig_host_t *ig, world_t *w, uint8_t lsn, bool valid, do
     ig->ground_corr = msl - (w->geo_elev + terrain_height_raw(&w->terrain, a->n, a->e));
     ig->ground_valid = true;
     ig->ground_answers++;
+    /* the last line of defence: in the air with the skids under the terrain the IG draws (the
+       simulator's ground follows it, but late on a steep slope at speed): the flight ends there */
+    if (a->air && ig->coll_armed && !ig->collide_off && !ig->paused && !w->heli.crashed &&
+        (msl - (ig->origin.elev + a->skids) > IG_BELOW_TOL_M)) {
+        ig->below++;
+        if (ig->below >= IG_BELOW_COUNT) {
+            ig->below = 0u;
+            ig->scenery_crashes++;
+            world_event(w, "WARN", "IG link: the skids are %.1f m under the terrain the IG draws: the flight ends",
+                        msl - (ig->origin.elev + a->skids));
+            heli_crash(&w->heli, "Ground impact: under the terrain of the picture");
+        }
+    } else {
+        ig->below = 0u;
+    }
     if (w->ground_snap && (a->start == w->start_serial)) {
         /* the first answer for this start's place: the ground is the IG's at once */
         w->ground_ig_corr = ig->ground_corr;
@@ -1136,6 +1413,39 @@ static void on_hot(ig_host_t *ig, world_t *w, uint16_t id, bool valid, double ms
     }
 }
 
+/** The menu's Engines row: each engine control switch one step up (OFF, IDLE, FLY), or down on the
+    ground only: the rule of the controller's D-pad (sim/pad_sim.c). */
+static void engine_step(ig_host_t *ig, world_t *w, bool up)
+{
+    char cmd[IG_CMD_MAX];
+    int i;
+    if (!up && !w->heli.wow) {
+        world_event(w, "INFO", "IG link: the engine switches step down on the ground only");
+        return;
+    }
+    for (i = 0; i < HELI_ENGINES; i++) {
+        int j = (int)w->ck.eng_sw[i] + (up ? 1 : -1);
+        if ((j >= (int)HAL_ENG_SW_OFF) && (j <= (int)HAL_ENG_SW_FLY)) {
+            snprintf(cmd, sizeof(cmd), "sw eng%d %s", i + 1, sim_sw_names[j]);
+            queue_cmd(ig, cmd);
+        }
+    }
+}
+
+/** The menu's Autopilot page: the mode's button (each one toggles its mode, as on the panel), or the
+    mission: the FMS engaged on the loaded route ("route engage" puts the lever in its detent first),
+    or disengaged when it is. */
+static void ap_request(ig_host_t *ig, const world_t *w, uint32_t code)
+{
+    static const char *const k_btn[] = { "btn hover", "btn ap_alt", "btn ap_hdg", "btn ap_spd",
+                                         "btn auto_to", "btn auto_land", "btn ap_off" };
+    if (code == (uint32_t)IG_REQ_MISSION) {
+        queue_cmd(ig, ((ap_modes(w, NULL) & (uint32_t)AP_FMS) != 0u) ? "btn fms" : "route engage");
+    } else {
+        queue_cmd(ig, k_btn[code - (uint32_t)IG_REQ_AP_HOVER]);
+    }
+}
+
 /** A request of the IG (acted on once: its serial changes). */
 static void on_request(ig_host_t *ig, world_t *w, uint32_t code)
 {
@@ -1150,9 +1460,229 @@ static void on_request(ig_host_t *ig, world_t *w, uint32_t code)
     } else if (code == (uint32_t)IG_REQ_QUIT) {
         ig->menu_paused = false; /* the simulation stays paused */
         world_event(w, "INFO", "IG link: the IG was closed from its menu; the simulation stays paused (sim resume)");
+    } else if (code == (uint32_t)IG_REQ_FLY_HERE) {
+        /* the crash screen: on the ground where the aircraft is, rotor turning (the start check
+           moves it when the spot is not clear) */
+        snprintf(cmd, sizeof(cmd), "start ground_run n=%.1f e=%.1f hdg=%.1f", w->heli.pos[AX_X], w->heli.pos[AX_Y],
+                 wrap360(w->heli.psi * IG_DEG_PER_RAD));
+        queue_cmd(ig, cmd);
+    } else if (code == (uint32_t)IG_REQ_FLY_START) {
+        /* at the origin with the heading of the last start there; where no start was at the origin
+           (an airport's reference point: the simulator starts on the airport's spot) no heading is
+           given and the start takes the spot's */
+        if (ig->home_valid) {
+            snprintf(cmd, sizeof(cmd), "start ground_run hdg=%.1f", ig->home_hdg);
+        } else {
+            snprintf(cmd, sizeof(cmd), "start ground_run");
+        }
+        queue_cmd(ig, cmd);
+    } else if ((code == (uint32_t)IG_REQ_ENG_UP) || (code == (uint32_t)IG_REQ_ENG_DOWN)) {
+        engine_step(ig, w, code == (uint32_t)IG_REQ_ENG_UP);
+    } else if ((code >= (uint32_t)IG_REQ_AP_HOVER) && (code <= (uint32_t)IG_REQ_MISSION)) {
+        ap_request(ig, w, code);
+    } else if (code == (uint32_t)IG_REQ_HELP) {
+        queue_cmd(ig, "ui help toggle");
+    } else if ((code == (uint32_t)IG_REQ_ADVICE_ON) || (code == (uint32_t)IG_REQ_ADVICE_OFF)) {
+        queue_cmd(ig, (code == (uint32_t)IG_REQ_ADVICE_ON) ? "ui advice on" : "ui advice off");
     } else {
         world_event(w, "WARN", "IG link: unknown request %u from the IG", (unsigned)code);
     }
+}
+
+/** The start check is over: the simulation goes on (link_pause). */
+static void spot_done(ig_host_t *ig, world_t *w, ig_spot_result_t result, uint32_t why)
+{
+    ig->spot_pending = false;
+    ig->spot_need = false;
+    ig->spot_result = (uint8_t)result;
+    if (result == IG_SPOT_CLEAR) {
+        /* nothing is within the rotor disc and its margin: a contact after the first metres is one */
+        ig->coll_checked = true;
+        ig->coll_p0[AX_X] = w->heli.pos[AX_X];
+        ig->coll_p0[AX_Y] = w->heli.pos[AX_Y];
+        ig->coll_p0[AX_Z] = world_agl(w); /* (the height above the ground: the altitude follows the IG's ground) */
+        world_event(w, "INFO", "IG link: start spot clear (checked on the IG's scenery)");
+    } else if (result == IG_SPOT_NOT_CHECKED) {
+        world_event(w, "WARN", "IG link: the start spot was not checked (the IG's scenery did not load in time): started where it is");
+    } else {
+        world_event(w, "WARN", "IG link: the start spot is %s and the IG found no clear spot near it: started where it is",
+                    k_spot_whys[why]);
+    }
+}
+
+/** The IG found the start spot blocked and a clear one dn_true north, de_true east (true): the
+    same start again, there. */
+static void spot_move(ig_host_t *ig, world_t *w, uint32_t why, double dn_true, double de_true)
+{
+    const heli_t *h = &w->heli;
+    heli_start_t s;
+    double gam = ig_geo_grid_convergence(&ig->origin, h->pos[AX_X], h->pos[AX_Y]) * IG_RAD_PER_DEG;
+    double dn = dn_true * cos(gam) + de_true * sin(gam); /* true north and east to the simulator's */
+    double de = -dn_true * sin(gam) + de_true * cos(gam);
+    double dist = hypot(dn, de);
+    memset(&s, 0, sizeof(s));
+    s.n = h->pos[AX_X] + dn;
+    s.e = h->pos[AX_Y] + de;
+    s.hdg_deg = wrap360(h->psi * IG_DEG_PER_RAD);
+    if (world_agl(w) > IG_SPOT_AIR_M) {
+        s.height = heli_height(h) - world_ground(w, h->pos[AX_X], h->pos[AX_Y]);
+        s.speed = hypot(h->vel_ned[AX_X], h->vel_ned[AX_Y]);
+        s.vs = -h->vel_ned[IG_NED_DOWN];
+        s.rotor = true;
+    } else {
+        s.rotor = nr_pct(h) > IG_NR_TURNING_PCT;
+    }
+    ig->spot_moves++;
+    ig->spot_own = true;
+    ig->spot_moved = true;
+    ig->spot_dist += dist;
+    ig->spot_result = (uint8_t)IG_SPOT_MOVE;
+    world_event(w, "WARN", "Start spot %s: aircraft moved %.0f m (%.0f m north, %.0f m east) to the nearest clear spot",
+                k_spot_whys[why], dist, dn, de);
+    (void)world_start(w, &s);
+}
+
+/** The IG's answer to a start check (Event IG_EVENT_SPOT). */
+static void on_spot(ig_host_t *ig, world_t *w, const cigi_event_t *e)
+{
+    uint32_t word = e->data[IG_WORD_A];
+    uint32_t result = (word >> IG_SPOT_RESULT_SHIFT) & IG_U8_MASK;
+    uint32_t why = (word >> IG_SPOT_REASON_SHIFT) & IG_U8_MASK;
+    double dn = (double)cigi_float_from_word(e->data[IG_WORD_B]);
+    double de = (double)cigi_float_from_word(e->data[IG_WORD_C]);
+    if (!ig->spot_pending || ((word & IG_U16_MASK) != (ig->spot_serial & IG_U16_MASK)) ||
+        (result == (uint32_t)IG_SPOT_CHECKING) || (result >= (uint32_t)IG_SPOT_RESULTS)) {
+        return; /* no check asked, an answer to an older one, or the IG is still loading */
+    }
+    if (why >= (uint32_t)IG_SPOT_WHYS) {
+        why = (uint32_t)IG_SPOT_WHY_NONE;
+    }
+    if (result == (uint32_t)IG_SPOT_MOVE) {
+        if (isfinite(dn) && isfinite(de) && (ig->spot_moves < IG_SPOT_MOVES_MAX) && !w->heli.crashed) {
+            spot_move(ig, w, why, dn, de);
+            return;
+        }
+        result = (uint32_t)IG_SPOT_NONE_FOUND;
+    }
+    spot_done(ig, w, (ig_spot_result_t)result, why);
+}
+
+/** Start checks: asked after every start, and of an IG that connects with the aircraft on the
+    ground; given up when the IG does not answer. */
+static void spot_service(ig_host_t *ig, world_t *w)
+{
+    const heli_t *h = &w->heli;
+    bool live = ig->enabled && ig->connected && ig->ig_state_seen && ig->ig_solid && !ig->spot_off;
+    if (!ig->spot_start_seen || (ig->spot_start != w->start_serial)) {
+        ig->spot_start_seen = true;
+        ig->spot_start = w->start_serial;
+        ig->spot_need = true;
+        if (!ig->spot_own) {
+            ig->spot_moves = 0u; /* a start of the user's (a move of the check keeps its count) */
+            ig->spot_moved = false;
+            ig->spot_dist = 0.0;
+        }
+        ig->spot_own = false;
+        if ((hypot(h->pos[AX_X], h->pos[AX_Y]) < IG_SPOT_ORIGIN_M) && (world_agl(w) < IG_SPOT_AIR_M)) {
+            ig->home_hdg = wrap360(h->psi * IG_DEG_PER_RAD); /* the start location and its heading */
+            ig->home_valid = true;
+        }
+        if (ig->spot_pending) {
+            ig->spot_serial++; /* the check running was for the last start */
+            ig->spot_t0 = ig->now_s;
+        }
+    }
+    if (!live) {
+        ig->spot_pending = false; /* nobody to ask: the simulation goes on */
+        return;
+    }
+    if (ig->spot_need && !ig->spot_pending) {
+        bool fresh = (w->ms - w->start_ms) <= IG_SPOT_NEW_MS;
+        if (!h->crashed && (fresh || (world_agl(w) < IG_SPOT_AIR_M))) {
+            ig->spot_serial++;
+            ig->spot_pending = true;
+            ig->spot_t0 = ig->now_s;
+            ig->spot_result = (uint8_t)IG_SPOT_CHECKING;
+        } else {
+            ig->spot_need = false; /* in flight (or crashed) when the IG came: nothing to check */
+        }
+    }
+    if (ig->spot_pending && (ig->now_s - ig->spot_t0 > IG_SPOT_WAIT_S)) {
+        spot_done(ig, w, IG_SPOT_NOT_CHECKED, (uint32_t)IG_SPOT_WHY_NONE);
+    }
+}
+
+/** Contacts with the scenery count once the hull has been clear of it for IG_COLL_ARM_S since the
+    start (and since the IG came, and since the start check). */
+static void arm_service(ig_host_t *ig, const world_t *w)
+{
+    bool live = ig->enabled && ig->connected && ig->ig_state_seen && ig->ig_solid;
+    const heli_t *h = &w->heli;
+    if (ig->coll_start != w->start_serial) {
+        ig->coll_start = w->start_serial;
+        ig->coll_told = false;
+        ig->coll_checked = false;
+        ig->coll_frame0 = ig->host_frame; /* the next frame carries the new place */
+        ig->coll_clear_t = ig->now_s;
+    }
+    if (!live || ig->spot_pending) {
+        ig->coll_clear_t = ig->now_s;
+    }
+    if (!live) {
+        ig->coll_checked = false;
+    }
+    /* clear for IG_COLL_ARM_S; or checked clear by the IG and out of the checked spot */
+    ig->coll_armed = live && (((ig->now_s - ig->coll_clear_t) >= IG_COLL_ARM_S) ||
+                              (ig->coll_checked && !ig->spot_pending &&
+                               ((hypot(h->pos[AX_X] - ig->coll_p0[AX_X], h->pos[AX_Y] - ig->coll_p0[AX_Y]) >= IG_COLL_ARM_MOVE_M) ||
+                                (fabs(world_agl(w) - ig->coll_p0[AX_Z]) >= IG_COLL_ARM_MOVE_M))));
+    if (!ig->coll_armed) {
+        ig->below = 0u;
+        ig->terrain_t = -1.0;
+    }
+}
+
+/** The IG reports a hull segment touching its scenery (Collision Detection Segment Notification). */
+static void on_contact(ig_host_t *ig, world_t *w, const cigi_coll_seg_notif_t *c, double now_s)
+{
+    const ig_hull_seg_t *s;
+    bool building;
+    ig->contacts++;
+    if ((c->entity_id != IG_OWNSHIP_ID) || (c->segment_id >= ig->hull_n) || c->entity_hit) {
+        return; /* not a segment of the hull against the scenery */
+    }
+    if ((int32_t)(ig->ig_echo - ig->coll_frame0) <= 0) {
+        return; /* the IG had not read a frame of this start yet: a report of the place before it */
+    }
+    s = &ig->hull[c->segment_id];
+    building = (c->material & IG_MAT_BUILDING) != 0u;
+    if (!building && (((c->material & IG_MAT_TERRAIN) == 0u) || ((s->mask & IG_MAT_TERRAIN) == 0u))) {
+        return; /* a surface this segment is not tested against */
+    }
+    if (!ig->coll_armed) {
+        ig->coll_clear_t = now_s; /* not clear: the time starts again */
+        ig->coll_checked = false; /* scenery that loaded in at the checked spot: clear for IG_COLL_ARM_S first */
+        if (!ig->coll_told && !ig->collide_off && !w->heli.crashed) {
+            ig->coll_told = true;
+            world_event(w, "INFO", "IG link: the %s touches %s at the start: contacts count once the aircraft has been clear for %.0f s",
+                        k_hull_names[s->part], building ? "a building" : "the terrain", IG_COLL_ARM_S);
+        }
+        return;
+    }
+    if (ig->collide_off || ig->paused || w->heli.crashed) {
+        return;
+    }
+    if (!building) {
+        if ((ig->terrain_t < 0.0) || (now_s - ig->terrain_t > IG_COLL_GAP_S)) {
+            ig->terrain_t0 = now_s; /* a new contact with the terrain */
+        }
+        ig->terrain_t = now_s;
+        if (now_s - ig->terrain_t0 < IG_COLL_TERRAIN_S) {
+            return; /* a coarse terrain tile may cross the disc for a moment */
+        }
+    }
+    ig->scenery_crashes++;
+    sim_obstacles_scenery_hit(w, k_hull_names[s->part], building ? "a building" : "the terrain");
 }
 
 /** IG state event: menu, sound, view, and the latest request. */
@@ -1160,6 +1690,10 @@ static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
 {
     uint32_t f, serial, code;
     int view;
+    if (e->event_id == IG_EVENT_SPOT) {
+        on_spot(ig, w, e);
+        return;
+    }
     if (e->event_id != IG_EVENT_STATE) {
         return;
     }
@@ -1167,6 +1701,8 @@ static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
     ig->ig_menu_open = (f & IG_EVT_MENU_OPEN) != 0u;
     ig->ig_sound_on = (f & IG_EVT_SOUND_ON) != 0u;
     ig->ig_menu_avail = (f & IG_EVT_MENU_AVAIL) != 0u;
+    ig->ig_solid = (f & IG_EVT_SOLID) != 0u;
+    ig->ig_no_scenery = (f & IG_EVT_NO_SCENERY) != 0u;
     view = (int)((f >> IG_EVT_VIEW_SHIFT) & IG_EVT_VIEW_MASK);
     if (view == (int)ig->view) {
         ig->view_wait = 0u; /* the IG shows the host's view */
@@ -1188,10 +1724,11 @@ static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
     ig->ig_state_seen = true;
 }
 
-/** The IG's menu pauses the simulation while it is open (unless it was paused already). */
+/** The IG's menu pauses the simulation while it is open, and so does a start check while the IG
+    loads the scenery (unless it was paused already). */
 static void menu_pause(ig_host_t *ig)
 {
-    bool open = ig->ig_menu_open;
+    bool open = ig->ig_menu_open || ig->spot_pending;
     if (open && !ig->menu_was_open) {
         if (!ig->paused) {
             queue_cmd(ig, "sim pause");
@@ -1202,8 +1739,15 @@ static void menu_pause(ig_host_t *ig)
             queue_cmd(ig, "sim resume");
         }
         ig->menu_paused = false;
-    } else if (open && ig->menu_paused && !ig->paused && (ig->cmd_count == 0u)) {
-        ig->menu_paused = false; /* resumed by hand with the menu open */
+    } else if (open && !ig->paused && (ig->cmd_count == 0u)) {
+        if (ig->spot_pending) {
+            /* resumed by hand during a start check: nothing moves until the spot is checked (the
+               picture is covered meanwhile), and the simulation goes on after it */
+            queue_cmd(ig, "sim pause");
+            ig->menu_paused = true;
+        } else if (ig->menu_paused) {
+            ig->menu_paused = false; /* resumed by hand with the menu open */
+        }
     }
     ig->menu_was_open = open;
 }
@@ -1223,9 +1767,11 @@ static void ground_state(ig_host_t *ig, world_t *w)
 
 void ig_host_service(ig_host_t *ig, world_t *w)
 {
+    spot_service(ig, w);
     menu_pause(ig);
     view_taps(ig);
     ground_state(ig, w);
+    arm_service(ig, w);
 }
 
 void ig_host_receive(ig_host_t *ig, world_t *w, const uint8_t *msg, size_t len, double now_s)
@@ -1234,6 +1780,7 @@ void ig_host_receive(ig_host_t *ig, world_t *w, const uint8_t *msg, size_t len, 
     cigi_packet_t p;
     cigi_status_t st;
     ig->rx_msgs++;
+    ig->now_s = now_s;
     st = cigi_reader_begin(&r, msg, len);
     if (st != CIGI_OK) {
         ig->malformed++;
@@ -1263,6 +1810,8 @@ void ig_host_receive(ig_host_t *ig, world_t *w, const uint8_t *msg, size_t len, 
                    now_s);
         } else if (p.id == CIGI_ID_EVENT) {
             on_event(ig, w, &p.u.event);
+        } else if (p.id == CIGI_ID_COLL_SEG_NOTIF) {
+            on_contact(ig, w, &p.u.coll_notif, now_s);
         }
     }
     if (st != CIGI_END) {
@@ -1348,11 +1897,14 @@ void ig_host_poll(ig_host_t *ig, world_t *w, double now_s, bool paused, double s
     }
     ig->paused = paused;
     ig->speed = speed;
+    ig->now_s = now_s;
     receive_all(ig, w, now_s);
     if (ig->connected && (now_s - ig->last_sof_t > IG_LINK_TIMEOUT_S)) {
         ig->connected = false;
         ig->fps = 0.0;
         ig->ig_state_seen = false;
+        ig->ig_solid = false;
+        ig->spot_need = true; /* the IG that comes back may be a new one */
         ig->ground_valid = false;
         world_event(w, "WARN", "IG link: no Start of Frame from the IG for %.1f s", IG_LINK_TIMEOUT_S);
     }
@@ -1509,12 +2061,39 @@ bool ig_host_command(ig_host_t *ig, world_t *w, const char *line)
         ig_host_menu_toggle(ig);
         return true;
     }
+    if ((strcmp(tok[1], "menu") == 0) && (n == IG_ARGS_SUB1)) {
+        /* one press of a key of the IG's menu, as the controller's buttons give them (a ground
+           station without a controller, a test) */
+        static const char *const key[IG_MENU_KEYS] = {
+            [IG_MENU_KEY_TOGGLE] = "toggle", [IG_MENU_KEY_UP] = "up",     [IG_MENU_KEY_DOWN] = "down", [IG_MENU_KEY_SELECT] = "select",
+            [IG_MENU_KEY_BACK] = "back",     [IG_MENU_KEY_LEFT] = "left", [IG_MENU_KEY_RIGHT] = "right"};
+        uint32_t i;
+        for (i = 0u; i < IG_MENU_KEYS; i++) {
+            if (strcmp(tok[IG_TOK_A], key[i]) == 0) {
+                ig->menu_cmd[i]++;
+                return true;
+            }
+        }
+        return false;
+    }
     if ((strcmp(tok[1], "ground") == 0) && (n == IG_ARGS_SUB1) &&
         ((strcmp(tok[IG_TOK_A], "on") == 0) || (strcmp(tok[IG_TOK_A], "off") == 0))) {
         ig->ground_off = strcmp(tok[IG_TOK_A], "off") == 0;
         ig->ground_valid = false;
         ground_state(ig, w);
         world_event(w, "INFO", "IG link: ground contact on the %s terrain", ig->ground_off ? "simulator's own" : "IG's");
+        return true;
+    }
+    if (((strcmp(tok[1], "collide") == 0) || (strcmp(tok[1], "spot") == 0)) && (n == IG_ARGS_SUB1) &&
+        ((strcmp(tok[IG_TOK_A], "on") == 0) || (strcmp(tok[IG_TOK_A], "off") == 0))) {
+        bool off = strcmp(tok[IG_TOK_A], "off") == 0;
+        if (strcmp(tok[1], "collide") == 0) {
+            ig->collide_off = off;
+            world_event(w, "INFO", "IG link: contacts with the IG's buildings and terrain %s", off ? "ignored" : "end the flight");
+        } else {
+            ig->spot_off = off;
+            world_event(w, "INFO", "IG link: start spots %s", off ? "not checked" : "checked on the IG's scenery");
+        }
         return true;
     }
     if ((strcmp(tok[1], "glance") == 0) && (n == IG_ARGS_SUB)) {
@@ -1600,7 +2179,9 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              "\"hot\":{\"valid\":%s,\"msl\":%s,\"local\":%s,\"agl\":%s,\"age\":%s},"
              "\"origin\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f},"
              "\"ground\":{\"source\":\"%s\",\"corr\":%.2f,\"target\":%.2f,\"answers\":%u},"
-             "\"menu\":{\"avail\":%s,\"open\":%s},\"sound\":%s,\"volume\":%.2f,\"ig_view\":\"%s\"}",
+             "\"menu\":{\"avail\":%s,\"open\":%s},\"sound\":%s,\"volume\":%.2f,\"ig_view\":\"%s\",\"no_scenery\":%s,"
+             "\"solid\":{\"ig\":%s,\"collide\":%s,\"armed\":%s,\"segments\":%u,\"contacts\":%u,\"crashes\":%u,"
+             "\"spot\":{\"check\":%s,\"pending\":%s,\"result\":\"%s\",\"moved\":%.1f}}}",
              ig->enabled ? "true" : "false", ig->enabled ? ig->addr_text : "", (unsigned)ig->local_port,
              ig->connected ? "true" : "false", ig->fps, (unsigned)ig->ig_frame, (unsigned)ig->host_frame,
              num_or_null(lat, sizeof(lat), ig->latency_valid && ig->connected, ig->latency_s * IG_MS_PER_S),
@@ -1613,5 +2194,9 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              ig->origin.elev, w->ground_ig ? "ig" : "sim", w->terrain.corr, w->ground_ig ? w->ground_ig_corr : 0.0,
              (unsigned)ig->ground_answers, ig_host_menu_available(ig) ? "true" : "false",
              (ig->connected && ig->ig_menu_open) ? "true" : "false", ig_host_plays_aural(ig) ? "true" : "false",
-             ig->ig_volume, (ig->ig_view >= 0) ? ig_host_view_name((ig_view_mode_t)ig->ig_view) : "");
+             ig->ig_volume, (ig->ig_view >= 0) ? ig_host_view_name((ig_view_mode_t)ig->ig_view) : "",
+             (ig->connected && ig->ig_no_scenery) ? "true" : "false", (ig->connected && ig->ig_solid) ? "true" : "false", ig->collide_off ? "false" : "true",
+             ig->coll_armed ? "true" : "false", (unsigned)ig->hull_n, (unsigned)ig->contacts, (unsigned)ig->scenery_crashes,
+             ig->spot_off ? "false" : "true", ig->spot_pending ? "true" : "false",
+             k_spot_results[(ig->spot_result < (uint8_t)IG_SPOT_RESULTS) ? ig->spot_result : 0u], ig->spot_dist);
 }

@@ -27,6 +27,7 @@ static world_t W;
 
 void suite_act_scenarios(void); /* test_act_scenarios.c */
 void suite_bit_scenarios(void); /* test_bit_scenarios.c */
+void suite_elec_scenarios(void); /* test_elec_scenarios.c */
 static uint32_t g_rep_seen;
 
 void suite_missions(void); /* test_missions.c */
@@ -1534,6 +1535,7 @@ static void s_terrain_landing(void)
 void suite_drivetrain_scenarios(void); /* test_drivetrain_scn.c */
 void suite_bus_faults(void); /* test_bus_faults.c */
 void suite_cue_scenarios(void);
+void suite_safety_scenarios(void); /* test_safety_scn.c */
 
 int main(int argc, char **argv)
 {
@@ -1586,10 +1588,12 @@ int main(int argc, char **argv)
     suite_cue_scenarios();
     suite_act_scenarios();
     suite_bit_scenarios();
+    suite_elec_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
     suite_missions();
     suite_obstacle_missions();
     suite_obstacle_flights();
+    suite_safety_scenarios();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

@@ -21,10 +21,10 @@
 
 const TCHAR* const UAzosCockpitDisplays::PageTitle = TEXT("AZOS display");
 
-bool UAzosCockpitDisplays::IsPageTitle(const FString& Title, const FString& Page)
+bool UAzosCockpitDisplays::IsPageTitle(const FString& Title, const FString& Page, const FString& Expected)
 {
 	// groundstation/js/display_page.js names the page after its display once it runs
-	return Title.Equals(PageTitle, ESearchCase::CaseSensitive) || Title.Equals(TEXT("AZOS ") + Page.ToUpper(), ESearchCase::CaseSensitive);
+	return Title.Equals(Expected, ESearchCase::CaseSensitive) || Title.Equals(TEXT("AZOS ") + Page.ToUpper(), ESearchCase::CaseSensitive);
 }
 
 namespace
@@ -60,16 +60,7 @@ void UAzosCockpitDisplays::AddScreen(const FString& Page, UMeshComponent* Mesh)
 			UE_LOG(LogAzosIG, Warning, TEXT("Cockpit display %s: no %s (run ig/unreal/setup.ps1): the screen keeps the model's picture"), *Page, ScreenMaterial);
 			return;
 		}
-		P = &Pages.AddDefaulted_GetRef();
-		P->Page = Page;
-		P->Size = PageSize(Page);
-		P->Target = NewObject<UTextureRenderTarget2D>(this);
-		P->Target->ClearColor = FLinearColor::Black;
-		const EPixelFormat Format = FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer() != nullptr
-										? FSlateApplication::Get().GetRenderer()->GetSlateRecommendedColorFormat()
-										: PF_B8G8R8A8;
-		P->Target->InitCustomFormat(P->Size.X, P->Size.Y, Format, false); // sRGB, as Slate draws
-		Targets.Add(P->Target);
+		P = &NewPage(Page, PageSize(Page));
 		P->Material = UMaterialInstanceDynamic::Create(Base, this);
 		P->Material->SetTextureParameterValue(DisplayParam, P->Target);
 		P->Material->SetScalarParameterValue(BrightnessParam, 0.0f);
@@ -81,6 +72,35 @@ void UAzosCockpitDisplays::AddScreen(const FString& Page, UMeshComponent* Mesh)
 	}
 	Mesh->SetCastShadow(false);
 	++NumMeshes;
+}
+
+UAzosCockpitDisplays::FPage& UAzosCockpitDisplays::NewPage(const FString& Page, FIntPoint Size)
+{
+	FPage& P = Pages.AddDefaulted_GetRef();
+	P.Page = Page;
+	P.Size = Size;
+	P.Target = NewObject<UTextureRenderTarget2D>(this);
+	P.Target->ClearColor = Settings.bTransparent ? FLinearColor::Transparent : FLinearColor::Black;
+	const EPixelFormat Format = FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer() != nullptr
+									? FSlateApplication::Get().GetRenderer()->GetSlateRecommendedColorFormat()
+									: PF_B8G8R8A8;
+	P.Target->InitCustomFormat(P.Size.X, P.Size.Y, Format, false); // sRGB, as Slate draws
+	Targets.Add(P.Target);
+	return P;
+}
+
+void UAzosCockpitDisplays::AddPicture(const FString& Page, FIntPoint Size)
+{
+	if (!Pages.ContainsByPredicate([&](const FPage& X) { return X.Page == Page; }))
+	{
+		NewPage(Page, Size);
+	}
+}
+
+UTextureRenderTarget2D* UAzosCockpitDisplays::GetPicture(const FString& Page) const
+{
+	const FPage* P = Pages.FindByPredicate([&](const FPage& X) { return X.Page == Page; });
+	return P != nullptr && P->State == EState::Live && P->bDrawn ? P->Target : nullptr;
 }
 
 int32 UAzosCockpitDisplays::NumLive() const
@@ -131,8 +151,8 @@ bool UAzosCockpitDisplays::CreateBrowser(FPage& S, const FString& Url)
 	FCreateBrowserWindowSettings W;
 	W.InitialURL = Url;
 	W.BrowserFrameRate = FMath::Clamp(Settings.RateHz, MinRateHz, MaxRateHz);
-	W.BackgroundColor = FColor::Black;
-	W.bUseTransparency = false;
+	W.BackgroundColor = Settings.bTransparent ? FColor(0, 0, 0, 0) : FColor::Black;
+	W.bUseTransparency = Settings.bTransparent;
 	W.bShowErrorMessage = false;
 	S.Browser = Browsers->CreateBrowserWindow(W);
 	if (!S.Browser.IsValid())
@@ -151,7 +171,7 @@ bool UAzosCockpitDisplays::CreateBrowser(FPage& S, const FString& Url)
 		});
 	const FVector2D Size(S.Size);
 	S.Browser->SetViewportSize(S.Size);
-	S.View = SNew(SWebBrowserView, S.Browser).ShowErrorMessage(false).BackgroundColor(FColor::Black);
+	S.View = SNew(SWebBrowserView, S.Browser).ShowErrorMessage(false).BackgroundColor(Settings.bTransparent ? FColor(0, 0, 0, 0) : FColor::Black);
 	S.Window = SNew(SVirtualWindow).Size(Size);
 	S.Window->SetContent(S.View.ToSharedRef());
 	S.Window->Resize(Size);
@@ -171,7 +191,7 @@ void UAzosCockpitDisplays::StartCheck(FPage& S, double Now)
 	R->SetVerb(TEXT("GET"));
 	R->SetTimeout(CheckTimeoutS);
 	R->OnProcessRequestComplete().BindLambda(
-		[Check = S.Check](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnected)
+		[Check = S.Check, Title = Settings.Title](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnected)
 		{
 			Check->bDone = true;
 			Check->bAnswered = bConnected && Response.IsValid();
@@ -179,7 +199,7 @@ void UAzosCockpitDisplays::StartCheck(FPage& S, double Now)
 			{
 				Check->Code = Response->GetResponseCode();
 				Check->bAzosPage = EHttpResponseCodes::IsOk(Check->Code) &&
-					Response->GetContentAsString().Contains(FString::Printf(TEXT("<title>%s</title>"), PageTitle), ESearchCase::CaseSensitive);
+					Response->GetContentAsString().Contains(FString::Printf(TEXT("<title>%s</title>"), *Title), ESearchCase::CaseSensitive);
 			}
 		});
 	S.Request = R;
@@ -245,6 +265,7 @@ void UAzosCockpitDisplays::SetState(FPage& S, EState State, double Now)
 	if (State == EState::Live && Was != EState::Live)
 	{
 		UE_LOG(LogAzosIG, Display, TEXT("Cockpit display %s: showing %s (%d x %d, %d Hz)"), *S.Page, *S.Url, S.Size.X, S.Size.Y, Settings.RateHz);
+		S.bDrawn = false; // shown from its first picture on
 		S.Failures = 0;
 		S.LastWhy.Reset();
 	}
@@ -340,7 +361,7 @@ void UAzosCockpitDisplays::Update(double WallNow, const FString& HostIp, int32 P
 				}
 				else
 				{
-					Fail(S, TEXT("not the AZOS display page (another web server on this port?)"), Now);
+					Fail(S, FString::Printf(TEXT("not the page titled \"%s\" (another web server on this port, or an older simulator?)"), *Settings.Title), Now);
 				}
 			}
 			else if (Now - S.Since > CheckTimeoutS + RetryS)
@@ -353,7 +374,7 @@ void UAzosCockpitDisplays::Update(double WallNow, const FString& HostIp, int32 P
 		case EState::Live:
 		{
 			const EWebBrowserDocumentState Doc = S.Browser->GetDocumentLoadingState();
-			const bool bAzosTitle = IsPageTitle(S.Browser->GetTitle(), S.Page);
+			const bool bAzosTitle = IsPageTitle(S.Browser->GetTitle(), S.Page, Settings.Title);
 			if (Doc == EWebBrowserDocumentState::Error || *S.LoadError != 0)
 			{
 				Fail(S, FString::Printf(TEXT("load error %d"), *S.LoadError), Now);
@@ -407,6 +428,7 @@ void UAzosCockpitDisplays::Update(double WallNow, const FString& HostIp, int32 P
 		if (S.State == EState::Live && S.Renderer != nullptr && S.Window.IsValid())
 		{
 			S.Renderer->DrawWindow(S.Target, S.Window->GetHittestGrid(), S.Window.ToSharedRef(), 1.0f, FVector2D(S.Size), Dt);
+			S.bDrawn = true;
 		}
 	}
 }
