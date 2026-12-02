@@ -342,7 +342,8 @@ class Trials:
         with open(os.path.join(self.shots, 'request.txt'), 'w', encoding='utf-8') as f:
             f.write('hole 40')
         self.pump(5.0)
-        hot_gone = not self.st.get('ig', {}).get('hot', {}).get('valid', True)
+        hot = self.st.get('ig', {}).get('hot', {})
+        hot_gone = (not hot.get('valid', True)) or (hot.get('age') or 0.0) > 1.0
         pic = self.shot('ig-scenery-not-loaded', 20.0)
         self.cmd('in 0 0 0.2 0', 0.1)  # lever down: onto the flat ground
         self.fly(22.0, stop=lambda: self.v.get('sim.wow') == 1.0)

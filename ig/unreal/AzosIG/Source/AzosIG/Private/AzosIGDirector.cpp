@@ -1202,7 +1202,7 @@ void AAzosIGDirector::OnHotSampled(ACesium3DTileset* /*Tiles*/, const TArray<FCe
 	++HotSampled;
 	Slot->HostFrame = Slot->AsyncHostFrame;
 	Slot->bReady = true;
-	Slot->bValid = Results.Num() == 1 && Results[0].SampleSuccess;
+	Slot->bValid = Results.Num() == 1 && Results[0].SampleSuccess && FPlatformTime::Seconds() >= TestHoleUntil;
 	Slot->HeightEllipsoidM = Slot->bValid ? Results[0].LongitudeLatitudeHeight.Z : 0.0;
 	if (HotId == HotOwnship)
 	{
