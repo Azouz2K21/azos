@@ -331,6 +331,7 @@ private:
 	double StatsMinClearM = TNumericLimits<double>::Max(); // lowest skids above the drawn terrain
 	int32 StatsNoGround = 0;          // frames without terrain under the ownship
 	int32 StatsUnderRoof = 0;         // frames with a building's roof straight above the ownship (inside one, or under a canopy)
+	double StatsMinDrawnM = TNumericLimits<double>::Max(); // lowest skids above the drawn terrain as the ownship was drawn
 
 	// menu, requests and aural alerts
 	FAzosMenu Menu;
@@ -380,6 +381,7 @@ private:
 	double ShotSwitchAt = 0.0;
 	int32 ShotCount = 0;
 	FString PendingShot;          // requested picture waiting for the tiles to load
+	double TestHoleUntil = 0.0;   // a test's request "hole <seconds>": no terrain is found until then, as where tiles failed to load
 	double PendingShotSince = 0.0;
 	int64 PendingShotRequests = 0;   // request counts when it was asked for
 	int64 PendingShotGoogle = 0;

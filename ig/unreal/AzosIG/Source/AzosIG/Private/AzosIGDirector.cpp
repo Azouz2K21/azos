@@ -141,8 +141,10 @@ namespace
 	constexpr double CameraRadiusM = 0.5;
 	constexpr double CameraClearM = 1.5;
 	constexpr double CameraProbeM = 300.0;        // the ground under a camera is looked for this far up and down
-	// The ownship is raised at most this much when the host's height would put its skids into the
-	// drawn ground (more is a real crash into terrain: drawn as it is)
+	// The ownship is raised when the host's height would put its skids into the drawn ground: by as
+	// much as it takes with a simulator that flies on this picture's ground (nothing that is drawn can
+	// be entered: against a steep wall at 4 x speed the simulator's position is tens of metres inside
+	// it for the few frames until it ends the flight), by at most this much with an older one
 	constexpr double OwnRaiseMaxM = 5.0;
 	// The controller's look (View component Look)
 	constexpr float ChaseLookBackS = 1.2f;        // the chase view swings back behind this fast when released
@@ -1069,7 +1071,7 @@ void AAzosIGDirector::OnImageryLoadFailure(const FCesiumRasterOverlayLoadFailure
 
 bool AAzosIGDirector::TraceGround(double Lat, double Lon, double& OutEllipsoidM) const
 {
-	if (Tileset == nullptr || Georeference == nullptr || WorldKind != EWorldKind::Cesium)
+	if (Tileset == nullptr || Georeference == nullptr || WorldKind != EWorldKind::Cesium || FPlatformTime::Seconds() < TestHoleUntil)
 	{
 		return false;
 	}
@@ -1266,12 +1268,14 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 			// the solid scenery over the same time: how near the skids came to the drawn terrain (negative:
 			// under it), frames without terrain under the ownship, hull contacts seen and reported
 			UE_LOG(LogAzosIG, Display,
-				TEXT("Solid: lowest skids %s above the drawn terrain, %d frames without terrain under the ownship%s, hull segments %d, contact frames %lld, contacts reported %lld, %d frames under a roof%s"),
-				StatsMinClearM < TNumericLimits<double>::Max() ? *FString::Printf(TEXT("%.2f m"), StatsMinClearM) : TEXT("-"), StatsNoGround,
+				TEXT("Solid: lowest skids %s above the drawn terrain, drawn never lower than %s, %d frames without terrain under the ownship%s, hull segments %d, contact frames %lld, contacts reported %lld, %d frames under a roof%s"),
+				StatsMinClearM < TNumericLimits<double>::Max() ? *FString::Printf(TEXT("%.2f m"), StatsMinClearM) : TEXT("-"),
+				StatsMinDrawnM < TNumericLimits<double>::Max() ? *FString::Printf(TEXT("%.2f m"), StatsMinDrawnM) : TEXT("-"), StatsNoGround,
 				bFallbackGround ? TEXT(" (flat ground shown)") : TEXT(""), Host.HullCount, ContactFrames, ContactsReported, StatsUnderRoof,
 				bCover ? TEXT(", picture covered (loading scenery)") : TEXT(""));
 		}
 		StatsMinClearM = TNumericLimits<double>::Max();
+		StatsMinDrawnM = TNumericLimits<double>::Max();
 		StatsNoGround = 0;
 		StatsUnderRoof = 0;
 		for (UAzosTileExcluder* X : Excluders)
@@ -1827,12 +1831,17 @@ void AAzosIGDirector::GuardOwnship()
 	{
 		StatsMinClearM = FMath::Min(StatsMinClearM, -Into);
 	}
-	if (Into > 0.0 && Into <= OwnRaiseMaxM)
+	const bool bFliesOnThis = Host.bHaveSim && Host.Sim.bHaveSimGround;
+	if (Into > 0.0 && (bFliesOnThis || Into <= OwnRaiseMaxM))
 	{
 		const FVector At = Ownship->GetActorLocation();
 		const FVector Up = Georeference->ComputeEastSouthUpToUnrealTransformation(At).TransformVector(FVector(0, 0, 1)).GetSafeNormal();
 		Ownship->SetActorLocation(At + Up * Into * CmPerM);
 		OwnRaiseM = Into;
+	}
+	if (!bCover)
+	{
+		StatsMinDrawnM = FMath::Min(StatsMinDrawnM, OwnRaiseM - Into);
 	}
 }
 
@@ -1905,6 +1914,16 @@ void AAzosIGDirector::UpdateScreenshots(double Now)
 				return;
 			}
 			IFileManager::Get().Delete(*Request, false, true, true);
+			Name.TrimStartAndEndInline();
+			if (Name.StartsWith(TEXT("hole ")))
+			{
+				// a test of the scenery that failed to load: for so many seconds no terrain is found
+				// (docs/icd/cigi-ig.md, "Where the scenery has not loaded")
+				const double Seconds = FMath::Clamp(FCString::Atod(*Name.Mid(5)), 0.0, 600.0);
+				TestHoleUntil = Now + Seconds;
+				UE_LOG(LogAzosIG, Display, TEXT("Test: no terrain is found for %.0f s (as where tiles failed to load)"), Seconds);
+				return;
+			}
 			Name = FPaths::MakeValidFileName(Name.TrimStartAndEnd(), TEXT('_'));
 			PendingShot = Name.IsEmpty() ? FString::Printf(TEXT("ig_%02d"), ShotCount) : Name;
 			PendingShotSince = Now;

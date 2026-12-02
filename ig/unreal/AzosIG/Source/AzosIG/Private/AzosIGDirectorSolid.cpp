@@ -210,7 +210,7 @@ void AAzosIGDirector::RemoveCollisionCameras()
 
 uint32 AAzosIGDirector::SegmentHit(const FVector& A, const FVector& B, uint32 Mask, float& OutDistanceM) const
 {
-	const bool bTerrain = (Mask & AzosScene::MaterialTerrain) != 0u;
+	const bool bTerrain = (Mask & AzosScene::MaterialTerrain) != 0u && FPlatformTime::Seconds() >= TestHoleUntil;
 	const bool bBuildings = (Mask & AzosScene::MaterialBuilding) != 0u && Buildings != nullptr;
 	if (!bTerrain && !bBuildings)
 	{

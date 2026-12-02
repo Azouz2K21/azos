@@ -375,8 +375,13 @@ above it); answers asked before the start are dropped. Without an IG (or `ig gro
 answers out of -500..9000 m) the correction slews back to 0: the simulator alone stays
 deterministic. Status: `ig.ground` (`source`, `corr`, `target`, `answers`).
 
-The IG also never draws the ownship into the ground (the skids up to 5 m above the trace while
-the correction settles) and keeps its cameras clear: chase and orbit sweep a 0.5 m sphere from
+The IG also never draws the ownship into the ground: when the simulator's position would put the
+skids under the terrain of the picture, the ownship is drawn standing on it, by as much as it
+takes (the correction settling; a steep wall met at speed, where the simulator's position is
+inside the wall for the frames until it ends the flight: 4 m at 60 m/s, some 50 m at 4 x
+simulation speed). With a simulator that does not fly on the IG's ground (it does not set the
+"ground height given" flag of the Simulation state) the raise is at most 5 m. The IG keeps its
+cameras clear as well: chase and orbit sweep a 0.5 m sphere from
 the aircraft to the camera, and every camera stays 1.5 m above the terrain or a building under it.
 The OSM buildings are no ground to land on (the height of terrain is the terrain's, under a
 building too): a building is solid and touching it ends the flight, see below.

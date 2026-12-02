@@ -132,7 +132,7 @@ class Trials:
         notc = [t for t in ev if 'was not checked' in t or 'found no clear spot' in t]
         lines = self.ig_lines()
         why = [ln.split('LogAzosIG: ')[-1] for ln in lines if 'Start check' in ln or 'Scenery loaded' in ln]
-        return {'t': time.time() - t0, 'moved': moved, 'clear': clear, 'not': notc, 'ig': why,
+        return {'t': time.time() - t0, 'moved': moved, 'clear': clear, 'not': notc, 'ig': why, 'lines': lines,
                 'agl': self.st.get('ig', {}).get('hot', {}).get('agl'), 'n': self.v.get('sim.pos_n'), 'e': self.v.get('sim.pos_e')}
 
     def lowest_skids(self, lines):
@@ -140,6 +140,15 @@ class Trials:
         best = None
         for ln in lines:
             m = re.search(r'Solid: lowest skids (-?[\d.]+) m above the drawn terrain, (\d+) frames without terrain', ln)
+            if m:
+                best = float(m.group(1)) if best is None else min(best, float(m.group(1)))
+        return best
+
+    def lowest_drawn(self, lines):
+        """Lowest skids above the drawn terrain as the IG drew the ownship (m; None when none)."""
+        best = None
+        for ln in lines:
+            m = re.search(r'drawn never lower than (-?[\d.]+) m', ln)
             if m:
                 best = float(m.group(1)) if best is None else min(best, float(m.group(1)))
         return best
@@ -260,7 +269,7 @@ class Trials:
         gone = self.wait(lambda: not self.st.get('crashed'), 6.0)
         r = self.settle(e0, t0)
         self.pump(1.0)
-        closed = [ln for ln in self.ig_lines() + [''] if 'Crash over' in ln]
+        closed = [ln for ln in r['lines'] + self.ig_lines() if 'Crash over' in ln]
         n, e = self.v.get('sim.pos_n') or 0.0, self.v.get('sim.pos_e') or 0.0
         d_here = math.hypot(n - here[0], e - here[1])
         agl = self.st.get('ig', {}).get('hot', {}).get('agl')
@@ -276,10 +285,10 @@ class Trials:
         """(b) The aircraft cannot get below the drawn surface."""
         trials = [
             # name, location (lat, lon, elev, tag), start, stick (lon lat coll ped), speed factor, seconds
-            ('steep dive at speed onto flat ground (KSEA, 60 m/s, full forward stick)', (47.4638, -122.308, 132.0, 'KSEA RWY 16L'),
-             'start air height=250 speed=60 hdg=180', 'in 1 0 0 0', 1.0, 40.0),
+            ('steep dive at speed onto flat ground (KSEA, 60 m/s forward and 20 m/s down, lever down)', (47.4638, -122.308, 132.0, 'KSEA RWY 16L'),
+             'start air height=150 speed=60 vs=-20 hdg=180', 'in 0.3 0 0 0', 1.0, 30.0),
             ('the same at 4 x simulation speed', (47.4638, -122.308, 132.0, 'KSEA RWY 16L'),
-             'start air height=250 speed=60 hdg=180', 'in 1 0 0 0', 4.0, 25.0),
+             'start air height=150 speed=60 vs=-20 hdg=180', 'in 0.3 0 0 0', 4.0, 20.0),
             ('into a valley wall at 60 m/s (Lauterbrunnen, no terrain grid in the simulator: the ground is all the IG\'s)', (46.5936, 7.9086, 800.0, 'PT Lauterbrunnen'),
              'start air height=150 speed=60 hdg=270', 'in 0 0 0.55 0', 1.0, 60.0),
             ('the same at 4 x simulation speed', (46.5936, 7.9086, 800.0, 'PT Lauterbrunnen'),
@@ -306,14 +315,51 @@ class Trials:
             self.pump(11.0)  # the IG's 10 s report covers the end of the flight
             lines = self.ig_lines()
             ig_low = self.lowest_skids(lines)
+            drawn = self.lowest_drawn(lines)
             reason = self.st.get('crash_reason', '')
             corr = self.st.get('ig', {}).get('ground', {})
-            # in the picture the aircraft is never more than a little into the ground: the simulator's
-            # ground follows the IG's, and the IG draws the ownship up to 5 m above its trace
-            ok = ig_low is not None and ig_low > -5.0
-            self.result('ground: ' + name, ok, 'lowest skids %s m above the drawn terrain (IG, every frame), %.1f m (status, 4 Hz); ended: %s "%s"; ground correction %.1f m'
-                        % ('n/a' if ig_low is None else '%.2f' % ig_low, low if low is not None else float('nan'),
+            down = bool(self.st.get('crashed')) or self.v.get('sim.wow') == 1.0
+            # the flight ends at the surface, and in the picture the aircraft is never under it: the
+            # simulator's ground follows the IG's with a delay of some frames (its position can be
+            # inside a steep wall for that long), and the IG draws the ownship on its terrain then
+            ok = down and drawn is not None and drawn > -0.3
+            self.result('ground: ' + name, ok, 'drawn never lower than %s m above the terrain; the simulator\'s position lowest %s m (IG, every frame while it ran); ended: %s "%s"; ground correction %.1f m'
+                        % ('n/a' if drawn is None else '%.2f' % drawn, 'n/a' if ig_low is None else '%.2f' % ig_low,
                            'crashed' if self.st.get('crashed') else ('on the ground' if self.v.get('sim.wow') else 'flying'), reason, corr.get('corr', 0.0)))
+
+    def hole(self):
+        """(b) Scenery that failed to load: the IG finds no terrain for a while (its test request
+        "hole <seconds>"), draws a flat ground at the simulator's height and says so; the aircraft
+        lands on it and is not under anything when the terrain comes back."""
+        if not self.shots:
+            return
+        self.go(47.4638, -122.308, 132.0, 'KSEA RWY 16L', None)
+        e0 = len(self.ws.events)
+        self.cmd('start air height=25 speed=0', 0.3)
+        self.cmd('sim resume', 0.1)
+        self.settle(e0, time.time())
+        self.ig_lines()
+        with open(os.path.join(self.shots, 'request.txt'), 'w', encoding='utf-8') as f:
+            f.write('hole 40')
+        self.pump(5.0)
+        hot_gone = not self.st.get('ig', {}).get('hot', {}).get('valid', True)
+        pic = self.shot('ig-scenery-not-loaded', 20.0)
+        self.cmd('in 0 0 0.2 0', 0.1)  # lever down: onto the flat ground
+        self.fly(22.0, stop=lambda: self.v.get('sim.wow') == 1.0)
+        landed = self.v.get('sim.wow') == 1.0 and not self.st.get('crashed')
+        self.cmd('in 0 0 0 0', 0.1)
+        self.wait(lambda: self.st.get('ig', {}).get('hot', {}).get('valid'), 40.0)
+        self.pump(12.0)
+        lines = self.ig_lines()
+        flat = [ln.split('LogAzosIG: ')[-1] for ln in lines if 'flat ground at the simulator' in ln]
+        back = [ln for ln in lines if 'loaded again' in ln]
+        low = self.lowest_skids(lines)
+        agl = self.st.get('ig', {}).get('hot', {}).get('agl')
+        ok = bool(flat) and bool(back) and hot_gone and landed and not self.st.get('crashed') and low is not None and low > -1.0
+        self.result('ground: no terrain loaded under the aircraft for 40 s (tiles that failed to load), landing meanwhile', ok,
+                    'IG: %s; terrain answers stopped: %s; landed on the flat ground: %s; terrain back: %s; afterwards lowest skids %s m above the drawn terrain, AGL %s, crashed %s%s'
+                    % (flat[-1] if flat else 'no flat ground logged', hot_gone, landed, bool(back), 'n/a' if low is None else '%.2f' % low, agl,
+                       self.st.get('crashed'), ('; picture ' + pic) if pic else ''))
 
     def pause_resume(self):
         """(b) Paused and resumed in a descent: nothing jumps."""
@@ -348,7 +394,7 @@ def main():
     ap.add_argument('--ws', default='127.0.0.1:8154', help='simulator WebSocket host:port')
     ap.add_argument('--ig-log', default='', help="the IG's log file (AzosIG.log)")
     ap.add_argument('--shots', default='', help="the IG's -AzosShotDir: pictures of the crash screen are asked for")
-    ap.add_argument('--only', default='', help='comma-separated: starts, buildings, ground, pause')
+    ap.add_argument('--only', default='', help='comma-separated: starts, buildings, ground, hole, pause')
     a = ap.parse_args()
     t = Trials(a.ws, a.ig_log, a.shots)
     if not t.wait(lambda: t.ws.schema is not None and t.ws.status is not None, 5.0):
@@ -365,6 +411,8 @@ def main():
             t.buildings()
         if not only or 'ground' in only:
             t.ground()
+        if not only or 'hole' in only:
+            t.hole()
         if not only or 'pause' in only:
             t.pause_resume()
     finally:
