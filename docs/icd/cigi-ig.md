@@ -190,7 +190,7 @@ first (the bit pattern split in two).
 | 0 Entity | 0 | 2 Anti-collision strobes | 0/1 | - |
 | 0 Entity | 0 | 3 Landing light | 0/1 | - |
 | 0 Entity | 0 | 4 Searchlight | 0/1 | - |
-| 0 Entity | 0 | 5, 6 Engine 1, 2 | 0 stopped, 1 running | 1: N1 %, 2: turbine outlet temperature degC, 3: torque % (floats) |
+| 0 Entity | 0 | 5, 6 Engine 1, 2 | 0 stopped, 1 running | 1: N1 %, 2: turbine outlet temperature degC, 3: torque % (floats), 4: the engine control switch + 1: 1 OFF, 2 IDLE, 3 FLY (unsigned integer; 0 from a simulator older than this, and the IG leaves its switch knobs where they are) |
 | 0 Entity | 0 | 7 Main rotor | 1 when turning (Nr > 5 %) | 1: Nr %, 2: thrust N, 3: power W, 4: induced velocity m/s, 5: coning deg, 6: engine rating W (`HELI_P_MCP`, 432 kW: the IG's scale of the power for the blade slap) (floats) |
 | 13 System | 0 | 1 Geodetic origin | 1 when the geoid separation is given (`ig geoid`) | 1-2: latitude deg (double), 3-4: longitude deg (double), 5: elevation m MSL (float), 6: geoid separation m (float) |
 | 13 System | 0 | 2 Simulation state | 0 running, 1 paused, 2 crashed | 1: simulation speed (float), 2: start check serial (unsigned integer: a new one asks the IG for a new check), 3: flags: bit 0 the aircraft is on the ground, bit 1 the simulator waits for the start check (the IG covers the picture), bit 2 this start was moved to a clear spot, bit 3 word 4 is given, 4: the simulator's ground under the aircraft, m above mean sea level (float), 5: how far the start was moved, m (float) |
@@ -199,6 +199,7 @@ first (the bit pattern split in two).
 | 13 System | 0 | 4 Aural alert | 0 none, 1 warning, 2 caution | 1: alert serial (a new one is a new alert to play), 2: CAS message number, 3: 1 while a warning is unacknowledged, 4: 1 when the IG is the player (unsigned integers) |
 | 13 System | 0 | 5 Menu input | 1 | presses of the controller, counted since the start (unsigned integers): 1 menu (OPTIONS [Menu], and `ig menu`), 2 up, 3 down, 4 select (cross [A]), 5 back (circle [B]), 6: left (low 16 bits) and right (high 16 bits) |
 | 13 System | 0 | 6 Aural text | 1 | the alert's CAS text, 4 ASCII characters a word, the first in the high byte, ending at a zero (at most 24) |
+| 13 System | 0 | 8 Pilot aids (`f % 6 == 5`) | 1 | 1: the engaged autopilot modes, the flight computers' bits: 0 ALT, 1 HDG, 2 SPD, 3 NAV, 4 HOVER, 5 AUTO T/O, 6 AUTO LAND, 7 FMS; 2: flags: bit 0 the simulator takes the menu's requests 9-21, bit 1 word 1 is the flight computers' (their telemetry is there), bit 2 the pilot guidance is there (advice and the help card), bit 3 its advice is on, bit 4 the help card is shown, bit 5 the MASTER WARNING lamp is lit (the IG flashes it, 0.7 s period), bit 6 the MASTER CAUTION lamp is lit (unsigned integers) |
 | 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float), 6: view serial (unsigned integer: each view command of the host, the same view again included, has a new one) |
 | 1 View | 0 | 3 Look | 1 while the controller looks round (R1 held + right stick) | 1: x right, 2: y up (-1..1), 3: rate deg/s at full deflection (floats) |
 | 1 View | 0 | 2 Glance (with View Definition, 1 Hz, and at once on a press) | 1 | 1: glance presses (unsigned integer), 2: glance yaw deg right of the nose, 3: pitch deg, 4: horizontal FOV deg, 5: ease time s, 6: key hold time s (floats) |
@@ -309,9 +310,9 @@ Event ID 1. Three data words (unsigned integers unless noted):
 
 | Word | Content |
 |---|---|
-| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bits 8-11 the view it shows (0 cockpit .. 4 free) |
+| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bit 6 its scenery has not loaded where the aircraft is (it draws flat ground at the simulator's height there and shows a note; `status.ig.no_scenery`), bits 8-11 the view it shows (0 cockpit .. 4 free) |
 | 2 | sound volume 0..1 (float) |
-| 3 | request: serial (low 16 bits; a new serial is a new request) and code (bits 16-23): 1 open the telemetry window, 2 open the ground station, 3 open the mission page, 4 open the launcher (`ui open telemetry\|groundstation\|mission\|launcher`), 5 acknowledge MASTER WARNING and MASTER CAUTION (`btn mw_ack`, `btn mc_ack`), 6 the IG quits from its menu, 7 fly again from here (`start ground_run n=.. e=.. hdg=..` where the aircraft is), 8 fly again from the start location (`start ground_run hdg=..` at the origin, with the heading of the last ground start there) |
+| 3 | request: serial (low 16 bits; a new serial is a new request) and code (bits 16-23): 1 open the telemetry window, 2 open the ground station, 3 open the mission page, 4 open the launcher (`ui open telemetry\|groundstation\|mission\|launcher`), 5 acknowledge MASTER WARNING and MASTER CAUTION (`btn mw_ack`, `btn mc_ack`), 6 the IG quits from its menu, 7 fly again from here (`start ground_run n=.. e=.. hdg=..` where the aircraft is), 8 fly again from the start location (`start ground_run hdg=..` at the origin, with the heading of the last ground start there); the pilot aids (below): 9 engines one step up, 10 one step down, 11 HOVER, 12 ALT, 13 HDG, 14 SPD, 15 AUTO T/O, 16 AUTO LAND, 17 autopilot off, 18 the mission (FMS) engaged or disengaged, 19 the help card shown or hidden, 20 advice on, 21 advice off |
 
 The first state the host sees is a baseline (its request is not acted on). While the menu is open
 the host pauses the simulation (`sim pause`) and resumes it when the menu closes, unless it was
@@ -511,6 +512,30 @@ simulator older than these requests (it does not set the "ground height given" f
 Simulation state) the two "fly again" rows are left out and the reason reads "The simulator gave
 no reason".
 
+## Pilot aids
+
+The IG's menu (Esc, OPTIONS [Menu]) has the pilot's everyday aids, so nobody needs the ground
+station to start the engines, engage the autopilot or find the controls. Each row is a request
+(above) that the simulator turns into its own command, the one its panels and the controller use:
+
+| Row | Request | The simulator runs |
+|---|---|---|
+| Engines: start (one step up) | 9 | `sw eng1 <next>`, `sw eng2 <next>`: OFF to IDLE, IDLE to FLY; a switch at FLY stays |
+| Engines: shut down (one step down) | 10 | one step down, on the ground only (the controller's D-pad rule); in the air an event says so and nothing moves |
+| Autopilot: HOVER, ALT, HDG, SPD, AUTO T/O, AUTO LAND | 11-16 | `btn hover`, `btn ap_alt`, `btn ap_hdg`, `btn ap_spd`, `btn auto_to`, `btn auto_land`: each toggles its mode as the panel's button does; the row shows ON while the mode is engaged (Pilot aids word 1) |
+| Autopilot: all off | 17 | `btn ap_off` |
+| Autopilot: mission | 18 | `route engage` (the loaded route, the collective in its detent), or `btn fms` when the FMS is engaged |
+| Controls and help | 19 | `ui help toggle`: the ground station's help card in the overlay over the IG's picture |
+| Advice on / off | 20, 21 | `ui advice on\|off`: the advice under the alerts in the overlay |
+
+The Engines row shows both switches (OFF, IDLE, FLY) and the cockpit's rotary switches turn to
+them (the engine components' Data 4; the glTF nodes `ck_eng_switch_1`, `_2`,
+`docs/design/heli-model.md`). The rows the simulator cannot serve are left out: with a simulator
+older than this (no Pilot aids component, or flag bit 0 clear) the menu is as before; without the
+flight computers' telemetry (flag bit 1) the Autopilot rows show no ON; without the pilot guidance
+(flag bit 2) there is no Controls and help row and no Advice row. On its first start the IG shows
+"OPTIONS / Esc: menu and help" for 8 s.
+
 ## Datum
 
 Simulator altitudes are above mean sea level; Google Photorealistic 3D Tiles are above the WGS84
@@ -553,11 +578,13 @@ The status message to the ground station carries an `ig` object:
       "hot":{"valid":true,"msl":12.99,"local":15.99,"agl":14.15,"age":0.05},
       "origin":{"lat":52.3105000,"lon":4.7683000,"elev":-3.00},
       "ground":{"source":"ig","corr":-18.40,"target":-18.40,"answers":312},
-      "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase",
+      "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase","no_scenery":false,
       "solid":{"ig":true,"collide":true,"armed":true,"segments":33,"contacts":0,"crashes":0,
                "spot":{"check":true,"pending":false,"result":"clear","moved":0.0}}}
 ```
 
+`no_scenery`: the IG's scenery has not loaded where the aircraft is (IG state bit 6): it draws
+flat ground at the simulator's height there; the overlay page without `ig=1` then shows a note.
 `solid.ig`: the IG has solid scenery; `armed`: the hull has been clear since the start, a contact
 counts; `contacts`: reports received; `crashes`: flights ended by the scenery; `spot.result`:
 `checking`, `clear`, `moved`, `none found` or `not checked`; `spot.moved`: m.

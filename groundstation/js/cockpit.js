@@ -506,9 +506,20 @@ export class Cockpit {
     const switchBases = [];
     const bats = [];
     const guards = [];
-    for (const x of E.ROTARY_X) {
-      knobs.push(xf(stud(E.ROTARY_R, E.ROTARY_H), [x, E.Y, 0]));
-      bats.push(xf(new THREE.BoxGeometry(...E.POINTER), [x, E.Y, E.ROTARY_H + E.POINTER[2] / 2], [0, 0, Math.PI / 4]));
+    // the rotary engine control switches: knob and pointer turn together about the face normal, one
+    // node each (ck_eng_switch_1, _2) at the switch's centre; rotation z = E.SW_DEG of the position
+    // (OFF left, IDLE up, FLY right), from status.engines[i].switch
+    this.engSwitches = [];
+    for (const [k, x] of E.ROTARY_X.entries()) {
+      const sw = new THREE.Group();
+      sw.name = `ck_eng_switch_${k + 1}`;
+      sw.position.set(x, E.Y, 0);
+      this._mesh(sw, `ck_eng_switch_${k + 1}_knob`, [stud(E.ROTARY_R, E.ROTARY_H)], M.knob);
+      this._mesh(sw, `ck_eng_switch_${k + 1}_pointer`,
+        [xf(new THREE.BoxGeometry(...E.POINTER), [0, E.POINTER_OFFSET, E.ROTARY_H + E.POINTER[2] / 2])], M.switchBat);
+      sw.rotation.z = E.SW_DEG[E.SW_IDLE] * D2R;
+      panel.add(sw);
+      this.engSwitches.push(sw);
     }
     const SW = C.OVERHEAD.SWITCH;
     for (const x of E.TOGGLE_X) {
@@ -932,6 +943,17 @@ export class Cockpit {
     const blink = now % period < onTime;
     this.mwLamp.material.color.set(a && a.master_warning && blink ? K.mwOn : K.mwOff);
     this.mcLamp.material.color.set(a && a.master_caution ? K.mcOn : K.mcOff);
+    // the engine control switches where the simulator has them, turned at E.SW_RATE_DPS
+    const E = C.ENG_STRIP;
+    const engines = (S.status && S.status.engines) || [];
+    this.engSwitches.forEach((sw, i) => {
+      const pos = E.SW_NAMES.indexOf(engines[i] && engines[i].switch);
+      if (pos < 0) return;
+      const target = E.SW_DEG[pos] * D2R;
+      const step = E.SW_RATE_DPS * D2R * Math.max(0, dt);
+      const d = target - sw.rotation.z;
+      sw.rotation.z = Math.abs(d) <= step ? target : sw.rotation.z + Math.sign(d) * step;
+    });
 
     if (now - this.lastDraw >= (inside ? C.DRAW_INSIDE_MS : C.DRAW_OUTSIDE_MS)) {
       this.lastDraw = now;

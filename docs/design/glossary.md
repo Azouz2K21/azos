@@ -817,7 +817,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 114 headers: every `typedef struct`, 248 structures with 3089 fields. Unit and meaning come from the comment of each field.
+Generated from 114 headers: every `typedef struct`, 248 structures with 3093 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4275,6 +4275,9 @@ Generated from 114 headers: every `typedef struct`, 248 structures with 3089 fie
 | `menu_sent` | `uint32_t[IG_MENU_KEYS]` |  | Counters in the last Menu Input component sent |
 | `aural` | `ig_aural_t` |  | Aural alert to play (set by the simulator loop) |
 | `aural_sent` | `uint32_t` |  | seq in the last Aural component sent |
+| `guide` | `bool` |  | The simulator has the pilot guidance (overlay page, ui help, ui advice): set by its loop |
+| `advice_on` | `bool` |  | Alert advice is shown on the overlay (set by the simulator loop) |
+| `help_on` | `bool` |  | The controls and help card is shown (set by the simulator loop) |
 | `ig_state_seen` | `bool` |  | An IG state event arrived since connect |
 | `ig_menu_open` | `bool` |  | The IG's menu is open (kept when the link is lost) |
 | `ig_menu_avail` | `bool` |  | The IG has a menu |
@@ -4306,6 +4309,7 @@ Generated from 114 headers: every `typedef struct`, 248 structures with 3089 fie
 | `hull_burst` | `uint8_t` |  | Definitions still to send at once (an IG connected) |
 | `collide_off` | `bool` |  | "ig collide off": contacts and the terrain check do nothing |
 | `ig_solid` | `bool` |  | The IG reports contacts and checks start spots (IG state) |
+| `ig_no_scenery` | `bool` |  | The IG's scenery did not load where the aircraft is (IG state) |
 | `coll_armed` | `bool` |  | The hull has been clear since the start: a contact counts |
 | `coll_clear_t` | `double` |  | Wall time since which the hull is clear (or the start) |
 | `coll_start` | `uint32_t` |  | world_t start_serial coll_clear_t belongs to |
@@ -5246,7 +5250,7 @@ Generated from 114 headers: every `typedef struct`, 248 structures with 3089 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 186 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3298 constants.
+Generated from 186 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3310 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8086,7 +8090,19 @@ Generated from 186 files: every `#define` at file level (include guards and macr
 | `IG_STATE_FLAG_MOVED` | `4u` |  |  | Simulation state component, Data 3 bit 2: this start was moved to a clear spot (Data 5: how far) |
 | `IG_STATE_FLAG_SIM_GROUND` | `8u` |  |  | Simulation state component, Data 3 bit 3: Data 4 holds the simulator's ground under the aircraft (the IG draws it where it has no terrain) |
 | `IG_EVT_SOLID` | `32u` |  |  | IG state flags, bit 5: the IG reports contacts of the hull with its scenery and checks start spots |
+| `IG_EVT_NO_SCENERY` | `64u` |  |  | IG state flags, bit 6: the IG's scenery did not load where the aircraft is (network): it draws flat ground at the simulator's height (status ig.no_scenery, the overlay page's note) |
 | `IG_SPOT_AIR_M` | `1.0` |  | m | Skids higher than this above the ground: the aircraft is in the air for the start check |
+| `IG_COMP_SYS_AIDS` | `8u` |  |  | System component: pilot aids (State 1; Data 1 = engaged autopilot modes, the flight computers' AP_\* bits; Data 2 = IG_AIDS_FLAG_\* bits) |
+| `IG_AIDS_PHASE` | `5u` |  | frames | Frame phase of the 10 Hz pilot aids component: f % IG_COMPONENT_EVERY == IG_AIDS_PHASE |
+| `IG_AIDS_FLAG_REQUESTS` | `1u` |  |  | Pilot aids, Data 2 bit 0: the simulator takes the engine switch and autopilot requests of the IG's menu (an older one does not: the IG leaves those rows out) |
+| `IG_AIDS_FLAG_FCS` | `2u` |  |  | Pilot aids, Data 2 bit 1: Data 1 holds the autopilot modes of the flight computers (their telemetry is coming) |
+| `IG_AIDS_FLAG_GUIDE` | `4u` |  |  | Pilot aids, Data 2 bit 2: the simulator has the pilot guidance (overlay page, ui help and ui advice): the IG offers its help and advice rows |
+| `IG_AIDS_FLAG_ADVICE` | `8u` |  |  | Pilot aids, Data 2 bit 3: alert advice is shown on the overlay (ui advice on) |
+| `IG_AIDS_FLAG_HELP` | `16u` |  |  | Pilot aids, Data 2 bit 4: the controls and help card is shown on the overlay (ui help on) |
+| `IG_AIDS_FLAG_MASTER_WARNING` | `32u` |  |  | Pilot aids, Data 2 bit 5: the cockpit's MASTER WARNING lamp is lit (the IG flashes it) |
+| `IG_AIDS_FLAG_MASTER_CAUTION` | `64u` |  |  | Pilot aids, Data 2 bit 6: the cockpit's MASTER CAUTION lamp is lit |
+| `IG_ENG_SW_GIVEN` | `1u` |  |  | Engine components, Data 4 = the engine control switch position (HAL_ENG_SW_\*: 0 OFF, 1 IDLE, 2 FLY) + this; 0: not given (an older simulator) |
+| `IG_ENG_STATE_GIVEN` | `1u` |  |  | Engine components, Data 5 = the engine control state of the flight computers (fcs_eng_state_t: 0 OFF, 1 CRANK, 2 LIGHTOFF, 3 ACCEL, 4 IDLE, 5 FLY, 6 OEI, 7 RELIGHT, 8 SHUTDOWN, 9 MOTOR, 10 ABORT, 11 FAILED) + this; 0: not known (no flight computer telemetry, or an older simulator) |
 
 #### `sim/mission_params.h`
 
@@ -9065,7 +9081,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 114 headers: 156 enumerations with 1213 members. A member without a value in the source has the previous value plus one.
+Generated from 114 headers: 156 enumerations with 1226 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -10674,7 +10690,7 @@ Generated from 114 headers: 156 enumerations with 1213 members. A member without
 | `IG_FAIL_OVERFLOW` | `9` |  |
 | `IG_FAIL_COUNT` | `10` | Number of members (not a value) |
 
-**`ig_req_t`**: Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md).
+**`ig_req_t`**: Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md). From IG_REQ_ENG_UP on: the pilot aids of the IG's menu (engine switches, autopilot, help and advice on the overlay).
 
 | Member | Value | Meaning |
 |---|---|---|
@@ -10687,7 +10703,20 @@ Generated from 114 headers: 156 enumerations with 1213 members. A member without
 | `IG_REQ_QUIT` | `6` |  |
 | `IG_REQ_FLY_HERE` | `7` |  |
 | `IG_REQ_FLY_START` | `8` |  |
-| `IG_REQ_COUNT` | `9` | Number of members (not a value) |
+| `IG_REQ_ENG_UP` | `9` |  |
+| `IG_REQ_ENG_DOWN` | `10` |  |
+| `IG_REQ_AP_HOVER` | `11` |  |
+| `IG_REQ_AP_ALT` | `12` |  |
+| `IG_REQ_AP_HDG` | `13` |  |
+| `IG_REQ_AP_SPD` | `14` |  |
+| `IG_REQ_AUTO_TO` | `15` |  |
+| `IG_REQ_AUTO_LAND` | `16` |  |
+| `IG_REQ_AP_OFF` | `17` |  |
+| `IG_REQ_MISSION` | `18` |  |
+| `IG_REQ_HELP` | `19` |  |
+| `IG_REQ_ADVICE_ON` | `20` |  |
+| `IG_REQ_ADVICE_OFF` | `21` |  |
+| `IG_REQ_COUNT` | `22` | Number of members (not a value) |
 
 **`ig_hull_part_t`**: Parts of the hull, as the collision model names them (sim/obstacles.c).
 

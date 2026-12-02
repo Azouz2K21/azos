@@ -74,12 +74,18 @@ namespace
 	constexpr double ModelLeverRestDeg = 6.0;      // and collective lever, bottom and travel
 	constexpr double ModelLeverRangeDeg = 17.0;
 	const double ModelPedalDeg = FMath::RadiansToDegrees(FMath::Atan(0.06 / 0.17)); // pad 0.06 m on a 0.17 m arm
+	// the engine control switches about the panel's normal: OFF, IDLE, FLY (ENG_STRIP.SW_DEG of
+	// groundstation/js/visual_config.js)
+	constexpr double ModelSwitchDeg[3] = { 60.0, 0.0, -60.0 };
 	constexpr double SearchlightTiltDeg = -20.0;
 	constexpr int32 MaxTailBlades = 32;
 	constexpr float UnlitGlow = 800.0f;            // self-lit materials (displays): about 800 nit
 	constexpr float NavGlow = 3000.0f;             // lit bulbs
 	constexpr float FlashGlow = 30000.0f;
 	constexpr float LandingGlow = 30000.0f;
+	// the panel's MASTER WARNING lamp flashes (LAMP_BLINK_MS of groundstation/js/visual_config.js)
+	constexpr double MasterFlashPeriodS = 0.70;
+	constexpr double MasterFlashOnS = 0.42;
 	constexpr int32 MaxTextureSize = 8192;
 
 	FVector Cm(double X, double Y, double Z) { return FVector(X, Y, Z) * CmPerM; }
@@ -206,6 +212,18 @@ namespace
 	{
 		return Name.EndsWith(TEXT("_bulb")) || Name == TEXT("light_landing_lens");
 	}
+
+	/** The panel's master lamps: node, lit colour (K.mwOn, K.mcOn of groundstation/js/visual_config.js). */
+	bool PanelLamp(const FString& Name, bool& bWarning, FLinearColor& On)
+	{
+		bWarning = Name == TEXT("ck_lamp_master_warning");
+		if (!bWarning && Name != TEXT("ck_lamp_master_caution"))
+		{
+			return false;
+		}
+		On = FLinearColor::FromSRGBColor(bWarning ? FColor(0xff, 0x2a, 0x1a) : FColor(0xff, 0xb0, 0x20));
+		return true;
+	}
 }
 
 AAzosHelicopter::AAzosHelicopter()
@@ -314,6 +332,7 @@ bool AAzosHelicopter::BuildGltfModel()
 		return false;
 	}
 	BuildGltfMaterials(G);
+	GltfPanelLamps.Reset();
 	BuildGltfNodes(G, G.FindNode(TEXT("heli")));
 	bGltf = true;
 
@@ -360,6 +379,14 @@ bool AAzosHelicopter::BuildGltfModel()
 	GltfPedals = { GltfNode(TEXT("ck_pedal_left_l")), GltfNode(TEXT("ck_pedal_left_r")), GltfNode(TEXT("ck_pedal_right_l")),
 		GltfNode(TEXT("ck_pedal_right_r")) };
 	GltfPilot = GltfNode(TEXT("pilot"));
+	GltfEngSwitches.Reset();
+	for (const TCHAR* Name : { TEXT("ck_eng_switch_1"), TEXT("ck_eng_switch_2") })
+	{
+		if (USceneComponent* C = GltfNode(Name))
+		{
+			GltfEngSwitches.Add(C);
+		}
+	}
 	for (int32 K = 0; K < 2; ++K)
 	{
 		if (const USceneComponent* E = GltfNode(K == 0 ? TEXT("engine_left_exhaust") : TEXT("engine_right_exhaust")))
@@ -406,6 +433,9 @@ void AAzosHelicopter::BuildGltfNodes(const FAzosGltf& G, int32 RootNode)
 			M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			M->bUseAsyncCooking = true;
 			const bool bBulb = IsBulb(N.Name);
+			bool bWarningLamp = false;
+			FLinearColor LampOn;
+			const bool bPanelLamp = PanelLamp(N.Name, bWarningLamp, LampOn);
 			int32 Section = 0;
 			for (const FAzosGltfPrimitive& P : G.Meshes[N.Mesh])
 			{
@@ -442,6 +472,21 @@ void AAzosHelicopter::BuildGltfNodes(const FAzosGltf& G, int32 RootNode)
 						Own->SetScalarParameterValue(TEXT("Glow"), 0.0f);
 						GltfMaterials.Add(Own);
 						GltfBulbs.Add(N.Name, Own);
+						Material = Own;
+					}
+				}
+				else if (bPanelLamp && G.Materials.IsValidIndex(P.Material))
+				{
+					// a master lamp: a material of its own, its colour set as the simulator lights it
+					if (UMaterialInstanceDynamic* Own = ModelMaterial(this, G.Materials[P.Material], GltfTextures))
+					{
+						GltfMaterials.Add(Own);
+						FPanelLamp L;
+						L.Material = Own;
+						L.Off = G.Materials[P.Material].BaseColor;
+						L.On = LampOn;
+						L.bWarning = bWarningLamp;
+						GltfPanelLamps.Add(L);
 						Material = Own;
 					}
 				}
@@ -1091,6 +1136,15 @@ void AAzosHelicopter::ApplyGltfParts(const FAzosHostState& S, double Now)
 		}
 	}
 
+	// The engine control switches where the simulator has them (an older one does not say: they stay)
+	for (int32 K = 0; K < GltfEngSwitches.Num() && K < 2; ++K)
+	{
+		if (S.EngineSwitch[K] >= AzosScene::SwitchOff && S.EngineSwitch[K] <= AzosScene::SwitchFly)
+		{
+			SetJoint(GltfEngSwitches[K], FileRotation(FileZ, ModelSwitchDeg[S.EngineSwitch[K]]));
+		}
+	}
+
 	// Cockpit controls, both seats
 	if (const AzosCigi::FArtPart* A = Part(PartCyclic))
 	{
@@ -1164,6 +1218,14 @@ void AAzosHelicopter::ApplyLights(const FAzosHostState& S, double Now)
 		LandingLens->SetScalarParameterValue(TEXT("Glow"), bLanding ? LandingGlow : 0.0f);
 	}
 	SearchlightBeam->SetVisibility(S.bLight[CompSearchlight]);
+	// the panel's master lamps as the simulator's annunciators have them (Pilot aids; an older
+	// simulator: dark), the warning flashing
+	const bool bFlash = FMath::Fmod(Now, MasterFlashPeriodS) < MasterFlashOnS;
+	for (const FPanelLamp& L : GltfPanelLamps)
+	{
+		const bool bLit = L.bWarning ? (S.Aids.bMasterWarning && bFlash) : S.Aids.bMasterCaution;
+		L.Material->SetVectorParameterValue(TEXT("Color"), bLit ? L.On : L.Off);
+	}
 }
 
 void AAzosHelicopter::UpdateDust(const FAzosHostState& S, double GroundMslM, float DeltaSeconds)
