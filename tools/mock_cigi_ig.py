@@ -62,6 +62,12 @@ STATE_SOLID = 32                          # IG state flags, bit 5: contacts repo
 EVENT_STATE, EVENT_SPOT = 1, 2
 SPOT_CHECKING, SPOT_CLEAR, SPOT_MOVE, SPOT_NONE, SPOT_NOT_CHECKED = range(5)
 REQ_FLY_HERE, REQ_FLY_START = 7, 8
+# pilot aids: the menu's requests, the System pilot aids component and its flags, the engine switches
+REQ_ENG_UP, REQ_ENG_DOWN, REQ_AP_HOVER = 9, 10, 11
+COMP_AIDS = 8
+AIDS_REQUESTS, AIDS_FCS = 1, 2
+AP_BITS = ['ALT', 'HDG', 'SPD', 'NAV', 'HOVER', 'AUTO T/O', 'AUTO LAND', 'FMS']  # the flight computers' AP_* bits
+ENG_SW = ['OFF', 'IDLE', 'FLY']
 FLAG_GROUND, FLAG_CHECK, FLAG_MOVED, FLAG_SIM_GROUND = 1, 2, 4, 8
 
 
@@ -771,6 +777,7 @@ class Check:
                                                      ig.last['celestial']['date']) if 'celestial' in ig.last else '')
 
         self.solid_checks(origin)
+        self.aids_checks()
 
         # failure reports
         e0 = len(ws.events)
@@ -1001,6 +1008,72 @@ def _solid_checks(self, origin):
 
 
 Check.solid_checks = _solid_checks
+
+
+def _aids_checks(self):
+    """Pilot aids: the engine switches and autopilot modes reach the IG; the menu's requests work."""
+    ig, ws = self.ig, self.ws
+
+    def switches():
+        return [e.get('switch') for e in (ws.status or {}).get('engines', [])]
+
+    def ig_switches():
+        return [ENG_SW[d - 1] if 1 <= d <= len(ENG_SW) else None
+                for d in (ig.components.get((0, 5 + k), {}).get('data', [0] * 6)[3] for k in range(2))]
+
+    def aids():
+        return ig.components.get((13, COMP_AIDS), {})
+
+    def ig_modes():
+        a = aids()
+        return [n for i, n in enumerate(AP_BITS) if a.get('data', [0])[0] & (1 << i)] if a else None
+
+    # the IG state event carries the requests (sent by an IG with solid scenery; no contacts or start
+    # checks meanwhile)
+    self.cmd('ig collide off', 0.05)
+    self.cmd('ig spot off', 0.05)
+    ig.solid = True
+    self.cmd('sim reset ground', 0.3)
+    self.cmd('sim resume', 0.05)
+    self.cmd('sw eng1 OFF', 0.05)
+    self.cmd('sw eng2 OFF', 0.05)
+    self.wait(lambda: (aids().get('data', [0, 0])[1] & AIDS_FCS) != 0 and ig_switches() == ['OFF', 'OFF'], 3.0)
+    a = aids()
+    self.ok("pilot aids component: the simulator takes the requests, the modes are the flight computers'",
+            a.get('state') == 1 and (a.get('data', [0, 0])[1] & (AIDS_REQUESTS | AIDS_FCS)) == AIDS_REQUESTS | AIDS_FCS,
+            'flags %s' % (a.get('data', [None, None])[1]))
+    self.ok('engine switches to the IG (engine components, Data 4 = position + 1)', ig_switches() == switches() == ['OFF', 'OFF'],
+            'IG %s, simulator %s' % (ig_switches(), switches()))
+    ig.ask(REQ_ENG_UP)
+    up1 = self.wait(lambda: switches() == ['IDLE', 'IDLE'] and ig_switches() == ['IDLE', 'IDLE'], 2.0)
+    ig.ask(REQ_ENG_UP)
+    up2 = self.wait(lambda: switches() == ['FLY', 'FLY'] and ig_switches() == ['FLY', 'FLY'], 2.0)
+    ig.ask(REQ_ENG_DOWN)
+    down = self.wait(lambda: switches() == ['IDLE', 'IDLE'], 2.0)
+    self.ok('menu "Engines": up OFF > IDLE > FLY, down on the ground', up1 and up2 and down, 'now %s' % switches())
+    self.cmd('sim reset hover', 0.3)
+    self.cmd('sim resume', 1.5)
+    sw0 = switches()
+    e0 = len(ws.events)
+    ig.ask(REQ_ENG_DOWN)
+    self.pump(0.8)
+    self.ok('menu "Engines": no step down in flight', switches() == sw0 and sw0 == ['FLY', 'FLY']
+            and self.event_seen(r'step down on the ground only', e0) is not None, 'switches %s' % switches())
+    modes0 = list((ws.status or {}).get('modes', {}).get('ap', []))
+    same0 = ig_modes() == modes0
+    ig.ask(REQ_AP_HOVER)
+    flipped = self.wait(lambda: (('HOVER' in ((ws.status or {}).get('modes', {}).get('ap', []))) != ('HOVER' in modes0))
+                        and ig_modes() == (ws.status or {}).get('modes', {}).get('ap', []), 3.0)
+    self.ok('menu "Autopilot": HOVER toggled, the engaged modes reach the IG', same0 and flipped,
+            'before %s (IG %s), after %s (IG %s)' % (modes0, same0, (ws.status or {}).get('modes', {}).get('ap'), ig_modes()))
+    self.cmd('ig collide on', 0.05)
+    self.cmd('ig spot on', 0.05)
+    ig.solid = False
+    self.cmd('sim reset hover', 0.3)
+    self.cmd('sim resume', 0.3)
+
+
+Check.aids_checks = _aids_checks
 
 
 def serve(ig):
