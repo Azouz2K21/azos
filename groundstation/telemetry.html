@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- keep this title: the simulator finds the telemetry window by it (docs/icd/ground-station-protocol.md, "AZOS app") -->
+<title>AZOS Telemetry</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="telemetry.css">
+<script>
+/* Script errors (including module load failures) show on the page. */
+(function () {
+  function show(msg) {
+    var box = document.getElementById('err-toast');
+    if (!box) return;
+    box.hidden = false;
+    var d = document.createElement('div');
+    d.textContent = msg;
+    box.appendChild(d);
+    while (box.childNodes.length > 6) box.removeChild(box.firstChild);
+  }
+  window.__gsError = show;
+  window.addEventListener('error', function (e) {
+    var where = e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '';
+    show('JS error: ' + (e.message || e) + where);
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    show('Unhandled promise: ' + ((e.reason && e.reason.message) || e.reason));
+  });
+})();
+</script>
+</head>
+<body>
+<!--
+  The ground station's flight data without the 3D view, for a second monitor: primary flight
+  display, engines and rotor, fuel and drive train, crew alerts, the map with the route, the flown
+  path and the obstacles, the flight computer lanes and the injected faults, and live plots. It only
+  shows: it sends no pilot input and no command (the AZOS app opens it with ui open telemetry;
+  /?layout=telemetry comes here too).
+-->
+<div id="tm">
+  <header id="topbar">
+    <div class="brand">AZOS <span>TELEMETRY</span></div>
+    <div class="tb-item" title="WebSocket connection"><span id="conn-dot" class="dot"></span><span id="conn-text" class="mono">CONNECTING</span></div>
+    <div class="tb-item"><span class="lbl">SIM T</span><span id="tb-time" class="mono">--:--.-</span></div>
+    <div class="tb-item"><span class="lbl">RUN</span><span id="tb-run" class="mono">--</span></div>
+    <div class="tb-item"><span class="lbl">PHASE</span><span id="tb-phase" class="mono">--</span></div>
+    <div class="tb-item"><span class="lbl">LAW</span><span id="tb-law" class="mono">--</span></div>
+    <div class="tb-item"><span class="lbl">UNREAL</span><span id="tb-ig" class="mono">--</span></div>
+    <div class="tb-item grow"><span class="lbl">AT</span><span id="tb-geo" class="mono">--</span></div>
+    <div class="tb-item"><button id="tb-launcher" class="btn sm" title="Open the AZOS launcher">LAUNCHER</button></div>
+  </header>
+  <div id="fma" class="tm-fma"></div>
+  <section class="tm-pfd pfd-wrap"><canvas id="pfd"></canvas></section>
+  <section class="tm-eng">
+    <div class="eng-wrap"><canvas id="eng"></canvas></div>
+    <div class="eng-wrap tm-dt"><canvas id="dt"></canvas></div>
+  </section>
+  <section class="tm-map" id="tm-map"></section>
+  <section class="tm-plots" id="tm-plots"></section>
+  <section class="tm-sys" id="tm-sys"></section>
+  <section class="tm-side">
+    <div id="cas"></div>
+    <div id="tm-mis"></div>
+  </section>
+  <div id="tm-hidden" hidden></div>
+</div>
+<div id="err-toast" hidden title="Click to dismiss"></div>
+<script type="module" src="js/telemetry.js"></script>
+</body>
+</html>

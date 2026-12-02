@@ -387,13 +387,41 @@ static void api_google_tiles(client_t *c, const char *method, const char *req, c
     http_json(c, gtiles_http(method, body, config, time(NULL), out, sizeof(out)), out);
 }
 
+/** The app endpoint (SRV_APP_URL): answered by the simulator's callback (server_cb_t.on_app). */
+static void api_app(client_t *c, const char *method, const char *req, const char *body, const server_cb_t *cb)
+{
+    char out[SRV_APP_REPLY_MAX];
+    int code;
+    if (!loopback_request(req)) {
+        http_json(c, GTILES_HTTP_FORBIDDEN, "{\"error\":\"only a program on this computer may use this\"}");
+        return;
+    }
+    if (cb == NULL || cb->on_app == NULL) {
+        http_json(c, GTILES_HTTP_UNAVAILABLE, "{\"error\":\"no app host\"}");
+        return;
+    }
+    out[0] = '\0';
+    code = cb->on_app(cb->ctx, method, body, out, sizeof(out));
+    http_json(c, code, out[0] != '\0' ? out : "{}");
+}
+
+/** Whether a request's path is an API path (exactly, or followed by a query). */
+static bool is_api(const char *url, const char *path)
+{
+    size_t n = strlen(path);
+    return (strncmp(url, path, n) == 0) && ((url[n] == '\0') || (url[n] == '?'));
+}
+
 static void http_request(client_t *c, char *req, const char *body, const server_cb_t *cb, int idx)
 {
     char method[SRV_METHOD_TEXT], url[SRV_URL_TEXT], key[SRV_WS_KEY_TEXT], upg[SRV_UPGRADE_TEXT];
-    size_t api = strlen(GTILES_URL);
     bool parsed = (sscanf(req, "%7s %511s", method, url) == SRV_REQUEST_FIELDS); /* widths: the sizes less 1 */
-    if (parsed && (strncmp(url, GTILES_URL, api) == 0) && ((url[api] == '\0') || (url[api] == '?'))) {
+    if (parsed && is_api(url, GTILES_URL)) {
         api_google_tiles(c, method, req, body);
+        return;
+    }
+    if (parsed && is_api(url, SRV_APP_URL)) {
+        api_app(c, method, req, body, cb);
         return;
     }
     if (!parsed || strcmp(method, "GET") != 0) {
@@ -486,23 +514,35 @@ static void ws_input(client_t *c, const server_cb_t *cb, int idx)
 
 /* ---- Public API -------------------------------------------------------------------------------- */
 
-int server_open(uint16_t port, const char *root)
+/** Socket library and connection slots, and the folder files are served from. False when the
+    socket library cannot be started. */
+static bool server_init(const char *root)
 {
-    struct sockaddr_in a;
-    int one = 1, i;
+    int i;
 #ifdef _WIN32
     WSADATA wd;
-    u_long nb = 1;
-    if (WSAStartup(MAKEWORD(SRV_WINSOCK_MAJOR, SRV_WINSOCK_MINOR), &wd) != 0) return -1;
+    if (WSAStartup(MAKEWORD(SRV_WINSOCK_MAJOR, SRV_WINSOCK_MINOR), &wd) != 0) return false;
 #endif
     snprintf(g_root, sizeof(g_root), "%s", root);
     for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
         memset(&g_c[i], 0, sizeof(g_c[i]));
         g_c[i].s = SOCK_BAD;
     }
-    g_listen = socket(AF_INET, SOCK_STREAM, 0);
-    if (g_listen == SOCK_BAD) return -1;
+    return true;
+}
+
+/** Listen on a loopback port; false when the port is in use (or no socket can be made). */
+static bool listen_on(uint16_t port)
+{
+    struct sockaddr_in a;
+    int one = 1;
 #ifdef _WIN32
+    u_long nb = 1;
+#endif
+    g_listen = socket(AF_INET, SOCK_STREAM, 0);
+    if (g_listen == SOCK_BAD) return false;
+#ifdef _WIN32
+    /* another program on the port makes bind fail, whatever its options (no port sharing) */
     setsockopt(g_listen, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&one, sizeof(one));
     ioctlsocket(g_listen, FIONBIO, &nb);
 #else
@@ -516,9 +556,86 @@ int server_open(uint16_t port, const char *root)
     if (bind(g_listen, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(g_listen, SRV_LISTEN_BACKLOG) != 0) {
         sock_close(g_listen);
         g_listen = SOCK_BAD;
+        return false;
+    }
+    return true;
+}
+
+int server_open(uint16_t port, const char *root)
+{
+    if (!server_init(root)) return -1;
+    if (!listen_on(port)) {
+#ifdef _WIN32
+        WSACleanup();
+#endif
         return -1;
     }
     return 0;
+}
+
+/** Whether an exclusive bind of a test socket to the wildcard address of the family (0.0.0.0 or
+    [::]) on the port fails because another socket holds the port. False when the family is not
+    available. */
+static bool held_in_family(int family, uint16_t port)
+{
+    struct sockaddr_in a4;
+    struct sockaddr_in6 a6;
+    sock_t s = socket(family, SOCK_STREAM, 0);
+    bool busy;
+    int one = 1, r;
+    if (s == SOCK_BAD) return false;
+#ifdef _WIN32
+    setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&one, sizeof(one));
+#else
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
+#endif
+    if (family == AF_INET) {
+        memset(&a4, 0, sizeof(a4));
+        a4.sin_family = AF_INET;
+        a4.sin_port = htons(port);
+        a4.sin_addr.s_addr = htonl(INADDR_ANY);
+        r = bind(s, (struct sockaddr *)&a4, sizeof(a4));
+    } else {
+        memset(&a6, 0, sizeof(a6));
+        a6.sin6_family = AF_INET6;
+        a6.sin6_port = htons(port);
+        a6.sin6_addr = in6addr_any;
+        r = bind(s, (struct sockaddr *)&a6, sizeof(a6));
+    }
+#ifdef _WIN32
+    busy = (r != 0) && ((WSAGetLastError() == WSAEADDRINUSE) || (WSAGetLastError() == WSAEACCES));
+#else
+    busy = (r != 0) && (errno == EADDRINUSE);
+#endif
+    sock_close(s);
+    return busy;
+}
+
+/** Whether another program holds the port on any address of this computer: 127.0.0.1, [::1] or
+    the wildcard of either family. The exclusive wildcard bind fails when any socket of the family
+    holds the port, so a program on 127.0.0.1:<port> or [::1]:<port> that does not exclude others
+    is seen too: it could bind beside the simulator, and a browser asked for
+    http://localhost:<port>/ may connect to it (over IPv6 first). */
+static bool port_busy(uint16_t port)
+{
+    return held_in_family(AF_INET, port) || held_in_family(AF_INET6, port);
+}
+
+int server_open_search(uint16_t first, int count, const char *root, uint16_t *chosen)
+{
+    int i;
+    if (!server_init(root)) return -1;
+    for (i = 0; i < count && (long)first + i <= (long)UINT16_MAX; i++) {
+        if (port_busy((uint16_t)(first + i))) continue;
+        if (listen_on((uint16_t)(first + i))) {
+            if (chosen != NULL) *chosen = (uint16_t)(first + i);
+            return 0;
+        }
+    }
+#ifdef _WIN32
+    WSACleanup();
+#endif
+    return -1;
 }
 
 static void accept_new(void)

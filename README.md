@@ -27,6 +27,45 @@ How it works, with a glossary of every term and variable, is explained in
 > **Demonstration project.** AZOS has not been reviewed by a certification authority, its
 > tools are not qualified, and it must not be used to fly anything real.
 
+## Quick start (Windows)
+
+1. Build once (`make`, see [Fly it](#fly-it)), then put AZOS in the Start menu, from the
+   repository folder:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File tools\app\install.ps1
+   ```
+
+2. Pin it: **Start > All > AZOS**, right-click, **Pin to taskbar** (Windows lets only you pin).
+3. Click **AZOS** on the taskbar. The simulator starts hidden on the first free port from 8090
+   (no console window; its output goes to `logs\`, which also says which build runs) and the
+   **AZOS launcher** opens. Click AZOS again at any time, even twice quickly, to bring the
+   launcher back: it never starts a second simulator.
+4. In the launcher, **FLY IN UNREAL** starts the Unreal image generator on your Unreal monitor
+   with the free Cesium world and connects it ([High-fidelity graphics](#high-fidelity-graphics-unreal-engine));
+   **TELEMETRY** opens the flight data, map, lanes and plots on the other monitor.
+
+![The AZOS launcher](docs/images/launcher.png)
+
+| Launcher button | What it does |
+|---|---|
+| FLY IN UNREAL | starts the Unreal IG (the packaged build in `D:\AzosIG\package`, else the editor's game mode) on the chosen monitor and connects it; STOP UNREAL next to its status stops it |
+| TELEMETRY | flight data without a 3D view, for a second monitor: primary flight display, engines and rotor, fuel and drive train, crew alerts, map with the route, flown path and obstacles, the three lanes and injected faults, live plots. It only shows: it sends no pilot input |
+| GROUND STATION | the full ground station, with its 3D view |
+| MISSION & OBSTACLES, SCENARIOS | the ground station's MISSION or SCENARIOS tab without the 3D view |
+| CHANGE LOCATION | an airport (ICAO, IATA, name or city), then a runway end or helipad: **START AT**; or click a point on the map and give a heading: **START AT MAP POINT**. The simulator restarts on the ground there (rotor turning unless you untick it); Unreal and every window follow |
+| SETTINGS | the monitor for Unreal and for the other windows (a sketch of your monitors shows which is which), Unreal's sound, and the scenery: free Cesium (default) or Google 3D (billed per tile; it shows this month's Google tile requests against the cap) |
+| QUIT AZOS | stops the Unreal IG and the simulator AZOS started, and closes the AZOS windows |
+
+![The AZOS telemetry window in cruise: primary flight display and mode annunciator, rotor and
+engine gauges, fuel and drive train, map, height, speed and rotor plots, the three lanes, crew
+alerts and mission progress](docs/images/telemetry-window.png)
+
+The windows open without browser tabs or address bar (Edge, else Chrome, on a profile of their
+own) and group under the AZOS taskbar button. The settings are kept in
+`groundstation/app_settings.json`. Remove the entry with `tools\app\uninstall.ps1`. Needs Python
+3.9 or later and Edge or Chrome; the starter runs `make sitl` first when `make` is on the PATH.
+
 ## Fly it
 
 **Windows** (MinGW-w64 or MSYS2 with `gcc` and `make` on the PATH): double-click `run.bat`,
@@ -46,7 +85,8 @@ run.bat --scenario microburst_approach   # any scenario in scenarios/
 ```
 
 The script builds `build/azos_sitl`, starts it, and opens the ground station at
-<http://localhost:8080/>. Ctrl+C stops it.
+<http://localhost:8080/>, or on the next free port when another program has 8080 (the simulator
+prints the address; `--port N` asks for one port and stops if it is taken). Ctrl+C stops it.
 
 ### Controls
 
@@ -355,7 +395,8 @@ HLR-FCS-140 to HLR-FCS-149.
 The simulator can fly from any airport on Earth, over real terrain, with real imagery in the 3D
 view.
 
-**Pick an airport.** On **WEATHER / SIM**, the **World** card searches 71,000 airports and
+**Pick an airport.** In the AZOS launcher, **CHANGE LOCATION** (see [Quick start](#quick-start-windows));
+or on **WEATHER / SIM**, the **World** card searches 71,000 airports and
 heliports (OurAirports) by ICAO or IATA code, name or city. Choose the spot: the airport
 reference point, a runway threshold or a helipad. With **ALIGN WITH RUNWAY** ticked the aircraft
 faces down the runway. **SET ORIGIN** moves the simulator's flat world there

@@ -227,6 +227,13 @@ html, body {
   50% { background: transparent; color: var(--amber); }
 }
 
+/* no 3D view (?view=off, the AZOS app's mission and scenario windows): the panels on the left and the
+   flight data on the right, both full height */
+body.view-off { --right-w: clamp(440px, 36vw, 700px); }
+body.view-off #bottom { grid-row: 2 / 4; grid-column: 1; overflow: hidden; }
+body.view-off #tabs { flex-wrap: wrap; }
+body.view-off #right { grid-row: 2 / 4; grid-template-rows: auto minmax(0, 1fr) minmax(150px, 40%); }
+
 /* ---------- bottom tabbed panels ---------- */
 #bottom {
   grid-row: 3;

@@ -30,7 +30,7 @@ COV     ?=
 
 ifeq ($(OS),Windows_NT)
   EXE     := .exe
-  SYSLIBS := -lws2_32 -lwinmm -lshell32
+  SYSLIBS := -lws2_32 -lwinmm -lshell32 -lole32 -luser32
   # make runs recipes in cmd.exe when no sh.exe is on the PATH; cmd expands %OS%, sh does not.
   ifeq ($(shell echo %OS%),Windows_NT)
     CMD_SHELL := 1

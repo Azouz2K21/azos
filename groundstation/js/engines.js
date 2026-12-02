@@ -264,7 +264,9 @@ export function casItems(status) {
 }
 
 export class CasList {
-  constructor(root, store, net) {
+  /** opts.aural false: no aural alerts from this page (the telemetry window: the cockpit or the
+      ground station sounds them); opts.readOnly: the lamps do not acknowledge. */
+  constructor(root, store, net, opts = {}) {
     this.net = net;
     this.store = store;
     this.sig = '';
@@ -277,8 +279,13 @@ export class CasList {
       h('div', { class: 'cas-head' }, h('span', { class: 'cas-title' }, 'CAS'), this.cnt, this.audioBtn),
       h('div', { class: 'lamps' }, this.mw, this.mc),
       this.list);
-    // the aural alerts, when the simulator gives them to the ground station (aural.js)
-    this.aural = new AuralPlayer(store, (on) => setText(this.audioBtn, on ? 'AURAL ON' : 'AURAL OFF'));
+    // the aural alerts, when the simulator gives them to the ground station (aural.js); none from
+    // a page that only shows (the telemetry window)
+    this.aural = opts.aural === false
+      ? { toggle() {} }
+      : new AuralPlayer(store, (on) => setText(this.audioBtn, on ? 'AURAL ON' : 'AURAL OFF'));
+    if (opts.aural === false) this.audioBtn.hidden = true;
+    this.readOnly = opts.readOnly === true; // shows the lamps; pressing them acknowledges nothing
     store.on('status', (s) => {
       this.update(casItems(s));
       const a = s.annunc || {};
@@ -288,6 +295,7 @@ export class CasList {
   }
 
   ack(which) {
+    if (this.readOnly) return;
     this.net.send(`btn ${which}`);
   }
 

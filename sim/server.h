@@ -3,8 +3,10 @@
  * @brief Minimal HTTP and WebSocket server for the ground station (test equipment, host only).
  *
  * Serves static files from a root directory and upgrades `GET /ws` to a WebSocket
- * (RFC 6455: masked client frames, fragmentation, ping/pong and close). Single-threaded,
- * non-blocking, polled from the simulator loop.
+ * (RFC 6455: masked client frames, fragmentation, ping/pong and close). Answers two endpoints
+ * to programs on this computer: the Google 3D Tiles budget (gtiles.h) and the app endpoint
+ * (SRV_APP_URL, server_cb_t.on_app). Single-threaded, non-blocking, polled from the simulator
+ * loop.
  */
 #ifndef SERVER_H
 #define SERVER_H
@@ -20,10 +22,17 @@ typedef struct {
     void (*on_open)(void *ctx, int client);                   /**< WebSocket opened. */
     void (*on_text)(void *ctx, int client, const char *text); /**< Text message received. */
     void *ctx;                                                /**< Passed to the callbacks. */
+    /** A request to the app endpoint (SRV_APP_URL) from this computer: write the JSON answer to
+        out and return the HTTP status. NULL: the endpoint answers 503. */
+    int (*on_app)(void *ctx, const char *method, const char *body, char *out, size_t out_size);
 } server_cb_t;
 
-/** Open the listening socket. Returns 0 on success. */
+/** Open the listening socket on a loopback port. Returns 0 on success, -1 when the port is in use. */
 int server_open(uint16_t port, const char *root);
+
+/** Open the listening socket on the first free loopback port of first .. first + count - 1, and
+    write it to chosen. Returns 0 on success, -1 when every one is in use. */
+int server_open_search(uint16_t first, int count, const char *root, uint16_t *chosen);
 
 /** Accept, read and write for up to timeout_ms milliseconds. */
 void server_poll(int timeout_ms, const server_cb_t *cb);

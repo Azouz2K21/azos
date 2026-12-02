@@ -756,7 +756,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 90 headers: every `typedef struct`, 191 structures with 2411 fields. Unit and meaning come from the comment of each field.
+Generated from 93 headers: every `typedef struct`, 199 structures with 2467 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2811,6 +2811,100 @@ Generated from 90 headers: every `typedef struct`, 191 structures with 2411 fiel
 | `lvdt_hook_ctx` | `void *` |  | Its context |
 | `discrete` | `bool[ACT_CH]` |  | Engage discrete of each lane |
 
+#### `sim/app_host.h`
+
+**`app_monitor_t`**: One monitor, in virtual-screen pixels.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | `int` |  | Rectangle |
+| `y` | `int` |  | Rectangle |
+| `w` | `int` |  | Rectangle |
+| `h` | `int` |  | Rectangle |
+| `primary` | `bool` |  | The primary monitor |
+| `device` | `int` |  | Number of its device name \\\\.\\DISPLAYn (sort key) |
+
+**`app_settings_t`**: The app settings (APP_SETTINGS_FILE).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `unreal_monitor` | `int` |  | 1..n, 0 = choose (the primary) |
+| `telemetry_monitor` | `int` |  | 1..n, 0 = choose (another than Unreal's) |
+| `sound` | `bool` |  | Unreal's sound on (off: -nosound) |
+| `world` | `app_world_t` |  | Scenery of the IG: cesium (default) or google (opt-in) |
+
+**`app_ig_proc_t`**: The IG process started by the app host.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `running` | `bool` |  | Started and not seen to exit |
+| `handle` | `uintptr_t` |  | Process handle (Windows), 0 in tests |
+| `pid` | `unsigned long` |  | Process ID |
+| `monitor` | `int` |  | Monitor it was put on (1-based) |
+| `world` | `app_world_t` |  | World it was started with |
+| `cigi_port` | `int` |  | UDP port it listens on |
+| `editor` | `bool` |  | The editor's game mode (false: the packaged build) |
+
+**`app_tag_t`**: App window awaited to be given the AZOS taskbar identity.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `used` | `bool` |  |  |
+| `title` | `char[APP_TITLE_MAX]` |  | Exact window title (the page's title) |
+| `deadline` | `double` | s | Wall time after which it is no longer looked for |
+
+**`app_host_t`**: State of the app host.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `port` | `uint16_t` |  | The simulator's HTTP port, 0 before it listens |
+| `pid` | `unsigned long` |  | The simulator's process ID |
+| `by_app` | `bool` |  | Started by the AZOS app (--app): app quit stops it |
+| `quit` | `bool` |  | app quit asked for: the simulator stops |
+| `close_pages` | `bool` |  | app quit asked for: tell the pages to close (sitl_main) |
+| `root` | `char[APP_PATH_MAX]` |  | Ground station folder, absolute |
+| `repo` | `char[APP_PATH_MAX]` |  | Repository: the folder above it |
+| `settings_path` | `char[APP_PATH_MAX]` |  | APP_SETTINGS_FILE in the ground station folder |
+| `instance_path` | `char[APP_PATH_MAX]` |  | APP_INSTANCE_FILE next to the NVM folder ("" = none) |
+| `set` | `app_settings_t` |  |  |
+| `mon` | `app_monitor_t[APP_MONITORS_MAX]` |  |  |
+| `n_mon` | `int` |  |  |
+| `next_mon_t` | `double` |  | Next monitor enumeration, wall time s |
+| `ig` | `app_ig_proc_t` |  |  |
+| `tag` | `app_tag_t[APP_TAG_PENDING]` |  |  |
+| `next_tag_t` | `double` |  | Next search for awaited windows, wall time s |
+| `browser` | `char[APP_PATH_MAX]` |  | Edge or Chrome executable ("" = default browser) |
+| `msg` | `char[APP_MSG_MAX]` |  | Last action, for the launcher |
+| `launch` | `app_launch_fn` |  | Process launcher (the real one by default) |
+| `launch_ctx` | `void *` |  |  |
+| `no_windows` | `bool` |  | Tests: never look for or move real windows |
+
+#### `sim/app_tables.h`
+
+**`app_page_def_t`**: A page `ui open` knows.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `name` | `const char *` |  | Name in `ui open &lt;name>` |
+| `title` | `const char *` |  | Window title: the page's title |
+| `path` | `const char *` |  | Address path, with its query |
+
+**`app_browser_def_t`**: Where a browser is installed: an environment variable holding a folder, and the path in it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `env` | `const char *` |  |  |
+| `rel` | `const char *` |  |  |
+
+**`app_guid_t`**: A GUID, laid out as the Windows GUID structure.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `d1` | `unsigned long` |  |  |
+| `d2` | `unsigned short` |  |  |
+| `d3` | `unsigned short` |  |  |
+| `d4` | `unsigned char[8]` |  | The last eight bytes (RFC 4122) |
+
 #### `sim/aural.h`
 
 **`aural_cas_t`**: One active crew-alert message as the sequencer sees it.
@@ -3354,6 +3448,7 @@ Generated from 90 headers: every `typedef struct`, 191 structures with 2411 fiel
 | `frame` | `uint32_t` |  | Host frame it went in |
 | `n` | `double` | m about the origin | Point |
 | `e` | `double` | m about the origin | Point |
+| `start` | `uint32_t` |  | world_t start_serial when it was asked |
 
 **`ig_aural_t`**: One aural alert for the image generator (sim/aural.c chooses it).
 
@@ -3465,7 +3560,8 @@ Generated from 90 headers: every `typedef struct`, 191 structures with 2411 fiel
 | `cmd_count` | `uint32_t` |  | (the IG's own state (IG state event)) |
 | `ground_off` | `bool` |  | "ig ground off": the simulator keeps its own terrain |
 | `ask` | `ig_hot_ask_t[IG_HOT_ASKS]` |  | Ownship requests by frame number (4 low bits) |
-| `ground_valid` | `bool` |  | ground_corr holds an answer of this connection |
+| `ground_valid` | `bool` |  | ground_corr holds an answer of this connection and start |
+| `ground_start` | `uint32_t` |  | world_t start_serial ground_valid belongs to |
 | `ground_corr` | `double` | m | IG terrain minus the simulator's at the last answer |
 | `ground_answers` | `uint32_t` |  | Answers used for the ground |
 | `hot_valid` | `bool` |  | hot_msl holds a recent answer |
@@ -3965,6 +4061,7 @@ Generated from 90 headers: every `typedef struct`, 191 structures with 2411 fiel
 | `on_open` | `void (*)(void *ctx, int client)` |  | WebSocket opened |
 | `on_text` | `void (*)(void *ctx, int client, const char *text)` |  | Text message received |
 | `ctx` | `void *` |  | Passed to the callbacks |
+| `on_app` | `int (*)(void *ctx, const char *method, const char *body, char *out, size_t out_size)` |  | A request to the app endpoint (SRV_APP_URL) from this computer: write the JSON answer to out and return the HTTP status. NULL: the endpoint answers 503 |
 
 #### `sim/terrain.h`
 
@@ -4188,6 +4285,9 @@ Generated from 90 headers: every `typedef struct`, 191 structures with 2411 fiel
 | `off_grid` | `bool` |  | The aircraft is outside the terrain grid (reported once) |
 | `ground_ig` | `bool` |  | The image generator's terrain sets the ground (sim/ig_host.c): terrain.corr is slewed to ground_ig_corr; otherwise to 0 |
 | `ground_ig_corr` | `double` | m | IG terrain minus the simulator's terrain under the aircraft |
+| `start_serial` | `uint32_t` |  | Counts world_start: a ground answer names the start it belongs to |
+| `start_ms` | `uint64_t` | ms | Backplane time of the last start |
+| `ground_snap` | `bool` |  | No ground answer since the start yet: the first is taken at once |
 | `bus` | `sim_buses_t` |  | Avionics buses and their devices (sim/devices) |
 | `sens` | `sens_world_t` |  | Sensor error models and their settings (sim/sensors.h) |
 | `obs` | `sim_obstacles_t` |  | Obstacles, collisions and scenario checks (sim/obstacles.h) |
@@ -4198,7 +4298,7 @@ Generated from 90 headers: every `typedef struct`, 191 structures with 2411 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 147 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2763 constants.
+Generated from 152 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2808 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5662,6 +5762,57 @@ Generated from 147 files: every `#define` at file level (include guards and macr
 | `MCE_DITHER_DUTY` | `0.5` |  |  | Fraction of the dither period spent at +d (a symmetric square wave) |
 | `MCE_SELFTEST_SPLIT` | `0.5` |  |  | Fraction of the power-up self test spent driving positive current (the rest negative) |
 
+#### `sim/app_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `APP_PAGE_COUNT` | `5` |  |  | Pages "ui open" knows: launcher, telemetry, groundstation, mission, scenarios, count |
+| `APP_TITLE_MAX` | `64` |  | bytes | Longest window title of an app page, with its terminating NUL |
+| `APP_URL_MAX` | `160` |  | bytes | Longest address of an app page (http://localhost:&lt;port>/&lt;page>?&lt;query>), with its NUL |
+| `APP_PATH_MAX` | `520` |  | bytes | Longest file path the app host builds (browser, profile, IG executable, settings), with its NUL |
+| `APP_CMDLINE_MAX` | `4096` |  | bytes | Longest command line the app host starts (browser or image generator), with its NUL |
+| `APP_LAUNCHER_W` | `820` |  |  | Width of the launcher window, px |
+| `APP_LAUNCHER_H` | `860` |  |  | Height of the launcher window, px |
+| `APP_LAUNCHER_MARGIN` | `2` |  |  | The launcher window is centred: (monitor size - window size) / APP_LAUNCHER_MARGIN from the monitor's corner, count |
+| `APP_TAG_TIMEOUT_S` | `30.0` |  | s | How long the app host looks for a new app window to give it the AZOS taskbar identity |
+| `APP_TAG_POLL_S` | `0.25` |  | s | Period of the search for new app windows while one is awaited |
+| `APP_TAG_PENDING` | `8` |  |  | App windows awaited at once, count |
+| `APP_AUMID` | `"Azouz2K21.AZOS"` |  |  | Application User Model ID of the AZOS Start-menu shortcut and of the app windows, so the taskbar groups them under the pinned AZOS entry (tools/app/install.ps1 uses the same) |
+| `APP_WINDOW_CLASS` | `"Chrome_WidgetWin_1"` |  |  | Window class of a Chromium (Edge, Chrome) top-level window: only such windows are tagged or raised |
+| `APP_PROFILE_DIR` | `"AZOS\\browser"` |  |  | Browser profile of the app windows, under %LOCALAPPDATA%: the user's own browser profile is left alone, and the windows open without tabs, address bar or first-run pages |
+| `APP_ENV_PROFILE` | `"AZOS_BROWSER_PROFILE"` |  |  | Environment variable that gives another browser profile folder (tests) |
+| `APP_ENV_BROWSER` | `"AZOS_BROWSER"` |  |  | Environment variable that names the browser executable (Edge or Chrome) to use |
+| `APP_SETTINGS_FILE` | `"app_settings.json"` |  |  | The app settings, in the ground station folder next to local_config.json (gitignored) |
+| `APP_INSTANCE_FILE` | `"sitl_instance.json"` |  |  | The running simulator's process ID and port, next to its NVM folder (beside geo_origin.cfg), for the Start-menu starter; removed when the simulator stops |
+| `APP_PORT_FIRST` | `8090` |  |  | First HTTP port the simulator started by the AZOS app (--app) tries when --port is not given |
+| `APP_PORT_COUNT` | `10` |  |  | HTTP ports tried by the simulator started by the AZOS app, from APP_PORT_FIRST up (8090 to 8099); tools/app/azos_app.pyw looks for a running simulator on 8080 to 8099, count |
+| `APP_FILE_MAX` | `2048` |  | bytes | Largest settings file read |
+| `APP_JSON_MAX` | `3072` |  | bytes | Largest "app" object of the status message (settings, monitors, IG process) |
+| `APP_MSG_MAX` | `200` |  | bytes | Longest last-action message of the app host shown by the launcher |
+| `APP_MONITORS_MAX` | `8` |  |  | Monitors listed; a monitor number is 1 to this, count |
+| `APP_MONITOR_POLL_S` | `5.0` |  | s | Period of the monitor enumeration (a monitor plugged in or out appears in the list) |
+| `APP_DECIMAL` | `10` |  |  | Base of the numbers in monitor device names and command arguments |
+| `APP_CIGI_PORT_DEFAULT` | `47100` |  |  | UDP port the IG listens on for CIGI when started by the app (CigiPort in the IG's DefaultGame.ini) |
+| `APP_PORT_MAX` | `65535` |  |  | Highest UDP or TCP port number |
+| `APP_IG_HOST` | `"127.0.0.1"` |  |  | Address the simulator sends CIGI to after starting the IG on this computer |
+| `APP_ENV_IG_PACKAGE` | `"AZOS_IG_PACKAGE"` |  |  | Environment variable of the packaged IG folder (as ig/unreal/run_ig.bat) |
+| `APP_IG_PACKAGE_DEFAULT` | `"D:\\AzosIG\\package"` |  |  | Packaged IG folder when AZOS_IG_PACKAGE is not set (ig/unreal/build.ps1, run_ig.bat) |
+| `APP_IG_PACKAGE_EXE` | `"Windows\\AzosIG.exe"` |  |  | The packaged IG's executable in its folder |
+| `APP_IG_PACKAGE_USER` | `"user"` |  |  | The packaged IG's user folder (-userdir) in its folder, as run_ig.bat |
+| `APP_ENV_UE_DIR` | `"AZOS_UE_DIR"` |  |  | Environment variable of the Unreal Engine folder (as run_ig.bat) |
+| `APP_UE_DIR_DEFAULT` | `"D:\\Epic Games\\UE_5.8"` |  |  | Unreal Engine folder when AZOS_UE_DIR is not set |
+| `APP_UE_EDITOR_EXE` | `"Engine\\Binaries\\Win64\\UnrealEditor.exe"` |  |  | The editor executable in the engine folder (the IG runs in its game mode, -game) |
+| `APP_ENV_WORK_DIR` | `"AZOS_WORK_DIR"` |  |  | Environment variable of the IG's work folder (caches, project user folder; as run_ig.bat) |
+| `APP_WORK_DIR_DEFAULT` | `"D:\\AzosIG"` |  |  | IG work folder when AZOS_WORK_DIR is not set (ig/unreal/setup.ps1) |
+| `APP_UPROJECT` | `"ig\\unreal\\AzosIG\\AzosIG.uproject"` |  |  | The IG's Unreal project in the repository |
+| `APP_QUIT_LINGER_S` | `0.5` |  | s | After app quit, how long the simulator keeps serving so the app windows get the quit message before it stops |
+
+#### `sim/app_tables.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `APP_WORLD_NAMES` | `3` |  |  | Worlds the IG may be started with |
+
 #### `sim/aural_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -7082,9 +7233,12 @@ Generated from 147 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `SERVER_MAX_CLIENTS` | `8` |  |  | Largest number of simultaneous connections (WebSockets and HTTP requests), count |
-| `SRV_LISTEN_BACKLOG` | `(SERVER_MAX_CLIENTS)` | `8` |  | Connections the operating system queues before the server accepts them (listen backlog), count |
+| `SERVER_MAX_CLIENTS` | `32` |  |  | Largest number of simultaneous connections (WebSockets and HTTP requests), count |
+| `SRV_LISTEN_BACKLOG` | `(SERVER_MAX_CLIENTS)` | `32` |  | Connections the operating system queues before the server accepts them (listen backlog), count |
 | `SRV_DEFAULT_PORT` | `8080` |  |  | TCP port of the ground station when --port is not given (http://localhost:8080/) |
+| `SRV_PORT_SEARCH` | `20` |  |  | Ports tried, from SRV_DEFAULT_PORT up, when --port is not given and the default port is in use, count |
+| `SRV_APP_URL` | `"/api/app"` |  |  | Path of the app endpoint: GET the instance (process ID, port), POST "open &lt;page>" (ui open) |
+| `SRV_APP_REPLY_MAX` | `512` |  | bytes | Largest answer of the app endpoint |
 | `SRV_IN_MAX` | `(64u * 1024u)` | `65536` | bytes | Receive buffer of each connection: one HTTP request (header and body) or the WebSocket frames not processed yet |
 | `SRV_MSG_MAX` | `(64u * 1024u)` | `65536` | bytes | Longest WebSocket message kept after joining its fragments (the rest is dropped) |
 | `SRV_OUT_INITIAL` | `65536u` |  | bytes | First size of a connection's send buffer; it doubles when a message does not fit |
@@ -7361,6 +7515,7 @@ Generated from 147 files: every `#define` at file level (include guards and macr
 | `WORLD_HO_GNSS_VN` | `90.0f` |  | m/s | North velocity of the GNSS hard-over fault |
 | `WORLD_HO_NR` | `130.0f` |  | % | Rotor speed of the NR sensor hard-over fault |
 | `WORLD_GROUND_CORR_RATE_WOW_MPS` | `0.5` |  | m/s | Slew of the image generator's ground correction with weight on the skids |
+| `WORLD_GROUND_SNAP_S` | `30.0` |  | s | After a start, the image generator's first ground answer within this time is taken at once, the aircraft moving with the ground |
 | `WORLD_GROUND_CORR_RATE_AIR_MPS` | `60.0` |  | m/s | Slew of the image generator's ground correction in the air |
 
 #### Same name, different values
@@ -7377,7 +7532,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 90 headers: 130 enumerations with 1021 members. A member without a value in the source has the previous value plus one.
+Generated from 93 headers: 132 enumerations with 1029 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8580,6 +8735,26 @@ Generated from 90 headers: 130 enumerations with 1021 members. A member without 
 | `MCE_F_ISENSE` | `6` | Bias on the control current sensor. |
 | `MCE_F_OVERTEMP` | `7` | Power-stage cooling lost: electronics heat up. |
 | `MCE_F_COUNT` | `8` | Number of members (not a value) |
+
+#### `sim/app_host.h`
+
+**`app_page_t`**: Pages `ui open` knows (APP_PAGE_COUNT).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `APP_PAGE_LAUNCHER` | `0` |  |
+| `APP_PAGE_TELEMETRY` | `1` |  |
+| `APP_PAGE_GROUNDSTATION` | `2` |  |
+| `APP_PAGE_MISSION` | `3` |  |
+| `APP_PAGE_SCENARIOS` | `4` |  |
+
+**`app_world_t`**: Worlds the IG may be started with (APP_WORLDS).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `APP_WORLD_CESIUM` | `0` |  |
+| `APP_WORLD_GOOGLE` | `1` |  |
+| `APP_WORLD_FLAT` | `2` |  |
 
 #### `sim/aural.h`
 

@@ -36,6 +36,7 @@
 #include "azos/azos_fault_params.h"
 #include "azos_port_host_params.h"
 #include "actuator_params.h"
+#include "app_params.h"
 #include "aural_params.h"
 #include "bit_params.h"
 #include "cigi_params.h"
@@ -1665,6 +1666,28 @@ static const prm_row_t k_param_rows[] = {
     { "ACT_FIGHT_K", (double)(ACT_FIGHT_K), 0.5, 0.5, 0.5, 2 },
     { "MCE_DITHER_DUTY", (double)(MCE_DITHER_DUTY), 0.5, 0.5, 0.5, 2 },
     { "MCE_SELFTEST_SPLIT", (double)(MCE_SELFTEST_SPLIT), 0.5, 0.5, 0.5, 2 },
+    { "APP_PAGE_COUNT", (double)(APP_PAGE_COUNT), 5.0, 1.0, 16.0, 0 },
+    { "APP_TITLE_MAX", (double)(APP_TITLE_MAX), 64.0, 16.0, 256.0, 0 },
+    { "APP_URL_MAX", (double)(APP_URL_MAX), 160.0, 64.0, 1024.0, 0 },
+    { "APP_PATH_MAX", (double)(APP_PATH_MAX), 520.0, 260.0, 4096.0, 0 },
+    { "APP_CMDLINE_MAX", (double)(APP_CMDLINE_MAX), 4096.0, 1024.0, 32768.0, 0 },
+    { "APP_LAUNCHER_W", (double)(APP_LAUNCHER_W), 820.0, 400.0, 4096.0, 0 },
+    { "APP_LAUNCHER_H", (double)(APP_LAUNCHER_H), 860.0, 300.0, 4096.0, 0 },
+    { "APP_LAUNCHER_MARGIN", (double)(APP_LAUNCHER_MARGIN), 2.0, 1.0, 8.0, 0 },
+    { "APP_TAG_TIMEOUT_S", (double)(APP_TAG_TIMEOUT_S), 30.0, 1.0, 300.0, 2 },
+    { "APP_TAG_POLL_S", (double)(APP_TAG_POLL_S), 0.25, 0.05, 5.0, 2 },
+    { "APP_TAG_PENDING", (double)(APP_TAG_PENDING), 8.0, 1.0, 32.0, 0 },
+    { "APP_PORT_FIRST", (double)(APP_PORT_FIRST), 8090.0, 1024.0, 65535.0, 0 },
+    { "APP_PORT_COUNT", (double)(APP_PORT_COUNT), 10.0, 1.0, 1000.0, 0 },
+    { "APP_FILE_MAX", (double)(APP_FILE_MAX), 2048.0, 256.0, 65536.0, 0 },
+    { "APP_JSON_MAX", (double)(APP_JSON_MAX), 3072.0, 512.0, 65536.0, 0 },
+    { "APP_MSG_MAX", (double)(APP_MSG_MAX), 200.0, 64.0, 1024.0, 0 },
+    { "APP_MONITORS_MAX", (double)(APP_MONITORS_MAX), 8.0, 1.0, 32.0, 0 },
+    { "APP_MONITOR_POLL_S", (double)(APP_MONITOR_POLL_S), 5.0, 0.5, 60.0, 2 },
+    { "APP_DECIMAL", (double)(APP_DECIMAL), 10.0, 10.0, 10.0, 0 },
+    { "APP_CIGI_PORT_DEFAULT", (double)(APP_CIGI_PORT_DEFAULT), 47100.0, 1024.0, 65535.0, 0 },
+    { "APP_PORT_MAX", (double)(APP_PORT_MAX), 65535.0, 65535.0, 65535.0, 0 },
+    { "APP_QUIT_LINGER_S", (double)(APP_QUIT_LINGER_S), 0.5, 0.1, 5.0, 2 },
     { "AURAL_REPEAT_S", (double)(AURAL_REPEAT_S), 5.0, 2.0, 30.0, 2 },
     { "AURAL_GAP_S", (double)(AURAL_GAP_S), 2.5, 0.5, 10.0, 2 },
     { "AURAL_MSG_MAX", (double)(AURAL_MSG_MAX), 128.0, 64.0, 128.0, 0 },
@@ -3013,9 +3036,11 @@ static const prm_row_t k_param_rows[] = {
     { "SCN_HEIGHT_MAX_M", (double)(SCN_HEIGHT_MAX_M), 3000.0, 3.0, 1.0e308, 2 },
     { "SCN_SPEED_MAX_MPS", (double)(SCN_SPEED_MAX_MPS), 75.0, 0.0, 1.0e308, 2 },
     { "SCN_VS_MAX_MPS", (double)(SCN_VS_MAX_MPS), 8.0, 0.0, 1.0e308, 2 },
-    { "SERVER_MAX_CLIENTS", (double)(SERVER_MAX_CLIENTS), 8.0, 1.0, 64.0, 0 },
-    { "SRV_LISTEN_BACKLOG", (double)(SRV_LISTEN_BACKLOG), 8.0, 1.0, 128.0, 0 },
+    { "SERVER_MAX_CLIENTS", (double)(SERVER_MAX_CLIENTS), 32.0, 1.0, 60.0, 0 },
+    { "SRV_LISTEN_BACKLOG", (double)(SRV_LISTEN_BACKLOG), 32.0, 1.0, 128.0, 0 },
     { "SRV_DEFAULT_PORT", (double)(SRV_DEFAULT_PORT), 8080.0, 1.0, 65535.0, 0 },
+    { "SRV_PORT_SEARCH", (double)(SRV_PORT_SEARCH), 20.0, 1.0, 1000.0, 0 },
+    { "SRV_APP_REPLY_MAX", (double)(SRV_APP_REPLY_MAX), 512.0, 128.0, 8192.0, 0 },
     { "SRV_IN_MAX", (double)(SRV_IN_MAX), 65536.0, 4096.0, 16777216.0, 0 },
     { "SRV_MSG_MAX", (double)(SRV_MSG_MAX), 65536.0, 512.0, 16777216.0, 0 },
     { "SRV_OUT_INITIAL", (double)(SRV_OUT_INITIAL), 65536.0, 1024.0, 16777216.0, 0 },
@@ -3238,6 +3263,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3166u
+#define PRM_ROWS 3190u
 
 #endif /* PARAMS_TABLE_H */

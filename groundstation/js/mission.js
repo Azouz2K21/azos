@@ -161,7 +161,11 @@ function field(kvEl, label, cls = '') {
 }
 
 export class MissionPanel {
-  constructor(pane, store, net, input) {
+  /** opts.view: the map and the mission progress only, to look at (the telemetry window): no
+      planning, no obstacle editing, nothing sent to the simulator, nothing stored; the map follows
+      the aircraft until it is dragged. */
+  constructor(pane, store, net, input, opts = {}) {
+    this.viewOnly = opts.view === true;
     this.store = store;
     this.net = net;
     this.input = input;
@@ -170,7 +174,7 @@ export class MissionPanel {
     this.lastDraw = 0;
     this.tiles = new Map();
     this.trail = [];
-    this.follow = false;
+    this.follow = this.viewOnly;
     this.mis = null; // status.mission
     this.terrain = null; // the last terrain check: { state, high, worst, safeAlt, ... }
     this.terrainToken = 0;
@@ -211,6 +215,7 @@ export class MissionPanel {
       if (!saved.dep && !saved.dest && !pt(saved.depPt) && !pt(saved.destPt)) this._updatePlan();
     });
     window.addEventListener('keydown', (e) => {
+      if (this.viewOnly) return;
       if (this.visible && !e.ctrlKey && !e.metaKey && !e.altKey && this.ed.key(e)) e.preventDefault();
     });
   }
@@ -218,7 +223,7 @@ export class MissionPanel {
   // ------------------------------------------------------------------ layout
 
   _build(p) {
-    const grid = h('div', { class: 'cards fill mis-grid' });
+    const grid = h('div', { class: 'cards fill mis-grid' + (this.viewOnly ? ' mis-view' : '') });
     p.append(grid);
 
     // route planning
@@ -320,7 +325,14 @@ export class MissionPanel {
     };
     this.ui.reason = h('div', { class: 'hint mis-reason' });
     grid.append(h('div', { class: 'mis-col' }, card('Mission', kv, this.ui.reason), this.ed.card()));
-    this.setTool('wpt');
+    if (this.viewOnly) {
+      this.tool = 'view'; // clicks on the map do nothing; drag pans, the wheel zooms
+      this.ui.canvas.style.cursor = 'grab';
+      setText(this.ui.mapTitle, 'Map: route, flown path and obstacles. Drag to pan, wheel to zoom, FOLLOW to keep the aircraft in the middle.');
+      this._setFollow(true);
+    } else {
+      this.setTool('wpt');
+    }
   }
 
   /** Choose the map tool. */
@@ -492,7 +504,7 @@ export class MissionPanel {
     this.planned = r;
     const P = this.plan;
     const ptOf = (ap) => (isPoint(ap) ? { lat: +ap.lat.toFixed(6), lon: +ap.lon.toFixed(6) } : undefined);
-    storageSet(MIS.STORE_KEY, {
+    if (!this.viewOnly) storageSet(MIS.STORE_KEY, {
       dep: P.dep && !isPoint(P.dep) ? P.dep.ident : undefined, dest: P.dest && !isPoint(P.dest) ? P.dest.ident : undefined,
       depPt: ptOf(P.dep), destPt: ptOf(P.dest), rwy: P.rwy, alt: P.alt, spd: P.spd,
       wpts: P.wpts.map((p) => ({ lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), type: p.type })),
@@ -678,6 +690,7 @@ export class MissionPanel {
   // ------------------------------------------------------------------ commands
 
   send(c) {
+    if (this.viewOnly) return false;
     return this.net.send(c);
   }
 
@@ -897,7 +910,7 @@ export class MissionPanel {
       if (!down) return;
       const wasDrag = down.drag;
       down = null;
-      if (wasDrag || EDIT_TOOLS.has(this.tool)) return;
+      if (wasDrag || EDIT_TOOLS.has(this.tool) || this.viewOnly) return;
       if (this.tool === 'dep' || this.tool === 'dest') {
         const [lat, lon] = this._fromScreen(e.offsetX, e.offsetY);
         if (this.tool === 'dep') this.setDeparturePoint(lat, lon);
@@ -914,6 +927,7 @@ export class MissionPanel {
     });
     c.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      if (this.viewOnly) return;
       if (EDIT_TOOLS.has(this.tool)) {
         this.ed.contextMenu(e.offsetX, e.offsetY);
         return;
