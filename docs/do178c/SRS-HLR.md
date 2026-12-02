@@ -2657,6 +2657,81 @@ described in `docs/design/noise-models.md`.
 - **Allocation:** P0
 - **DAL:** A
 
+### HLR-FCS-141 Obstacle map
+
+- **Requirement:** The FMS shall represent each obstacle of the obstacle list (a box or a vertical
+  cylinder standing on the ground, up to 32) by a convex octagon that contains the obstacle
+  widened by a lateral safety margin of 25 m on every side, and its top raised by a vertical
+  clearance of 15 m. An obstacle's bottom shall not be used: the FMS never flies under an
+  obstacle (a bridge, an overhang or a tunnel roof counts as solid down to the ground).
+- **Rationale:** The margin covers the main rotor radius (5.1 m), the navigation error and the
+  path-tracking error (docs/design/obstacle-avoidance.md section 2). The octagon contains the
+  margin circle round every corner, so a path outside it keeps the margin, and its 45 deg corners
+  are turns the guidance flies. Flying under a structure would need a clearance the obstacle data
+  cannot prove.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-142 Path planning round, over and through obstacles
+
+- **Requirement:** From the present position (or the departure) the FMS shall plan a path through
+  every route waypoint in order to the last, inserting avoidance points so that no leg crosses the
+  octagon of an obstacle whose raised top is above the lowest altitude the aircraft can have on
+  that leg. For each leg it shall take the shorter, each metre climbed above the leg altitude
+  counting two metres of path, of: the shortest path round the obstacles at the leg's altitude,
+  through any gap between octagons (a channel at least twice the margin wide is flown through);
+  and a path that climbs over the obstacles in the way to their highest raised top, not above
+  300 m over the route origin (or the leg altitude when higher), round the taller ones, when a
+  climb at 75 % of the FMS climb rate reaches each raised top before its margin. The point where
+  a climb leaves the last obstacle shall hold the altitude: no descent toward later points before
+  it. Legs to avoidance points shall be flown at no more than 20 m/s, slowing from 600 m before
+  the first. A point shall be fly-by only when the area of any fly-by turn there is clear of
+  obstacles, otherwise fly-over. Without an obstacle in the way the path shall be the route.
+- **Rationale:** The crew places blocks, walls and channels on the map and the aircraft must reach
+  the destination without touching them, by the shortest way a helicopter can fly: round, over
+  when shorter, or through a gap. Lower bounds of the altitude (climb gradient, descent ceilings
+  over straight distances) keep every assumption conservative.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-143 Plans refused
+
+- **Requirement:** The planner shall refuse a plan, giving the reason and the route waypoint at
+  fault, when a waypoint lies within an obstacle's margin (whatever its height), when no path
+  round or over the obstacles reaches a waypoint, when the path needs more than 48 points, or
+  after 6 000 000 operations.
+- **Rationale:** The FMS must not fly a path it cannot show clear; the crew needs to know which
+  waypoint or obstacle to move.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-144 Bounded planning work
+
+- **Requirement:** The planner shall keep its whole state in static memory, do at most 3000
+  operations in an FMS step (or one unit of work, at most 516 operations) and continue in the
+  next steps, and shall give the same path whatever the number of steps it takes.
+- **Rationale:** The FMS shares the first tick of the frame with the input processing (625 us):
+  planning is spread over FMS steps (about 30 us each at the 6 to 10 ns per operation measured).
+  A deterministic job gives the same path in every lane.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-145 Landing at a point of the map
+
+- **Requirement:** For a landing point the planner shall require the descent column (the point and
+  the margin round it) to be clear of every obstacle. It shall keep the straight leg to the
+  landing point when no obstacle rises above the approach path over it; otherwise it shall fly a
+  straight 500 m final over which no obstacle rises above the approach path, trying in turn the
+  direction of the last leg, into the wind (above 3 m/s), and the last leg's direction turned by
+  +30, -30, +60, -60 ... 180 deg. When no final is clear it shall plan a steep approach: a hover
+  above the landing point at the highest raised top of the obstacles within 100 m (at least 30 m
+  above the point), then a vertical descent; above 300 m the plan shall be refused.
+- **Rationale:** A helicopter lands in a clearing or a courtyard that no straight final reaches;
+  the steep approach keeps the vertical clearance over every nearby obstacle until the aircraft
+  is over a column known to be clear.
+- **Allocation:** P0
+- **DAL:** A
+
 ## 18 FCS: cross-channel data link and flight-management equalisation
 
 ### HLR-FCS-210 CCDL message layout

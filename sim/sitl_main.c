@@ -1211,6 +1211,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "azos_sitl: cannot listen on port %d (already in use?)\n", port);
         return 1;
     }
+    g_ig.http_port = (uint16_t)port; /* told to the IG: its cockpit displays load the pages from here */
     printf("AZOS SITL running. Open http://localhost:%d/ in a browser. Ctrl+C to stop.\n", port);
     printf("  lanes: A = %s\n         B = %s\n         C = %s\n", fcs_claw_a.name, fcs_claw_b.name, fcs_claw_c.name);
     printf("  Google 3D Tiles usage file: %s\n", (gtiles_path()[0] != '\0') ? gtiles_path() : "none (no folder known)");
@@ -1278,6 +1279,7 @@ int main(int argc, char **argv)
             next_status += 1.0 / ST_STATUS_HZ;
             if (next_status < t) next_status = t + 1.0 / ST_STATUS_HZ;
         }
+        g_ig.glance_pad = pad_sim_glance_count(); /* D-pad left: the IG's cockpit view glances too */
         ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
         fflush(stdout);
         server_poll(1, &cb);
