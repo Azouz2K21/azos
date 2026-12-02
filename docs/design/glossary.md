@@ -748,7 +748,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 80 headers: every `typedef struct`, 171 structures with 2105 fields. Unit and meaning come from the comment of each field.
+Generated from 83 headers: every `typedef struct`, 179 structures with 2207 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1374,6 +1374,152 @@ Generated from 80 headers: every `typedef struct`, 171 structures with 2105 fiel
 | `p1` | `fcs_p1_t` |  | Partition P1 |
 | `p2` | `fcs_p2_t` |  | Partition P2 |
 | `p3` | `fcs_p3_t` |  | Partition P3 |
+
+#### `apps/fcs/include/fcs_obst.h`
+
+**`fcs_pt_t`**: A point north and east of the route origin, m.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `n` | `azos_f32` | m | North |
+| `e` | `azos_f32` | m | East |
+
+**`fcs_obst_poly_t`**: One obstacle inflated by the margin: convex polygon, bounding circle and inflated top.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `nv` | `azos_u8` |  | Vertices used (PLN_POLY_MAX) |
+| `v` | `fcs_pt_t[PLN_POLY_MAX]` | m | Vertices in order round the polygon |
+| `nrm` | `fcs_pt_t[PLN_POLY_MAX]` |  | Outward unit normal of the edge from v[i] to the next vertex |
+| `off` | `azos_f32[PLN_POLY_MAX]` | m | nrm[i] . v[i]: a point p is inside the edge when nrm[i] . p &lt; off[i] |
+| `c` | `fcs_pt_t` | m | Centre of the obstacle |
+| `r` | `azos_f32` | m | Radius of the circle round c that holds every vertex |
+| `top` | `azos_f32` |  | Top plus PLN_V_CLR, m above the route origin elevation |
+
+**`fcs_obst_map_t`**: The obstacle map: the inflated obstacles of the loaded obstacle list, in list order.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `n` | `azos_u8` |  | Obstacles |
+| `p` | `fcs_obst_poly_t[PLN_OBST_MAX]` |  | Their polygons |
+
+#### `apps/fcs/include/fcs_plan.h`
+
+**`fcs_plan_pt_t`**: One point of the planned path.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `n` | `azos_f32` | m | North of the route origin |
+| `e` | `azos_f32` | m | East of the route origin |
+| `alt` | `azos_f32` |  | Altitude, m above the route origin elevation |
+| `spd` | `azos_f32` | m/s | Ground speed on the leg to this point |
+| `type` | `azos_u8` |  | HAL_WPT_\* |
+| `flags` | `azos_u8` |  | PLN_F_\* |
+| `wpt` | `azos_u8` |  | Route waypoint this point is, or leads to |
+| `pad` | `azos_u8` |  | Always 0 |
+
+**`fcs_plan_req_t`**: What to plan.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `route` | `hal_route_t` |  | The loaded route; altitudes above its origin elevation |
+| `start` | `fcs_pt_t` | m | Present position or departure |
+| `start_alt` | `azos_f32` |  | Altitude there, m above the route origin elevation |
+| `first` | `azos_u8` |  | First route waypoint to fly to |
+| `wind` | `fcs_pt_t` | m/s | Wind velocity (toward) |
+| `climb` | `azos_f32` |  | FMS climb rate, m/s (FMS_CLIMB_MAX, FMS_CLIMB_OEI with one engine out) |
+
+**`fcs_plan_sv_t`**: Path search over one leg (internal).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `rel` | `azos_u32` |  | Obstacles flown round |
+| `band` | `azos_u32` |  | Obstacles flown over: their entry is checked against the climb |
+| `set` | `azos_u32` |  | Obstacles whose vertices are search nodes |
+| `add` | `azos_u32` |  | Obstacles whose vertices are still to be added |
+| `h` | `azos_f32` | m | Altitude of the search |
+| `cum` | `azos_f32` | m | Path length before segment s |
+| `len` | `azos_f32` | m | Path length |
+| `c2t` | `azos_f32` |  | Where on segment c2s the last obstacle flown over is left (0 .. 1) |
+| `nn` | `azos_u16` |  | Nodes: 0 the leg start, 1 its end, then obstacle vertices |
+| `u` | `azos_u16` |  | Node being expanded |
+| `cand` | `azos_u16` |  | Next candidate of the expansion |
+| `m` | `azos_u16` |  | Nodes on the path found |
+| `s` | `azos_u16` |  | Segment being checked |
+| `c2s` | `azos_u16` |  | Segment where the last obstacle flown over is left |
+| `bo` | `azos_u8` |  | Obstacle whose vertices are being added |
+| `bv` | `azos_u8` |  | Its vertex |
+| `j` | `azos_u8` |  | Obstacle being checked |
+| `ret` | `azos_u8` |  | Stage to return to |
+| `ok` | `azos_bool` |  | Path found |
+| `crossed` | `azos_bool` |  | The path flies over an obstacle |
+| `np` | `fcs_pt_t[PLN_NODES]` | m | Node positions |
+| `ng` | `azos_f32[PLN_NODES]` | m | Path length from the start |
+| `npar` | `azos_u16[PLN_NODES]` |  | Previous node on the best path |
+| `nst` | `azos_u8[PLN_NODES]` |  | New, open or closed |
+| `seq` | `azos_u16[PLN_NODES]` |  | Nodes of the path found, start to end |
+
+**`fcs_plan_leg_t`**: One leg: a path from the tail of the path to a target point (internal).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `a` | `fcs_pt_t` |  | Leg start (the path's tail) |
+| `t` | `fcs_pt_t` |  | Leg end |
+| `z_a` | `azos_f32` | m | Lowest altitude at the leg start |
+| `level` | `azos_f32` | m | Level of the leg |
+| `z_lo` | `azos_f32` | m | Lowest altitude on the leg |
+| `spd` | `azos_f32` | m/s | Route speed of the leg |
+| `grad` | `azos_f32` | m/m | Climb gradient counted on |
+| `hb` | `azos_f32` | m | Climb altitude |
+| `cost` | `azos_f32` | m | Cost of the best path |
+| `best_len` | `azos_f32` | m | Length of the best path |
+| `best_h` | `azos_f32` | m | Altitude flown up to the climb's end |
+| `c2t` | `azos_f32` |  | Climb end on segment c2s (0 .. 1) |
+| `rel_lo` | `azos_u32` |  | Obstacles above the lowest altitude on the leg |
+| `esc` | `azos_u32` |  | Obstacles whose margin holds the leg start |
+| `hit` | `azos_u32` |  | Obstacles the straight leg crosses |
+| `c2s` | `azos_u16` |  | Segment of the climb end |
+| `nb` | `azos_u8` |  | Points of the best path, start and end included |
+| `ret` | `azos_u8` |  | Stage to return to |
+| `wpt` | `azos_u8` |  | Route waypoint the leg leads to |
+| `allow_b` | `azos_bool` |  | A climb may be tried |
+| `climb` | `azos_bool` |  | The best path climbs over obstacles |
+| `ok` | `azos_bool` |  | A path was found |
+| `full` | `azos_bool` |  | A path was found but had too many points |
+| `q` | `fcs_pt_t[PLN_PATH_MAX]` |  | Best path, start to end |
+
+**`fcs_plan_t`**: The planner job.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `state` | `azos_u8` |  | fcs_plan_state_t |
+| `err` | `azos_u8` |  | fcs_plan_err_t |
+| `bad` | `azos_u8` |  | Route waypoint at fault |
+| `n` | `azos_u8` |  | Points of the path |
+| `path` | `fcs_plan_pt_t[PLN_PATH_MAX]` |  | The path; point 0 is the start |
+| `crc` | `azos_u32` |  | CRC-32 of the path (changes with every new path) |
+| `ops` | `azos_u32` |  | Operations of this plan |
+| `ops_step` | `azos_u32` |  | Operations of the last step |
+| `steps` | `azos_u32` |  | Steps of this plan |
+| `req` | `fcs_plan_req_t` |  | What is planned |
+| `map` | `const fcs_obst_map_t *` |  | The obstacle map (unchanged while planning) |
+| `st` | `azos_u8` |  | Stage |
+| `k` | `azos_u8` |  | Route leg |
+| `i` | `azos_u8` |  | Waypoint or path point being checked |
+| `j` | `azos_u8` |  | Obstacle being checked |
+| `c` | `azos_u8` |  | Final approach direction tried |
+| `flag` | `azos_bool` |  | Stage flag: blocked, or candidate refused |
+| `tail` | `fcs_pt_t` |  | Last point of the path |
+| `z_tail` | `azos_f32` | m | Lowest altitude there |
+| `f` | `fcs_pt_t` |  | Final approach point or steep approach point |
+| `hs` | `azos_f32` | m | Steep approach height |
+| `fin_rel` | `azos_u32` |  | Obstacles above the final approach path |
+| `tri_a` | `fcs_pt_t` |  | Fly-by turn area of the point being checked: on the leg in, |
+| `tri_b` | `fcs_pt_t` |  | the point, |
+| `tri_c` | `fcs_pt_t` |  | and on the leg out |
+| `rel_pt` | `azos_u32[PLN_PATH_MAX]` |  | Obstacles relevant to the leg to each point |
+| `lj` | `fcs_plan_leg_t` |  | Leg being planned |
+| `sv` | `fcs_plan_sv_t` |  | Search being run |
 
 #### `apps/fcs/include/fcs_ser.h`
 
@@ -3774,7 +3920,7 @@ Generated from 80 headers: every `typedef struct`, 171 structures with 2105 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 130 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2613 constants.
+Generated from 135 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2642 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4577,6 +4723,39 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `FNP_HDG_PERSIST` | `FCS_FRAMES(5000u)` |  | frames | Heading disagreement persistence (5 s) |
 | `FNP_MAG_ATT_MAX` | `0.7f` |  | rad | Magnetic heading computed only below this bank and pitch |
 
+#### `apps/fcs/include/fcs_plan_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `PLN_OBST_MAX` | `32u` |  |  | Largest number of obstacles in the obstacle map, count |
+| `PLN_POLY_MAX` | `8u` |  |  | Vertices of the polygon that stands for one inflated obstacle, count |
+| `PLN_NODES` | `((PLN_OBST_MAX * PLN_POLY_MAX) + 2u)` | `258` |  | Nodes of one search: every polygon vertex, the start and the goal, count |
+| `PLN_PATH_MAX` | `48u` |  |  | Points of the planned path (route waypoints and avoidance points), count |
+| `PLN_MARGIN` | `25.0f` |  | m | Lateral safety margin added round every obstacle |
+| `PLN_V_CLR` | `15.0f` |  | m | Vertical clearance added above every obstacle top |
+| `PLN_ALT_MAX` | `300.0f` |  | m | Highest altitude, above the route origin elevation, to which the planner climbs over obstacles |
+| `PLN_NODE_OFS` | `2.0f` |  | m | Distance by which a search node is placed outside its polygon vertex |
+| `PLN_TOUCH` | `0.05f` |  | m | Length of a segment inside a polygon below which the segment only touches it |
+| `PLN_EPS_DEN` | `1.0e-6f` |  | m | Projection of a segment on an edge normal below which the segment is parallel to the edge |
+| `PLN_OCT_SEC` | `1.0823922f` |  |  | Ratio of the vertex radius to the inscribed radius of a regular octagon, 1 / cos 22.5 deg |
+| `PLN_OCT_CHAMFER` | `0.41421356f` |  |  | Corner cut of the octagon round an inflated box, tan 22.5 deg (sqrt 2 - 1) of the margin |
+| `PLN_OCT_STEP` | `(FCS_PI / 4.0f)` | `0.785398` | rad | Angle between two vertices of the octagon |
+| `PLN_AVOID_SPD` | `20.0f` |  | m/s | Largest ground speed on a leg to an avoidance point |
+| `PLN_SLOW_D` | `600.0f` |  | m | Distance before the first avoidance point of a leg where the speed is reduced |
+| `PLN_CLIMB_K` | `0.75f` |  |  | Fraction of the FMS climb rate counted on when a climb over an obstacle is planned |
+| `PLN_CLIMB_W` | `2.0f` |  | m/m | Cost, in metres of path, of each metre climbed above the leg level (and descended again) |
+| `PLN_PT_MIN` | `5.0f` |  | m | Distance below which two consecutive path points are merged |
+| `PLN_FINAL_LEN` | `500.0f` |  | m | Length of the straight final approach kept clear before the landing point |
+| `PLN_FINAL_DIRS` | `12u` |  |  | Final approach directions tried: along the last leg, into the wind, then every PLN_FINAL_STEP, count |
+| `PLN_FINAL_STEP` | `(FCS_PI / 6.0f)` | `0.523599` | rad | Angle between two final approach directions tried |
+| `PLN_WIND_MIN` | `3.0f` |  | m/s | Wind speed above which the into-wind final is tried second |
+| `PLN_LAND_RING` | `100.0f` |  | m | Distance round the landing point whose obstacles set the height of a steep approach |
+| `PLN_STEEP_HGT` | `30.0f` |  | m | Lowest height above the landing point of the point where a steep approach starts its vertical descent |
+| `PLN_OPS_STEP` | `3000u` |  |  | Planner operations per FMS step, count |
+| `PLN_OPS_MAX` | `6000000u` |  |  | Planner operations after which a plan is abandoned, count |
+| `PLN_UNIT_OPS` | `(PLN_NODES * 2u)` | `516` |  | Most operations one unit of planner work does, count |
+| `PLN_INF` | `1.0e30f` |  | m | Path cost of a node not reached |
+
 #### `apps/fcs/include/fcs_types.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -4758,6 +4937,12 @@ Generated from 130 files: every `#define` at file level (include guards and macr
 | `FCS_MAINT_NAME(sym, code, maint)` | `{ (azos_u16)(code), (maint) },` |  |  | Expand an FCS_FAULTS_MAINT entry into a fault_name_t initialiser |
 | `FAULT_NAMES` | `((azos_size)(sizeof(k_fault_names) / sizeof(k_fault_names[0])))` |  |  | Entries of k_fault_names |
 | `HEALTH_NAMES` | `((azos_u32)HEALTH_FAILED + 1u)` |  |  | Names of the lane health, one per fcs_health_t value |
+
+#### `apps/fcs/src/fcs_plan.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `NO_NODE` | `AZOS_U16_MAX` | `65535` |  | No node |
 
 #### `apps/fcs/src/fcs_vote.c`
 
@@ -6773,7 +6958,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 80 headers: 116 enumerations with 930 members. A member without a value in the source has the previous value plus one.
+Generated from 83 headers: 120 enumerations with 950 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -7208,6 +7393,50 @@ Generated from 80 headers: 116 enumerations with 930 members. A member without a
 | `EXC_TQ` | `1` |  |
 | `EXC_N1` | `2` |  |
 | `EXC_COUNT` | `3` | Number of members (not a value) |
+
+#### `apps/fcs/include/fcs_obst.h`
+
+**(unnamed `enum`)**: Obstacle kinds (the values of the obstacle list, HAL_OBST_\*).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FCS_OBST_BOX` | `0` | Box: half length along the heading, half width across. |
+| `FCS_OBST_CYLINDER` | `1` | Vertical cylinder: radius = half length. |
+
+#### `apps/fcs/include/fcs_plan.h`
+
+**(unnamed `enum`)**: Flags of a path point.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PLN_F_START` | `1 (0x1)` | The start of the path: the present position or the departure. |
+| `PLN_F_AVOID` | `2 (0x2)` | Point added by the planner round an obstacle. |
+| `PLN_F_CLIMB` | `4 (0x4)` | Point at the raised altitude of a climb over obstacles. |
+| `PLN_F_HOLD` | `8 (0x8)` | Last point of a climb: no descent toward later points before it. |
+| `PLN_F_FINAL` | `16 (0x10)` | Start of the straight final approach chosen by the planner. |
+| `PLN_F_STEEP` | `32 (0x20)` | Hover above the landing point, then a vertical descent to it. |
+| `PLN_F_SLOW` | `64 (0x40)` | Where the speed falls to PLN_AVOID_SPD before an avoidance point. |
+
+**`fcs_plan_state_t`**: Planner state.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PLN_IDLE` | `0` | No plan. |
+| `PLN_BUSY` | `1` | Planning. |
+| `PLN_DONE` | `2` | Path ready. |
+| `PLN_FAILED` | `3` | No path: see fcs_plan_err_t. |
+| `PLN_STATE_COUNT` | `4` | Number of members (not a value) |
+
+**`fcs_plan_err_t`**: Why a plan failed.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PLN_E_NONE` | `0` | No failure. |
+| `PLN_E_GOAL` | `1` | A waypoint (or the landing point's descent column) is inside an obstacle's margin. |
+| `PLN_E_NO_PATH` | `2` | No path round or over the obstacles to a waypoint. |
+| `PLN_E_FULL` | `3` | The path needs more than PLN_PATH_MAX points. |
+| `PLN_E_WORK` | `4` | More than PLN_OPS_MAX operations. |
+| `PLN_E_COUNT` | `5` | Number of members (not a value) |
 
 #### `apps/fcs/include/fcs_types.h`
 

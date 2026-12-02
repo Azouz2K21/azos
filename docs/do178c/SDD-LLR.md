@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 74 | 988 | 740 |
+| 77 | 1043 | 794 |
 
 ## Contents
 
@@ -62,6 +62,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/include/fcs_maint_params.h](#appsfcsincludefcs_maint_paramsh) (1)
 - [apps/fcs/include/fcs_modes_params.h](#appsfcsincludefcs_modes_paramsh) (1)
 - [apps/fcs/include/fcs_nav_params.h](#appsfcsincludefcs_nav_paramsh) (1)
+- [apps/fcs/include/fcs_plan_params.h](#appsfcsincludefcs_plan_paramsh) (1)
 - [apps/fcs/include/fcs_util_params.h](#appsfcsincludefcs_util_paramsh) (1)
 - [apps/fcs/include/fcs_vote_params.h](#appsfcsincludefcs_vote_paramsh) (1)
 - [apps/fcs/lanes/claw_a.c](#appsfcslanesclaw_ac) (11)
@@ -84,7 +85,9 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_maint.c](#appsfcssrcfcs_maintc) (33)
 - [apps/fcs/src/fcs_modes.c](#appsfcssrcfcs_modesc) (16)
 - [apps/fcs/src/fcs_nav.c](#appsfcssrcfcs_navc) (27)
+- [apps/fcs/src/fcs_obst.c](#appsfcssrcfcs_obstc) (10)
 - [apps/fcs/src/fcs_p0_io.c](#appsfcssrcfcs_p0_ioc) (41)
+- [apps/fcs/src/fcs_plan.c](#appsfcssrcfcs_planc) (44)
 - [apps/fcs/src/fcs_ser.c](#appsfcssrcfcs_serc) (16)
 - [apps/fcs/src/fcs_util.c](#appsfcssrcfcs_utilc) (8)
 - [apps/fcs/src/fcs_vote.c](#appsfcssrcfcs_votec) (16)
@@ -3889,6 +3892,18 @@ fcs_nav_params.h shall define each parameter of params/fcs_nav.ini with the valu
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
 - Verified by: [`t_param_values`](../../tests/unit/test_params.c#L54)
 
+## apps/fcs/include/fcs_plan_params.h
+
+Source: [apps/fcs/include/fcs_plan_params.h](../../apps/fcs/include/fcs_plan_params.h)
+
+### LLR-PRM-FCS-PLN-001
+
+fcs_plan_params.h shall define each parameter of params/fcs_plan.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`FCS_PLAN_PARAMS_H`](../../apps/fcs/include/fcs_plan_params.h#L19)
+- Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: *no test yet*
+
 ## apps/fcs/include/fcs_util_params.h
 
 Source: [apps/fcs/include/fcs_util_params.h](../../apps/fcs/include/fcs_util_params.h)
@@ -7625,6 +7640,90 @@ The navigation process shall clear the navigation detections each frame, run the
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight)
 - Verified by: *no test yet*
 
+## apps/fcs/src/fcs_obst.c
+
+Source: [apps/fcs/src/fcs_obst.c](../../apps/fcs/src/fcs_obst.c)
+
+### LLR-FCS-OBS-001
+
+dot shall return a.n b.n + a.e b.e.
+
+- Function: [`dot`](../../apps/fcs/src/fcs_obst.c#L21)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map)
+- Verified by: [`t_obst_inflate`](../../tests/unit/test_plan.c#L167)
+
+### LLR-FCS-OBS-002
+
+sub shall return a - b, component by component.
+
+- Function: [`sub`](../../apps/fcs/src/fcs_obst.c#L32)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map)
+- Verified by: [`t_obst_inflate`](../../tests/unit/test_plan.c#L167)
+
+### LLR-FCS-OBS-003
+
+fcs_pt_dist shall return the distance between two points.
+
+- Function: [`fcs_pt_dist`](../../apps/fcs/src/fcs_obst.c#L46)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map)
+- Verified by: [`t_obst_inflate`](../../tests/unit/test_plan.c#L167)
+
+### LLR-FCS-OBS-004
+
+count shall add the given number of operations to the counter, saturating at the largest 32-bit value.
+
+- Function: [`count`](../../apps/fcs/src/fcs_obst.c#L59)
+- Parent HLRs: [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_obst_segments`](../../tests/unit/test_plan.c#L214), [`t_plan_work`](../../tests/unit/test_plan.c#L639)
+
+### LLR-FCS-OBS-005
+
+fcs_obst_inflate shall give a box (half length a and half width b along and across the heading, margin M = PLN_MARGIN, k = PLN_OCT_CHAMFER) the octagon of vertices (+-(a + M), +-(b + k M)) and (+-(a + k M), +-(b + M)) in its own axes, and a cylinder (radius = half length) the regular octagon of vertex radius (r + M) PLN_OCT_SEC, vertices every PLN_OCT_STEP from its heading; it shall compute each edge's outward unit normal and offset, the centre, the radius of the bounding circle round the centre and the top raised by PLN_V_CLR. A negative half size shall count as 0.
+
+- Function: [`fcs_obst_inflate`](../../apps/fcs/src/fcs_obst.c#L76)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map)
+- Verified by: [`t_obst_inflate`](../../tests/unit/test_plan.c#L167)
+
+### LLR-FCS-OBS-006
+
+fcs_obst_inside shall return true when the point is more than PLN_TOUCH inside every edge of the polygon; a point farther than the bounding radius from the centre shall be outside after one operation, otherwise each edge shall count one operation.
+
+- Function: [`fcs_obst_inside`](../../apps/fcs/src/fcs_obst.c#L141)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_obst_inflate`](../../tests/unit/test_plan.c#L167)
+
+### LLR-FCS-OBS-007
+
+fcs_obst_clip shall clip the segment a + t (b - a), 0 <= t <= 1, to the polygon edge by edge (Cyrus-Beck): an edge to which the segment is parallel (projection on its normal below PLN_EPS_DEN) shall remove it unless it lies more than PLN_TOUCH inside the edge (a segment along the edge only touches it), otherwise each edge shall narrow [t0, t1]; it shall return true with t0 <= t1 when part of the segment is inside, one operation per edge.
+
+- Function: [`fcs_obst_clip`](../../apps/fcs/src/fcs_obst.c#L164)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_obst_segments`](../../tests/unit/test_plan.c#L214)
+
+### LLR-FCS-OBS-008
+
+fcs_obst_seg_hits shall return true when the part of the segment inside the polygon (fcs_obst_clip) is longer than PLN_TOUCH; a segment farther than the bounding radius from the centre shall miss after one operation.
+
+- Function: [`fcs_obst_seg_hits`](../../apps/fcs/src/fcs_obst.c#L200)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_obst_segments`](../../tests/unit/test_plan.c#L214)
+
+### LLR-FCS-OBS-009
+
+fcs_obst_tri_hits shall return true when an edge of the triangle crosses the polygon (fcs_obst_seg_hits) or the polygon's centre is inside the triangle (the polygon then lies within it).
+
+- Function: [`fcs_obst_tri_hits`](../../apps/fcs/src/fcs_obst.c#L228)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_obst_segments`](../../tests/unit/test_plan.c#L214)
+
+### LLR-FCS-OBS-010
+
+fcs_obst_dist shall return 0 for a point inside the polygon (every edge offset not exceeded) and otherwise the shortest distance to its edges.
+
+- Function: [`fcs_obst_dist`](../../apps/fcs/src/fcs_obst.c#L255)
+- Parent HLRs: [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_obst_segments`](../../tests/unit/test_plan.c#L214)
+
 ## apps/fcs/src/fcs_p0_io.c
 
 Source: [apps/fcs/src/fcs_p0_io.c](../../apps/fcs/src/fcs_p0_io.c)
@@ -7956,6 +8055,362 @@ Before the servo command is written, the actuator-bus commands shall be built by
 - Function: [`fcs_proc_output`](../../apps/fcs/src/fcs_p0_io.c#L732)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-082](SRS-HLR.md#hlr-fcs-082-maintenance-terminal), [HLR-FCS-170](SRS-HLR.md#hlr-fcs-170-actuator-bus-commands), [HLR-FCS-185](SRS-HLR.md#hlr-fcs-185-wrap-around-of-the-actuator-bus-command), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues)
 - Verified by: [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194)
+
+## apps/fcs/src/fcs_plan.c
+
+Source: [apps/fcs/src/fcs_plan.c](../../apps/fcs/src/fcs_plan.c)
+
+### LLR-FCS-PLN-001
+
+count shall add operations to the plan's count, saturating at the largest 32-bit value.
+
+- Function: [`count`](../../apps/fcs/src/fcs_plan.c#L57)
+- Parent HLRs: [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259)
+
+### LLR-FCS-PLN-002
+
+bit shall return the 32-bit word with only the obstacle's bit set.
+
+- Function: [`bit`](../../apps/fcs/src/fcs_plan.c#L68)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-003
+
+minf shall return the smaller of two values.
+
+- Function: [`minf`](../../apps/fcs/src/fcs_plan.c#L79)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-004
+
+maxf shall return the larger of two values.
+
+- Function: [`maxf`](../../apps/fcs/src/fcs_plan.c#L90)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-005
+
+nob shall return the number of obstacles of the map, at most PLN_OBST_MAX.
+
+- Function: [`nob`](../../apps/fcs/src/fcs_plan.c#L101)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-006
+
+wpt_pt shall return the north and east of a route waypoint.
+
+- Function: [`wpt_pt`](../../apps/fcs/src/fcs_plan.c#L112)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259)
+
+### LLR-FCS-PLN-007
+
+fail shall end a plan that is running with the failed state, the reason and the route waypoint at fault; a plan already ended shall keep its result.
+
+- Function: [`fail`](../../apps/fcs/src/fcs_plan.c#L127)
+- Parent HLRs: [HLR-FCS-143](SRS-HLR.md#hlr-fcs-143-plans-refused)
+- Verified by: [`t_plan_refused`](../../tests/unit/test_plan.c#L489)
+
+### LLR-FCS-PLN-008
+
+level shall return, like the FMS (LLR-FCS-FMS-016), the previous waypoint's altitude on the leg to the landing point (the landing point's plus FMS_MA_HGT when it is the only waypoint) and the waypoint's own altitude otherwise.
+
+- Function: [`level`](../../apps/fcs/src/fcs_plan.c#L144)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_climb`](../../tests/unit/test_plan.c#L378)
+
+### LLR-FCS-PLN-009
+
+ceil_after shall return the lowest, over the waypoints after the given one, of their altitude plus FMS_TAN_DESC times the straight route distance to them (for the landing point its altitude plus fcs_fms_app_height of it), PLN_INF when there is none: the straight distances make it a lower bound of the FMS's descent ceilings (LLR-FCS-FMS-017).
+
+- Function: [`ceil_after`](../../apps/fcs/src/fcs_plan.c#L163)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_climb`](../../tests/unit/test_plan.c#L378)
+
+### LLR-FCS-PLN-010
+
+emit shall append a point (position, altitude, speed, type, flags, route waypoint and the obstacles relevant to the leg to it) and make it the path's tail; with PLN_PATH_MAX points already it shall fail the plan (PLN_E_FULL) instead.
+
+- Function: [`emit`](../../apps/fcs/src/fcs_plan.c#L190)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles), [HLR-FCS-143](SRS-HLR.md#hlr-fcs-143-plans-refused)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_full`](../../tests/unit/test_plan.c#L712)
+
+### LLR-FCS-PLN-011
+
+emit_wpt shall append the route waypoint with its own altitude, speed and type.
+
+- Function: [`emit_wpt`](../../apps/fcs/src/fcs_plan.c#L218)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259)
+
+### LLR-FCS-PLN-012
+
+emit_leg shall append the points between the start and the end of the leg's best path, fly-by, at min(leg speed, PLN_AVOID_SPD), flagged PLN_F_AVOID, at the climb altitude (PLN_F_CLIMB) up to the climb's end and at the leg level after it. The climb's end (where the last obstacle flown over is left) shall be a point of its own (PLN_F_HOLD) unless within PLN_TOUCH of an inside point, which then carries PLN_F_HOLD. When the first inside point is more than PLN_SLOW_D + PLN_PT_MIN from the start and the leg speed above PLN_AVOID_SPD, a point PLN_SLOW_D before it (PLN_F_SLOW, leg speed) shall come first, unless the climb ends before it.
+
+- Function: [`emit_leg`](../../apps/fcs/src/fcs_plan.c#L237)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378)
+
+### LLR-FCS-PLN-013
+
+arrive shall set the lowest altitude at the path's tail to the smallest of the leg level, the altitude at the leg start plus the climb gradient times the leg's path length, and the given descent ceiling.
+
+- Function: [`arrive`](../../apps/fcs/src/fcs_plan.c#L299)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378)
+
+### LLR-FCS-PLN-014
+
+lj_begin shall plan a leg from the path's tail to the given point with its level, lowest altitude and route speed, counting on the climb gradient PLN_CLIMB_K times the FMS climb rate over max(speed, FMS_CLIMB_V), and start with the straight leg.
+
+- Function: [`lj_begin`](../../apps/fcs/src/fcs_plan.c#L313)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-015
+
+sv_begin shall start a search of the leg with the obstacles flown round, the obstacles flown over, its altitude and the first obstacles whose vertices are nodes; the leg start and end shall be nodes 0 and 1.
+
+- Function: [`sv_begin`](../../apps/fcs/src/fcs_plan.c#L351)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-016
+
+take shall keep the path found as the leg's best when its cost (length, plus PLN_CLIMB_W per metre of climb above the leg level for a path that flies over obstacles) is lower than the best so far; a path of more than PLN_PATH_MAX points shall only be noted.
+
+- Function: [`take`](../../apps/fcs/src/fcs_plan.c#L380)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378), [`t_plan_full`](../../tests/unit/test_plan.c#L712)
+
+### LLR-FCS-PLN-017
+
+For each obstacle whose raised top is above the leg's lowest altitude, lj_direct shall note it as relevant and, when its margin holds the leg start, as one the leg may leave across its margin, else test whether the straight leg crosses it. With no crossing the straight leg shall be the leg's path; otherwise a search at the leg's lowest altitude shall start from the obstacles crossed.
+
+- Function: [`lj_direct`](../../apps/fcs/src/fcs_plan.c#L415)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259)
+
+### LLR-FCS-PLN-018
+
+lj_a_end shall keep the path found, then set the climb altitude to the highest of the leg level and the raised tops of the obstacles the straight leg crosses that are not above max(PLN_ALT_MAX, leg level); when it is above the leg's lowest altitude a second search shall fly round the obstacles above it and over the others above the lowest altitude, else the leg shall end.
+
+- Function: [`lj_a_end`](../../apps/fcs/src/fcs_plan.c#L455)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378)
+
+### LLR-FCS-PLN-019
+
+lj_b_end shall keep the climbing path when it costs less, and end the leg.
+
+- Function: [`lj_b_end`](../../apps/fcs/src/fcs_plan.c#L491)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378)
+
+### LLR-FCS-PLN-020
+
+For each vertex of each obstacle to add, sv_build shall place a node PLN_NODE_OFS outside it along the bisector of its two edge normals and keep it when it is inside no obstacle flown round and fewer than PLN_NODES nodes exist; then the search shall restart.
+
+- Function: [`sv_build`](../../apps/fcs/src/fcs_plan.c#L510)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_channel`](../../tests/unit/test_plan.c#L441)
+
+### LLR-FCS-PLN-021
+
+sv_reset shall make every node new with no path, then open the leg start with a path length of 0.
+
+- Function: [`sv_reset`](../../apps/fcs/src/fcs_plan.c#L555)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-022
+
+sv_pick shall take the open node of lowest path length plus straight distance to the leg end (the lowest index on a tie); with none the search shall fail, the leg end shall end it with a path, and any other node shall be closed and expanded.
+
+- Function: [`sv_pick`](../../apps/fcs/src/fcs_plan.c#L578)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-023
+
+visible shall return true when the segment between two nodes crosses none of the search's obstacles, leaving out, for a segment from the leg start, the obstacles whose margin holds it.
+
+- Function: [`visible`](../../apps/fcs/src/fcs_plan.c#L615)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_channel`](../../tests/unit/test_plan.c#L441)
+
+### LLR-FCS-PLN-024
+
+sv_expand shall give a node that is not closed, not the expanded one, and that the expanded node sees (visible) with a shorter path through it, that path and open it; after the last candidate the next node shall be picked.
+
+- Function: [`sv_expand`](../../apps/fcs/src/fcs_plan.c#L637)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-025
+
+sv_path shall list the nodes of the path from the leg start to its end and its length, and go on to check it against the obstacles left out of the search.
+
+- Function: [`sv_path`](../../apps/fcs/src/fcs_plan.c#L663)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308)
+
+### LLR-FCS-PLN-026
+
+sv_verify shall test each segment of the path against each obstacle flown round that is not yet in the search (leaving out, for the first segment, those whose margin holds the leg start); the obstacles crossed shall be added to the search, which shall then run again; with none the climb shall be checked.
+
+- Function: [`sv_verify`](../../apps/fcs/src/fcs_plan.c#L704)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_channel`](../../tests/unit/test_plan.c#L441)
+
+### LLR-FCS-PLN-027
+
+sv_climb shall find, segment by segment, where the path enters each obstacle flown over: the lowest altitude there, min(search altitude, altitude at the leg start + climb gradient x path length to it), below the obstacle's raised top shall fail the search; the last point where the path leaves one shall be the climb's end.
+
+- Function: [`sv_climb`](../../apps/fcs/src/fcs_plan.c#L746)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_climb`](../../tests/unit/test_plan.c#L378)
+
+### LLR-FCS-PLN-028
+
+st_check shall fail the plan (PLN_E_GOAL, the waypoint) when a route waypoint from the first one to fly to lies inside the margin of any obstacle, whatever its height; then the first leg shall be planned.
+
+- Function: [`st_check`](../../apps/fcs/src/fcs_plan.c#L790)
+- Parent HLRs: [HLR-FCS-143](SRS-HLR.md#hlr-fcs-143-plans-refused), [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_refused`](../../tests/unit/test_plan.c#L489)
+
+### LLR-FCS-PLN-029
+
+st_leg shall plan the leg to the next route waypoint from the path's tail, with the lowest altitude on it min(lowest altitude at the tail, leg level, ceil_after of the waypoint); the leg to a landing point shall start with the straight final; after the last waypoint the turn types shall be set.
+
+- Function: [`st_leg`](../../apps/fcs/src/fcs_plan.c#L816)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles), [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259)
+
+### LLR-FCS-PLN-030
+
+st_leg_end shall fail the plan (PLN_E_NO_PATH, or PLN_E_FULL when only too long a path was found) without a path for the leg; otherwise it shall append the leg's inside points and the waypoint, set the lowest altitude there and plan the next leg.
+
+- Function: [`st_leg_end`](../../apps/fcs/src/fcs_plan.c#L845)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles), [HLR-FCS-143](SRS-HLR.md#hlr-fcs-143-plans-refused)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_refused`](../../tests/unit/test_plan.c#L489)
+
+### LLR-FCS-PLN-031
+
+fin_floor shall return min(lowest altitude at the tail, level of the leg to the landing point, landing point altitude + fcs_fms_app_height of the obstacle's distance from the landing point).
+
+- Function: [`fin_floor`](../../apps/fcs/src/fcs_plan.c#L868)
+- Parent HLRs: [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+### LLR-FCS-PLN-032
+
+st_fin_direct shall test the straight leg from the tail to the landing point against every obstacle whose raised top is above fin_floor (leaving out those whose margin holds the tail); clear, the landing point shall end the path, else the final approach directions shall be tried.
+
+- Function: [`st_fin_direct`](../../apps/fcs/src/fcs_plan.c#L884)
+- Parent HLRs: [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+### LLR-FCS-PLN-033
+
+fin_point shall set the final approach point PLN_FINAL_LEN before the landing point on the course of the direction tried: 0 along the last leg (from the tail), 1 into the wind when stronger than PLN_WIND_MIN, then the last leg's course turned by +1, -1, +2, -2 ... times PLN_FINAL_STEP; it shall return false when the direction does not exist (no wind, or the tail on the landing point for direction 0).
+
+- Function: [`fin_point`](../../apps/fcs/src/fcs_plan.c#L921)
+- Parent HLRs: [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+### LLR-FCS-PLN-034
+
+steep_begin shall start the steep approach at the landing point altitude plus PLN_STEEP_HGT.
+
+- Function: [`steep_begin`](../../apps/fcs/src/fcs_plan.c#L960)
+- Parent HLRs: [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+### LLR-FCS-PLN-035
+
+st_fin_dir shall refuse a direction whose final approach point lies inside an obstacle's margin, or whose final (approach point to landing point) crosses an obstacle whose raised top is above fin_floor; for a direction kept, the leg to the approach point shall be planned at the level of the leg to the landing point, its lowest altitude also limited to the landing point altitude + fcs_fms_app_height(PLN_FINAL_LEN). After the last direction (PLN_FINAL_DIRS + 1 of them) the steep approach shall be tried.
+
+- Function: [`st_fin_dir`](../../apps/fcs/src/fcs_plan.c#L978)
+- Parent HLRs: [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+### LLR-FCS-PLN-036
+
+st_fin_end shall, with a path, append the leg's inside points, the final approach point (fly-by, PLN_F_FINAL, at the leg level and the landing leg's speed) and the landing point; without one the next direction shall be tried.
+
+- Function: [`st_fin_end`](../../apps/fcs/src/fcs_plan.c#L1020)
+- Parent HLRs: [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+### LLR-FCS-PLN-037
+
+st_steep shall raise the steep approach height to the raised top of every obstacle closer than PLN_LAND_RING to the landing point; above max(PLN_ALT_MAX, level of the leg to the landing point) the plan shall fail (PLN_E_NO_PATH), else the leg to the point above the landing point shall be planned at that height.
+
+- Function: [`st_steep`](../../apps/fcs/src/fcs_plan.c#L1047)
+- Parent HLRs: [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_refused`](../../tests/unit/test_plan.c#L489), [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+### LLR-FCS-PLN-038
+
+st_steep_end shall, with a path, append the leg's inside points, a hover point above the landing point at the steep approach height (PLN_F_STEEP, PLN_F_HOLD) and the landing point; without one it shall fail the plan (PLN_E_NO_PATH or PLN_E_FULL).
+
+- Function: [`st_steep_end`](../../apps/fcs/src/fcs_plan.c#L1073)
+- Parent HLRs: [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map)
+- Verified by: [`t_plan_refused`](../../tests/unit/test_plan.c#L489), [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+### LLR-FCS-PLN-039
+
+For each fly-by point between two legs, st_turns shall make it fly-over when the triangle of the point and the points FMS_TURN_LEAD_FRAC of the shorter leg back along the leg in and on along the leg out (where every fly-by turn of the FMS lies) overlaps an obstacle relevant to either leg; then the CRC shall be computed.
+
+- Function: [`st_turns`](../../apps/fcs/src/fcs_plan.c#L1098)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_turns`](../../tests/unit/test_plan.c#L613)
+
+### LLR-FCS-PLN-040
+
+st_crc shall compute the CRC-32 (azos_crc32) of every point's position, altitude, speed, type, flags and route waypoint, in path order, and end the plan done.
+
+- Function: [`st_crc`](../../apps/fcs/src/fcs_plan.c#L1152)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259)
+
+### LLR-FCS-PLN-041
+
+unit shall count one operation and run the stage the job is in.
+
+- Function: [`unit`](../../apps/fcs/src/fcs_plan.c#L1177)
+- Parent HLRs: [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_plan_work`](../../tests/unit/test_plan.c#L639)
+
+### LLR-FCS-PLN-042
+
+fcs_plan_reset shall clear the job: no plan (PLN_IDLE), no path.
+
+- Function: [`fcs_plan_reset`](../../apps/fcs/src/fcs_plan.c#L1211)
+- Parent HLRs: [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259)
+
+### LLR-FCS-PLN-043
+
+fcs_plan_start shall clear the job, keep the request and the obstacle map, make the start the path's first point (PLN_F_START, its altitude the lowest at the tail) and begin with the waypoint check from the first waypoint to fly to.
+
+- Function: [`fcs_plan_start`](../../apps/fcs/src/fcs_plan.c#L1224)
+- Parent HLRs: [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles), [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259)
+
+### LLR-FCS-PLN-044
+
+fcs_plan_step shall run units of work while the plan is running: the first always, each next one only while the operations of this step plus PLN_UNIT_OPS (the most a unit does) stay within the budget, so that a step does at most max(budget, PLN_UNIT_OPS) operations; it shall fail the plan (PLN_E_WORK) past PLN_OPS_MAX operations, and count the step and its operations.
+
+- Function: [`fcs_plan_step`](../../apps/fcs/src/fcs_plan.c#L1251)
+- Parent HLRs: [HLR-FCS-143](SRS-HLR.md#hlr-fcs-143-plans-refused), [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work)
+- Verified by: [`t_plan_work`](../../tests/unit/test_plan.c#L639)
 
 ## apps/fcs/src/fcs_ser.c
 
