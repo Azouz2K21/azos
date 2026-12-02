@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-01: 238 high-level and
-988 low-level requirements, 288 test cases, 221 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-01: 254 high-level and
+1099 low-level requirements, 376 test cases, 277 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -185,9 +185,10 @@ that the triggers and LEDs need. The mapping, the feedback model and the setting
 2. Hold **R** to raise the collective above 0.5. The aircraft lifts off; press **C** to hold
    the height. With the stick centred it holds its position; deflecting the stick commands a
    ground speed (translational-rate command).
-3. Push **W** to fly forward. Above 15 m/s it changes to forward flight: the stick moves the
-   speed reference, which is held when you let go; **A**/**D** bank, and the heading is held
-   when the stick is centred again.
+3. Push **W** to fly forward. Above 15 m/s of airspeed it changes to forward flight: the stick
+   moves the speed reference, which is held when you let go; **A**/**D** bank, and the heading is
+   held when the stick is centred again. (The airspeed decides, not the ground speed: into a
+   20 m/s wind the change comes at 5 m/s over the ground, with a 20 m/s tail wind at 35 m/s.)
 4. Press **HOVER** on the AUTOPILOT tab at any speed: the aircraft slows down at 1.5 m/s²
    holding heading and altitude (FMA: HOVER DECEL) and then holds the spot (HOVER HOLD).
 5. Lower the collective with **F** to descend and land.
@@ -204,10 +205,11 @@ need the aircraft on the ground with the engines off.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 27 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 34 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
 main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
-approach, hot and high, fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
+approach, departures in a 20 m/s head or tail wind, hot and high, fog at night, and training runs
+with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
 modes, and commands at set or random times after the release.
 
 ```
@@ -888,7 +890,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 239 unit test cases and 95 closed-loop scenarios (scenarios in parallel)
+make test       # 268 unit test cases and 108 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
@@ -920,7 +922,8 @@ the I-th) to run part of the suite by hand.
 
 The unit tests (`tests/unit/`) exercise the kernel and the flight software functions. The
 scenario tests (`tests/scenarios/`) fly the three lanes against the helicopter model: take-off
-and hover, wind, cruise, HOVER from cruise, lane hardover and halt, sensor faults, CCDL babble,
+and hover, wind, cruise, HOVER from cruise, 20 m/s head and tail winds (the forward-flight law follows the airspeed), lane
+hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
 autorotation entry, master warning and caution, maintenance mode, IBIT, complete missions between
 airports (calm, wind, go-around, engine failure, pilot override, bad uploads), flights among

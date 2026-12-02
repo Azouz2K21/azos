@@ -210,7 +210,13 @@ typedef enum {
     FLT_FMS_NO_PATH = 315,        /**< No path round or over the obstacles. Detail: waypoint. */
     /** Aircraft closer to an obstacle than the proximity limit. Detail: obstacle. */
     FLT_FMS_PROXIMITY = 316,
-    FLT_FMS_GA_BLOCKED = 317      /**< Go-around blocked by an obstacle: hover. Detail: obstacle. */
+    FLT_FMS_GA_BLOCKED = 317,     /**< Go-around blocked by an obstacle: hover. Detail: obstacle. */
+    /* Flight safety: law selection, tail rotor, coordinated flight (codes 240-259) */
+    /**
+     * Forward-flight mode selected on ground speed less the last wind: no usable airspeed. Detail:
+     * 0.
+     */
+    FLT_LAW_GND_SPEED = 240
 } fcs_fault_t;
 
 /**
@@ -409,7 +415,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_NO_PATH, 315u, AZOS_SEV_CAUTION, "No path round or over the obstacles")              \
     X(FLT_FMS_PROXIMITY, 316u, AZOS_SEV_CAUTION,                                                   \
       "Aircraft closer to an obstacle than the proximity limit")                                   \
-    X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")
+    X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")       \
+    X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY,                                                  \
+      "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -554,6 +562,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_PLAN_GOAL, 314u, "FMS PLAN WPT BLOCKED")                                             \
     X(FLT_FMS_NO_PATH, 315u, "FMS NO PATH")                                                        \
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
-    X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")
+    X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
+    X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")
 
 #endif /* FCS_FAULTS_H */

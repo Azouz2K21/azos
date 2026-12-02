@@ -93,6 +93,41 @@
 #define GUI_TRC_VY_MAX 8.0f
 
 /**
+ * Tail-wind component (ground speed along the heading less the voted airspeed) below which the
+ * translational-rate speed range is not extended, m/s.
+ *
+ * Above the pitot-static error at low speed (rotor downwash, about 2 m/s), so that calm air leaves
+ * the range at GUI_TRC_VX_MAX. Valid range 0 .. 20 m/s. Source: design: control-law-design.md 5.3.
+ * Status: assumed.
+ */
+#define GUI_TRC_TAIL_DEAD 3.0f
+
+/**
+ * Extension of the forward speed range per m/s of tail-wind component above GUI_TRC_TAIL_DEAD, up
+ * to the whole component.
+ *
+ * The whole tail wind is added from twice the dead band (6 m/s) up, so full forward cyclic always
+ * reaches GUI_TRC_VX_MAX of airspeed, above the forward-flight entry speed MOD_FWD_ENTER. Valid
+ * range 1 .. 10. Source: design: control-law-design.md 5.3. Status: assumed.
+ */
+#define GUI_TRC_TAIL_GAIN 2.0f
+
+/**
+ * Largest extension of the forward speed range, m/s.
+ *
+ * Valid range 0 .. 60 m/s. Source: design: control-law-design.md 5.3. Status: assumed.
+ */
+#define GUI_TRC_TAIL_MAX 30.0f
+
+/**
+ * Time constant of the filter of the tail-wind component, s.
+ *
+ * Slower than the pitot-static noise at low speed, faster than the acceleration to forward flight.
+ * Valid range 0.1 .. 30 s. Source: design: control-law-design.md 5.3. Status: assumed.
+ */
+#define GUI_TRC_TAIL_TAU 2.0f
+
+/**
  * Low-speed NAV: speed toward the waypoint per metre of distance (at most the selected speed), 1/s.
  *
  * Valid range 0 .. 10 1/s. Source: design: control-law-design.md 5.3.
@@ -261,10 +296,11 @@
 /* ---- Yaw: heading hold and turn coordination (control-law-design.md 5.5) --------------------- */
 
 /**
- * Smallest forward speed used to turn a lateral acceleration into a turn rate, m/s.
+ * Smallest speed used to turn a lateral acceleration into a turn rate, m/s.
  *
  * Keeps the turn rate finite; below the forward-flight exit speed (MOD_FWD_EXIT, 10 m/s) the
- * low-speed yaw law runs. Valid range 1 .. 50 m/s. Source: design: control-law-design.md 5.5.
+ * low-speed yaw law runs. The speed is the true airspeed when it is valid, else the ground speed
+ * along the heading. Valid range 1 .. 50 m/s. Source: design: control-law-design.md 5.5.
  */
 #define GUI_V_COORD_MIN 10.0f
 
