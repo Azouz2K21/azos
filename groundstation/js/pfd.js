@@ -89,6 +89,7 @@ export class PFD {
     }
     this._aircraftSymbol(ctx, cx, cy, k);
     this._bankScale(ctx, cx, cy, Math.min(attH * 0.4, W * 0.3), P, k);
+    this._slip(ctx, cx, attH - 46 * k, k, g('fcs.ay'), g('fcs.beta'));
     if (!attOk) this._flag(ctx, cx, cy - 40, 'ATT');
 
     // tapes
@@ -251,6 +252,54 @@ export class PFD {
     }
     ctx.fillRect(-4, -4, 8, 8);
     ctx.strokeRect(-4, -4, 8, 8);
+    ctx.restore();
+  }
+
+  // Slip ball: the lateral specific force as an inclinometer shows it (the ball goes to the side
+  // the pedal must be pressed on: positive ay, a side force to the right, moves it left), over
+  // +/-8 deg of apparent tilt; the index lines are one ball apart. Next to it the sideslip the
+  // flight computers estimate (positive: relative wind from the right), blank when not valid.
+  _slip(ctx, cx, y, k, ay, beta) {
+    const half = 46 * k; // half length of the tube
+    const r = 6 * k; // ball radius
+    const G = 9.80665;
+    const FULL = 8; // deg of apparent tilt at the end of the tube
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    ctx.rect(cx - half - r - 2, y - r - 2, 2 * (half + r + 2), 2 * (r + 2));
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - r - 1.5, y - r - 2);
+    ctx.lineTo(cx - r - 1.5, y + r + 2);
+    ctx.moveTo(cx + r + 1.5, y - r - 2);
+    ctx.lineTo(cx + r + 1.5, y + r + 2);
+    ctx.stroke();
+    if (isNum(ay)) {
+      const tilt = Math.atan2(-ay, G) / D2R;
+      const off = Math.abs(tilt) > FULL / 2;
+      ctx.fillStyle = off ? COL.amber : '#fff';
+      ctx.beginPath();
+      ctx.arc(cx + clamp(tilt / FULL, -1, 1) * half, y, r, 0, 2 * Math.PI);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = COL.red; // no lateral acceleration: a red cross in the tube
+      ctx.beginPath();
+      ctx.moveTo(cx - half, y - r);
+      ctx.lineTo(cx + half, y + r);
+      ctx.moveTo(cx - half, y + r);
+      ctx.lineTo(cx + half, y - r);
+      ctx.stroke();
+    }
+    ctx.font = `11px ${MONO}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = isNum(beta) && Math.abs(beta) > 5 ? COL.amber : COL.white;
+    ctx.fillText(isNum(beta) ? `β ${beta >= 0 ? '+' : '−'}${fmt(Math.abs(beta), 1)}°` : 'β ---',
+      cx + half + r + 8, y);
     ctx.restore();
   }
 
