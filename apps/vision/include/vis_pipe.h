@@ -1,0 +1,113 @@
+/**
+ * @file vis_pipe.h
+ * @brief The work on one pair of pictures, from the two pictures to the obstacles, cut into
+ *        releases of bounded work: rectify, prefilter, the smaller pictures, match from the
+ *        coarsest to the finest size, take the ground away, add the sightings to the map, let
+ *        the map fade, and take the obstacles out.
+ *
+ * A release does a fixed number of rows or columns of the present stage (VIS_Q_*), whatever the
+ * pictures show, so that the time of a release and the number of releases a picture needs are
+ * known beforehand (docs/design/vision.md section 7). The caller starts a picture with
+ * vis_pipe_start and calls vis_pipe_step until it returns true.
+ */
+#ifndef VIS_PIPE_H
+#define VIS_PIPE_H
+
+#include "hal_vision.h"
+#include "vis_ground.h"
+#include "vis_map.h"
+#include "vis_params.h"
+#include "vis_rect.h"
+#include "vis_stereo.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** Stages of the work on a pair of pictures, in order. */
+typedef enum {
+    VIS_ST_IDLE = 0, /**< No picture in work. */
+    VIS_ST_RECT,     /**< Rectify both pictures. */
+    VIS_ST_PRE,      /**< Prefilter the full-size pictures. */
+    VIS_ST_PYR,      /**< Half-size and quarter-size pictures and their prefilter. */
+    VIS_ST_MATCH,    /**< Match, the coarsest size first. */
+    VIS_ST_CELLS,    /**< Place the matched pixels and take the ground away. */
+    VIS_ST_PLACE,    /**< Move the map's window to the aircraft. */
+    VIS_ST_SIGHT,    /**< Add the sightings to the map. */
+    VIS_ST_FADE,     /**< Let unseen cells fade. */
+    VIS_ST_LABEL,    /**< Join the confirmed cells. */
+    VIS_ST_GROUP,    /**< Sum and measure the groups and take the obstacles out. */
+    VIS_ST_COUNT     /**< Number of stages. */
+} vis_stage_t;
+
+/** Picture sizes the matcher works on: each half the one before. */
+enum {
+    VIS_LV_FULL = 0, /**< VIS_W x VIS_H: the far distances. */
+    VIS_LV_HALF,     /**< VIS_HW x VIS_HH: the middle distances. */
+    VIS_LV_QUARTER   /**< VIS_QW x VIS_QH: the near distances. */
+};
+
+/** Steps of the stage that makes the smaller pictures. */
+enum {
+    VIS_PYR_CLEAR = 0, /**< Clear the disparity picture. */
+    VIS_PYR_HALF,      /**< Half-size pictures. */
+    VIS_PYR_HPRE,      /**< Their prefilter. */
+    VIS_PYR_QUARTER,   /**< Quarter-size pictures. */
+    VIS_PYR_QPRE       /**< Their prefilter. */
+};
+
+/** Where the aircraft was when the pictures were taken. */
+typedef struct {
+    azos_f32 phi, theta, psi; /**< Roll, pitch and true heading, rad. */
+    hal_geo_t pos;            /**< Position, WGS-84. */
+    azos_f32 alt;             /**< Altitude above mean sea level, m. */
+    azos_f32 height;          /**< Aircraft reference point above the ground under it, m. */
+    azos_bool valid;          /**< All of them are known. */
+} vis_fix_t;
+
+/** What was measured on one camera's picture as it came. */
+typedef struct {
+    azos_u32 sum;   /**< Sum of the sampled pixels. */
+    azos_u32 n;     /**< Sampled pixels. */
+    azos_u32 sig;   /**< Signature of the sampled pixels: two pictures with the same signature are taken as the same picture. */
+} vis_pic_t;
+
+/** State and working memory of the pipeline. */
+typedef struct {
+    vis_rect_t rect;                       /**< Rectification data. */
+    vis_match_t match;                     /**< Matcher. */
+    vis_view_t view;                       /**< View of the present picture. */
+    vis_cells_t cells;                     /**< Table of level columns and disparities. */
+    vis_map_t map;                         /**< Obstacle map. */
+    azos_u8 img[HAL_VIS_EYES][VIS_PIX];    /**< Rectified pictures. */
+    azos_u8 pre[HAL_VIS_EYES][VIS_PIX];    /**< Prefiltered, full size. */
+    azos_u8 half[HAL_VIS_EYES][VIS_HPIX];  /**< Half size. */
+    azos_u8 hpre[HAL_VIS_EYES][VIS_HPIX];  /**< Prefiltered, half size. */
+    azos_u8 quar[HAL_VIS_EYES][VIS_QPIX];  /**< Quarter size. */
+    azos_u8 qpre[HAL_VIS_EYES][VIS_QPIX];  /**< Prefiltered, quarter size. */
+    azos_s16 disp[VIS_PIX];                /**< Disparity of the left picture, 1/VIS_SUB px of the full size (VIS_DISP_NONE: none). */
+    azos_s16 row[VIS_W];                   /**< One matched row. */
+    azos_f32 near[VIS_UW];                 /**< Per level column: forward distance of the nearest sighting, m (0: none). */
+    azos_f32 nsig[VIS_UW];                 /**< Per level column: sigma of that sighting's distance, m. */
+    const azos_u8 *src[HAL_VIS_EYES];      /**< The pictures in work, as the cameras gave them. */
+    vis_fix_t fix;                         /**< Where the aircraft was at the exposure. */
+    azos_u8 stage;                         /**< vis_stage_t. */
+    azos_u8 level;                         /**< Size being matched (0: full). */
+    azos_u16 at;                           /**< Next row, column or step of the stage. */
+    azos_u32 units;                        /**< Releases used by the picture in work. */
+    azos_u32 units_last;                   /**< Releases the last finished picture used. */
+    vis_pic_t pic[HAL_VIS_EYES];           /**< Measures of the pictures as they came. */
+    vis_match_stats_t mstats[VIS_LEVELS];  /**< Matcher counts per size of the present picture. */
+    azos_u16 sightings;                    /**< Sightings of the present picture. */
+    azos_bool mapped;                      /**< The present picture's sightings went into the map. */
+} vis_pipe_t;
+
+azos_bool vis_pipe_init(vis_pipe_t *p, const hal_vis_calib_t calib[HAL_VIS_EYES]);
+void vis_pipe_start(vis_pipe_t *p, const azos_u8 *left, const azos_u8 *right, const vis_fix_t *fix);
+azos_bool vis_pipe_step(vis_pipe_t *p);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* VIS_PIPE_H */
