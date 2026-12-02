@@ -980,6 +980,8 @@ drawn over the picture in every view; `-AzosOverlay=0` turns it off.
 
 ![The autopilot page of the IG's menu](docs/images/ig-menu-autopilot.png)
 
+![Cockpit view after a flight computer lane stopped: the MASTER CAUTION lamp lit above the PFD and the overlay's advice card (why, what to do) over the picture](docs/images/ig-cockpit-caution-advice.png)
+
 ![Scenery that failed to load: flat ground at the simulator's height, and a note while it lasts](docs/images/ig-scenery-not-loaded.png)
 
 ![The IG's menu over the chase view: the simulation paused](docs/images/ig-menu.png)
