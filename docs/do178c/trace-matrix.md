@@ -55,7 +55,7 @@ the LLR.
 | [HLR-AZOS-057](SRS-HLR.md#hlr-azos-057-fault-log-overflow) | Fault log overflow | A | 6 | 6 | 2 |
 | [HLR-AZOS-058](SRS-HLR.md#hlr-azos-058-fault-log-persistence) | Fault log persistence | A | 24 | 23 | 3 |
 | [HLR-AZOS-059](SRS-HLR.md#hlr-azos-059-fault-catalogue-and-file-table) | Fault catalogue and file table | A | 20 | 20 | 2 |
-| [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database) | Parameter database | A | 25 | 21 | 2 |
+| [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database) | Parameter database | A | 26 | 21 | 2 |
 | [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database) | Fault catalogue database | A | 3 | 3 | 2 |
 | [HLR-AZOS-070](SRS-HLR.md#hlr-azos-070-execution-clock-and-frame-deadline) | Execution clock and frame deadline | A | 9 | 9 | 3 |
 | [HLR-AZOS-071](SRS-HLR.md#hlr-azos-071-host-execution-clock-processor-time) | Host execution clock: processor time | A | 10 | 10 | 4 |
@@ -243,6 +243,11 @@ the LLR.
 | [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane) | Identical commands in every lane | A | 3 | 1 | 1 |
 | [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range) | Height above ground at elevated fields and above the radar's range | A | 26 | 10 | 2 |
 | [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight) | Sideslip and heading in forward flight | A | 15 | 0 | 1 |
+| [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map) | Obstacle map | A | 9 | 9 | 2 |
+| [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles) | Path planning round, over and through obstacles | A | 30 | 30 | 5 |
+| [HLR-FCS-143](SRS-HLR.md#hlr-fcs-143-plans-refused) | Plans refused | A | 5 | 5 | 3 |
+| [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work) | Bounded planning work | A | 10 | 10 | 2 |
+| [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map) | Landing at a point of the map | A | 11 | 11 | 1 |
 | [HLR-FCS-210](SRS-HLR.md#hlr-fcs-210-ccdl-message-layout) | CCDL message layout | A | 24 | 22 | 3 |
 | [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults) | CCDL message checks and faults | A | 28 | 18 | 3 |
 | [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation) | Flight-management state equalisation | A | 23 | 18 | 2 |
@@ -1101,6 +1106,7 @@ Tests naming this HLR: [`t_param_values`](../../tests/unit/test_params.c#L54), [
 | [LLR-PRM-FCS-MAINT-001](SDD-LLR.md#llr-prm-fcs-maint-001) | [`FCS_MAINT_PARAMS_H`](../../apps/fcs/include/fcs_maint_params.h#L19) (fcs_maint_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L54) |
 | [LLR-PRM-FCS-MOD-001](SDD-LLR.md#llr-prm-fcs-mod-001) | [`FCS_MODES_PARAMS_H`](../../apps/fcs/include/fcs_modes_params.h#L17) (fcs_modes_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L54) |
 | [LLR-PRM-FCS-NAV-001](SDD-LLR.md#llr-prm-fcs-nav-001) | [`FCS_NAV_PARAMS_H`](../../apps/fcs/include/fcs_nav_params.h#L16) (fcs_nav_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L54) |
+| [LLR-PRM-FCS-PLN-001](SDD-LLR.md#llr-prm-fcs-pln-001) | [`FCS_PLAN_PARAMS_H`](../../apps/fcs/include/fcs_plan_params.h#L19) (fcs_plan_params.h) | *none* |
 | [LLR-PRM-FCS-UTL-001](SDD-LLR.md#llr-prm-fcs-utl-001) | [`FCS_UTIL_PARAMS_H`](../../apps/fcs/include/fcs_util_params.h#L14) (fcs_util_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L54) |
 | [LLR-PRM-FCS-VOT-001](SDD-LLR.md#llr-prm-fcs-vot-001) | [`FCS_VOTE_PARAMS_H`](../../apps/fcs/include/fcs_vote_params.h#L19) (fcs_vote_params.h) | [`t_param_values`](../../tests/unit/test_params.c#L54) |
 | [LLR-PRM-HAL-001](SDD-LLR.md#llr-prm-hal-001) | [`HAL_PARAMS_H`](../../hal/include/hal_params.h#L19) (hal_params.h) | *none* |
@@ -4290,6 +4296,106 @@ Tests naming this HLR: [`s_ap_cruise_sideslip`](../../tests/scenarios/test_missi
 | [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L608) (fcs_nav.c) | *none* |
+
+### HLR-FCS-141 Obstacle map
+
+Tests naming this HLR: [`t_obst_inflate`](../../tests/unit/test_plan.c#L167), [`t_obst_segments`](../../tests/unit/test_plan.c#L214)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-OBS-001](SDD-LLR.md#llr-fcs-obs-001) | [`dot`](../../apps/fcs/src/fcs_obst.c#L21) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
+| [LLR-FCS-OBS-002](SDD-LLR.md#llr-fcs-obs-002) | [`sub`](../../apps/fcs/src/fcs_obst.c#L32) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
+| [LLR-FCS-OBS-003](SDD-LLR.md#llr-fcs-obs-003) | [`fcs_pt_dist`](../../apps/fcs/src/fcs_obst.c#L46) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
+| [LLR-FCS-OBS-005](SDD-LLR.md#llr-fcs-obs-005) | [`fcs_obst_inflate`](../../apps/fcs/src/fcs_obst.c#L76) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
+| [LLR-FCS-OBS-006](SDD-LLR.md#llr-fcs-obs-006) | [`fcs_obst_inside`](../../apps/fcs/src/fcs_obst.c#L141) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
+| [LLR-FCS-OBS-007](SDD-LLR.md#llr-fcs-obs-007) | [`fcs_obst_clip`](../../apps/fcs/src/fcs_obst.c#L164) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214) |
+| [LLR-FCS-OBS-008](SDD-LLR.md#llr-fcs-obs-008) | [`fcs_obst_seg_hits`](../../apps/fcs/src/fcs_obst.c#L200) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214) |
+| [LLR-FCS-OBS-009](SDD-LLR.md#llr-fcs-obs-009) | [`fcs_obst_tri_hits`](../../apps/fcs/src/fcs_obst.c#L228) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214) |
+| [LLR-FCS-OBS-010](SDD-LLR.md#llr-fcs-obs-010) | [`fcs_obst_dist`](../../apps/fcs/src/fcs_obst.c#L255) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214) |
+
+### HLR-FCS-142 Path planning round, over and through obstacles
+
+Tests naming this HLR: [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378), [`t_plan_channel`](../../tests/unit/test_plan.c#L441), [`t_plan_turns`](../../tests/unit/test_plan.c#L613)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-PLN-002](SDD-LLR.md#llr-fcs-pln-002) | [`bit`](../../apps/fcs/src/fcs_plan.c#L68) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-003](SDD-LLR.md#llr-fcs-pln-003) | [`minf`](../../apps/fcs/src/fcs_plan.c#L79) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-004](SDD-LLR.md#llr-fcs-pln-004) | [`maxf`](../../apps/fcs/src/fcs_plan.c#L90) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-005](SDD-LLR.md#llr-fcs-pln-005) | [`nob`](../../apps/fcs/src/fcs_plan.c#L101) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-006](SDD-LLR.md#llr-fcs-pln-006) | [`wpt_pt`](../../apps/fcs/src/fcs_plan.c#L112) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-008](SDD-LLR.md#llr-fcs-pln-008) | [`level`](../../apps/fcs/src/fcs_plan.c#L144) (fcs_plan.c) | [`t_plan_climb`](../../tests/unit/test_plan.c#L378) |
+| [LLR-FCS-PLN-009](SDD-LLR.md#llr-fcs-pln-009) | [`ceil_after`](../../apps/fcs/src/fcs_plan.c#L163) (fcs_plan.c) | [`t_plan_climb`](../../tests/unit/test_plan.c#L378) |
+| [LLR-FCS-PLN-010](SDD-LLR.md#llr-fcs-pln-010) | [`emit`](../../apps/fcs/src/fcs_plan.c#L190) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_full`](../../tests/unit/test_plan.c#L712) |
+| [LLR-FCS-PLN-011](SDD-LLR.md#llr-fcs-pln-011) | [`emit_wpt`](../../apps/fcs/src/fcs_plan.c#L218) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-012](SDD-LLR.md#llr-fcs-pln-012) | [`emit_leg`](../../apps/fcs/src/fcs_plan.c#L237) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378) |
+| [LLR-FCS-PLN-013](SDD-LLR.md#llr-fcs-pln-013) | [`arrive`](../../apps/fcs/src/fcs_plan.c#L299) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378) |
+| [LLR-FCS-PLN-014](SDD-LLR.md#llr-fcs-pln-014) | [`lj_begin`](../../apps/fcs/src/fcs_plan.c#L313) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-015](SDD-LLR.md#llr-fcs-pln-015) | [`sv_begin`](../../apps/fcs/src/fcs_plan.c#L351) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-016](SDD-LLR.md#llr-fcs-pln-016) | [`take`](../../apps/fcs/src/fcs_plan.c#L380) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378), [`t_plan_full`](../../tests/unit/test_plan.c#L712) |
+| [LLR-FCS-PLN-017](SDD-LLR.md#llr-fcs-pln-017) | [`lj_direct`](../../apps/fcs/src/fcs_plan.c#L415) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-018](SDD-LLR.md#llr-fcs-pln-018) | [`lj_a_end`](../../apps/fcs/src/fcs_plan.c#L455) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378) |
+| [LLR-FCS-PLN-019](SDD-LLR.md#llr-fcs-pln-019) | [`lj_b_end`](../../apps/fcs/src/fcs_plan.c#L491) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_climb`](../../tests/unit/test_plan.c#L378) |
+| [LLR-FCS-PLN-020](SDD-LLR.md#llr-fcs-pln-020) | [`sv_build`](../../apps/fcs/src/fcs_plan.c#L510) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_channel`](../../tests/unit/test_plan.c#L441) |
+| [LLR-FCS-PLN-021](SDD-LLR.md#llr-fcs-pln-021) | [`sv_reset`](../../apps/fcs/src/fcs_plan.c#L555) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-022](SDD-LLR.md#llr-fcs-pln-022) | [`sv_pick`](../../apps/fcs/src/fcs_plan.c#L578) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-023](SDD-LLR.md#llr-fcs-pln-023) | [`visible`](../../apps/fcs/src/fcs_plan.c#L615) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_channel`](../../tests/unit/test_plan.c#L441) |
+| [LLR-FCS-PLN-024](SDD-LLR.md#llr-fcs-pln-024) | [`sv_expand`](../../apps/fcs/src/fcs_plan.c#L637) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-025](SDD-LLR.md#llr-fcs-pln-025) | [`sv_path`](../../apps/fcs/src/fcs_plan.c#L663) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308) |
+| [LLR-FCS-PLN-026](SDD-LLR.md#llr-fcs-pln-026) | [`sv_verify`](../../apps/fcs/src/fcs_plan.c#L704) (fcs_plan.c) | [`t_plan_around`](../../tests/unit/test_plan.c#L308), [`t_plan_channel`](../../tests/unit/test_plan.c#L441) |
+| [LLR-FCS-PLN-027](SDD-LLR.md#llr-fcs-pln-027) | [`sv_climb`](../../apps/fcs/src/fcs_plan.c#L746) (fcs_plan.c) | [`t_plan_climb`](../../tests/unit/test_plan.c#L378) |
+| [LLR-FCS-PLN-029](SDD-LLR.md#llr-fcs-pln-029) | [`st_leg`](../../apps/fcs/src/fcs_plan.c#L816) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-030](SDD-LLR.md#llr-fcs-pln-030) | [`st_leg_end`](../../apps/fcs/src/fcs_plan.c#L845) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_refused`](../../tests/unit/test_plan.c#L489) |
+| [LLR-FCS-PLN-039](SDD-LLR.md#llr-fcs-pln-039) | [`st_turns`](../../apps/fcs/src/fcs_plan.c#L1098) (fcs_plan.c) | [`t_plan_turns`](../../tests/unit/test_plan.c#L613) |
+| [LLR-FCS-PLN-040](SDD-LLR.md#llr-fcs-pln-040) | [`st_crc`](../../apps/fcs/src/fcs_plan.c#L1152) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-043](SDD-LLR.md#llr-fcs-pln-043) | [`fcs_plan_start`](../../apps/fcs/src/fcs_plan.c#L1224) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+
+### HLR-FCS-143 Plans refused
+
+Tests naming this HLR: [`t_plan_refused`](../../tests/unit/test_plan.c#L489), [`t_plan_work`](../../tests/unit/test_plan.c#L639), [`t_plan_full`](../../tests/unit/test_plan.c#L712)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-PLN-007](SDD-LLR.md#llr-fcs-pln-007) | [`fail`](../../apps/fcs/src/fcs_plan.c#L127) (fcs_plan.c) | [`t_plan_refused`](../../tests/unit/test_plan.c#L489) |
+| [LLR-FCS-PLN-010](SDD-LLR.md#llr-fcs-pln-010) | [`emit`](../../apps/fcs/src/fcs_plan.c#L190) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_full`](../../tests/unit/test_plan.c#L712) |
+| [LLR-FCS-PLN-028](SDD-LLR.md#llr-fcs-pln-028) | [`st_check`](../../apps/fcs/src/fcs_plan.c#L790) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_refused`](../../tests/unit/test_plan.c#L489) |
+| [LLR-FCS-PLN-030](SDD-LLR.md#llr-fcs-pln-030) | [`st_leg_end`](../../apps/fcs/src/fcs_plan.c#L845) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_refused`](../../tests/unit/test_plan.c#L489) |
+| [LLR-FCS-PLN-044](SDD-LLR.md#llr-fcs-pln-044) | [`fcs_plan_step`](../../apps/fcs/src/fcs_plan.c#L1251) (fcs_plan.c) | [`t_plan_work`](../../tests/unit/test_plan.c#L639) |
+
+### HLR-FCS-144 Bounded planning work
+
+Tests naming this HLR: [`t_obst_segments`](../../tests/unit/test_plan.c#L214), [`t_plan_work`](../../tests/unit/test_plan.c#L639)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-OBS-004](SDD-LLR.md#llr-fcs-obs-004) | [`count`](../../apps/fcs/src/fcs_obst.c#L59) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214), [`t_plan_work`](../../tests/unit/test_plan.c#L639) |
+| [LLR-FCS-OBS-006](SDD-LLR.md#llr-fcs-obs-006) | [`fcs_obst_inside`](../../apps/fcs/src/fcs_obst.c#L141) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
+| [LLR-FCS-OBS-007](SDD-LLR.md#llr-fcs-obs-007) | [`fcs_obst_clip`](../../apps/fcs/src/fcs_obst.c#L164) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214) |
+| [LLR-FCS-OBS-008](SDD-LLR.md#llr-fcs-obs-008) | [`fcs_obst_seg_hits`](../../apps/fcs/src/fcs_obst.c#L200) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214) |
+| [LLR-FCS-OBS-009](SDD-LLR.md#llr-fcs-obs-009) | [`fcs_obst_tri_hits`](../../apps/fcs/src/fcs_obst.c#L228) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214) |
+| [LLR-FCS-PLN-001](SDD-LLR.md#llr-fcs-pln-001) | [`count`](../../apps/fcs/src/fcs_plan.c#L57) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-041](SDD-LLR.md#llr-fcs-pln-041) | [`unit`](../../apps/fcs/src/fcs_plan.c#L1177) (fcs_plan.c) | [`t_plan_work`](../../tests/unit/test_plan.c#L639) |
+| [LLR-FCS-PLN-042](SDD-LLR.md#llr-fcs-pln-042) | [`fcs_plan_reset`](../../apps/fcs/src/fcs_plan.c#L1211) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-043](SDD-LLR.md#llr-fcs-pln-043) | [`fcs_plan_start`](../../apps/fcs/src/fcs_plan.c#L1224) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-044](SDD-LLR.md#llr-fcs-pln-044) | [`fcs_plan_step`](../../apps/fcs/src/fcs_plan.c#L1251) (fcs_plan.c) | [`t_plan_work`](../../tests/unit/test_plan.c#L639) |
+
+### HLR-FCS-145 Landing at a point of the map
+
+Tests naming this HLR: [`t_plan_landing`](../../tests/unit/test_plan.c#L536)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-OBS-010](SDD-LLR.md#llr-fcs-obs-010) | [`fcs_obst_dist`](../../apps/fcs/src/fcs_obst.c#L255) (fcs_obst.c) | [`t_obst_segments`](../../tests/unit/test_plan.c#L214) |
+| [LLR-FCS-PLN-028](SDD-LLR.md#llr-fcs-pln-028) | [`st_check`](../../apps/fcs/src/fcs_plan.c#L790) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_refused`](../../tests/unit/test_plan.c#L489) |
+| [LLR-FCS-PLN-029](SDD-LLR.md#llr-fcs-pln-029) | [`st_leg`](../../apps/fcs/src/fcs_plan.c#L816) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259) |
+| [LLR-FCS-PLN-031](SDD-LLR.md#llr-fcs-pln-031) | [`fin_floor`](../../apps/fcs/src/fcs_plan.c#L868) (fcs_plan.c) | [`t_plan_landing`](../../tests/unit/test_plan.c#L536) |
+| [LLR-FCS-PLN-032](SDD-LLR.md#llr-fcs-pln-032) | [`st_fin_direct`](../../apps/fcs/src/fcs_plan.c#L884) (fcs_plan.c) | [`t_plan_no_obstacle`](../../tests/unit/test_plan.c#L259), [`t_plan_landing`](../../tests/unit/test_plan.c#L536) |
+| [LLR-FCS-PLN-033](SDD-LLR.md#llr-fcs-pln-033) | [`fin_point`](../../apps/fcs/src/fcs_plan.c#L921) (fcs_plan.c) | [`t_plan_landing`](../../tests/unit/test_plan.c#L536) |
+| [LLR-FCS-PLN-034](SDD-LLR.md#llr-fcs-pln-034) | [`steep_begin`](../../apps/fcs/src/fcs_plan.c#L960) (fcs_plan.c) | [`t_plan_landing`](../../tests/unit/test_plan.c#L536) |
+| [LLR-FCS-PLN-035](SDD-LLR.md#llr-fcs-pln-035) | [`st_fin_dir`](../../apps/fcs/src/fcs_plan.c#L978) (fcs_plan.c) | [`t_plan_landing`](../../tests/unit/test_plan.c#L536) |
+| [LLR-FCS-PLN-036](SDD-LLR.md#llr-fcs-pln-036) | [`st_fin_end`](../../apps/fcs/src/fcs_plan.c#L1020) (fcs_plan.c) | [`t_plan_landing`](../../tests/unit/test_plan.c#L536) |
+| [LLR-FCS-PLN-037](SDD-LLR.md#llr-fcs-pln-037) | [`st_steep`](../../apps/fcs/src/fcs_plan.c#L1047) (fcs_plan.c) | [`t_plan_refused`](../../tests/unit/test_plan.c#L489), [`t_plan_landing`](../../tests/unit/test_plan.c#L536) |
+| [LLR-FCS-PLN-038](SDD-LLR.md#llr-fcs-pln-038) | [`st_steep_end`](../../apps/fcs/src/fcs_plan.c#L1073) (fcs_plan.c) | [`t_plan_refused`](../../tests/unit/test_plan.c#L489), [`t_plan_landing`](../../tests/unit/test_plan.c#L536) |
 
 ### HLR-FCS-210 CCDL message layout
 
