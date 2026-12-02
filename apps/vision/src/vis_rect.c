@@ -357,6 +357,54 @@ void vis_pre_rows(const azos_u8 *src, azos_u16 w, azos_u16 h, azos_u16 y, azos_u
 }
 
 /**
+ * @brief Rows of the edge-direction picture: where the vertical gradient outweighs the horizontal.
+ *
+ * @llr LLR-VIS-RCT-014 vis_hz_rows shall write the rows y to y + n - 1 (those inside the picture
+ *      of w x h pixels) of the edge-direction picture: for each pixel not on the picture's border
+ *      the absolute vertical Sobel gradient (the row below minus the row above, each summed over
+ *      the column to the left, twice the column and the column to the right) less VIS_HZ_K times
+ *      the absolute horizontal Sobel gradient, limited to +-VIS_PRE_CAP, plus VIS_PRE_CAP; the
+ *      border pixels VIS_PRE_CAP.
+ * @trace HLR-VIS-020
+ */
+void vis_hz_rows(const azos_u8 *src, azos_u16 w, azos_u16 h, azos_u16 y, azos_u16 n, azos_u8 *dst)
+{
+    azos_u32 yy;
+    azos_u32 end = (azos_u32)y + (azos_u32)n;
+    if (end > (azos_u32)h) {
+        end = h;
+    }
+    for (yy = y; yy < end; yy++) {
+        azos_u8 *o = &dst[yy * (azos_u32)w];
+        azos_u32 x;
+        if ((yy == 0u) || ((yy + 1u) >= (azos_u32)h)) {
+            for (x = 0u; x < (azos_u32)w; x++) {
+                o[x] = (azos_u8)VIS_PRE_CAP;
+            }
+        } else {
+            const azos_u8 *m = &src[yy * (azos_u32)w];
+            const azos_u8 *a = m - w;
+            const azos_u8 *b = m + w;
+            o[0] = (azos_u8)VIS_PRE_CAP;
+            o[w - 1u] = (azos_u8)VIS_PRE_CAP;
+            for (x = 1u; (x + 1u) < (azos_u32)w; x++) {
+                azos_s32 gx = ((azos_s32)a[x + 1u] + (VIS_SOBEL_MID * (azos_s32)m[x + 1u]) + (azos_s32)b[x + 1u]) -
+                              ((azos_s32)a[x - 1u] + (VIS_SOBEL_MID * (azos_s32)m[x - 1u]) + (azos_s32)b[x - 1u]);
+                azos_s32 gy = ((azos_s32)b[x - 1u] + (VIS_SOBEL_MID * (azos_s32)b[x]) + (azos_s32)b[x + 1u]) -
+                              ((azos_s32)a[x - 1u] + (VIS_SOBEL_MID * (azos_s32)a[x]) + (azos_s32)a[x + 1u]);
+                azos_s32 v;
+                gx = (gx < 0) ? -gx : gx;
+                gy = (gy < 0) ? -gy : gy;
+                v = gy - (VIS_HZ_K * gx);
+                v = (v > VIS_PRE_CAP) ? VIS_PRE_CAP : v;
+                v = (v < -VIS_PRE_CAP) ? -VIS_PRE_CAP : v;
+                o[x] = (azos_u8)(v + VIS_PRE_CAP);
+            }
+        }
+    }
+}
+
+/**
  * @brief Rows of a picture of half the size.
  *
  * @llr LLR-VIS-RCT-011 vis_half_rows shall write the rows y to y + n - 1 (those inside it) of

@@ -24,6 +24,7 @@ typedef struct {
     azos_u32 tried;    /**< Pixels inside the matching rectangle. */
     azos_u32 valid;    /**< Pixels given a disparity. */
     azos_u32 flat;     /**< Refused: not enough texture in the window. */
+    azos_u32 edge;     /**< Refused: near-horizontal edges outweigh the rest of the window. */
     azos_u32 noisy;    /**< Refused: the best match is not good enough for its texture. */
     azos_u32 twofold;  /**< Refused: another disparity matches nearly as well. */
     azos_u32 onesided; /**< Refused: the right picture's own best match is elsewhere. */
@@ -40,13 +41,15 @@ typedef struct {
     azos_s16 cost[VIS_ND_MAX][VIS_W];  /**< Per disparity and column: the same summed over the window. */
     azos_s16 tcol[VIS_W];              /**< Per column: texture of the left picture summed over the window's rows. */
     azos_s16 tex[VIS_W];               /**< Per column: the same summed over the window. */
+    azos_s16 zcol[VIS_W];              /**< Per column: edge-direction picture less VIS_PRE_CAP summed over the window's rows. */
+    azos_s16 zs[VIS_W];                /**< Per column: the same summed over the window. */
     azos_s16 best[VIS_W];              /**< Smallest cost of the left pixel. */
     azos_s16 bd[VIS_W];                /**< Disparity of best. */
     vis_match_stats_t stats;           /**< Counts since vis_match_begin. */
 } vis_match_t;
 
 void vis_match_begin(vis_match_t *m, azos_u16 w, azos_u16 h, azos_u16 x0, azos_u16 x1, azos_u16 y0, azos_u16 y1, azos_u16 nd);
-azos_bool vis_match_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, azos_s16 *out);
+azos_bool vis_match_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, const azos_u8 *z, azos_s16 *out);
 
 #ifdef __cplusplus
 }

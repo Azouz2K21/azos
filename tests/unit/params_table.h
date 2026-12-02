@@ -3827,6 +3827,8 @@ static const prm_row_t k_param_rows[] = {
     { "VIS_SUB_HALF", (double)(VIS_SUB_HALF), 8.0, 1.0, 32.0, 0 },
     { "VIS_COST_INF", (double)(VIS_COST_INF), 32767.0, 0.0, 32767.0, 0 },
     { "VIS_TEX_MIN", (double)(VIS_TEX_MIN), 324.0, 0.0, 100000.0, 0 },
+    { "VIS_HZ_K", (double)(VIS_HZ_K), 2.0, 1.0, 8.0, 0 },
+    { "VIS_HZ_MAX", (double)(VIS_HZ_MAX), 0.0, -2511.0, 2511.0, 0 },
     { "VIS_SNR_NUM", (double)(VIS_SNR_NUM), 3.0, 1.0, 100.0, 0 },
     { "VIS_SNR_DEN", (double)(VIS_SNR_DEN), 2.0, 1.0, 100.0, 0 },
     { "VIS_UNIQ_NUM", (double)(VIS_UNIQ_NUM), 18.0, 10.0, 100.0, 0 },
@@ -3954,6 +3956,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3868u
+#define PRM_ROWS 3870u
 
 #endif /* PARAMS_TABLE_H */

@@ -38,10 +38,13 @@ void vis_match_begin(vis_match_t *m, azos_u16 w, azos_u16 h, azos_u16 x0, azos_u
     for (x = 0; x < VIS_W; x++) {
         m->tcol[x] = 0;
         m->tex[x] = 0;
+        m->zcol[x] = 0;
+        m->zs[x] = 0;
     }
     m->stats.tried = 0u;
     m->stats.valid = 0u;
     m->stats.flat = 0u;
+    m->stats.edge = 0u;
     m->stats.noisy = 0u;
     m->stats.twofold = 0u;
     m->stats.onesided = 0u;
@@ -53,14 +56,16 @@ void vis_match_begin(vis_match_t *m, azos_u16 w, azos_u16 h, azos_u16 x0, azos_u
  *
  * @llr LLR-VIS-STM-002 col_row shall, for every disparity d searched and every column x from
  *      x0 + d to x1, add to the column sum the absolute difference of the left pixel (x, y) and
- *      the right pixel (x - d, y); and to the texture sum of every column x0 to x1 the absolute
- *      difference of the left pixel and VIS_PRE_CAP.
+ *      the right pixel (x - d, y); to the texture sum of every column x0 to x1 the absolute
+ *      difference of the left pixel and VIS_PRE_CAP; and to its edge-direction sum the pixel
+ *      (x, y) of the edge-direction picture less VIS_PRE_CAP.
  * @trace HLR-VIS-020
  */
-static void col_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, azos_u32 y)
+static void col_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, const azos_u8 *z, azos_u32 y)
 {
     const azos_u8 *restrict pl = &l[y * (azos_u32)m->w];
     const azos_u8 *restrict pr = &r[y * (azos_u32)m->w];
+    const azos_u8 *restrict pz = &z[y * (azos_u32)m->w];
     azos_u32 d, x;
     for (d = 0; d < (azos_u32)m->nd; d++) {
         azos_s16 *restrict c = m->col[d];
@@ -74,6 +79,7 @@ static void col_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, azos_u32
         azos_s32 a = (azos_s32)pl[x] - VIS_PRE_CAP;
         a = (a < 0) ? -a : a;
         m->tcol[x] = (azos_s16)((azos_s32)m->tcol[x] + a);
+        m->zcol[x] = (azos_s16)((azos_s32)m->zcol[x] + ((azos_s32)pz[x] - VIS_PRE_CAP));
     }
 }
 
@@ -84,11 +90,15 @@ static void col_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, azos_u32
  *      x0 + d to x1, add to the column sum the absolute difference of the left pixel (x, y_in)
  *      and the right pixel (x - d, y_in) and take from it that of the row y_out; and likewise
  *      for the texture sum of every column x0 to x1 with the absolute difference of the left
- *      pixel and VIS_PRE_CAP.
+ *      pixel and VIS_PRE_CAP, and for its edge-direction sum with the edge-direction pixel less
+ *      VIS_PRE_CAP.
  * @trace HLR-VIS-020
  */
-static void col_step(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, azos_u32 y_in, azos_u32 y_out)
+static void col_step(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, const azos_u8 *z, azos_u32 y_in,
+                     azos_u32 y_out)
 {
+    const azos_u8 *restrict zi = &z[y_in * (azos_u32)m->w];
+    const azos_u8 *restrict zo = &z[y_out * (azos_u32)m->w];
     const azos_u8 *restrict li = &l[y_in * (azos_u32)m->w];
     const azos_u8 *restrict ri = &r[y_in * (azos_u32)m->w];
     const azos_u8 *restrict lo = &l[y_out * (azos_u32)m->w];
@@ -110,6 +120,7 @@ static void col_step(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, azos_u3
         a = (a < 0) ? -a : a;
         b = (b < 0) ? -b : b;
         m->tcol[x] = (azos_s16)((azos_s32)m->tcol[x] + (a - b));
+        m->zcol[x] = (azos_s16)((azos_s32)m->zcol[x] + ((azos_s32)zi[x] - (azos_s32)zo[x]));
     }
 }
 
@@ -213,7 +224,8 @@ static azos_u32 right_best(const vis_match_t *m, azos_u32 xr)
  * @brief Disparity of one pixel, or the reason for none.
  *
  * @llr LLR-VIS-STM-005 decide shall return VIS_DISP_NONE and count the first reason that
- *      applies: the texture sum of the window below VIS_TEX_MIN (flat); VIS_SNR_DEN times the
+ *      applies: the texture sum of the window below VIS_TEX_MIN (flat); the edge-direction sum
+ *      of the window above VIS_HZ_MAX (edge); VIS_SNR_DEN times the
  *      texture sum below VIS_SNR_NUM times the best cost (noisy); the search range cut by the
  *      left side of the rectangle (fewer than nd disparities have a window inside it), or the
  *      best disparity the last of the range (limit); VIS_UNIQ_DEN times the second cost
@@ -235,6 +247,8 @@ static azos_s16 decide(vis_match_t *m, azos_u32 x)
     azos_u32 avail = (x - (azos_u32)m->x0 - VIS_WIN_R) + 1u;
     if ((c1 >= VIS_COST_INF) || (t < VIS_TEX_MIN)) {
         m->stats.flat++;
+    } else if ((azos_s32)m->zs[x] > VIS_HZ_MAX) {
+        m->stats.edge++;
     } else if ((t * VIS_SNR_DEN) < (c1 * VIS_SNR_NUM)) {
         m->stats.noisy++;
     } else if ((avail < (azos_u32)m->nd) || ((d + 1u) >= (azos_u32)m->nd)) {
@@ -270,13 +284,14 @@ static azos_s16 decide(vis_match_t *m, azos_u32 x)
  * @llr LLR-VIS-STM-006 vis_match_row shall return false when the window of the next row is not
  *      inside the rectangle. Otherwise it shall bring the column sums to the rows of that
  *      window (all of them for the first row; after that the row entering and the row leaving),
- *      sum them along the row for the texture and for every disparity, find the winners, write
+ *      sum them along the row for the texture, the edge direction (z: the left camera's
+ *      edge-direction picture) and for every disparity, find the winners, write
  *      the disparity of every pixel of the row to out (VIS_DISP_NONE outside the columns whose
  *      window is inside the rectangle), count the pixels tried, step to the next row and return
  *      true.
  * @trace HLR-VIS-020
  */
-azos_bool vis_match_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, azos_s16 *out)
+azos_bool vis_match_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, const azos_u8 *z, azos_s16 *out)
 {
     azos_u32 y = m->y;
     azos_u32 first = (azos_u32)m->x0 + VIS_WIN_R;
@@ -286,12 +301,13 @@ azos_bool vis_match_row(vis_match_t *m, const azos_u8 *l, const azos_u8 *r, azos
         azos_u32 d, x;
         if (y == ((azos_u32)m->y0 + VIS_WIN_R)) {
             for (x = m->y0; x <= (y + VIS_WIN_R); x++) {
-                col_row(m, l, r, x);
+                col_row(m, l, r, z, x);
             }
         } else {
-            col_step(m, l, r, y + VIS_WIN_R, y - VIS_WIN_R - 1u);
+            col_step(m, l, r, z, y + VIS_WIN_R, y - VIS_WIN_R - 1u);
         }
         slide(m->tcol, m->tex, first, last);
+        slide(m->zcol, m->zs, first, last);
         for (d = 0; d < (azos_u32)m->nd; d++) {
             slide(m->col[d], m->cost[d], first + d, last);
         }

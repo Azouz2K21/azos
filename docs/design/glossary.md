@@ -301,11 +301,21 @@ there when you add such an item. A signal with no meaning shows "no description 
 | Disparity | How many pixels apart a point is in the left and the right picture: focal length × baseline / distance. | 1000 px·m / distance: 2.5 px at 400 m. |
 | Lens distortion | A real lens bends straight lines, more toward the corners (barrel distortion). | The Brown-Conrady model, `cam_lens_project`; 9 px in the corners. |
 | Calibration data | The measured lens and mounting of each camera (focal length, principal point, distortion, mounting error), which a vision computer needs to undo them. | `sim_camera_lens`, `cam_lens_t`. |
-| Rectification | Redrawing the two pictures as two ideal, parallel cameras would have taken them, so that a point is on the same row in both. | The vision computer's first step (not in the simulator). |
+| Rectification | Redrawing the two pictures as two ideal, parallel cameras would have taken them, so that a point is on the same row in both. | The vision computer's first step, `vis_rect.c` ([vision.md](vision.md) section 3). |
 | Exposure, gain | How long the sensor collects light for a picture, and how much its signal is amplified afterwards. A camera lengthens the exposure and then raises the gain as the light goes; the noise rises with the gain. | `exposure_set`, `frame_finish` (`sim/camera.c`). |
 | Visibility (meteorological optical range) | The distance at which a black object keeps 2 % of its contrast against the horizon; contrast falls as exp(−3.912 × distance / visibility) (Koschmieder). | `env vis`; `CAM_KOSCHMIEDER`. |
 | Hidden obstacle | An obstacle that stands in the simulated world but is not sent to the flight computers with the route: they can only see it. | `obs add ... hidden=1`, the HIDDEN tick of the MISSION tab ([obstacles.md](obstacles.md)). |
 | Ground truth | What is really there, known because the simulator made it: here the true distance and the obstacle behind every pixel, to check a vision algorithm against. | `sim_camera_capture` (depth and id maps). |
+| Vision computer | A unit of its own, outside the three lanes, that finds obstacles in the forward cameras' pictures and reports them to the lanes, which check the reports and decide what to do. | `apps/vision`, simulated by `sim/vision_unit.c` ([vision.md](vision.md)). |
+| Stereo matching, block matching | Finding, for each pixel of the left picture, how far along its row the same small window is in the right picture: its disparity. | Sum of absolute differences of 9 × 9 windows, `vis_stereo.c`. |
+| SAD | Sum of absolute differences: the cost of a match, the smaller the better. | `vis_match_row`. |
+| Left-right check | A match is kept only when the right picture's own best match points back to the same pixel; occluded pixels fail it. | `VIS_LR_MAX`. |
+| Sub-pixel disparity | The disparity to a fraction of a pixel, from a parabola through the costs round the best. | A sixteenth of a pixel, `VIS_SUB`. |
+| Aperture problem | Along an edge, a window matches equally well anywhere on the edge: a stereo match on a near-horizontal edge slides along it with the slightest vertical misalignment of the two pictures. | Windows dominated by such edges get no disparity: the edge-direction picture, `vis_hz_rows`, `VIS_HZ_MAX` ([vision.md](vision.md) section 4). |
+| Ground removal | Taking away the matched pixels that lie on the ground, from the attitude and height of the aircraft, so that only what stands up remains. | `vis_cells_row` ([vision.md](vision.md) section 5). |
+| Sighting | A run of pixels standing above the ground at about one distance in one direction of one picture: the vision computer's raw find. | `vis_cells_hits`. |
+| Obstacle map (evidence grid) | A grid of 4 m cells fixed to the ground in which sightings add evidence and what the camera sees through loses it, so that obstacles build up over pictures and noise is forgotten. | `vis_map.c`, 512 × 512 cells. |
+| Sensed-obstacle report | The vision computer's message to each lane, 40 times a second: counter, picture time, status and up to 8 obstacles as boxes, with a CRC. | [avionics-buses.md](../icd/avionics-buses.md) section 12, `vis_icd.c`. |
 
 ## Abbreviations
 
@@ -384,7 +394,10 @@ there when you add such an item. A signal with no meaning shows "no description 
 | `SF_`, `FM_`, `LF_`, `LP_` | Simulator: faulted sensor group, fault mode, lane fault, lane power state | `sim/world.h` |
 | `CAM_`, `cam_` | Simulator: the forward cameras and their renderer (constant, failure, pixel identity; type and function) | `sim/camera.h`, `sim/camera_params.h` |
 | `OBS_`, `sim_obst` | Simulator: the obstacles of the world | `sim/obstacles.h` |
-| `TE-OBS-`, `TE-CAM-` | Requirements of the test equipment (simulator and ground station): obstacles, cameras; `-Lnn` the low-level ones | [obstacles.md](obstacles.md), [camera.md](camera.md) |
+| `VIS_`, `vis_` | Vision computer (constant, fault, type and function) | `apps/vision/include/` |
+| `HAL_VIS_`, `hal_vis_` | Vision computer's hardware interface and sensed-obstacle report | `hal_vision.h`, `hal_vis_report.h` |
+| `SVU_`, `sim_vision` | Simulator: the simulated vision computer unit | `sim/vision_unit.h` |
+| `TE-OBS-`, `TE-CAM-`, `TE-VIS-` | Requirements of the test equipment (simulator and ground station): obstacles, cameras, vision unit; `-Lnn` the low-level ones | [obstacles.md](obstacles.md), [camera.md](camera.md), [vision.md](vision.md) |
 | `p0`, `p1`, `p2`, `p3` | The data of partitions P0 to P3 inside `fcs_lane_t` | `fcs_lane.h` |
 | `v.` | Voted sensor data (`fcs_voted_t`) | `fcs_types.h` |
 | `nav.`, `guid.` | Navigation solution, guidance commands | `fcs_types.h` |
@@ -817,7 +830,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 129 headers: every `typedef struct`, 274 structures with 3328 fields. Unit and meaning come from the comment of each field.
+Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2504,6 +2517,9 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3328 fie
 | `map` | `vis_map_t` |  | Obstacle map |
 | `img` | `azos_u8[HAL_VIS_EYES][VIS_PIX]` |  | Rectified pictures |
 | `pre` | `azos_u8[HAL_VIS_EYES][VIS_PIX]` |  | Prefiltered, full size |
+| `hz` | `azos_u8[VIS_PIX]` |  | Edge-direction picture of the left camera, full size |
+| `hhz` | `azos_u8[VIS_HPIX]` |  | The same, half size |
+| `qhz` | `azos_u8[VIS_QPIX]` |  | The same, quarter size |
 | `half` | `azos_u8[HAL_VIS_EYES][VIS_HPIX]` |  | Half size |
 | `hpre` | `azos_u8[HAL_VIS_EYES][VIS_HPIX]` |  | Prefiltered, half size |
 | `quar` | `azos_u8[HAL_VIS_EYES][VIS_QPIX]` |  | Quarter size |
@@ -2562,6 +2578,7 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3328 fie
 | `tried` | `azos_u32` |  | Pixels inside the matching rectangle |
 | `valid` | `azos_u32` |  | Pixels given a disparity |
 | `flat` | `azos_u32` |  | Refused: not enough texture in the window |
+| `edge` | `azos_u32` |  | Refused: near-horizontal edges outweigh the rest of the window |
 | `noisy` | `azos_u32` |  | Refused: the best match is not good enough for its texture |
 | `twofold` | `azos_u32` |  | Refused: another disparity matches nearly as well |
 | `onesided` | `azos_u32` |  | Refused: the right picture's own best match is elsewhere |
@@ -2583,6 +2600,8 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3328 fie
 | `cost` | `azos_s16[VIS_ND_MAX][VIS_W]` |  | Per disparity and column: the same summed over the window |
 | `tcol` | `azos_s16[VIS_W]` |  | Per column: texture of the left picture summed over the window's rows |
 | `tex` | `azos_s16[VIS_W]` |  | Per column: the same summed over the window |
+| `zcol` | `azos_s16[VIS_W]` |  | Per column: edge-direction picture less VIS_PRE_CAP summed over the window's rows |
+| `zs` | `azos_s16[VIS_W]` |  | Per column: the same summed over the window |
 | `best` | `azos_s16[VIS_W]` |  | Smallest cost of the left pixel |
 | `bd` | `azos_s16[VIS_W]` |  | Disparity of best |
 | `stats` | `vis_match_stats_t` |  | Counts since vis_match_begin |
@@ -5633,7 +5652,7 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3328 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 210 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3475 constants.
+Generated from 210 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3477 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6883,6 +6902,8 @@ Generated from 210 files: every `#define` at file level (include guards and macr
 | `VIS_SUB_HALF` | `8` |  |  | Half a pixel in sub-pixel steps: the largest correction of the fit, 1/px |
 | `VIS_COST_INF` | `0x7FFF` | `32767` |  | Window cost of a disparity not searched |
 | `VIS_TEX_MIN` | `324` |  |  | Smallest texture of a window (sum of absolute prefiltered values) for a match, DN |
+| `VIS_HZ_K` | `2` |  |  | Weight of the horizontal gradient in the edge-direction picture: a pixel counts \|vertical Sobel\| - VIS_HZ_K x \|horizontal Sobel\| |
+| `VIS_HZ_MAX` | `0` |  |  | Largest sum of the edge-direction picture over a window for a match, DN |
 | `VIS_SNR_NUM` | `3` |  |  | Numerator of the noise check: a match needs VIS_SNR_DEN x texture at least VIS_SNR_NUM x best cost |
 | `VIS_SNR_DEN` | `2` |  |  | Denominator of the noise check |
 | `VIS_UNIQ_NUM` | `18` |  |  | Numerator of the uniqueness check: the second best cost (more than a pixel away) must be above VIS_UNIQ_NUM / VIS_UNIQ_DEN x the best |

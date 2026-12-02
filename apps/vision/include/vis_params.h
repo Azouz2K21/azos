@@ -310,6 +310,28 @@
 #define VIS_TEX_MIN 324
 
 /**
+ * Weight of the horizontal gradient in the edge-direction picture: a pixel counts |vertical Sobel|
+ * - VIS_HZ_K x |horizontal Sobel|.
+ *
+ * 2: edges within 27 deg of the horizontal count against the window. On such an edge a vertical
+ * misalignment of the two pictures of a tenth of a pixel moves the match along the edge by more
+ * than 0.2 px (the aperture problem); the slanted horizon in a turn and the far ground smeared
+ * along the rows gave the false detections of the evaluation (section 4). Valid range 1 .. 8.
+ * Source: design: docs/design/vision.md.
+ */
+#define VIS_HZ_K 2
+
+/**
+ * Largest sum of the edge-direction picture over a window for a match, DN.
+ *
+ * 0: a window whose near-horizontal edges outweigh the rest is refused. Isotropic texture sums to
+ * about -0.8 of its gradient a pixel, a vertical edge to -2 times its gradient; a horizontal edge
+ * through the window to about +18 x 31 (two rows saturated). Valid range -2511 .. 2511 DN. Source:
+ * design: docs/design/vision.md.
+ */
+#define VIS_HZ_MAX 0
+
+/**
  * Numerator of the noise check: a match needs VIS_SNR_DEN x texture at least VIS_SNR_NUM x best
  * cost.
  *
@@ -1381,6 +1403,8 @@ AZOS_STATIC_ASSERT(((VIS_SUB) >= 2) && ((VIS_SUB) <= 64), prm_VIS_SUB);
 AZOS_STATIC_ASSERT(((VIS_SUB_HALF) >= 1) && ((VIS_SUB_HALF) <= 32), prm_VIS_SUB_HALF);
 AZOS_STATIC_ASSERT(((VIS_COST_INF) >= 0) && ((VIS_COST_INF) <= 32767), prm_VIS_COST_INF);
 AZOS_STATIC_ASSERT(((VIS_TEX_MIN) >= 0) && ((VIS_TEX_MIN) <= 100000), prm_VIS_TEX_MIN);
+AZOS_STATIC_ASSERT(((VIS_HZ_K) >= 1) && ((VIS_HZ_K) <= 8), prm_VIS_HZ_K);
+AZOS_STATIC_ASSERT(((VIS_HZ_MAX) >= (-2511)) && ((VIS_HZ_MAX) <= 2511), prm_VIS_HZ_MAX);
 AZOS_STATIC_ASSERT(((VIS_SNR_NUM) >= 1) && ((VIS_SNR_NUM) <= 100), prm_VIS_SNR_NUM);
 AZOS_STATIC_ASSERT(((VIS_SNR_DEN) >= 1) && ((VIS_SNR_DEN) <= 100), prm_VIS_SNR_DEN);
 AZOS_STATIC_ASSERT(((VIS_UNIQ_NUM) >= 10) && ((VIS_UNIQ_NUM) <= 100), prm_VIS_UNIQ_NUM);
