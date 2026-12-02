@@ -268,8 +268,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   climb-out line and the approach path; 0 when none applies) and `below` (the BELOW MSA caution,
   HLR-FCS-257).
 - `fuel` (or `null`: no prediction, HLR-FCS-258): the usable fuel the flight computers predict
-  at the destination (`dest`, kg), the final reserve at the present fuel flow (`reserve`, kg:
-  30 minutes) and `low` (the DEST FUEL LOW caution).
+  at the destination (`dest`, kg), the final reserve (`reserve`, kg: 30 minutes of the cruise's
+  fuel flow) and `low` (the DEST FUEL LOW caution).
 - `plan` (or `null`): the simulator's plan of the draft, made by `route plan` and at every
   upload ([mission-planning.md](../design/mission-planning.md)). `token`: the number given with
   `route plan`; `km`: length from the aircraft; `terrain`: a terrain grid is loaded; `covered`:
