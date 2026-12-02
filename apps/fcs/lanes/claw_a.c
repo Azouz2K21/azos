@@ -25,6 +25,8 @@ typedef struct {
     fcs_law_t prev_law;             /**< Law of the last frame. */
     azos_bool prev_ground;          /**< On the ground in the last frame. */
     azos_bool started;              /**< At least one step run. */
+    azos_f32 hv_lent;               /**< Proportional term the collective limit has taken off the heave integrator. */
+    azos_f32 hv_lim;                /**< Collective limit when it last took something off. */
 } claw_a_t;
 
 /**
@@ -71,12 +73,22 @@ static void claw_a_equalize(void *state, const azos_f32 integ[INT_COUNT])
  *      the collective limit, lowered by the excess (not below 0), so that the integrator plus
  *      the proportional term is at the limit; a collective at or below the limit shall leave
  *      the integrator unchanged.
- * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-200, HLR-FCS-201
+ * @llr LLR-FCS-CLA-240 In ALT_HOLD and VSPEED the law shall keep the amount that the collective
+ *      limit has taken off the heave integrator (the lent amount) and the limit at which it last
+ *      did. Before the limit is applied, while an amount is lent and the collective is below
+ *      that limit, the integrator shall be raised by the difference, at most by the lent
+ *      amount, which is reduced by as much, and the collective recomputed; an excess over the
+ *      present limit shall then be added to the lent amount as it comes off the integrator
+ *      (LLR-FCS-CLA-004). The lent amount shall never exceed the positive part of the
+ *      proportional term, and shall be 0 in the other heave modes.
+ * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-200, HLR-FCS-201, HLR-FCS-246
  */
 static azos_f32 heave_a(claw_a_t *s, const fcs_claw_in_t *in)
 {
     azos_f32 coll;
     azos_f32 e;
+    azos_f32 pp = 0.0f; /* positive part of the proportional term (ALT_HOLD, VSPEED) */
+    azos_bool vs_law = false;
     switch (in->heave_mode) {
     case HV_GROUND:
         s->ih = fcs_rate_limit(CLAW_FLAT_PITCH, s->ih, CLAW_GROUND_SLEW * FCS_DT);
@@ -102,7 +114,32 @@ static azos_f32 heave_a(claw_a_t *s, const fcs_claw_in_t *in)
         }
         s->ih = fcs_clamp(s->ih, 0.0f, 1.0f);
         coll = s->ih + (CLAW_KH * e);
+        vs_law = true;
+        pp = (e > 0.0f) ? (CLAW_KH * e) : 0.0f;
+        if ((s->hv_lent > 0.0f) && (coll < s->hv_lim)) {
+            /* The demand comes off the limit. While limited, back-calculation kept the integrator
+               below the limit by the proportional term; give that back as the term falls, or the
+               collective would start again from the limit less twice that term (HLR-FCS-246). */
+            azos_f32 give = s->hv_lim - coll;
+            if (give > s->hv_lent) {
+                give = s->hv_lent;
+            }
+            s->ih = fcs_clamp(s->ih + give, 0.0f, 1.0f);
+            s->hv_lent -= give;
+            coll = s->ih + (CLAW_KH * e);
+        }
         break;
+    }
+    if (!vs_law) {
+        s->hv_lent = 0.0f;
+    } else if (coll > in->coll_max) {
+        s->hv_lent += coll - in->coll_max;
+        s->hv_lim = in->coll_max;
+    } else {
+        /* within the limit: nothing more is lent */
+    }
+    if (s->hv_lent > pp) {
+        s->hv_lent = pp;
     }
     if (coll > in->coll_max) {
         /* Back-calculation: only the excess comes off the integrator. The collective limit

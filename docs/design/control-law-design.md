@@ -553,6 +553,18 @@ protections hold the collective down, the integrator settles where integrator pl
 term equals the limit, so it cannot grow behind the limit, and the proportional term is never
 lost. Section 5.8 explains why the integrator must not simply be clamped to the limit.
 
+**Coming off the limit** (LLR-FCS-CLA-240, HLR-FCS-246). Back-calculation has a price while the
+demand is *above* the limit: with a vertical-speed error at its 4 m/s limit the integrator sits
+0.24 below the collective limit. If the demand then falls (the lever goes back to the detent in
+a climb that the power limit did not allow), the proportional term changes sign and the
+collective would start from the lowered integrator: limit − 2 × 0.24. Each lane therefore keeps
+the amount the limit has taken off its integrator (*lent*, never more than the positive
+proportional term) and the limit at which it was taken; while something is lent and the
+collective falls below that limit, the integrator gets it back, so the collective stays at the
+limit until the proportional term has fallen to zero and then follows it down. A limit that
+lets go while the demand lasts finds integrator plus proportional term at the old limit, as
+before: no step. Section 5.8 has the measurements.
+
 In autorotation the logic is reversed from normal flight: if NR is above 100 %, the rotor has
 energy to spare, so the collective goes **up** to use it; if NR falls, the collective goes down to
 let the air drive the rotor faster.
@@ -620,8 +632,9 @@ rigging is active (maintenance on the ground), the servo outputs are the rigging
 instead.
 
 **Anti-windup summary.** Every integrator is clamped: ±0.5 in pitch and roll, ±0.8 in yaw, 0..1
-in heave, where it also gives back what the collective limit cuts (back-calculation, section
-3.2). The guidance velocity integrators are clamped to ±2.5 m/s² (section 5.2) and the governor
+in heave, where the collective limit also takes its excess off the integrator
+(back-calculation) and the integrator gets the proportional part of it back when the demand
+falls (section 3.2). The guidance velocity integrators are clamped to ±2.5 m/s² (section 5.2) and the governor
 integrator to ±0.5 with back-calculation (section 6.4).
 
 ### 3.8 Gains
@@ -1269,6 +1282,41 @@ as NR is back above 95 %. Measured in the scenario tests (`tests/scenarios/test_
 | 30 °C, 2000 m, lever at the top 3.5 s: height lost / NR back in band | 29 m / 8.3 s | none / 0.2 s |
 | 35 °C, 2500 m, lever at 0.9 for 8 s: height lost after the detent | 74 m | 3.3 m |
 | same: NR below 95 % after the detent | the whole 30 s (92.7..95.1 %) | until 6.2 s, then 96.5..97.5 % |
+
+**The lever back in the detent (HLR-FCS-246).** A second effect of the same limit was left, and
+the type-certificate limits made it worse at the hover ceiling. During a pull through the soft
+stop on a hot day the climb is limited by the engines: the vertical-speed error stays at its
+4 m/s limit, and back-calculation holds the heave integrator at $c_{max} - K_h e$ = 0.74 − 0.24 =
+0.50. When the lever returns to the detent the command is 0, the aircraft still climbs at 2 to
+4 m/s, and the proportional term becomes −0.12 to −0.24:
+
+1. the collective fell from 0.74 to 0.30 in 0.2 s (the hover needs 0.655);
+2. the governor followed the collective down (feedforward) and the engines ran down to 35 %
+   torque and 87 % N1 while the aircraft went from +2.2 to −2.1 m/s in 1.4 s;
+3. the height hold then asked for the collective back; the engines needed 1.5 s to spool up,
+   reached the torque limit (80 %), and the rotor drooped to 97.2 %, where the rotor-droop limit
+   held the collective for another 3 s.
+
+At 30 °C and 2000 m that cost 3.1 m. At 35 °C and 2500 m the hover itself takes N1 99.8 % with
+the rotor at 98.5 %: there is no power to stop a sink, the rotor stayed at 97.9 % under the droop
+limit, and the aircraft lost 19.8 m in 23 s before it climbed back at 0.5 m/s. The governor did
+what it should; the cause was the collective command. The lanes now give the proportional term
+back to the integrator as the demand falls (section 3.2), so the collective leaves the limit by
+the present proportional term only. Measured (`tests/scenarios/test_safety_scn.c`:
+`s_hot_high_pull_and_back`; lever at the top for 8 s from a 60 m hover):
+
+| Case | Before | After |
+|---|---|---|
+| 30 °C, 2000 m: lowest collective after the detent (hover 0.655) | 0.30 | 0.52 |
+| same: lowest engine torque | 35 % | 55 % |
+| same: height lost after the detent | 3.1 m | 0.0 m |
+| same: NR from 5 s after the detent | 97.2..100.4 % | 99.9..100.3 % |
+| 35 °C, 2500 m (hover ceiling): height lost | 19.8 m | 1.1 m |
+| same: NR from 5 s after the detent | 96.8..98.8 % | 98.4..99.5 % |
+| same: NR from 30 s to 60 s | 97.8..98.0 % (below the hover's 98.5 %) | at least 98.8 % |
+| 30 °C, 2000 m, lever at the top 0.5 s / 3.5 s / 15 s: height lost | 2.3 / 3.6 / 2.9 m | none |
+| 40 °C, 2000 m and 30 °C, 2500 m, 8 s: height lost | 3.2 m, 3.8 m | 0.4 m, 0.5 m |
+| 15 °C, sea level, 8 s (not power-limited) | none | none |
 
 With the type-certificate limits the model engines reach the N1 limit (100 %) before the TOT
 limit (897 °C) on hot days: at 35 °C and 2500 m with 2700 kg the hover takes N1 99.7 % with the
@@ -2063,7 +2111,7 @@ The control laws and logic are verified by unit tests and closed-loop scenario t
 | Area | Tests |
 |---|---|
 | Control-law equivalence and behaviour | `tests/unit/test_fcs.c`: `t_claw_normal_agree`, `t_claw_degraded_agree`, `t_claw_direct`, `t_claw_ground`, `t_claw_equalize`, `t_claw_limits_and_mixing`, `t_claw_heave_limit_backcalc`, `t_claw_rigging`, `t_claw_transition_fade` |
-| Pull through the soft stop and back (HLR-FCS-200, 201) | `tests/scenarios/test_cue_scenarios.c`: `s_cue_power_limit_climb`, `s_cue_pull_through_stop_nr_settles` |
+| Pull through the soft stop and back (HLR-FCS-200, 201, 246) | `tests/scenarios/test_cue_scenarios.c`: `s_cue_power_limit_climb`, `s_cue_pull_through_stop_nr_settles`; `tests/scenarios/test_safety_scn.c`: `s_hot_high_pull_and_back`; `tests/unit/test_safety.c`: `t_heave_limit_gives_back` |
 | Voting and CCDL | `t_vote_value`, `t_vote_angle`, `t_vote_majority`, `t_ccdl_receive_checks`, `t_vote_inputs_monitored` |
 | Start-up and engines | `tests/scenarios/test_scenarios.c`: `s_power_up`, `s_engine_start`, `s_rotor_governing`, `s_engine_hung_start`, `s_flight_idle_floor`, `s_hot_and_high` |
 | Flying | `s_takeoff_and_hover`, `s_hover_hold_in_wind`, `s_translational_rate`, `s_cruise_speed_and_heading`, `s_auto_hover_from_cruise`, `s_start_anywhere`, `s_gusts_and_shear`, `s_microburst` |
