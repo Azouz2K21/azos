@@ -1,6 +1,9 @@
 // Stand-alone test of the image generator's CIGI codec (AzosIG/Source/AzosIG/Private/Cigi) against
-// the golden bytes of tools/cigi_golden.py, the same vectors the simulator's encoder is tested with.
+// the golden bytes of tools/cigi_golden.py, the same vectors the simulator's encoder is tested with,
+// and of what the AZOS components and events mean (AzosScene: simulation state, start check, crash
+// text, hull segments, contact filter, start spot search).
 // Build and run: python ig/unreal/tests/run_codec_test.py
+#include "AzosScene.h"
 #include "CigiCodec.h"
 
 #include <cmath>
@@ -284,6 +287,164 @@ static void Malformed()
 	CHECK(std::strcmp(StatusText(EStatus::Magic), StatusText(EStatus::Size)) != 0);
 }
 
+// The AZOS meaning of the solid-scenery packets (AzosScene) against the same golden bytes
+static void SolidScenery()
+{
+	using namespace AzosScene;
+	const std::vector<uint8_t> M = Cat({ PART(g_ig_ctrl), PART(g_coll_seg_def), PART(g_comp_sim_state), PART(g_comp_crash_text) });
+	FReader R;
+	FPacket P;
+	CHECK(R.Begin(M.data(), M.size(), IdIgCtrl) == EStatus::Ok);
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdIgCtrl);
+
+	// a hull segment: body axes, the packet's z down becomes z up
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdCollSegDef && P.Known);
+	CHECK(P.CollSegDef.Entity == 0 && P.CollSegDef.Segment == 7 && P.CollSegDef.Enable && P.CollSegDef.MaterialMask == 3u);
+	NEAR(P.CollSegDef.X1, 5.125, 0.0);
+	NEAR(P.CollSegDef.Z1, -1.5, 0.0);
+	NEAR(P.CollSegDef.Y2, 0.25, 0.0);
+	const FHullSegment Seg = DecodeHullSegment(P.CollSegDef);
+	CHECK(Seg.bEnabled && Seg.Mask == (MaterialTerrain | MaterialBuilding));
+	NEAR(Seg.A[0], 5.125, 0.0);
+	NEAR(Seg.A[1], 0.0, 0.0);
+	NEAR(Seg.A[2], 1.5, 0.0);
+	NEAR(Seg.B[0], -5.125, 0.0);
+	NEAR(Seg.B[1], 0.25, 0.0);
+	NEAR(Seg.B[2], 1.5, 0.0);
+	FCollSegDef Bad = P.CollSegDef;
+	Bad.X2 = std::nanf("");
+	CHECK(!DecodeHullSegment(Bad).bEnabled);
+
+	// the simulation state: crashed, start check 5 wanted, on the ground, the simulator's ground
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 13 && P.Component.Id == 2);
+	const FSimState St = DecodeSimState(P.Component);
+	CHECK(St.State == SimCrashed && St.CheckSerial == 5u && St.bOnGround && St.bCheckPending && !St.bStartMoved && St.bHaveSimGround);
+	NEAR(St.Speed, 1.0, 0.0);
+	NEAR(St.SimGroundMslM, 37.5, 0.0);
+	NEAR(St.StartMovedM, 0.0, 0.0);
+	// an older simulator sends only the state and the speed: no check, no ground
+	FComponent Old {};
+	Old.State = SimPaused;
+	Old.Data[0] = 0x3F800000u;
+	const FSimState StOld = DecodeSimState(Old);
+	CHECK(StOld.State == SimPaused && StOld.CheckSerial == 0u && !StOld.bCheckPending && !StOld.bHaveSimGround && !StOld.bOnGround);
+	Old.State = 9;
+	CHECK(DecodeSimState(Old).State == SimRunning);
+	FComponent Moved = P.Component;
+	Moved.Data[2] = FlagMoved | FlagSimGround;
+	Moved.Data[4] = 0x41F00000u; // 30.0
+	CHECK(DecodeSimState(Moved).bStartMoved && !DecodeSimState(Moved).bCheckPending);
+	NEAR(DecodeSimState(Moved).StartMovedM, 30.0, 0.0);
+
+	// the crash text: three parts of 24 characters
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 13 && P.Component.Id == 7);
+	FCrashText Text;
+	char Whole[CrashTextParts * TextChars + 1];
+	CHECK(Text.Take(P.Component) && Text.Kind == CrashHit);
+	Text.Get(Whole);
+	CHECK(std::strcmp(Whole, "Collision: main rotor wi") == 0);
+	FComponent Part1 = P.Component;
+	Part1.Instance = 1;
+	const char* Rest = "th a building";
+	for (int I = 0; I < 6; ++I)
+	{
+		Part1.Data[I] = 0;
+	}
+	for (int I = 0; Rest[I] != 0; ++I)
+	{
+		Part1.Data[I / 4] |= static_cast<uint32_t>(static_cast<unsigned char>(Rest[I])) << (8 * (3 - I % 4));
+	}
+	CHECK(Text.Take(Part1));
+	Text.Get(Whole);
+	CHECK(std::strcmp(Whole, "Collision: main rotor with a building") == 0);
+	FComponent Part9 = Part1;
+	Part9.Instance = 3;
+	CHECK(!Text.Take(Part9));
+	Part1.Data[0] = 0x41074200u; // an A, a bell, a B, the end
+	char One[TextChars];
+	CHECK(DecodeText(Part1, One) == 3 && One[0] == 65 && One[1] == 63 && One[2] == 66 && One[3] == 0);
+	Text.Clear();
+	Text.Get(Whole);
+	CHECK(Whole[0] == 0 && Text.Kind == 0);
+	CHECK(R.Next(P) == EStatus::End);
+
+	// what the IG sends: the contact report and the start check answer, as the golden bytes
+	uint8_t Buf[64];
+	{
+		FWriter W(Buf, sizeof(Buf));
+		FCollSegNotif N {};
+		N.Entity = 0;
+		N.Segment = 7;
+		N.Material = MaterialBuilding;
+		N.Distance = 3.25f;
+		CHECK(W.PutCollSegNotif(N) == EStatus::Ok && W.Length() == sizeof(g_coll_seg_notif));
+		CHECK(std::memcmp(Buf, g_coll_seg_notif, sizeof(g_coll_seg_notif)) == 0);
+		FWriter Small(Buf, SizeCollSegNotif - 1);
+		CHECK(Small.PutCollSegNotif(N) == EStatus::Overflow && Small.Length() == 0);
+	}
+	{
+		FWriter W(Buf, sizeof(Buf));
+		FSpotAnswer A;
+		A.Serial = 0x30005u; // only the low 16 bits go out
+		A.Result = ESpotResult::Move;
+		A.Why = ESpotWhy::Inside;
+		A.NorthM = 12.5f;
+		A.EastM = -40.0f;
+		CHECK(W.PutEvent(EncodeSpot(A)) == EStatus::Ok && W.Length() == sizeof(g_event_spot));
+		CHECK(std::memcmp(Buf, g_event_spot, sizeof(g_event_spot)) == 0);
+		CHECK(std::strcmp(SpotWhyText(ESpotWhy::Inside), SpotWhyText(ESpotWhy::Near)) != 0);
+	}
+	// and the report read back (as a host does)
+	{
+		const std::vector<uint8_t> Ig = Cat({ PART(g_sof), PART(g_coll_seg_notif), PART(g_event_spot) });
+		CHECK(R.Begin(Ig.data(), Ig.size(), IdSof) == EStatus::Ok);
+		CHECK(R.Next(P) == EStatus::Ok);
+		CHECK(R.Next(P) == EStatus::Ok && P.Id == IdCollSegNotif && P.CollSegNotif.Segment == 7 && !P.CollSegNotif.EntityHit);
+		CHECK(P.CollSegNotif.Material == 2u);
+		NEAR(P.CollSegNotif.Distance, 3.25, 0.0);
+		CHECK(R.Next(P) == EStatus::Ok && P.Id == IdEvent && P.Event.Id == EventSpot);
+		CHECK(R.Next(P) == EStatus::End);
+	}
+
+	// contacts count in the second frame in a row with the same kind of surface
+	FContactFilter F(2);
+	CHECK(!F.Step(MaterialBuilding));
+	CHECK(F.Step(MaterialBuilding));
+	CHECK(F.Step(MaterialBuilding));
+	CHECK(!F.Step(0));
+	CHECK(!F.Step(MaterialTerrain));
+	CHECK(!F.Step(MaterialBuilding)); // another surface: counted afresh
+	CHECK(F.Step(MaterialBuilding));
+	F.Reset();
+	CHECK(!F.Step(MaterialBuilding));
+
+	// the search for a clear spot: rings 12 m apart, the nearest first, a place every 12 m, to 360 m
+	double N = 0.0;
+	double E = 0.0;
+	double Last = 0.0;
+	int Count = 0;
+	while (SearchPlace(Count, 12.0, 360.0, N, E))
+	{
+		const double Rad = std::sqrt(N * N + E * E);
+		CHECK(Rad >= Last - 1.0e-9 && Rad <= 360.0 + 1.0e-9);
+		CHECK(std::fabs(Rad / 12.0 - std::round(Rad / 12.0)) < 1.0e-9);
+		if (Count == 0)
+		{
+			NEAR(N, 12.0 * std::cos(3.14159265358979323846 / 8.0), 1.0e-9); // ring 1: 8 places, half a place on
+		}
+		Last = Rad;
+		++Count;
+		if (Count > 100000)
+		{
+			break;
+		}
+	}
+	NEAR(Last, 360.0, 1.0e-9);
+	CHECK(Count > 2000 && Count < 4000); // sum of 2 pi k for k = 1..30, about 2900
+	CHECK(!SearchPlace(-1, 12.0, 360.0, N, E) && !SearchPlace(0, 0.0, 360.0, N, E) && !SearchPlace(0, 12.0, 5.0, N, E));
+	std::printf("  start spot search: %d places within 360 m\n", Count);
+}
+
 int main()
 {
 	DecodeHostMessage();
@@ -291,6 +452,7 @@ int main()
 	DecodeIgMessage();
 	DecodeLittleEndian();
 	Malformed();
+	SolidScenery();
 	std::printf("IG CIGI codec: %d checks, %d failed\n", GChecks, GFailures);
 	return GFailures == 0 ? 0 : 1;
 }
