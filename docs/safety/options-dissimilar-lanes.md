@@ -91,7 +91,7 @@ normal flight).
 |---|---|---|---|---|---|---|
 | A. As built | voted out | backup, automatic | **the pilot, if in time** | no | no | none |
 | B. Monitor per lane | cut off by its monitor | backup, automatic | **cut off, backup automatic** (above the band) | partly (the monitor's own code) | no, if shared | about 700 lines; 3 processors |
-| C. N-version | voted out | backup, automatic | coding mistakes only | yes | no | about 57 000 lines; every change times three |
+| C. N-version | voted out | backup, automatic | coding mistakes only | yes | no | about 59 000 lines; every change times three |
 | D. Three tool chains | voted out | backup, automatic | no | yes | no | 2 ports; 3 tool chains |
 | E. Monitor in the backup | voted out | backup, automatic | yes, but the backup may also take over wrongly | no | no | small; needs B |
 
