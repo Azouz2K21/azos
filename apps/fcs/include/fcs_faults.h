@@ -216,7 +216,24 @@ typedef enum {
      * Forward-flight mode selected on ground speed less the last wind: no usable airspeed. Detail:
      * 0.
      */
-    FLT_LAW_GND_SPEED = 240
+    FLT_LAW_GND_SPEED = 240,
+    /**
+     * Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not answering, in
+     * two lanes. Detail: 0.
+     */
+    FLT_TR_DRIVE_FAIL = 241,
+    /** Tail gearbox output speed below the rotor speed. Detail: 0. */
+    FLT_TR_SPEED_LOW = 242,
+    /**
+     * Engines commanded to idle by the flight computers: automatic autorotative landing. Detail: 0.
+     */
+    FLT_TR_AUTOROT = 243,
+    /** Hover modes not available: tail rotor drive failed in flight. Detail: 0. */
+    FLT_TR_NO_HOVER = 244,
+    /**
+     * Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected. Detail: 0.
+     */
+    FLT_TR_SPD_UNCONFIRMED = 245
 } fcs_fault_t;
 
 /**
@@ -417,7 +434,18 @@ typedef azos_u16 fcs_fault_code_t;
       "Aircraft closer to an obstacle than the proximity limit")                                   \
     X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")       \
     X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY,                                                  \
-      "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")
+      "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")       \
+    X(FLT_TR_DRIVE_FAIL, 241u, AZOS_SEV_WARNING,                                                   \
+      "Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not "             \
+      "answering, in two lanes")                                                                   \
+    X(FLT_TR_SPEED_LOW, 242u, AZOS_SEV_WARNING,                                                    \
+      "Tail gearbox output speed below the rotor speed")                                           \
+    X(FLT_TR_AUTOROT, 243u, AZOS_SEV_CAUTION,                                                      \
+      "Engines commanded to idle by the flight computers: automatic autorotative landing")         \
+    X(FLT_TR_NO_HOVER, 244u, AZOS_SEV_ADVISORY,                                                    \
+      "Hover modes not available: tail rotor drive failed in flight")                              \
+    X(FLT_TR_SPD_UNCONFIRMED, 245u, AZOS_SEV_ADVISORY,                                             \
+      "Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -563,6 +591,11 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_NO_PATH, 315u, "FMS NO PATH")                                                        \
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
     X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
-    X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")
+    X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")                                                 \
+    X(FLT_TR_DRIVE_FAIL, 241u, "TR DRIVE FAIL")                                                    \
+    X(FLT_TR_SPEED_LOW, 242u, "TR SPEED LOW")                                                      \
+    X(FLT_TR_AUTOROT, 243u, "TR AUTOROTATION")                                                     \
+    X(FLT_TR_NO_HOVER, 244u, "TR NO HOVER")                                                        \
+    X(FLT_TR_SPD_UNCONFIRMED, 245u, "TR SPEED UNCONFIRMED")
 
 #endif /* FCS_FAULTS_H */

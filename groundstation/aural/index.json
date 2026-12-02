@@ -346,6 +346,18 @@
    "text": "FMS NO PATH",
    "level": "caution",
    "words": "F M S no path"
+  },
+  {
+   "clip": "tail-rotor",
+   "text": "TAIL ROTOR",
+   "level": "warning",
+   "words": "tail rotor"
+  },
+  {
+   "clip": "autorot-land",
+   "text": "AUTOROT LAND",
+   "level": "caution",
+   "words": "autorot land"
   }
  ]
 }

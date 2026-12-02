@@ -239,6 +239,7 @@ typedef struct {
     azos_f32 vib_1r;        /**< Main rotor once-per-revolution vibration (cabin vertical), in/s. */
     azos_f32 vib_nr;        /**< Main rotor blade-passage (4 per revolution) vibration, in/s. */
     azos_f32 vib_tr_shaft;  /**< Tail drive shaft hanger-bearing vibration, in/s. */
+    azos_f32 tr_speed;      /**< Tail gearbox output speed, percent of its speed at 100 % rotor speed. */
     azos_bool mgb_chip;     /**< Main gearbox chip detector bridged. */
     azos_bool tgb_chip;     /**< Tail gearbox chip detector bridged. */
 } hal_drivetrain_t;

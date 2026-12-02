@@ -326,6 +326,7 @@ static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, ui
         break;
     case BC_DRV3:
         v[CAN_F0] = io->drivetrain.mgb_torque;
+        v[CAN_F1] = io->drivetrain.tr_speed;
         flags = io->drivetrain_ok ? BP_F_VALID : 0u;
         break;
     case BC_FUEL1:

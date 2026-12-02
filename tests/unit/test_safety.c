@@ -5,7 +5,8 @@
  *        the low-speed speed range (fcs_guidance.c, fcs_cue.c), their fault and crew alert; the
  *        sideslip estimate from the side-force balance and the wind (fcs_nav.c) and the
  *        coordinated-flight yaw and track laws (fcs_guidance.c); the heave law of the three
- *        lanes coming off the collective limit (apps/fcs/lanes).
+ *        lanes coming off the collective limit, their yaw loop off (apps/fcs/lanes); the tail
+ *        rotor drive monitor, vote and response decisions (fcs_tail.c).
  */
 #include <string.h>
 
@@ -373,14 +374,22 @@ static double slip_den(double tas, double cas, double sigma)
            0.5 * (double)FCP_RHO0 * cas * cas * (double)FNP_SLIP_FIN_SA;
 }
 
-/** Lateral specific force of a sideslip with the tail servo at mid-travel (level, no yaw rate). */
+/** Quadratic coefficient of the fuselage side force at a calibrated airspeed, N/rad^2. */
+static double slip_cq(double cas)
+{
+    return 0.5 * (double)FCP_RHO0 * cas * cas * (double)FNP_SLIP_FUS_S;
+}
+
+/** Lateral specific force of a sideslip with the tail servo at mid-travel (level, no yaw rate):
+ *  the tail rotor's side force less those of fin, tail rotor inflow and fuselage. */
 static float ay_of_beta(double beta, double tas, double cas)
 {
     double ttr = (double)FNP_SLIP_TR_SHARE * (double)FNP_SLIP_TR_K * (double)FNP_SLIP_TR_PITCH0;
-    return (float)((ttr - beta * slip_den(tas, cas, 1.0)) / (double)FNP_SLIP_MASS);
+    double side = beta * slip_den(tas, cas, 1.0) + slip_cq(cas) * beta * fabs(beta);
+    return (float)((ttr - side) / (double)FNP_SLIP_MASS);
 }
 
-/* @verifies LLR-FCS-NAV-240 HLR-FCS-243 */
+/* @verifies LLR-FCS-NAV-240 LLR-FCS-NAV-242 HLR-FCS-243 HLR-FCS-234 */
 static void t_slip_side_force_balance(void)
 {
     const fcs_nav_t *n = &L.p0.nav;
@@ -400,7 +409,13 @@ static void t_slip_side_force_balance(void)
     bal = k * ((double)FNP_SLIP_TR_K * nr * pitch + (double)FNP_SLIP_TR_KV * 0.05 * (double)FNP_SLIP_TR_ARM) -
           (double)FNP_SLIP_MASS * 0.30;
     den = k * (double)FNP_SLIP_TR_KV * tas + 0.5 * (double)FCP_RHO0 * 40.0 * 40.0 * (double)FNP_SLIP_FIN_SA;
-    UT_NEAR(n->beta_ay, bal / den, 2e-4);
+    {
+        /* balance = den b + cq b |b|: the root with the sign of the balance */
+        double cq = slip_cq(40.0);
+        double b = (sqrt(den * den + 4.0 * cq * fabs(bal)) - den) / (2.0 * cq);
+        UT_NEAR(n->beta_ay, (bal < 0.0) ? -b : b, 2e-4);
+        UT_ASSERT(fabs((double)n->beta_ay) < fabs(bal / den)); /* the fuselage carries part of it */
+    }
     UT_ASSERT(n->beta_ok); /* full confidence at 40 m/s: valid before any wind estimate */
     UT_NEAR(n->beta, n->beta_ay, 1e-6);
 
@@ -408,6 +423,18 @@ static void t_slip_side_force_balance(void)
     nav_flight(50.0f, 50.0f, 0.0f, 0.38f, 0.216f);
     nav_run(FCS_DT);
     UT_NEAR((double)n->beta_ay * R2D, -1.8, 0.3);
+    /* tail rotor drive failed: the fin and the fuselage alone carry the side force, the tail
+       servo position does not count (12 deg of sideslip at 50 m/s: 0.61 m/s^2 to the right) */
+    nav_flight(50.0f, 50.0f, 0.0f, 0.0f, 0.9f);
+    L.p0.tail.fail = true;
+    {
+        double b = -12.0 * D2R;
+        double q = 0.5 * (double)FCP_RHO0 * 50.0 * 50.0;
+        double side = q * (double)FNP_SLIP_FIN_SA * b + slip_cq(50.0) * b * fabs(b);
+        nav_ay((float)(-side / (double)FNP_SLIP_MASS));
+    }
+    nav_run(FCS_DT);
+    UT_NEAR((double)n->beta_ay * R2D, -12.0, 0.1);
 
     /* the lateral specific force of 5 deg of sideslip is read back as 5 deg; limited to the maximum */
     nav_flight(50.0f, 50.0f, 0.0f, ay_of_beta(5.0 * D2R, 50.0, 50.0), 0.0f);
@@ -681,6 +708,266 @@ static void t_heave_limit_gives_back(void)
     UT_NEAR(first[2], first[0], 0.02);
 }
 
+/* ---- Tail rotor drive failure (HLR-FCS-230 to 235) ---------------------------------------------- */
+
+/** One frame of the tail rotor monitor of lane A, the other lanes' command messages fresh with
+ *  the given flags (0xFF: that lane's message is not fresh). */
+static void tail_frame(uint8_t flags_b, uint8_t flags_c)
+{
+    L.lane = 0u;
+    L.p0.cmd_fresh[1] = (flags_b != 0xFFu);
+    L.p0.cmd_fresh[2] = (flags_c != 0xFFu);
+    L.p0.rx_cmd[1].tail = (flags_b != 0xFFu) ? flags_b : 0u;
+    L.p0.rx_cmd[2].tail = (flags_c != 0xFFu) ? flags_c : 0u;
+    fcs_tail_step(&L);
+}
+
+/** A lane in cruise with the tail servo trimmed and the tail gearbox speed monitored. */
+static void tail_cruise(void)
+{
+    unsigned k;
+    airborne(50.0f, 50.0f);
+    L.p0.fwd_mode = true;
+    L.p0.eng.tr_spd_ok = true;
+    L.p0.v.act_pos[HAL_ACT_TAIL] = 0.2f;
+    for (k = 0; k < 10u; k++) {
+        tail_frame(0u, 0u);
+    }
+    UT_EQ(L.p0.tail.flags, 0);
+    UT_NEAR(L.p0.tail.ped_ref, 0.2, 1e-6);
+}
+
+/** The drive failure as lane A's sensors see it: speed low, nose yawing right against the servo. */
+static void tail_failure_inputs(void)
+{
+    L.p0.eng.tr_spd_low = true;
+    L.p0.nav.r = (float)(TRF_YAW_ERR + 0.02);
+    L.p0.v.act_pos[HAL_ACT_TAIL] = 0.2f - (float)TRF_PED_DELTA - 0.02f;
+}
+
+/* @verifies LLR-FCS-TRF-001 LLR-FCS-TRF-002 LLR-FCS-TRF-003 LLR-FCS-TRF-004 HLR-FCS-230 */
+static void t_tail_evidence(void)
+{
+    unsigned k;
+    /* both kinds of evidence: detected after the persistence of the yaw evidence */
+    tail_cruise();
+    tail_failure_inputs();
+    for (k = 1; k < TRF_YAW_FRAMES; k++) {
+        tail_frame(0u, 0u);
+        UT_EQ(L.p0.tail.flags & (TLB_EV_YAW | TLB_DET), 0);
+        UT_ASSERT((L.p0.tail.flags & TLB_EV_SPD) != 0u);
+    }
+    tail_frame(0u, 0u);
+    UT_EQ(L.p0.tail.flags & (TLB_EV_SPD | TLB_EV_YAW | TLB_DET), TLB_EV_SPD | TLB_EV_YAW | TLB_DET);
+    UT_NEAR(L.p0.tail.ped_ref, 0.2, 1e-6); /* the reference is held while the yaw is disturbed */
+    UT_ASSERT(!L.p0.tail.fail);            /* one lane alone does not latch with the others on the link */
+
+    /* a gust: the same yaw against the servo, the tail gearbox turning: evidence, no detection */
+    tail_cruise();
+    tail_failure_inputs();
+    L.p0.eng.tr_spd_low = false;
+    for (k = 0; k < 4u * TRF_STRONG_FRAMES; k++) {
+        tail_frame(0u, 0u);
+    }
+    UT_EQ(L.p0.tail.flags, TLB_EV_YAW);
+    /* the speed low and no yaw disturbance: not a detection; flagged as unconfirmed after 3 s */
+    tail_cruise();
+    L.p0.eng.tr_spd_low = true;
+    for (k = 1; k < TRF_ONLY_FRAMES; k++) {
+        tail_frame(0u, 0u);
+        UT_EQ(L.p0.tail.flags, TLB_EV_SPD);
+    }
+    tail_frame(0u, 0u);
+    UT_EQ(L.p0.tail.flags, TLB_EV_SPD | TLB_SPD_ONLY);
+    /* a pedal step to the left by the pilot: the yaw follows the command, no evidence */
+    tail_cruise();
+    L.p0.guid.r_cmd = -0.3f;
+    L.p0.nav.r = -0.25f;
+    L.p0.v.act_pos[HAL_ACT_TAIL] = -0.3f;
+    for (k = 0; k < 4u * TRF_STRONG_FRAMES; k++) {
+        tail_frame(0u, 0u);
+    }
+    UT_EQ(L.p0.tail.flags, 0);
+    /* speed not monitored: the strong yaw condition for 400 ms */
+    tail_cruise();
+    L.p0.eng.tr_spd_ok = false;
+    tail_failure_inputs();
+    for (k = 0; k < 4u * TRF_STRONG_FRAMES; k++) {
+        tail_frame(0u, 0u);
+    }
+    UT_EQ(L.p0.tail.flags & TLB_DET, 0); /* the ordinary condition is not enough */
+    L.p0.nav.r = (float)(TRF_YAW_ERR_STRONG + 0.02);
+    L.p0.v.act_pos[HAL_ACT_TAIL] = -0.95f; /* at the stop */
+    for (k = 1; k < TRF_STRONG_FRAMES; k++) {
+        tail_frame(0u, 0u);
+        UT_EQ(L.p0.tail.flags & TLB_DET, 0);
+    }
+    tail_frame(0u, 0u);
+    UT_ASSERT((L.p0.tail.flags & TLB_DET) != 0u);
+    /* on the ground, or in DIRECT law: no yaw evidence */
+    tail_cruise();
+    tail_failure_inputs();
+    L.p0.v.wow = true;
+    for (k = 0; k < 2u * TRF_YAW_FRAMES; k++) {
+        tail_frame(0u, 0u);
+    }
+    UT_EQ(L.p0.tail.flags & (TLB_EV_YAW | TLB_DET), 0);
+}
+
+/* @verifies LLR-FCS-TRF-005 LLR-FCS-TRF-006 LLR-FCS-TRF-007 LLR-FCS-TRF-008 LLR-FCS-TRF-009
+ *           LLR-FCS-TRF-010 HLR-FCS-231 HLR-FCS-234 HLR-FCS-235 HLR-FCS-236 */
+static void t_tail_vote_and_response(void)
+{
+    unsigned k;
+    float spd;
+    /* this lane and one other detect: latched; in the band: under power, hover modes off */
+    tail_cruise();
+    L.p0.ap = (uint16_t)(AP_ALT | AP_HDG | AP_HOVER);
+    tail_failure_inputs();
+    for (k = 0; k < TRF_YAW_FRAMES; k++) {
+        tail_frame(0u, 0u);
+    }
+    UT_ASSERT(!L.p0.tail.fail);
+    tail_frame(TLB_DET, 0u);
+    UT_ASSERT(L.p0.tail.fail && !L.p0.tail.idle);
+    UT_EQ(L.p0.ap, AP_ALT | AP_HDG);          /* HOVER dropped, AP DISCONNECT shown */
+    UT_ASSERT(L.p0.ap_disc_timer > 0u);
+    UT_ASSERT((L.p0.tail.flags & (TLB_FAIL | TLB_NO_HOVER)) == (TLB_FAIL | TLB_NO_HOVER));
+    UT_EQ(L.p0.tail.flags & TLB_IDLE, 0);
+    UT_ASSERT(L.p0.tail.trk_hold);            /* the track of the moment is held */
+    UT_NEAR(L.p0.tail.trk_ref, 0.0, 1e-6);
+    /* the speed reference is kept inside the band (air speed; no wind here) */
+    spd = 40.0f;
+    UT_ASSERT(fcs_tail_band_speed(&L.p0, &spd));
+    UT_NEAR(spd, TRF_V_LO, 1e-6);
+    spd = 80.0f;
+    UT_ASSERT(fcs_tail_band_speed(&L.p0, &spd));
+    UT_NEAR(spd, TRF_V_HI, 1e-6);
+    /* the latch stays when the evidence goes; an FCC reset clears it only then */
+    L.p0.eng.tr_spd_low = false;
+    L.p0.nav.r = 0.0f;
+    L.p0.v.buttons = HAL_BTN_FCC_RESET;
+    tail_frame(TLB_DET, 0u);                  /* another lane still detects */
+    UT_ASSERT(L.p0.tail.fail);
+    tail_frame(0u, 0u);
+    UT_ASSERT(!L.p0.tail.fail);
+    L.p0.v.buttons = 0u;
+    spd = 40.0f;
+    UT_ASSERT(!fcs_tail_band_speed(&L.p0, &spd));
+
+    /* two other lanes detect, this one does not: latched; two others latched: adopted */
+    tail_cruise();
+    tail_frame(TLB_DET, TLB_DET);
+    UT_ASSERT(L.p0.tail.fail);
+    tail_cruise();
+    tail_frame(TLB_FAIL, TLB_FAIL);
+    UT_ASSERT(L.p0.tail.fail);
+    tail_cruise();
+    tail_frame(TLB_FAIL, TLB_DET);
+    UT_ASSERT(!L.p0.tail.fail);               /* one latch and one detection are not two of either */
+    /* alone on the link: this lane's own detection latches */
+    tail_cruise();
+    tail_failure_inputs();
+    for (k = 0; k < TRF_YAW_FRAMES; k++) {
+        tail_frame(0xFFu, 0xFFu);
+    }
+    UT_ASSERT(L.p0.tail.fail);
+
+    /* below the speed of the fin, or in the low-speed law: engines to idle at once */
+    tail_cruise();
+    L.p0.nav.ias = (float)TRF_V_IDLE - 1.0f;
+    L.p0.ap = (uint16_t)(AP_ALT | AP_HDG | AP_SPD);
+    tail_frame(TLB_DET, TLB_DET);
+    UT_ASSERT(L.p0.tail.fail && L.p0.tail.idle);
+    UT_EQ(L.p0.ap, AP_HDG);                   /* ALT and SPD go with the idle command */
+    UT_ASSERT((L.p0.tail.flags & TLB_IDLE) != 0u);
+    tail_cruise();
+    L.p0.fwd_mode = false;
+    tail_frame(TLB_DET, TLB_DET);
+    UT_ASSERT(L.p0.tail.idle && !L.p0.tail.trk_hold);
+    /* under power: AUTO LAND, or less than the floor height, asks for the autorotative landing */
+    tail_cruise();
+    tail_frame(TLB_DET, TLB_DET);
+    UT_ASSERT(L.p0.tail.fail && !L.p0.tail.idle);
+    L.p0.v.buttons = HAL_BTN_AUTO_LAND;
+    tail_frame(TLB_DET, TLB_DET);
+    UT_ASSERT(L.p0.tail.land_req && L.p0.tail.idle);
+    tail_cruise();
+    tail_frame(TLB_DET, TLB_DET);
+    L.p0.nav.agl = (float)TRF_AGL_FLOOR - 1.0f;
+    tail_frame(TLB_DET, TLB_DET);
+    UT_ASSERT(L.p0.tail.idle);
+    /* a lane that restarted: the latch and the idle command of the two others are adopted */
+    tail_cruise();
+    tail_frame(TLB_FAIL | TLB_IDLE, TLB_FAIL | TLB_IDLE);
+    UT_ASSERT(L.p0.tail.fail && L.p0.tail.idle);
+    tail_cruise();
+    tail_frame(TLB_FAIL | TLB_IDLE, TLB_FAIL);
+    UT_ASSERT(L.p0.tail.fail && !L.p0.tail.idle);
+    /* on a mission: at the glide distance from the landing point on the approach */
+    tail_cruise();
+    L.p0.ap = AP_FMS;
+    L.p0.fms.phase = (uint8_t)FMS_APPROACH;
+    L.p0.fms.route.n = 2u;
+    L.p0.fms.route.wpt[1].n = 1000.0f;        /* 1000 m ahead (heading north) */
+    L.p0.nav.agl = 100.0f;
+    L.p0.nav.gs = 50.0f;
+    tail_frame(TLB_DET, TLB_DET);
+    UT_ASSERT(L.p0.tail.fail && !L.p0.tail.idle); /* 0.75 x 50 x 100 / 9 + 100 = 517 m: not yet */
+    L.p0.nav.pos_n = 500.0f;
+    tail_frame(TLB_DET, TLB_DET);
+    UT_ASSERT(L.p0.tail.land_req && L.p0.tail.idle);
+}
+
+/* @verifies LLR-FCS-CLA-241 LLR-FCS-CLB-241 LLR-FCS-CLC-241 LLR-FCS-CLA-242 HLR-FCS-233 HLR-FCS-047 */
+static void t_claw_yaw_off(void)
+{
+    const float integ[4] = { 0.0f, 0.0f, 0.3f, 0.5f };
+    fcs_claw_in_t in;
+    fcs_claw_out_t out;
+    double first[3];
+    unsigned i, k;
+    for (i = 0; i < 3u; i++) {
+        k_lanes[i]->init(g_claw_state[i]);
+        k_lanes[i]->equalize(g_claw_state[i], integ);
+        heave_input(&in, 0.0f, 0.0f, 1.0f);
+        in.r_cmd = 0.2f; /* a yaw-rate error that would wind the integrator up */
+        for (k = 0; k < 20u; k++) {
+            k_lanes[i]->step(g_claw_state[i], &in, &out);
+        }
+        UT_ASSERT(out.axis[AXIS_PED] > 0.3f);
+        /* the drive fails: integrator zero at once, the tail servo fades to mid-travel */
+        in.yaw_off = true;
+        k_lanes[i]->step(g_claw_state[i], &in, &out);
+        first[i] = (double)out.axis[AXIS_PED];
+        UT_NEAR(out.integ[INT_YAW], 0.0, 1e-6);
+        UT_ASSERT(out.axis[AXIS_PED] > 0.3f); /* no step: the offset fades with 1 s */
+        for (k = 0; k < FCS_FRAMES(5000u); k++) {
+            k_lanes[i]->step(g_claw_state[i], &in, &out);
+        }
+        UT_NEAR(out.axis[AXIS_PED], 0.0, 0.01);
+        UT_NEAR(out.servo[HAL_ACT_TAIL], 0.0, 0.01);
+        UT_NEAR(out.integ[INT_YAW], 0.0, 1e-6);
+        /* on the ground and in DIRECT law as well */
+        in.on_ground = true;
+        in.pedal = 0.5f;
+        for (k = 0; k < FCS_FRAMES(5000u); k++) {
+            k_lanes[i]->step(g_claw_state[i], &in, &out);
+        }
+        UT_NEAR(out.axis[AXIS_PED], 0.0, 0.01);
+        /* autorotation with a working tail rotor: no collective-to-pedal feedforward */
+        k_lanes[i]->init(g_claw_state[i]);
+        heave_input(&in, 0.0f, 0.0f, 1.0f);
+        in.heave_mode = HV_NR_GOV;
+        in.coll_bias = 0.8f;
+        k_lanes[i]->step(g_claw_state[i], &in, &out);
+        UT_ASSERT(out.axis[AXIS_COLL] > 0.7f);
+        UT_NEAR(out.axis[AXIS_PED], 0.0, 0.01); /* -0.6 x 0.3 with the feedforward */
+    }
+    UT_NEAR(first[1], first[0], 0.02);
+    UT_NEAR(first[2], first[0], 0.02);
+}
+
 void suite_safety(void);
 void suite_safety(void)
 {
@@ -696,6 +983,9 @@ void suite_safety(void)
         { "yaw law: sideslip feedback, ground track only without air data", t_yaw_sideslip_feedback },
         { "NAV holds the ground track on the bearing (crab angle)", t_nav_holds_track },
         { "heave law: the collective limit gives the proportional term back", t_heave_limit_gives_back },
+        { "tail rotor drive monitor: speed and yaw evidence, persistence, no evidence from gusts or pedal", t_tail_evidence },
+        { "tail rotor drive failure: vote, latch, reset, speed band, idle and landing requests", t_tail_vote_and_response },
+        { "control laws: yaw loop off, no pedal feedforward in autorotation", t_claw_yaw_off },
     };
     (void)ut_run("Flight safety", cases, UT_COUNT(cases));
 }

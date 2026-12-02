@@ -66,7 +66,7 @@ typedef struct {
     double sigma;                /**< Air density / ISA sea level (0 = 1). */
     double delta;                /**< Static pressure / ISA sea level (0 = 1). */
     double theta;                /**< Temperature / ISA sea level (0 = 1). */
-    bool tr_drive_fail;          /**< Fault: tail rotor drive shaft failed (no tail rotor thrust). */
+    bool tr_drive_fail;          /**< Fault: tail rotor drive shaft failed (the tail rotor runs down: no thrust). */
     double mass;                 /**< Aircraft mass, kg (0 = the reference HELI_MASS); fuel burn. */
     bool drive_lost[HELI_ENGINES]; /**< Engine power not reaching the rotor (freewheel slipping,
                                         main gearbox failed); its torque reads zero. */
@@ -81,6 +81,7 @@ typedef struct {
     double phi, theta, psi;      /**< Euler angles, rad. */
     double p, q, r;              /**< Body rates, rad/s. */
     double omega;                /**< Rotor speed, rad/s. */
+    double tr_spd;               /**< Tail rotor speed over its geared speed: 1 driven, running down to 0 after a drive failure. */
     double beta_f, beta_r;       /**< Disc tilt forward and right relative to the shaft, rad. */
     double vi;                   /**< Main rotor induced velocity, m/s. */
     double act[HELI_ACTS];       /**< Servo positions. */

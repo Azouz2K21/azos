@@ -1,0 +1,11 @@
+name Tail rotor drive failure in a 30 m hover
+category Emergencies
+order 42
+desc Hovering at 30 m: too high to cushion the whole descent on the rotor's energy and too low
+desc and too slow to trade height for airspeed. The flight computers still take the torque away
+desc at once, because the aircraft would otherwise spin faster every second, and spend the rotor
+desc energy at the bottom: the touchdown is level but hard, about 8 m/s (the simulator reports a
+desc hard landing). This is the avoid area of the height-velocity diagram; from 15 m the same
+desc law lands at 3.5 m/s, from 8 m at 2.8 m/s.
+start air height=30
+at 12 fault tr drive

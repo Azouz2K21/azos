@@ -390,7 +390,8 @@ static const fcs_fault_t k_dt_eng[] = {
 static const fcs_fault_t k_dt_sys[] = {
     FLT_MGB_OIL_PRESS, FLT_MGB_OIL_TEMP, FLT_MGB_CHIP, FLT_TGB_CHIP, FLT_TGB_OIL_TEMP,
     FLT_VIB_MR_1R, FLT_VIB_MR_NR, FLT_VIB_TR_SHAFT, FLT_FUEL_LOW_QTY, FLT_FUEL_LEAK,
-    FLT_DT_SENS_INVALID, FLT_DT_SENS_RANGE, FLT_FUEL_SENS_INVALID, FLT_FUEL_SENS_RANGE
+    FLT_DT_SENS_INVALID, FLT_DT_SENS_RANGE, FLT_FUEL_SENS_INVALID, FLT_FUEL_SENS_RANGE,
+    FLT_TR_SPEED_LOW
 };
 
 /* Every drive-train detection is reported from its own call: its record names the detection by

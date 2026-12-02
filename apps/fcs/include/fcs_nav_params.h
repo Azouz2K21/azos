@@ -434,4 +434,28 @@
  */
 #define FNP_SLIP_SIGMA_MAX 1.3f
 
+/**
+ * Side area of the fuselage: its side force is dynamic pressure x this x sideslip x |sideslip|,
+ * m^2.
+ *
+ * Quadratic in the sideslip: 4 % of the fin's side force at 3 deg, 30 % at 11 deg (flight on the
+ * fin alone after a tail rotor drive failure). Valid range 0 .. 100 m^2. Source: assumed: data of
+ * the aircraft model, params/sim_heli.ini HELI_FY_AREA. Status: assumed.
+ */
+#define FNP_SLIP_FUS_S 8.0f
+
+/**
+ * Smallest quadratic coefficient for which the quadratic balance is solved, N/rad^2.
+ *
+ * Valid range 0 .. 1000 N/rad^2. Source: design: control-law-design.md 5.5. Status: assumed.
+ */
+#define FNP_SLIP_CQ_MIN 1.0f
+
+/**
+ * Factor 4 of the discriminant of the quadratic side-force balance.
+ *
+ * Valid range 4 .. 4. Source: definition: roots of a x^2 + b x - c = 0.
+ */
+#define FNP_SLIP_FOUR 4.0f
+
 #endif /* FCS_NAV_PARAMS_H */

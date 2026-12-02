@@ -490,12 +490,10 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     /* Tail rotor */
     {
         double vty = va[AX_Y] - h->r * HELI_L_TR - h->p * HELI_Z_TR;
+        double nrt = nrr * h->tr_spd; /* after a drive failure the fan runs down: thrust with its speed */
         double ttr;
         a->tr_deg = HELI_TR_PITCH0 - HELI_TR_PITCH_RANGE * h->act[HELI_ACT_TAIL];
-        ttr = (HELI_K_TR * nrr * nrr * a->tr_deg - HELI_KV_TR * vty * nrr) * atm_sigma(in);
-        if (in->tr_drive_fail) {
-            ttr = 0.0; /* the fan stops: no anti-torque thrust and no power */
-        }
+        ttr = (HELI_K_TR * nrt * nrt * a->tr_deg - HELI_KV_TR * vty * nrt) * atm_sigma(in);
         a->Ttr = ttr;
         a->F[AX_Y] += ttr;
         a->M[AX_X] += -HELI_Z_TR * ttr;
@@ -811,6 +809,7 @@ bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
     bool ok = true;
     int i;
     memset(h, 0, sizeof(*h));
+    h->tr_spd = 1.0;
     if (env != NULL) {
         in = *env;
     } else {
@@ -1049,6 +1048,13 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
         if (h->omega < 0.0) {
             h->omega = 0.0;
         }
+    }
+
+    /* Tail rotor speed: geared to the main rotor, or running down behind a failed drive. */
+    if (in->tr_drive_fail) {
+        h->tr_spd -= h->tr_spd * dt / HELI_TR_RUNDOWN_S;
+    } else {
+        h->tr_spd = 1.0;
     }
 
     /* Rigid body (semi-implicit Euler). */

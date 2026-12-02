@@ -27,7 +27,7 @@
  *
  * A receiver rejects any other version. ICD. Source: icd. Status: imported.
  */
-#define FCS_CCDL_VERSION 3u
+#define FCS_CCDL_VERSION 4u
 
 /**
  * Message type in byte 1: lane sensor message (channel 0), ASCII 'S'.
@@ -99,11 +99,11 @@
 /**
  * Payload of the command message: state bytes and modes (6), servo commands (16), integrators (16),
  * guidance states (52), cue bytes (3), cue values (12), MCE channel records (32), FMS state (10),
- * obstacle list and path (13) bytes.
+ * obstacle list and path (13), tail rotor drive flags (1) bytes.
  *
  * ICD. Source: icd. Status: imported.
  */
-#define FCS_CCDL_CMD_PAYLOAD 160u
+#define FCS_CCDL_CMD_PAYLOAD 161u
 
 /**
  * Whole command message, bytes.

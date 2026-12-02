@@ -150,6 +150,11 @@ export const FAULT_CATALOGUES = Object.freeze({
       316: { name: 'FLT_FMS_PROXIMITY', sev: 'CAUTION', text: 'Aircraft closer to an obstacle than the proximity limit', detail: 'obstacle', alert: '', maint: 'FMS OBST PROXIMITY' },
       317: { name: 'FLT_FMS_GA_BLOCKED', sev: 'CAUTION', text: 'Go-around blocked by an obstacle: hover', detail: 'obstacle', alert: '', maint: 'FMS GA BLOCKED' },
       240: { name: 'FLT_LAW_GND_SPEED', sev: 'ADVISORY', text: 'Forward-flight mode selected on ground speed less the last wind: no usable airspeed', detail: '0', alert: 'FCS GND SPEED', maint: 'LAW ON GND SPEED' },
+      241: { name: 'FLT_TR_DRIVE_FAIL', sev: 'WARNING', text: 'Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not answering, in two lanes', detail: '0', alert: 'TAIL ROTOR', maint: 'TR DRIVE FAIL' },
+      242: { name: 'FLT_TR_SPEED_LOW', sev: 'WARNING', text: 'Tail gearbox output speed below the rotor speed', detail: '0', alert: 'TAIL ROTOR', maint: 'TR SPEED LOW' },
+      243: { name: 'FLT_TR_AUTOROT', sev: 'CAUTION', text: 'Engines commanded to idle by the flight computers: automatic autorotative landing', detail: '0', alert: 'AUTOROT LAND', maint: 'TR AUTOROTATION' },
+      244: { name: 'FLT_TR_NO_HOVER', sev: 'ADVISORY', text: 'Hover modes not available: tail rotor drive failed in flight', detail: '0', alert: 'HOVER UNAVAIL', maint: 'TR NO HOVER' },
+      245: { name: 'FLT_TR_SPD_UNCONFIRMED', sev: 'ADVISORY', text: 'Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected', detail: '0', alert: '', maint: 'TR SPEED UNCONFIRMED' },
     }),
   }),
   hal_bus: Object.freeze({

@@ -217,6 +217,7 @@ export const FUNC_NAMES = {
     0xDDCD: 'heave',
     0xDDF5: 'forward',
     0xF42F: 'tail_extension',
+    0xF9DE: 'autorotation',
   },
   'apps/fcs/src/fcs_health.c': {
     0x1414: 'fcs_fault_report',
@@ -344,6 +345,13 @@ export const FUNC_NAMES = {
     0xCD2B: 'fcs_rd_init',
     0xEE48: 'fcs_rd_u8',
     0xF121: 'fcs_wr_u8',
+  },
+  'apps/fcs/src/fcs_tail.c': {
+    0x0365: 'fcs_tail_step',
+    0x4EF0: 'count',
+    0x51DB: 'evidence',
+    0xA748: 'fcs_tail_band_speed',
+    0xECE8: 'fcs_tail_cbit',
   },
   'apps/fcs/src/fcs_util.c': {
     0x0B1B: 'fcs_rate_limit',
