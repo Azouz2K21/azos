@@ -357,6 +357,7 @@ static void actions(world_t *w, const pad_map_out_t *o, pad_req_t *req)
     if (o->act[PAD_ACT_PAUSE] && req != NULL) req->pause_toggle = true;
     if (o->act[PAD_ACT_ENG_UP]) engine_step(w, 1);
     if (o->act[PAD_ACT_ENG_DOWN]) engine_step(w, -1);
+    if (o->act[PAD_ACT_BACKUP]) (void)sim_command(w, "bcu sw on");
 }
 
 static void apply_raw(world_t *w, double dt, pad_req_t *req);

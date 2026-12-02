@@ -1,0 +1,9 @@
+name Frozen command in the cruise: select BACKUP FCS
+category Backup
+order 20
+desc Cruise at 300 m and 40 m/s. After 10 s all three lanes send the same frozen servo command:
+desc the lanes agree, no monitor trips, the aircraft no longer answers the inceptors. Only the
+desc pilot can tell. Lift the guard and press BACKUP FCS on the FCS tab (or hold B, or D-pad
+desc right, for 2 s). The lanes stand down and show BACKUP FCS; fly a direct law, slow down, land.
+start air height=300 speed=40 hdg=90
+at 10 fault common freeze

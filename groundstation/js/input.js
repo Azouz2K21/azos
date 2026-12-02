@@ -35,9 +35,10 @@ const DEAD = 0.12;
 const TRIG_DEAD = 0.05;
 const TAKEOVER = 0.25; // stick movement from where it rested that gives the controller control
 const ENG_DOWN_HOLD_MS = 1000; // D-pad down must be held this long to step the engines down
+const BACKUP_HOLD_MS = 2000; // B, or D-pad right, held this long closes the guarded BACKUP FCS switch (the hold is the guard)
 const ENG_SW = ['OFF', 'IDLE', 'FLY'];
 // Standard-mapping button indices, named after the PlayStation buttons.
-const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13, LEFT: 14 };
+const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF']);
 
 const deadzone = (x) => {
@@ -78,6 +79,9 @@ export class Input {
     this.padName = '';
     this.padKey = ''; // index and id of the pad in use: a new pad starts with no button edges
     this.downSince = null; // when D-pad down was pressed (engine switches down after a hold)
+    this.backupSince = null; // when B or D-pad right was pressed (BACKUP FCS after a hold)
+    this.backupDone = false;
+    this.backupKey = false; // B is down
     this.downDone = false;
     this.onCamera = null; // set by main.js: cycle the 3D view camera
     this.onGlance = null; // set by main.js: glance at the panel in the cockpit view, and back
@@ -230,6 +234,25 @@ export class Input {
       this.centreCollective();
       e.preventDefault();
     }
+    if (k === 'KeyB') {
+      this.backupKey = down; // held BACKUP_HOLD_MS: the guarded BACKUP FCS switch (tick)
+      e.preventDefault();
+    }
+  }
+
+  /** The guarded BACKUP FCS switch from the keyboard (B) or the controller (D-pad right): the hold
+   *  is the guard. One way only: the switch is opened on the FCS tab. */
+  _backupHold(held, now) {
+    if (!held) {
+      this.backupSince = null;
+      this.backupDone = false;
+      return;
+    }
+    if (this.backupSince === null) this.backupSince = now;
+    if (!this.backupDone && now - this.backupSince >= BACKUP_HOLD_MS) {
+      this.net.send('bcu sw on');
+      this.backupDone = true;
+    }
   }
 
   _pad() {
@@ -272,6 +295,7 @@ export class Input {
     this.focused = focused;
 
     const pad = native ? null : this._pad();
+    let padBackup = false;
     if (pad) {
       this.padName = pad.id;
       const ax = pad.axes;
@@ -289,6 +313,7 @@ export class Input {
         this.prevBtn = pad.buttons.map((b) => !!(b && b.pressed));
         this.downSince = null;
         this.downDone = true;
+        this.backupDone = true;
       }
       const edge = (i) => focused && pressed(i) && !this.prevBtn[i];
       const trig = (i) => {
@@ -310,6 +335,7 @@ export class Input {
         if (edge(PAD.TRIANGLE)) this.coll = 0.5;
         if (edge(PAD.CIRCLE)) this.net.send('btn ap_off');
         if (std && focused) this._padButtons(pressed, edge, now);
+        padBackup = std && focused && pressed(PAD.RIGHT);
       }
       this.prevBtn = pad.buttons.map((b) => !!(b && b.pressed));
     } else {
@@ -338,6 +364,8 @@ export class Input {
       this.kbdDriving = false;
     }
     this.kbdPulse = false;
+    if (!focused) this.backupKey = false;
+    this._backupHold(this.backupKey || padBackup, now);
     // wait for the lever sync and the first status after connecting
     if (focused && !this.syncPending && this.statusSeen && (!native || this.kbdDriving)) this._send();
     this.changed = true;

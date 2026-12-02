@@ -145,6 +145,9 @@ typedef enum {
     /* Electrical power system (fcs_elec.c) */
     CAS_GEN1_DISCON, CAS_GEN2_DISCON, CAS_BUS1_OFF, CAS_BUS2_OFF, CAS_ESS_OFF, CAS_BATT_ONLY,
     CAS_BATT_LOW, CAS_BATT_DISCON, CAS_BATT_DISCH, CAS_BUS_TIE_OPEN,
+    /* Backup control unit (docs/design/backup-fcs.md) */
+    CAS_BACKUP_FCS,    /**< The backup control unit flies the aircraft (FLT_BACKUP_ACTIVE). */
+    CAS_BACKUP_FAIL,   /**< The backup control unit is not heard: no backup (FLT_BACKUP_UNAVAIL). */
     CAS_COUNT
 } fcs_cas_t;
 
@@ -469,6 +472,9 @@ typedef struct {
     azos_u8 pwr_state;                /**< This lane's supply state (fcs_pwr_state_t). */
     azos_u8 pwr_away;                 /**< Bit l: lane l announced its power-down and has not rejoined. */
     azos_u8 pwr_rejoins[HAL_LANES];   /**< Rejoins of each lane after an announced power-down. */
+    azos_bool backup_active;          /**< An own MCE channel is in backup mode: the backup control unit flies. */
+    azos_bool backup_link;            /**< An own MCE channel hears the backup control unit. */
+    azos_bool backup_known;           /**< A fresh status of an own MCE channel says so. */
     azos_u16 pwr_interrupts;          /**< Supply interrupts this lane rode through since start. */
     azos_u16 pwr_last_frames;         /**< Length of the last one, frames. */
     azos_f32 nr;                      /**< Rotor speed, %. */
@@ -547,6 +553,7 @@ typedef struct {
     azos_u8 pwr_state;                 /**< This lane's supply state (fcs_pwr_state_t). */
     azos_u8 pwr_away;                  /**< Lanes away after announcing their power-down, bits. */
     azos_u16 pwr_interrupts;           /**< Supply interrupts this lane rode through since start. */
+    azos_u8 backup;                    /**< Bit 0: backup mode seen on an own MCE channel; bit 1: backup link heard. */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */

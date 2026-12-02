@@ -149,6 +149,27 @@ static void t_pad_map_buttons(void)
         downs += o.act[PAD_ACT_ENG_DOWN] ? 1 : 0;
     }
     UT_EQ(downs, 0);
+    /* D-pad right: the guarded BACKUP FCS switch only after a 2 s hold, once, in the air or on the ground */
+    r = raw_rest();
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.0, &o);
+    press(&r, PAD_BTN_RIGHT);
+    downs = 0;
+    for (i = 0; i < 300; i++) {
+        pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.0, &o);
+        downs += o.act[PAD_ACT_BACKUP] ? 1 : 0;
+        if (i == 190) {
+            UT_EQ(downs, 0);
+        }
+    }
+    UT_EQ(downs, 1);
+    r = raw_rest();
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.0, &o);
+    press(&r, PAD_BTN_RIGHT);
+    for (i = 0; i < 150; i++) {
+        pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.0, &o);
+        downs += o.act[PAD_ACT_BACKUP] ? 1 : 0;
+    }
+    UT_EQ(downs, 1); /* released before 2 s: nothing */
     /* another source takes control: the sticks' resting place is the new reference */
     r = raw_rest();
     r.ax[PAD_AX_LY] = 0.6;
@@ -686,6 +707,7 @@ static void t_pad_mapping_matches_input_js(void)
     UT_NEAR(js_const(src, "COLL_RATE_PAD"), PAD_COLL_RATE, 1e-12);
     UT_NEAR(js_const(src, "TAKEOVER"), PAD_TAKEOVER, 1e-12);
     UT_NEAR(js_const(src, "ENG_DOWN_HOLD_MS") / 1000.0, PAD_ENG_DOWN_HOLD_S, 1e-12);
+    UT_NEAR(js_const(src, "BACKUP_HOLD_MS") / 1000.0, PAD_BACKUP_HOLD_S, 1e-12);
     UT_ASSERT(strstr(src, "CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13") != NULL);
     UT_EQ(PAD_BTN_OPTIONS, 9);
     UT_EQ(PAD_BTN_UP, 12);

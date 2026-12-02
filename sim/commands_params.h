@@ -291,6 +291,23 @@
 #define CMD_FAULT_OS_VALUE (CMD_FAULT_VALUE)
 
 /**
+ * Runaway of the forward servo command of "fault common ramp" when no rate is given, half strokes
+ * per second, 1/s.
+ *
+ * slow enough for a crew to recognise it and select the backup (10 % of travel in 2 s). Valid range
+ * -1.0 .. 1.0 1/s. Source: design: docs/design/backup-fcs.md section 7.
+ */
+#define CMD_COMMON_RAMP_DEF 0.05
+
+/**
+ * Largest runaway rate "fault common ramp" takes, 1/s.
+ *
+ * the rate limit of the actuators (2 strokes per second). Valid range 0.0 .. 10.0 1/s. Source:
+ * design: docs/design/backup-fcs.md section 7.
+ */
+#define CMD_COMMON_RAMP_MAX 2.0
+
+/**
  * Largest processor time (overrun) or real time (stall) injected, us.
  *
  * 1 s: twenty times the host frame deadline (AZOS_PORT_HOST_DEADLINE_US) and over a thousand times

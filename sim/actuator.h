@@ -120,6 +120,21 @@ typedef struct {
     double jam_ref;       /**< Ram position when the jam condition began, normalised. */
     double tm_lvdt, tm_open, tm_short, tm_isense, tm_oc, tm_vout, tm_temp, tm_jam; /**< Persistence timers, s. */
     double iccl_age[ACT_CH]; /**< Time since the heartbeat of each channel on the intra-actuator link, s. */
+    /* backup link (docs/design/backup-fcs.md) */
+    bool bk_mode;         /**< Backup mode: the channel follows the backup control unit (latched until its reset). */
+    bool bk_have;         /**< A command frame of the backup link was taken since power-up. */
+    double bk_age;        /**< Time since the last one, s. */
+    double bk_pos;        /**< Its position command for this actuator, normalised. */
+    bool bk_engage;       /**< Its engage flag. */
+    bool bk_reset;        /**< Its reset flag. */
+    bool bk_fault;        /**< Its fault flag: the unit reports itself degraded. */
+    uint8_t bk_seq;       /**< Its sequence number. */
+    double bk_nolane_t;   /**< Time the channel's lane has not driven it, s. */
+    bool lane_drv;        /**< The channel's lane drives it: relay closed, fresh intact commands with the engage flag,
+                               no latched failure of the channel, not in backup mode. True also while a low supply
+                               keeps the power stage off: the lane is there. */
+    bool echo_on;         /**< Fault injection: the command echo of the status is echo, not the command taken. */
+    double echo;          /**< That echo. */
     uint16_t seq;         /**< Status computations since power-up (0: none yet). */
     hal_mce_status_t st;  /**< Status of the last cycle (state, discretes, link, BIT, position, command, current). */
 } mce_chan_t;
@@ -159,6 +174,7 @@ typedef struct {
     void *lvdt_hook_ctx;      /**< Its context. */
     bool discrete[ACT_CH];    /**< Engage discrete of each lane. */
     double supply[ACT_CH];    /**< Supply voltage of each lane's channels (the bus that feeds the lane), V. */
+    bool bk_switch;           /**< Guarded BACKUP FCS switch closed (hardwired to every channel). */
 } act_sys_t;
 
 /** Names of the injectable channel failures, by mce_fault_id_t ("coil_open", ...). */
@@ -177,6 +193,16 @@ void act_faults_clear(act_sys_t *s);
 void act_sys_power(act_sys_t *s, uint8_t lane, bool discrete, bool powered);
 /** Supply voltage of a lane's MCE channels, V (MCE_VBUS until it is set). */
 void act_sys_supply(act_sys_t *s, uint8_t lane, double volts);
+/** A command frame of the backup link (bcu_link.h) reaches every channel; each checks it itself. */
+void act_sys_backup_cmd(act_sys_t *s, const uint8_t *frame);
+/** The status frame a channel sends back on the backup link; false when it sends none (unpowered
+    or halted). */
+bool act_sys_backup_status(const act_sys_t *s, uint8_t act, uint8_t ch, uint8_t *frame);
+/** The guarded BACKUP FCS switch as every channel sees it. */
+void act_sys_backup_switch(act_sys_t *s, bool closed);
+/** Fault injection of a common software error of the lanes: the channel's status echoes cmd as the
+    command it took (what the lane meant to send) while on is true. */
+void act_sys_echo(act_sys_t *s, uint8_t lane, uint8_t act, bool on, double cmd);
 /** A servo command frame (CAN-A, BC_ACT_CMD) from a lane reaches the CAN controller of its channel
     of an actuator: kept in the mailbox for the next firmware cycle. False when the channel does
     not take it (unpowered, halted or bus lost). */

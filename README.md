@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 274 high-level and
-1176 low-level requirements, 432 test cases, 319 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 289 high-level and
+1219 low-level requirements, 455 test cases, 342 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -100,6 +100,7 @@ prints the address; `--port N` asks for one port and stops if it is taken). Ctrl
 | Shift | Fine stick (35 %) |
 | Space | Autopilot off |
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
+| B, held 2 s | Guarded BACKUP FCS switch: the backup control unit takes the actuators |
 | V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
 | P | Cockpit view: glance at the panel (all five displays) and back; tap to toggle, or hold |
 
@@ -124,6 +125,7 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | D-pad left | Cockpit view: glance at the panel and back |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
+| D-pad right, held 2 s | Guarded BACKUP FCS switch: the backup control unit takes the actuators (also key B held 2 s, or the button under its guard on the FCS tab) |
 | OPTIONS (Menu) | Pause / resume |
 
 With the controller a whole flight needs no keyboard: D-pad up twice (IDLE, then FLY once the
@@ -206,7 +208,7 @@ need the aircraft on the ground with the engines off.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 41 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 46 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
 main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
 approach, departures in a 20 m/s head or tail wind, hot and high (a take-off, and a hover at the
@@ -628,7 +630,22 @@ the warning BATT ONLY. Design, feed table and measured numbers:
 
 ![ELEC tab: DC BUS 1 shorted to ground; lane A and the engine display are off, the others rode through](docs/images/elec.png)
 
-![ELEC tab on the battery alone with 17 % of charge: BATT ONLY and BATT LOW, 3 min of endurance, shed buses dropped](docs/images/elec-battery-only.png)
+**Backup flight control.** The three lanes run the same software except for their control laws,
+so one error can be in all three. A small backup control unit stands against that: its own
+computer and software (985 lines in `apps/backup`, integers only, no operating system, nothing
+shared with the lanes), its own rate gyros and inceptor sensors, its own link to the actuators'
+electronics, which decide whether to follow it. It has one law: stick to servo with rate
+damping. It engages by itself 70 ms after no lane drives the actuators any more, or when the
+pilot lifts the guard and presses **BACKUP FCS** (the only answer to three lanes that agree on a
+wrong command). Here all three lanes have halted in the hover: the backup has the twelve
+actuator channels, the attitude moved by 0.3 deg, the displays fed by the lanes are blank. A
+scripted pilot lands it from the hover, the cruise and an approach; it is a rate-damped
+helicopter with no holds, and how hard that is to fly is in
+[docs/design/backup-fcs.md](docs/design/backup-fcs.md).
+
+![FCS tab: the three lanes halted, the backup control unit engaged with all twelve actuator channels, BACKUP FCS warning](docs/images/backup-fcs.png)
+
+![ELEC tab on the battery alone with 17 % of charge: BATT ONLY and BATT LOW, 2 min of endurance, shed buses dropped](docs/images/elec-battery-only.png)
 
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
@@ -975,7 +992,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 309 unit test cases and 123 closed-loop scenarios (scenarios in parallel)
+make test       # 321 unit test cases and 134 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation

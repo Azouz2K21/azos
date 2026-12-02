@@ -40,6 +40,7 @@ PS5 names first, Xbox names in brackets.
 | OPTIONS [Menu] | With the image generator's menu (`status.ig.menu.avail`): open or close it (the simulation pauses while it is open); else pause / resume |
 | D-pad up | Each engine switch one step up (OFF, IDLE, FLY) |
 | D-pad down held 1 s | On the ground only: each engine switch one step down |
+| D-pad right held 2 s | Guarded BACKUP FCS switch (`bcu sw on`): the backup control unit takes the actuators. The hold stands for the guard. One way: the switch is opened, and the unit reset on the ground, on the FCS tab |
 
 **In the image generator's menu** (open: the controller does not fly; stick, pedals and lever
 hold): D-pad up / down move, D-pad left / right change a value (view, volume), ✕ [A] selects,
@@ -49,7 +50,8 @@ Open ground station, Sound on/off, Volume, Show status text, Quit Unreal (asks f
 **Keyboard** (the image generator's window): Esc the menu (mouse, arrows, Enter, Backspace work
 in it), 1-5 cockpit / chase / orbit / tower / free, 0 back to the simulator's view, C reset the
 head look, P glance, M acknowledge, H status text. In the ground station: C the lever to the
-detent, M acknowledge, P glance (also the image generator's when it shows the cockpit).
+detent, M acknowledge, P glance (also the image generator's when it shows the cockpit), B held
+2 s the guarded BACKUP FCS switch.
 
 **ENGAGE** on the MISSION tab with the simulator's controller active puts its lever in the
 detent and presses the FMS button 0.5 s later (`route engage`, HLR-FCS-216): one click. When the
@@ -64,6 +66,7 @@ use.
 | Lever rate | 0.5 / s | `PAD_COLL_RATE` | `COLL_RATE_PAD` |
 | Take-over movement | 0.25 | `PAD_TAKEOVER` | `TAKEOVER` |
 | Engine-down hold | 1 s | `PAD_ENG_DOWN_HOLD_S` | `ENG_DOWN_HOLD_MS` |
+| BACKUP FCS hold | 2 s | `PAD_BACKUP_HOLD_S` | `BACKUP_HOLD_MS` |
 
 A controller that has just appeared ignores the buttons already held. With `pad set coll r2`
 the native controller flies the lever with R2 (absolute position, an adaptive trigger) and the

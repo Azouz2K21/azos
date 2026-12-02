@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "actuator.h"
+#include "bcu_link.h"
 #include "actuator_params.h"
 #include "bus_icd.h"
 #include "mce_icd.h"
@@ -137,6 +138,11 @@ void act_sys_power(act_sys_t *s, uint8_t lane, bool discrete, bool powered)
         if (powered && !c->powered) {
             c->powered = true;
             mce_power_up(c);
+            c->bk_mode = false; /* a power cycle is a reset of the backup latch */
+            c->bk_have = false;
+            c->bk_engage = c->bk_reset = c->bk_fault = false;
+            c->lane_drv = false;
+            c->bk_nolane_t = 0.0;
             c->rx_new = false; /* a frame left in the mailbox is not a new command */
             memset(&c->e2e_rx, 0, sizeof(c->e2e_rx));
             memset(c->e2e_tx, 0, sizeof(c->e2e_tx));
@@ -150,6 +156,72 @@ void act_sys_supply(act_sys_t *s, uint8_t lane, double volts)
 {
     if (lane < ACT_CH) {
         s->supply[lane] = volts;
+    }
+}
+
+void act_sys_backup_switch(act_sys_t *s, bool closed)
+{
+    s->bk_switch = closed;
+}
+
+void act_sys_backup_cmd(act_sys_t *s, const uint8_t *frame)
+{
+    bcu_cmd_frame_t f;
+    uint8_t a, k;
+    if (!bcu_link_cmd_decode(frame, &f)) {
+        return; /* sync or CRC wrong: no channel takes it */
+    }
+    for (a = 0; a < ACT_N; a++) {
+        for (k = 0; k < ACT_CH; k++) {
+            mce_chan_t *c = &s->u[a].ch[k];
+            if (!c->powered || s->u[a].cf[k].on[MCE_F_HALT]) {
+                continue;
+            }
+            if (c->bk_have && f.seq == c->bk_seq) {
+                continue; /* the same frame again is not a new command */
+            }
+            c->bk_have = true;
+            c->bk_seq = f.seq;
+            c->bk_age = 0.0;
+            c->bk_pos = (double)f.pos[a] / (double)BCU_Q15_ONE;
+            c->bk_engage = (f.flags & BCU_CMD_F_ENGAGE) != 0u;
+            c->bk_reset = (f.flags & BCU_CMD_F_RESET) != 0u;
+            c->bk_fault = (f.flags & BCU_CMD_F_FAULT) != 0u;
+        }
+    }
+}
+
+bool act_sys_backup_status(const act_sys_t *s, uint8_t act, uint8_t ch, uint8_t *frame)
+{
+    const mce_chan_t *c;
+    bcu_sts_frame_t f;
+    double x;
+    if ((act >= ACT_N) || (ch >= ACT_CH)) {
+        return false;
+    }
+    c = &s->u[act].ch[ch];
+    if (!c->powered || s->u[act].cf[ch].on[MCE_F_HALT]) {
+        return false;
+    }
+    x = (c->pos_meas < -1.0) ? -1.0 : ((c->pos_meas > 1.0) ? 1.0 : c->pos_meas);
+    f.act = act;
+    f.ch = ch;
+    f.seq = c->bk_seq;
+    f.flags = 0u;
+    if (c->lane_drv) f.flags = (uint8_t)(f.flags | BCU_STS_F_LANE);
+    if ((c->state == HAL_MCE_ST_ENGAGED) && c->bk_mode) f.flags = (uint8_t)(f.flags | BCU_STS_F_BACKUP);
+    if (c->state == HAL_MCE_ST_FAILED) f.flags = (uint8_t)(f.flags | BCU_STS_F_FAILED);
+    if (s->bk_switch) f.flags = (uint8_t)(f.flags | BCU_STS_F_SWITCH);
+    f.pos = (int16_t)lrint(x * (double)BCU_Q15_ONE);
+    bcu_link_sts_encode(&f, frame);
+    return true;
+}
+
+void act_sys_echo(act_sys_t *s, uint8_t lane, uint8_t act, bool on, double cmd)
+{
+    if ((lane < ACT_CH) && (act < ACT_N)) {
+        s->u[act].ch[lane].echo_on = on;
+        s->u[act].ch[lane].echo = cmd;
     }
 }
 
