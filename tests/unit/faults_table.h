@@ -167,6 +167,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_LAW_GND_SPEED", (unsigned long)(FLT_LAW_GND_SPEED), 240ul, 1, "Forward-flight mode selected on ground speed less the last wind: no usable airspeed", "LAW ON GND SPEED" },
     { "fcs", "FLT_FMS_ROUTE_TERRAIN", (unsigned long)(FLT_FMS_ROUTE_TERRAIN), 260ul, 2, "Route upload: a leg below its minimum safe altitude", "FMS ROUTE TERRAIN" },
     { "fcs", "FLT_FMS_BELOW_MSA", (unsigned long)(FLT_FMS_BELOW_MSA), 261ul, 2, "Below the minimum safe altitude of the active leg", "FMS BELOW MSA" },
+    { "fcs", "FLT_FMS_FUEL_DEST", (unsigned long)(FLT_FMS_FUEL_DEST), 262ul, 2, "Fuel predicted at the destination below the final reserve", "FMS FUEL DEST" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -358,6 +359,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 330u
+#define FAULT_ROWS 331u
 
 #endif /* FAULTS_TABLE_H */

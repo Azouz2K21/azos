@@ -143,6 +143,7 @@ typedef enum {
     CAS_FMS_NO_PATH,   /**< No path round the obstacles for the loaded route. */
     CAS_FCS_GND_SPEED, /**< Forward-flight mode selected without air data (FLT_LAW_GND_SPEED). */
     CAS_BELOW_MSA,     /**< In a mission, below the minimum safe altitude of the leg (FLT_FMS_BELOW_MSA). */
+    CAS_DEST_FUEL,     /**< Fuel predicted at the destination below the final reserve (FLT_FMS_FUEL_DEST). */
     CAS_COUNT
 } fcs_cas_t;
 

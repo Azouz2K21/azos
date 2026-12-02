@@ -1118,6 +1118,131 @@ static void t_fms_msa_monitor(void)
     UT_EQ(g_f.flt.active & bit, 0);
 }
 
+/* ---- Fuel at the destination ------------------------------------------------------------------ */
+
+/* @verifies LLR-FCS-FMS-270 LLR-FCS-FMS-271 LLR-FCS-FMS-272 HLR-FCS-258 */
+static void t_fms_fuel(void)
+{
+    const uint32_t bit = 1u << FMS_FLT_FUEL_DEST;
+    int n = (int)FMS_STEPS(FMS_FUEL_MS);
+    float burnt, res;
+    /* 100 km east at 50 m/s and 300 m, then the landing leg; joined 20 km out, in cruise */
+    r_begin(41u, 0.0f);
+    r_add(0.0f, 100000.0f, 300.0f, 50.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 103000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 20000.0f, 0.0f, 50.0f);
+    g_in.fuel_ok = true;
+    g_in.fuel_kg = 300.0f;
+    g_in.burn_kgh = 200.0f;
+    steps(n + 5);
+    /* before the mission starts: no prediction */
+    UT_ASSERT(!g_f.started && !g_f.fuel_pred);
+    UT_EQ(g_f.tlm.flags2 & (FMS_F2_FUEL | FMS_F2_FUEL_LOW), 0);
+    /* joined in flight under its level the mission climbs: none yet (the burn of a climb is not
+       the cruise's) */
+    g_in.alt = 100.0f;
+    g_in.engaged = true;
+    steps(2);
+    UT_ASSERT(g_f.started);
+    UT_EQ(g_f.phase, FMS_CLIMB);
+    UT_ASSERT(!g_f.fuel_pred);
+    g_in.alt = 300.0f;
+    g_f.phase = (uint8_t)FMS_CRUISE;
+    steps(1);
+    /* 80 km to go at 50 m/s, 3 km at 30 m/s and the landing: about 1700 s and more, at 200 kg/h */
+    UT_ASSERT(g_f.fuel_pred);
+    UT_ASSERT(g_f.tlm.eta > 1700.0f && g_f.tlm.eta < 1900.0f);
+    burnt = 200.0f * g_f.tlm.eta / 3600.0f;
+    res = 200.0f * 1800.0f / 3600.0f; /* 30 minutes at the present burn: 100 kg */
+    UT_NEAR(g_f.fuel_dest, 300.0f - burnt, 0.05);
+    UT_NEAR(g_f.fuel_res, res, 1e-3);
+    UT_NEAR(g_f.tlm.fuel_dest, 300.0f - burnt, 0.05);
+    UT_NEAR(g_f.tlm.fuel_res, 100.0, 1e-3);
+    UT_ASSERT((g_f.tlm.flags2 & FMS_F2_FUEL) != 0u && (g_f.tlm.flags2 & FMS_F2_FUEL_LOW) == 0u);
+    steps(n + 5);
+    UT_EQ(g_f.flt.active & bit, 0);
+    /* 5 kg under the reserve at the destination: reported after FMS_FUEL_MS, not before */
+    g_in.fuel_kg = res + burnt - 5.0f;
+    steps(n - 1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    steps(3);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    UT_ASSERT((g_f.tlm.flags2 & FMS_F2_FUEL_LOW) != 0u);
+    UT_NEAR(g_f.tlm.fuel_dest, res - 5.0f, 0.1);
+    /* 2 kg above the reserve is inside the hysteresis: still reported; 6 kg above clears */
+    g_in.fuel_kg = res + burnt + 2.0f;
+    steps(5);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    g_in.fuel_kg = res + burnt + 6.0f;
+    steps(1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_EQ(g_f.tlm.flags2 & FMS_F2_FUEL_LOW, 0);
+    /* a short dip does not count: the time starts again */
+    g_in.fuel_kg = res + burnt - 5.0f;
+    steps(n / 2);
+    g_in.fuel_kg = res + burnt + 1.0f;
+    steps(1);
+    g_in.fuel_kg = res + burnt - 5.0f;
+    steps(n - 1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    steps(3);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    /* slower over the ground (a headwind): more time, less fuel at the end */
+    g_in.fuel_kg = 300.0f;
+    steps(1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    {
+        float calm = g_f.fuel_dest;
+        put(0.0f, 20000.0f, 0.0f, 40.0f);
+        steps(1);
+        UT_ASSERT(g_f.fuel_dest < calm - 15.0f); /* 2000 s instead of 1600 s on the leg: 22 kg more */
+        put(0.0f, 20000.0f, 0.0f, 50.0f);
+        steps(1);
+    }
+    /* in a climb or a go-around, and without valid fuel data, the last prediction stands */
+    {
+        float kept = g_f.fuel_dest;
+        g_f.phase = (uint8_t)FMS_CLIMB;
+        g_in.alt = 100.0f; /* under the level: the climb goes on */
+        g_in.burn_kgh = 400.0f;
+        steps(3);
+        UT_EQ(g_f.phase, FMS_CLIMB);
+        UT_NEAR(g_f.fuel_dest, kept, 1e-4);
+        UT_ASSERT(g_f.fuel_pred);
+        g_in.alt = 300.0f;
+        g_f.phase = (uint8_t)FMS_CRUISE;
+        g_in.fuel_ok = false;
+        steps(3);
+        UT_NEAR(g_f.fuel_dest, kept, 1e-4);
+        g_in.fuel_ok = true;
+        g_in.burn_kgh = 200.0f;
+    }
+    /* the descent and the approach are predicted too */
+    g_f.phase = (uint8_t)FMS_DESCENT;
+    g_in.fuel_kg = 250.0f;
+    steps(1);
+    UT_NEAR(g_f.fuel_dest, 250.0f - 200.0f * g_f.tlm.eta / 3600.0f, 0.05);
+    /* navigation data that is not finite, and the ground: no prediction, no fault */
+    g_f.phase = (uint8_t)FMS_CRUISE;
+    g_in.fuel_kg = res + burnt - 5.0f;
+    steps(n + 5);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    g_in.ve = NAN;
+    steps(1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_ASSERT(!g_f.fuel_pred);
+    put(0.0f, 20000.0f, 0.0f, 50.0f);
+    steps(n + 5);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    g_in.on_ground = true;
+    steps(1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_EQ(g_f.tlm.flags2 & (FMS_F2_FUEL | FMS_F2_FUEL_LOW), 0);
+    UT_NEAR(g_f.tlm.fuel_dest, 0.0, 0.0);
+}
+
 void suite_fms(void)
 {
     static const ut_case_t cases[] = {
@@ -1139,6 +1264,7 @@ void suite_fms(void)
         { "aerodrome elevation for the height above ground, and its monitor", t_fms_field_elev },
         { "minimum safe altitude: the vertical path does not go below it", t_fms_msa_floor },
         { "minimum safe altitude: below it in a mission, climb-out and approach excepted", t_fms_msa_monitor },
+        { "fuel at the destination: prediction, final reserve, caution with time and hysteresis", t_fms_fuel },
     };
     (void)ut_run("Flight management", cases, UT_COUNT(cases));
 }

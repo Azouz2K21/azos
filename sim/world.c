@@ -204,6 +204,18 @@ void world_atmosphere(const world_env_t *e, double h, double *sigma, double *del
     *sigma = d / *theta;
 }
 
+double world_wind_factor(const world_env_t *e, double agl)
+{
+    double prof = 1.0;
+    if (e->shear > 0.0) {
+        /* power law from the reference height up to the top of the surface layer, constant above */
+        double hp = clampd(agl, 1.0, WORLD_SHEAR_H_MAX);
+        prof = pow(hp / WORLD_WIND_REF_H, clampd(e->shear, 0.0, WORLD_SHEAR_EXP_MAX));
+        prof = clampd(prof, 0.0, WORLD_SHEAR_FACTOR_MAX);
+    }
+    return prof;
+}
+
 /** Wind of a microburst at a point: a downdraft core and a ring of outflow near the ground. */
 static void microburst(const world_env_t *e, const double pos[AX_N], double h, double out[AX_N])
 {
@@ -240,12 +252,7 @@ static void env_step(world_t *w)
     in->sigma = e->sigma;
     in->delta = e->delta;
     in->theta = e->theta;
-    if (e->shear > 0.0) {
-        /* power law from the reference height up to the top of the surface layer, constant above */
-        double hp = clampd(agl, 1.0, WORLD_SHEAR_H_MAX);
-        prof = pow(hp / WORLD_WIND_REF_H, clampd(e->shear, 0.0, WORLD_SHEAR_EXP_MAX));
-        prof = clampd(prof, 0.0, WORLD_SHEAR_FACTOR_MAX);
-    }
+    prof = world_wind_factor(e, agl);
     in->wind_from_deg = w->wind_from;
     in->wind_speed = w->wind_speed * prof;
     in->turbulence = w->turb;

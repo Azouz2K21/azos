@@ -352,6 +352,12 @@
    "text": "BELOW MSA",
    "level": "caution",
    "words": "below minimum safe altitude"
+  },
+  {
+   "clip": "dest-fuel-low",
+   "text": "DEST FUEL LOW",
+   "level": "caution",
+   "words": "destination fuel low"
   }
  ]
 }

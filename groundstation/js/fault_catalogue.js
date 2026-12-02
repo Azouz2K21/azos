@@ -152,6 +152,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       240: { name: 'FLT_LAW_GND_SPEED', sev: 'ADVISORY', text: 'Forward-flight mode selected on ground speed less the last wind: no usable airspeed', detail: '0', alert: 'FCS GND SPEED', maint: 'LAW ON GND SPEED' },
       260: { name: 'FLT_FMS_ROUTE_TERRAIN', sev: 'CAUTION', text: 'Route upload: a leg below its minimum safe altitude', detail: 'waypoint', alert: '', maint: 'FMS ROUTE TERRAIN' },
       261: { name: 'FLT_FMS_BELOW_MSA', sev: 'CAUTION', text: 'Below the minimum safe altitude of the active leg', detail: 'waypoint', alert: 'BELOW MSA', maint: 'FMS BELOW MSA' },
+      262: { name: 'FLT_FMS_FUEL_DEST', sev: 'CAUTION', text: 'Fuel predicted at the destination below the final reserve', detail: 'none', alert: 'DEST FUEL LOW', maint: 'FMS FUEL DEST' },
     }),
   }),
   hal_bus: Object.freeze({

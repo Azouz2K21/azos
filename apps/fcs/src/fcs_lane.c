@@ -333,7 +333,7 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "ACT RIGHT DEGRADED", CAS_CAUTION }, { "ACT TAIL DEGRADED", CAS_CAUTION },
     { "FMS DISAGREE", CAS_CAUTION },      { "OBSTACLE", CAS_CAUTION },
     { "FMS NO PATH", CAS_CAUTION },       { "FCS GND SPEED", CAS_ADVISORY },
-    { "BELOW MSA", CAS_CAUTION }
+    { "BELOW MSA", CAS_CAUTION },         { "DEST FUEL LOW", CAS_CAUTION }
 };
 
 /**

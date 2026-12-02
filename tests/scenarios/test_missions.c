@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "drivetrain.h"
 #include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "mission.h"
@@ -1189,6 +1190,64 @@ static void s_below_msa(void)
     UT_ASSERT(!W.heli.crashed);
 }
 
+/**
+ * Not enough fuel for the route and the final reserve: in cruise on a 70 km mission with 150 kg
+ * on board the FMS predicts less at the destination than 30 minutes of the present burn, and
+ * after 30 s every lane raises the DEST FUEL LOW caution (fault 262; a caution is spoken once);
+ * the status carries the prediction. With the tanks filled the caution clears.
+ * @verifies HLR-FCS-258 LLR-FCS-FMS-270 LLR-FCS-FMS-271 LLR-FCS-FMS-272
+ */
+static void s_dest_fuel(void)
+{
+    static char js[SIM_MISSION_JSON_MAX];
+    double t, dest, burn;
+    int i;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env fuel 150"));
+    UT_ASSERT(sim_command(&W, "start air n=0 e=0 height=300 hdg=90 speed=50"));
+    UT_ASSERT(sim_command(&W, "route load 0,67000,300,50,flyby 0,70000,0,30,land"));
+    run(2.0);
+    engage();
+    /* into the cruise, and the fuel filters settled */
+    for (t = 0.0; t < 60.0 && fms(0)->phase != (uint8_t)FMS_CRUISE; t += 0.5) run(0.5);
+    UT_EQ(fms(0)->phase, FMS_CRUISE);
+    run(20.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT((fms(i)->tlm.flags2 & FMS_F2_FUEL) != 0u);
+        UT_ASSERT(!fault_seen(i, FLT_FMS_FUEL_DEST)); /* not before its 30 s */
+    }
+    /* the prediction against the simulator's own numbers: fuel on board less the burn over the
+       time to go; the reserve is half an hour of the burn */
+    burn = (double)W.lane[0].fcs.p0.eng.fuel.burn_kgh;
+    dest = drivetrain_fuel(&W.dt) - 3.0 - burn * (double)fms(0)->tlm.eta / 3600.0;
+    printf("    150 kg on board, %.0f kg/h, %.0f s to go: %.0f kg predicted at the destination, reserve %.0f kg\n",
+           burn, (double)fms(0)->tlm.eta, (double)fms(0)->tlm.fuel_dest, (double)fms(0)->tlm.fuel_res);
+    UT_ASSERT(burn > 120.0 && burn < 320.0);
+    UT_NEAR(fms(0)->tlm.fuel_dest, dest, 3.0);
+    UT_NEAR(fms(0)->tlm.fuel_res, burn * 0.5, 2.0);
+    UT_ASSERT(fms(0)->tlm.fuel_dest < fms(0)->tlm.fuel_res);
+    run(20.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(fault_on(i, FLT_FMS_FUEL_DEST, 0xFFu));
+        UT_ASSERT(has_cas(i, CAS_DEST_FUEL));
+        UT_ASSERT((fms(i)->tlm.flags2 & FMS_F2_FUEL_LOW) != 0u);
+    }
+    UT_ASSERT(sim_mission_json(&W, js, sizeof(js)) > 0u);
+    UT_ASSERT(strstr(js, "\"fuel\":{\"dest\":") != NULL && strstr(js, "\"low\":true}") != NULL);
+    /* the mission goes on: the crew decides */
+    UT_ASSERT((ap(0) & AP_FMS) != 0u);
+    /* fuel enough (the tanks filled, as a test does): the caution goes */
+    UT_ASSERT(sim_command(&W, "env fuel 500"));
+    for (t = 0.0; t < 60.0 && fault_on(0, FLT_FMS_FUEL_DEST, 0xFFu); t += 0.5) run(0.5);
+    run(2.0);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(!fault_on(i, FLT_FMS_FUEL_DEST, 0xFFu));
+        UT_ASSERT(!has_cas(i, CAS_DEST_FUEL));
+    }
+    UT_ASSERT(fms(0)->tlm.fuel_dest > fms(0)->tlm.fuel_res + FMS_FUEL_HYST);
+    UT_ASSERT(!W.heli.crashed);
+}
+
 void suite_missions(void)
 {
     static const ut_case_t cases[] = {
@@ -1199,6 +1258,7 @@ void suite_missions(void)
         { "mission 406 km from the route's reference point", s_mission_far },
         { "terrain: a route below its minimum is refused; at its minimum it is flown over the ridge", s_terrain_route },
         { "terrain: below the minimum safe altitude in flight, caution and recovery", s_below_msa },
+        { "fuel: predicted below the final reserve at the destination, caution and recovery", s_dest_fuel },
         { "mission in wind with fly-over and hover points", s_mission_wind },
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },
         { "mission: engine failure in cruise", s_mission_oei },

@@ -752,8 +752,46 @@
  */
 #define FMS_EPS_D 0.1f
 
+/* ---- Fuel at the destination ----------------------------------------------------------------- */
+
+/**
+ * Final reserve: the fuel for this time at the present burn must be on board at the destination, s.
+ *
+ * An IFR flight in a helicopter carries the fuel to fly to the first point of intended landing and
+ * after that for 30 minutes at normal cruising speed; the routes of the flight management are flown
+ * at IFR minimum levels (HLR-FCS-255), so the IFR reserve applies. (VFR rotorcraft: 20 minutes, 14
+ * CFR 91.151(b).). Valid range 600.0 .. 3600.0 s. Source: standard: 14 CFR 91.167(a)(3) (IFR fuel
+ * requirements, helicopters: 30 minutes); ICAO Annex 6 Part III, Section II, 2.3.6.3.
+ */
+#define FMS_FUEL_RESERVE_S 1800.0f
+
+/**
+ * Time the predicted fuel at the destination is below the final reserve before it is reported, ms.
+ *
+ * Longer than the fuel-flow filter (10 s) and a speed change at a waypoint: the prediction moves
+ * with the burn and the ground speed. Valid range 1000 .. 300000 ms. Source: design:
+ * mission-planning.md section 8.
+ */
+#define FMS_FUEL_MS 30000u
+
+/**
+ * The fuel caution clears when the prediction is this much above the final reserve, kg.
+ *
+ * About 1.5 minutes of cruise burn: above the ripple of the filtered quantity and burn. Valid range
+ * 0.0 .. 50.0 kg. Source: design: mission-planning.md section 8.
+ */
+#define FMS_FUEL_HYST 5.0f
+
+/**
+ * Seconds in an hour (fuel burn is in kg/h), s/h.
+ *
+ * Valid range 3600.0 .. 3600.0 s/h. Source: definition.
+ */
+#define FMS_S_PER_H 3600.0f
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((FMS_MSA_MS) >= 500u) && ((FMS_MSA_MS) <= 20000u), prm_FMS_MSA_MS);
+AZOS_STATIC_ASSERT(((FMS_FUEL_MS) >= 1000u) && ((FMS_FUEL_MS) <= 300000u), prm_FMS_FUEL_MS);
 
 #endif /* FCS_FMS_PARAMS_H */

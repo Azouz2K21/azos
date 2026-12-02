@@ -296,12 +296,19 @@ own terrain grids, and the page shows the plan
 - The **performance** from the helicopter model at the mass on board and the day's temperature:
   the power margin in the hover at both ends, in the climb to the highest level and in the
   cruise. When the power does not allow the plan, **SET SPEED** takes the fastest cruise it does.
+- The **fuel**: what the route needs (take-off, each leg at its cruise's fuel flow in the wind
+  set, approach and landing, and a final reserve of 30 minutes at cruise, the IFR helicopter
+  reserve of 14 CFR 91.167) against the fuel in the simulator's tanks, with the spare or the
+  shortfall and the fuel at the landing. Los Angeles to San Francisco as first entered (300 m,
+  75 m/s) runs the tanks dry 50 km short; at 4000 m and 70 m/s it lands with 120 kg.
 
 UPLOAD sends the minima with the route, and the flight computers enforce them: a route with a
 leg below its minimum is refused in every lane (the Mission card says which leg, the terrain and
 the altitude needed), the vertical path never goes under the active leg's minimum, and in flight
 the BELOW MSA caution sounds when the aircraft is more than 30 m under it (the climb-out and the
-approach excepted). TERRAIN CHECK OFF uploads without minima, for low flights between obstacles.
+approach excepted). In cruise the flight computers predict the fuel at the destination from the
+fuel on board, the fuel flow and the time to go, show it on the Mission card, and sound DEST
+FUEL LOW when it is below the 30 minute reserve. TERRAIN CHECK OFF uploads without minima, for low flights between obstacles.
 When ENGAGE does nothing the page says why next to it (e.g. the collective out of its hold
 detent) and what to press with the input in use.
 

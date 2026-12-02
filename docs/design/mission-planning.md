@@ -1,4 +1,4 @@
-# Mission planning: terrain-safe routes, performance and terrain data
+# Mission planning: terrain-safe routes, performance, fuel and terrain data
 
 How a route is made safe against the ground before it is flown, and kept safe on board. The
 navigation that lets a route be of any length is in
@@ -10,9 +10,9 @@ navigation that lets a route be of any length is in
 
 | Part | Does | Does not |
 |---|---|---|
-| Simulator, mission data loader (`sim/route_plan.c`, `sim/mission.c`) | Computes the minimum safe altitude of every en-route leg from its terrain grids, checks the climb-out and the descent against the terrain, trims the helicopter model for the performance, sends the minima with the route under the route's CRC | Does not decide whether the route is flown |
-| Flight computers (`apps/fcs/src/fcs_fms.c`, every lane) | Refuse a route with a leg flown or entered below the minimum it declares (`ROUTE_E_TERRAIN`, fault 260); keep the vertical path at or above the minimum of the active leg; raise the BELOW MSA caution in flight (fault 261) | Hold no terrain data: the minima come with the route, as they would from a ground flight-planning system |
-| MISSION tab (`groundstation/js/mission.js`) | Shows the plan, offers the fixes (RAISE CRUISE, STEP CLIMBS, SET SPEED, BUILD TERRAIN), uploads | Computes nothing about the terrain itself |
+| Simulator, mission data loader (`sim/route_plan.c`, `sim/mission.c`) | Computes the minimum safe altitude of every en-route leg from its terrain grids, checks the climb-out and the descent against the terrain, trims the helicopter model for the performance and the fuel, sends the minima with the route under the route's CRC | Does not decide whether the route is flown |
+| Flight computers (`apps/fcs/src/fcs_fms.c`, every lane) | Refuse a route with a leg flown or entered below the minimum it declares (`ROUTE_E_TERRAIN`, fault 260); keep the vertical path at or above the minimum of the active leg; raise the BELOW MSA caution in flight (fault 261); predict the fuel at the destination and raise DEST FUEL LOW when it is below the final reserve (fault 262) | Hold no terrain data: the minima come with the route, as they would from a ground flight-planning system. Do not refuse a route for its fuel: the fuel on board at the take-off is the crew's |
+| MISSION tab (`groundstation/js/mission.js`) | Shows the plan, offers the fixes (RAISE CRUISE, STEP CLIMBS, SET SPEED, BUILD TERRAIN), uploads | Computes nothing about the terrain, the performance or the fuel itself |
 
 The terrain the plan is made from is the terrain the simulator flies over (the same grids), so
 what the plan says is what the aircraft meets.
@@ -155,7 +155,51 @@ plan that comes back with that number:
 
 In flight the Mission card shows the active leg's minimum, the one that applies now, and BELOW.
 
-## 8 Test equipment requirements
+## 8 Fuel
+
+**Reserve rule.** 14 CFR 91.167(a)(3): an IFR flight in a helicopter carries the fuel to fly to
+the first airport of intended landing and after that for 30 minutes at normal cruising speed
+(ICAO Annex 6 Part III has the same 30 minutes for IFR). The routes of the flight management
+are flown at IFR minimum levels (section 2), so the IFR reserve is the one used:
+`FMS_FUEL_RESERVE_S`, 1800 s, one parameter for the planner and the flight computers. (A VFR
+flight in a rotorcraft needs 20 minutes, 14 CFR 91.151(b); no alternate is planned.)
+
+**Before the flight** (`sim/route_plan.c fuel()`, in the plan of section 7):
+
+| Part | Computed as |
+|---|---|
+| Take-off | `RPL_FUEL_TO_S` (3 min) at the fuel flow of the hover at the departure |
+| Route | every en-route leg: its length over its ground speed, at the fuel flow of its cruise trimmed at its level and at the airspeed the forecast wind makes of the ground speed (the simulator's mean wind aloft); plus, where it climbs, the extra fuel flow of the climb (trimmed halfway up at the flight management's 4 m/s) for the time the climb takes |
+| Approach and landing | the leg to the landing point at the last cruise's fuel flow, and `RPL_FUEL_LAND_S` (2 min) at the fuel flow of the hover at the destination |
+| Final reserve | 30 minutes at the fuel flow of the last cruise |
+
+The fuel on board is the simulator's tanks (`drivetrain_fuel`) less the unusable fuel
+(`FCS_DRV_UNUSABLE_KG`, 3 kg). The plan gives each part, the sum, the fuel on board, the margin
+(negative: short), the fuel at the landing and the flight time; the MISSION tab shows them in
+green, or in red with the shortfall. A short plan is a warning: the route can still be uploaded.
+
+**In flight** (HLR-FCS-258, `fcs_fms.c fuel_monitor()`): in cruise, descent and approach the
+flight management predicts the usable fuel at the destination as the fuel on board less the
+present fuel flow of both engines (filtered, 10 s) over its time estimate to touchdown, and
+takes the final reserve as 30 minutes of the present fuel flow. Below the reserve for
+`FMS_FUEL_MS` (30 s) every lane raises the DEST FUEL LOW caution with its voice alert; it clears
+`FMS_FUEL_HYST` (5 kg) above. In the climb the last prediction stands: the fuel flow of a climb
+over the whole distance would understate the range. The mission goes on: what to do is the
+crew's decision.
+
+**Los Angeles to San Francisco** (542 km, 2700 kg, 15 deg C, calm, 557 kg usable on board), from
+the plan:
+
+| Cruise | Fuel flow | Route | Needed with the reserve | Margin | Landing with |
+|---|---|---|---|---|---|
+| 338 m, 75 m/s (as first entered) | 292 kg/h | 584 kg | 758 kg | 202 kg short | empty 50 km short |
+| 3218 m, 65 m/s (the minimum safe altitude, the speed the power allows) | 194 kg/h | 460 kg | 584 kg | 27 kg short | 70 kg (22 min) |
+| 4000 m, 70 m/s | 183 kg/h | 411 kg | 529 kg | 28 kg spare | 120 kg (39 min) |
+
+The air is thinner higher up, and at these speeds most of the power goes into drag: the
+kilometre costs less fuel at 4000 m than at 3200 m, and far less than at low level.
+
+## 9 Test equipment requirements
 
 | Id | Requirement | Test |
 |---|---|---|
@@ -166,12 +210,13 @@ In flight the Mission card shows the active leg's minimum, the one that applies 
 | TE-PLAN-005 | Hover, cruise and climb are trimmed on the helicopter model at the mass on board and the atmosphere of the altitude; the plan gives the margins and the speed the power allows | plan: performance |
 | TE-PLAN-006 | With the terrain check on, the upload carries the minimum of every en-route leg and is refused when a corridor is not held by the grids; off, no minima | upload with minimum safe altitudes |
 | TE-PLAN-007 | `terrain build` runs the terrain tool in the background for the route from the origin through the aircraft's place, reports its progress, its result or its failure, and stops only that process | terrain built by the simulator (stand-in tool) |
+| TE-PLAN-008 | The fuel of a route is the take-off allowance, each en-route leg at its cruise's fuel flow in the forecast wind with the extra of its climb, the landing leg and hover, and the final reserve of 30 minutes; it is compared with the usable fuel on board | plan: fuel required |
 
 End to end (scenario tests, `tests/scenarios/test_missions.c`): a route across a ridge is refused
 by every lane below its minimum and flown at it, 300 m over the ridge; the BELOW MSA caution in
-flight and its recovery.
+flight and its recovery; the DEST FUEL LOW caution with too little fuel on board and its recovery.
 
-## 9 Limits
+## 10 Limits
 
 - The minima are as good as the grids: 60 m samples of a 30 m class elevation model, bilinear
   between them; the lattice may miss a summit narrower than 60 m by a few metres. Obstacles
@@ -181,3 +226,8 @@ flight and its recovery.
 - The climb-out and descent checks are advisory (shown, not enforced on board).
 - The performance is the model's at the planned conditions, in steady flight; gusts and
   manoeuvres take from the margin.
+- The fuel plan takes the wind as it is set when the plan is made, the same along the whole
+  route, and no alternate. The prediction in flight follows the wind met, through the ground
+  speed.
+- A plan takes the simulator up to half a second for a route of 16 waypoints over 540 km (the
+  corridor is 2.4 million terrain samples): the simulation pauses for that long and catches up.

@@ -36,6 +36,23 @@ typedef struct {
     double ff_kgh;   /**< Fuel flow, both engines, kg/h. */
 } plan_perf_t;
 
+/** The fuel of a route. */
+typedef struct {
+    bool done;          /**< Computed: every condition it needs was trimmed. */
+    double taxi_kg;     /**< Start, taxi and take-off allowance, kg. */
+    double trip_kg;     /**< The en-route legs: cruise at the planned speed and level in the forecast
+                             wind, and the extra of the climbs, kg. */
+    double app_kg;      /**< The leg to the landing point, the hover and the landing, kg. */
+    double reserve_kg;  /**< Final reserve: FMS_FUEL_RESERVE_S at the last cruise's fuel flow, kg. */
+    double required_kg; /**< The four together, kg. */
+    double onboard_kg;  /**< Usable fuel on board now, kg. */
+    double margin_kg;   /**< On board less required, kg (negative: short). */
+    double landing_kg;  /**< Usable fuel at the landing as planned, kg. */
+    double time_s;      /**< Flight time planned, s. */
+    double reserve_min; /**< The final reserve as a time, min. */
+    bool ok;            /**< Done and not short. */
+} plan_fuel_t;
+
 /** One leg: from the waypoint before (the aircraft for the first) to waypoint k. */
 typedef struct {
     double len_m;      /**< Length, m. */
@@ -56,6 +73,7 @@ typedef struct {
     double climb_m;    /**< Distance flown climbing from the entry altitude to the level, m. */
     bool climb_short;  /**< That is more than the leg. */
     plan_perf_t cruise; /**< Cruise at the level and the planned speed. */
+    double fuel_kg;    /**< Fuel of the leg, kg (cruise for its length, and the extra of its climb). */
 } plan_leg_t;
 
 /** The plan of a route. */
@@ -79,6 +97,7 @@ typedef struct {
     plan_perf_t hover_dep; /**< Hover out of ground effect at the departure. */
     plan_perf_t hover_dest;/**< The same at the landing point. */
     plan_perf_t climb_top; /**< Climb at the FMS's rate arriving at the highest level. */
+    plan_fuel_t fuel;      /**< Fuel required against the fuel on board. */
     bool perf_ok;          /**< Every condition trims with at least RPL_MARGIN_MIN of power margin. */
     double spd_ok;         /**< When the cruise or the climb does not: the highest ground speed, in
                                 steps of RPL_SPD_STEP below the fastest leg's, at which the cruise at

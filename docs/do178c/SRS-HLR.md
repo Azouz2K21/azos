@@ -1702,6 +1702,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | FMS NO PATH | Caution | FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED active (HLR-FCS-147, HLR-FCS-149) |
 | FCS GND SPEED | Advisory | FLT_LAW_GND_SPEED active: airborne without usable air data, the forward-flight mode is selected on the ground speed less the last estimated wind (HLR-FCS-241) |
 | BELOW MSA | Caution | FLT_FMS_BELOW_MSA active: in a mission, below the minimum safe altitude that applies (HLR-FCS-257) |
+| DEST FUEL LOW | Caution | FLT_FMS_FUEL_DEST active: the fuel predicted at the destination is below the final reserve (HLR-FCS-258) |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -3140,3 +3141,21 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
   FMS's own.
 - **Allocation:** P0 (fcs_fms: monitor), P2 (fault, alert)
 - **DAL:** B
+
+### HLR-FCS-258 Fuel at the destination
+
+- **Requirement:** In a mission, airborne in cruise, descent or approach, the FMS shall predict
+  the usable fuel at the destination from the fuel on board, the present fuel flow of both
+  engines and its time estimate to touchdown, and shall report the prediction, with the final
+  reserve (30 minutes at the present fuel flow), in its telemetry. When the prediction is below
+  the final reserve for 30 s, P2 shall raise the fault and the caution DEST FUEL LOW with its
+  aural alert; both shall clear when the prediction is 5 kg or more above the reserve, and when
+  the mission ends.
+- **Rationale:** A route is limited by the fuel, and wind, a lower level or a slower speed than
+  planned change what is left at the end. The crew must know while there is still a choice
+  (land short, change the speed or the level). The reserve is that of an IFR flight in a
+  helicopter: 30 minutes at normal cruising speed after the first point of intended landing
+  (14 CFR 91.167(a)(3); ICAO Annex 6 Part III). The prediction is not made in the climb, whose
+  fuel flow would understate the range.
+- **Allocation:** P1 (fuel on board, fuel flow), P0 (fcs_fms: prediction), P2 (fault, alert)
+- **DAL:** C

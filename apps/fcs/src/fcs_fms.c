@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "fcs_drivetrain_params.h"
 #include "fcs_fms.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
@@ -1563,9 +1564,17 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
         if ((f->flt.active & ((azos_u32)1u << (azos_u32)FMS_FLT_BELOW_MSA)) != 0u) {
             f2 = (azos_u8)(f2 | FMS_F2_BELOW_MSA);
         }
+        if (f->fuel_pred) {
+            f2 = (azos_u8)(f2 | FMS_F2_FUEL);
+        }
+        if (f->fuel_low) {
+            f2 = (azos_u8)(f2 | FMS_F2_FUEL_LOW);
+        }
         t->flags2 = f2;
         t->msa = m;
         t->min_alt = f->min_alt;
+        t->fuel_dest = f->fuel_pred ? f->fuel_dest : 0.0f;
+        t->fuel_res = f->fuel_pred ? f->fuel_res : 0.0f;
     }
     if (f->loaded && (f->np > 0u)) {
         azos_f32 level = leg_level(f, f->to);
@@ -1778,6 +1787,52 @@ static void msa_monitor(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g
 }
 
 /**
+ * @brief Fuel at the destination.
+ *
+ * @llr LLR-FCS-FMS-270 In a mission (started), airborne, with finite navigation data, in CRUISE,
+ *      DESCENT or APPROACH and with valid fuel data, the fuel predicted at the destination shall
+ *      be the usable fuel on board less the present burn over the time estimate to touchdown
+ *      (LLR-FCS-FMS-045), and the final reserve the present burn over FMS_FUEL_RESERVE_S. In the
+ *      other phases of a mission in flight, or without valid fuel data, the last prediction
+ *      shall stand (the burn of a climb is not the cruise's). On the ground, before the mission
+ *      starts and after it ends there shall be no prediction and no fault.
+ * @llr LLR-FCS-FMS-271 A prediction below the final reserve for FMS_FUEL_MS shall report
+ *      FMS_FLT_FUEL_DEST; the fault shall clear when a prediction is at or above the reserve
+ *      plus FMS_FUEL_HYST.
+ * @trace HLR-FCS-258
+ */
+static void fuel_monitor(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_bool finite)
+{
+    azos_bool flying = finite && f->started && !in->on_ground && (f->np > 0u);
+    azos_bool steady = (f->phase == (azos_u8)FMS_CRUISE) || (f->phase == (azos_u8)FMS_DESCENT) ||
+                       (f->phase == (azos_u8)FMS_APPROACH);
+    if (!flying) {
+        f->fuel_pred = false;
+        f->fuel_low = false;
+        f->fuel_timer = 0u;
+    } else if (steady && in->fuel_ok) {
+        f->fuel_dest = in->fuel_kg - (in->burn_kgh * (eta(f, in, g) / FMS_S_PER_H));
+        f->fuel_res = in->burn_kgh * (FMS_FUEL_RESERVE_S / FMS_S_PER_H);
+        f->fuel_pred = true;
+        if (f->fuel_dest < f->fuel_res) {
+            if (f->fuel_timer < FMS_STEPS(FMS_FUEL_MS)) {
+                f->fuel_timer++;
+            } else {
+                f->fuel_low = true;
+            }
+        } else {
+            f->fuel_timer = 0u;
+            if (f->fuel_dest >= (f->fuel_res + FMS_FUEL_HYST)) {
+                f->fuel_low = false;
+            }
+        }
+    } else {
+        /* climbing, landing, going around, or no fuel data: the last prediction stands */
+    }
+    fms_fault(f, FMS_FLT_FUEL_DEST, 0u, f->fuel_low);
+}
+
+/**
  * @brief Start the active leg at the present position.
  *
  * @llr LLR-FCS-FMS-254 fcs_fms_from_here shall make the present position, as a WGS-84 position
@@ -1900,6 +1955,9 @@ static void flight_frame(fcs_fms_t *f, fcs_fms_in_t *w)
  *      engaged.
  * @llr LLR-FCS-FMS-063 Each step shall run the elevation monitor with finite navigation data
  *      and end by giving the navigation the flight-plan aerodrome elevation and its validity.
+ * @llr LLR-FCS-FMS-272 Each step shall run the fuel monitor (fuel_monitor) after the mission
+ *      logic, with finite navigation data or without, and the telemetry shall carry the
+ *      prediction, the reserve and their flags (FMS_F2_FUEL, FMS_F2_FUEL_LOW).
  * @llr LLR-FCS-FMS-266 Each step shall run the minimum safe altitude monitor (msa_monitor),
  *      with navigation data that is not finite as not below.
  * @llr LLR-FCS-FMS-070 Each step shall begin with the cross-lane equalisation (equalise).
@@ -2015,10 +2073,12 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
         f->was_engaged = engaged;
         elev_monitor(f, in);
         msa_monitor(f, in, &g, true);
+        fuel_monitor(f, in, &g, true);
         telemetry(f, in, &g, engaged);
     }
     if (!finite) {
         msa_monitor(f, in, &g, false);
+        fuel_monitor(f, in, &g, false);
     }
     f->elev_ok = fcs_fms_field_elev(f, &f->elev);
 }
@@ -2097,6 +2157,9 @@ void fcs_proc_fms(void *arg)
     in.gnd_elev = n->gnd_elev;
     in.pos = n->pos;
     in.pos_ok = n->vel_ok;
+    in.fuel_ok = p0->eng.fuel.valid && p0->eng.fuel.endurance_ok;
+    in.fuel_kg = (p0->eng.fuel.qty_kg > FCS_DRV_UNUSABLE_KG) ? (p0->eng.fuel.qty_kg - FCS_DRV_UNUSABLE_KG) : 0.0f;
+    in.burn_kgh = p0->eng.fuel.burn_kgh;
     in.alt = n->alt;
     in.agl = n->agl;
     in.vn = n->vn;

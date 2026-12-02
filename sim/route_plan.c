@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "drivetrain.h"
+#include "fcs_drivetrain_params.h"
 #include "fcs_engine_params.h"
 #include "fcs_fms.h"
 #include "heli.h"
@@ -157,9 +158,11 @@ static void perf(const world_t *w, double alt_msl, double tas, double vs, double
 static double tas_for(const world_t *w, double gs, double course_deg)
 {
     double c = course_deg * PHYS_D2R, f = w->wind_from * PHYS_D2R;
-    /* the wind blows from f: its velocity is toward f + 180 deg */
-    double an = gs * cos(c) + w->wind_speed * cos(f);
-    double ae = gs * sin(c) + w->wind_speed * sin(f);
+    /* the forecast is the simulator's mean wind aloft: the wind set, with its profile above the
+       surface layer; it blows from f, so its velocity is toward f + 180 deg */
+    double ws = w->wind_speed * world_wind_factor(&w->env, RPL_PERF_HEIGHT_M);
+    double an = gs * cos(c) + ws * cos(f);
+    double ae = gs * sin(c) + ws * sin(f);
     return hypot(an, ae);
 }
 
@@ -251,6 +254,8 @@ static void descent(const world_t *w, const double pts[][AX_N], int n, double la
         p->len_km = d1 / RPL_M_PER_KM;
     }
 }
+
+static void fuel(const world_t *w, route_plan_t *p);
 
 void route_plan(const world_t *w, const sim_route_t *r, route_plan_t *p)
 {
@@ -366,7 +371,57 @@ void route_plan(const world_t *w, const sim_route_t *r, route_plan_t *p)
         p->hover_dest.margin < RPL_MARGIN_MIN) {
         p->perf_ok = false;
     }
+    fuel(w, p);
     p->valid = true;
+}
+
+/**
+ * The fuel of the route against the fuel on board (docs/design/mission-planning.md section 8):
+ * the take-off allowance at the hover's fuel flow, every en-route leg at its cruise's fuel flow
+ * for its length over its ground speed (the forecast wind is in the airspeed trimmed) with the
+ * extra of its climb, the leg to the landing point and the landing hover, and the final reserve
+ * of the flight computers (FMS_FUEL_RESERVE_S) at the last cruise's fuel flow.
+ */
+static void fuel(const world_t *w, route_plan_t *p)
+{
+    plan_fuel_t *f = &p->fuel;
+    double last_ff = p->hover_dest.ff_kgh; /* a route without an en-route leg: the hover's */
+    int k;
+    memset(f, 0, sizeof(*f));
+    f->done = p->hover_dep.done && p->hover_dest.done;
+    f->taxi_kg = p->hover_dep.ff_kgh * RPL_FUEL_TO_S / RPL_S_PER_H;
+    f->time_s = RPL_FUEL_TO_S + RPL_FUEL_LAND_S;
+    for (k = 0; k < (int)p->n; k++) {
+        plan_leg_t *L = &p->leg[k];
+        double t = (L->spd > 0.0) ? L->len_m / L->spd : 0.0;
+        f->time_s += t;
+        if (L->land) {
+            f->app_kg += last_ff * t / RPL_S_PER_H;
+            continue;
+        }
+        if (!L->cruise.done) {
+            f->done = false;
+            continue;
+        }
+        L->fuel_kg = L->cruise.ff_kgh * t / RPL_S_PER_H;
+        if (L->level > L->entry) {
+            /* the climb: its extra fuel flow for the time it takes, at the altitude halfway */
+            plan_perf_t cl;
+            double tc = fmin((L->level - L->entry) / (double)FMS_CLIMB_MAX, t);
+            perf(w, (L->level + L->entry) / RPL_HALF_DIV, L->cruise.tas, (double)FMS_CLIMB_MAX, RPL_PERF_HEIGHT_M, &cl);
+            if (cl.ff_kgh > L->cruise.ff_kgh) L->fuel_kg += (cl.ff_kgh - L->cruise.ff_kgh) * tc / RPL_S_PER_H;
+        }
+        f->trip_kg += L->fuel_kg;
+        last_ff = L->cruise.ff_kgh;
+    }
+    f->app_kg += p->hover_dest.ff_kgh * RPL_FUEL_LAND_S / RPL_S_PER_H;
+    f->reserve_kg = last_ff * (double)FMS_FUEL_RESERVE_S / RPL_S_PER_H;
+    f->reserve_min = (double)FMS_FUEL_RESERVE_S / RPL_S_PER_MIN;
+    f->required_kg = f->taxi_kg + f->trip_kg + f->app_kg + f->reserve_kg;
+    f->onboard_kg = fmax(drivetrain_fuel(&w->dt) - (double)FCS_DRV_UNUSABLE_KG, 0.0);
+    f->margin_kg = f->onboard_kg - f->required_kg;
+    f->landing_kg = f->onboard_kg - (f->required_kg - f->reserve_kg);
+    f->ok = f->done && f->margin_kg >= 0.0;
 }
 
 /* ---- Report ----------------------------------------------------------------------------------- */
@@ -428,6 +483,14 @@ size_t route_plan_json(const route_plan_t *p, char *out, size_t size)
     if (k < size) k += perf_json("hover_dest", &p->hover_dest, out + k, size - k);
     PUT(",");
     if (k < size) k += perf_json("climb_top", &p->climb_top, out + k, size - k);
+    if (p->fuel.done) {
+        PUT(",\"fuel\":{\"taxi\":%.1f,\"trip\":%.1f,\"approach\":%.1f,\"reserve\":%.1f,\"required\":%.1f,"
+            "\"onboard\":%.1f,\"margin\":%.1f,\"landing\":%.1f,\"time_s\":%.0f,\"reserve_min\":%.0f,\"ok\":%s}",
+            p->fuel.taxi_kg, p->fuel.trip_kg, p->fuel.app_kg, p->fuel.reserve_kg, p->fuel.required_kg, p->fuel.onboard_kg,
+            p->fuel.margin_kg, p->fuel.landing_kg, p->fuel.time_s, p->fuel.reserve_min, p->fuel.ok ? "true" : "false");
+    } else {
+        PUT(",\"fuel\":null");
+    }
     PUT(",\"legs\":[");
     for (i = 0; i < (int)p->n; i++) {
         const plan_leg_t *L = &p->leg[i];
@@ -441,7 +504,8 @@ size_t route_plan_json(const route_plan_t *p, char *out, size_t size)
         } else {
             PUT("\"msa\":null,");
         }
-        PUT("\"climb_km\":%.1f,\"climb_short\":%s,", L->climb_m / RPL_M_PER_KM, L->climb_short ? "true" : "false");
+        PUT("\"climb_km\":%.1f,\"climb_short\":%s,\"fuel\":%.1f,", L->climb_m / RPL_M_PER_KM,
+            L->climb_short ? "true" : "false", L->fuel_kg);
         if (k < size) k += perf_json("cruise", &L->cruise, out + k, size - k);
         PUT("}");
     }

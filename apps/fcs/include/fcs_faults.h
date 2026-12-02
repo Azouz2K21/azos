@@ -221,7 +221,9 @@ typedef enum {
     /** Route upload: a leg below its minimum safe altitude. Detail: waypoint. */
     FLT_FMS_ROUTE_TERRAIN = 260,
     /** Below the minimum safe altitude of the active leg. Detail: waypoint. */
-    FLT_FMS_BELOW_MSA = 261
+    FLT_FMS_BELOW_MSA = 261,
+    /** Fuel predicted at the destination below the final reserve. Detail: none. */
+    FLT_FMS_FUEL_DEST = 262
 } fcs_fault_t;
 
 /**
@@ -426,7 +428,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION,                                               \
       "Route upload: a leg below its minimum safe altitude")                                       \
     X(FLT_FMS_BELOW_MSA, 261u, AZOS_SEV_CAUTION,                                                   \
-      "Below the minimum safe altitude of the active leg")
+      "Below the minimum safe altitude of the active leg")                                         \
+    X(FLT_FMS_FUEL_DEST, 262u, AZOS_SEV_CAUTION,                                                   \
+      "Fuel predicted at the destination below the final reserve")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -574,6 +578,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
     X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")                                                 \
     X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")                                            \
-    X(FLT_FMS_BELOW_MSA, 261u, "FMS BELOW MSA")
+    X(FLT_FMS_BELOW_MSA, 261u, "FMS BELOW MSA")                                                    \
+    X(FLT_FMS_FUEL_DEST, 262u, "FMS FUEL DEST")
 
 #endif /* FCS_FAULTS_H */
