@@ -1,0 +1,8 @@
+name Three lanes halt on the approach
+category Backup
+order 30
+desc On the approach at 150 m and 25 m/s, descending at 2 m/s. After 8 s all three lanes halt and
+desc the backup control unit engages by itself. Keep the descent with the lever, slow down with
+desc the stick, hold the heading with the pedals: nothing is held for you. Land ahead.
+start air n=-1500 height=150 speed=25 hdg=0 vs=-2
+at 8 fault common halt

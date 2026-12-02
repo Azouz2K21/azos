@@ -39,7 +39,7 @@ Each requirement has a heading of the form `### HLR-<AREA>-<NNN> <title>`, which
   from a lower-level to a higher-level partition is listed as an open item in FHA.md.
 
 Areas: `AZOS` kernel and processor port, `HAL` hardware abstraction layer, `FCS` flight control
-software. Numbers are grouped by function and gaps are left for growth. HLR-AZOS-019 was
+software, `BCU` backup control unit. Numbers are grouped by function and gaps are left for growth. HLR-AZOS-019 was
 withdrawn; withdrawn numbers are not reused.
 
 ### 1.3 System overview
@@ -1076,6 +1076,17 @@ rotor (one servo).
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
 - **DAL:** A
 
+### HLR-HAL-082 Backup state of the motor control electronics
+
+- **Requirement:** The status of each MCE channel given by the HAL shall say whether the channel
+  is in backup mode (it follows the backup control unit instead of its lane) and whether it
+  receives valid command frames from the backup control unit, as two bits of the link word of the
+  MCE status 2 message.
+- **Rationale:** A lane must know that the backup control unit has taken the actuators, so that
+  it stands down and tells the crew, and that the backup is available at all.
+- **Allocation:** `hal/drivers` (mce_icd)
+- **DAL:** A
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software
@@ -1720,6 +1731,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | ENG 1 RELIGHT, ENG 2 RELIGHT | Advisory | engine status reports an automatic relight in progress |
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
+| BACKUP FCS | Warning | FLT_BACKUP_ACTIVE active: an MCE channel of the lane follows the backup control unit (HLR-FCS-279) |
+| BACKUP FCS FAIL | Caution | FLT_BACKUP_UNAVAIL active: the backup control unit is not heard (HLR-FCS-280) |
 | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | Warning | see HLR-FCS-181 |
 | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | Caution | see HLR-FCS-180 |
 | FMS DISAGREE | Caution | FLT_FMS_DISAGREE active (HLR-FCS-213) |
@@ -3465,3 +3478,175 @@ Table 1b: electrical crew alerts.
   computers know of the electrical system, not the simulator's truth.
 - **Allocation:** P0 (lane supply), P2 (electrical system), P3
 - **DAL:** D
+
+## 22 Backup control unit
+
+The backup control unit (BCU, `apps/backup`) is a separate computer with its own software. Its
+design, the arbitration in the motor control electronics, the engagement transient and how it
+flies are in [backup-fcs.md](../design/backup-fcs.md). The requirements of the arbitration in the
+MCE are interface requirements on the actuator equipment (backup-fcs.md section 5, IR-MCE-01 to
+06); here the MCE firmware is part of the simulator.
+
+### HLR-FCS-279 Lanes while the backup control unit flies
+
+- **Requirement:** While an MCE channel of a lane reports backup mode, the lane shall not be
+  engaged, shall raise FLT_BACKUP_ACTIVE and the warning BACKUP FCS, and shall keep its state and
+  every other function. It shall re-engage as after any disengagement (HLR-FCS-018) once no
+  channel of its own reports backup mode.
+- **Rationale:** The MCE no longer follow the lanes; a lane that kept its relay closed would report
+  actuator and wrap-around faults that are not there. The crew is told by every lane that is
+  alive that the aircraft is on the backup; the backup control unit itself lights MASTER WARNING
+  when none is.
+- **Allocation:** P0 (engagement), P2 (fault, alert)
+- **DAL:** A
+
+### HLR-FCS-280 Backup availability
+
+- **Requirement:** A lane whose own MCE channels have a fresh status, of which none has received
+  a valid command frame of the backup control unit and none is in backup mode, for
+  HLT_PERSIST_BACKUP (1 s), shall raise FLT_BACKUP_UNAVAIL and the caution BACKUP FCS FAIL.
+- **Rationale:** The backup control unit is used once in the life of an aircraft, if ever; its
+  loss (its power, its processor, its link) must not stay hidden until the day it is needed.
+- **Allocation:** P0 (status), P2 (fault, alert)
+- **DAL:** B
+
+### HLR-BCU-001 Independent software
+
+- **Requirement:** The software of the backup control unit shall share no source file with the
+  flight software of the primary lanes, the AZOS kernel, the processor port or the HAL, other
+  than the type names of `azos_types.h` and its own generated parameter and fault code headers.
+  It shall be one cyclic function without an operating system, with no dynamic memory, no
+  recursion and no floating-point arithmetic.
+- **Rationale:** The unit exists for the case of an error common to the three primary lanes; an
+  error in any source they share would be common to the unit too. Integer arithmetic and no
+  kernel keep the unit small enough to be reviewed line by line.
+- **Allocation:** `apps/backup` (bcu, bcu_link)
+- **DAL:** A
+
+### HLR-BCU-002 Frame
+
+- **Requirement:** The unit shall run its function once per BCU_FRAME_US (5 ms, 200 Hz): sensors,
+  backup link input, engagement, law, outputs, in this order, and shall toggle its watchdog output
+  once per frame.
+- **Rationale:** A fixed sequence with nothing else in the computer; the rate is not the 160 Hz
+  of the primary lanes.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-003 Own sensors
+
+- **Requirement:** The unit shall use only its own rate gyros and its own inceptor position
+  sensors. A gyro set that gives no new sample for BCU_STALE_FRAMES (20 ms), reports a failure or
+  has a rate at the end of its range shall not be used: the rates shall be taken as zero. An
+  inceptor position out of its range, or every position when the converter gives no new
+  conversion for 20 ms, shall keep its last valid value. Each of these shall have its own fault
+  code.
+- **Rationale:** Nothing of the primary system's sensors, buses or votes is in the backup path.
+  Without rates the aircraft is still controlled from the stick; a stick position cannot be
+  guessed, so the last one is held.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-004 Direct law with rate damping
+
+- **Requirement:** The unit shall have one law with fixed gains and no modes: collective = lever;
+  longitudinal = 0.6 x stick + 0.5 s/rad x pitch rate; lateral = 0.6 x stick - 0.3 s/rad x roll
+  rate; pedal = 0.6 x pedal - 0.5 s/rad x yaw rate - 0.6 x (collective - 0.5); each plus the trim
+  of HLR-BCU-010, computed in integers.
+- **Rationale:** The simplest law that a pilot can fly: the stick moves the swashplate, the rates
+  are damped. No attitude, speed or position is held, so no attitude reference, air data or
+  navigation is needed and nothing can be in the wrong mode.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-005 Servo mixing
+
+- **Requirement:** The unit shall limit the collective to 0 .. 1 and the other axes to -1 .. 1 and
+  command: FWD = z0 - 0.4 x longitudinal, LEFT = z0 + 0.4 x lateral, RIGHT = z0 - 0.4 x lateral,
+  TAIL = pedal, with z0 = 0.6 x (2 x collective - 1), each limited to -1 .. 1; and shall compute
+  the axes from four measured servo positions by the inverse.
+- **Rationale:** The geometry of the swashplate is a property of the aircraft; it is written
+  again in the unit, not shared with the primary lanes.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-006 Backup link
+
+- **Requirement:** Every frame the unit shall send one command frame to every MCE channel (sync,
+  sequence number, flags engage and reset, four positions, CRC-8) and take the status frame of
+  each channel (identity, flags driven-by-its-lane, in-backup-mode, failed and switch-seen, ram
+  position, CRC-8) only when its sync, identity and CRC are right. A channel not heard for
+  BCU_LINK_TIMEOUT_FRAMES (25 ms) shall not be used; the position of an actuator shall be the
+  middle value of the channels heard. An actuator with no channel heard, a frame refused, and an
+  actuator that does not follow the engaged unit shall each have a fault code.
+- **Rationale:** The unit's own path to the actuators, and its only knowledge of the primary
+  system: whether each actuator is driven by a lane, and where it is.
+- **Allocation:** `apps/backup` (bcu, bcu_link)
+- **DAL:** A
+
+### HLR-BCU-007 Automatic engagement
+
+- **Requirement:** The unit shall engage by itself when all of these hold: it is armed (every
+  actuator was driven by a lane for BCU_ARM_FRAMES, 1 s, since its start or reset); its
+  weight-on-wheels discrete says airborne; a channel of every actuator is heard; and no actuator
+  has been driven by a lane for BCU_ENGAGE_FRAMES (50 ms).
+- **Rationale:** No primary lane valid: all failed, halted, or disconnected after disagreeing
+  without a majority. 50 ms is longer than the 25 ms a channel waits for its lane and shorter than
+  the time in which an unpowered rotor control matters. The unit never engages at power-up, on the
+  ground, or when it cannot see the actuators.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-008 Engagement by the guarded switch
+
+- **Requirement:** The unit shall engage when its guarded BACKUP FCS switch discrete has been
+  closed for BCU_SWITCH_FRAMES (20 ms), whatever the primary lanes report.
+- **Rationale:** An error that makes the three lanes agree on a wrong command cannot be seen by
+  the lanes, the MCE or the unit; only the pilot can decide.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-009 Latch and reset on the ground
+
+- **Requirement:** Once engaged the unit shall stay engaged. It shall go back to standby only
+  with its weight-on-wheels discrete on the ground, the guarded switch open and its reset discrete
+  closed for BCU_RESET_FRAMES (0.5 s); it shall then send the reset flag for BCU_RESET_SEND_FRAMES
+  frames and must be armed again before it engages by itself.
+- **Rationale:** A primary system that has been declared unfit in flight is not given the
+  aircraft back in flight.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-010 Trim and engagement without a step
+
+- **Requirement:** In standby, with every actuator known, the trim of each axis shall follow the
+  difference between the axis that gives the measured servo positions and the axis of the law,
+  with a time constant of BCU_TRIM_DIV frames (2.56 s); engaged, the trims shall be frozen. At an
+  engagement from steady flight the servo commands of the unit shall be within 0.02 of the
+  measured positions.
+- **Rationale:** The primary law holds the swashplate and the tail rotor away from the positions
+  the inceptors alone would give; without a trim the engagement would throw the controls to the
+  stick positions. The slow follow-up keeps the last seconds of a wrong primary command mostly
+  out of the trim.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-011 Fault records
+
+- **Requirement:** Every failure path of the unit shall write, once per occurrence, a record of
+  time, code, severity, source, file, function, line and detail into the unit's own log of
+  BCU_LOG_N records, with the codes, severities and texts of its own catalogue
+  (`faults/bcu.ini`).
+- **Rationale:** The same eight fields as every AZOS fault record, without sharing the kernel's
+  fault log.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-012 Annunciation
+
+- **Requirement:** The unit shall set its "engaged" discrete output while engaged and its "fault"
+  discrete output while a sensor or link fault is active.
+- **Rationale:** The engaged output lights MASTER WARNING and the BACKUP FCS warning and starts
+  the aural alert without any primary lane; the fault output tells maintenance.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A

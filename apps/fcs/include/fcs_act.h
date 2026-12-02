@@ -85,6 +85,9 @@ typedef struct {
     azos_u8 ff_count[HAL_ACTS];               /**< Force-fight persistence. */
     azos_u8 byp_count[HAL_ACTS][HAL_HYD];     /**< Uncommanded-bypass persistence. */
     azos_u8 nochan_count[HAL_ACTS];           /**< No-channel persistence. */
+    azos_bool backup;                         /**< An own channel with a fresh status is in backup mode. */
+    azos_bool bk_link;                        /**< An own channel with a fresh status hears the backup control unit. */
+    azos_bool bk_known;                       /**< An own channel has a fresh status. */
     azos_u32 reset_seen;                      /**< FCC reset count handled. */
     azos_u8 reset_frames;                     /**< Frames left with the reset request. */
 } fcs_act_p0_t;

@@ -19,6 +19,28 @@
 #include "phys_params.h"
 #include "azos/azos_types.h"
 
+/* ---- Engines without the flight computers ---------------------------------------------------- */
+
+/**
+ * Reversion governor of a fuel metering unit: fuel demand added per unit of power turbine
+ * underspeed (0.03 of the fuel demand range per 1 % of speed) while no lane commands the engine,
+ * 1/1.
+ *
+ * a proportional (flyweight) governor with droop: a 30 % change of power moves the rotor speed by
+ * about 5 %; with the gas generator lag and the rotor inertia of the model the loop crosses over
+ * near 1.3 rad/s with about 50 deg of phase margin. No such unit is defined for the aircraft. Valid
+ * range 0.0 .. 20.0 1/1. Source: assumed. Status: assumed.
+ */
+#define WORLD_FMU_REV_GAIN 3.0
+
+/**
+ * Reversion governor: lowest fuel demand (the engine is not put out by an overspeed).
+ *
+ * below the ground idle of the gas generator (53 % N1), above flame-out. Valid range 0.0 .. 1.0.
+ * Source: assumed. Status: assumed.
+ */
+#define WORLD_FMU_REV_WF_MIN 0.25
+
 /* ---- Lanes and backplane --------------------------------------------------------------------- */
 
 /**

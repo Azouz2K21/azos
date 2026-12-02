@@ -656,6 +656,25 @@
 #define MCE_CMD_TIMEOUT 0.025
 
 /**
+ * Backup link timeout: a channel without a new, intact command frame of the backup control unit for
+ * this long does not hear it, s.
+ *
+ * five frames of the backup control unit (5 ms each), as the lane command timeout. Valid range
+ * 0.005 .. 1.0 s. Source: design: docs/design/backup-fcs.md section 5.
+ */
+#define MCE_BACKUP_TIMEOUT 0.025
+
+/**
+ * Time a channel's own lane must not have driven it before it follows an engaged backup control
+ * unit without the guarded switch, s.
+ *
+ * a channel driven by its lane never gives way to the backup control unit alone; four of its frames
+ * filter a single late command. Valid range 0.0 .. 1.0 s. Source: design: docs/design/backup-fcs.md
+ * section 5.
+ */
+#define MCE_BACKUP_LANE_DELAY 0.02
+
+/**
  * Consecutive invalid command frames (end-to-end check or range) that latch CMD_INVALID.
  *
  * Sized. Source: analysis. Status: imported.
