@@ -45,9 +45,12 @@ namespace
 	// Start check
 	constexpr double CheckMinS = 1.0;        // the scenery at a new place has this long to start loading
 	constexpr double CheckSettleS = 0.5;     // loaded for this long: checked
-	constexpr double CheckMaxS = 40.0;       // not loaded by then: answered "not checked"
+	constexpr double CheckMaxS = 40.0;       // no terrain under the spot by then: answered "not checked"
 	constexpr double SlowLoadS = 8.0;        // after this long a world that is nearly loaded will do
 	constexpr float SlowLoadPct = 90.0f;     // (a tile that fails to load keeps the progress under 100 %)
+	constexpr double LoadMaxS = 25.0;        // after this long the check is made on what is loaded (the tiles
+	                                         // nearest the aircraft load first; far ones may take a minute)
+	constexpr double FrameMaxS = 0.1;        // a frame that hangs (the engine starting up) counts as this long
 	constexpr double CheckStandS = 6.0;      // a start on the ground: the simulator has this long to stand the aircraft on the drawn surface
 	constexpr double StandTolM = 1.5;
 	constexpr double AirStartM = 5.0;        // skids higher than this above the terrain: a start in the air
@@ -60,7 +63,6 @@ namespace
 	constexpr double AirClearM = 3.0;        // a start in the air: the skids this far above the terrain
 	constexpr double SearchStepM = 12.0;     // the search for a clear spot: rings this far apart
 	constexpr double SearchMaxM = 360.0;
-	constexpr double FirstLoadMaxS = 20.0;   // the first picture of a simulator waits at most this long for the tiles
 	constexpr double CoverGraceS = 0.25;     // the cover stays this long after its reason has gone
 	constexpr double MovedNoteS = 9.0;
 
@@ -302,6 +304,22 @@ void AAzosIGDirector::UpdateContacts(double Now)
 	PrevPose = Pose;
 	bHavePrevPose = true;
 	ContactFrames += Material != 0u ? 1 : 0;
+	if (Buildings != nullptr)
+	{
+		// for the log: a roof straight above the aircraft means it is inside a building or under a
+		// canopy; many such frames without a contact would be a wall that was flown through
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(AzosRoof), false);
+		Query.AddIgnoredActor(this);
+		Query.AddIgnoredActor(Ownship);
+		Query.AddIgnoredActor(Tileset);
+		const FVector At = Pose.GetLocation();
+		const FVector Up = FrameAt(Georeference, At).Up;
+		FHitResult Hit;
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + Up * RoofProbeM * CmPerM, At, ECC_Visibility, Query) && Hit.GetActor() == Buildings)
+		{
+			++StatsUnderRoof;
+		}
+	}
 	if (ContactFilter.Step(Material))
 	{
 		// seen in two frames in a row: the simulator decides what it means
@@ -421,20 +439,26 @@ void AAzosIGDirector::UpdateStartCheck(double Now)
 	const bool bLive = HostLive(Now);
 	const bool bDatum = Tileset == nullptr || Host.bGeoidKnown || bDatumKnown;
 	const float Pct = TilesLoadedPct();
-	const double Waiting = bChecking ? Now - CheckSince : (FirstLoadSince >= 0.0 ? Now - FirstLoadSince : 0.0);
-	const bool bLoaded = bDatum && !bHotHold && (Pct >= 100.0f || (Pct >= SlowLoadPct && Waiting >= SlowLoadS));
+	const double Frame = FMath::Clamp(Now - LastCheckTick, 0.0, FrameMaxS);
+	LastCheckTick = Now;
+	const double Waiting = bChecking ? Now - CheckSince : FirstLoadS;
+	// loaded: all of it; or nearly all after a while; or, after LoadMaxS, what there is (the terrain
+	// answers are held back the same way after a jump: bHotHold)
+	const bool bLoaded = bDatum && !bHotHold && (Pct >= 100.0f || (Pct >= SlowLoadPct && Waiting >= SlowLoadS) || Waiting >= LoadMaxS);
 
 	// the first picture of a simulator waits for the scenery where the aircraft is
 	if (!bLive)
 	{
 		bFirstLoad = true;
 		FirstLoadSince = -1.0;
+		FirstLoadS = 0.0;
 		bChecking = false;
 	}
 	else if (bFirstLoad)
 	{
 		FirstLoadSince = FirstLoadSince < 0.0 ? Now : FirstLoadSince;
-		if ((bLoaded && Now - FirstLoadSince >= CheckMinS) || Now - FirstLoadSince > FirstLoadMaxS)
+		FirstLoadS += Frame;
+		if ((bLoaded && FirstLoadS >= CheckMinS) || FirstLoadS > LoadMaxS + CheckMinS)
 		{
 			bFirstLoad = false;
 		}
@@ -483,8 +507,8 @@ void AAzosIGDirector::UpdateStartCheck(double Now)
 				if (bKnown && bClear)
 				{
 					Spot.Result = ESpotResult::Clear;
-					UE_LOG(LogAzosIG, Display, TEXT("Start check %u: clear after %.1f s (%s, skids %.2f m above the drawn terrain)"), CheckSerialSeen, Waited,
-						bAir ? TEXT("in the air") : TEXT("on the ground"), AboveM);
+					UE_LOG(LogAzosIG, Display, TEXT("Start check %u: clear after %.1f s (%s, skids %.2f m above the drawn terrain, tiles %.0f %% loaded)"), CheckSerialSeen,
+						Waited, bAir ? TEXT("in the air") : TEXT("on the ground"), AboveM, Pct);
 				}
 				else if (bKnown)
 				{
@@ -498,6 +522,7 @@ void AAzosIGDirector::UpdateStartCheck(double Now)
 						Spot.NorthM = static_cast<float>(North);
 						Spot.EastM = static_cast<float>(East);
 						bMovedNoteDue = true;
+						MovedWhy = Why;
 						UE_LOG(LogAzosIG, Display, TEXT("Start check %u: the spot is %s; the nearest clear spot is %.0f m away (%.0f m north, %.0f m east; found in %.0f ms)"),
 							CheckSerialSeen, ANSI_TO_TCHAR(AzosScene::SpotWhyText(Why)), FMath::Sqrt(North * North + East * East), North, East,
 							(FPlatformTime::Seconds() - T0) * 1000.0);
@@ -536,8 +561,8 @@ void AAzosIGDirector::UpdateStartCheck(double Now)
 		UE_LOG(LogAzosIG, Display, TEXT("Scenery loaded: the picture is shown after %.1f s (tiles %.0f %% loaded)"), Now - CoverSince, TilesLoadedPct());
 		if (bMovedNoteDue && Host.bHaveSim && Host.Sim.bStartMoved)
 		{
-			ShowNote(FString::Printf(TEXT("The start spot was %s: the aircraft was moved %.0f m to the nearest clear spot"),
-						 ANSI_TO_TCHAR(AzosScene::SpotWhyText(Spot.Why == AzosScene::ESpotWhy::None ? AzosScene::ESpotWhy::Inside : Spot.Why)),
+			ShowNote(FString::Printf(TEXT("The start spot was not clear (%s): the aircraft was moved %.0f m to the nearest clear spot"),
+						 ANSI_TO_TCHAR(AzosScene::SpotWhyText(MovedWhy == AzosScene::ESpotWhy::None ? AzosScene::ESpotWhy::Inside : MovedWhy)),
 						 Host.Sim.StartMovedM), Now, MovedNoteS);
 		}
 		bMovedNoteDue = false;

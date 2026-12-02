@@ -28,12 +28,13 @@ namespace
 	const FLinearColor ColDim(0.62f, 0.64f, 0.66f);
 	// the crash screen
 	constexpr float CrashPanelWidthPx = 640.0f;
+	constexpr float CrashPanelTop = 0.56f; // of the picture's height: under the aircraft of a view from behind
 	constexpr float CrashTitlePx = 44.0f;
 	constexpr float CrashReasonPx = 22.0f;
 	constexpr int32 CrashReasonLineChars = 44; // the reason wraps at a space after about this many characters
 	const FLinearColor ColCrashShade(0.10f, 0.0f, 0.0f, 0.55f);
-	const FLinearColor ColCrashPanel(0.05f, 0.02f, 0.02f, 0.92f);
-	const FLinearColor ColCrashTitle(1.0f, 0.24f, 0.18f);
+	const FLinearColor ColCrashPanel(0.035f, 0.012f, 0.012f, 0.96f);
+	const FLinearColor ColCrashTitle(1.0f, 0.30f, 0.22f);
 	const FLinearColor ColCrashBar(0.85f, 0.12f, 0.08f, 1.0f);
 
 	const TCHAR* ViewTitle(EView V)
@@ -349,7 +350,7 @@ void FAzosMenu::DrawCrash(UCanvas* C, const FAzosMenuModel& M)
 	const float FooterH = HintPx * S * 2.6f + Pad;
 	const float H = Pad + HeaderH + RowCount() * RowH + FooterH;
 	const float X0 = (C->ClipX - W) * 0.5f;
-	const float Y0 = (C->ClipY - H) * 0.5f;
+	const float Y0 = FMath::Max(Pad, FMath::Min(C->ClipY * CrashPanelTop, C->ClipY - H - Pad * 2.5f));
 	Tile(C, 0.0f, 0.0f, C->ClipX, C->ClipY, ColCrashShade);
 	Tile(C, X0, Y0, W, H, ColCrashPanel);
 	Tile(C, X0, Y0, W, 5.0f * S, ColCrashBar);

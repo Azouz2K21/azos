@@ -1636,6 +1636,17 @@
 #define IG_COLL_ARM_S 2.0
 
 /**
+ * After a start check that found the spot clear, a contact with the scenery counts as soon as the
+ * aircraft has moved this far from the checked spot, m.
+ *
+ * The check clears the rotor disc and 3 m round it: nothing can be touched within the first 3 m, so
+ * a contact there is scenery loading in, and one beyond it is a collision; without this an air
+ * start at speed would fly IG_COLL_ARM_S seconds (120 m at 60 m/s) with no collision. Valid range
+ * 0.0 .. 50.0 m. Source: design. Status: assumed.
+ */
+#define IG_COLL_ARM_MOVE_M 3.0
+
+/**
  * A rotor contact with the terrain counts when it lasts this long, s.
  *
  * The terrain is redrawn in finer tiles as the aircraft comes near; a coarse tile may cross the

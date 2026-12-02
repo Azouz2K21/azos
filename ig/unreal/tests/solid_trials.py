@@ -118,8 +118,13 @@ class Trials:
 
     def settle(self, e0, t0, timeout=90.0):
         """Wait until the start check is over and the picture is shown; what happened."""
+        # the check's own events end it: "start spot clear", "was not checked", "found no clear spot"
+        # (a move is followed by the check of the new spot)
+        def over():
+            return any(('start spot clear' in t) or ('was not checked' in t) or ('found no clear spot' in t) for t in self.events_since(e0))
+        self.wait(over, timeout)
         self.fresh()
-        self.wait(lambda: not self.solid().get('spot', {}).get('pending', True), timeout)
+        self.wait(lambda: not self.solid().get('spot', {}).get('pending', True), 10.0)
         self.pump(1.5)
         ev = self.events_since(e0)
         moved = [t for t in ev if 'Start spot' in t and 'moved' in t]
@@ -138,6 +143,15 @@ class Trials:
             if m:
                 best = float(m.group(1)) if best is None else min(best, float(m.group(1)))
         return best
+
+    def under_roof(self, lines):
+        """Frames the IG saw a building's roof straight above the ownship (its 10 s reports)."""
+        n = 0
+        for ln in lines:
+            m = re.search(r'(\d+) frames under a roof', ln)
+            if m:
+                n += int(m.group(1))
+        return n
 
     def fly(self, seconds, stop=None):
         """Fly on for a while (or until stop()); the lowest skids height from the simulator's status
@@ -190,11 +204,12 @@ class Trials:
     def buildings(self):
         """(a) Buildings are solid."""
         # KLAX: from the south-east corner of the terminal area fly at Terminal 7 / the parking structures
-        r = self.go(33.9425010, -118.4079970, 38.1, 'KLAX', None)
+        # SoFi Stadium (Inglewood): a building 300 m across, flown at from the west and from above
+        r = self.go(33.95345, -118.33915, 30.0, 'PT SoFi Stadium', None)
         runs = [
-            ('nose first at 20 m/s, 12 m up, into the terminal area from the runway 7L spot', 'start air n=-772 e=-1300 hdg=55 height=12 speed=20', 120.0),
-            ('at 45 m/s, 15 m up', 'start air n=-772 e=-1300 hdg=55 height=15 speed=45', 80.0),
-            ('descending onto a roof at 2 m/s (hover over the terminal area, then down)', 'start air n=0 e=0 hdg=0 height=60 speed=0 vs=-2', 60.0),
+            ('nose first at 20 m/s, 20 m up, into the stadium wall from 400 m west of its middle', 'start air n=0 e=-400 hdg=90 height=20 speed=20', 60.0),
+            ('the same at 60 m/s (1 m a frame at 60 fps, 3 m at 20 fps)', 'start air n=0 e=-500 hdg=90 height=20 speed=60', 40.0),
+            ('descending onto the roof at 3 m/s from 120 m over the middle', 'start air n=0 e=0 hdg=0 height=120 speed=0 vs=-3', 80.0),
         ]
         for name, start, limit in runs:
             e0 = len(self.ws.events)
@@ -210,11 +225,15 @@ class Trials:
             dt = time.time() - t0
             reason = self.st.get('crash_reason', '')
             hit = [t for t in self.events_since(e0) if 'COLLISION' in t]
+            self.pump(11.0)  # the IG's 10 s report covers the end of the flight
             lines = self.ig_lines()
             rep = [ln.split('LogAzosIG: ')[-1] for ln in lines if 'hull segment' in ln]
-            ok = bool(self.st.get('crashed')) and 'with a building' in reason
-            self.result('building: ' + name, ok, 'after %.1f s: crashed %s, reason "%s"; %s; IG: %s'
-                        % (dt, self.st.get('crashed'), reason, hit[-1] if hit else 'no COLLISION event', rep[-1] if rep else 'no contact logged'))
+            roof = self.under_roof(lines)
+            # a wall that was flown through would show as many frames under a roof before the contact
+            ok = bool(self.st.get('crashed')) and 'with a building' in reason and roof <= 3
+            self.result('building: ' + name, ok, 'after %.1f s at n %.0f e %.0f: crashed %s, reason "%s"; %s; IG: %s; %d frames with a roof above the aircraft'
+                        % (dt, self.v.get('sim.pos_n') or 0, self.v.get('sim.pos_e') or 0, self.st.get('crashed'), reason,
+                           hit[-1] if hit else 'no COLLISION event', rep[-1] if rep else 'no contact logged', roof))
             self.cmd('in 0 0 0 0', 0.1)
             if self.st.get('crashed'):
                 self.crash_screen(runs.index((name, start, limit)), lines)

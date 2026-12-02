@@ -759,7 +759,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 93 headers: every `typedef struct`, 205 structures with 2548 fields. Unit and meaning come from the comment of each field.
+Generated from 93 headers: every `typedef struct`, 205 structures with 2552 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3640,6 +3640,10 @@ Generated from 93 headers: every `typedef struct`, 205 structures with 2548 fiel
 | `coll_clear_t` | `double` |  | Wall time since which the hull is clear (or the start) |
 | `coll_start` | `uint32_t` |  | world_t start_serial coll_clear_t belongs to |
 | `coll_told` | `bool` |  | "touches the scenery at the start" reported for this start |
+| `coll_checked` | `bool` |  | The start check found this start's spot clear and nothing was touched since |
+| `coll_p0` | `double[AX_N]` |  | Position at which the start check found the spot clear, m (north, east; the third is the height above the ground there) |
+| `coll_frame0` | `uint32_t` |  | Host frame of the start: the IG's reports of older frames are of the place before |
+| `ig_echo` | `uint32_t` |  | Last host frame the IG had read when it sent its last message |
 | `terrain_t0` | `double` |  | Wall time the present rotor contact with the terrain began |
 | `terrain_t` | `double` |  | Wall time of its last report (-1: none) |
 | `contacts` | `uint32_t` |  | Contact reports received |
@@ -4414,7 +4418,7 @@ Generated from 93 headers: every `typedef struct`, 205 structures with 2548 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 152 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2880 constants.
+Generated from 152 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2881 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6787,6 +6791,7 @@ Generated from 152 files: every `#define` at file level (include guards and macr
 | `IG_MAT_TERRAIN` | `1u` |  |  | Material Mask bit and Material Code of the terrain |
 | `IG_MAT_BUILDING` | `2u` |  |  | Material Mask bit and Material Code of a building |
 | `IG_COLL_ARM_S` | `2.0` |  | s | After a start, and after an IG connects, a contact with the scenery counts once the hull has been clear of it for this long |
+| `IG_COLL_ARM_MOVE_M` | `3.0` |  | m | After a start check that found the spot clear, a contact with the scenery counts as soon as the aircraft has moved this far from the checked spot |
 | `IG_COLL_TERRAIN_S` | `0.3` |  | s | A rotor contact with the terrain counts when it lasts this long |
 | `IG_COLL_GAP_S` | `0.2` |  | s | A terrain contact that stops for this long starts afresh |
 | `IG_BELOW_TOL_M` | `3.0` |  | m | Skids this far under the terrain the IG draws, in the air: the aircraft is in the picture's ground |

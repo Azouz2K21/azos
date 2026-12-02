@@ -2561,6 +2561,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_MAT_TERRAIN", (double)(IG_MAT_TERRAIN), 1.0, 1.0, 1.0, 0 },
     { "IG_MAT_BUILDING", (double)(IG_MAT_BUILDING), 2.0, 2.0, 2.0, 0 },
     { "IG_COLL_ARM_S", (double)(IG_COLL_ARM_S), 2.0, 0.0, 60.0, 2 },
+    { "IG_COLL_ARM_MOVE_M", (double)(IG_COLL_ARM_MOVE_M), 3.0, 0.0, 50.0, 2 },
     { "IG_COLL_TERRAIN_S", (double)(IG_COLL_TERRAIN_S), 0.3, 0.0, 5.0, 2 },
     { "IG_COLL_GAP_S", (double)(IG_COLL_GAP_S), 0.2, 0.0, 5.0, 2 },
     { "IG_BELOW_TOL_M", (double)(IG_BELOW_TOL_M), 3.0, 0.5, 50.0, 2 },
@@ -3334,6 +3335,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3261u
+#define PRM_ROWS 3262u
 
 #endif /* PARAMS_TABLE_H */

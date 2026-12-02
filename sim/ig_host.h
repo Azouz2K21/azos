@@ -238,6 +238,11 @@ typedef struct {
     double coll_clear_t;                /**< Wall time since which the hull is clear (or the start). */
     uint32_t coll_start;                /**< world_t start_serial coll_clear_t belongs to. */
     bool coll_told;                     /**< "touches the scenery at the start" reported for this start. */
+    bool coll_checked;                  /**< The start check found this start's spot clear and nothing was touched since. */
+    double coll_p0[AX_N];               /**< Position at which the start check found the spot clear, m (north, east;
+                                             the third is the height above the ground there). */
+    uint32_t coll_frame0;               /**< Host frame of the start: the IG's reports of older frames are of the place before. */
+    uint32_t ig_echo;                   /**< Last host frame the IG had read when it sent its last message. */
     double terrain_t0;                  /**< Wall time the present rotor contact with the terrain began. */
     double terrain_t;                   /**< Wall time of its last report (-1: none). */
     uint32_t contacts;                  /**< Contact reports received. */

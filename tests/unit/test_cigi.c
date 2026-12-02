@@ -1902,6 +1902,19 @@ static void t_solid_contact(void)
     ig_host_receive(&ig, &W, in, n, 33.46 + IG_COLL_GAP_S);
     UT_ASSERT(W.heli.crashed && strcmp(W.heli.crash_reason, "Collision: main rotor with the terrain") == 0);
 
+    /* a report the IG made before it had read a frame of this start is of the place before it */
+    solid_link(&ig, in, sizeof(in), 40.0);
+    ig.now_s = 43.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_armed);
+    n = ig_contact_message(in, sizeof(in), fl, rotor, IG_MAT_BUILDING); /* (the IG has read host frame 4) */
+    ig.coll_frame0 = 4u; /* the start went out in host frame 4: not read yet when the report was made */
+    ig_host_receive(&ig, &W, in, n, 43.1);
+    UT_ASSERT(!W.heli.crashed);
+    ig.coll_frame0 = 3u;
+    ig_host_receive(&ig, &W, in, n, 43.2);
+    UT_ASSERT(W.heli.crashed);
+
     /* a new start clears the collision and the count starts again */
     world_reset(&W, HELI_RESET_HOVER);
     UT_ASSERT(!W.heli.crashed && !W.obs.collided);
@@ -2095,6 +2108,13 @@ static void t_start_check(void)
     ig_host_receive(&ig, &W, in, n, 5.3);
     ig_host_service(&ig, &W);
     UT_ASSERT(ig.spot_pending && !ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    /* resumed by hand during the check (the picture is covered): paused again, once */
+    ig.paused = false;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    ig.paused = true;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
     /* clear: resumed */
     n = ig_spot_message(in, sizeof(in), fl, 1u, IG_SPOT_CLEAR, IG_SPOT_WHY_NONE, 0.0f, 0.0f);
     ig_host_receive(&ig, &W, in, n, 5.4);
@@ -2105,6 +2125,15 @@ static void t_start_check(void)
     ig.paused = false;
     ig_host_service(&ig, &W);
     UT_ASSERT(!ig.spot_pending && !ig_host_pop_command(&ig, cmd, sizeof(cmd))); /* once per start */
+    /* the checked spot is clear, but a building that loads in on the aircraft there is no crash:
+       the hull must be clear for IG_COLL_ARM_S again before a contact counts */
+    UT_ASSERT(ig.coll_checked && !ig.coll_armed);
+    n = ig_contact_message(in, sizeof(in), fl, hull_segment(&ig, IG_HULL_MAIN_ROTOR), IG_MAT_BUILDING);
+    ig_host_receive(&ig, &W, in, n, 5.5);
+    UT_ASSERT(!W.heli.crashed && !ig.coll_checked);
+    W.heli.pos[0] += IG_COLL_ARM_MOVE_M + 0.5;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.coll_armed);
 
     /* a start: checked again; in a building: the same start 30 m north-east, then clear */
     UT_ASSERT(ig_host_command(&ig, &W, "ig origin 47.4638 -122.308 132"));
@@ -2149,6 +2178,19 @@ static void t_start_check(void)
     UT_ASSERT(!ig.spot_pending);
     UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim resume") == 0);
     ig.paused = false;
+    /* checked clear: a contact counts as soon as the aircraft is IG_COLL_ARM_MOVE_M from the spot
+       (an air start at speed has no IG_COLL_ARM_S of flight through walls) */
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_checked && !ig.coll_armed);
+    W.heli.pos[1] += IG_COLL_ARM_MOVE_M - 0.5;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(!ig.coll_armed);
+    W.heli.pos[1] += 1.0;
+    ig_host_service(&ig, &W);
+    UT_ASSERT(ig.coll_armed);
+    n = ig_contact_message(in, sizeof(in), fl, hull_segment(&ig, IG_HULL_FUSELAGE), IG_MAT_BUILDING);
+    ig_host_receive(&ig, &W, in, n, 6.9);
+    UT_ASSERT(W.heli.crashed && strcmp(W.heli.crash_reason, "Collision: fuselage with a building") == 0);
 
     /* at most IG_SPOT_MOVES_MAX moves, then the start stays where it is, with a warning */
     world_reset(&W, HELI_RESET_GROUND);

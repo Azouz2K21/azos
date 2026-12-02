@@ -421,7 +421,13 @@ simulator decides.
   for 2 s (`IG_COLL_ARM_S`) since the start, since the IG began to answer and since the start check
   ended: a start against a wall, or buildings that load round a standing aircraft, are no crash
   (the event log says once that the aircraft touches the scenery). The start check below moves such
-  a start to a clear spot.
+  a start to a clear spot. After a start check that found the spot clear the 2 s are not waited
+  for: a contact counts as soon as the aircraft is 3 m (`IG_COLL_ARM_MOVE_M`, the margin of the
+  check) from the checked spot, so an air start at speed has no stretch of flight through walls;
+  a contact inside those 3 m is scenery that loaded in on the aircraft, and puts the 2 s rule back.
+- **Reports of the place before a start.** The IG's message says which host frame it had read
+  (Start of Frame, last host frame number); a report made before the IG had read a frame of the
+  present start is ignored.
 - **Under the drawn terrain.** The last line of defence: when three terrain answers in a row (0.1 s)
   put the bottom of the skids, at the point and height the answer was asked for, more than 3 m
   (`IG_BELOW_TOL_M`) under the terrain the IG draws, with the aircraft in the air, the flight ends
@@ -444,10 +450,15 @@ The pilot never sees the inside of a wall, and never falls through a tile that h
 1. **The simulator asks.** After every start (a reset, `start ...`, a new geo origin, a scenario),
    and when an IG with solid scenery begins to answer while the aircraft stands on the ground, the
    simulator takes a new start check serial, sets the "waits" flag (Simulation state) and pauses
-   the simulation (unless it was paused: then it stays paused afterwards).
-2. **The IG covers the picture** ("Loading scenery") and waits until its datum is known and the
-   terrain and the buildings are loaded where the ownship is (at least 1 s, loaded for 0.5 s; the
-   height answers start then, and the simulator stands the aircraft on the IG's ground at once).
+   the simulation (unless it was paused: then it stays paused afterwards). A resume by hand while
+   the check goes on is undone at once: nothing moves behind the covered picture, and the
+   simulation runs when the check is over.
+2. **The IG covers the picture** ("Loading scenery", with the percentage loaded) and waits until
+   its datum is known and the terrain and the buildings are loaded where the ownship is (at least
+   1 s, loaded for 0.5 s; the height answers start then, and the simulator stands the aircraft on
+   the IG's ground at once). Loaded means: every tile the views ask for; or 90 % of them after
+   8 s; or, after 25 s, what there is (the tiles nearest the aircraft load first; at a place never
+   visited the far ones can take a minute). At a place visited before this takes a second or two.
 3. **The IG checks the spot** on its own scenery: no building surface straight above it (a roof
    overhead, or the spot inside a building); nothing of a building in a box of the rotor radius
    plus 3 m each way, from 0.4 m to 6 m above the bottom of the skids; the terrain at eight points
@@ -459,12 +470,12 @@ The pilot never sees the inside of a wall, and never falls through a tile that h
    rotor state, height and speed kept), says so in the event log (`Start spot in or under a
    building: aircraft moved 62 m (...)`), and the new place is checked in turn (at most 3 moves).
    The picture stays covered meanwhile; afterwards the IG shows a note with the distance.
-6. **No answer in time:** the IG answers 4 when its scenery has not loaded in 40 s; the simulator
-   gives up after 45 s (`IG_SPOT_WAIT_S`) or when the link is lost, with a warning, and goes on
-   where the aircraft is.
+6. **No answer in time:** the IG answers 4 when it has no terrain under the spot after 40 s; the
+   simulator gives up after 45 s (`IG_SPOT_WAIT_S`) or when the link is lost, with a warning, and
+   goes on where the aircraft is.
 
 An IG that begins to answer with the aircraft in flight is not asked (the aircraft is not moved in
-flight); it covers the picture on its own until the scenery there has loaded (at most 20 s).
+flight); it covers the picture on its own until the scenery there has loaded (at most 26 s).
 `ig spot off` turns the check off.
 
 Starting at an airport is a separate matter in the simulator (`sim/geo_start.c`): when the geo
@@ -489,7 +500,11 @@ like its menu (the simulator sees "menu open"):
 
 The screen closes when the simulator leaves the crash by any route: these requests, the ground
 station's RESET buttons, a scenario, the launcher. The reason is drawn by the IG; a page composited
-over the IG's picture must not draw it again.
+over the IG's picture must not draw it again. The simulator's `ig menu up|down|select|back` press
+the choices as the controller does (a ground station without a controller, a test). With a
+simulator older than these requests (it does not set the "ground height given" flag of the
+Simulation state) the two "fly again" rows are left out and the reason reads "The simulator gave
+no reason".
 
 ## Datum
 

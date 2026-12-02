@@ -1266,13 +1266,14 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 			// the solid scenery over the same time: how near the skids came to the drawn terrain (negative:
 			// under it), frames without terrain under the ownship, hull contacts seen and reported
 			UE_LOG(LogAzosIG, Display,
-				TEXT("Solid: lowest skids %s above the drawn terrain, %d frames without terrain under the ownship%s, hull segments %d, contact frames %lld, contacts reported %lld%s"),
+				TEXT("Solid: lowest skids %s above the drawn terrain, %d frames without terrain under the ownship%s, hull segments %d, contact frames %lld, contacts reported %lld, %d frames under a roof%s"),
 				StatsMinClearM < TNumericLimits<double>::Max() ? *FString::Printf(TEXT("%.2f m"), StatsMinClearM) : TEXT("-"), StatsNoGround,
-				bFallbackGround ? TEXT(" (flat ground shown)") : TEXT(""), Host.HullCount, ContactFrames, ContactsReported,
+				bFallbackGround ? TEXT(" (flat ground shown)") : TEXT(""), Host.HullCount, ContactFrames, ContactsReported, StatsUnderRoof,
 				bCover ? TEXT(", picture covered (loading scenery)") : TEXT(""));
 		}
 		StatsMinClearM = TNumericLimits<double>::Max();
 		StatsNoGround = 0;
+		StatsUnderRoof = 0;
 		for (UAzosTileExcluder* X : Excluders)
 		{
 			if (IsValid(X))

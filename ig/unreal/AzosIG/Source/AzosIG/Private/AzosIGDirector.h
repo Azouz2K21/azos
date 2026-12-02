@@ -308,9 +308,12 @@ private:
 	double CoverUntil = 0.0;          // it stays a moment after its reason has gone
 	bool bFirstLoad = true;           // the first host frames: covered until the tiles are there
 	double FirstLoadSince = -1.0;
+	double FirstLoadS = 0.0;          // time of it, counted in frames (a frame that hangs counts as one short one)
+	double LastCheckTick = 0.0;
 	FString Note;                     // a short note at the bottom of the picture
 	double NoteUntil = 0.0;
 	bool bMovedNoteDue = false;
+	AzosScene::ESpotWhy MovedWhy = AzosScene::ESpotWhy::None; // why the last start was moved
 	// fallback ground
 	bool bFallbackGround = false;
 	double NoGroundSince = -1.0;      // no terrain under the ownship since then
@@ -327,6 +330,7 @@ private:
 	// statistics for the log
 	double StatsMinClearM = TNumericLimits<double>::Max(); // lowest skids above the drawn terrain
 	int32 StatsNoGround = 0;          // frames without terrain under the ownship
+	int32 StatsUnderRoof = 0;         // frames with a building's roof straight above the ownship (inside one, or under a canopy)
 
 	// menu, requests and aural alerts
 	FAzosMenu Menu;

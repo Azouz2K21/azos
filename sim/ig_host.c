@@ -1265,6 +1265,7 @@ static void on_sof(ig_host_t *ig, world_t *w, const cigi_sof_t *s, double now_s)
 {
     uint32_t last = s->last_host_frame;
     ig->ig_frame = s->ig_frame;
+    ig->ig_echo = last;
     ig->ig_mode = s->ig_mode;
     ig->ig_status = s->ig_status;
     ig->last_sof_t = now_s;
@@ -1422,6 +1423,11 @@ static void spot_done(ig_host_t *ig, world_t *w, ig_spot_result_t result, uint32
     ig->spot_need = false;
     ig->spot_result = (uint8_t)result;
     if (result == IG_SPOT_CLEAR) {
+        /* nothing is within the rotor disc and its margin: a contact after the first metres is one */
+        ig->coll_checked = true;
+        ig->coll_p0[AX_X] = w->heli.pos[AX_X];
+        ig->coll_p0[AX_Y] = w->heli.pos[AX_Y];
+        ig->coll_p0[AX_Z] = world_agl(w); /* (the height above the ground: the altitude follows the IG's ground) */
         world_event(w, "INFO", "IG link: start spot clear (checked on the IG's scenery)");
     } else if (result == IG_SPOT_NOT_CHECKED) {
         world_event(w, "WARN", "IG link: the start spot was not checked (the IG's scenery did not load in time): started where it is");
@@ -1538,15 +1544,25 @@ static void spot_service(ig_host_t *ig, world_t *w)
 static void arm_service(ig_host_t *ig, const world_t *w)
 {
     bool live = ig->enabled && ig->connected && ig->ig_state_seen && ig->ig_solid;
+    const heli_t *h = &w->heli;
     if (ig->coll_start != w->start_serial) {
         ig->coll_start = w->start_serial;
         ig->coll_told = false;
+        ig->coll_checked = false;
+        ig->coll_frame0 = ig->host_frame; /* the next frame carries the new place */
         ig->coll_clear_t = ig->now_s;
     }
     if (!live || ig->spot_pending) {
         ig->coll_clear_t = ig->now_s;
     }
-    ig->coll_armed = live && ((ig->now_s - ig->coll_clear_t) >= IG_COLL_ARM_S);
+    if (!live) {
+        ig->coll_checked = false;
+    }
+    /* clear for IG_COLL_ARM_S; or checked clear by the IG and out of the checked spot */
+    ig->coll_armed = live && (((ig->now_s - ig->coll_clear_t) >= IG_COLL_ARM_S) ||
+                              (ig->coll_checked && !ig->spot_pending &&
+                               ((hypot(h->pos[AX_X] - ig->coll_p0[AX_X], h->pos[AX_Y] - ig->coll_p0[AX_Y]) >= IG_COLL_ARM_MOVE_M) ||
+                                (fabs(world_agl(w) - ig->coll_p0[AX_Z]) >= IG_COLL_ARM_MOVE_M))));
     if (!ig->coll_armed) {
         ig->below = 0u;
         ig->terrain_t = -1.0;
@@ -1562,6 +1578,9 @@ static void on_contact(ig_host_t *ig, world_t *w, const cigi_coll_seg_notif_t *c
     if ((c->entity_id != IG_OWNSHIP_ID) || (c->segment_id >= ig->hull_n) || c->entity_hit) {
         return; /* not a segment of the hull against the scenery */
     }
+    if ((int32_t)(ig->ig_echo - ig->coll_frame0) <= 0) {
+        return; /* the IG had not read a frame of this start yet: a report of the place before it */
+    }
     s = &ig->hull[c->segment_id];
     building = (c->material & IG_MAT_BUILDING) != 0u;
     if (!building && (((c->material & IG_MAT_TERRAIN) == 0u) || ((s->mask & IG_MAT_TERRAIN) == 0u))) {
@@ -1569,6 +1588,7 @@ static void on_contact(ig_host_t *ig, world_t *w, const cigi_coll_seg_notif_t *c
     }
     if (!ig->coll_armed) {
         ig->coll_clear_t = now_s; /* not clear: the time starts again */
+        ig->coll_checked = false; /* scenery that loaded in at the checked spot: clear for IG_COLL_ARM_S first */
         if (!ig->coll_told && !ig->collide_off && !w->heli.crashed) {
             ig->coll_told = true;
             world_event(w, "INFO", "IG link: the %s touches %s at the start: contacts count once the aircraft has been clear for %.0f s",
@@ -1645,8 +1665,15 @@ static void menu_pause(ig_host_t *ig)
             queue_cmd(ig, "sim resume");
         }
         ig->menu_paused = false;
-    } else if (open && ig->menu_paused && !ig->paused && (ig->cmd_count == 0u)) {
-        ig->menu_paused = false; /* resumed by hand with the menu open */
+    } else if (open && !ig->paused && (ig->cmd_count == 0u)) {
+        if (ig->spot_pending) {
+            /* resumed by hand during a start check: nothing moves until the spot is checked (the
+               picture is covered meanwhile), and the simulation goes on after it */
+            queue_cmd(ig, "sim pause");
+            ig->menu_paused = true;
+        } else if (ig->menu_paused) {
+            ig->menu_paused = false; /* resumed by hand with the menu open */
+        }
     }
     ig->menu_was_open = open;
 }
