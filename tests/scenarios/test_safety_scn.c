@@ -2,7 +2,8 @@
  * @file test_safety_scn.c
  * @brief Closed-loop scenarios of the flight-safety functions: the three lanes fly the helicopter
  *        model (sim/world.c) in strong head and tail winds (forward-flight law on airspeed) and
- *        in cross winds (sideslip estimate, coordinated flight with a crab angle).
+ *        in cross winds (sideslip estimate, coordinated flight with a crab angle), and hot and
+ *        high with the lever pulled through the soft stop and back.
  *        Run from tests/scenarios/test_scenarios.c.
  */
 #include <math.h>
@@ -432,6 +433,100 @@ static void s_coord_mission_cross_wind(void)
     UT_ASSERT(!wt.crashed);
 }
 
+/* ---- Hot and high: the lever through the soft stop and back (HLR-FCS-246) ---------------------- */
+
+/** Result of one pull of the lever to the top and back to the detent. */
+typedef struct {
+    double h_detent;    /**< Height when the lever is back in the detent, m. */
+    double dip;         /**< Height lost after that, m (0 or less: none). */
+    double coll_min;    /**< Lowest collective in the 3 s after the detent. */
+    double coll_hover;  /**< Collective of the hover before the pull. */
+    double tq_min;      /**< Lowest engine torque in the 3 s after the detent, %. */
+    double nr_lo, nr_hi; /**< Rotor speed band from 5 s to 30 s after the detent, %. */
+    double nr_lo2;      /**< Lowest rotor speed from 30 s to 60 s after the detent, %. */
+    double nr_before;   /**< Rotor speed of the hover before the pull, %. */
+} pull_t;
+
+/** Hover at 60 m at a temperature and field elevation, lever to the top for a time, back to
+    the detent, 60 s more. */
+static void pull_through(const char *temp, const char *elev, double pull_s, pull_t *r, watch_t *wt)
+{
+    char cmd[64];
+    int k;
+    init_world();
+    (void)snprintf(cmd, sizeof(cmd), "env temp %s", temp);
+    UT_ASSERT(sim_command(&W, cmd));
+    (void)snprintf(cmd, sizeof(cmd), "env elev %s", elev);
+    UT_ASSERT(sim_command(&W, cmd));
+    UT_ASSERT(sim_command(&W, "start air height=60"));
+    UT_ASSERT(released());
+    watch_reset(wt);
+    fly(10.0, wt);
+    r->coll_hover = (double)p0(0)->claw_out.axis[AXIS_COLL];
+    r->nr_before = heli_nr(&W.heli);
+    UT_ASSERT(sim_command(&W, "in 0 0 1 0"));
+    fly(pull_s, wt);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+    r->h_detent = heli_height(&W.heli);
+    r->dip = 0.0;
+    r->coll_min = 1.0;
+    r->tq_min = 1e9;
+    r->nr_lo = r->nr_lo2 = 1e9;
+    r->nr_hi = 0.0;
+    for (k = 1; k <= 600; k++) {
+        double nr;
+        fly(0.1, wt);
+        nr = heli_nr(&W.heli);
+        r->dip = fmax(r->dip, r->h_detent - heli_height(&W.heli));
+        if (k <= 30) {
+            r->coll_min = fmin(r->coll_min, (double)p0(0)->claw_out.axis[AXIS_COLL]);
+            r->tq_min = fmin(r->tq_min, fmin(W.heli.eng[0].torque, W.heli.eng[1].torque));
+        }
+        if ((k > 50) && (k <= 300)) {
+            r->nr_lo = fmin(r->nr_lo, nr);
+            r->nr_hi = fmax(r->nr_hi, nr);
+        }
+        if (k > 300) {
+            r->nr_lo2 = fmin(r->nr_lo2, nr);
+        }
+    }
+}
+
+/* @verifies HLR-FCS-246 HLR-FCS-200 HLR-FCS-201 */
+static void s_hot_high_pull_and_back(void)
+{
+    watch_t wt;
+    pull_t r;
+    /* 30 deg C at 2000 m (the hot_high preset's air): power in hand for the hover. The lever
+       back in the detent used to drop the collective to 0.30 (hover 0.655): the engines ran
+       down to 35 % torque and the aircraft sank 3.1 m before they were back. */
+    pull_through("30", "2000", 8.0, &r, &wt);
+    printf("    30 deg C, 2000 m, lever at the top 8 s: back in the detent at %.1f m, %.1f m lost; "
+           "collective not below %.2f (hover %.2f), torque not below %.0f %%; NR %.1f..%.1f %% from 5 s on\n",
+           r.h_detent, r.dip, r.coll_min, r.coll_hover, r.tq_min, r.nr_lo, r.nr_hi);
+    UT_ASSERT(r.h_detent > 70.0);                 /* the pull climbed */
+    UT_ASSERT(r.dip < 1.0);
+    UT_ASSERT(r.coll_min > r.coll_hover - 0.20);  /* no slam toward flat pitch */
+    UT_ASSERT(r.tq_min > 45.0);                   /* the engines stay loaded */
+    UT_ASSERT(r.nr_lo > 99.0 && r.nr_hi < 101.0);
+    UT_ASSERT(!wt.crashed);
+
+    /* 35 deg C at 2500 m: the hover ceiling of the aircraft at this weight (N1 at its limit,
+       rotor at 98.5 %). There is no power to stop a sink, so the lost collective cost 19.8 m
+       and left the rotor at 97.9 % for more than 30 s. */
+    pull_through("35", "2500", 8.0, &r, &wt);
+    printf("    35 deg C, 2500 m (hover ceiling, NR %.1f %% before): back in the detent at %.1f m, %.1f m "
+           "lost; collective not below %.2f (hover %.2f); NR %.1f..%.1f %% from 5 s on, at least %.1f %% "
+           "from 30 s on\n", r.nr_before, r.h_detent, r.dip, r.coll_min, r.coll_hover, r.nr_lo, r.nr_hi,
+           r.nr_lo2);
+    UT_ASSERT(r.dip < 3.0);
+    UT_ASSERT(r.coll_min > r.coll_hover - 0.20);
+    UT_ASSERT(r.nr_lo > 97.0);                    /* above the ROTOR LOW warning */
+    UT_ASSERT(r.nr_lo2 > r.nr_before - 0.5);      /* back at the rotor speed of the hover */
+    UT_ASSERT(!has_cas(0, CAS_ROTOR_LOW));
+    UT_ASSERT(!wt.crashed);
+}
+
 void suite_safety_scenarios(void);
 void suite_safety_scenarios(void)
 {
@@ -441,6 +536,8 @@ void suite_safety_scenarios(void)
         { "law on airspeed: air data lost in a head wind, FCS GND SPEED", s_law_air_data_lost },
         { "coordinated flight: 10 m/s cross wind in autopilot cruise, wind step, gusts", s_coord_cross_wind_cruise },
         { "coordinated flight: mission leg in a 10 m/s cross wind, crab angle", s_coord_mission_cross_wind },
+        { "hot and high: lever through the soft stop and back, no sink, at the hover ceiling too",
+          s_hot_high_pull_and_back },
     };
     (void)ut_run("Flight-safety scenarios", cases, UT_COUNT(cases));
 }

@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-01: 268 high-level and
-1135 low-level requirements, 406 test cases, 307 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 269 high-level and
+1138 low-level requirements, 408 test cases, 309 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -206,11 +206,11 @@ need the aircraft on the ground with the engines off.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 40 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 41 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
 main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
-approach, departures in a 20 m/s head or tail wind, hot and high, fog at night, and training runs
-with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
+approach, departures in a 20 m/s head or tail wind, hot and high (a take-off, and a hover at the
+ceiling), fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
 modes, and commands at set or random times after the release.
 
 ```
@@ -926,7 +926,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 285 unit test cases and 121 closed-loop scenarios (scenarios in parallel)
+make test       # 286 unit test cases and 122 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
