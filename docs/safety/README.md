@@ -9,7 +9,7 @@ dissimilar control laws, the electrical power system that feeds them
 ([electrical-power.md](../design/electrical-power.md)) and the independent backup control unit
 ([backup-fcs.md](../design/backup-fcs.md)). They follow the method of ARP4761 at the depth a
 demonstration allows: qualitative, with every claim of behaviour tied to a test that can be run.
-State: `develop` on 2026-12-02 (f4886e2), with the tail rotor drive failure response (pull
+State: `develop` on 2026-12-02 (2860a21), with the tail rotor drive failure response (pull
 request #82, merge commit 6546fbf), the backup control unit (pull request #81, f4886e2) and the
 crew advice of the alerts (pull request #77).
 
