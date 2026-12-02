@@ -202,7 +202,7 @@
 /**
  * NVM address of the AZOS fault log window, bytes.
  *
- * After the FCS fault log (bytes 0 to 6207) and before the NVM BIT test word (HAL_NVM_SIZE - 8);
+ * After the FCS fault log (bytes 0 to 5663) and before the NVM BIT test word (HAL_NVM_SIZE - 8);
  * the processor port gives AZOS this window only. Valid range 0 .. 8191 bytes. Source: design: NVM
  * map in fcs_lane.h and fcs_maint_params.h. Status: imported.
  */

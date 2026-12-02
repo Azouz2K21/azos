@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SAS | Draft B (release 1.1.0) | Demonstration project. Template with the honest status of this repository; not a compliance statement. |
+| AZOS-SAS | Draft C (`develop`, 2026-12-01) | Demonstration project. Template with the honest status of this repository; not a compliance statement. |
 
 ## 1 Summary
 
@@ -10,28 +10,31 @@ AZOS is a demonstration of how a DO-178C project is organised. **The software do
 with DO-178C and is not fit for flight.** The plans, standards, requirements, trace data and
 tests exist and are consistent with each other as far as the trace tool can check, but none of
 the life cycle data has been reviewed by a certification authority, no review with independence
-has been carried out, no tool is qualified, structural coverage has been measured once without
+has been carried out, no tool is qualified, structural coverage has been measured without
 analysis or credit, and the software has never run on target hardware.
 
 ## 2 Software identification
 
 See [SCI.md](SCI.md): AZOS kernel `1.1.0`, AZOS-FCS `1.1.0`, release baseline `v1.1.0`
-(annotated tag on `main`; kernel `1.0.0`). Previous baseline: `v1.0.0`. Kernel 1.1.0 (branch
-`feature/os-features`, not yet in a baseline) adds module schedules, memory regions and an MPU
-hook, stack and partition-time monitoring, identification, project types, a central fault log
-with an NVM copy and continuous BIT (HLR-AZOS-030 to 059).
+(annotated tag on `main`; kernel `1.0.0`). Previous baseline: `v1.0.0`. This summary describes
+`develop` on 2026-12-01, after pull requests #20 to #57 ([SCI.md](SCI.md) section 2.7), which is
+not yet a baseline: kernel 1.1.0 (module schedules, memory regions and an MPU hook, stack and
+partition-time monitoring, identification, project types, a central fault log with an NVM copy
+and continuous BIT, HLR-AZOS-030 to 061, 070 to 073), and in the flight software input
+conditioning, flight management, tactile cues, actuators and their MCE, drive-train and fuel
+monitoring, and every signal over its avionics bus.
 
-## 3 Software characteristics (measured 2026-12-01 on `feature/os-features`; release 1.1.0 in brackets)
+## 3 Software characteristics (measured 2026-12-01 on `develop`; release 1.1.0 in brackets)
 
 | Characteristic | Value |
 |---|---|
-| Airborne source (lines, including comments) | kernel 5452 (1819), port 511 (129), HAL 618, flight software 6766 (6468) |
-| Airborne functions | 317 (220), each with at least one LLR |
-| High-level requirements | 112 (86) |
-| Low-level requirements | 502 (358) |
-| Test code (lines) | 3968 (1853) |
-| Test cases | 69 unit test cases (37), 33 closed-loop scenario test cases (24) |
-| Verification environment (lines) | simulator 5077 (3472) (`sim/`), plus the ground station |
+| Airborne source (lines, including comments and the generated headers) | kernel 6934 (1819), port 903 (129), HAL 10893 (618), flight software 20546 (6468) |
+| Airborne functions | 646 (220), each with at least one LLR |
+| High-level requirements | 238 (86): 199 DAL A, 36 DAL B, 3 DAL D |
+| Low-level requirements | 988 (358): kernel 222, port 30, HAL 181, flight software 555 |
+| Test code (lines) | 19418 (1853) |
+| Test cases | 204 unit test cases (37), 84 closed-loop scenario test cases (24); 221 of the 288 name the requirements they verify, the other 67 check the simulator and test equipment |
+| Verification environment (lines) | simulator 31872 (3472) (`sim/`), ground station 19733 without its third-party libraries |
 | Parameters and fault codes | parameter database `params/` and fault catalogue database `faults/` (HLR-AZOS-060, 061; counts and review status in [parameters.md](../design/parameters.md) section 5 and [fault-catalogue.md](../design/fault-catalogue.md) section 4); the values are compiled in, so there is no parameter data item |
 | Execution time, memory use, timing margins on target | not measured (no target) |
 
@@ -40,11 +43,11 @@ with an NVM copy and continuous BIT (HLR-AZOS-030 to 059).
 | Process | DO-178C objectives (Annex A) | Status | Evidence |
 |---|---|---|---|
 | Planning | A-1 | Plans and standards drafted; not reviewed; no authority involvement | PSAC, SDP, SVP, SCMP, SQAP, standards |
-| Requirements | A-2 (HLR) | 112 HLRs written. **Deviation:** written after the code, by reading the LLRs, so they describe what the code does rather than a system specification. Not reviewed (A-3 not done) | SRS-HLR.md |
-| Design | A-2 (LLR, architecture) | 502 LLRs, one or more per function, all traced. Not reviewed (A-4 not done). Derived requirements not identified | `@llr` blocks, SDD-LLR.md |
-| Coding and integration | A-2 | Code builds with the airborne warning set and `-Werror` on Ubuntu (gcc 13.3) and Windows (gcc 11.2). Code standard checked by script only (A-5 partly) | SVCP.md section 4, SCS.md |
-| Testing | A-6, A-7 | 69 unit and 33 closed-loop scenario test cases pass. 279 of 502 LLRs (55.6 %) and 101 of 112 HLRs (directly or through an LLR) are named by a test; every kernel and port LLR is named by a test. The scenarios run against an unqualified simulator. No target testing | SVCP.md section 4, trace-matrix.md |
-| Structural coverage | A-7 | Measured with gcov on Ubuntu for release 1.1.0: statements 91.0 %, branches 77.1 %; not yet measured for kernel 1.1.0; MC/DC not measured; gaps not analysed; no credit | SVCP.md section 4 |
+| Requirements | A-2 (HLR) | 238 HLRs written. **Deviation:** written after the code, by reading the LLRs, so they describe what the code does rather than a system specification. Not reviewed (A-3 not done) | SRS-HLR.md |
+| Design | A-2 (LLR, architecture) | 988 LLRs, one or more per function, all traced. Not reviewed (A-4 not done). Derived requirements not identified | `@llr` blocks, SDD-LLR.md |
+| Coding and integration | A-2 | Code builds with the airborne warning set and `-Werror` on Ubuntu (gcc 13.3) and Windows (gcc 11.2). Code standard rules TYPES, MAGIC and FAULT checked by `tools/check_rules.py` in CI with 0 findings and 45 waived lines; the other rules by script (A-5 partly) | SVCP.md section 4, SCS.md |
+| Testing | A-6, A-7 | 204 unit and 84 closed-loop scenario test cases pass. 740 of 988 LLRs (74.9 %) and 235 of 238 HLRs (directly or through an LLR) are named by a test; by level, 196 of 199 DAL A HLRs and every DAL B and D HLR. The scenarios run against an unqualified simulator. No target testing | SVCP.md section 4, trace-matrix.md |
+| Structural coverage | A-7 | Measured with gcov on Ubuntu (WSL), unit and scenario tests together: statements 97.4 %, branches 86.7 % (45 airborne source files); release 1.1.0: statements 91.0 %, branches 77.1 %. MC/DC not measured; gaps not analysed; no credit | SVCP.md section 4 |
 | Verification independence | A-3 to A-7 | **Not achieved** (single developer) | |
 | Configuration management | A-8 | git, branches, pull requests; releases are annotated tags on `main` (`v1.0.0`, `v1.1.0`); up to release 1.1.0 the GitHub-hosted CI jobs were not started (account billing) and every change was built and tested locally on both hosts from a clean `git archive`; since then CI runs on a self-hosted runner on the developer's PC (Windows and WSL Ubuntu); problem reports not yet raised as issues | SCMP.md |
 | Quality assurance | A-9 | **Not achieved** (no independent SQA); no records | SQAP.md |
@@ -57,15 +60,18 @@ Found while writing these documents. Each would become a problem report (SCMP.md
 
 | # | Item | Problem |
 |---|---|---|
-| 1 | LLR module code `ENG` | Used for lane engagement (`fcs_p0_io.c`, ENG-001 to 004) and engine control (`fcs_engine.c`, ENG-010 to 035) |
+| 1 | LLR module code `ENG` | Used for lane engagement (`fcs_p0_io.c`, ENG-001 to 004), engine control (`fcs_engine.c`, ENG-010 to 035, 101 and 504 to 507) and the drive-train part of engine monitoring (`fcs_drivetrain.c`, ENG-501 to 503) |
 | 2 | FHA.md section 5 | Data from P2 (B) and P3 (D) still reach P0 and the displays. Partly resolved in 1.1.0: P2 drives MASTER WARNING, MASTER CAUTION and the aural alert through the HAL (HLR-FCS-074), so a P3 fault cannot hide a new warning; the alert text still travels through P3 (D) although a misleading warning is Hazardous. The arguments for the FCC reset count and the auxiliary pump request need review |
-| 3 | SCS.md section 4 | Coding deviations D1 to D7; 79 lines over 100 characters (none in the kernel or port) |
-| 4 | trace-matrix.md | 223 LLRs, all in the HAL and the flight software, are not named by a test. The scenario tests exercise much of that code (statement coverage 91.0 % in release 1.1.0) but name HLRs, not LLRs |
-| 5 | SVCP.md section 4 | Structural coverage gaps not analysed; lowest in `fcs_maint.c` (63.5 % of statements); MC/DC not measured |
+| 3 | SCS.md sections 4 and 5 | Coding deviations D3 to D8 open (D1 and D2 closed); 414 hand-written lines of the airborne code over 100 characters (1 in the kernel, none in the port) |
+| 4 | trace-matrix.md | 248 LLRs are not named by a test: 237 in the flight software (among them 22 of the 25 LLRs of `fcs_bit.c`), 7 in the HAL, 3 in the kernel (the CBIT parameter header and two configuration checks, LLR-AZOS-CFG-415 and 416), 1 in the port (its parameter header). HLR-FCS-023, 038 and 057 are named by no test, directly or through an LLR. The scenario tests exercise much of that code but name HLRs, not LLRs |
+| 5 | SVCP.md section 4 | Structural coverage gaps not analysed; lowest in `fcs_maint.c` (88.7 % of statements); MC/DC not measured |
 | 9 | HLR-FCS-053 | On the ground at flat pitch the rotor speed moved over about 2 % peak to peak in the 20 s after a run-up (measured with a test driver); the +-0.5 % band of the requirement applies in steady flight, where it is met (hover 0.39 %, cruise 0.11 % peak to peak). No requirement covers the ground case and it has not been analysed |
 | 6 | SRS-standards.md section 4 | Derived requirements are not identified and have not been given to the safety assessment |
 | 7 | PSAC.md section 4 | No hardware memory protection (kernel 1.1.0 checks buffers against the memory regions and calls an MPU hook, but the host port models the MPU in software); no partitioning analysis; no worst-case execution time analysis. The CBIT tests (HLR-AZOS-041 to 048) have only run in simulation; their periods and tolerances are not justified by a safety analysis |
 | 8 | SRS-HLR.md | The HLRs were written after the code (section 4, Requirements) |
+| 10 | [parameters.md](../design/parameters.md), [fault-catalogue.md](../design/fault-catalogue.md) | 997 of 3070 parameters and the severity of 210 of 314 fault codes are `assumed`: no source identified. 33 parameters are used nowhere |
+| 11 | Simulator | The IMU error model follows a STIM300-class unit while the IMU bus model is an ADIS-style SPI device; the two describe different sensors ([noise-models.md](../design/noise-models.md), [avionics-buses.md](../icd/avionics-buses.md)) |
+| 12 | `sim/world.c` | One waiver line is 136 characters, over the 120 allowed for waivers (SCS.md section 4.1) |
 
 Closed in release 1.1.0 (pull requests #12 to #16 on `develop`): a rotor run-up overtorqued the
 engines (up to 138 %) because the FLY governor started with the idle fuel added to its own

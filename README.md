@@ -16,7 +16,9 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together. The life-cycle data (plans,
+verify, and a traceability tool that ties them together (on 2026-12-01: 238 high-level and
+988 low-level requirements, 288 test cases, 221 of them tagged with the requirements they
+verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
 How it works, with a glossary of every term and variable, is explained in
@@ -696,7 +698,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 195 unit test cases and 84 closed-loop scenarios (scenarios in parallel)
+make test       # 204 unit test cases and 84 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
@@ -757,7 +759,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `faults/` | Fault catalogue database: every fault code with severity, meaning, detection, crew alert and maintenance message |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
 | `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |
-| `tools/` | Traceability tool, coding-rule checker, glossary, parameter and fault catalogue generators and importers, mock ground-station server |
+| `tools/` | Traceability tool, coding-rule checker, scenario runner, glossary, parameter and fault catalogue generators and importers, airport and terrain builders, mock ground-station server and IG |
 
 ## Licence
 
