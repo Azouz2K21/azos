@@ -50,12 +50,17 @@ How it works, with a glossary of every term and variable, is explained in
 | Launcher button | What it does |
 |---|---|
 | FLY IN UNREAL | starts the Unreal IG (the packaged build in `D:\AzosIG\package`, else the editor's game mode) on the chosen monitor and connects it; STOP UNREAL next to its status stops it |
+| HOW TO FLY | the first flight in five steps with the controller, and where the autopilot, the missions and the help are. Open when the launcher starts, until you close it once ([Help, state notes and alert advice](#help-state-notes-and-alert-advice)) |
 | TELEMETRY | flight data without a 3D view, for a second monitor: primary flight display, engines and rotor, fuel and drive train, crew alerts, map with the route, flown path and obstacles, the three lanes and injected faults, live plots. It only shows: it sends no pilot input |
 | GROUND STATION | the full ground station, with its 3D view |
 | MISSION & OBSTACLES, SCENARIOS | the ground station's MISSION or SCENARIOS tab without the 3D view |
 | CHANGE LOCATION | an airport (ICAO, IATA, name or city), then a runway end or helipad: **START AT**; or click a point on the map and give a heading: **START AT MAP POINT**. The simulator restarts on the ground there (rotor turning unless you untick it); Unreal and every window follow |
 | SETTINGS | the monitor for Unreal and for the other windows (a sketch of your monitors shows which is which), Unreal's sound, and the scenery: free Cesium (default) or Google 3D (billed per tile; it shows this month's Google tile requests against the cap) |
 | QUIT AZOS | stops the Unreal IG and the simulator AZOS started, and closes the AZOS windows |
+
+After a crash the launcher shows a red card with what happened (the reason, and what was hit) and
+the ways to fly again: FLY AGAIN FROM HERE (a hover 30 m above the place), FLY AGAIN FROM THE START
+LOCATION, CHANGE LOCATION. The telemetry window shows a CRASHED banner with the reason.
 
 ![The AZOS telemetry window in cruise: primary flight display and mode annunciator, rotor and
 engine gauges, fuel and drive train, map, height, speed and rotor plots, the three lanes, crew
@@ -100,6 +105,7 @@ prints the address; `--port N` asks for one port and stops if it is taken). Ctrl
 | Shift | Fine stick (35 %) |
 | Space | Autopilot off |
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
+| F1 or ? | Controls and help card, on and off in every window |
 | V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
 | P | Cockpit view: glance at the panel (all five displays) and back; tap to toggle, or hold |
 
@@ -122,12 +128,16 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | △ (Y) | Collective to 0.5, the hold detent |
 | R1 (RB) | Camera |
 | D-pad left | Cockpit view: glance at the panel and back |
+| D-pad right | Next autopilot mode. In flight: ALT, HDG, SPD (hold the height, heading and speed you have now), HOVER, AUTO LAND, then off. On the ground with the rotor at flight speed: AUTO T/O (takes off and hovers at 10 m) |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
 | OPTIONS (Menu) | Pause / resume |
 
 With the controller a whole flight needs no keyboard: D-pad up twice (IDLE, then FLY once the
-engines reach IDLE), right stick up to lift off, △ to hold the height, ✕ to stop and hover.
+engines reach IDLE), right stick up to lift off, △ to hold the height, ✕ to stop and hover. Or let
+the autopilot do it: D-pad right on the ground is AUTO T/O, and D-pad right in the hover steps to
+AUTO LAND. Every press is answered by a short note in the flying view (`ENGINES: IDLE`,
+`AUTOPILOT: HOVER`, or why it was refused).
 
 ### Controller feedback
 
@@ -203,6 +213,64 @@ cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until y
 lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
 `faultlog`, `clearlog`, `params`, `rig`, `ibit`); maintenance mode, rigging and initiated BIT
 need the aircraft on the ground with the engines off.
+
+### Help, state notes and alert advice
+
+Three things tell the pilot what is going on, in the flying view and in every window. They are
+the same everywhere because the simulator makes them and sends them with its status.
+
+**Controls and help card.** F1 or ? in a window, or Help in the image generator's menu, shows every
+control on one screen, controller and keyboard: starting the engines, lifting off, holding the
+height, each autopilot mode and how to engage it, the views, acknowledging, the menu. The same key
+(or Esc, or a click on the card) hides it. The command is `ui help on|off|toggle`; every window
+follows.
+
+![The controls and help card over the outside view](docs/images/overlay-help.png)
+
+**State notes.** When something you did takes effect, a short line says so for about three
+seconds: `ENGINES: STARTING`, `ENGINES: IDLE`, `ENGINES: FLY`, `ROTOR AT FLIGHT SPEED: READY TO
+LIFT OFF`, `AUTOPILOT: ALT HDG`, `AUTOPILOT OFF: a control was moved`, `MISSION ENGAGED`. When it
+does not, the note is amber and gives the reason: `HOVER not available: on the ground`, `AUTO LAND
+not available: ground speed above 5 m/s (HOVER first)`, `ENGINE 1 did not start: its start was
+aborted. Switch OFF, then start again`. The notes are also in the EVENTS tab (PILOT NOTES).
+
+**Alert advice.** Every crew alert comes with why it is on and what to do, in at most three
+steps. The newest unacknowledged warning (else caution) is shown as a card in the flying view; it
+names the cause when the simulator knows it (an injected failure, or the fault record), shows the
+values to watch against their limits, and says which button acknowledges. A few seconds after the
+acknowledge it leaves. An alert that is only the consequence of another waits for it: after a
+double engine failure the card stays on DUAL ENG OUT (the autorotation) when BATT ONLY comes on.
+
+![The advice card of an engine failure and a state note, over the outside view](docs/images/overlay-advice.png)
+
+*`overlay.html` with a test background: the advice card of ENG 1 FAIL after `fault eng 1
+flameout`, and the note of the HOVER button.*
+
+| Where | What it shows |
+|---|---|
+| `overlay.html` | The page made to be drawn over the image generator's outside view: transparent, and empty while there is nothing to say. The advice card (top left), the notes (top right) and the help card on request ([ground-station-protocol.md](docs/icd/ground-station-protocol.md), "Overlay page") |
+| Ground station | Click an alert in the CAS panel for its advice; a new warning or caution opens the card by itself (ADVICE ON/OFF on the panel turns that off in every window: `ui advice on\|off`, kept for the next start). The notes appear over the 3D view |
+| Telemetry window | The advice of the selected or newest alert inside the CAS panel, with its source |
+| Cockpit CAS display (`display.html?d=cas`) | The alert list, and under it WHY and DO for the newest alert |
+
+The engine display (`display.html?d=eng`, and the engine panel of the windows) shows each engine's
+switch and its state in words (OFF, STARTING, IDLE, FLY), and the cockpit PFD carries the mode
+annunciator: the engaged autopilot modes in green (`AP HOVER HOLD`), `AP OFF` when none is, and
+the control law when it is not NORMAL.
+
+The advice is a database, `advice/cas.ini`: one entry per alert with the message, why, do, the
+source of the procedure and what makes the action right for this simulator (how long a part
+lasts in its model, which modes are lost, what the flight computers do by themselves). The
+sources are the FAA Helicopter Flying Handbook (FAA-H-8083-21B, chapter 11), the EHEST leaflet
+HE 11 for the levels of urgency, and the type-certificate data sheets for the limits; the
+electrical alerts follow the feed table of [docs/design/electrical-power.md](docs/design/electrical-power.md)
+(one bus lost: carry on; battery only: land inside the endurance, the computers stop with it).
+`python tools/gen_advice.py --check` (in `make params-check` and CI) fails when an alert has no
+entry and prints the lines to add. Format, sources and every entry:
+[docs/design/alert-advice.md](docs/design/alert-advice.md). It is training material for this
+simulator, not a flight manual.
+
+![The launcher at its first start: HOW TO FLY is open](docs/images/launcher-howto.png)
 
 ### Scenarios, failures and weather
 
@@ -673,7 +741,9 @@ has no oil pressure, so its OIL P bar is grey rather than red.
 
 **Crew alerting.** A hydraulic failure and an engine flame-out in cruise: the flight software
 lights MASTER WARNING and MASTER CAUTION, the engine tries to relight, and engine 2 goes to its
-one-engine-inoperative rating.
+one-engine-inoperative rating. A warning is spoken until it is acknowledged, a caution once.
+Click an alert for why it is on and what to do
+([Help, state notes and alert advice](#help-state-notes-and-alert-advice)).
 
 ![CAS: master warning and master caution lit](docs/images/cas.png)
 
@@ -1060,8 +1130,10 @@ make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
 make params     # regenerate the parameter headers and fault catalogues from params/ and faults/,
-                # and the function names of the fault records (tools/gen_func_names.py)
-make params-check  # check them: in step with the databases and sources, values in range, codes unique
+                # the function names of the fault records (tools/gen_func_names.py) and the
+                # alert advice table from advice/ (tools/gen_advice.py)
+make params-check  # check them: in step with the databases and sources, values in range, codes unique,
+                # an advice entry for every crew alert
 make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), unit tests run
 ```
 
@@ -1070,7 +1142,9 @@ database (`params/*.ini`, with unit, range and source) and every fault code an e
 catalogue database (`faults/*.ini`). The `*_params.h`, `azos_limits.h`, `azos_faults.h`,
 `bus_faults.h` and `fcs_faults.h` headers are generated from them; edit the database and run
 `make params` ([docs/design/parameters.md](docs/design/parameters.md),
-[docs/design/fault-catalogue.md](docs/design/fault-catalogue.md)).
+[docs/design/fault-catalogue.md](docs/design/fault-catalogue.md)). The advice of the crew alerts
+is a third database (`advice/cas.ini`, [docs/design/alert-advice.md](docs/design/alert-advice.md)):
+a new alert in the CAS table needs its entry there.
 
 The scenario tests fly with nominal sensor noise. Set `AZOS_NOISE=off` or `AZOS_NOISE=high` to
 use another level.
@@ -1119,9 +1193,10 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `obstacles/` | Saved obstacle sets of the MISSION map (`obs save`, `obs load`) |
 | `params/` | Parameter database: every constant with type, unit, range and source (headers generated from it) |
 | `faults/` | Fault catalogue database: every fault code with severity, meaning, detection, crew alert and maintenance message |
+| `advice/` | Alert advice database: for every crew alert, why it is on, what to do and the source of the procedure (the table the simulator serves is generated from it) |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
 | `docs/` | Interface control document, design notes (`docs/design/`) and DO-178C life-cycle data |
-| `tools/` | Traceability tool, coding-rule checker, scenario runner, glossary, parameter and fault catalogue generators and importers, airport and terrain builders, mock ground-station server and IG |
+| `tools/` | Traceability tool, coding-rule checker, scenario runner, glossary, parameter, fault catalogue and alert advice generators and importers, airport and terrain builders, mock ground-station server and IG |
 
 ## Licence
 

@@ -23,11 +23,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compiler
         run: gcc --version | head -1
-      - name: Parameter and fault catalogue databases (generated files in step, ranges, codes)
+      - name: Parameter, fault catalogue and alert advice databases (in step, ranges, codes, advice for every alert)
         run: |
           python tools/gen_faults.py --check
           python tools/gen_params.py --check
           python tools/gen_func_names.py --check
+          python tools/gen_advice.py --check
           python tests/tools/test_data_tools.py
       - name: Build
         run: make -j8 all
@@ -66,6 +67,7 @@ jobs:
             python3 tools/gen_faults.py --check
             python3 tools/gen_params.py --check
             python3 tools/gen_func_names.py --check
+            python3 tools/gen_advice.py --check
             python3 tests/tools/test_data_tools.py
             make -j8 all
             make test   # scenario cases in parallel: tools/run_scenarios.py

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AZOS overlay</title>
+<!-- keep this title: the image generator shows the page only when it has it (docs/icd/ground-station-protocol.md, "Overlay page") -->
+<link rel="icon" href="data:,">
+<!--
+  Pilot guidance over a flying view, for external renderers (the image generator composites it over
+  the outside view, and loads it with ig=1):
+  overlay.html[?ig=1][&ws=<host:port>][&bg=sky|ground|split|<colour>]
+  The background is transparent and the page draws NOTHING while there is nothing to say: the advice
+  card of the newest alert, short state notes, and the controls and help card on request.
+  See docs/icd/ground-station-protocol.md, "Overlay page".
+-->
+<link rel="stylesheet" href="overlay.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  #host { position: fixed; inset: 0; }
+  #msg { position: fixed; left: 50%; bottom: 2vh; transform: translateX(-50%); max-width: 90vw; padding: 1vh 2vw;
+    font: bold 2.4vh Consolas, "Courier New", monospace; color: #ff4040; background: rgba(0, 0, 0, .85); border: 0.3vh solid #ff4040; }
+  /* test backgrounds (?bg=): what the picture behind may look like */
+  body.bg-sky { background: linear-gradient(#dfefff, #8fc3f5 60%, #b9dcf7); }
+  body.bg-ground { background: linear-gradient(#1c2a1c, #0c120c); }
+  body.bg-split { background: linear-gradient(#eaf4ff 0%, #9fcdf7 46%, #5d6b4a 50%, #1a2416 100%); }
+</style>
+<script>
+/* Script errors (including a module that fails to load) show on the page, not only in the console. */
+function overlayError(text) {
+  var m = document.getElementById('msg');
+  if (!m) return;
+  m.textContent = 'OVERLAY ERROR: ' + text;
+  m.hidden = false;
+}
+window.addEventListener('error', function (e) {
+  var where = e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '';
+  overlayError((e.message || e) + where);
+});
+window.addEventListener('unhandledrejection', function (e) {
+  overlayError(e.reason && e.reason.message ? e.reason.message : e.reason);
+});
+</script>
+</head>
+<body>
+<div id="host"></div>
+<div id="msg" hidden></div>
+<script type="module" src="js/overlay.js"></script>
+</body>
+</html>

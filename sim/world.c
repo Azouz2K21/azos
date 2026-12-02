@@ -480,6 +480,7 @@ static void elec_world_step(world_t *w)
 void world_button(world_t *w, uint32_t b)
 {
     uint8_t i;
+    w->btn_seen |= b;
     if (sensors_button(w, b)) {
         return; /* make and bounce edges latched by sensors_cockpit */
     }

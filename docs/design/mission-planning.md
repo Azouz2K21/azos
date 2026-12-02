@@ -314,7 +314,7 @@ minutes into the cruise, the fuel at the landing within 25 kg.
 | Position error, lanes A / B / C | 4.0 / 4.0 / 4.0 m | 4.4 / 4.4 / 4.4 m |
 | Difference between the lanes | 0.000 m (the same position code) | 0.000 m |
 | Grid convergence at the destination | -1.12 deg | -2.35 deg (magnetic variation 12.8 deg) |
-| Test time | about 5 minutes (13 on a loaded host) | 15 to 30 minutes |
+| Test time | 11 to 14 minutes (on the development PC with other builds running) | 26 minutes (the same) |
 
 The position error is the receivers' (the navigation filter follows the GNSS position), the same
 at the destination as at the departure: nothing grows with the distance flown.
@@ -325,12 +325,13 @@ at the destination as at the departure: nothing grows with the distance flown.
   Now the climb speed.
 - The descent at the cruise speed: down the 4 deg path a ground speed of 65 m/s asks for
   4.5 m/s, more than the 4 m/s the flight management descends at, and the aircraft fell more
-  than 60 m behind the path (path-limit fault). Now the descent speed, 50 m/s (section 6).
+  than 60 m behind the path (path-limit fault); at 70 m/s it asks for 4.9 m/s, and the first
+  flight from Los Angeles in the simulator at `sim speed 4` was still 460 m above the approach
+  path 2 km before San Francisco's runway: a go-around and a second approach. Now the descent
+  speed, 50 m/s (section 6).
 - The step down after a leg held high by its minimum: the altitude target fell by the whole
   difference at the waypoint, 1800 m after the mountain, and the aircraft was "off its path"
-  for seven minutes. Now a ramp down the descent gradient (section 6). In the simulator at
-  `sim speed 4`, the same step had the aircraft 700 m high 2 km before San Francisco's runway: a
-  go-around and a second approach.
+  for seven minutes. Now a ramp down the descent gradient (section 6).
 - The fuel prediction during the acceleration to the cruise speed (the time to go at a speed
   still rising) said 9 kg at the destination for a flight that landed with 110: no prediction
   until the speed is reached.

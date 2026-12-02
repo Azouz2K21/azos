@@ -660,7 +660,7 @@ The discrete state of the simulation, sent four times a second (`docs/icd/ground
 
 <!-- BEGIN GENERATED: status (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 123 fields. `[]` marks a field of every element of an array.
+Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 140 fields. `[]` marks a field of every element of an array.
 
 | Field | Type | Example | Meaning |
 |---|---|---|---|
@@ -698,7 +698,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 | `lanes[].boots` | number | `1` | The number of times the lane has started since the simulator started. |
 | `engines[].id` | number | `1` | Engine number |
 | `engines[].switch` | string | `"FLY"` | Engine control switch: OFF, IDLE, FLY |
-| `engines[].state` | string | `"FLY"` | Engine control state of the FADEC: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`, `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`. |
+| `engines[].state` | string | `"FLY"` | Engine control state of the FADEC: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`, `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`. The displays show it in words: `STARTING` for the three start states, `FLY (OEI)`, `STOPPING`, `ABORTED` (`engineWord` in `js/engines.js`). |
 | `engines[].abort` | string | `"NONE"` | Reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`, `HUNG`, `TIMEOUT`. |
 | `engines[].relights` | number | `0` | Automatic relight attempts since power-up. |
 | `fuel.valid` | boolean | `true` | `valid` is false while a tank gauge is invalid or out of range. |
@@ -709,6 +709,23 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 | `cas[].level` | string | `"WARNING"` | Alert level: `WARNING` (red), `CAUTION` (amber), `ADVISORY` (cyan). Sorted most severe first. |
 | `cas[].text` | string | `"ENG 1 FAIL"` | Message text |
 | `cas[].new` | boolean | `true` | The warning or caution has not been acknowledged yet (it flashes). |
+| `cas[].why` | string | `"..."` |  |
+| `cas[].do` | array of string | `["..."]` |  |
+| `cas[].source` | string | `"..."` |  |
+| `cas[].cause` | string | `"eng 1 flameout"` |  |
+| `cas[].fault` | null | `null` |  |
+| `cas[].values` | array | `[]` |  |
+| `advice.current.msg` | number | `0` |  |
+| `advice.current.text` | string | `"ENG 1 FAIL"` |  |
+| `advice.current.level` | string | `"WARNING"` |  |
+| `advice.current.why` | string | `"..."` |  |
+| `advice.current.do` | array of string | `["..."]` |  |
+| `advice.current.source` | string | `"..."` |  |
+| `advice.current.cause` | string | `"eng 1 flameout"` |  |
+| `advice.current.fault` | null | `null` |  |
+| `advice.current.values` | array | `[]` |  |
+| `advice.unack` | number | `1` |  |
+| `crash.crashed` | boolean | `false` |  |
 | `annunc.master_warning` | boolean | `true` | MASTER WARNING lamp |
 | `annunc.master_caution` | boolean | `false` | MASTER CAUTION lamp |
 | `annunc.aural` | string | `"ENG 1 FAIL"` | Text of the alert the aural generator sounds, or null |
@@ -794,7 +811,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 108 headers: every `typedef struct`, 230 structures with 2891 fields. Unit and meaning come from the comment of each field.
+Generated from 111 headers: every `typedef struct`, 242 structures with 2978 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3022,6 +3039,152 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2891 fie
 | `discrete` | `bool[ACT_CH]` |  | Engage discrete of each lane |
 | `supply` | `double[ACT_CH]` | V | Supply voltage of each lane's channels (the bus that feeds the lane) |
 
+#### `sim/advice.h`
+
+**`advice_cause_t`**: An injected failure that is the direct cause of an alert.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `pattern` | `const char *` |  | Words of the failure as the status lists it; "\*" is any word |
+| `why` | `const char *` |  | The why to use with it ("" : the entry's own) |
+
+**`advice_fault_ref_t`**: A fault code whose record raises an alert.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `code` | `uint16_t` |  | FCS fault code (fcs_fault_t) |
+| `detail_lo` | `int` |  | First detail that counts (ADVICE_FAULT_ANY: every detail) |
+| `detail_hi` | `int` |  | Last detail that counts |
+
+**`advice_value_t`**: A live value worth showing with an alert.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `label` | `const char *` |  | Short name |
+| `signal` | `const char *` |  | Signal of the simulator's schema |
+| `unit` | `const char *` |  | Unit |
+| `kind` | `uint8_t` |  | ADVICE_LIMIT_\* |
+| `limit` | `double` |  | The limit (a parameter of the database) |
+
+**`advice_entry_t`**: The advice of one crew-alerting message.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `message` | `const char *` |  | Text of the message, as the CAS table has it |
+| `why` | `const char *` |  | What the aircraft has detected |
+| `step` | `const char *[ADVICE_STEPS_MAX]` |  | What the pilot does, in order |
+| `n_steps` | `uint8_t` |  |  |
+| `source` | `const char *` |  | Where the procedure comes from |
+| `cause` | `const advice_cause_t *` |  | Injected failures that name the cause |
+| `n_cause` | `uint8_t` |  |  |
+| `fault` | `const advice_fault_ref_t *` |  | Fault records that raise it |
+| `n_fault` | `uint8_t` |  |  |
+| `value` | `const advice_value_t *` |  | Live values |
+| `n_value` | `uint8_t` |  |  |
+| `follows` | `const uint8_t *` |  | Messages this alert is a consequence of (fcs_cas_t) |
+| `n_follows` | `uint8_t` |  |  |
+
+**`advice_cas_t`**: One active crew alert.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `msg` | `uint8_t` |  | Message number (fcs_cas_t) |
+| `level` | `uint8_t` |  | fcs_cas_level_t |
+| `unack` | `bool` |  | Not yet acknowledged |
+
+**`advice_fault_t`**: One active fault record of the source lane.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `code` | `uint16_t` |  | FCS fault code |
+| `detail` | `uint8_t` |  | Its detail |
+
+**`advice_in_t`**: What the guidance looks at, each step.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `ok` | `bool` |  | The source lane's telemetry is valid |
+| `cas` | `const advice_cas_t *` |  | Active crew alerts |
+| `n_cas` | `int` |  |  |
+| `injected` | `const char *const *` |  | Texts of the injected failures (status "injected") |
+| `n_injected` | `int` |  |  |
+| `faults` | `const advice_fault_t *` |  | Active fault records |
+| `n_faults` | `int` |  |  |
+| `eng_sw` | `uint8_t[HAL_ENGINES]` |  | Engine switches (HAL_ENG_SW_\*) |
+| `eng_state` | `uint8_t[HAL_ENGINES]` |  | Engine states (fcs_eng_state_t) |
+| `maint` | `bool` |  | Maintenance mode is active |
+| `ap` | `uint16_t` |  | Engaged autopilot modes (AP_\*) |
+| `law` | `uint8_t` |  | Active control law (fcs_law_t) |
+| `phase` | `uint8_t` |  | Flight phase (fcs_phase_t) |
+| `wow` | `bool` |  | On the ground |
+| `vel_ok` | `bool` |  | Velocity valid |
+| `att_ok` | `bool` |  | Attitude valid |
+| `alt_ok` | `bool` |  | Altitude valid |
+| `gs` | `double` | m/s | Ground speed |
+| `fms_why` | `const char *` |  | Why the mission is not engaged ("" or NULL: no reason) |
+| `buttons` | `uint32_t` |  | Cockpit buttons pressed since the last step (HAL_BTN_\*) |
+
+**`advice_note_t`**: A state note.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `level` | `const char *` |  | Event level: "NOTE" or "REFUSED" |
+| `text` | `char[ADVICE_NOTE_TEXT]` |  |  |
+
+**`advice_out_t`**: The notes of one step.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `note` | `advice_note_t[ADVICE_NOTES_MAX]` |  |  |
+| `n` | `int` |  |  |
+
+**`advice_pending_t`**: A mode button waiting for its result.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `btn` | `uint32_t` |  | HAL_BTN_\* |
+| `due` | `double` | s | When the mode must be engaged |
+
+**`advice_t`**: State of the guidance.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `init` | `bool` |  | A baseline of the aircraft state was taken |
+| `born` | `uint32_t[ADVICE_MSG_MAX]` |  | Order in which each active message came on (0: off) |
+| `count` | `uint32_t` |  | Messages that came on so far |
+| `current` | `int` |  | Message to read now, -1 none |
+| `unack` | `int` |  | Unacknowledged warnings and cautions |
+| `eng_sw` | `uint8_t[HAL_ENGINES]` |  | Switches in the last step |
+| `phase` | `uint8_t` |  | Flight phase in the last step |
+| `eng_word` | `int[HAL_ENGINES]` |  | State word of each engine as last seen |
+| `eng_pend` | `int[HAL_ENGINES]` |  | Word waiting to be noted, -1 none |
+| `eng_pend_t` | `double[HAL_ENGINES]` | s | Since when |
+| `sw_check` | `bool[HAL_ENGINES]` |  | A switch was moved up: check that the engine starts |
+| `sw_t` | `double[HAL_ENGINES]` | s | When |
+| `ap_noted` | `uint16_t` |  | Autopilot modes of the last note |
+| `ap_last` | `uint16_t` |  | Modes in the last step |
+| `ap_t` | `double` | s | Since when they are the same |
+| `btn_t` | `double` | s | Last autopilot button press |
+| `pend` | `advice_pending_t[ADVICE_PENDING_MAX]` |  |  |
+| `n_pend` | `int` |  |  |
+
+**`advice_crash_t`**: What is known about a crash.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `crashed` | `bool` |  | The aircraft has crashed |
+| `reason` | `const char *` |  | The model's reason ("Hard landing (4.2 m/s)") |
+| `collided` | `bool` |  | It hit an obstacle |
+| `obstacle` | `unsigned` |  | Which one (its id) |
+| `hit_text` | `const char *` |  | The obstacle hit in words ("main rotor hit obstacle 1 (cyl)") |
+| `agl` | `double` | m | Height above the ground |
+| `n` | `double` | m north and east of the origin | Position |
+| `e` | `double` | m north and east of the origin | Position |
+| `hdg_deg` | `double` | deg | Heading |
+| `pos_max` | `double` | m | Largest \|n\| and \|e\| the start command takes |
+| `ig_ground` | `bool` |  | The image generator's scenery sets the ground |
+| `terrain` | `bool` |  | A terrain grid is loaded |
+
 #### `sim/app_host.h`
 
 **`app_monitor_t`**: One monitor, in virtual-screen pixels.
@@ -3043,6 +3206,7 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2891 fie
 | `telemetry_monitor` | `int` |  | 1..n, 0 = choose (another than Unreal's) |
 | `sound` | `bool` |  | Unreal's sound on (off: -nosound) |
 | `world` | `app_world_t` |  | Scenery of the IG: cesium (default) or google (opt-in) |
+| `advice` | `bool` |  | The advice card of the newest alert is shown (`ui advice`) |
 
 **`app_ig_proc_t`**: The IG process started by the app host.
 
@@ -3089,6 +3253,7 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2891 fie
 | `launch` | `app_launch_fn` |  | Process launcher (the real one by default) |
 | `launch_ctx` | `void *` |  |  |
 | `no_windows` | `bool` |  | Tests: never look for or move real windows |
+| `help` | `bool` |  | The controls and help card is shown (`ui help`) |
 
 #### `sim/app_tables.h`
 
@@ -3123,7 +3288,7 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2891 fie
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `msg` | `uint8_t` |  | Message number (fcs_cas_t) |
-| `level` | `uint8_t` |  | 0 warning, 1 caution, 2 advisory (fcs CAS levels) |
+| `level` | `uint8_t` |  | fcs_cas_level_t: CAS_WARNING, CAS_CAUTION or CAS_ADVISORY |
 | `unack` | `bool` |  | Not yet acknowledged |
 
 **`aural_t`**: Sequencer state.
@@ -4899,6 +5064,7 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2891 fie
 | `fcs_src` | `uint8_t` |  | Lane used for FCS telemetry |
 | `epoch_ms` | `uint64_t` |  | Start of frame 0 of the lanes (frame alignment) |
 | `resets` | `uint32_t` |  | Simulator resets (schema resend) |
+| `btn_seen` | `uint32_t` |  | Cockpit buttons pressed (HAL_BTN_\*) since the pilot guidance last looked (sim/sitl_main.c, sim/advice.h) |
 | `mis` | `world_mission_t` |  | Mission data loader |
 | `geo_lat` | `double` | deg WGS84 | Origin |
 | `geo_lon` | `double` | deg WGS84 | Origin |
@@ -4929,7 +5095,7 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2891 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 176 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3158 constants.
+Generated from 181 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3183 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6482,6 +6648,45 @@ Generated from 176 files: every `#define` at file level (include guards and macr
 | `MCE_DITHER_DUTY` | `0.5` |  |  | Fraction of the dither period spent at +d (a symmetric square wave) |
 | `MCE_SELFTEST_SPLIT` | `0.5` |  |  | Fraction of the power-up self test spent driving positive current (the rest negative) |
 
+#### `sim/advice.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `N_MODES` | `((int)(sizeof(k_modes) / sizeof(k_modes[0])))` |  |  |  |
+| `ADVICE_FAULT_NAME(name, code, maint)` | `{ (uint16_t)(code), (maint) },` |  |  | Maintenance message of every FCS fault code (faults/fcs.ini) |
+| `N_FAULT_NAMES` | `((int)(sizeof(k_fault_names) / sizeof(k_fault_names[0])))` |  |  |  |
+
+#### `sim/advice_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `ADVICE_STEPS_MAX` | `3u` |  |  | Most steps of the "do" of one alert, count |
+| `ADVICE_MSG_MAX` | `128u` |  |  | Message numbers the advice tracks (the flight computers' CAS_COUNT must be at or below), count |
+| `ADVICE_WHY_TEXT` | `280u` |  | bytes | Longest "why" of an alert as served: the sentence of the database and the cause in brackets, with its terminating zero |
+| `ADVICE_ITEM_JSON` | `2048u` |  | bytes | Buffer for the advice of one alert as JSON (why, do, source, cause, fault, live values) |
+| `ADVICE_INJ_MAX` | `128u` |  |  | Most injected failures listed in the status and looked at for the cause of an alert, count |
+| `ADVICE_STATUS_JSON` | `3072u` |  | bytes | Buffer for the "advice" object of the status (the alert to read now with its advice) |
+| `ADVICE_STEP_HZ` | `20.0` |  | Hz | Rate at which the simulator looks at the alerts and the aircraft state for the advice and the state notes |
+| `ADVICE_FAULT_ANY` | `(-1)` |  |  | Detail of a fault of an advice entry that stands for any detail |
+| `ADVICE_NOTE_TEXT` | `112u` |  | bytes | Longest state note, with its terminating zero (at most WORLD_EVENT_TEXT_LEN) |
+| `ADVICE_NOTES_MAX` | `6u` |  |  | Most notes one step can give, count |
+| `ADVICE_ENG_MERGE_S` | `1.5` |  | s | Time one engine's change waits for the same change of the other engine, so that both give one note ("ENGINES: FLY") |
+| `ADVICE_AP_SETTLE_S` | `0.4` |  | s | Time the engaged autopilot modes must stay the same before their change is noted |
+| `ADVICE_REFUSE_S` | `0.8` |  | s | Time after a mode button within which the mode must be engaged, else the press is noted as refused with the reason |
+| `ADVICE_ENG_REFUSE_S` | `2.0` |  | s | Time after an engine switch is moved up within which the engine must leave OFF, ABORT or FAILED, else the note says why it did not start |
+| `ADVICE_PENDING_MAX` | `8u` |  |  | Mode button presses waiting for their result at once, count |
+| `ADVICE_BTN_AGAIN_S` | `3.0` |  | s | Time after AP OFF within which the autopilot going off is taken as the pilot's own choice (no reason is given in the note) |
+| `ADVICE_CRASH_GROUND_AGL_M` | `8.0` |  | m | Height above the ground at or below which a crash without an obstacle hit is a contact with the ground (above it: a failure in flight) |
+| `ADVICE_AGAIN_HEIGHT_M` | `30.0` |  | m | Height above the ground of the hover of "fly again from here" |
+| `ADVICE_CRASH_JSON` | `1024u` |  | bytes | Buffer for the crash record as JSON |
+| `ADVICE_CMD_TEXT` | `120u` |  | bytes | Longest command of a "fly again" choice, with its terminating zero |
+
+#### `sim/advice_table.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `ADVICE_ENTRIES` | `82u` |  |  | Entries of advice_table, in the order of the CAS table (fcs_cas_t) |
+
 #### `sim/app_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -6532,6 +6737,12 @@ Generated from 176 files: every `#define` at file level (include guards and macr
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `APP_WORLD_NAMES` | `3` |  |  | Worlds the IG may be started with |
+
+#### `sim/aural.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `LEVEL_CAUTION` | `((uint8_t)CAS_CAUTION)` |  |  | The level of a caution as the flight computers number it (fcs_cas_level_t) |
 
 #### `sim/aural_params.h`
 
@@ -8573,7 +8784,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 108 headers: 148 enumerations with 1154 members. A member without a value in the source has the previous value plus one.
+Generated from 111 headers: 149 enumerations with 1158 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -9870,6 +10081,16 @@ Generated from 108 headers: 148 enumerations with 1154 members. A member without
 | `MCE_F_OVERTEMP` | `7` | Power-stage cooling lost: electronics heat up. |
 | `MCE_F_COUNT` | `8` | Number of members (not a value) |
 
+#### `sim/advice.h`
+
+**(unnamed `enum`)**: Kinds of limit of a live value.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `ADVICE_LIMIT_NONE` | `0` |  |
+| `ADVICE_LIMIT_MIN` | `1` |  |
+| `ADVICE_LIMIT_MAX` | `2` |  |
+
 #### `sim/app_host.h`
 
 **`app_page_t`**: Pages `ui open` knows (APP_PAGE_COUNT).
@@ -10221,7 +10442,8 @@ Generated from 108 headers: 148 enumerations with 1154 members. A member without
 | `PAD_ACT_ENG_UP` | `5` | D-pad up: each engine switch one step up. |
 | `PAD_ACT_ENG_DOWN` | `6` | D-pad down held on the ground: each engine switch one step down. |
 | `PAD_ACT_GLANCE` | `7` | D-pad left: glance at the panel and back (ground station cockpit view). |
-| `PAD_ACT_COUNT` | `8` | Number of members (not a value) |
+| `PAD_ACT_AP_NEXT` | `8` | D-pad right: the next autopilot mode ("ap next", sim/commands.c). |
+| `PAD_ACT_COUNT` | `9` | Number of members (not a value) |
 
 **(unnamed `enum`)**: How the collective lever is flown.
 
