@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "obst_icd.h"
 
 const char *const sim_fms_phase_names[FMS_PHASE_COUNT] = {
     "PREFLIGHT", "TAKEOFF", "CLIMB", "CRUISE", "DESCENT", "APPROACH", "LANDING", "LANDED", "GO_AROUND"
@@ -101,8 +102,13 @@ static void upload(world_t *w, uint8_t corrupt)
         memset(m->up.wpt[k].pad, 0, sizeof(m->up.wpt[k].pad));
     }
     m->up.crc = fcs_fms_route_crc(&m->up);
+    /* the obstacle list goes with the route, under the same upload number */
+    memset(&m->obst_up, 0, sizeof(m->obst_up));
+    m->obst_up.id = m->up.id;
+    m->obst_up.crc = obst_icd_crc(&m->obst_up);
     m->uploaded = true;
     m->corrupt = corrupt;
+    m->obst_corrupt = 0u;
     world_event(w, corrupt ? "WARN" : "INFO", "Route %u uploaded: %u waypoints, origin elevation %.0f m%s",
                 (unsigned)m->up.id, (unsigned)m->up.n, w->env.elev, corrupt ? " (CRC corrupted)" : "");
 }
@@ -207,7 +213,9 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
         ok ? fmod((double)t->crs * SIM_MISSION_R2D + SIM_MISSION_DEG_TURN, SIM_MISSION_DEG_TURN) : 0.0, ok ? t->tod : 0.0);
     PUT("\"draft\":%u,\"uploaded\":", (unsigned)m->draft.n);
     if (m->uploaded) {
-        PUT("{\"id\":%u,\"elev\":%.1f,\"crc\":\"%08x\",\"wpts\":[", (unsigned)m->up.id, m->up.elev, (unsigned)m->up.crc);
+        PUT("{\"id\":%u,\"elev\":%.1f,\"crc\":\"%08x\",\"obst\":{\"id\":%u,\"n\":%u,\"crc\":\"%08x\"},\"wpts\":[",
+            (unsigned)m->up.id, m->up.elev, (unsigned)m->up.crc, (unsigned)m->obst_up.id, (unsigned)m->obst_up.n,
+            (unsigned)m->obst_up.crc);
         for (i = 0; i < m->up.n && i < HAL_ROUTE_MAX; i++) {
             const hal_wpt_t *p = &m->up.wpt[i];
             PUT("%s{\"n\":%.1f,\"e\":%.1f,\"alt\":%.1f,\"spd\":%.1f,\"type\":\"%s\"}", i ? "," : "", p->n, p->e, p->alt,

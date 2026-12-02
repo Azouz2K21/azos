@@ -666,6 +666,97 @@ static void route_segment(hal_sitl_io_t *r, const azos_u8 *data)
 }
 
 /**
+ * @brief Report a refused obstacle list.
+ *
+ * @llr LLR-HAL-BUS-185 obst_refuse shall forget the obstacle list (the read returns HAL_E_INVALID
+ *      until a list is accepted), keep the result, and report BP_FLT_CAN_OBST_LEN (detail the
+ *      count) for OBST_ICD_E_COUNT, BP_FLT_CAN_OBST_CRC (detail the upload number) for
+ *      OBST_ICD_E_CRC and BP_FLT_CAN_OBST_VALUE (detail obstacle index << 8 | result) for any
+ *      other result.
+ * @trace HLR-HAL-068, HLR-HAL-069, HLR-HAL-035
+ */
+static void obst_refuse(hal_sitl_io_t *r, obst_icd_result_t res, azos_u8 bad)
+{
+    hal_sitl_drv_t *d = &r->drv;
+    hal_sitl_obst_rx_t *q = &d->obst;
+    q->have = AZOS_FALSE;
+    q->refused = (azos_u8)res;
+    if (res == OBST_ICD_E_COUNT) {
+        HAL_FAULT_SITL(d, &r->hw, BP_FLT_CAN_OBST_LEN, BP_SEV_FAULT, BP_SRC_CAN, bad);
+    } else if (res == OBST_ICD_E_CRC) {
+        HAL_FAULT_SITL(d, &r->hw, BP_FLT_CAN_OBST_CRC, BP_SEV_FAULT, BP_SRC_CAN, q->cand.id);
+    } else {
+        HAL_FAULT_SITL(d, &r->hw, BP_FLT_CAN_OBST_VALUE, BP_SEV_FAULT, BP_SRC_CAN,
+                       ((azos_u32)bad << BP_DETAIL_CH_SHIFT) | (azos_u32)res);
+    }
+}
+
+/**
+ * @brief Take one accepted obstacle segment.
+ *
+ * @llr LLR-HAL-BUS-186 obst_segment shall forget the obstacle list when the segment's valid flag
+ *      is clear (the loader holds none); otherwise a segment other than the one expected shall
+ *      restart the assembly, reporting BP_FLT_CAN_OBST when one was in progress; the expected
+ *      segment (segment 0 after a restart) shall be stored at 5 x its index; segment 0 shall give
+ *      the serialised length from its count (obst_icd_len), and a count above HAL_OBST_MAX shall
+ *      refuse the list (obst_refuse, OBST_ICD_E_COUNT) and restart the assembly; when the stored
+ *      segments cover the length the list shall be decoded and checked (obst_icd_decode) and
+ *      either kept as the latest list (the refusal cleared) or refused (obst_refuse), and the
+ *      assembly restarted.
+ * @trace HLR-HAL-068, HLR-HAL-069
+ */
+static void obst_segment(hal_sitl_io_t *r, const azos_u8 *data)
+{
+    hal_sitl_drv_t *d = &r->drv;
+    hal_sitl_obst_rx_t *q = &d->obst;
+    azos_u8 seg = data[BP_ROUTE_SEG_BYTE];
+    if ((data[BP_E2E_CTR_BYTE] & BP_F_VALID) == 0u) {
+        q->have = AZOS_FALSE;
+        q->next = 0u;
+        q->len = 0u;
+    } else {
+        if (seg != q->next) {
+            if (q->next != 0u) {
+                HAL_FAULT_SITL(d, &r->hw, BP_FLT_CAN_OBST, BP_SEV_WARNING, BP_SRC_CAN,
+                               ((azos_u32)seg << BP_DETAIL_CH_SHIFT) | q->next);
+            }
+            q->next = 0u;
+            q->len = 0u;
+        }
+        if (seg == q->next) {
+            azos_u16 at = (azos_u16)((azos_u16)seg * BP_ROUTE_SEG_LEN);
+            azos_u8 k;
+            for (k = 0u; (k < BP_ROUTE_SEG_LEN) && ((at + k) < BP_OBST_BYTES_MAX); k++) {
+                q->buf[at + k] = data[BP_ROUTE_DATA_BYTE + k];
+            }
+            q->next++;
+            if (seg == 0u) {
+                azos_u8 n = q->buf[BP_OBST_N_BYTE];
+                if (n > HAL_OBST_MAX) {
+                    obst_refuse(r, OBST_ICD_E_COUNT, n);
+                    q->next = 0u;
+                } else {
+                    q->len = obst_icd_len(n);
+                }
+            }
+            if ((q->len > 0u) && (((azos_u16)q->next * BP_ROUTE_SEG_LEN) >= q->len)) {
+                azos_u8 bad = 0u;
+                obst_icd_result_t res = obst_icd_decode(q->buf, q->len, &q->cand, &bad);
+                if (res == OBST_ICD_OK) {
+                    q->list = q->cand;
+                    q->have = AZOS_TRUE;
+                    q->refused = (azos_u8)OBST_ICD_OK;
+                } else {
+                    obst_refuse(r, res, bad);
+                }
+                q->next = 0u;
+                q->len = 0u;
+            }
+        }
+    }
+}
+
+/**
  * @brief Receive one CAN frame.
  *
  * @llr LLR-HAL-BUS-125 can_frame_in shall add the frame's bit time to the CBIT window and
@@ -676,9 +767,10 @@ static void route_segment(hal_sitl_io_t *r, const azos_u8 *data)
  *      (each also counted in the CBIT window) for a wrong CRC, a repeated counter or a counter
  *      jump, and BP_FLT_CAN_E2E_LOST when one message was lost; an accepted payload and its time
  *      shall become the message's latest payload, count one accepted payload and clear the
- *      rejected count, and a route segment shall go to route_segment. A frame received on the
- *      other bus than its catalogue entry shall be reported as BP_FLT_CAN_ID, and a frame
- *      rejected for its RCI, length or end-to-end check shall count one rejected frame (reject).
+ *      rejected count, a route segment shall go to route_segment and an obstacle segment to
+ *      obst_segment. A frame received on the other bus than its catalogue entry shall be reported
+ *      as BP_FLT_CAN_ID, and a frame rejected for its RCI, length or end-to-end check shall count
+ *      one rejected frame (reject).
  * @trace HLR-HAL-022, HLR-HAL-023, HLR-HAL-024, HLR-HAL-035
  */
 static void can_frame_in(hal_sitl_io_t *r, azos_u8 bus, const hal_sitl_can_rx_t *in)
@@ -731,6 +823,10 @@ static void can_frame_in(hal_sitl_io_t *r, azos_u8 bus, const hal_sitl_can_rx_t 
                 m->rejects = 0u;
                 if (def == (azos_u8)BC_ROUTE) {
                     route_segment(r, f->data);
+                } else if (def == (azos_u8)BC_OBST) {
+                    obst_segment(r, f->data);
+                } else {
+                    /* a data message: read by its HAL operation */
                 }
             }
         }
@@ -2405,6 +2501,33 @@ hal_status_t hal_sitl_route_read(void *ctx, hal_route_t *out)
         hal_sitl_bus_service(r);
         ok = can_fresh(r, (azos_u8)BC_ROUTE, 0u) && r->drv.route.have;
         *out = r->drv.route.route;
+        st = ok ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @brief Read the obstacle list.
+ *
+ * @llr LLR-HAL-BUS-187 hal_sitl_obstacles_read shall report BP_FLT_NULL_OBST and return
+ *      HAL_E_PARAM for a NULL output; otherwise give the last obstacle list accepted from the
+ *      mission data loader's segments (LLR-HAL-BUS-186) and return HAL_OK while the obstacle
+ *      message is fresh (LLR-HAL-BUS-127), a list has been accepted and none refused since, and
+ *      HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-068
+ */
+hal_status_t hal_sitl_obstacles_read(void *ctx, hal_obstacles_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if (out == NULL) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_OBST, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        azos_bool ok;
+        hal_sitl_bus_service(r);
+        ok = can_fresh(r, (azos_u8)BC_OBST, 0u) && r->drv.obst.have;
+        *out = r->drv.obst.list;
         st = ok ? HAL_OK : HAL_E_INVALID;
     }
     return st;

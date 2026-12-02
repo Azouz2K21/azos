@@ -26,8 +26,8 @@ extern "C" {
 #endif
 
 /* The dimensions of the interface (HAL_LANES, HAL_ACTS, HAL_ENGINES, HAL_HYD, HAL_FUEL_TANKS,
-   HAL_NVM_SIZE, HAL_CCDL_MAX, HAL_CCDL_CHANNELS, HAL_BUS_MAX, HAL_MAINT_MAX, HAL_ROUTE_MAX) are
-   parameters: hal_params.h, generated from params/hal.ini. */
+   HAL_NVM_SIZE, HAL_CCDL_MAX, HAL_CCDL_CHANNELS, HAL_BUS_MAX, HAL_MAINT_MAX, HAL_ROUTE_MAX,
+   HAL_OBST_MAX) are parameters: hal_params.h, generated from params/hal.ini. */
 
 /** Actuator indices. */
 enum {
@@ -98,6 +98,40 @@ typedef struct {
     hal_wpt_t wpt[HAL_ROUTE_MAX];   /**< Waypoints in flying order. */
     azos_u32 crc;                   /**< CRC-32 of the serialised fields (fcs_fms_route_crc). */
 } hal_route_t;
+
+/** Obstacle shapes (hal_obst_t::kind). */
+enum {
+    HAL_OBST_BOX = 0,  /**< Box: a vertical prism on a rectangle (a wall is a thin box). */
+    HAL_OBST_CYLINDER, /**< Vertical cylinder of radius half_len. */
+    HAL_OBST_KIND_COUNT /**< Number of shapes. */
+};
+
+/**
+ * One obstacle: a vertical prism from bottom to top, in the local north-east frame and above the
+ * origin elevation of the route it was uploaded with (docs/icd/avionics-buses.md section 3,
+ * obstacle segments). A bottom above 0 leaves a gap under it (a bridge, an overhang or the roof
+ * of a tunnel).
+ */
+typedef struct {
+    azos_u8 kind;                    /**< HAL_OBST_*. */
+    azos_u8 group;                   /**< Editor group (0 = none): the walls and roof of one channel share it. The flight software does not use it. */
+    azos_u8 pad[HAL_OBST_PAD_BYTES]; /**< Alignment (zero): the obstacle is 32 bytes. */
+    azos_f32 n, e;                   /**< Centre, m (frame and origin of the route waypoints). */
+    azos_f32 half_len;               /**< Half length along the heading (cylinder: the radius), m. */
+    azos_f32 half_wid;               /**< Half width across the heading (cylinder: equal to half_len, which alone sets the shape), m. */
+    azos_f32 hdg_deg;                /**< Heading of the length axis from true north (0 to below 360), deg. */
+    azos_f32 bottom;                 /**< Bottom above the route's origin elevation, m. */
+    azos_f32 top;                    /**< Top above the route's origin elevation, m (above the bottom). */
+} hal_obst_t;
+
+/** The obstacle list uploaded by the mission data loader with a route. */
+typedef struct {
+    azos_u32 id;                     /**< Upload number: that of the route it was uploaded with; 0 = none. */
+    azos_u8 n;                       /**< Obstacles used (0: an empty list was uploaded). */
+    azos_u8 pad[HAL_WORD_PAD_BYTES]; /**< Alignment (zero). */
+    hal_obst_t obst[HAL_OBST_MAX];   /**< Obstacles; unused entries zero. */
+    azos_u32 crc;                    /**< CRC-32 of the serialised fields (obst_icd_crc, hal/drivers/obst_icd.h). */
+} hal_obstacles_t;
 
 /** Status of a HAL service. */
 typedef enum {
@@ -358,7 +392,8 @@ enum {
     HAL_CUE_SRC_PITCH = 1u << 1,                   /**< Pitch attitude at the envelope limit. */
     HAL_CUE_SRC_SPEED = HAL_CUE_SRC_PITCH << 1u,   /**< Airspeed at the never-exceed speed. */
     HAL_CUE_SRC_NR_LOW = HAL_CUE_SRC_SPEED << 1u,  /**< Rotor speed low. */
-    HAL_CUE_SRC_VRS = HAL_CUE_SRC_NR_LOW << 1u     /**< Vortex-ring state risk. */
+    HAL_CUE_SRC_VRS = HAL_CUE_SRC_NR_LOW << 1u,    /**< Vortex-ring state risk. */
+    HAL_CUE_SRC_OBST = HAL_CUE_SRC_VRS << 1u       /**< Obstacle proximity. */
 };
 
 /** Engine limit that places the collective soft stop (hal_inceptor_cue_t::stop_src). */
@@ -425,6 +460,9 @@ typedef struct {
     hal_status_t (*mag_read)(void *ctx, hal_mag_t *out);
     /** Latest flight-management route from the mission data loader (HAL_E_INVALID: none). */
     hal_status_t (*route_read)(void *ctx, hal_route_t *out);
+    /** Latest obstacle list from the mission data loader, checked (HAL_E_INVALID: none uploaded,
+        or the last upload was refused). */
+    hal_status_t (*obstacles_read)(void *ctx, hal_obstacles_t *out);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */

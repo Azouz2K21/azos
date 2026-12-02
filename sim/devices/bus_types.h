@@ -106,6 +106,11 @@ typedef struct {
     uint8_t route_seg;                     /**< Segment sent next. */
     uint8_t route_nseg;                    /**< Segments of the present cycle. */
     bool route_valid;                      /**< The loader holds a route in the present cycle. */
+    uint8_t obst_buf[BP_OBST_BYTES_MAX];   /**< Mission data loader: obstacle list of the present cycle, serialised. */
+    uint16_t obst_len;                     /**< Its length, bytes. */
+    uint8_t obst_seg;                      /**< Obstacle segment sent next. */
+    uint8_t obst_nseg;                     /**< Obstacle segments of the present cycle. */
+    bool obst_valid;                       /**< The loader holds an obstacle list in the present cycle. */
     bool inited;                           /**< Schedules started. */
 } dev_can_t;
 

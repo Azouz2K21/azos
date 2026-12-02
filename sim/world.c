@@ -702,6 +702,15 @@ static void lane_sensors(world_t *w, uint8_t i)
         io->route = w->mis.up;
         if ((w->mis.corrupt & (1u << i)) != 0u) io->route.crc ^= SIM_MISSION_CRC_FLIP;
     }
+    io->obst_ok = w->mis.uploaded;
+    if (w->mis.uploaded) {
+        /* the loader's copy of the obstacle list, refreshed when the upload or its injected fault changes */
+        uint32_t crc = w->mis.obst_up.crc ^ (((w->mis.obst_corrupt & (1u << i)) != 0u) ? SIM_MISSION_CRC_FLIP : 0u);
+        if (io->obst.id != w->mis.obst_up.id || io->obst.crc != crc || io->obst.n != w->mis.obst_up.n) {
+            io->obst = w->mis.obst_up;
+            io->obst.crc = crc;
+        }
+    }
 
     for (g = 0; g < SF_COUNT; g++) {
         sensor_fault_t *f = &L->sf[g];

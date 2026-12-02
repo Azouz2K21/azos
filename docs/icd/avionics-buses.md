@@ -8,11 +8,11 @@ layouts here match the encoders and decoders in `hal/drivers/` and `apps/fcs/src
 (`sim/devices/`, `sim/mce.c`) use the same catalogue and the same encoders, so the SITL HAL
 decodes real frames.
 
-Requirements: HLR-HAL-020 to HLR-HAL-039, HLR-HAL-060 to HLR-HAL-067 and HLR-FCS-210 to
+Requirements: HLR-HAL-020 to HLR-HAL-039, HLR-HAL-060 to HLR-HAL-069 and HLR-FCS-210 to
 HLR-FCS-214 in `docs/do178c/SRS-HLR.md`. Tests: `tests/unit/test_buses.c` (protocol vectors and
-the bus-load analysis), `tests/unit/test_act.c` (MCE protocol), `tests/unit/test_fcs.c` (CCDL
-layout and checks, fault log) and `tests/scenarios/test_bus_faults.c` (fault injection in the
-loop).
+the bus-load analysis), `tests/unit/test_act.c` (MCE protocol), `tests/unit/test_obstacles.c`
+(obstacle list), `tests/unit/test_fcs.c` (CCDL layout and checks, fault log) and
+`tests/scenarios/test_bus_faults.c` (fault injection in the loop).
 
 ## 1. Architecture
 
@@ -78,6 +78,7 @@ pass-through of raw sensor, MCE, engine-monitoring, drive-train, fuel and route 
 | Drive train: gearbox oil, chips, vibration, torque | CAN-B | drive train 1 to 3 | `drivetrain_read` |
 | Fuel quantity and switches | CAN-B | fuel quantity, fuel switches | `fuel_read` |
 | Flight-management route | CAN-B | route segment | `route_read` |
+| Obstacle list | CAN-B | obstacle segment | `obstacles_read` |
 | Board temperature, rail, current, NVM | I2C | TMP117, INA226, FRAM | CBIT, `nvm_read`/`nvm_write` |
 | Other lanes' sensors and commands | CCDL | channels 0 and 1 | `ccdl_recv` |
 
@@ -98,7 +99,7 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | A429 GNSS | ARINC 429 HS | 100 kbit/s | receiver 3 | 2.9 % | 2.9 % |
 | A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
 | CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 22 % |
-| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 43.6 % | about 35 % |
+| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 46.8 % | about 41 % |
 | CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 13.5 % | about 6 % |
 | SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
@@ -228,7 +229,7 @@ Verified vector: code 0x25555555 → coarse 0x04AAAA, fine 0x555.
 | Bus | Rate | Nodes | Traffic |
 |---|---|---|---|
 | CAN-A (`BP_CAN_A`) | 1 Mbit/s | FCC lane x, MCE channel x of the four actuators | servo commands, MCE status 1 and 2 |
-| CAN-B (`BP_CAN_B`) | 500 kbit/s | FCC lane x, EIU channel x of both engines, DMU, FQU and MDL channel x | engine commands, engine data 1 to 3, drive train 1 to 3, fuel quantity and switches, route segments |
+| CAN-B (`BP_CAN_B`) | 500 kbit/s | FCC lane x, EIU channel x of both engines, DMU, FQU and MDL channel x | engine commands, engine data 1 to 3, drive train 1 to 3, fuel quantity and switches, route and obstacle segments |
 
 Each bus has its own controller, receive FIFO, transmit queue, error counters, faults (detail
 carries the bus) and CBIT results. A babbling or failed CAN-B node cannot delay a servo
@@ -256,8 +257,8 @@ ID = base(FID) + ((DOC + instance) << 2) + lane. The bases are:
 
 Verified vector: servo command, instance 0, lane B → `0x08DA0801`.
 
-Priority follows the identifier: FCC commands first, then fuel, route, drive train, MCE and
-EIU.
+Priority follows the identifier: FCC commands first, then fuel, route and obstacle segments,
+drive train, MCE and EIU.
 
 ### Payload and end-to-end protection (HLR-HAL-023)
 
@@ -265,7 +266,7 @@ EIU.
 |---|---|
 | 0 | CRC-8/SAE-J1850 (poly 0x1D, init 0xFF, xorout 0xFF) over the data ID (DOC \| RCI << 14, low byte first) and bytes 1..n−1 |
 | 1 | Bits 0-3: alive counter 0..14 (15 never sent). Bits 4-7: message flags |
-| 2-3, 4-5, 6-7 | Fields 0, 1, 2: 16-bit big-endian, int16 or uint16 × LSB (route segments: bytes) |
+| 2-3, 4-5, 6-7 | Fields 0, 1, 2: 16-bit big-endian, int16 or uint16 × LSB (route and obstacle segments: bytes) |
 
 The receiver rejects the following, each with its own fault code:
 
@@ -276,7 +277,10 @@ The receiver rejects the following, each with its own fault code:
 A jump of exactly 2 means one message was lost; the data is still accepted and `0x020D` is
 reported. The receiver also rejects an unknown identifier (`0x0204`), the RCI of another lane
 (`0x0205`) and a wrong DLC (`0x0206`). A route segment out of turn restarts the route
-assembly (`0x020F`); a route header with more than `HAL_ROUTE_MAX` waypoints is `0x0210`.
+assembly (`0x020F`); a route header with more than `HAL_ROUTE_MAX` waypoints is `0x0210`. An
+obstacle segment out of turn restarts the obstacle list assembly (`0x0211`); an obstacle list
+with more than `HAL_OBST_MAX` obstacles (`0x0212`), a wrong CRC-32 (`0x0213`) or a bad value
+(`0x0214`) is refused.
 
 A message is valid when it is fresh (within 3 intervals; the timeout onset is `0x0207`), has
 passed E2E and carries the data-valid flag. A node reporting invalid data has onset `0x020B`.
@@ -324,20 +328,21 @@ The worst case is reached by the last instance of each message.
 | MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (2.5 ms after each command) | 1.20 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767 |
 | MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed); current int16 0.001 A |
 
-**CAN-B, 500 kbit/s** (1460 frames/s, 43.6 %)
+**CAN-B, 500 kbit/s** (1560 frames/s, 46.8 %)
 
 | Message | DOC | Inst. | Direction | DLC | Interval | Worst-case response | Flags (byte 1, bits 4-7) | Fields | HAL destination |
 |---|---|---|---|---|---|---|---|---|---|
 | Engine command | 0x300 + engine | 2 | FCC → EIU | 4 | 6.25 ms | 1.43 ms | 0x10 starter, 0x20 igniters, 0x40 fuel shut-off valve open | fuel demand uint16, 1/65535 of maximum | EIU fuel metering |
-| Engine data 1 | 0x380 + engine | 2 | EIU → FCC | 8 | 5 ms | 3.20 ms | 0x10 valid | N1 uint16 0.01 %; TOT int16 0.1 deg C; torque int16 0.01 % | `hal_engine_sens_t` |
-| Engine data 2 | 0x390 + engine | 2 | EIU → FCC | 6 | 20 ms | 3.76 ms | 0x10 valid, 0x20 chip, 0x40 filter impending bypass, 0x80 monitoring valid | oil pressure uint16 0.01 bar; oil temperature int16 0.1 deg C | `hal_engine_sens_t.oil_press`; `hal_engine_mon_t.oil_temp`, `.chip`, `.filter_bypass` |
-| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.40 ms | 0x10 valid | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press` |
-| Drive train 1 | 0x3C0 | 1 | DMU → FCC | 8 | 100 ms | 2.00 ms | 0x10 valid, 0x20 MGB chip, 0x40 TGB chip | MGB oil pressure uint16 0.01 bar; MGB oil temperature int16 0.1 deg C; TGB oil temperature int16 0.1 deg C | `hal_drivetrain_t` |
-| Drive train 2 | 0x3C1 | 1 | DMU → FCC | 8 | 100 ms | 2.32 ms | 0x10 valid | main rotor 1/rev, n/rev and tail shaft vibration, uint16 0.001 in/s | `hal_drivetrain_t.vib_*` |
-| Drive train 3 | 0x3C2 | 1 | DMU → FCC | 4 | 100 ms | 2.56 ms | 0x10 valid | MGB torque int16 0.01 % | `hal_drivetrain_t.mgb_torque` |
+| Engine data 1 | 0x380 + engine | 2 | EIU → FCC | 8 | 5 ms | 3.52 ms | 0x10 valid | N1 uint16 0.01 %; TOT int16 0.1 deg C; torque int16 0.01 % | `hal_engine_sens_t` |
+| Engine data 2 | 0x390 + engine | 2 | EIU → FCC | 6 | 20 ms | 4.08 ms | 0x10 valid, 0x20 chip, 0x40 filter impending bypass, 0x80 monitoring valid | oil pressure uint16 0.01 bar; oil temperature int16 0.1 deg C | `hal_engine_sens_t.oil_press`; `hal_engine_mon_t.oil_temp`, `.chip`, `.filter_bypass` |
+| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.72 ms | 0x10 valid | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press` |
+| Drive train 1 | 0x3C0 | 1 | DMU → FCC | 8 | 100 ms | 2.32 ms | 0x10 valid, 0x20 MGB chip, 0x40 TGB chip | MGB oil pressure uint16 0.01 bar; MGB oil temperature int16 0.1 deg C; TGB oil temperature int16 0.1 deg C | `hal_drivetrain_t` |
+| Drive train 2 | 0x3C1 | 1 | DMU → FCC | 8 | 100 ms | 2.64 ms | 0x10 valid | main rotor 1/rev, n/rev and tail shaft vibration, uint16 0.001 in/s | `hal_drivetrain_t.vib_*` |
+| Drive train 3 | 0x3C2 | 1 | DMU → FCC | 4 | 100 ms | 2.88 ms | 0x10 valid | MGB torque int16 0.01 % | `hal_drivetrain_t.mgb_torque` |
 | Fuel quantity | 0x3D0 | 1 | FQU → FCC | 8 | 200 ms | 1.12 ms | 0x10 valid | main, supply 1, supply 2 tanks uint16 0.1 kg | `hal_fuel_t.qty` |
 | Fuel switches | 0x3D1 | 1 | FQU → FCC | 4 | 200 ms | 1.36 ms | 0x10 valid | switch word: bits 0-1 low level 1, 2; bits 2-3 boost pressure 1, 2; bits 4-5 transfer pressure 1, 2 | `hal_fuel_t.low_level`, `.boost_press`, `.xfer_press` |
 | Route segment | 0x3E0 | 1 | MDL → FCC | 8 | 5 ms | 1.68 ms | 0x10 a route is loaded | byte 2 segment index, bytes 3-7 five route bytes | `hal_route_t` (`route_read`) |
+| Obstacle segment | 0x3E1 | 1 | MDL → FCC | 8 | 10 ms | 2.00 ms | 0x10 an obstacle list is loaded | byte 2 segment index, bytes 3-7 five obstacle list bytes | `hal_obstacles_t` (`obstacles_read`) |
 
 Latency budgets:
 
@@ -348,7 +353,7 @@ Latency budgets:
 | All other messages | 5 ms |
 
 Every worst-case response above is inside its budget. Each lane sends 6 messages (4 on CAN-A,
-2 on CAN-B) and receives 20 (8 on CAN-A, 12 on CAN-B).
+2 on CAN-B) and receives 21 (8 on CAN-A, 13 on CAN-B).
 
 ### Route segments (HLR-HAL-065)
 
@@ -363,6 +368,63 @@ count above `HAL_ROUTE_MAX` is reported, `0x0210`, and restarts). A segment out 
 the assembly and is reported (`0x020F`). A clear valid flag (no route loaded) forgets the route. `route_read`
 returns the last complete route while the route message is fresh; the flight management checks
 the route CRC itself (HLR-FCS-121).
+
+### Obstacle segments (HLR-HAL-068, HLR-HAL-069)
+
+The mission data loader sends with every route the obstacle list of the mission area, under the
+route's upload number: an empty list when there are no obstacles, or when the ground station is
+set not to tell the flight computers about them. Each obstacle is a vertical prism: a box (a wall
+is a thin box) or a vertical cylinder, from its bottom to its top above the route's origin
+elevation, in the local north-east frame of the route waypoints. A bottom above 0 leaves a gap
+under it (a bridge, an overhang, the roof of a tunnel). The group byte ties the walls and roof of
+a channel together for the ground-station editor; the flight software does not use it.
+
+The list is serialised by `obst_icd_encode` (`hal/drivers/obst_icd.c`: the one encoder, decoder,
+CRC and check, shared by the HAL, the loader model and the flight software), integers least
+significant byte first, floats as their IEEE-754 bits:
+
+| Offset | Bytes | Field | Type | Unit, range |
+|---|---|---|---|---|
+| 0 | 4 | Upload number (`id`), that of the route | u32 | 1 and up |
+| 4 | 1 | Obstacle count (`n`) | u8 | 0 to `HAL_OBST_MAX` (32) |
+| 5 + 30 i | 30 | Obstacle i, i = 0 to n − 1 (table below) | | |
+| 5 + 30 n | 4 | CRC-32 (ISO-HDLC: reflected 0xEDB88320, init and xorout 0xFFFFFFFF) of bytes 0 to 4 + 30 n | u32 | |
+
+| Offset in the obstacle | Bytes | Field | Type | Unit, range |
+|---|---|---|---|---|
+| 0 | 1 | Kind (`kind`): 0 box, 1 vertical cylinder | u8 | `HAL_OBST_*` |
+| 1 | 4 | Centre north (`n`) | f32 | m, ±200000 |
+| 5 | 4 | Centre east (`e`) | f32 | m, ±200000 |
+| 9 | 4 | Half length along the heading (`half_len`); cylinder: radius | f32 | m, above 0 to 5000 |
+| 13 | 4 | Half width across the heading (`half_wid`); cylinder: equal to the radius | f32 | m, above 0 to 5000 |
+| 17 | 4 | Heading of the length axis (`hdg_deg`) | f32 | deg true, 0 to below 360 |
+| 21 | 4 | Bottom above the origin elevation (`bottom`) | f32 | m, −1000 and up |
+| 25 | 4 | Top above the origin elevation (`top`) | f32 | m, above the bottom, up to 10000 |
+| 29 | 1 | Editor group (`group`), 0 none | u8 | 0 to 255 |
+
+Pad bytes of `hal_obst_t` and unused entries are not sent and do not count in the CRC. The
+longest list (32 obstacles) is 969 bytes, 194 segments. Segment k carries bytes 5k to 5k + 4 in
+bytes 3-7 (zero after the end) and its index in byte 2; the loader sends segments 0 to the last
+in turn and again, one every 10 ms, so a full list repeats every 1.94 s and an empty list
+(9 bytes, two segments) every 20 ms.
+
+Check vectors (computed independently of the encoder, in `tests/unit/test_obstacles.c`): the
+empty list with upload number 1 is `01 00 00 00 00` with CRC `0xFB42DEAD`; upload number 7 with
+a box (group 3, north 100, east −50, half sizes 20 and 2.5, heading 45, bottom 0, top 60) and a
+cylinder (north −300.5, east 400.25, radius 15, heading 0, bottom 10, top 120) has CRC
+`0x3FEDBE6D`.
+
+The HAL stores each expected segment; segment 0 gives the length from the obstacle count (a
+count above `HAL_OBST_MAX` refuses the list, `0x0212`). A segment out of turn restarts the
+assembly and is reported (`0x0211`, detail segment << 8 | expected segment). When the length is
+complete the list is decoded and checked (`obst_icd_decode`). The whole list is refused when its
+CRC-32 does not match (`0x0213`, detail the upload number) or when an obstacle has an unknown
+kind, a centre, size or heading out of range or not finite, a bottom below −1000 m, a top above
+10000 m or a top not above its bottom (`0x0214`, detail obstacle index << 8 | check: 3 kind,
+4 position, 5 size, 6 heading, 7 heights). `obstacles_read` returns the last list accepted while
+the obstacle message is fresh (30 ms) and no list has been refused since, and `HAL_E_INVALID`
+otherwise; a clear valid flag (no list loaded) forgets the list. An empty list is a valid upload
+(`HAL_OK` with `n` = 0).
 
 ### MCE protocol (HLR-HAL-062)
 

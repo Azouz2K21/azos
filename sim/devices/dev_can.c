@@ -7,13 +7,14 @@
  *        (sim/mce.c) takes the servo command frames and sends its two status frames through the
  *        shared encoder hal/drivers/mce_icd.c. CAN-B (500 kbit/s, engine and airframe bus): the
  *        engine interface units, the drive-train monitoring unit, the fuel quantity unit and the
- *        mission data loader. Message catalogue: bus_icd.c; see buses.h.
+ *        mission data loader (route and obstacle list). Message catalogue: bus_icd.c; see buses.h.
  */
 #include <math.h>
 #include <string.h>
 
 #include "buses.h"
 #include "mce_icd.h"
+#include "obst_icd.h"
 #include "world.h"
 
 /** Fields 0, 1, 2 of a CAN data message (docs/icd/avionics-buses.md, bytes 2-3, 4-5, 6-7). */
@@ -236,6 +237,30 @@ static void route_message(world_t *w, uint8_t lane, uint8_t *data)
     c->route_seg = (c->route_valid && (uint8_t)(c->route_seg + 1u) < c->route_nseg) ? (uint8_t)(c->route_seg + 1u) : 0u;
 }
 
+/** Next obstacle segment of the mission data loader: a new cycle takes the loader's present
+ *  obstacle list (serialised by obst_icd_encode); without one, segment 0 with the valid flag clear. */
+static void obst_message(world_t *w, uint8_t lane, uint8_t *data)
+{
+    const hal_sitl_io_t *io = &w->lane[lane].io;
+    dev_can_t *c = &w->bus.lane[lane].can;
+    uint16_t at;
+    uint8_t k;
+    if (c->obst_seg == 0u) {
+        c->obst_valid = io->obst_ok;
+        c->obst_len = c->obst_valid ? obst_icd_encode(&io->obst, c->obst_buf, (uint16_t)sizeof(c->obst_buf)) : 0u;
+        c->obst_valid = c->obst_valid && (c->obst_len > 0u);
+        c->obst_nseg = (uint8_t)((c->obst_len + BP_ROUTE_SEG_LEN - 1u) / BP_ROUTE_SEG_LEN);
+    }
+    memset(data, 0, BP_CAN_DATA_MAX);
+    data[BP_E2E_CTR_BYTE] = c->obst_valid ? BP_F_VALID : 0u;
+    data[BP_ROUTE_SEG_BYTE] = c->obst_seg;
+    at = (uint16_t)((uint16_t)c->obst_seg * BP_ROUTE_SEG_LEN);
+    for (k = 0; k < BP_ROUTE_SEG_LEN && (at + k) < c->obst_len; k++) {
+        data[BP_ROUTE_DATA_BYTE + k] = c->obst_buf[at + k];
+    }
+    c->obst_seg = (c->obst_valid && (uint8_t)(c->obst_seg + 1u) < c->obst_nseg) ? (uint8_t)(c->obst_seg + 1u) : 0u;
+}
+
 /** Fuel switch word of the fuel quantity unit. */
 static uint16_t fuel_switches(const hal_fuel_t *f)
 {
@@ -313,6 +338,11 @@ static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, ui
         v[CAN_F0] = (float)fuel_switches(&io->fuel);
         flags = io->fuel_ok ? BP_F_VALID : 0u;
         break;
+    case BC_OBST:
+        obst_message(w, lane, data);
+        e2e_protect(&c->tx[idx], bus_can_data_id(def, inst, lane), data, bus_can_defs[def].dlc);
+        node_send(w, lane, def, inst, data, ready, direct);
+        return;
     case BC_ROUTE:
     default:
         route_message(w, lane, data);

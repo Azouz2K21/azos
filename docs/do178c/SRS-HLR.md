@@ -599,8 +599,8 @@ rotor (one servo).
 
 - **Requirement:** Each HAL input service (IMU, AHRS, air data, radar altimeter, GNSS, inceptors,
   rotor speed, engines, actuator feedback, power, cockpit, engine monitoring, transmission and
-  fuel system, magnetometer, flight-management route) shall return the latest data of its
-  device and a status that tells whether the device reports them valid.
+  fuel system, magnetometer, flight-management route, obstacle list) shall return the latest
+  data of its device and a status that tells whether the device reports them valid.
 - **Rationale:** The application never uses data a device has declared invalid.
 - **Allocation:** `hal/sitl`
 - **DAL:** A
@@ -864,10 +864,10 @@ rotor (one servo).
 ### HLR-HAL-039 Raw sensor and drive-train data
 
 - **Requirement:** The HAL shall give the raw air data, IMU status and magnetometer field, MCE
-  statuses, engine monitoring, drive-train, fuel and route data to the flight software only
-  through its read operations (air, IMU, magnetometer, actuator feedback, engine monitoring,
-  drive train, fuel and route reads), each decoded from the bus messages that carry it
-  (HLR-HAL-061 to HLR-HAL-065), with no other path from the devices to the lane.
+  statuses, engine monitoring, drive-train, fuel, route and obstacle data to the flight software
+  only through its read operations (air, IMU, magnetometer, actuator feedback, engine monitoring,
+  drive train, fuel, route and obstacle reads), each decoded from the bus messages that carry it
+  (HLR-HAL-061 to HLR-HAL-065, HLR-HAL-068), with no other path from the devices to the lane.
 - **Rationale:** Air data, heading, engine and drive-train monitoring and the flight management
   use these signals; one checked path means no signal bypasses the bus checks.
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
@@ -1018,6 +1018,37 @@ rotor (one servo).
 - **Rationale:** A single word has room for 16 results only; with 17 tests (0 to 16) the NVM
   page check would otherwise never reach the maintenance recorder.
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-068 Obstacle list over CAN-B
+
+- **Requirement:** The HAL shall assemble the obstacle list (up to 32 obstacles, each a box or a
+  vertical cylinder with its centre, half sizes, heading, bottom and top, uploaded with a route
+  under the route's upload number) from the mission data loader's obstacle segments on CAN-B
+  (five bytes of the list serialisation per segment, in turn); it shall restart the assembly and
+  report it when a segment is out of turn, forget the list when the loader holds none, refuse and
+  report a list whose header announces more than 32 obstacles, whose CRC-32 is wrong or whose
+  values fail the checks of HLR-HAL-069, and give the list only while the obstacle message is
+  fresh, a list has been accepted and none has been refused since.
+- **Rationale:** The obstacle list reaches the lanes over a checked bus like the route; a list
+  that fails its checks is not used at all, so the flight software never plans around part of a
+  list or a corrupted obstacle. An empty list is a valid upload (no obstacles known).
+- **Allocation:** `hal/drivers` (obst_icd, bus_icd), `hal/sitl` (hal_sitl_bus)
+- **DAL:** B
+
+### HLR-HAL-069 Obstacle list serialisation and checks
+
+- **Requirement:** The obstacle list shall be serialised, its CRC-32 computed and its values
+  checked by one set of functions used by the HAL, the mission data loader and the flight
+  software: header (upload number, count), each obstacle (kind, north, east, half length, half
+  width, heading, bottom, top, group), then the CRC-32 (ISO-HDLC) of every byte before it,
+  integers least significant byte first and floats as their IEEE-754 bits. A list shall pass the
+  checks only when its count is at most 32 and every obstacle has a known kind, a finite centre
+  within 200 km of the origin, half sizes above 0 and at most 5 km, a heading from 0 to below
+  360 deg, a bottom at or above -1000 m, a top at or below 10000 m and a top above its bottom.
+- **Rationale:** One definition on both ends removes the risk of the loader and the lanes
+  disagreeing on a field; the range checks keep a corrupted or wrong value out of the planner.
+- **Allocation:** `hal/drivers` (obst_icd)
 - **DAL:** B
 
 ## 4 FCS: lane architecture

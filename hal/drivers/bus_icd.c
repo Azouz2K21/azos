@@ -75,7 +75,10 @@ const bus_can_def_t bus_can_defs[BC_N] = {
       "fuel switches", BP_CAN_B },
     { BP_DOC_ROUTE, 1u, BP_FID_MDL, BP_DLC_FULL, 1u, BR_ROUTE, BP_ROUTE_PERIOD_US, BP_NF_SEGMENT,
       { { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } },
-      "route segment", BP_CAN_B }
+      "route segment", BP_CAN_B },
+    { BP_DOC_OBST, 1u, BP_FID_MDL, BP_DLC_FULL, 1u, BR_OBST, BP_OBST_PERIOD_US, BP_NF_SEGMENT,
+      { { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } },
+      "obstacle segment", BP_CAN_B }
 };
 
 /**

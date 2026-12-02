@@ -3,7 +3,7 @@
  * @brief Closed-loop mission tests: the flight-management system of the three lanes flies
  *        complete routes on the helicopter model (take-off, climb, cruise, descent, approach,
  *        landing), with wind, an unstable approach, an engine failure and a pilot override,
- *        and rejects bad route uploads.
+ *        rejects bad route uploads, and sends the obstacle list with the route.
  */
 #include <math.h>
 #include <stdio.h>
@@ -12,6 +12,7 @@
 #include "commands.h"
 #include "fcs_internal.h"
 #include "mission.h"
+#include "obst_icd.h"
 #include "ut.h"
 #include "world.h"
 
@@ -480,6 +481,87 @@ static void s_route_rejection(void)
     UT_ASSERT(strstr(json, "\"type\":\"land\"") != NULL);
 }
 
+/**
+ * The obstacle list goes up with every route, under the route's upload number, over the mission
+ * data loader's CAN-B segments to the HAL of every lane: the empty list first, then a list of
+ * three obstacles; a CRC corrupted in lane B's copy is refused there only (fault 0x0213), and the
+ * status JSON shows the list.
+ * @verifies HLR-HAL-068 HLR-HAL-069 LLR-HAL-BUS-186 LLR-HAL-BUS-187 LLR-HAL-OBST-010
+ */
+static void s_obstacle_uplink(void)
+{
+    static hal_obstacles_t got;
+    static char json[SIM_MISSION_JSON_MAX];
+    hal_obstacles_t *up = &W.mis.obst_up;
+    int i;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start ground_run"));
+    run(0.5);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_EQ(hal_sitl_obstacles_read(&W.lane[i].io, &got), HAL_E_INVALID);
+    }
+    UT_ASSERT(sim_command(&W, "route load 0,2000,100,30,flyby 0,4000,0,20,land"));
+    run(0.5);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_EQ(hal_sitl_obstacles_read(&W.lane[i].io, &got), HAL_OK);
+        UT_EQ(got.id, W.mis.up.id);
+        UT_EQ(got.n, 0u);
+        UT_EQ(got.crc, up->crc);
+    }
+    /* three obstacles: a wall across the route, a cylinder and a raised block */
+    up->n = 3u;
+    up->obst[0].kind = (uint8_t)HAL_OBST_BOX;
+    up->obst[0].n = 0.0f;
+    up->obst[0].e = 1500.0f;
+    up->obst[0].half_len = 200.0f;
+    up->obst[0].half_wid = 2.0f;
+    up->obst[0].hdg_deg = 0.0f;
+    up->obst[0].top = 80.0f;
+    up->obst[1].kind = (uint8_t)HAL_OBST_CYLINDER;
+    up->obst[1].n = 300.0f;
+    up->obst[1].e = 1000.0f;
+    up->obst[1].half_len = 40.0f;
+    up->obst[1].half_wid = 40.0f;
+    up->obst[1].top = 150.0f;
+    up->obst[2].kind = (uint8_t)HAL_OBST_BOX;
+    up->obst[2].group = 1u;
+    up->obst[2].n = -200.0f;
+    up->obst[2].e = 2500.0f;
+    up->obst[2].half_len = 50.0f;
+    up->obst[2].half_wid = 30.0f;
+    up->obst[2].hdg_deg = 90.0f;
+    up->obst[2].bottom = 40.0f;
+    up->obst[2].top = 60.0f;
+    up->crc = obst_icd_crc(up);
+    run(0.5);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_EQ(hal_sitl_obstacles_read(&W.lane[i].io, &got), HAL_OK);
+        UT_EQ(got.id, W.mis.up.id);
+        UT_ASSERT(memcmp(&got, up, sizeof(got)) == 0);
+    }
+    W.mis.obst_corrupt = 2u; /* lane B */
+    run(0.5);
+    UT_EQ(hal_sitl_obstacles_read(&W.lane[0].io, &got), HAL_OK);
+    UT_EQ(hal_sitl_obstacles_read(&W.lane[1].io, &got), HAL_E_INVALID);
+    UT_EQ(hal_sitl_obstacles_read(&W.lane[2].io, &got), HAL_OK);
+    UT_ASSERT(hal_sitl_fault_count(&W.lane[1].io.drv, BP_FLT_CAN_OBST_CRC) > 0u);
+    UT_EQ(hal_sitl_fault_count(&W.lane[0].io.drv, BP_FLT_CAN_OBST_CRC), 0u);
+    W.mis.obst_corrupt = 0u;
+    run(0.5);
+    UT_EQ(hal_sitl_obstacles_read(&W.lane[1].io, &got), HAL_OK);
+    (void)sim_mission_json(&W, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"obst\":{\"id\":") != NULL);
+    UT_ASSERT(strstr(json, "\"n\":3,") != NULL);
+    /* a new upload replaces it (the list here is empty again) under the new number */
+    UT_ASSERT(sim_command(&W, "route activate"));
+    run(0.5);
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_EQ(hal_sitl_obstacles_read(&W.lane[i].io, &got), HAL_OK);
+        UT_EQ(got.id, W.mis.up.id);
+        UT_EQ(got.n, 0u);
+    }
+}
+
 /** Seattle-Tacoma (KSEA): aerodrome reference point and elevation (132 m). */
 #define TEST_GEO_KSEA "geo origin 47.46380 -122.30800 132 KSEA"
 
@@ -745,6 +827,7 @@ void suite_missions(void)
 {
     static const ut_case_t cases[] = {
         { "route rejection: short final, CRC, lanes disagree", s_route_rejection },
+        { "obstacle list uplink with the route, CRC refused in one lane", s_obstacle_uplink },
         { "FMS equalisation across lanes and the disagreement monitor", s_fms_equalisation },
         { "mission KPDX to KTTD in calm air", s_mission_calm },
         { "mission in wind with fly-over and hover points", s_mission_wind },

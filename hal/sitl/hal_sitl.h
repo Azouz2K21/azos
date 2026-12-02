@@ -61,6 +61,8 @@ typedef struct {
     azos_bool fail_ram, fail_rom, fail_wdg, fail_io; /**< BIT failure injection. */
     hal_route_t route;                     /**< Mission data loader: latest uploaded route (sent on CAN-B in segments). */
     azos_bool route_ok;                    /**< A route has been uploaded. */
+    hal_obstacles_t obst;                  /**< Mission data loader: latest obstacle list uploaded with the route (sent on CAN-B in segments). */
+    azos_bool obst_ok;                     /**< An obstacle list has been uploaded. */
     azos_u32 rom_crc;                      /**< Program CRC stored at build time. */
     /* Outputs. act_cmd and eng_cmd are written by the simulator's actuator (MCE) and engine
      * interface models from the CAN commands they receive, not by the HAL. */
@@ -114,6 +116,7 @@ hal_status_t hal_sitl_drivetrain_read(void *ctx, hal_drivetrain_t *out);
 hal_status_t hal_sitl_fuel_read(void *ctx, hal_fuel_t *out);
 hal_status_t hal_sitl_mag_read(void *ctx, hal_mag_t *out);
 hal_status_t hal_sitl_route_read(void *ctx, hal_route_t *out);
+hal_status_t hal_sitl_obstacles_read(void *ctx, hal_obstacles_t *out);
 void hal_sitl_bus_service(hal_sitl_io_t *r);
 /* The FRAM bytes addr..addr+len-1 were written outside the HAL (the processor port's AZOS
  * fault-log window): the NVM CBIT learns those pages again. */
