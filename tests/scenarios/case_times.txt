@@ -1,3 +1,4 @@
+300.0	long flight: 250 km over a mountain, planned safe, take-off to landing
 80.0	terrain: a route below its minimum is refused; at its minimum it is flown over the ridge
 78.0	autopilot cruise: sideslip and heading over 10 minutes
 76.6	obstacles: the five example scenarios, planned and flown
@@ -43,6 +44,7 @@
 9.4	raw faults detected: pitot-static
 9.1	automatic take-off and landing: climb and descent rates
 9.0	terrain: below the minimum safe altitude in flight, caution and recovery
+9.0	fuel: predicted below the final reserve at the destination, caution and recovery
 8.0	mission: pilot override and re-engagement
 7.2	raw faults detected: magnetometer and heading
 6.0	hot and high: pull through the soft stop and back, rotor speed settles

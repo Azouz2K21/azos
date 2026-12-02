@@ -239,6 +239,8 @@ typedef enum {
     FLT_FMS_ROUTE_TERRAIN = 260,
     /** Below the minimum safe altitude of the active leg. Detail: waypoint. */
     FLT_FMS_BELOW_MSA = 261,
+    /** Fuel predicted at the destination below the final reserve. Detail: none. */
+    FLT_FMS_FUEL_DEST = 262,
     /* Electrical power system (fcs_elec.c); detail: the generator, bus or bus tie, 0 otherwise */
     /** Electrical power monitor data missing or invalid for 1 s. Detail: 0. */
     FLT_ELEC_DATA = 340,
@@ -504,6 +506,8 @@ typedef azos_u16 fcs_fault_code_t;
       "Route upload: a leg below its minimum safe altitude")                                       \
     X(FLT_FMS_BELOW_MSA, 261u, AZOS_SEV_CAUTION,                                                   \
       "Below the minimum safe altitude of the active leg")                                         \
+    X(FLT_FMS_FUEL_DEST, 262u, AZOS_SEV_CAUTION,                                                   \
+      "Fuel predicted at the destination below the final reserve")                                 \
     X(FLT_ELEC_DATA, 340u, AZOS_SEV_CAUTION,                                                       \
       "Electrical power monitor data missing or invalid for 1 s")                                  \
     X(FLT_ELEC_GEN_OFF, 341u, AZOS_SEV_CAUTION,                                                    \
@@ -686,6 +690,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_TR_SPD_UNCONFIRMED, 245u, "TR SPEED UNCONFIRMED")                                        \
     X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")                                            \
     X(FLT_FMS_BELOW_MSA, 261u, "FMS BELOW MSA")                                                    \
+    X(FLT_FMS_FUEL_DEST, 262u, "FMS FUEL DEST")                                                    \
     X(FLT_ELEC_DATA, 340u, "ELEC DATA")                                                            \
     X(FLT_ELEC_GEN_OFF, 341u, "ELEC GEN OFF")                                                      \
     X(FLT_ELEC_BUS_OFF, 342u, "ELEC BUS OFF")                                                      \

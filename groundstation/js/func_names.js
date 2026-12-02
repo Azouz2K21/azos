@@ -172,6 +172,7 @@ export const FUNC_NAMES = {
     0x1792: 'same_state',
     0x18C0: 'fcs_fms_ref_arc',
     0x1F57: 'fcs_fms_turn_plan',
+    0x269C: 'fuel_monitor',
     0x2815: 'leg_low',
     0x2A4D: 'is_stop',
     0x2BCC: 'leg_msa',

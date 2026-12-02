@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 302 high-level and
-1267 low-level requirements, 489 test cases, 357 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 303 high-level and
+1272 low-level requirements, 503 test cases, 362 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -368,13 +368,24 @@ own terrain grids, and the page shows the plan
 - The **performance** from the helicopter model at the mass on board and the day's temperature:
   the power margin in the hover at both ends, in the climb to the highest level and in the
   cruise. When the power does not allow the plan, **SET SPEED** takes the fastest cruise it does.
+- The **fuel**: what the route needs (take-off, each leg at its cruise's fuel flow in the wind
+  set, approach and landing, and a final reserve of 30 minutes at cruise, the IFR helicopter
+  reserve of 14 CFR 91.167) against the fuel in the simulator's tanks, with the spare or the
+  shortfall and the fuel at the landing. Los Angeles to San Francisco as first entered (300 m,
+  75 m/s) runs the tanks dry 50 km short; at 4000 m and 70 m/s it needs 552 kg of the 557 kg on
+  board and lands with 96 kg, the reserve and 5 kg.
 
 UPLOAD sends the minima with the route, and the flight computers enforce them: a route with a
 leg below its minimum is refused in every lane (the Mission card says which leg, the terrain and
 the altitude needed), the vertical path never goes under the active leg's minimum, and in flight
 the BELOW MSA caution sounds when the aircraft is more than 30 m under it (the climb-out and the
 approach excepted). Whatever the cruise speed, the climb is flown at 50 m/s, where the full climb
-rate is available (8 %); the cruise speed is taken up when the level is held. TERRAIN CHECK OFF uploads without minima, for low flights between obstacles.
+rate is available (8 %); the cruise speed is taken up when the level is held. The descent is
+flown at 50 m/s too, down a 4 deg path, and after a leg held high by its minimum the target
+comes down that path from where it was, not in a step. In cruise the flight computers predict
+the fuel at the destination from the fuel on board, the fuel flow and the time to go, show it on
+the Mission card (FUEL AT DEST, with the reserve), and sound DEST FUEL LOW when it is below the
+30 minute reserve. TERRAIN CHECK OFF uploads without minima, for low flights between obstacles.
 When ENGAGE does nothing the page says why next to it (e.g. the collective out of its hold
 detent) and what to press with the input in use.
 
@@ -387,11 +398,57 @@ one route. What is left are the limits of the numbers themselves: 89 deg of lati
 ([long-range-navigation.md](docs/design/long-range-navigation.md) has the error budget: 0.2 m
 at 542 km).
 
+**Los Angeles to San Francisco.** On the MISSION tab:
+
+1. FROM `KLAX`, TO `KSFO`, **START AT KLAX** (the aircraft is placed at the end of runway 7L,
+   1.5 km from the airport's reference point; the plan starts from there).
+2. The first time only: **BUILD TERRAIN** (the elevation along the route, about 105 MB of free
+   tiles, a few minutes; kept for the next time).
+3. TERRAIN is red: the direct leg at 300 m is 2692 m under its minimum of 3030 m (2422 m of
+   terrain west of Mount Pinos + 600 m); the power is short at 75 m/s that low, and the fuel by
+   204 kg. **RAISE CRUISE TO 3000 m** (above the field: 3038 m) makes terrain and performance
+   green; the fuel stays red, 39 kg short.
+4. Set the CRUISE to 3960 m (3998 m) and 70 m/s: all green, 553 kg needed with the 92 kg
+   reserve, 2 kg spare, landing with 94 kg after 2 h 25 min.
+5. **UPLOAD** (every lane accepts it), the collective in its hold detent, **ENGAGE**. The tanks
+   are full at START AT and the rotor turning on the ground burns about 3.5 kg a minute: after a
+   long BUILD TERRAIN press START AT KLAX again (it fills them) before UPLOAD.
+6. To watch it in under 40 minutes: WEATHER / SIM, Simulation, SPEED **4**.
+
+The flight computers take off, climb at 50 m/s to 4000 m, accelerate to 70 m/s, fly the great
+circle with a track error of about 5 m and FUEL AT DEST about 121 kg (reserve 92), descend at
+50 m/s, slow to 25 m/s at the final approach fix of runway 28L and land. The test of it, from
+the take-off to the landing: 2 h 22 min of flight, 447 kg of fuel used, 109 kg usable at the
+landing, 2.1 m from the landing point; every lane's position within 4.4 m of the aircraft's and
+the three lanes on the same position code.
+
+**The full flights in the tests** (`tests/scenarios/test_long_flights.c`, planned by the
+simulator as the MISSION tab plans them): 250 km over a mountain from Los Angeles' latitude
+(made in memory, so no terrain data and no network), with a step climb to 2440 m over it, in the
+default suite; KLAX to KSFO over the real terrain in the `long` group, run on demand because it
+takes 15 to 30 minutes of test time:
+
+```
+make scenarios-long AZOS_TERRAIN=<terrain folder>    # or:
+AZOS_LONG=1 AZOS_TERRAIN=<terrain folder> python tools/run_scenarios.py --timeout 7200 long:
+```
+
+The terrain folder is the one the simulator built with BUILD TERRAIN (`azos_sitl --terrain`,
+default `terrain_cache`), or `python tools/build_terrain.py --route=KLAX/KSFO --out <folder>`.
+Each flight prints its time, fuel, track error, terrain clearance, landing accuracy and every
+lane's position error ([mission-planning.md](docs/design/mission-planning.md) section 11).
+
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
-![KLAX to KSFO at 300 m: the leg is 2872 m below its minimum safe altitude (2608 m of terrain near Mount Pinos plus 600 m), with RAISE CRUISE and STEP CLIMBS](docs/images/mission-terrain-check.png)
+![KLAX to KSFO at 300 m and 75 m/s: the leg is 2692 m below its minimum safe altitude (2422 m of terrain west of Mount Pinos plus 600 m), the power and the fuel short, with RAISE CRUISE, STEP CLIMBS and SET SPEED](docs/images/mission-terrain-check.png)
 
-![The same route raised to its minimum and slowed to what the power allows: terrain and performance green, uploaded](docs/images/mission-terrain-safe.png)
+![The same route after RAISE CRUISE: terrain and performance green, the fuel 39 kg short of the route and the 30 minute reserve](docs/images/mission-fuel-short.png)
+
+![At 3998 m and 70 m/s: terrain, performance and fuel green (2 kg spare), uploaded and accepted by every lane, ready to engage](docs/images/mission-terrain-safe.png)
+
+![BUILD TERRAIN for a route the grids do not hold yet: the simulator downloads the elevation along it, with the progress on the page](docs/images/mission-build-terrain.png)
+
+![KLAX to KSFO in cruise at sim speed 4: 3998 m, 70 m/s, minimum safe altitude 3210 m, fuel at the destination 122 kg against a reserve of 92 kg](docs/images/mission-klax-ksfo-cruise.png)
 
 ### Obstacles and point destinations
 
@@ -1151,8 +1208,9 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 346 unit test cases and 143 closed-loop scenarios (scenarios in parallel)
+make test       # 358 unit test cases and 145 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
+make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
