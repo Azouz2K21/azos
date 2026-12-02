@@ -324,7 +324,7 @@ the LLR.
 | [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks) | Picture checks | C | 8 | 5 | 2 |
 | [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check) | Alignment check | C | 6 | 5 | 2 |
 | [HLR-VIS-013](SRS-HLR.md#hlr-vis-013-persistence-of-the-camera-checks) | Persistence of the camera checks | C | 2 | 1 | 2 |
-| [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching) | Stereo matching | C | 16 | 16 | 1 |
+| [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching) | Stereo matching | C | 17 | 17 | 2 |
 | [HLR-VIS-021](SRS-HLR.md#hlr-vis-021-ground-removal) | Ground removal | C | 2 | 2 | 2 |
 | [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings) | Sightings | C | 6 | 6 | 2 |
 | [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map) | Obstacle map | C | 13 | 13 | 4 |
@@ -1921,33 +1921,33 @@ Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_sce
 
 ### HLR-HAL-100 Sensed-obstacle report serialisation
 
-Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201)
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-VIS-001](SDD-LLR.md#llr-hal-vis-001) | [`put_le`](../../hal/drivers/vis_icd.c#L19) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-002](SDD-LLR.md#llr-hal-vis-002) | [`put_f32`](../../hal/drivers/vis_icd.c#L35) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-003](SDD-LLR.md#llr-hal-vis-003) | [`get_le`](../../hal/drivers/vis_icd.c#L48) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-004](SDD-LLR.md#llr-hal-vis-004) | [`get_f32`](../../hal/drivers/vis_icd.c#L65) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-005](SDD-LLR.md#llr-hal-vis-005) | [`as_s32`](../../hal/drivers/vis_icd.c#L80) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-006](SDD-LLR.md#llr-hal-vis-006) | [`encode_hdr`](../../hal/drivers/vis_icd.c#L99) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-007](SDD-LLR.md#llr-hal-vis-007) | [`encode_rec`](../../hal/drivers/vis_icd.c#L121) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-008](SDD-LLR.md#llr-hal-vis-008) | [`decode_rec`](../../hal/drivers/vis_icd.c#L147) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-009](SDD-LLR.md#llr-hal-vis-009) | [`vis_icd_len`](../../hal/drivers/vis_icd.c#L178) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-010](SDD-LLR.md#llr-hal-vis-010) | [`vis_icd_encode`](../../hal/drivers/vis_icd.c#L192) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-011](SDD-LLR.md#llr-hal-vis-011) | [`vis_icd_crc`](../../hal/drivers/vis_icd.c#L217) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201) |
-| [LLR-HAL-VIS-014](SDD-LLR.md#llr-hal-vis-014) | [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201), [`t_icd_checks`](../../tests/unit/test_vision.c#L260) |
+| [LLR-HAL-VIS-001](SDD-LLR.md#llr-hal-vis-001) | [`put_le`](../../hal/drivers/vis_icd.c#L19) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-002](SDD-LLR.md#llr-hal-vis-002) | [`put_f32`](../../hal/drivers/vis_icd.c#L35) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-003](SDD-LLR.md#llr-hal-vis-003) | [`get_le`](../../hal/drivers/vis_icd.c#L48) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-004](SDD-LLR.md#llr-hal-vis-004) | [`get_f32`](../../hal/drivers/vis_icd.c#L65) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-005](SDD-LLR.md#llr-hal-vis-005) | [`as_s32`](../../hal/drivers/vis_icd.c#L80) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-006](SDD-LLR.md#llr-hal-vis-006) | [`encode_hdr`](../../hal/drivers/vis_icd.c#L99) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-007](SDD-LLR.md#llr-hal-vis-007) | [`encode_rec`](../../hal/drivers/vis_icd.c#L121) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-008](SDD-LLR.md#llr-hal-vis-008) | [`decode_rec`](../../hal/drivers/vis_icd.c#L147) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-009](SDD-LLR.md#llr-hal-vis-009) | [`vis_icd_len`](../../hal/drivers/vis_icd.c#L178) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-010](SDD-LLR.md#llr-hal-vis-010) | [`vis_icd_encode`](../../hal/drivers/vis_icd.c#L192) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-011](SDD-LLR.md#llr-hal-vis-011) | [`vis_icd_crc`](../../hal/drivers/vis_icd.c#L217) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-014](SDD-LLR.md#llr-hal-vis-014) | [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203), [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
 | [LLR-PRM-HAL-VIS-001](SDD-LLR.md#llr-prm-hal-vis-001) | [`HAL_VISION_PARAMS_H`](../../hal/include/hal_vision_params.h#L18) (hal_vision_params.h) | *none* |
 
 ### HLR-HAL-101 Sensed-obstacle report checks
 
-Tests naming this HLR: [`s_links`](../../tests/scenarios/test_vision_flights.c#L175), [`t_icd_checks`](../../tests/unit/test_vision.c#L260)
+Tests naming this HLR: [`s_links`](../../tests/scenarios/test_vision_flights.c#L175), [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-VIS-012](SDD-LLR.md#llr-hal-vis-012) | [`check_rec`](../../hal/drivers/vis_icd.c#L247) (vis_icd.c) | [`t_icd_checks`](../../tests/unit/test_vision.c#L260) |
-| [LLR-HAL-VIS-013](SDD-LLR.md#llr-hal-vis-013) | [`vis_icd_check`](../../hal/drivers/vis_icd.c#L281) (vis_icd.c) | [`t_icd_checks`](../../tests/unit/test_vision.c#L260) |
-| [LLR-HAL-VIS-014](SDD-LLR.md#llr-hal-vis-014) | [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L201), [`t_icd_checks`](../../tests/unit/test_vision.c#L260) |
+| [LLR-HAL-VIS-012](SDD-LLR.md#llr-hal-vis-012) | [`check_rec`](../../hal/drivers/vis_icd.c#L247) (vis_icd.c) | [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+| [LLR-HAL-VIS-013](SDD-LLR.md#llr-hal-vis-013) | [`vis_icd_check`](../../hal/drivers/vis_icd.c#L281) (vis_icd.c) | [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+| [LLR-HAL-VIS-014](SDD-LLR.md#llr-hal-vis-014) | [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203), [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
 
 ### HLR-FCS-001 Partitioned lane software
 
@@ -6281,25 +6281,25 @@ Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_fligh
 
 ### HLR-VIS-002 Picture work in bounded releases
 
-Tests naming this HLR: [`t_block_approach`](../../tests/unit/test_vision.c#L507)
+Tests naming this HLR: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-VIS-APP-013](SDD-LLR.md#llr-vis-app-013) | [`start_pair`](../../apps/vision/src/vis_app.c#L492) (vis_app.c) | *none* |
 | [LLR-VIS-APP-014](SDD-LLR.md#llr-vis-app-014) | [`cams_read`](../../apps/vision/src/vis_app.c#L525) (vis_app.c) | *none* |
 | [LLR-VIS-APP-017](SDD-LLR.md#llr-vis-app-017) | [`proc_step`](../../apps/vision/src/vis_app.c#L608) (vis_app.c) | *none* |
-| [LLR-VIS-PIP-002](SDD-LLR.md#llr-vis-pip-002) | [`vis_pipe_start`](../../apps/vision/src/vis_pipe.c#L55) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L346) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L591) |
+| [LLR-VIS-PIP-002](SDD-LLR.md#llr-vis-pip-002) | [`vis_pipe_start`](../../apps/vision/src/vis_pipe.c#L55) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
 
 ### HLR-VIS-003 Navigation at the exposure
 
-Tests naming this HLR: [`t_nav_at`](../../tests/unit/test_vision.c#L896)
+Tests naming this HLR: [`t_nav_at`](../../tests/unit/test_vision.c#L997)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-APP-005](SDD-LLR.md#llr-vis-app-005) | [`wrap_pi`](../../apps/vision/src/vis_app.c#L168) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L854) |
-| [LLR-VIS-APP-007](SDD-LLR.md#llr-vis-app-007) | [`nav_mix`](../../apps/vision/src/vis_app.c#L254) (vis_app.c) | [`t_nav_at`](../../tests/unit/test_vision.c#L896) |
-| [LLR-VIS-APP-008](SDD-LLR.md#llr-vis-app-008) | [`vis_nav_at`](../../apps/vision/src/vis_app.c#L290) (vis_app.c) | [`t_nav_at`](../../tests/unit/test_vision.c#L896) |
+| [LLR-VIS-APP-005](SDD-LLR.md#llr-vis-app-005) | [`wrap_pi`](../../apps/vision/src/vis_app.c#L168) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
+| [LLR-VIS-APP-007](SDD-LLR.md#llr-vis-app-007) | [`nav_mix`](../../apps/vision/src/vis_app.c#L254) (vis_app.c) | [`t_nav_at`](../../tests/unit/test_vision.c#L997) |
+| [LLR-VIS-APP-008](SDD-LLR.md#llr-vis-app-008) | [`vis_nav_at`](../../apps/vision/src/vis_app.c#L290) (vis_app.c) | [`t_nav_at`](../../tests/unit/test_vision.c#L997) |
 | [LLR-VIS-APP-009](SDD-LLR.md#llr-vis-app-009) | [`nav_carry`](../../apps/vision/src/vis_app.c#L329) (vis_app.c) | *none* |
 | [LLR-VIS-APP-010](SDD-LLR.md#llr-vis-app-010) | [`nav_read_all`](../../apps/vision/src/vis_app.c#L359) (vis_app.c) | *none* |
 | [LLR-VIS-APP-013](SDD-LLR.md#llr-vis-app-013) | [`start_pair`](../../apps/vision/src/vis_app.c#L492) (vis_app.c) | *none* |
@@ -6307,21 +6307,21 @@ Tests naming this HLR: [`t_nav_at`](../../tests/unit/test_vision.c#L896)
 
 ### HLR-VIS-004 Choice of the navigation source
 
-Tests naming this HLR: [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_nav_choose`](../../tests/unit/test_vision.c#L854)
+Tests naming this HLR: [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_nav_choose`](../../tests/unit/test_vision.c#L955)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-APP-005](SDD-LLR.md#llr-vis-app-005) | [`wrap_pi`](../../apps/vision/src/vis_app.c#L168) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L854) |
-| [LLR-VIS-APP-006](SDD-LLR.md#llr-vis-app-006) | [`vis_nav_choose`](../../apps/vision/src/vis_app.c#L197) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L854) |
+| [LLR-VIS-APP-005](SDD-LLR.md#llr-vis-app-005) | [`wrap_pi`](../../apps/vision/src/vis_app.c#L168) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
+| [LLR-VIS-APP-006](SDD-LLR.md#llr-vis-app-006) | [`vis_nav_choose`](../../apps/vision/src/vis_app.c#L197) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
 | [LLR-VIS-APP-010](SDD-LLR.md#llr-vis-app-010) | [`nav_read_all`](../../apps/vision/src/vis_app.c#L359) (vis_app.c) | *none* |
 
 ### HLR-VIS-005 Fault records of the vision computer
 
-Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202), [`t_catalogue`](../../tests/unit/test_vision.c#L1045)
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202), [`t_catalogue`](../../tests/unit/test_vision.c#L1146)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-APP-001](SDD-LLR.md#llr-vis-app-001) | [`vis_fault_catalogue`](../../apps/vision/src/vis_app.c#L83) (vis_app.c) | [`t_catalogue`](../../tests/unit/test_vision.c#L1045) |
+| [LLR-VIS-APP-001](SDD-LLR.md#llr-vis-app-001) | [`vis_fault_catalogue`](../../apps/vision/src/vis_app.c#L83) (vis_app.c) | [`t_catalogue`](../../tests/unit/test_vision.c#L1146) |
 | [LLR-VIS-APP-002](SDD-LLR.md#llr-vis-app-002) | [`release`](../../apps/vision/src/vis_app.c#L98) (vis_app.c) | *none* |
 | [LLR-VIS-APP-003](SDD-LLR.md#llr-vis-app-003) | [`fault_edge`](../../apps/vision/src/vis_app.c#L119) (vis_app.c) | *none* |
 | [LLR-VIS-APP-015](SDD-LLR.md#llr-vis-app-015) | [`publish`](../../apps/vision/src/vis_app.c#L558) (vis_app.c) | *none* |
@@ -6333,166 +6333,167 @@ Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_f
 
 ### HLR-VIS-010 Rectification
 
-Tests naming this HLR: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349)
+Tests naming this HLR: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-VIS-APP-020](SDD-LLR.md#llr-vis-app-020) | [`sense_init`](../../apps/vision/src/vis_app.c#L716) (vis_app.c) | *none* |
-| [LLR-VIS-PIP-001](SDD-LLR.md#llr-vis-pip-001) | [`vis_pipe_init`](../../apps/vision/src/vis_pipe.c#L25) (vis_pipe.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-001](SDD-LLR.md#llr-vis-rct-001) | [`mat_mul`](../../apps/vision/src/vis_rect.c#L18) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-002](SDD-LLR.md#llr-vis-rct-002) | [`rot_vector`](../../apps/vision/src/vis_rect.c#L40) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-003](SDD-LLR.md#llr-vis-rct-003) | [`nominal`](../../apps/vision/src/vis_rect.c#L78) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-004](SDD-LLR.md#llr-vis-rct-004) | [`vis_lens_project`](../../apps/vision/src/vis_rect.c#L102) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-005](SDD-LLR.md#llr-vis-rct-005) | [`lut_build`](../../apps/vision/src/vis_rect.c#L128) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-006](SDD-LLR.md#llr-vis-rct-006) | [`line_ok`](../../apps/vision/src/vis_rect.c#L165) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-007](SDD-LLR.md#llr-vis-rct-007) | [`valid_rect`](../../apps/vision/src/vis_rect.c#L186) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-008](SDD-LLR.md#llr-vis-rct-008) | [`vis_rect_build`](../../apps/vision/src/vis_rect.c#L232) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L349) |
-| [LLR-VIS-RCT-009](SDD-LLR.md#llr-vis-rct-009) | [`vis_rect_rows`](../../apps/vision/src/vis_rect.c#L300) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
+| [LLR-VIS-PIP-001](SDD-LLR.md#llr-vis-pip-001) | [`vis_pipe_init`](../../apps/vision/src/vis_pipe.c#L25) (vis_pipe.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-001](SDD-LLR.md#llr-vis-rct-001) | [`mat_mul`](../../apps/vision/src/vis_rect.c#L18) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-002](SDD-LLR.md#llr-vis-rct-002) | [`rot_vector`](../../apps/vision/src/vis_rect.c#L40) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-003](SDD-LLR.md#llr-vis-rct-003) | [`nominal`](../../apps/vision/src/vis_rect.c#L78) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-004](SDD-LLR.md#llr-vis-rct-004) | [`vis_lens_project`](../../apps/vision/src/vis_rect.c#L102) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-005](SDD-LLR.md#llr-vis-rct-005) | [`lut_build`](../../apps/vision/src/vis_rect.c#L128) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-006](SDD-LLR.md#llr-vis-rct-006) | [`line_ok`](../../apps/vision/src/vis_rect.c#L165) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-007](SDD-LLR.md#llr-vis-rct-007) | [`valid_rect`](../../apps/vision/src/vis_rect.c#L186) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-008](SDD-LLR.md#llr-vis-rct-008) | [`vis_rect_build`](../../apps/vision/src/vis_rect.c#L232) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-009](SDD-LLR.md#llr-vis-rct-009) | [`vis_rect_rows`](../../apps/vision/src/vis_rect.c#L300) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
 
 ### HLR-VIS-011 Picture checks
 
-Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`t_picture_checks`](../../tests/unit/test_vision.c#L765)
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
 | [LLR-VIS-APP-014](SDD-LLR.md#llr-vis-app-014) | [`cams_read`](../../apps/vision/src/vis_app.c#L525) (vis_app.c) | *none* |
 | [LLR-VIS-APP-016](SDD-LLR.md#llr-vis-app-016) | [`proc_input`](../../apps/vision/src/vis_app.c#L589) (vis_app.c) | *none* |
-| [LLR-VIS-MON-001](SDD-LLR.md#llr-vis-mon-001) | [`vis_pic_clear`](../../apps/vision/src/vis_mon.c#L15) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L765) |
-| [LLR-VIS-MON-002](SDD-LLR.md#llr-vis-mon-002) | [`vis_pic_rows`](../../apps/vision/src/vis_mon.c#L32) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L765) |
-| [LLR-VIS-MON-003](SDD-LLR.md#llr-vis-mon-003) | [`vis_pic_check`](../../apps/vision/src/vis_mon.c#L56) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L765) |
-| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L346) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L591) |
-| [LLR-VIS-PIP-012](SDD-LLR.md#llr-vis-pip-012) | [`pics_ok`](../../apps/vision/src/vis_pipe.c#L314) (vis_pipe.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L765) |
+| [LLR-VIS-MON-001](SDD-LLR.md#llr-vis-mon-001) | [`vis_pic_clear`](../../apps/vision/src/vis_mon.c#L15) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-MON-002](SDD-LLR.md#llr-vis-mon-002) | [`vis_pic_rows`](../../apps/vision/src/vis_mon.c#L32) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-MON-003](SDD-LLR.md#llr-vis-mon-003) | [`vis_pic_check`](../../apps/vision/src/vis_mon.c#L56) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+| [LLR-VIS-PIP-012](SDD-LLR.md#llr-vis-pip-012) | [`pics_ok`](../../apps/vision/src/vis_pipe.c#L324) (vis_pipe.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
 
 ### HLR-VIS-012 Alignment check
 
-Tests naming this HLR: [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_alignment`](../../tests/unit/test_vision.c#L805)
+Tests naming this HLR: [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_alignment`](../../tests/unit/test_vision.c#L906)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
-| [LLR-VIS-MON-004](SDD-LLR.md#llr-vis-mon-004) | [`vis_align_clear`](../../apps/vision/src/vis_mon.c#L81) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L805) |
-| [LLR-VIS-MON-005](SDD-LLR.md#llr-vis-mon-005) | [`patch_sad`](../../apps/vision/src/vis_mon.c#L99) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L805) |
-| [LLR-VIS-MON-006](SDD-LLR.md#llr-vis-mon-006) | [`vis_align_patch`](../../apps/vision/src/vis_mon.c#L129) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L805) |
-| [LLR-VIS-MON-007](SDD-LLR.md#llr-vis-mon-007) | [`vis_align_bad`](../../apps/vision/src/vis_mon.c#L176) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L805) |
-| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L346) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L591) |
+| [LLR-VIS-MON-004](SDD-LLR.md#llr-vis-mon-004) | [`vis_align_clear`](../../apps/vision/src/vis_mon.c#L81) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-005](SDD-LLR.md#llr-vis-mon-005) | [`patch_sad`](../../apps/vision/src/vis_mon.c#L99) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-006](SDD-LLR.md#llr-vis-mon-006) | [`vis_align_patch`](../../apps/vision/src/vis_mon.c#L129) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-007](SDD-LLR.md#llr-vis-mon-007) | [`vis_align_bad`](../../apps/vision/src/vis_mon.c#L176) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
 
 ### HLR-VIS-013 Persistence of the camera checks
 
-Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`t_check_persistence`](../../tests/unit/test_vision.c#L932)
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`t_check_persistence`](../../tests/unit/test_vision.c#L1033)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-APP-004](SDD-LLR.md#llr-vis-app-004) | [`vis_check_update`](../../apps/vision/src/vis_app.c#L148) (vis_app.c) | [`t_check_persistence`](../../tests/unit/test_vision.c#L932) |
+| [LLR-VIS-APP-004](SDD-LLR.md#llr-vis-app-004) | [`vis_check_update`](../../apps/vision/src/vis_app.c#L148) (vis_app.c) | [`t_check_persistence`](../../tests/unit/test_vision.c#L1033) |
 | [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
 
 ### HLR-VIS-020 Stereo matching
 
-Tests naming this HLR: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444)
+Tests naming this HLR: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-PIP-004](SDD-LLR.md#llr-vis-pip-004) | [`level_pic`](../../apps/vision/src/vis_pipe.c#L84) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-PIP-005](SDD-LLR.md#llr-vis-pip-005) | [`level_begin`](../../apps/vision/src/vis_pipe.c#L106) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-PIP-006](SDD-LLR.md#llr-vis-pip-006) | [`merge_row`](../../apps/vision/src/vis_pipe.c#L124) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-PIP-007](SDD-LLR.md#llr-vis-pip-007) | [`pyramid`](../../apps/vision/src/vis_pipe.c#L153) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-PIP-008](SDD-LLR.md#llr-vis-pip-008) | [`match_rows`](../../apps/vision/src/vis_pipe.c#L186) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-RCT-010](SDD-LLR.md#llr-vis-rct-010) | [`vis_pre_rows`](../../apps/vision/src/vis_rect.c#L334) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-RCT-011](SDD-LLR.md#llr-vis-rct-011) | [`vis_half_rows`](../../apps/vision/src/vis_rect.c#L367) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-001](SDD-LLR.md#llr-vis-stm-001) | [`vis_match_begin`](../../apps/vision/src/vis_stereo.c#L21) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-002](SDD-LLR.md#llr-vis-stm-002) | [`col_row`](../../apps/vision/src/vis_stereo.c#L60) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-003](SDD-LLR.md#llr-vis-stm-003) | [`slide`](../../apps/vision/src/vis_stereo.c#L123) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-004](SDD-LLR.md#llr-vis-stm-004) | [`winners`](../../apps/vision/src/vis_stereo.c#L147) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-005](SDD-LLR.md#llr-vis-stm-005) | [`decide`](../../apps/vision/src/vis_stereo.c#L229) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-006](SDD-LLR.md#llr-vis-stm-006) | [`vis_match_row`](../../apps/vision/src/vis_stereo.c#L279) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-007](SDD-LLR.md#llr-vis-stm-007) | [`col_step`](../../apps/vision/src/vis_stereo.c#L90) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-008](SDD-LLR.md#llr-vis-stm-008) | [`second_cost`](../../apps/vision/src/vis_stereo.c#L175) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
-| [LLR-VIS-STM-009](SDD-LLR.md#llr-vis-stm-009) | [`right_best`](../../apps/vision/src/vis_stereo.c#L196) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L444) |
+| [LLR-VIS-PIP-004](SDD-LLR.md#llr-vis-pip-004) | [`level_pic`](../../apps/vision/src/vis_pipe.c#L85) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-005](SDD-LLR.md#llr-vis-pip-005) | [`level_begin`](../../apps/vision/src/vis_pipe.c#L108) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-006](SDD-LLR.md#llr-vis-pip-006) | [`merge_row`](../../apps/vision/src/vis_pipe.c#L126) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-007](SDD-LLR.md#llr-vis-pip-007) | [`pyramid`](../../apps/vision/src/vis_pipe.c#L156) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-008](SDD-LLR.md#llr-vis-pip-008) | [`match_rows`](../../apps/vision/src/vis_pipe.c#L195) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-010](SDD-LLR.md#llr-vis-rct-010) | [`vis_pre_rows`](../../apps/vision/src/vis_rect.c#L334) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-011](SDD-LLR.md#llr-vis-rct-011) | [`vis_half_rows`](../../apps/vision/src/vis_rect.c#L415) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-014](SDD-LLR.md#llr-vis-rct-014) | [`vis_hz_rows`](../../apps/vision/src/vis_rect.c#L370) (vis_rect.c) | [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-001](SDD-LLR.md#llr-vis-stm-001) | [`vis_match_begin`](../../apps/vision/src/vis_stereo.c#L21) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-002](SDD-LLR.md#llr-vis-stm-002) | [`col_row`](../../apps/vision/src/vis_stereo.c#L64) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-003](SDD-LLR.md#llr-vis-stm-003) | [`slide`](../../apps/vision/src/vis_stereo.c#L134) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-004](SDD-LLR.md#llr-vis-stm-004) | [`winners`](../../apps/vision/src/vis_stereo.c#L158) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-005](SDD-LLR.md#llr-vis-stm-005) | [`decide`](../../apps/vision/src/vis_stereo.c#L241) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-006](SDD-LLR.md#llr-vis-stm-006) | [`vis_match_row`](../../apps/vision/src/vis_stereo.c#L294) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-007](SDD-LLR.md#llr-vis-stm-007) | [`col_step`](../../apps/vision/src/vis_stereo.c#L97) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-008](SDD-LLR.md#llr-vis-stm-008) | [`second_cost`](../../apps/vision/src/vis_stereo.c#L186) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-009](SDD-LLR.md#llr-vis-stm-009) | [`right_best`](../../apps/vision/src/vis_stereo.c#L207) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
 
 ### HLR-VIS-021 Ground removal
 
-Tests naming this HLR: [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480)
+Tests naming this HLR: [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-GND-001](SDD-LLR.md#llr-vis-gnd-001) | [`vis_view_set`](../../apps/vision/src/vis_ground.c#L27) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480) |
-| [LLR-VIS-GND-005](SDD-LLR.md#llr-vis-gnd-005) | [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480), [`t_floating`](../../tests/unit/test_vision.c#L668) |
+| [LLR-VIS-GND-001](SDD-LLR.md#llr-vis-gnd-001) | [`vis_view_set`](../../apps/vision/src/vis_ground.c#L27) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-005](SDD-LLR.md#llr-vis-gnd-005) | [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
 
 ### HLR-VIS-022 Sightings
 
-Tests naming this HLR: [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_floating`](../../tests/unit/test_vision.c#L668)
+Tests naming this HLR: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_floating`](../../tests/unit/test_vision.c#L769)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-GND-002](SDD-LLR.md#llr-vis-gnd-002) | [`vis_cells_clear`](../../apps/vision/src/vis_ground.c#L78) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480), [`t_floating`](../../tests/unit/test_vision.c#L668) |
-| [LLR-VIS-GND-003](SDD-LLR.md#llr-vis-gnd-003) | [`bin_of`](../../apps/vision/src/vis_ground.c#L114) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480) |
-| [LLR-VIS-GND-004](SDD-LLR.md#llr-vis-gnd-004) | [`cell_add`](../../apps/vision/src/vis_ground.c#L155) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480) |
-| [LLR-VIS-GND-005](SDD-LLR.md#llr-vis-gnd-005) | [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480), [`t_floating`](../../tests/unit/test_vision.c#L668) |
-| [LLR-VIS-GND-006](SDD-LLR.md#llr-vis-gnd-006) | [`vis_cells_hits`](../../apps/vision/src/vis_ground.c#L277) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480) |
-| [LLR-VIS-GND-007](SDD-LLR.md#llr-vis-gnd-007) | [`bin_start`](../../apps/vision/src/vis_ground.c#L137) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480) |
+| [LLR-VIS-GND-002](SDD-LLR.md#llr-vis-gnd-002) | [`vis_cells_clear`](../../apps/vision/src/vis_ground.c#L78) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-GND-003](SDD-LLR.md#llr-vis-gnd-003) | [`bin_of`](../../apps/vision/src/vis_ground.c#L114) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-004](SDD-LLR.md#llr-vis-gnd-004) | [`cell_add`](../../apps/vision/src/vis_ground.c#L155) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-005](SDD-LLR.md#llr-vis-gnd-005) | [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-GND-006](SDD-LLR.md#llr-vis-gnd-006) | [`vis_cells_hits`](../../apps/vision/src/vis_ground.c#L277) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-007](SDD-LLR.md#llr-vis-gnd-007) | [`bin_start`](../../apps/vision/src/vis_ground.c#L137) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
 
 ### HLR-VIS-030 Obstacle map
 
-Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480), [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L591)
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-GEO-001](SDD-LLR.md#llr-vis-geo-001) | [`code_wrap`](../../apps/vision/src/vis_geo.c#L17) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L321) |
-| [LLR-VIS-GEO-002](SDD-LLR.md#llr-vis-geo-002) | [`vis_geo_diff`](../../apps/vision/src/vis_geo.c#L35) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L321) |
-| [LLR-VIS-GEO-003](SDD-LLR.md#llr-vis-geo-003) | [`vis_geo_scale`](../../apps/vision/src/vis_geo.c#L48) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L321) |
-| [LLR-VIS-GEO-004](SDD-LLR.md#llr-vis-geo-004) | [`vis_geo_code`](../../apps/vision/src/vis_geo.c#L65) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L321) |
-| [LLR-VIS-MAP-001](SDD-LLR.md#llr-vis-map-001) | [`cell_at`](../../apps/vision/src/vis_map.c#L21) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-MAP-002](SDD-LLR.md#llr-vis-map-002) | [`line_empty`](../../apps/vision/src/vis_map.c#L36) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-MAP-003](SDD-LLR.md#llr-vis-map-003) | [`vis_map_reset`](../../apps/vision/src/vis_map.c#L63) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-MAP-004](SDD-LLR.md#llr-vis-map-004) | [`vis_map_place`](../../apps/vision/src/vis_map.c#L94) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L591) |
-| [LLR-VIS-MAP-005](SDD-LLR.md#llr-vis-map-005) | [`vis_map_sight`](../../apps/vision/src/vis_map.c#L173) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-MAP-006](SDD-LLR.md#llr-vis-map-006) | [`vis_map_fade_rows`](../../apps/vision/src/vis_map.c#L258) (vis_map.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480) |
-| [LLR-VIS-MAP-015](SDD-LLR.md#llr-vis-map-015) | [`fade_of`](../../apps/vision/src/vis_map.c#L222) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-PIP-009](SDD-LLR.md#llr-vis-pip-009) | [`sight_cols`](../../apps/vision/src/vis_pipe.c#L229) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480), [`t_floating`](../../tests/unit/test_vision.c#L668) |
-| [LLR-VIS-PIP-010](SDD-LLR.md#llr-vis-pip-010) | [`map_rows`](../../apps/vision/src/vis_pipe.c#L283) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480) |
+| [LLR-VIS-GEO-001](SDD-LLR.md#llr-vis-geo-001) | [`code_wrap`](../../apps/vision/src/vis_geo.c#L17) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-002](SDD-LLR.md#llr-vis-geo-002) | [`vis_geo_diff`](../../apps/vision/src/vis_geo.c#L35) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-003](SDD-LLR.md#llr-vis-geo-003) | [`vis_geo_scale`](../../apps/vision/src/vis_geo.c#L48) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-004](SDD-LLR.md#llr-vis-geo-004) | [`vis_geo_code`](../../apps/vision/src/vis_geo.c#L65) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-MAP-001](SDD-LLR.md#llr-vis-map-001) | [`cell_at`](../../apps/vision/src/vis_map.c#L21) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-002](SDD-LLR.md#llr-vis-map-002) | [`line_empty`](../../apps/vision/src/vis_map.c#L36) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-003](SDD-LLR.md#llr-vis-map-003) | [`vis_map_reset`](../../apps/vision/src/vis_map.c#L63) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-004](SDD-LLR.md#llr-vis-map-004) | [`vis_map_place`](../../apps/vision/src/vis_map.c#L94) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+| [LLR-VIS-MAP-005](SDD-LLR.md#llr-vis-map-005) | [`vis_map_sight`](../../apps/vision/src/vis_map.c#L173) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-006](SDD-LLR.md#llr-vis-map-006) | [`vis_map_fade_rows`](../../apps/vision/src/vis_map.c#L258) (vis_map.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-MAP-015](SDD-LLR.md#llr-vis-map-015) | [`fade_of`](../../apps/vision/src/vis_map.c#L222) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-PIP-009](SDD-LLR.md#llr-vis-pip-009) | [`sight_cols`](../../apps/vision/src/vis_pipe.c#L239) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-PIP-010](SDD-LLR.md#llr-vis-pip-010) | [`map_rows`](../../apps/vision/src/vis_pipe.c#L293) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
 
 ### HLR-VIS-031 Obstacles and their identity
 
-Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L591), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L726)
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-MAP-007](SDD-LLR.md#llr-vis-map-007) | [`root`](../../apps/vision/src/vis_map.c#L296) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-MAP-008](SDD-LLR.md#llr-vis-map-008) | [`vis_map_label_rows`](../../apps/vision/src/vis_map.c#L320) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-MAP-009](SDD-LLR.md#llr-vis-map-009) | [`vis_map_group_rows`](../../apps/vision/src/vis_map.c#L385) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-MAP-012](SDD-LLR.md#llr-vis-map-012) | [`box`](../../apps/vision/src/vis_map.c#L447) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507) |
-| [LLR-VIS-MAP-013](SDD-LLR.md#llr-vis-map-013) | [`identify`](../../apps/vision/src/vis_map.c#L509) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L726) |
-| [LLR-VIS-MAP-014](SDD-LLR.md#llr-vis-map-014) | [`vis_map_objects`](../../apps/vision/src/vis_map.c#L576) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L726) |
-| [LLR-VIS-PIP-010](SDD-LLR.md#llr-vis-pip-010) | [`map_rows`](../../apps/vision/src/vis_pipe.c#L283) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L480) |
+| [LLR-VIS-MAP-007](SDD-LLR.md#llr-vis-map-007) | [`root`](../../apps/vision/src/vis_map.c#L296) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-008](SDD-LLR.md#llr-vis-map-008) | [`vis_map_label_rows`](../../apps/vision/src/vis_map.c#L320) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-009](SDD-LLR.md#llr-vis-map-009) | [`vis_map_group_rows`](../../apps/vision/src/vis_map.c#L385) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-012](SDD-LLR.md#llr-vis-map-012) | [`box`](../../apps/vision/src/vis_map.c#L447) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-013](SDD-LLR.md#llr-vis-map-013) | [`identify`](../../apps/vision/src/vis_map.c#L509) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
+| [LLR-VIS-MAP-014](SDD-LLR.md#llr-vis-map-014) | [`vis_map_objects`](../../apps/vision/src/vis_map.c#L576) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
+| [LLR-VIS-PIP-010](SDD-LLR.md#llr-vis-pip-010) | [`map_rows`](../../apps/vision/src/vis_pipe.c#L293) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
 
 ### HLR-VIS-032 Stable obstacles only
 
-Tests naming this HLR: [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_take_and_report`](../../tests/unit/test_vision.c#L960)
+Tests naming this HLR: [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-APP-011](SDD-LLR.md#llr-vis-app-011) | [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396) (vis_app.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_take_and_report`](../../tests/unit/test_vision.c#L960) |
+| [LLR-VIS-APP-011](SDD-LLR.md#llr-vis-app-011) | [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396) (vis_app.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
 | [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
-| [LLR-VIS-MAP-013](SDD-LLR.md#llr-vis-map-013) | [`identify`](../../apps/vision/src/vis_map.c#L509) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L726) |
+| [LLR-VIS-MAP-013](SDD-LLR.md#llr-vis-map-013) | [`identify`](../../apps/vision/src/vis_map.c#L509) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
 
 ### HLR-VIS-040 Sensed-obstacle report
 
-Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_take_and_report`](../../tests/unit/test_vision.c#L960)
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-APP-011](SDD-LLR.md#llr-vis-app-011) | [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396) (vis_app.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L507), [`t_take_and_report`](../../tests/unit/test_vision.c#L960) |
-| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L960) |
+| [LLR-VIS-APP-011](SDD-LLR.md#llr-vis-app-011) | [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396) (vis_app.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
 | [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
 
 ### HLR-VIS-041 Report status
 
-Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_take_and_report`](../../tests/unit/test_vision.c#L960)
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-VIS-APP-015](SDD-LLR.md#llr-vis-app-015) | [`publish`](../../apps/vision/src/vis_app.c#L558) (vis_app.c) | *none* |
-| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L960) |
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
 
 ### HLR-VIS-042 Report sending
 
@@ -6504,9 +6505,9 @@ Tests naming this HLR: [`s_links`](../../tests/scenarios/test_vision_flights.c#L
 
 ### HLR-VIS-043 Pace check
 
-Tests naming this HLR: [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202), [`t_take_and_report`](../../tests/unit/test_vision.c#L960)
+Tests naming this HLR: [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L960) |
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
 | [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |

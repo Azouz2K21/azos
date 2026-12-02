@@ -87,6 +87,9 @@ typedef struct {
     vis_map_t map;                         /**< Obstacle map. */
     azos_u8 img[HAL_VIS_EYES][VIS_PIX];    /**< Rectified pictures. */
     azos_u8 pre[HAL_VIS_EYES][VIS_PIX];    /**< Prefiltered, full size. */
+    azos_u8 hz[VIS_PIX];                   /**< Edge-direction picture of the left camera, full size. */
+    azos_u8 hhz[VIS_HPIX];                 /**< The same, half size. */
+    azos_u8 qhz[VIS_QPIX];                 /**< The same, quarter size. */
     azos_u8 half[HAL_VIS_EYES][VIS_HPIX];  /**< Half size. */
     azos_u8 hpre[HAL_VIS_EYES][VIS_HPIX];  /**< Prefiltered, half size. */
     azos_u8 quar[HAL_VIS_EYES][VIS_QPIX];  /**< Quarter size. */

@@ -23,6 +23,8 @@
 #include "vis_geo.h"
 #include "vis_icd.h"
 #include "vis_pipe.h"
+#include "vis_rect.h"
+#include "vis_stereo.h"
 #include "world.h"
 
 void suite_vision(void);
@@ -447,7 +449,9 @@ static void disp_errors(int want, double max_m, int *n, double *within_half, dou
  * @verifies LLR-VIS-PIP-006 LLR-VIS-PIP-007 LLR-VIS-PIP-008
  * On a rendered pair (30 m up, a block 120 m ahead and one 60 m ahead to the right), the matched
  * disparities against the truth distances of the pixels: on the obstacles at least 85 % within
- * 1 px and the median error under 0.35 px; on the ground up to 200 m at least 80 % within 1 px.
+ * 1 px and the median error under 0.35 px; on the ground up to 200 m at least 80 % within 1 px
+ * (fewer ground pixels are matched since the windows dominated by near-horizontal edges are
+ * refused: the ground's texture, foreshortened, has many).
  */
 static void t_stereo_against_truth(void)
 {
@@ -470,8 +474,105 @@ static void t_stereo_against_truth(void)
     UT_ASSERT(med < 0.35);
     disp_errors(0, 200.0, &n, &h, &o, &med);
     printf("    ground to 200 m: %d px matched, %.0f %% within 0.5 px, %.0f %% within 1 px, median %.2f px\n", n, 100.0 * h, 100.0 * o, med);
-    UT_ASSERT(n > 5000);
+    UT_ASSERT(n > 2500);
     UT_ASSERT(o >= 0.80);
+}
+
+/** Size of the synthetic pictures of the edge-direction case. */
+#define EDGE_W 64u
+#define EDGE_H 48u
+
+/** Match a synthetic pair over every row (8 disparities); the disparities of row y go to out. Without
+    check, the edge-direction picture is VIS_PRE_CAP everywhere (sums of 0: nothing refused as edge). */
+static void edge_match(const azos_u8 *l, const azos_u8 *r, int check, azos_s16 out[EDGE_H][EDGE_W], vis_match_stats_t *st)
+{
+    static vis_match_t m;
+    static azos_u8 pl[EDGE_W * EDGE_H], pr[EDGE_W * EDGE_H], z[EDGE_W * EDGE_H];
+    azos_u32 y;
+    vis_pre_rows(l, (azos_u16)EDGE_W, (azos_u16)EDGE_H, 0u, (azos_u16)EDGE_H, pl);
+    vis_pre_rows(r, (azos_u16)EDGE_W, (azos_u16)EDGE_H, 0u, (azos_u16)EDGE_H, pr);
+    vis_hz_rows(l, (azos_u16)EDGE_W, (azos_u16)EDGE_H, 0u, (azos_u16)EDGE_H, z);
+    if (!check) memset(z, VIS_PRE_CAP, sizeof(z));
+    vis_match_begin(&m, (azos_u16)EDGE_W, (azos_u16)EDGE_H, 0u, (azos_u16)(EDGE_W - 1u), 0u, (azos_u16)(EDGE_H - 1u), 8u);
+    for (y = 0u; y < EDGE_H; y++) {
+        azos_u32 x;
+        for (x = 0u; x < EDGE_W; x++) out[y][x] = (azos_s16)VIS_DISP_NONE;
+    }
+    for (y = VIS_WIN_R; vis_match_row(&m, pl, pr, z, out[y]); y++) {
+    }
+    *st = m.stats;
+}
+
+/**
+ * @verifies HLR-VIS-020 LLR-VIS-RCT-014 LLR-VIS-STM-002 LLR-VIS-STM-005 LLR-VIS-STM-006 LLR-VIS-STM-007
+ * The aperture problem: a sky-ground edge slanted 10 deg (as the horizon in a turn) whose right
+ * picture lies half a pixel lower than the left (a misalignment within the alignment check) and
+ * whose true disparity is 0: without the edge-direction check the windows on the edge would match
+ * about 3 px away (0.5 / tan 10 deg); with it every window on the edge is refused (edge) and none
+ * gives a disparity. A random texture shifted by 3 px is still matched at 3 px.
+ */
+static void t_edge_direction(void)
+{
+    static azos_u8 l[EDGE_W * EDGE_H], r[EDGE_W * EDGE_H];
+    static azos_s16 out[EDGE_H][EDGE_W];
+    vis_match_stats_t st;
+    const double slope = tan(10.0 * D2R);
+    azos_u32 x, y;
+    int valid = 0, right = 0;
+    for (y = 0u; y < EDGE_H; y++) {
+        for (x = 0u; x < EDGE_W; x++) {
+            double el = (double)y - (16.0 + slope * (double)x);       /* below the edge: positive */
+            double er = (double)y - (16.5 + slope * (double)x);
+            double al = el < -0.5 ? 0.0 : (el > 0.5 ? 1.0 : el + 0.5); /* area below the edge */
+            double ar = er < -0.5 ? 0.0 : (er > 0.5 ? 1.0 : er + 0.5);
+            l[y * EDGE_W + x] = (azos_u8)(170.0 - 110.0 * al + 0.5);
+            r[y * EDGE_W + x] = (azos_u8)(170.0 - 110.0 * ar + 0.5);
+        }
+    }
+    edge_match(l, r, 0, out, &st);
+    for (y = 0u; y < EDGE_H; y++) {
+        for (x = 0u; x < EDGE_W; x++) {
+            if (out[y][x] != (azos_s16)VIS_DISP_NONE) {
+                valid++;
+                right += (out[y][x] >= 2 * VIS_SUB) ? 1 : 0;
+            }
+        }
+    }
+    printf("    slanted edge without the check: %d disparities, %d of them 2 px or more (truth 0)\n", valid, right);
+    UT_ASSERT(valid > 50);
+    UT_ASSERT(right * 2 > valid);
+    edge_match(l, r, 1, out, &st);
+    valid = 0;
+    right = 0;
+    for (y = 0u; y < EDGE_H; y++) {
+        for (x = 0u; x < EDGE_W; x++) valid += (out[y][x] != (azos_s16)VIS_DISP_NONE) ? 1 : 0;
+    }
+    printf("    slanted edge: %u windows tried, %u refused as edge, %u flat, %d disparities\n", (unsigned)st.tried,
+           (unsigned)st.edge, (unsigned)st.flat, valid);
+    UT_ASSERT(st.edge > 100u);
+    UT_EQ(valid, 0);
+    srand(7u);
+    for (y = 0u; y < EDGE_H; y++) {
+        for (x = 0u; x < EDGE_W; x++) l[y * EDGE_W + x] = (azos_u8)(40 + rand() % 160);
+    }
+    for (y = 0u; y < EDGE_H; y++) {
+        for (x = 0u; x < EDGE_W; x++) r[y * EDGE_W + x] = l[y * EDGE_W + ((x + 3u < EDGE_W) ? x + 3u : EDGE_W - 1u)];
+    }
+    edge_match(l, r, 1, out, &st);
+    valid = 0;
+    for (y = 0u; y < EDGE_H; y++) {
+        for (x = 0u; x < EDGE_W; x++) {
+            if (out[y][x] != (azos_s16)VIS_DISP_NONE) {
+                valid++;
+                right += (abs(out[y][x] - 3 * VIS_SUB) <= VIS_SUB / 4) ? 1 : 0;
+            }
+        }
+    }
+    printf("    random texture 3 px: %u windows tried, %u refused as edge, %d disparities, %d at 3 px\n", (unsigned)st.tried,
+           (unsigned)st.edge, valid, right);
+    UT_ASSERT(st.edge * 20u < st.tried);
+    UT_ASSERT(valid > 1000);
+    UT_ASSERT(right * 10 >= valid * 9);
 }
 
 /* ---- Ground, map and obstacles ---------------------------------------------------------------- */
@@ -1067,6 +1168,7 @@ void suite_vision(void)
         { "vision: position codes", t_geo },
         { "vision: lens model and rectification", t_lens_and_rect },
         { "vision: stereo disparity against the rendered truth", t_stereo_against_truth },
+        { "vision: windows on near-horizontal edges refused (aperture problem)", t_edge_direction },
         { "vision: ground removed over the example terrain, no obstacle", t_ground_no_obstacle },
         { "vision: block approach, place, size, identity and time", t_block_approach },
         { "vision: map window and a picture without a fix", t_map_window_and_fix },

@@ -119,8 +119,9 @@ Z = f B / d = 1000 px m / d: 2 px is 500 m, 10 px is 100 m.
   pixel counts, is where the far obstacles are.
 - **Sub-pixel.** A parabola through the costs round the best gives the disparity to a
   sixteenth of a pixel. Measured on the rendered pictures against the renderer's truth: on
-  obstacles 94 % of the pixels within 0.5 px, 100 % within 1 px, median error 0.16 px; on the
-  ground up to 200 m 96 % within 1 px (unit test "stereo disparity against the rendered truth").
+  obstacles 94 % of the pixels within 0.5 px, 99 % within 1 px, median error 0.16 px; on the
+  ground up to 200 m 84 % within 1 px, median 0.18 px (unit test "stereo disparity against the
+  rendered truth").
   The distance error is Z^2 / 1000 x the disparity error: with 0.17 px, 1.7 m at 100 m, 27 m at
   400 m, 110 m at 800 m.
 - **Refusals.** An unreliable disparity is worse than none, because it makes a false
@@ -130,6 +131,21 @@ Z = f B / d = 1000 px m / d: 2 px is 500 m, 10 px is 100 m.
   is refused unless the match lies inside it), a second best more than one pixel away is nearly
   as good (`VIS_UNIQ_*`, repeated texture), or the right picture's own best match points back
   more than one pixel away (left-right check, occlusions).
+- **Near-horizontal edges (the aperture problem).** On an edge slanted by an angle a from the
+  horizontal, a vertical misalignment dy of the two pictures moves the match along the row by
+  dy / tan a: a tenth of a pixel gives 0.6 px on an edge at 10 deg, 3 px at a distance of
+  400 m. The slanted horizon in a turn and the far ground (whose texture the perspective
+  squeezes into streaks along the rows) did exactly that in the first evaluation: small false
+  obstacles 250 to 450 m ahead at about the aircraft's height. The left picture therefore has a
+  third picture, the edge direction: per pixel |vertical Sobel| - 2 x |horizontal Sobel|,
+  limited to +-31 (`VIS_HZ_K`). It is summed over the window like the texture, and a window
+  whose sum is above 0 (`VIS_HZ_MAX`: edges within 27 deg of the horizontal outweigh the rest)
+  gets no disparity. Isotropic texture and vertical edges sum well below 0. The cost: about a
+  third of the ground pixels within 200 m are no longer matched (their foreshortened texture is
+  mostly such edges), and the roof line of a building is not matched, its walls are. The unit
+  case "windows on near-horizontal edges refused" shows a 10 deg edge with half a pixel of
+  misalignment: without the check every match on it is 2 px or more off (the truth is 0), with
+  it none is given.
 
 ## 5 Ground removal and sightings
 
@@ -364,7 +380,7 @@ dashed](../images/vision-not-valid.png)
 
 ## 14 Verification
 
-`tests/unit/test_vision.c` (17 cases) runs the pipeline on rendered pictures with the
+`tests/unit/test_vision.c` (18 cases) runs the pipeline on rendered pictures with the
 renderer's truth:
 
 | Case | What it shows |
@@ -373,7 +389,8 @@ renderer's truth:
 | vision report: every bit error and implausible field refused | Each single bit error of a report refused; each implausible field refused with its reason |
 | vision: position codes | Metres from the map anchor to WGS-84 position codes and back: 1000 m north and east within 0.3 m |
 | vision: lens model and rectification | The rectification table against the simulator's lens: 0.0000 px; the common rectangle |
-| vision: stereo disparity against the rendered truth | Obstacles: 94 % within 0.5 px, 100 % within 1 px, median 0.16 px; ground to 200 m: 96 % within 1 px |
+| vision: stereo disparity against the rendered truth | Obstacles: 94 % within 0.5 px, 99 % within 1 px, median 0.16 px; ground to 200 m: 84 % within 1 px, median 0.18 px |
+| vision: windows on near-horizontal edges refused (aperture problem) | A 10 deg edge, the right picture half a pixel lower, truth 0: without the check 477 matches, all 2 px or more off; with it none (550 windows refused as edge); a random texture shifted 3 px: 1960 matches, all at 3 px, none refused |
 | vision: ground removed over the example terrain, no obstacle | Over the hills: 22 278 pixels placed, 29 above the ground, no obstacle |
 | vision: block approach, place, size, identity and time | A block 20 m deep, 30 m wide and 50 m high approached at 10 m/s from 190 m, 30 m up: one identity, reported after 3 pictures, the box holding the block, near face at most 22 m early, 10 m wider, top within 1 m, 115 releases of 128 |
 | vision: map window and a picture without a fix | The map follows the aircraft; no fix, no mapping |

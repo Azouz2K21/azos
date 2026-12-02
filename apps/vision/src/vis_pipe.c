@@ -78,16 +78,18 @@ void vis_pipe_start(vis_pipe_t *p, const azos_u8 *left, const azos_u8 *right, co
  * @brief Prefiltered picture of a size and camera.
  *
  * @llr LLR-VIS-PIP-004 level_pic shall return the prefiltered picture of the camera at the size
- *      lv: full, half or quarter.
+ *      lv: full, half or quarter; for the camera number HAL_VIS_EYES, the left camera's
+ *      edge-direction picture at that size.
  * @trace HLR-VIS-020
  */
 static const azos_u8 *level_pic(const vis_pipe_t *p, azos_u32 lv, azos_u32 eye)
 {
-    const azos_u8 *pic = p->pre[eye];
+    azos_bool z = eye >= HAL_VIS_EYES;
+    const azos_u8 *pic = z ? p->hz : p->pre[eye];
     if (lv == (azos_u32)VIS_LV_HALF) {
-        pic = p->hpre[eye];
+        pic = z ? p->hhz : p->hpre[eye];
     } else if (lv == (azos_u32)VIS_LV_QUARTER) {
-        pic = p->qpre[eye];
+        pic = z ? p->qhz : p->qpre[eye];
     } else {
         /* full size */
     }
@@ -146,8 +148,9 @@ static void merge_row(vis_pipe_t *p, azos_u32 lv, azos_u32 y)
  * @brief The smaller pictures, one step at a time.
  *
  * @llr LLR-VIS-PIP-007 pyramid shall do the step at of: clear the disparity picture; make both
- *      half-size pictures; prefilter them; make both quarter-size pictures; prefilter them; and
- *      return true when that was the last step.
+ *      half-size pictures; prefilter them (and make the left one's edge-direction picture); make
+ *      both quarter-size pictures; prefilter them (likewise); and return true when that was the
+ *      last step.
  * @trace HLR-VIS-020
  */
 static azos_bool pyramid(vis_pipe_t *p, azos_u32 at)
@@ -163,10 +166,16 @@ static azos_bool pyramid(vis_pipe_t *p, azos_u32 at)
             vis_half_rows(p->img[e], (azos_u16)VIS_W, (azos_u16)VIS_H, 0u, (azos_u16)VIS_HH, p->half[e]);
         } else if (at == (azos_u32)VIS_PYR_HPRE) {
             vis_pre_rows(p->half[e], (azos_u16)VIS_HW, (azos_u16)VIS_HH, 0u, (azos_u16)VIS_HH, p->hpre[e]);
+            if (e == (azos_u32)HAL_VIS_LEFT) {
+                vis_hz_rows(p->half[e], (azos_u16)VIS_HW, (azos_u16)VIS_HH, 0u, (azos_u16)VIS_HH, p->hhz);
+            }
         } else if (at == (azos_u32)VIS_PYR_QUARTER) {
             vis_half_rows(p->half[e], (azos_u16)VIS_HW, (azos_u16)VIS_HH, 0u, (azos_u16)VIS_QH, p->quar[e]);
         } else if (at == (azos_u32)VIS_PYR_QPRE) {
             vis_pre_rows(p->quar[e], (azos_u16)VIS_QW, (azos_u16)VIS_QH, 0u, (azos_u16)VIS_QH, p->qpre[e]);
+            if (e == (azos_u32)HAL_VIS_LEFT) {
+                vis_hz_rows(p->quar[e], (azos_u16)VIS_QW, (azos_u16)VIS_QH, 0u, (azos_u16)VIS_QH, p->qhz);
+            }
         } else {
             /* the clearing step has no picture work */
         }
@@ -191,7 +200,8 @@ static azos_bool match_rows(vis_pipe_t *p)
     azos_u32 k;
     for (k = 0; (k < (azos_u32)lv_rows[lv]) && more; k++) {
         azos_u32 y = p->match.y;
-        more = vis_match_row(&p->match, level_pic(p, lv, HAL_VIS_LEFT), level_pic(p, lv, HAL_VIS_RIGHT), p->row);
+        more = vis_match_row(&p->match, level_pic(p, lv, HAL_VIS_LEFT), level_pic(p, lv, HAL_VIS_RIGHT),
+                             level_pic(p, lv, HAL_VIS_EYES), p->row);
         if (more) {
             merge_row(p, lv, y);
         }
@@ -330,7 +340,7 @@ static azos_bool pics_ok(vis_pipe_t *p)
  * @llr LLR-VIS-PIP-011 vis_pipe_step shall return true when no picture is in work. Otherwise it
  *      shall count the release and do the work of the present stage: rectify VIS_Q_RECT rows of
  *      both pictures and measure the same rows of the pictures as they came; prefilter VIS_Q_PRE
- *      rows of both; check VIS_Q_ALIGN patches of the alignment; one step of the smaller
+ *      rows of both and make the same rows of the left one's edge-direction picture; check VIS_Q_ALIGN patches of the alignment; one step of the smaller
  *      pictures; the rows of one release of matching; set the view from the fix and empty the
  *      table at row 0, then place VIS_Q_PRE rows of the disparity picture; move the map's
  *      window; VIS_Q_SIGHT level columns of sightings; or the rows of one release of a map
@@ -365,6 +375,9 @@ azos_bool vis_pipe_step(vis_pipe_t *p)
     case VIS_ST_PRE:
         for (e = 0; e < HAL_VIS_EYES; e++) {
             vis_pre_rows(p->img[e], (azos_u16)VIS_W, (azos_u16)VIS_H, p->at, (azos_u16)VIS_Q_PRE, p->pre[e]);
+            if (e == (azos_u32)HAL_VIS_LEFT) {
+                vis_hz_rows(p->img[e], (azos_u16)VIS_W, (azos_u16)VIS_H, p->at, (azos_u16)VIS_Q_PRE, p->hz);
+            }
         }
         p->at = (azos_u16)(p->at + VIS_Q_PRE);
         next = ((azos_u32)p->at >= VIS_H) ? (azos_u8)VIS_ST_ALIGN : next;

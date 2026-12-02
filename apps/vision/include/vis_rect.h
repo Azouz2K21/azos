@@ -48,6 +48,7 @@ typedef struct {
 azos_bool vis_lens_project(const hal_vis_calib_t *c, const azos_f32 p[VIS_AXES], azos_f32 *x, azos_f32 *y);
 azos_bool vis_rect_build(vis_rect_t *r, const hal_vis_calib_t calib[HAL_VIS_EYES]);
 void vis_rect_rows(const vis_rect_t *r, azos_u8 eye, const azos_u8 *src, azos_u16 y, azos_u16 n, azos_u8 *dst);
+void vis_hz_rows(const azos_u8 *src, azos_u16 w, azos_u16 h, azos_u16 y, azos_u16 n, azos_u8 *dst);
 void vis_pre_rows(const azos_u8 *src, azos_u16 w, azos_u16 h, azos_u16 y, azos_u16 n, azos_u8 *dst);
 void vis_half_rows(const azos_u8 *src, azos_u16 w, azos_u16 h, azos_u16 y, azos_u16 n, azos_u8 *dst);
 

@@ -3805,12 +3805,16 @@ the reasons for the level: [vision.md](../design/vision.md).
   size searching its own band of disparities: the quarter size the largest, of the nearest
   things, the full size the smallest, of the farthest), with a sixteenth of a pixel from a
   fit of the costs round the best; it shall give no disparity where the window has too little
-  texture, the best cost is too large for the texture, the best is at the end of the search, a
+  texture, its edges within about 27 deg of the horizontal outweigh the rest (the vertical
+  gradient less twice the horizontal one, summed over the window, above zero), the best cost is
+  too large for the texture, the best is at the end of the search, a
   second best more than one pixel away is nearly as good, or the right picture's best match
   points back more than one pixel away.
 - **Rationale:** Range is the camera baseline times the focal length over the disparity; an
-  unreliable disparity is worse than none because it makes false obstacles.
-- **Allocation:** vision computer, partition SENSE (vis_stereo, vis_pipe)
+  unreliable disparity is worse than none because it makes false obstacles. Along a
+  near-horizontal edge a match can slide: a tenth of a pixel of vertical misalignment moves it by
+  more than half a pixel on an edge slanted 10 deg (the slanted horizon in a turn).
+- **Allocation:** vision computer, partition SENSE (vis_rect, vis_stereo, vis_pipe)
 - **DAL:** C
 
 ### HLR-VIS-021 Ground removal
