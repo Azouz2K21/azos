@@ -8,8 +8,9 @@ These documents assess the flight control system **as built**: three primary lan
 dissimilar control laws, the electrical power system that feeds them
 ([electrical-power.md](../design/electrical-power.md)) and the independent backup control unit
 ([backup-fcs.md](../design/backup-fcs.md)). They follow the method of ARP4761 at the depth a
-demonstration allows: qualitative, with every claim of behaviour tied to a test that can be run. State: `develop` on 2026-12-02 with
-the backup control unit; the tail rotor drive failure response is in review (pull request #82) and described as such.
+demonstration allows: qualitative, with every claim of behaviour tied to a test that can be run.
+State: `develop` on 2026-12-02, with the tail rotor drive failure response (pull request #82) and
+the backup control unit (pull request #81).
 
 | Document | What it holds |
 |---|---|
@@ -37,10 +38,12 @@ the backup control unit; the tail rotor drive failure response is in review (pul
    in the fuel metering units, assumed in the simulator.
 6. **The backup has latent failure modes** (guarded switch open, weight-on-wheels discrete
    stuck) that only a pre-flight test would find; none is built.
-7. **Tail rotor drive failure**: in develop the flight software neither detects it nor responds;
-   a response function is in review (pull request #82; [FHA.md](FHA.md) section 5). With it a
-   failure in a hover between about 13 m and 280 m still ends in a hard landing or a crash, and a
-   false detection in the hover becomes a hazard of its own.
+7. **Tail rotor drive failure**: since pull request #82 the flight software detects it in 0.30
+   to 0.40 s, flies on the fin at speed and lands in autorotation by itself ([FHA.md](FHA.md)
+   section 5; gap G13 closed). Its limits stay as hazards (gap G14): a failure in a hover between
+   about 13 m and 280 m still ends in a hard landing or a crash, more than 5 m/s of tail wind on
+   the landing track breaks the skids, there is no response in the DIRECT law, on the backup unit
+   or to a stuck tail rotor control, and a false detection in the hover is a hazard of its own.
 8. Found on the way and corrected: a short on the battery bus, which takes every actuator power
    stage off for 59 ms, made the first build of the backup engage with three healthy lanes.
 

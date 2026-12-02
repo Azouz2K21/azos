@@ -77,7 +77,7 @@ Assumptions (also those of the software FHA):
 | SFC-31 | SF6 | **Loss of engine control with the lanes** (SFC-02 by halt) | flight on the backup | The rotor is governed only by the reversion governors of the fuel metering units (assumed): several per cent of droop, no torque or temperature limit, no restart. Without them: rotor overspeed or droop, no landing from a descent | HAZ with the governors, CAT without | FC9 |
 | SFC-40 | SF7 | BACKUP FCS not announced when the backup flies | flight on the backup | Crew flies a direct law believing it has holds | HAZ | FC14 |
 | SFC-41 | SF7 | Loss of the flight displays with the lanes | flight on the backup | Attitude by outside view only | MAJ in visual conditions (CAT in cloud) | FC13 |
-| SFC-50 | SF8 | Loss of the tail rotor drive | all flight | No anti-torque: yaw to the right. At speed the fin holds the heading with reduced power; the landing is an autorotation or a run-on. In the hover the aircraft spins unless the torque is removed at once | HAZ in the cruise, CAT in the hover (between about 13 m and 280 m even with the response in review: section 5) | - |
+| SFC-50 | SF8 | Loss of the tail rotor drive | all flight | No anti-torque: yaw to the right. At speed the fin holds the heading with reduced power; the landing is an autorotation or a run-on. In the hover the aircraft spins unless the torque is removed at once | HAZ in the cruise, CAT in the hover (between about 13 m and 280 m even with the response of section 5) | - |
 | SFC-52 | SF8 | **False detection of a tail rotor drive failure** (with the response of section 5) | hover, low speed | The engines go to flight idle and the aircraft enters an autorotative landing with a healthy tail rotor | HAZ; CAT from the hover heights where the autorotative landing is hard | - |
 | SFC-53 | SF8 | Tail rotor drive failure not detected, or detected late | all flight | As SFC-50 without the response: the pilot alone | as SFC-50 | - |
 | SFC-51 | SF8 | Jam or loss of the tail actuator | all flight | Fixed tail rotor pitch | HAZ | - |
@@ -103,45 +103,53 @@ Assumptions (also those of the software FHA):
 - **SFC-50** (tail rotor drive) has no redundancy to manage: the flight control system can
   only help the pilot with the right response (section 5).
 
-## 5 Tail rotor drive failure: the response in review (pull request #82)
+## 5 Tail rotor drive failure: the response merged with pull request #82
 
-In develop on 2026-12-02 the failure is modelled (`fault tr drive`) and flown with a scripted crew
-action: the collective is lowered and the fin holds the heading at 50 m/s. The flight software
-neither detects it nor alerts.
+Since pull request #82 (merge commit {{M82}}, 2026-12-02) the flight software detects a tail
+rotor drive failure, alerts the crew and responds by itself (HLR-FCS-230 to 239; design note
+[tail-rotor-failure.md](../design/tail-rotor-failure.md)). The rows below were checked against
+the code and the tests in develop.
 
-A detection and response function is **in review** (pull request #82, branch
-`feature/tail-rotor-failure`; not in develop when this was written). What follows is **as stated
-by its author**; it has not been checked against code here, and these documents must be brought
-up to date when it is merged ([verification-matrix.md](verification-matrix.md), gap G13).
-
-| | As stated |
+| | In develop |
 |---|---|
-| Requirements | HLR-FCS-230 to 239: detection, vote and latch, alerting, yaw channel, flight under power, autopilot modes, hover and low speed, mission, automatic autorotative landing, engines to idle. Design note `docs/design/tail-rotor-failure.md` |
-| Detection | Tail gearbox speed 15 % below the rotor speed (a new sensor on the drive-train CAN message 3) **and** the yaw not answering the tail servo; each lane's detection shared over the CCDL (layout version 5) and latched 2 of 3, 0.30 to 0.40 s after the failure |
-| Alerts | TAIL ROTOR (warning, MASTER WARNING, voice), AUTOROT LAND (caution), HOVER UNAVAIL (advisory); fault codes 241 to 245 |
-| Response at or above 36 m/s | The yaw loop goes off in the three laws; flight on the fin under power at 52 to 65 m/s with the track held, the collective limited by the sideslip, no descent under power below 100 m; HOVER, AUTO T/O and AUTO LAND refused; a mission continues and ends in an automatic autorotative landing |
-| Response in the hover, the low-speed law or below 36 m/s | Engines to flight idle at once (65 % N1), then an automatic autorotative landing |
-| Tests named | Scenarios `s_tr_cruise`, `s_tr_hover`, `s_tr_climb_out`, `s_tr_mission`, `s_tr_no_nuisance`, `s_autorotative_landing` (`tests/scenarios/test_safety_scn.c`); unit cases `t_tail_evidence`, `t_tail_vote_and_response`, `t_claw_yaw_off` |
+| Requirements | HLR-FCS-230 to 239: detection, vote and latch, alerting, yaw channel, flight under power, autopilot modes, hover and low speed, mission, automatic autorotative landing, engines to idle |
+| Detection | Two kinds of evidence, both needed: the tail gearbox output speed more than 15 % below the rotor speed for 100 ms (`FCS_DRV_TR_SPD_DIFF`, `FCS_DRV_TR_SPD_MS`; a new sensor on the drive-train CAN message 3), **and** the yaw not answering the tail servo (yaw rate 8 deg/s above its command while the servo stands 0.12 of its travel against it, for 100 ms). Without the speed sensor the yaw evidence alone, with stronger thresholds. Each lane's detection is exchanged over the CCDL (layout version 5) and latched 2 of 3 (`TRF_VOTE_MIN`): 0.30 to 0.40 s after the failure in the scenario tests |
+| Alerts | TAIL ROTOR (warning, MASTER WARNING, voice), AUTOROT LAND (caution, voice), HOVER UNAVAIL (advisory); fault codes 241 to 245 |
+| Response at or above 36 m/s | The yaw loop goes off in the three laws; flight on the fin under power at 52 to 65 m/s with the track held (`TRF_V_LO`, `TRF_V_HI`), the collective limited by the sideslip, no descent under power below 100 m; HOVER, AUTO T/O and AUTO LAND as a hover landing refused; a mission continues and ends in an automatic autorotative landing; AUTO LAND asks for one at any time |
+| Response in the hover, the low-speed law or below 36 m/s | Engines to flight idle at once (`TRF_V_IDLE`), then an automatic autorotative landing (glide, flare, level, slide) |
+| Tests | Scenario cases (`tests/scenarios/test_safety_scn.c`): "tail rotor drive failure in cruise", "... in a 3 m and a 30 m hover", "... in the climb-out", "... during a mission", "tail rotor drive monitor: no trip in gusts, pedal steps, engine failures, slow tail servo", "automatic autorotative landing after a failure of both engines". Unit cases `t_tail_evidence`, `t_tail_vote_and_response`, `t_claw_yaw_off` (`tests/unit/test_safety.c`). Fly it: `tail_rotor_drive`, `tail_rotor_hover`, `tail_rotor_hover_30m`, `tail_rotor_climb_out`, `tail_rotor_mission` |
 
-Limits its author states, carried here as hazards:
+Measured in the scenario tests:
+
+| Case | Result |
+|---|---|
+| Cruise 50 m/s | yaw rate at most 16 deg/s, attitude 8 deg, sideslip 12.7 deg; track and height held; then AUTO LAND: touchdown 1.7 m/s down, 9.5 m/s over the ground |
+| 3 m hover | touchdown 1.55 m/s down, 0.7 m/s over the ground |
+| 30 m hover | **hard landing**, 8.0 m/s down, level within 6 deg (asserted: no worse than a hard landing) |
+| Climb-out at 25 m/s | touchdown 1.9 m/s down, 9.5 m/s over the ground |
+| Mission | on to the end of the route, touchdown 1.8 m/s down, 9.9 m/s, 90 m beyond the landing point |
+
+The limits of the response, carried here as hazards (design note section 9):
 
 | Limit | Consequence | Failure condition |
 |---|---|---|
 | Hover between about 13 m and 280 m | Hard landing or crash: 3.9 m/s from 15 m, 8 m/s from 30 m, 12.6 m/s from 50 m, crash from 80 m and 100 m, 4.1 m/s from 200 m; it lands from 300 m. Only 3 m and 30 m are regression tests | SFC-50 stays CAT in that band (the helicopter's height-velocity diagram, not a software matter) |
-| Tail wind above 5 m/s on the landing track | Touchdown above the 15 m/s skid limit (17.5 m/s with 8 m/s of tail wind) | SFC-50 |
-| DIRECT law | Warning only: no detection of its own, no response | SFC-53 |
-| DEGRADED law | The old autorotation law; the pilot flies the flare | SFC-50 |
-| Stuck tail rotor control (`fault act tail jam`) | No dedicated response | SFC-51 |
+| Tail wind above 5 m/s on the landing track | Touchdown above the 15 m/s skid limit (17.5 m/s with 8 m/s of tail wind): the automatic landing is flown along the track | SFC-50 |
+| DIRECT law | Warning from the tail gearbox speed only: the yaw evidence is not evaluated, so no detection and no response | SFC-53 |
+| DEGRADED law | Detection, alerts and engines to idle as in NORMAL law, but the landing is the old autorotation law and the pilot flies the flare | SFC-50 |
+| Stuck tail rotor control (`fault act tail jam`) | Can be injected and is shown by the servo monitoring (ACT TAIL FAIL); no dedicated response | SFC-51 |
 | On the backup control unit | No detection, no alert, no response: the backup has no such function | SFC-50 with SFC-02 |
 
 What this assessment adds to it:
 
 - **SFC-52, false detection.** The response in the hover removes engine power at once. A false
   detection there is itself hazardous to catastrophic. The two independent conditions (shaft
-  speed and yaw response) and the 2-of-3 latch stand against it; the tail gearbox speed sensor
-  and its CAN message must be assessed for a failure that gives the same wrong speed to the
-  three lanes while the aircraft happens to yaw (a gust, a pedal input). The test named
-  `s_tr_no_nuisance` addresses the second part.
+  speed and yaw response) and the 2-of-3 latch stand against it: the speed evidence alone raises
+  the warning and no response, and after 3 s it is reported as suspect sensing
+  (`FLT_TR_SPD_UNCONFIRMED`). The tail gearbox speed sensor and its CAN message must still be
+  assessed for a failure that gives the same wrong speed to the three lanes while the aircraft
+  happens to yaw (a gust, a pedal input); "tail rotor drive monitor: no trip ..." shows the
+  second part alone does not trip it.
 - **Common mode.** The detection and the response are in the software common to the three lanes
   (CCA section 1.1); an error there is of the kind CM-SW-E of the fault trees.
 - **Engines to idle** is a command of the lanes to both engines: it joins the engine control
