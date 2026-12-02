@@ -2508,11 +2508,11 @@ described in `docs/design/noise-models.md`.
 
 ### HLR-FCS-121 Route upload, validation and integrity
 
-- **Requirement:** Each lane shall read the route (up to 16 waypoints of north, east, altitude
-  above the origin elevation, leg speed and type fly-by, fly-over, hover or land, with an upload
-  number, the origin elevation and a CRC-32) through the HAL and shall reject it, with the
+- **Requirement:** Each lane shall read the route (up to 16 waypoints of position, altitude, leg
+  speed and type fly-by, fly-over, hover or land, with an upload number, a reference point and a
+  CRC-32; the fields are those of HLR-FCS-252) through the HAL and shall reject it, with the
   reason and the waypoint, when the CRC computed byte by byte over the serialised fields does
-  not match, the count is 0 or above 16, a value is not finite or out of range, a type is
+  not match, the count is 0 or above 16, a value is out of range, a type is
   unknown, the landing point is not the last waypoint (or appears earlier), two consecutive
   waypoints are closer than 50 m, or the final leg is shorter than 500 m.
 - **Rationale:** A route is data from outside the aircraft; the FMS must not fly a corrupted
@@ -3051,7 +3051,92 @@ described in `docs/design/noise-models.md`.
 - **Allocation:** P0 (control laws, the three lanes)
 - **DAL:** A
 
-## 20 FCS: electrical power and lane power supply
+## 20 FCS: long-range navigation and routes
+
+Design and error budget: [long-range-navigation.md](../design/long-range-navigation.md).
+
+### HLR-FCS-250 Positions as WGS-84 position codes
+
+- **Requirement:** The flight software shall hold every position it keeps, votes, compares or
+  sends to another lane (the GNSS position, the navigation position, the position-hold
+  reference, the selected waypoint, the waypoints and path points of a route) as a WGS-84
+  latitude and longitude in 32-bit position codes of pi / 2^31 rad, and shall compute metres
+  only from differences of codes. The horizontal navigation filter shall work in metres north
+  and east of an anchor position that follows the aircraft (moved to it when the estimate is more
+  than 500 m away), so that the navigation position is valid, with the same resolution, at any
+  distance from the start of the flight within 89 deg of latitude.
+- **Rationale:** Metres from a fixed origin lose resolution and distort with distance: the
+  former frame limited routes to 200 km. An integer code is exact, the same in every lane and on
+  every processor, and its 9.3 mm are finer than any sensor; longitude differences wrap by
+  themselves at 180 deg.
+- **Allocation:** P0 (fcs_geo, fcs_nav, fcs_vote, fcs_guidance)
+- **DAL:** A
+
+### HLR-FCS-251 Legs flown as great circles, in the frame of their end
+
+- **Requirement:** The FMS shall fly each leg of its path in a frame centred on the leg's end
+  point: the azimuthal-equidistant projection about that point on the sphere of the WGS-84
+  Gaussian radius of curvature there, written in the coordinates of the route (metres north and
+  east of the route's reference point, continued at the leg's end). The leg shall be the great
+  circle to its end; leg lengths and the distance to go shall be distances on that sphere. The
+  aircraft's velocity shall be mapped from true north and east at the aircraft into the frame,
+  and the FMS's velocity and heading commands back. The arithmetic of a frame point (single
+  precision, from differences of position codes) shall be good to 0.01 m within 3 km of the
+  centre and 1.5 m at 4000 km. Obstacles, the path planning and the path in the telemetry shall
+  stay in the frame of the route's reference point.
+- **Rationale:** A plane fixed at the departure distorts far from it; a frame per leg is exact
+  where the FMS steers to (the active waypoint, the landing point) whatever the length of the
+  route, and a leg to the centre of an azimuthal-equidistant frame is a straight line of true
+  length. The coordinates of the route keep the numbers of short routes as they were.
+- **Allocation:** P0 (fcs_geo, fcs_fms, fcs_fms_path)
+- **DAL:** A
+
+### HLR-FCS-252 Route upload as WGS-84 positions
+
+- **Requirement:** The route shall be read as scaled integers: a reference point (latitude and
+  longitude codes, elevation above mean sea level in cm: the departure, the centre of the frame
+  of the obstacle list and the datum of the obstacle heights) and, for each waypoint, latitude
+  and longitude codes, altitude above mean sea level in cm, the minimum safe altitude of the leg
+  to it in cm (or none declared), the ground speed of the leg in cm/s and the type; the CRC-32
+  of HLR-FCS-121 shall cover these fields serialised byte by byte. A route shall be rejected as
+  a value out of range when a position is beyond 89 deg of latitude, a waypoint is farther than
+  4000 km from the reference point, a leg is longer than 4000 km, or an altitude, a declared
+  minimum or a speed is outside its limits.
+- **Rationale:** The route is geodetic end to end: no local frame is shared between the loader
+  and the lanes, and no rounding of a float decides whether two lanes hold the same route. The
+  4000 km are what single-precision metres resolve to 0.25 m, far beyond the range of the fuel.
+- **Allocation:** P0 (HAL route register)
+- **DAL:** A
+
+### HLR-FCS-253 Positions between the lanes
+
+- **Requirement:** The CCDL messages (layout version 4) shall carry the GNSS position, the
+  selected waypoint and the position-hold reference as position codes. Each lane shall vote the
+  GNSS positions and the selected waypoints of the lanes in metres from one position (the
+  navigation anchor, one lane's waypoint), with the miscompare thresholds of HLR-FCS-012, and a
+  lane that is not engaged shall take the position-hold reference voted from the engaged lanes
+  as a position.
+- **Rationale:** The lanes may hold different anchors; a position code means the same in every
+  lane, a distance from an anchor does not.
+- **Allocation:** P0 (fcs_ccdl, fcs_vote, fcs_p0_io)
+- **DAL:** A
+
+### HLR-FCS-255 Minimum safe altitude of a route leg
+
+- **Requirement:** The FMS shall reject a route (status TERRAIN, fault with the waypoint) in which
+  a leg that declares a minimum safe altitude, other than the leg to the landing point, is flown
+  below it (the altitude of its waypoint) or entered below it (the altitude of the waypoint
+  before).
+- **Rationale:** The minimum of each leg (the highest terrain in a corridor round the leg plus a
+  clearance) is computed where the terrain is known, on the ground, and travels with the route
+  under its CRC; the lanes then refuse a route into terrain whatever the loader's own checks.
+  Entering a leg at or above its minimum makes a step climb happen before the high ground. The
+  leg to the landing point is the approach (take-off and landing are excepted from en-route
+  minima, ICAO Annex 2, 5.1.2; 14 CFR 91.177).
+- **Allocation:** P0 (fcs_fms), P2 (fault)
+- **DAL:** A
+
+## 21 FCS: electrical power and lane power supply
 
 Design, feed table and measured behaviour: [electrical-power.md](../design/electrical-power.md).
 

@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "fcs_internal.h"
+#include "geo_ut.h"
 #include "obst_icd.h"
 #include "ut.h"
 
@@ -24,21 +25,18 @@ static fcs_fms_t g_f;
 static fcs_fms_in_t g_in;
 static fcs_fms_out_t g_out;
 
-/** Start a route: upload number, origin elevation 0. */
+/** Start a route: upload number, reference point of the unit tests (geo_ut.h), elevation 0. */
 static void r_begin(uint32_t id)
 {
     memset(&g_r, 0, sizeof(g_r));
     g_r.id = id;
+    g_r.ref = ut_ref();
 }
 
+/** A waypoint north and east of the reference point (m), uploaded as a WGS-84 position. */
 static void r_add(float n, float e, float alt, float spd, uint8_t type)
 {
-    hal_wpt_t *w = &g_r.wpt[g_r.n];
-    w->n = n;
-    w->e = e;
-    w->alt = alt;
-    w->spd = spd;
-    w->type = type;
+    ut_wpt(&g_r.wpt[g_r.n], n, e, alt, spd, type);
     g_r.n++;
 }
 
@@ -98,6 +96,8 @@ static void fms_reset(void)
 {
     memset(&g_f, 0, sizeof(g_f));
     memset(&g_in, 0, sizeof(g_in));
+    g_in.pos = ut_ref();
+    g_in.pos_ok = true;
     g_in.route = &g_r;
     g_in.route_rd = true;
     g_in.obst = &g_o;
@@ -109,8 +109,12 @@ static void fms_reset(void)
     g_in.agl = 100.0f;
 }
 
+/** The aircraft north and east of the reference point (m), given as a WGS-84 position. */
 static void put(float n, float e, float alt)
 {
+    g_in.pos = ut_geo(n, e);
+    g_in.upos_n = n; /* the step computes these from the position; set for the functions called alone */
+    g_in.upos_e = e;
     g_in.pos_n = n;
     g_in.pos_e = e;
     g_in.alt = alt;
@@ -223,7 +227,8 @@ static void t_fmp_route_as_path(void)
     for (i = 0u; i < g_r.n; i++) {
         UT_EQ(g_f.pt[i].wpt, i);
         UT_EQ(g_f.pt[i].flags, 0u);
-        UT_ASSERT(g_f.pt[i].n == g_r.wpt[i].n && g_f.pt[i].e == g_r.wpt[i].e && g_f.pt[i].alt == g_r.wpt[i].alt);
+        UT_ASSERT(fcs_geo_same(g_f.gpt[i], g_r.wpt[i].pos));
+        UT_NEAR(g_f.pt[i].alt, (double)g_r.wpt[i].alt_cm * 0.01, 1e-3);
     }
     UT_ASSERT(g_f.avail);
     UT_EQ(g_f.flt.active, 0u);
@@ -241,8 +246,7 @@ static void t_fmp_route_as_path(void)
         put(0.0f, 0.75f * (float)k, 100.0f);
         g_in.ve = 30.0f;
         g_in.fwd = true;
-        in0.pos_n = g_in.pos_n;
-        in0.pos_e = g_in.pos_e;
+        in0.pos = g_in.pos;
         in0.ve = g_in.ve;
         in0.fwd = true;
         in0.alt = g_in.alt;
@@ -401,7 +405,7 @@ static void t_fmp_round_wall(void)
     UT_ASSERT(g_f.path_crc != g_r.crc);
     UT_EQ(g_f.pt[g_f.np - 1u].type, HAL_WPT_LAND);
     UT_EQ(g_f.pt[g_f.np - 1u].wpt, 1u);
-    UT_NEAR(g_f.pt[g_f.np - 1u].e, 4000.0, 1e-3);
+    UT_NEAR(g_f.pt[g_f.np - 1u].e, 4000.0, 0.02);
     for (i = 0u; i < g_f.np; i++) {
         if ((g_f.pt[i].flags & PLN_F_AVOID) != 0u) avoid = true;
     }
@@ -434,7 +438,13 @@ static void t_fmp_round_wall(void)
         if (k < hold - 2) UT_EQ(g_f.tlm.page, p0); /* each page held for PLN_TLM_HOLD_MS */
     }
     UT_EQ(seen, (1u << pages) - 1u);
-    UT_ASSERT(memcmp(got, g_f.pt, (size_t)g_f.np * sizeof(got[0])) == 0);
+    for (i = 0u; i < g_f.np; i++) {
+        /* the pages give the path in the frame of the route's reference point, the frame of the plan */
+        UT_NEAR(got[i].n, g_f.plan.path[i + 1u].n, 0.02);
+        UT_NEAR(got[i].e, g_f.plan.path[i + 1u].e, 0.02);
+        UT_ASSERT(got[i].alt == g_f.pt[i].alt && got[i].spd == g_f.pt[i].spd);
+        UT_ASSERT(got[i].type == g_f.pt[i].type && got[i].flags == g_f.pt[i].flags && got[i].wpt == g_f.pt[i].wpt);
+    }
 }
 
 /* No path: a landing point inside a margin, an aircraft walled in; in flight the FMS stops in a
@@ -498,8 +508,8 @@ static void t_fmp_no_path(void)
     steps(1);
     UT_EQ(g_f.ph_hold, FMS_PH_NOPATH);
     UT_ASSERT(!g_out.hold); /* the hover mode stops the aircraft and holds where it stops */
-    UT_NEAR(g_f.hold_n, 10.0, 1e-4);
-    UT_NEAR(g_f.hold_e, 20.0, 1e-4);
+    UT_NEAR(g_f.hold_n, 10.0, 0.02); /* the position is a position code: 9 mm */
+    UT_NEAR(g_f.hold_e, 20.0, 0.02);
     UT_ASSERT((g_out.ap_set & AP_HOVER) != 0u);
     UT_ASSERT(!g_f.cmd.lat);
     UT_ASSERT(g_f.cmd.vert);
@@ -550,7 +560,7 @@ static void t_fmp_join(void)
     UT_EQ(g_f.ph_hold, FMS_PH_PLAN);
     UT_ASSERT((g_out.ap_set & AP_HOVER) != 0u);
     UT_ASSERT(!g_f.cmd.lat);
-    UT_NEAR(g_f.hold_e, 200.6, 1e-4);
+    UT_NEAR(g_f.hold_e, 200.6, 0.02);
     UT_EQ(g_f.tlm.path_state, PATH_PLANNING);
     /* taken off during the hold, then engaged again: a new plan and the hold again */
     g_in.engaged = false;
@@ -632,7 +642,7 @@ static void t_fmp_prox(void)
     UT_EQ(g_f.tlm.prox, 2u);
     UT_ASSERT(flt(FMS_FLT_PROXIMITY));
     UT_EQ(g_f.flt.detail[FMS_FLT_PROXIMITY], 1u);
-    UT_NEAR(g_f.prox_lvl, PLN_PROX_CUE + (1.0f - PLN_PROX_CUE) * x / PLN_PROX_D, 1e-4);
+    UT_NEAR(g_f.prox_lvl, PLN_PROX_CUE + (1.0f - PLN_PROX_CUE) * x / PLN_PROX_D, 1e-3);
     UT_EQ(g_f.ph_hold, FMS_PH_NONE); /* not engaged: no hold */
     /* 30 m from the side: clear */
     put(1000.0f, 1000.0f - 50.0f, 100.0f);
@@ -663,14 +673,14 @@ static void t_fmp_prox(void)
     steps(1);
     UT_EQ(g_f.ph_hold, FMS_PH_PROX);
     UT_ASSERT((g_out.ap_set & AP_HOVER) != 0u);
-    UT_NEAR(g_f.hold_e, 970.0, 1e-4);
+    UT_NEAR(g_f.hold_e, 970.0, 0.02);
     UT_EQ(g_f.tlm.path_state, PATH_HOLD);
     put(1000.0f, 900.0f, 100.0f);
     steps(1);
     UT_EQ(g_f.prox, 0u);
     UT_EQ(g_f.ph_hold, FMS_PH_PROX);
     UT_ASSERT((g_out.ap_set & AP_HOVER) != 0u);
-    UT_NEAR(g_f.hold_e, 970.0, 1e-4);
+    UT_NEAR(g_f.hold_e, 970.0, 0.02);
     g_in.engaged = false;
     steps(1);
     UT_EQ(g_f.ph_hold, FMS_PH_NONE);

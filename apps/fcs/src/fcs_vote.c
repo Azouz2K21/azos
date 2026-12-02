@@ -10,6 +10,7 @@
 #include "fcs_ccdl_params.h"
 #include "fcs_cond.h"
 #include "fcs_filter_params.h"
+#include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 #include "fcs_util_params.h"
@@ -34,9 +35,11 @@ static const azos_f32 k_in_thr[(azos_u8)IN_SEL_WPE + 1u] = {
     VOT_THR_SEL_ALT, VOT_THR_SEL_SPD, VOT_THR_SEL_WP, VOT_THR_SEL_WP
 };
 
-/* The autopilot selections SEL_* are voted as the inputs IN_SEL_HDG .. IN_SEL_WPE, in the same
- * order, and every lane sends them over the CCDL as FCS_CCDL_SEL_N values. */
-AZOS_STATIC_ASSERT(((azos_u32)IN_SEL_WPE - (azos_u32)IN_SEL_HDG + 1u) == (azos_u32)SEL_COUNT,
+/* The autopilot selections SEL_* are voted as the inputs IN_SEL_HDG .. IN_SEL_SPD, in the same
+ * order, and every lane sends them over the CCDL as FCS_CCDL_SEL_N values. The selected waypoint
+ * is a position (hal_geo_t), voted as the inputs IN_SEL_WPN and IN_SEL_WPE in metres from one of
+ * the lanes' waypoints. */
+AZOS_STATIC_ASSERT(((azos_u32)IN_SEL_SPD - (azos_u32)IN_SEL_HDG + 1u) == (azos_u32)SEL_COUNT,
                    vot_sel_inputs);
 AZOS_STATIC_ASSERT(FCS_CCDL_SEL_N == (azos_u32)SEL_COUNT, vot_ccdl_sel_count);
 
@@ -140,10 +143,13 @@ azos_bool fcs_vote_majority(const azos_bool v[HAL_LANES], const azos_bool use[HA
  * @brief Copy the values of one sensor group out of a lane message.
  *
  * @llr LLR-FCS-VOT-005 group_get shall copy the values of the group, in the order of the HAL
- *      structure fields, from the message.
- * @trace HLR-FCS-011
+ *      structure fields, from the message; the GNSS position shall be given in metres north and
+ *      east of the navigation anchor (the differences of the position codes times the metres of
+ *      a code there), so that positions are voted and compared in metres.
+ * @trace HLR-FCS-011, HLR-FCS-250, HLR-FCS-253
  */
-static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, azos_f32 out[VOT_GROUP_MAX])
+static void group_get(const fcs_navf_t *f, const ccdl_sensor_msg_t *m, fcs_sensor_group_t g,
+                      azos_f32 out[VOT_GROUP_MAX])
 {
     switch (g) {
     case SG_IMU:
@@ -164,8 +170,8 @@ static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, azos_f32
         out[GV_RADALT_H] = m->radalt.height;
         break;
     case SG_GNSS:
-        out[GV_GNSS_PN] = m->gnss.pos_n;
-        out[GV_GNSS_PE] = m->gnss.pos_e;
+        out[GV_GNSS_PN] = (azos_f32)fcs_geo_diff(m->gnss.pos.lat, f->anchor.lat) * f->kn;
+        out[GV_GNSS_PE] = (azos_f32)fcs_geo_diff(m->gnss.pos.lon, f->anchor.lon) * f->ke;
         out[GV_GNSS_ALT] = m->gnss.alt;
         out[GV_GNSS_VN] = m->gnss.vel_n;
         out[GV_GNSS_VE] = m->gnss.vel_e;
@@ -202,10 +208,12 @@ static void group_get(const ccdl_sensor_msg_t *m, fcs_sensor_group_t g, azos_f32
  * @brief Store voted values of one sensor group.
  *
  * @llr LLR-FCS-VOT-006 group_put shall write the voted values of the group into the matching
- *      fields of the voted sensor set.
- * @trace HLR-FCS-011
+ *      fields of the voted sensor set; the voted GNSS position shall be kept in metres north and
+ *      east of the navigation anchor and as the position that many codes from the anchor.
+ * @trace HLR-FCS-011, HLR-FCS-250
  */
-static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const azos_f32 in[VOT_GROUP_MAX])
+static void group_put(const fcs_navf_t *f, fcs_voted_t *v, fcs_sensor_group_t g,
+                      const azos_f32 in[VOT_GROUP_MAX])
 {
     switch (g) {
     case SG_IMU:
@@ -226,8 +234,10 @@ static void group_put(fcs_voted_t *v, fcs_sensor_group_t g, const azos_f32 in[VO
         v->radalt.height = in[GV_RADALT_H];
         break;
     case SG_GNSS:
-        v->gnss.pos_n = in[GV_GNSS_PN];
-        v->gnss.pos_e = in[GV_GNSS_PE];
+        v->gnss_n = in[GV_GNSS_PN];
+        v->gnss_e = in[GV_GNSS_PE];
+        v->gnss.pos.lat = fcs_geo_code(f->anchor.lat, in[GV_GNSS_PN] / f->kn);
+        v->gnss.pos.lon = fcs_geo_code(f->anchor.lon, in[GV_GNSS_PE] / f->ke);
         v->gnss.alt = in[GV_GNSS_ALT];
         v->gnss.vel_n = in[GV_GNSS_VN];
         v->gnss.vel_e = in[GV_GNSS_VE];
@@ -296,7 +306,9 @@ static azos_bool value_compared(fcs_sensor_group_t g, azos_u8 e, const azos_f32 
  *      shall reset on any agreeing frame.
  * @llr LLR-FCS-VOT-009 The group shall be valid when at least one sensor took part, and the
  *      number of sensors used shall be recorded.
- * @trace HLR-FCS-011, HLR-FCS-012
+ * @llr LLR-FCS-VOT-250 Before the GNSS group is voted the navigation anchor shall be given its
+ *      first position when it has none (fcs_nav_anchor).
+ * @trace HLR-FCS-011, HLR-FCS-012, HLR-FCS-250
  */
 static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
 {
@@ -308,12 +320,15 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
     azos_u8 l;
     azos_u8 e;
 
+    if (g == SG_GNSS) {
+        fcs_nav_anchor(p0);
+    }
     for (l = 0u; l < HAL_LANES; l++) {
         azos_bool ok = p0->sens_fresh[l] && ((p0->rx_sens[l].valid & (azos_u16)(1u << (azos_u8)g)) != 0u) &&
                   ((p0->sens_failed[g] & (azos_u8)(1u << l)) == 0u);
         (void)memset(vals[l], 0, sizeof(vals[l]));
         if (p0->sens_fresh[l]) {
-            group_get(&p0->rx_sens[l], g, vals[l]);
+            group_get(&p0->navf, &p0->rx_sens[l], g, vals[l]);
         }
         for (e = 0u; ok && (e < d->n); e++) {
             ok = fcs_finite(vals[l][e]);
@@ -359,7 +374,7 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
     }
 
     if (n > 0u) {
-        group_put(&p0->v, g, voted);
+        group_put(&p0->navf, &p0->v, g, voted);
     }
     p0->v.ok[g] = (n > 0u);
     p0->v.n_src[g] = n;
@@ -495,11 +510,50 @@ static azos_u32 vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const azos_u
 }
 
 /**
+ * @brief Vote and monitor the selected waypoint.
+ *
+ * @llr LLR-FCS-VOT-251 The selected waypoint shall be voted as two value inputs (IN_SEL_WPN,
+ *      IN_SEL_WPE, LLR-FCS-VOT-011): each lane's waypoint in metres north and east of the
+ *      waypoint of the first lane whose message is fresh (lane A's without one), the differences
+ *      of the position codes times the metres of a code there; the voted waypoint shall be that
+ *      waypoint moved by the voted metres.
+ * @trace HLR-FCS-011, HLR-FCS-012, HLR-FCS-250, HLR-FCS-253
+ */
+static void vote_waypoint(fcs_p0_t *p0)
+{
+    hal_geo_t ref = p0->rx_sens[0].wp;
+    azos_bool have = false;
+    azos_f32 kn;
+    azos_f32 ke;
+    azos_f32 col[HAL_LANES];
+    azos_f32 vn;
+    azos_f32 ve;
+    azos_u8 l;
+    for (l = 0u; l < HAL_LANES; l++) {
+        if (p0->sens_fresh[l] && !have) {
+            ref = p0->rx_sens[l].wp;
+            have = true;
+        }
+    }
+    fcs_geo_scale(ref.lat, &kn, &ke);
+    for (l = 0u; l < HAL_LANES; l++) {
+        col[l] = (azos_f32)fcs_geo_diff(p0->rx_sens[l].wp.lat, ref.lat) * kn;
+    }
+    vn = vote_value_input(p0, IN_SEL_WPN, col);
+    for (l = 0u; l < HAL_LANES; l++) {
+        col[l] = (azos_f32)fcs_geo_diff(p0->rx_sens[l].wp.lon, ref.lon) * ke;
+    }
+    ve = vote_value_input(p0, IN_SEL_WPE, col);
+    p0->v.wp.lat = fcs_geo_code(ref.lat, vn / kn);
+    p0->v.wp.lon = fcs_geo_code(ref.lon, ve / ke);
+}
+
+/**
  * @brief Vote all sensor groups, discretes and cockpit selections.
  *
  * @llr LLR-FCS-VOT-010 fcs_vote_sensors shall vote every sensor group, then every monitored
- *      input (fcs_input_t) with LLR-FCS-VOT-011 and LLR-FCS-VOT-012; weight on wheels and the
- *      maintenance and direct-law switches shall be taken as 1 when non-zero.
+ *      input (fcs_input_t) with LLR-FCS-VOT-011, LLR-FCS-VOT-012 and LLR-FCS-VOT-251; weight on
+ *      wheels and the maintenance and direct-law switches shall be taken as 1 when non-zero.
  * @llr LLR-FCS-VOT-801 The supply voltage shall not be voted or compared across lanes (each lane
  *      is fed from its own bus): the voted data shall carry this lane's own supply voltage, and
  *      the input IN_BUS shall never be latched failed.
@@ -530,6 +584,7 @@ void fcs_vote_sensors(fcs_p0_t *p0)
         }
         p0->v.sel[i] = vote_value_input(p0, (fcs_input_t)((azos_u8)IN_SEL_HDG + i), col);
     }
+    vote_waypoint(p0);
 
     for (l = 0u; l < HAL_LANES; l++) {
         d[l] = (p0->rx_sens[l].wow != 0u) ? 1u : 0u;

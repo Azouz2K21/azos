@@ -113,3 +113,4 @@
 0.2	obstacle list uplink with the route, CRC refused in one lane
 0.2	BIT: power-up BIT of three healthy lanes
 0.2	power-up: PBIT passes and all lanes engage
+42.9	mission 406 km from the route's reference point

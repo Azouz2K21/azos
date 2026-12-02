@@ -19,6 +19,7 @@
 #define FCS_FMS_PARAMS_H
 
 #include "azos/azos_limits.h"
+#include "fcs_geo_params.h"
 
 /* ---- Timing ---------------------------------------------------------------------------------- */
 
@@ -40,11 +41,23 @@
 /* ---- Route validation ------------------------------------------------------------------------ */
 
 /**
- * Largest north or east distance of a waypoint from the origin, m.
+ * Largest distance of a waypoint from the route's reference point, and longest leg, m.
  *
- * Source: design: control-law-design.md 5.9 (positions within 200 km of the origin).
+ * What single-precision metres hold (GEO_FRAME_MAX, 4000 km: 0.25 m resolution, frame arithmetic
+ * good to 1.2 m). Not a limit of the navigation: positions are WGS-84 codes and every leg is flown
+ * in the frame of its own end. A helicopter's fuel ends a flight long before. Valid range 1000.0 ..
+ * 8.0e6 m. Source: analysis: long-range-navigation.md section 4 (error budget and limits).
  */
-#define FMS_POS_MAX 200000.0f
+#define FMS_POS_MAX GEO_FRAME_MAX
+
+/**
+ * Metres of one unit of the uploaded altitudes (cm) and metres per second of one unit of the
+ * uploaded speeds (cm/s), m.
+ *
+ * Valid range 0.0099 .. 0.0101 m. Source: icd: docs/icd/avionics-buses.md section 3, route
+ * segments.
+ */
+#define FMS_CM 0.01f
 
 /**
  * Lowest waypoint or origin altitude above mean sea level, m.

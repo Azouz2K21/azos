@@ -7,6 +7,7 @@
 
 #include "fcs_ccdl.h"
 #include "fcs_claw_params.h"
+#include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 #include "fcs_util_params.h"
@@ -132,8 +133,7 @@ void fcs_proc_input(void *arg)
     m->sel[SEL_HDG] = ck.sel_hdg;
     m->sel[SEL_ALT] = ck.sel_alt;
     m->sel[SEL_SPD] = ck.sel_spd;
-    m->sel[SEL_WP_N] = ck.wp_n;
-    m->sel[SEL_WP_E] = ck.wp_e;
+    m->wp = ck.wp;
     m->route_id = p0->fms.own_id;
     m->route_crc = p0->fms.own_crc;
     m->route_stat = p0->fms.own_stat;
@@ -720,18 +720,20 @@ static void track_servos(fcs_p0_t *p0)
  *
  * @llr LLR-FCS-OUT-009 While this lane is not engaged and at least two other lanes' commands
  *      take part in the output vote, each guidance state of the command message (GEQ_*) shall
- *      be set to the value vote of those lanes' states, the heading reference voted as an angle,
+ *      be set to the value vote of those lanes' states, the heading reference voted as an angle
+ *      and the position-hold reference as a position (fcs_geo_vote),
  *      so that a restarted lane computes the same command before it re-engages.
  * @llr LLR-FCS-OUT-102 In the same way, each slow navigation state (GEQ_RA_GROUND, GEQ_BARO_BIAS,
  *      GEQ_WIND_N, GEQ_WIND_E) shall be set to the value vote of those lanes' states once this
  *      lane has started that estimate itself (its ground elevation, barometric bias or wind
  *      estimate held), so that a restarted lane does not wait for its 30 to 60 s time constants.
- * @trace HLR-FCS-016, HLR-FCS-018, HLR-FCS-114
+ * @trace HLR-FCS-016, HLR-FCS-018, HLR-FCS-114, HLR-FCS-253
  */
 static void equalize_guidance(fcs_lane_t *l, const azos_bool use[HAL_LANES])
 {
     fcs_p0_t *p0 = &l->p0;
     azos_f32 g[GEQ_COUNT];
+    hal_geo_t ref[HAL_LANES];
     azos_u8 k;
     azos_u8 j;
     azos_u8 n = 0u;
@@ -743,13 +745,15 @@ static void equalize_guidance(fcs_lane_t *l, const azos_bool use[HAL_LANES])
         }
         g[k] = fcs_vote_value(col, use, (k == (azos_u8)GEQ_PSI_REF), &n);
     }
+    for (j = 0u; j < HAL_LANES; j++) {
+        ref[j] = p0->rx_cmd[j].pos_ref;
+    }
     if (n >= VOT_EQUALIZE_MIN) {
         p0->vx_int = g[GEQ_VX_INT];
         p0->vy_int = g[GEQ_VY_INT];
         p0->guid.vx_cmd = g[GEQ_VX_CMD];
         p0->guid.vy_cmd = g[GEQ_VY_CMD];
-        p0->pos_ref_n = g[GEQ_POS_N];
-        p0->pos_ref_e = g[GEQ_POS_E];
+        p0->pos_ref = fcs_geo_vote(ref, use, NULL);
         p0->alt_ref = g[GEQ_ALT_REF];
         p0->psi_ref = g[GEQ_PSI_REF];
         p0->spd_ref = g[GEQ_SPD_REF];

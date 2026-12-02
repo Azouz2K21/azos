@@ -1333,16 +1333,23 @@ a route uploaded from the mission data loader. It runs once per major frame (40 
 for the next 25 ms; guidance follows them only while the FMS mode is engaged (section 4.5). Its
 parameters are `FMS_*` of `params/fcs_fms.ini`.
 
-**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a position north and
-east of the origin, an altitude above the origin's elevation, a speed and a type: *fly-by*
+**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a WGS-84 position
+(latitude and longitude as position codes), an altitude above mean sea level, the minimum safe
+altitude of the leg to it (or none), a speed and a type: *fly-by*
 (turn before the waypoint), *fly-over*, *hover* (stop, hover 10 s, go on) or *landing point*
-(the last waypoint). It arrives over the engine and airframe bus in route segments
+(the last waypoint); and a reference point with its elevation (the departure). It arrives over
+the engine and airframe bus in route segments
 ([avionics-buses.md](../icd/avionics-buses.md) section 3) with an upload number and a CRC-32
 over its serialised fields (`fcs_fms_route_crc`). Each lane checks it (`fcs_fms_route_check`):
-the CRC, the waypoint count, every value finite and in range (positions within 200 km of the
-origin, altitudes with the origin elevation −500 to 6000 m, speeds 5 to 75 m/s), the waypoint types, the landing point last, legs of at
-least 50 m and a final leg of at least 500 m. Each failed check is its own fault
-(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136). A valid route is loaded only when every
+the CRC, the waypoint count, every value in range (latitudes within 89°, waypoints within
+4000 km of the reference point and legs no longer, altitudes −500 to 6000 m, speeds 5 to
+75 m/s), the waypoint types, the landing point last, legs of at
+least 50 m, a final leg of at least 500 m, and no leg flown or entered below the minimum safe
+altitude it declares. Each failed check is its own fault
+(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136, `FLT_FMS_ROUTE_TERRAIN` 260). The lanes
+keep the route as positions and fly each leg as the great circle to its end, in a frame centred
+there ([long-range-navigation.md](long-range-navigation.md)): no distance from the departure
+limits a route. A valid route is loaded only when every
 other fresh, operating lane reports the same upload number and CRC as valid (the sensor message
 carries them, section 2.5); after 1 s of disagreement the status is MISMATCH
 (`FLT_FMS_ROUTE_MISMATCH`, 137).

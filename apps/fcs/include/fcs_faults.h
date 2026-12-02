@@ -217,6 +217,9 @@ typedef enum {
      * 0.
      */
     FLT_LAW_GND_SPEED = 240,
+    /* Long-range missions: terrain and fuel (codes 260-279) */
+    /** Route upload: a leg below its minimum safe altitude. Detail: waypoint. */
+    FLT_FMS_ROUTE_TERRAIN = 260,
     /* Electrical power system (fcs_elec.c); detail: the generator, bus or bus tie, 0 otherwise */
     /** Electrical power monitor data missing or invalid for 1 s. Detail: 0. */
     FLT_ELEC_DATA = 340,
@@ -457,6 +460,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")       \
     X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY,                                                  \
       "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")       \
+    X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION,                                               \
+      "Route upload: a leg below its minimum safe altitude")                                       \
     X(FLT_ELEC_DATA, 340u, AZOS_SEV_CAUTION,                                                       \
       "Electrical power monitor data missing or invalid for 1 s")                                  \
     X(FLT_ELEC_GEN_OFF, 341u, AZOS_SEV_CAUTION,                                                    \
@@ -627,6 +632,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
     X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
     X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")                                                 \
+    X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")                                            \
     X(FLT_ELEC_DATA, 340u, "ELEC DATA")                                                            \
     X(FLT_ELEC_GEN_OFF, 341u, "ELEC GEN OFF")                                                      \
     X(FLT_ELEC_BUS_OFF, 342u, "ELEC BUS OFF")                                                      \

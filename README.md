@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 269 high-level and
-1138 low-level requirements, 408 test cases, 309 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 274 high-level and
+1176 low-level requirements, 419 test cases, 319 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -286,9 +286,16 @@ Before UPLOAD the page checks the terrain 1 km either side of every cruise leg (
 the 3D view's elevation) and warns when a leg is less than 150 m above it, naming the highest
 terrain and the nearest airport; SAFE CRUISE raises the cruise height to clear it. When ENGAGE
 does nothing the page says why next to it (e.g. the collective out of its hold detent) and what
-to press with the input in use. The flight computers take waypoints within 200 km north and east
-of the departure (`FMS_POS_MAX`): the page says so before UPLOAD, and a longer flight (KLAX to
-KSFO, 542 km) is flown in stages.
+to press with the input in use.
+
+**Long flights.** The route goes up as WGS-84 latitude, longitude and altitude. The flight
+computers keep every position as an integer code (9 mm), navigate from an anchor that follows
+the aircraft and fly each leg as the great circle to its end, in a frame centred there. A
+mission is limited by the fuel, not by a distance from the departure: KLAX to KSFO (543 km) is
+one route. What is left are the limits of the numbers themselves: 89 deg of latitude, and
+4000 km from the departure to any waypoint
+([long-range-navigation.md](docs/design/long-range-navigation.md) has the error budget: 0.2 m
+at 542 km).
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
@@ -926,7 +933,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 286 unit test cases and 122 closed-loop scenarios (scenarios in parallel)
+make test       # 296 unit test cases and 123 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation

@@ -47,8 +47,8 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | Missions | `tests/scenarios/test_missions.c` | 9 (9) | complete routes flown by the flight management, with wind, an unstable approach, an engine failure, a pilot override and bad uploads |
 | Noise scenarios | `tests/scenarios/test_noise_scn.c` | 10 (10) | long flights at nominal and high noise without a false alarm, and raw-sensor faults detected in time ([noise-models.md](../design/noise-models.md)) |
 
-In all 408 cases (286 unit, 122 scenario, as the two test programs count them); 309 name the
-requirements they verify. The other 99 check the simulator and the test equipment, which the
+In all 419 cases (296 unit, 123 scenario, as the two test programs count them); 319 name the
+requirements they verify. The other 100 check the simulator and the test equipment, which the
 scenario results depend on.
 
 The inputs, expected results and pass criteria of each case are the `UT_ASSERT`, `UT_EQ` and

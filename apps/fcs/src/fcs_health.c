@@ -413,6 +413,8 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
     FCS_FAULT_IF(p2, FLT_FMS_NO_PATH, d[FMS_FLT_NO_PATH], (a & (1u << FMS_FLT_NO_PATH)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_PROXIMITY, d[FMS_FLT_PROXIMITY], (a & (1u << FMS_FLT_PROXIMITY)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_GA_BLOCKED, d[FMS_FLT_GA_BLOCKED], (a & (1u << FMS_FLT_GA_BLOCKED)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_TERRAIN, d[FMS_FLT_ROUTE_TERRAIN],
+                  (a & (1u << FMS_FLT_ROUTE_TERRAIN)) != 0u);
 }
 
 /**

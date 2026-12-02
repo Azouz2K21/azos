@@ -203,7 +203,7 @@ stateDiagram-v2
   MCE channels have no hold-up for their power stages, so they go to STANDBY for the length of
   the interrupt and the other two channels of each actuator carry it.
 - **DOWN.** The lane sets its state to OFF, opens its engage relay, and says so in its CCDL
-  messages (the lane state field: no change of the CCDL layout, still version 3). P2 raises
+  messages (the lane state field: no change of the CCDL layout). P2 raises
   `FLT_PWR_SHUTDOWN`; its record is in the NVM fault log within 25 ms, before the hold-up ends,
   so the restarted lane's log says why it stopped.
 - The 50 ms between shutdown and the end of the hold-up are 8 frames, enough for the other

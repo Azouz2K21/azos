@@ -92,6 +92,34 @@
 #define SIM_MISSION_M_PER_KM 1000.0
 
 /**
+ * Units of the uploaded altitudes (cm) and speeds (cm/s) per metre (per m/s), cm/m.
+ *
+ * Valid range 100 .. 100 cm/m. Source: icd: docs/icd/avionics-buses.md section 3, route segments.
+ */
+#define SIM_MISSION_CM_PER_M 100.0
+
+/**
+ * Lowest value of a signed 32-bit field of the route.
+ *
+ * Valid range -2147483648.0 .. -2147483648.0. Source: definition.
+ */
+#define SIM_MISSION_S32_MIN (-2147483648.0)
+
+/**
+ * Highest value of a signed 32-bit field of the route.
+ *
+ * Valid range 2147483647.0 .. 2147483647.0. Source: definition.
+ */
+#define SIM_MISSION_S32_MAX 2147483647.0
+
+/**
+ * Highest value of the 16-bit speed field of the route (655.35 m/s).
+ *
+ * Valid range 65535.0 .. 65535.0. Source: definition.
+ */
+#define SIM_MISSION_U16_MAX 65535.0
+
+/**
  * "route engage" leaves the game controller's lever alone when it is this close to the detent.
  *
  * Valid range 0.0 .. 0.05. Source: design. Status: assumed.
