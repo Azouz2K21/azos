@@ -314,7 +314,7 @@ minutes into the cruise, the fuel at the landing within 25 kg.
 | Position error, lanes A / B / C | 4.0 / 4.0 / 4.0 m | 4.4 / 4.4 / 4.4 m |
 | Difference between the lanes | 0.000 m (the same position code) | 0.000 m |
 | Grid convergence at the destination | -1.12 deg | -2.35 deg (magnetic variation 12.8 deg) |
-| Test time | 11 to 14 minutes (on the development PC with other builds running) | 26 minutes (the same) |
+| Test time | 7 to 14 minutes (on the development PC with other builds running) | 26 minutes (the same) |
 
 The position error is the receivers' (the navigation filter follows the GNSS position), the same
 at the destination as at the departure: nothing grows with the distance flown.
