@@ -22,8 +22,9 @@ ends with what was measured in closed-loop missions and with the limits.
 
 ## 1 The idea
 
-The vision computer is a single unit at DAL C; the flight management that acts on its reports is
-DAL B in a DAL A lane. So the lanes treat it as one more sensor they do not trust:
+The vision computer is a single unit at DAL C; the flight management that acts on its reports runs
+in each lane's DAL A partition (P0 FCS, [FHA.md](../do178c/FHA.md) section 4). So the lanes treat
+it as one more sensor they do not trust:
 
 - **Each report is checked on arrival** (section 2): CRC and values, a message counter that moves
   on, pictures that are not too old.
@@ -197,7 +198,7 @@ sensing not detected: Major) ([FHA.md](../do178c/FHA.md)).
 
 | Claim | Why it holds | Evidence |
 |---|---|---|
-| **C1** A vision failure never removes or changes an uploaded obstacle. | The uploaded part of the map is built from the agreed list only (`map_build`); `sensed_add` writes only after `map_up`; nothing in `fcs_vis.c` reads or writes the uploaded list. | Unit test "sensed obstacles: in the map after the uploaded ones" (the uploaded polygon byte for byte the same); scenario "camera failure in flight" (`map_up` the same in every lane after VISION FAIL). |
+| **C1** A vision failure never removes or changes an uploaded obstacle. | The uploaded part of the map is built from the agreed list only (`map_build`); `sensed_add` writes only after `map_up`; nothing in `fcs_vis.c` reads or writes the uploaded list. | Unit test "sensed obstacles: in the map after the uploaded ones, a plan round them" (the uploaded polygon byte for byte the same); scenario "camera failure in flight" (`map_up` the same in every lane after VISION FAIL). |
 | **C2** A vision failure never removes a sensed obstacle already kept. | Kept boxes are removed only when 2 km away or when replaced as the farthest of 8; neither depends on the reports or the unit's health. | Unit test "VISION FAIL keeps what is kept" (no valid report, then a silent link for a minute: the set's CRC unchanged); scenario "camera failure in flight" (6 kept, CRC the same 5 s after the failure, the hidden block still flown round). |
 | **C3** Nothing the vision computer reports can make the aircraft less careful. | Kept boxes only grow; tops only rise, an unseen top by 300 m; a false obstacle that persists is kept and flown round (more careful); the persistence filter only delays a real one, by a bounded 0.3 s. The planner, margins and climb limits are the same as for uploaded obstacles. | Unit test "kept boxes only grow"; scenarios "a lasting false detection, flown round" and "a brief false detection, ignored". |
 | **C4** A corrupted, repeated, stale or implausible report never reaches the planner. | The link checks (section 2), the vote across three lanes (section 3), the plausibility checks (section 4). | Unit tests "link checks", "implausible ones refused", "vote of the lanes' messages". |
@@ -208,7 +209,8 @@ sensing not detected: Major) ([FHA.md](../do178c/FHA.md)).
 What it does not claim: that every obstacle is found in time. The detection range falls in rain
 and at low light, and in darkness the unit cannot see at all (vision.md section 9); a missed
 obstacle leaves the aircraft as it is without the vision computer, with the pilot's lookout.
-That residual is FC24 (Major), the reason the unit is DAL C and the lanes' handling DAL B.
+That residual is FC24 (Major), the reason the unit is DAL C; the lanes' handling of its reports
+is DAL A with the rest of P0.
 
 ## 9 Measured in closed-loop missions
 
@@ -226,7 +228,7 @@ is deterministic).
 | Too dark (19:36), on the ground | VISION FAIL 10 to 14 s after switching the unit on; nothing kept | VISION FAIL at 10.1 s; nothing kept |
 | Hidden wall, 160 m high, with a 160 m gap from 10 m south of the route to 150 m north | a plan round a sensed obstacle; through the gap, ≥ 15 m from either end; clearance ≥ 15 m; landed | the southern half kept 468 m before it; a plan at once, ready 0.1 s later, no hold; through the gap 26 m north of the route (36 m from the southern end); clearance 30.6 m; touchdown 2.0 m |
 | Block appearing 250 m ahead at 30 m/s (inside the 360 m stopping distance) | OBSTACLE AHEAD and a plan within 3 s; clearance ≥ 10 m; landed | kept, planned and OBSTACLE AHEAD 1.0 s after it appeared (217 m from it); held, least speed 23.5 m/s; clearance 27.2 m; touchdown 1.6 m |
-| Left camera fails in cruise after a hidden block has been kept; an uploaded block beside the route | VISION FAIL within 2 s; kept and uploaded obstacles the same 5 s later in every lane; clearance ≥ 20 m; landed | VISION FAIL 1.3 s; 6 kept, set CRC unchanged; 1 uploaded; clearance 35.8 m; touchdown 1.9 m |
+| Left camera fails in cruise after a hidden block has been kept; an uploaded block beside the route | VISION FAIL within 2 s; kept and uploaded obstacles the same 5 s later in every lane; clearance ≥ 20 m; landed | VISION FAIL 1.3 s after the failure; 6 kept (the hidden block, the uploaded block seen too, and other boxes seen on the way), the same set 5 s later; the uploaded one unchanged; clearance 35.8 m; touchdown 1.9 m |
 | False obstacle 350 m ahead for 0.25 s (`vision ghost`) | nothing kept; no plan; no OBSTACLE AHEAD; path unchanged; landed | in 30 reports (2 to 3 pictures); nothing kept; path unchanged; touchdown 2.0 m |
 | False obstacle 380 m ahead for 20 s | kept; plan round it; OBSTACLE AHEAD; ≥ 20 m from its footprint; lanes agree; landed | kept, and a plan started, 0.3 s after it appeared; path ready 0.1 s later; 29.6 m from it; touchdown 1.8 m |
 
