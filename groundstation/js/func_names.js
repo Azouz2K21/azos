@@ -611,6 +611,7 @@ export const FUNC_NAMES = {
     0x190E: 'identification',
     0x1A9B: 'cbit_code_and_config_find_changes',
     0x215F: 'hook_fault',
+    0x25F1: 'h_release_checked',
     0x2A92: 'byte_order_helpers',
     0x30BF: 'fault_log_kept_in_nvm',
     0x3346: 'h_minor',
