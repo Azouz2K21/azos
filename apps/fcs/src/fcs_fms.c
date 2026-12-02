@@ -308,6 +308,27 @@ void fcs_fms_route_local(const hal_route_t *g, fcs_route_t *r, fcs_frame_t *uf)
 }
 
 /**
+ * @brief Minimum safe altitudes of a loaded route.
+ *
+ * @llr LLR-FCS-FMS-260 fcs_fms_route_msa shall keep, for each waypoint of the route as uploaded,
+ *      the minimum safe altitude its leg declares in m above mean sea level, marked present when
+ *      one is declared and the waypoint is not the landing point; no leg beyond the route shall
+ *      have one.
+ * @trace HLR-FCS-256, HLR-FCS-257
+ */
+void fcs_fms_route_msa(fcs_fms_t *f)
+{
+    azos_u8 n = (f->up.n > HAL_ROUTE_MAX) ? (azos_u8)HAL_ROUTE_MAX : f->up.n;
+    azos_u8 k;
+    for (k = 0u; k < HAL_ROUTE_MAX; k++) {
+        const hal_wpt_t *w = &f->up.wpt[k];
+        f->msa_ok[k] = (k < n) && (w->msa_cm != HAL_ROUTE_MSA_NONE) && (w->type != (azos_u8)HAL_WPT_LAND);
+        f->msa[k] = f->msa_ok[k] ? ((azos_f32)w->msa_cm * FMS_CM) : 0.0f;
+    }
+    f->msa_timer = 0u;
+}
+
+/**
  * @brief Compute the geometry of the path flown and restart its legs.
  *
  * @llr LLR-FCS-FMS-072 fcs_fms_path_geometry shall compute each path point's altitude above mean
@@ -357,6 +378,7 @@ void fcs_fms_path_geometry(fcs_fms_t *f)
  *      CRC; path ready), mark the
  *      route loaded, compute the path geometry (fcs_fms_path_geometry), clear the go-around count
  *      and the elevation monitor; the phase shall become PREFLIGHT unless a mission is under way.
+ *      It shall keep the minimum safe altitudes of the legs (fcs_fms_route_msa).
  * @trace HLR-FCS-121, HLR-FCS-124, HLR-FCS-134, HLR-FCS-252
  */
 void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
@@ -366,6 +388,7 @@ void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r)
     f->up = *r;
     f->up.n = n;
     fcs_fms_route_local(&f->up, &f->route, &f->uf);
+    fcs_fms_route_msa(f);
     (void)memset(f->pt, 0, sizeof(f->pt));
     for (k = 0u; k < n; k++) {
         f->pt[k].n = f->route.wpt[k].n;
@@ -937,6 +960,54 @@ static void gates(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos
 }
 
 /**
+ * @brief Whether the mission is climbing to its altitude target.
+ *
+ * @llr LLR-FCS-FMS-280 The climb state shall be set when the altitude target of the step before
+ *      is more than FMS_CLIMB_BAND above the altitude, and cleared when it is less than
+ *      FMS_CLIMB_BAND_OFF above it; between the two it shall keep its value.
+ * @trace HLR-FCS-259
+ */
+static void climb_state(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    azos_f32 up = f->cmd.alt_tgt - in->alt;
+    if (up > FMS_CLIMB_BAND) {
+        f->climb_spd = true;
+    } else if (up < FMS_CLIMB_BAND_OFF) {
+        f->climb_spd = false;
+    } else {
+        /* between the two: kept */
+    }
+}
+
+/**
+ * @brief The speed target above the climb speed, granted as the altitude is held.
+ *
+ * @llr LLR-FCS-FMS-282 The speed target of a leg above FMS_V_CLIMB shall be granted by a value
+ *      that is 0 while the mission climbs (LLR-FCS-FMS-280), rises at FMS_ACCEL_CRZ while the
+ *      altitude target of the step before is less than FMS_ACCEL_UP_LO above the altitude, falls
+ *      at the same rate while it is more than FMS_ACCEL_UP_HI above it, and stays between the
+ *      two; it shall not be below 0 nor above the leg's speed target less FMS_V_CLIMB. The speed
+ *      target returned shall be the lower of the one given and FMS_V_CLIMB plus the grant.
+ * @trace HLR-FCS-259
+ */
+static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
+{
+    azos_f32 up = f->cmd.alt_tgt - in->alt;
+    azos_f32 want = (spd > FMS_V_CLIMB) ? (spd - FMS_V_CLIMB) : 0.0f;
+    if (f->climb_spd) {
+        f->spd_grant = 0.0f;
+    } else if (up < FMS_ACCEL_UP_LO) {
+        f->spd_grant += FMS_ACCEL_CRZ * FMS_DT;
+    } else if (up > FMS_ACCEL_UP_HI) {
+        f->spd_grant -= FMS_ACCEL_CRZ * FMS_DT;
+    } else {
+        /* between the two: kept */
+    }
+    f->spd_grant = fcs_clamp(f->spd_grant, 0.0f, want);
+    return (spd < (FMS_V_CLIMB + f->spd_grant)) ? spd : (FMS_V_CLIMB + f->spd_grant);
+}
+
+/**
  * @brief Speed target.
  *
  * @llr LLR-FCS-FMS-027 The speed target shall be FMS_FIX_SPD to the re-entry fix, FMS_MA_SPD on
@@ -944,7 +1015,10 @@ static void gates(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos
  *      fcs_fms_app_speed of the distance to the landing point and, on the leg to a hover point,
  *      by fcs_fms_stop_speed of the distance left. With one engine inoperative it shall not
  *      exceed FMS_V_OEI.
- * @trace HLR-FCS-127, HLR-FCS-128, HLR-FCS-130
+ * @llr LLR-FCS-FMS-281 While the mission climbs to its altitude target (LLR-FCS-FMS-280) the
+ *      speed target of a leg shall not exceed FMS_V_CLIMB; the re-entry fix, the climb-out of a
+ *      go-around and a hover point keep their own speeds.
+ * @trace HLR-FCS-127, HLR-FCS-128, HLR-FCS-130, HLR-FCS-259
  */
 static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
 {
@@ -960,6 +1034,9 @@ static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const f
         if (f->pt[f->to].type == (azos_u8)HAL_WPT_HOVER) {
             azos_f32 st = fcs_fms_stop_speed(g->togo);
             spd = (st < spd) ? st : spd;
+        }
+        if (f->climb_spd && (spd > FMS_V_CLIMB)) {
+            spd = FMS_V_CLIMB;
         }
     }
     if (in->oei && (spd > FMS_V_OEI)) {
@@ -1073,6 +1150,50 @@ static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, az
 }
 
 /**
+ * @brief The minimum safe altitude of the active leg.
+ *
+ * @llr LLR-FCS-FMS-261 leg_msa shall give the minimum safe altitude of the route leg the active
+ *      path point belongs to (the leg to the route waypoint it is or leads to) and return true
+ *      when that leg declares one; the leg to the landing point never does.
+ * @trace HLR-FCS-256, HLR-FCS-257
+ */
+static azos_bool leg_msa(const fcs_fms_t *f, azos_f32 *msa)
+{
+    azos_bool has = false;
+    *msa = 0.0f;
+    if (f->loaded && (f->np > 0u) && (f->to < f->np)) {
+        azos_u8 w = f->pt[f->to].wpt;
+        if ((w < HAL_ROUTE_MAX) && f->msa_ok[w]) {
+            has = true;
+            *msa = f->msa[w];
+        }
+    }
+    return has;
+}
+
+/**
+ * @brief The lowest altitude the vertical path may have on the active leg.
+ *
+ * @llr LLR-FCS-FMS-262 On a leg that declares a minimum safe altitude, msa_floor shall return the
+ *      lower of that minimum and the approach path to the landing point (the landing point's
+ *      altitude plus fcs_fms_app_height of the route distance to it, taken ahead by the given
+ *      look-ahead): the descent necessary for the landing is the one way below the minimum. It
+ *      shall return FMS_ALT_MIN on a leg without one.
+ * @trace HLR-FCS-256
+ */
+static azos_f32 msa_floor(const fcs_fms_t *f, const fms_geo_t *g, azos_f32 ahead)
+{
+    azos_f32 m;
+    azos_f32 fl = FMS_ALT_MIN;
+    if (leg_msa(f, &m)) {
+        azos_f32 d = g->d_land - ahead;
+        azos_f32 app = f->alt_msl[f->np - 1u] + fcs_fms_app_height(d);
+        fl = (app < m) ? app : m;
+    }
+    return fl;
+}
+
+/**
  * @brief Vertical commands.
  *
  * @llr LLR-FCS-FMS-031 The altitude target shall be the missed-approach altitude in GO_AROUND,
@@ -1087,7 +1208,9 @@ static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, az
  *      -FMS_LAND_VS_OEI at FMS_LAND_VS_RAMP.
  * @llr LLR-FCS-FMS-073 On the vertical descent of a steep approach (fcs_fms_t::steep) the descent
  *      rate shall be limited to PLN_STEEP_VS instead of FMS_DESC_MAX.
- * @trace HLR-FCS-126, HLR-FCS-128, HLR-FCS-129, HLR-FCS-130, HLR-FCS-146
+ * @llr LLR-FCS-FMS-263 En route (outside GO_AROUND and LANDING) the altitude target shall not be
+ *      below msa_floor: a descent toward a lower waypoint ahead waits for the leg that allows it.
+ * @trace HLR-FCS-126, HLR-FCS-128, HLR-FCS-129, HLR-FCS-130, HLR-FCS-146, HLR-FCS-256
  */
 static azos_f32 vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 level)
 {
@@ -1112,8 +1235,12 @@ static azos_f32 vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *
         }
     } else {
         azos_f32 ahead = ((g->gs_along > 0.0f) ? g->gs_along : 0.0f) * FMS_T_LOOK;
+        azos_f32 m = msa_floor(f, g, 0.0f);
+        azos_f32 m2 = msa_floor(f, g, ahead);
         h = path_alt(f, g, level, 0.0f);
         h2 = path_alt(f, g, level, ahead);
+        h = (h > m) ? h : m;
+        h2 = (h2 > m2) ? h2 : m2;
     }
     h = (h > floor_alt) ? h : floor_alt;
     h2 = (h2 > floor_alt) ? h2 : floor_alt;
@@ -1279,7 +1406,8 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
                    ((f->pt[f->to - 1u].flags & (azos_u8)PLN_F_STEEP) != 0u);
         level = (f->reentry && (((azos_u32)f->to + 1u) == (azos_u32)f->np)) ? f->ma_alt
                                                                           : leg_level(f, f->to);
-        spd = speed_target(f, in, g);
+        climb_state(f, in);
+        spd = speed_grant(f, in, speed_target(f, in, g));
         h_ref = vertical(f, in, g, level);
         if ((f->phase != (azos_u8)FMS_GO_AROUND) && (f->phase != (azos_u8)FMS_LANDING)) {
             en_route_phase(f, in, g, h_ref, level);
@@ -1294,7 +1422,7 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
             }
         }
         if (f->phase == (azos_u8)FMS_GO_AROUND) {
-            spd = speed_target(f, in, g);
+            spd = speed_grant(f, in, speed_target(f, in, g));
             h_ref = vertical(f, in, g, level);
         }
         hold = f->dwell || f->ga_hold || (f->phase == (azos_u8)FMS_LANDING);
@@ -1441,8 +1569,9 @@ static azos_f32 eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t 
  *      distance to go, the time estimate, the cross-track error (from the turn circle while
  *      turning), the altitude target and its deviation, the speed target, the distance to the
  *      active waypoint, the desired track (a true bearing at the aircraft) and the distance to
- *      the top of descent, then the path (fcs_fms_path_tlm).
- * @trace HLR-FCS-131, HLR-FCS-146
+ *      the top of descent, the minimum safe altitude of the active leg, the minimum that applies
+ *      now and whether the aircraft is reported below it, then the path (fcs_fms_path_tlm).
+ * @trace HLR-FCS-131, HLR-FCS-146, HLR-FCS-257
  */
 static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_bool engaged)
 {
@@ -1480,6 +1609,19 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
         fl = (azos_u8)(fl | FMS_F_FIX);
     }
     t->flags = fl;
+    {
+        azos_f32 m;
+        azos_u8 f2 = 0u;
+        if (leg_msa(f, &m)) {
+            f2 = (azos_u8)(f2 | FMS_F2_MSA);
+        }
+        if ((f->flt.active & ((azos_u32)1u << (azos_u32)FMS_FLT_BELOW_MSA)) != 0u) {
+            f2 = (azos_u8)(f2 | FMS_F2_BELOW_MSA);
+        }
+        t->flags2 = f2;
+        t->msa = m;
+        t->min_alt = f->min_alt;
+    }
     if (f->loaded && (f->np > 0u)) {
         azos_f32 level = leg_level(f, f->to);
         azos_f32 h = path_alt(f, g, level, 0.0f);
@@ -1584,6 +1726,9 @@ static void adopt(fcs_fms_t *f, azos_u8 leg, azos_u8 phase)
         f->phase = phase;
     }
     f->started = (f->phase != (azos_u8)FMS_PREFLIGHT) && (f->phase != (azos_u8)FMS_LANDED);
+    if (!f->started) {
+        f->dep_ok = false;
+    }
     f->turn = false;
     f->dwell = false;
     f->fix = false;
@@ -1641,6 +1786,50 @@ static void equalise(fcs_fms_t *f, const fcs_fms_in_t *in)
     }
     f->dis_lanes = dis;
     fms_fault(f, FMS_FLT_DISAGREE, dis, f->dis_timer >= FMS_STEPS(FMS_DISAGREE_MS));
+}
+
+/**
+ * @brief Minimum safe altitude monitor.
+ *
+ * @llr LLR-FCS-FMS-264 In a mission (started, whoever is flying), airborne, with finite
+ *      navigation and on a leg that declares a minimum safe altitude, the minimum that applies
+ *      shall be the lowest of that minimum, the climb-out line (the altitude at which the mission
+ *      started plus FMS_MSA_CLIMB_GRAD times the distance from where it started: the place and
+ *      altitude of its first engagement, wherever the aircraft stood, or the route's reference
+ *      point and elevation in a lane that took the mission from the other lanes) and the approach
+ *      path (the landing point's altitude plus fcs_fms_app_height of the route distance to it);
+ *      it shall be 0 (none) otherwise.
+ * @llr LLR-FCS-FMS-265 An altitude more than FMS_MSA_TOL below the minimum that applies for
+ *      FMS_MSA_MS shall report FMS_FLT_BELOW_MSA with the route waypoint of the leg; the fault
+ *      shall clear, and the time restart, in the first step that is not below.
+ * @trace HLR-FCS-257
+ */
+static void msa_monitor(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_bool finite)
+{
+    azos_f32 m;
+    azos_bool on = finite && f->started && !in->on_ground && leg_msa(f, &m);
+    azos_bool below = false;
+    f->min_alt = 0.0f;
+    if (on) {
+        azos_f32 line = f->route.elev + (FMS_MSA_CLIMB_GRAD * hyp(in->upos_n, in->upos_e));
+        azos_f32 app = f->alt_msl[f->np - 1u] + fcs_fms_app_height(g->d_land);
+        azos_f32 lo;
+        if (f->dep_ok) {
+            line = f->dep_alt + (FMS_MSA_CLIMB_GRAD * geo_dist(f->dep_g, in->pos));
+        }
+        lo = (line < app) ? line : app;
+        f->min_alt = (lo < m) ? lo : m;
+        below = in->alt < (f->min_alt - FMS_MSA_TOL);
+    }
+    if (!below) {
+        f->msa_timer = 0u;
+    } else if (f->msa_timer < AZOS_U16_MAX) {
+        f->msa_timer++;
+    } else {
+        /* saturated */
+    }
+    fms_fault(f, FMS_FLT_BELOW_MSA, (f->np > 0u) ? f->pt[(f->to < f->np) ? f->to : 0u].wpt : 0u,
+              below && (f->msa_timer >= FMS_STEPS(FMS_MSA_MS)));
 }
 
 /**
@@ -1755,9 +1944,13 @@ static void flight_frame(fcs_fms_t *f, fcs_fms_in_t *w)
  *      PREFLIGHT).
  * @llr LLR-FCS-FMS-049 With the FMS engaged and navigation invalid the FMS shall report it and
  *      drop the FMS mode with a disconnect annunciation.
+ * @llr LLR-FCS-FMS-283 At every engagement the speed granted above FMS_V_CLIMB
+ *      (LLR-FCS-FMS-282) shall start at the ground speed's excess over FMS_V_CLIMB (0 when
+ *      slower), so that a mission joined at speed keeps it.
  * @llr LLR-FCS-FMS-050 The first engagement of a mission shall start it from waypoint 0 at the
- *      present position, in TAKEOFF on the ground and CLIMB in flight; a later engagement shall
- *      resume the active leg.
+ *      present position, in TAKEOFF on the ground and CLIMB in flight, and keep that position and
+ *      the altitude there as the start of the mission (the foot of the climb-out line of
+ *      LLR-FCS-FMS-264); a later engagement shall resume the active leg.
  * @llr LLR-FCS-FMS-051 On the ground a mission in TAKEOFF without the FMS engaged shall return to
  *      PREFLIGHT, and a mission in any other phase shall end in LANDED, dropping FMS and HOVER.
  * @llr LLR-FCS-FMS-052 Before the mission the leg to waypoint 0 shall start at the present
@@ -1765,6 +1958,8 @@ static void flight_frame(fcs_fms_t *f, fcs_fms_in_t *w)
  *      engaged.
  * @llr LLR-FCS-FMS-063 Each step shall run the elevation monitor with finite navigation data
  *      and end by giving the navigation the flight-plan aerodrome elevation and its validity.
+ * @llr LLR-FCS-FMS-266 Each step shall run the minimum safe altitude monitor (msa_monitor),
+ *      with navigation data that is not finite as not below.
  * @llr LLR-FCS-FMS-070 Each step shall begin with the cross-lane equalisation (equalise).
  * @llr LLR-FCS-FMS-075 After the route upload each step shall run the path planning
  *      (fcs_fms_path_step); every engagement shall be given to it (fcs_fms_path_engage, the first
@@ -1772,7 +1967,7 @@ static void flight_frame(fcs_fms_t *f, fcs_fms_in_t *w)
  *      (fcs_fms_prox), and an airborne mission step with the FMS engaged shall fly the FMS's own
  *      hover hold (fcs_fms_path_hold) instead of the path while there is one.
  * @trace HLR-FCS-120, HLR-FCS-123, HLR-FCS-131, HLR-FCS-132, HLR-FCS-134, HLR-FCS-212,
- *        HLR-FCS-140, HLR-FCS-147, HLR-FCS-148, HLR-FCS-251
+ *        HLR-FCS-140, HLR-FCS-147, HLR-FCS-148, HLR-FCS-251, HLR-FCS-257
  */
 void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
 {
@@ -1828,6 +2023,10 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
             f->started = true;
             f->to = 0u;
             fcs_fms_from_here(f, in);
+            f->climb_spd = false;
+            f->dep_ok = true;
+            f->dep_g = in->pos;
+            f->dep_alt = in->alt;
             f->ga = 0u;
             f->turn = false;
             f->dwell = false;
@@ -1847,6 +2046,10 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
         } else {
             /* no new engagement */
         }
+        if (engaged && !f->was_engaged) {
+            azos_f32 v = hyp(in->vn, in->ve);
+            f->spd_grant = (v > FMS_V_CLIMB) ? (v - FMS_V_CLIMB) : 0.0f;
+        }
         if (f->np > 0u) {
             geometry(f, in, &g);
         }
@@ -1855,10 +2058,12 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
             if (f->phase == (azos_u8)FMS_TAKEOFF) {
                 if (!engaged) {
                     f->started = false;
+                    f->dep_ok = false;
                     f->phase = (azos_u8)FMS_PREFLIGHT;
                 }
             } else {
                 f->started = false;
+                f->dep_ok = false;
                 f->phase = (azos_u8)FMS_LANDED;
                 f->oei_land = false;
                 out->ap_clr = (azos_u16)(AP_FMS | AP_HOVER);
@@ -1872,7 +2077,11 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
         }
         f->was_engaged = engaged;
         elev_monitor(f, in);
+        msa_monitor(f, in, &g, true);
         telemetry(f, in, &g, engaged);
+    }
+    if (!finite) {
+        msa_monitor(f, in, &g, false);
     }
     f->elev_ok = fcs_fms_field_elev(f, &f->elev);
 }

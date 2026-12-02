@@ -709,6 +709,100 @@
  */
 #define FMS_SEQ_OVERSHOOT 200.0f
 
+/* ---- Climb speed ----------------------------------------------------------------------------- */
+
+/**
+ * Climb speed: the speed target is not above it while the mission climbs to its altitude target,
+ * m/s.
+ *
+ * At 50 m/s the helicopter model has the power for the largest climb rate (4 m/s, a gradient of 8
+ * %) within the engine limits from sea level to 4000 m at 2700 kg; at 70 m/s near sea level the
+ * cruise takes nearly all of it and the climb is 1 m/s (1.5 %), under the 3.3 % the climb-out is
+ * planned and monitored with. Valid range 20.0 .. 75.0 m/s. Source: analysis: mission-planning.md
+ * section 4.
+ */
+#define FMS_V_CLIMB 50.0f
+
+/**
+ * The mission is climbing when its altitude target is more than this above the aircraft, m.
+ *
+ * Above the altitude error of the cruise (a few metres) and of a turn; a step of the altitude
+ * target of less is flown at the cruise speed with what power is in hand. Valid range 5.0 .. 500.0
+ * m. Source: design: mission-planning.md section 6.
+ */
+#define FMS_CLIMB_BAND 50.0f
+
+/**
+ * The climb has ended when the altitude target is less than this above the aircraft, m.
+ *
+ * Hysteresis against FMS_CLIMB_BAND: the acceleration to the cruise speed starts when the level is
+ * nearly reached and does not stop for the height it costs. Valid range 1.0 .. 100.0 m. Source:
+ * design: mission-planning.md section 6.
+ */
+#define FMS_CLIMB_BAND_OFF 15.0f
+
+/**
+ * Rate at which the speed target above the climb speed is granted, and taken back, m/s2.
+ *
+ * 0.25 m/s2 at 60 m/s and 2700 kg takes 40 kW, within the power a fast cruise leaves (11 % of 674
+ * kW at 70 m/s and 1000 m); at the guidance's own acceleration the same aircraft lost 60 m in the
+ * level-off and cycled between the climb and the acceleration. Valid range 0.02 .. 2.0 m/s2.
+ * Source: analysis: mission-planning.md section 4.
+ */
+#define FMS_ACCEL_CRZ 0.25f
+
+/**
+ * The speed target above the climb speed rises while the altitude target is less than this above
+ * the aircraft, m.
+ *
+ * The altitude error of a cruise with power in hand is under 3 m. Valid range 0.5 .. 50.0 m.
+ * Source: design: mission-planning.md section 6.
+ */
+#define FMS_ACCEL_UP_LO 5.0f
+
+/**
+ * The speed target above the climb speed falls while the altitude target is more than this above
+ * the aircraft, m.
+ *
+ * Altitude before speed: an aircraft that cannot hold its level at the speed asked for is slowed
+ * until it can, well before the 30 m of the minimum safe altitude monitor and the 50 m of the climb
+ * state. Valid range 1.0 .. 100.0 m. Source: design: mission-planning.md section 6.
+ */
+#define FMS_ACCEL_UP_HI 15.0f
+
+/* ---- Minimum safe altitude ------------------------------------------------------------------- */
+
+/**
+ * Height below the minimum safe altitude at which the aircraft is reported below it, m.
+ *
+ * 100 ft: the altitude-keeping tolerance of instrument flight, three times the largest altitude
+ * error of the FMS in cruise and on its descent path in the mission tests (10 m), so the monitor is
+ * silent on a mission flown as planned. Valid range 5.0 .. 150.0 m. Source: design:
+ * mission-planning.md section 6.
+ */
+#define FMS_MSA_TOL 30.0f
+
+/**
+ * Time below the minimum safe altitude before it is reported, ms.
+ *
+ * Longer than a gust or a transient of the altitude estimate, short against the 30 m of margin at
+ * the largest descent rate (4 m/s). Valid range 500 .. 20000 ms. Source: design:
+ * mission-planning.md section 6.
+ */
+#define FMS_MSA_MS 3000u
+
+/**
+ * Gradient of the climb-out line, from the place and altitude at which the mission started, below
+ * which the en-route minimum does not apply yet, m/m.
+ *
+ * The procedure design gradient of an instrument departure, 3.3 %: an aircraft above that line is
+ * climbing out as a departure is designed to be flown. The FMS climbs at 4 m/s, 4.4 % at 90 m/s of
+ * ground speed and more when slower, so it stays above the line; with one engine out (1 m/s) it
+ * does not, and the caution is due. Valid range 0.01 .. 0.1 m/m. Source: standard: ICAO Doc 8168
+ * (PANS-OPS) Volume II, departure procedures, procedure design gradient 3.3 %.
+ */
+#define FMS_MSA_CLIMB_GRAD 0.033f
+
 /* ---- Telemetry ------------------------------------------------------------------------------- */
 
 /**
@@ -718,5 +812,9 @@
  * assumed.
  */
 #define FMS_EPS_D 0.1f
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((FMS_MSA_MS) >= 500u) && ((FMS_MSA_MS) <= 20000u), prm_FMS_MSA_MS);
 
 #endif /* FCS_FMS_PARAMS_H */
