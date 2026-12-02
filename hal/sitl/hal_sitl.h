@@ -50,6 +50,10 @@ typedef struct {
     hal_fuel_t fuel;                       /**< Fuel system sensors. */
     azos_bool eng_mon_ok[HAL_ENGINES];     /**< Engine monitoring data valid. */
     azos_bool drivetrain_ok, fuel_ok;      /**< Transmission and fuel data valid. */
+    /* Electrical power system: put on CAN-B by the simulator's electrical power monitor model
+     * (electrical data 1 to 3). */
+    hal_elec_t elec;                       /**< Electrical power system as its monitor measures it. */
+    azos_bool elec_ok;                     /**< Electrical power monitor data valid. */
     /* Magnetometer: put in its SPI frame by the simulator's device model (the IMU temperature,
      * status and self-test go in the IMU burst, the raw air data in ARINC 429 labels 242, 246,
      * 211, 263 and 264). */
@@ -117,6 +121,7 @@ hal_status_t hal_sitl_fuel_read(void *ctx, hal_fuel_t *out);
 hal_status_t hal_sitl_mag_read(void *ctx, hal_mag_t *out);
 hal_status_t hal_sitl_route_read(void *ctx, hal_route_t *out);
 hal_status_t hal_sitl_obstacles_read(void *ctx, hal_obstacles_t *out);
+hal_status_t hal_sitl_elec_read(void *ctx, hal_elec_t *out);
 void hal_sitl_bus_service(hal_sitl_io_t *r);
 /* The FRAM bytes addr..addr+len-1 were written outside the HAL (the processor port's AZOS
  * fault-log window): the NVM CBIT learns those pages again. */

@@ -346,10 +346,46 @@ typedef struct {
     hal_mce_status_t mce[HAL_ACTS]; /**< Latest status of this lane's MCE channel of each actuator. */
 } hal_act_fb_t;
 
-/** Electrical power monitor. */
+/** Electrical power monitor of the lane: the voltage at the input of its own power supply. */
 typedef struct {
-    azos_f32 bus_volts; /**< Lane power bus, V. */
+    azos_f32 bus_volts; /**< Lane power input (the bus that feeds this lane), V. */
 } hal_power_t;
+
+/** Buses reported by the aircraft's electrical power monitor (hal_elec_t::bus_volts). */
+enum {
+    HAL_ELEC_BUS1 = 0,  /**< DC BUS 1 (generator 1). */
+    HAL_ELEC_BUS2,      /**< DC BUS 2 (generator 2). */
+    HAL_ELEC_ESS,       /**< Essential bus. */
+    HAL_ELEC_BUS_COUNT  /**< Number of buses reported. */
+};
+
+/** Electrical power status bits (hal_elec_t::status): each the next bit up from the one before,
+    in the order of the status word of the electrical data 3 message (docs/icd/avionics-buses.md). */
+enum {
+    HAL_ELEC_ST_GEN1 = 1u,                           /**< Generator 1 on line. */
+    HAL_ELEC_ST_GEN2 = HAL_ELEC_ST_GEN1 << 1u,       /**< Generator 2 on line. */
+    HAL_ELEC_ST_BAT = HAL_ELEC_ST_GEN2 << 1u,        /**< Battery connected to the battery bus. */
+    HAL_ELEC_ST_TIE1 = HAL_ELEC_ST_BAT << 1u,        /**< Bus tie 1 closed (DC BUS 1 to the battery bus). */
+    HAL_ELEC_ST_TIE2 = HAL_ELEC_ST_TIE1 << 1u,       /**< Bus tie 2 closed (DC BUS 2 to the battery bus). */
+    HAL_ELEC_ST_SHED1 = HAL_ELEC_ST_TIE2 << 1u,      /**< Shed bus 1 connected. */
+    HAL_ELEC_ST_SHED2 = HAL_ELEC_ST_SHED1 << 1u,     /**< Shed bus 2 connected. */
+    HAL_ELEC_ST_EPU = HAL_ELEC_ST_SHED2 << 1u,       /**< External power connected. */
+    HAL_ELEC_ST_TRIP = HAL_ELEC_ST_EPU << 1u         /**< A contactor is held open by its protection. */
+};
+
+/**
+ * Aircraft electrical power system as its monitor reports it (electrical data 1 to 3 on CAN-B,
+ * docs/icd/avionics-buses.md). Read by each lane for monitoring and crew alerting only; not
+ * exchanged on the cross-channel data link.
+ */
+typedef struct {
+    azos_f32 bus_volts[HAL_ELEC_BUS_COUNT]; /**< Bus voltages (HAL_ELEC_BUS*), V. */
+    azos_f32 gen_amps[HAL_ENGINES];         /**< Generator load currents, A. */
+    azos_f32 bat_amps;                      /**< Battery current, A (positive: discharging). */
+    azos_f32 bat_volts;                     /**< Battery bus voltage, V. */
+    azos_f32 bat_soc;                       /**< Battery state of charge, percent. */
+    azos_u16 status;                        /**< HAL_ELEC_ST_* bits. */
+} hal_elec_t;
 
 /** Cockpit discretes and autopilot panel. */
 typedef struct {
@@ -464,6 +500,8 @@ typedef struct {
     /** Latest obstacle list from the mission data loader, checked (HAL_E_INVALID: none uploaded,
         or the last upload was refused). */
     hal_status_t (*obstacles_read)(void *ctx, hal_obstacles_t *out);
+    /** Read the aircraft's electrical power system (may be NULL on a platform without a monitor). */
+    hal_status_t (*elec_read)(void *ctx, hal_elec_t *out);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */

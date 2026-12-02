@@ -132,6 +132,23 @@ export function reportError(where, err) {
  * Canvas with device-pixel-ratio aware sizing. Size comes from a ResizeObserver so drawing
  * code never forces a layout read.
  */
+/**
+ * A display without electrical power (signal elec.c_<key> is 0, sim/elec.c): black, with its name.
+ * Returns true when it drew that, false when the display is powered or the simulator sends no
+ * such signal.
+ */
+export function displayOff(ctx, w, hgt, store, key, name) {
+  if (store.get('elec.c_' + key) !== 0) return false;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, hgt);
+  ctx.fillStyle = '#39424a';
+  ctx.font = `bold ${Math.max(10, Math.round(Math.min(w, hgt) / 16))}px ${MONO}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name + ': NO POWER', w / 2, hgt / 2);
+  return true;
+}
+
 export class CanvasBox {
   constructor(canvas, maxDpr = 2) {
     this.c = canvas;

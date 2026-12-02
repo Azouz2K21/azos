@@ -139,6 +139,15 @@ export const FUNC_NAMES = {
     0xEDEB: 'fcs_dt_overspeed',
     0xF75D: 'fcs_dt_telemetry',
   },
+  'apps/fcs/src/fcs_elec.c': {
+    0x54F3: 'fcs_elec_monitor',
+    0x6418: 'eng_running',
+    0x7EB8: 'confirm',
+    0x8A2E: 'fcs_elec_cas',
+    0x9539: 'fcs_elec_cbit',
+    0xAAA5: 'fcs_elec_endurance',
+    0xC97E: 'fcs_elec_tlm',
+  },
   'apps/fcs/src/fcs_engine.c': {
     0x1D53: 'fcs_proc_eng_monitor',
     0x3246: 'exceeded',
@@ -225,6 +234,7 @@ export const FUNC_NAMES = {
     0x4740: 'fcs_proc_faults',
     0x50BD: 'fcs_p2_init',
     0x7B2E: 'fault_active',
+    0x803B: 'pwr_faults',
     0x808A: 'eng_starting',
     0x85C7: 'evaluate_cas',
     0x8FF9: 'persist',

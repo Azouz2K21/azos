@@ -158,6 +158,7 @@ typedef struct {
     act_lvdt_hook_t lvdt_hook; /**< Optional LVDT error model (sensor-noise package), or NULL. */
     void *lvdt_hook_ctx;      /**< Its context. */
     bool discrete[ACT_CH];    /**< Engage discrete of each lane. */
+    double supply[ACT_CH];    /**< Supply voltage of each lane's channels (the bus that feeds the lane), V. */
 } act_sys_t;
 
 /** Names of the injectable channel failures, by mce_fault_id_t ("coil_open", ...). */
@@ -174,6 +175,8 @@ void act_faults_clear(act_sys_t *s);
 /** Engage discrete and power of a lane (inputs of its MCE channels; a channel powering up runs
     its self-test and forgets any command frame and alive counter). */
 void act_sys_power(act_sys_t *s, uint8_t lane, bool discrete, bool powered);
+/** Supply voltage of a lane's MCE channels, V (MCE_VBUS until it is set). */
+void act_sys_supply(act_sys_t *s, uint8_t lane, double volts);
 /** A servo command frame (CAN-A, BC_ACT_CMD) from a lane reaches the CAN controller of its channel
     of an actuator: kept in the mailbox for the next firmware cycle. False when the channel does
     not take it (unpowered, halted or bus lost). */

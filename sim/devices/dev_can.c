@@ -338,6 +338,24 @@ static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, ui
         v[CAN_F0] = (float)fuel_switches(&io->fuel);
         flags = io->fuel_ok ? BP_F_VALID : 0u;
         break;
+    case BC_ELEC1:
+        v[CAN_F0] = io->elec.bus_volts[HAL_ELEC_BUS1];
+        v[CAN_F1] = io->elec.bus_volts[HAL_ELEC_BUS2];
+        v[CAN_F2] = io->elec.bus_volts[HAL_ELEC_ESS];
+        flags = io->elec_ok ? BP_F_VALID : 0u;
+        break;
+    case BC_ELEC2:
+        v[CAN_F0] = io->elec.gen_amps[0];
+        v[CAN_F1] = io->elec.gen_amps[1];
+        v[CAN_F2] = io->elec.bat_amps;
+        flags = io->elec_ok ? BP_F_VALID : 0u;
+        break;
+    case BC_ELEC3:
+        v[CAN_F0] = io->elec.bat_volts;
+        v[CAN_F1] = io->elec.bat_soc;
+        v[CAN_F2] = (float)io->elec.status;
+        flags = io->elec_ok ? BP_F_VALID : 0u;
+        break;
     case BC_OBST:
         obst_message(w, lane, data);
         e2e_protect(&c->tx[idx], bus_can_data_id(def, inst, lane), data, bus_can_defs[def].dlc);

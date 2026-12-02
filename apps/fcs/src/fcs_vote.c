@@ -30,8 +30,8 @@ enum { GV_ENG_N1, GV_ENG_TOT, GV_ENG_TORQUE, GV_ENG_OIL, GV_ENG_COUNT };
 
 /** Miscompare thresholds of the monitored values (fcs_vote_params.h). Discretes must match. */
 static const azos_f32 k_in_thr[(azos_u8)IN_SEL_WPE + 1u] = {
-    VOT_THR_HYD, VOT_THR_HYD, VOT_THR_BUS, VOT_THR_SEL_HDG, VOT_THR_SEL_ALT, VOT_THR_SEL_SPD,
-    VOT_THR_SEL_WP, VOT_THR_SEL_WP
+    VOT_THR_HYD, VOT_THR_HYD, 0.0f /* IN_BUS: not voted (LLR-FCS-VOT-801) */, VOT_THR_SEL_HDG,
+    VOT_THR_SEL_ALT, VOT_THR_SEL_SPD, VOT_THR_SEL_WP, VOT_THR_SEL_WP
 };
 
 /* The autopilot selections SEL_* are voted as the inputs IN_SEL_HDG .. IN_SEL_WPE, in the same
@@ -420,10 +420,10 @@ static azos_u8 input_use(const fcs_p0_t *p0, fcs_input_t item, const azos_f32 v[
 /**
  * @brief Vote and monitor one value input (hydraulics, bus voltage, a cockpit selection).
  *
- * @llr LLR-FCS-VOT-011 Hydraulic pressures, power-bus voltage and the cockpit selections
- *      (heading as an angle) shall be voted as values (LLR-FCS-VOT-001) from the lanes taking
- *      part, and a lane shall miscompare when its value differs from the vote by more than the
- *      input's threshold in k_in_thr.
+ * @llr LLR-FCS-VOT-011 Hydraulic pressures and the cockpit selections (heading as an angle) shall
+ *      be voted as values (LLR-FCS-VOT-001) from the lanes taking part, and a lane shall
+ *      miscompare when its value differs from the vote by more than the input's threshold in
+ *      k_in_thr.
  * @trace HLR-FCS-011, HLR-FCS-012
  */
 static azos_f32 vote_value_input(fcs_p0_t *p0, fcs_input_t item, const azos_f32 v[HAL_LANES])
@@ -500,7 +500,10 @@ static azos_u32 vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const azos_u
  * @llr LLR-FCS-VOT-010 fcs_vote_sensors shall vote every sensor group, then every monitored
  *      input (fcs_input_t) with LLR-FCS-VOT-011 and LLR-FCS-VOT-012; weight on wheels and the
  *      maintenance and direct-law switches shall be taken as 1 when non-zero.
- * @trace HLR-FCS-011, HLR-FCS-013
+ * @llr LLR-FCS-VOT-801 The supply voltage shall not be voted or compared across lanes (each lane
+ *      is fed from its own bus): the voted data shall carry this lane's own supply voltage, and
+ *      the input IN_BUS shall never be latched failed.
+ * @trace HLR-FCS-011, HLR-FCS-013, HLR-FCS-270
  */
 void fcs_vote_sensors(fcs_p0_t *p0)
 {
@@ -520,10 +523,7 @@ void fcs_vote_sensors(fcs_p0_t *p0)
         }
         p0->v.hyd[i] = vote_value_input(p0, (fcs_input_t)((azos_u8)IN_HYD1 + i), col);
     }
-    for (l = 0u; l < HAL_LANES; l++) {
-        col[l] = p0->rx_sens[l].bus_volts;
-    }
-    p0->v.bus_volts = vote_value_input(p0, IN_BUS, col);
+    p0->v.bus_volts = p0->own_sens.bus_volts;
     for (i = 0u; i < SEL_COUNT; i++) {
         for (l = 0u; l < HAL_LANES; l++) {
             col[l] = p0->rx_sens[l].sel[i];

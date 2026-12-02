@@ -2165,7 +2165,11 @@ hal_status_t hal_sitl_act_fb_read(void *ctx, hal_act_fb_t *out)
  *      exceeds 36 V it shall report BP_FLT_I2C_RANGE and when the two readings differ by more than
  *      0.25 V it shall report BP_FLT_I2C_AGREE and return HAL_E_INVALID, in each case giving the
  *      last good voltage; otherwise it shall give and keep the second reading and return HAL_OK.
- * @trace HLR-HAL-002, HLR-HAL-028, HLR-HAL-035
+ * @llr LLR-HAL-ELEC-002 The voltage hal_sitl_power_read gives shall be the one the power monitor
+ *      measures at the input of the lane's power supply at the time of the call (no filter and no
+ *      stored value while the read succeeds), so that a loss of the lane's supply is seen at the
+ *      next call.
+ * @trace HLR-HAL-002, HLR-HAL-028, HLR-HAL-035, HLR-HAL-081
  */
 hal_status_t hal_sitl_power_read(void *ctx, hal_power_t *out)
 {
@@ -2531,6 +2535,50 @@ hal_status_t hal_sitl_obstacles_read(void *ctx, hal_obstacles_t *out)
         hal_sitl_bus_service(r);
         ok = can_fresh(r, (azos_u8)BC_OBST, 0u) && r->drv.obst.have;
         *out = r->drv.obst.list;
+        st = ok ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @brief Read the aircraft's electrical power system.
+ *
+ * @llr LLR-HAL-ELEC-001 hal_sitl_elec_read shall report BP_FLT_NULL_ELEC and return HAL_E_PARAM
+ *      for a NULL output; otherwise give the DC BUS 1, DC BUS 2 and essential bus voltages from
+ *      electrical data 1, the generator 1, generator 2 and battery currents from electrical data 2
+ *      and the battery bus voltage, the battery state of charge and the status word from
+ *      electrical data 3, and return HAL_OK when the three messages are valid with the data-valid
+ *      flag (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-080
+ */
+hal_status_t hal_sitl_elec_read(void *ctx, hal_elec_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if (out == NULL) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_ELEC, BP_SEV_WARNING, BP_SRC_HAL, 0u);
+        st = HAL_E_PARAM;
+    } else {
+        azos_f32 v1[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_f32 v2[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_f32 v3[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_bool ok = AZOS_TRUE;
+        hal_sitl_bus_service(r);
+        ok = can_valid(r, (azos_u8)BC_ELEC1, 0u, BP_F_VALID) && ok;
+        ok = can_valid(r, (azos_u8)BC_ELEC2, 0u, BP_F_VALID) && ok;
+        ok = can_valid(r, (azos_u8)BC_ELEC3, 0u, BP_F_VALID) && ok;
+        bus_can_unpack((azos_u8)BC_ELEC1, r->drv.can[BR_ELEC1].data, v1);
+        bus_can_unpack((azos_u8)BC_ELEC2, r->drv.can[BR_ELEC2].data, v2);
+        bus_can_unpack((azos_u8)BC_ELEC3, r->drv.can[BR_ELEC3].data, v3);
+        out->bus_volts[HAL_ELEC_BUS1] = v1[BP_ELEC1_F_BUS1];
+        out->bus_volts[HAL_ELEC_BUS2] = v1[BP_ELEC1_F_BUS2];
+        out->bus_volts[HAL_ELEC_ESS] = v1[BP_ELEC1_F_ESS];
+        out->gen_amps[0] = v2[BP_ELEC2_F_GEN1];
+        out->gen_amps[1] = v2[BP_ELEC2_F_GEN2];
+        out->bat_amps = v2[BP_ELEC2_F_BAT];
+        out->bat_volts = v3[BP_ELEC3_F_BAT_V];
+        out->bat_soc = v3[BP_ELEC3_F_SOC];
+        out->status = (azos_u16)v3[BP_ELEC3_F_STATUS];
         st = ok ? HAL_OK : HAL_E_INVALID;
     }
     return st;

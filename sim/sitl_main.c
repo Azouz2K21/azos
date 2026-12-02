@@ -278,6 +278,83 @@ static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
     }
 }
 
+static const char *const k_el_contactor[] = { "OPEN", "CLOSED", "TRIPPED" };
+static const char *const k_el_gen[] = { "OFF", "ON LINE", "FAILED", "TRIPPED" };
+static const char *const k_el_fault[] = { "NONE", "SHORT", "INTERRUPT" };
+static const char *const k_pwr_state[] = { "OK", "INTERRUPT", "DOWN" };
+/** States of k_el_contactor, k_el_gen and k_el_fault. */
+enum { EL_VIEW_OPEN = 0, EL_VIEW_CLOSED, EL_VIEW_TRIPPED };
+enum { EL_VIEW_GEN_OFF = 0, EL_VIEW_GEN_ON, EL_VIEW_GEN_FAILED, EL_VIEW_GEN_TRIPPED };
+enum { EL_VIEW_FAULT_NONE = 0, EL_VIEW_FAULT_SHORT, EL_VIEW_FAULT_INTERRUPT };
+
+/** Electrical power system: the simulator's truth (elec.*) and what the flight computers read from
+    the electrical power monitor (fcs.elec_*), for the ELEC page. */
+static void elec_signals(sigctx_t *s, bool ok, const msg_tlm_health_t *hl)
+{
+    const elec_t *e = &W.elec;
+    const fcs_elec_tlm_t *fe = &hl->elec;
+    const char *grp = "Electrical power";
+    const double X = NAN;
+    char nm[ST_SIGNAL_NAME_TEXT];
+    double end = elec_endurance_min(e);
+    bool fok = ok && fe->ok != 0u;
+    int i;
+    for (i = 0; i < EL_BUS_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.%s_v", elec_bus_keys[i]);
+        S(nm, "V", e->v[i]);
+        snprintf(nm, sizeof(nm), "elec.%s_load", elec_bus_keys[i]);
+        S(nm, "A", e->load_a[i]);
+        snprintf(nm, sizeof(nm), "elec.%s_fault", elec_bus_keys[i]);
+        SE(nm, k_el_fault, e->f_short[i] ? EL_VIEW_FAULT_SHORT : (e->intr_s[i] > 0.0 ? EL_VIEW_FAULT_INTERRUPT : EL_VIEW_FAULT_NONE));
+    }
+    for (i = 0; i < EL_GENS; i++) {
+        snprintf(nm, sizeof(nm), "elec.gen%d", i + 1);
+        SE(nm, k_el_gen, e->f_gen[i] ? EL_VIEW_GEN_FAILED
+                             : (e->k_trip[EL_K_GC1 + i] ? EL_VIEW_GEN_TRIPPED
+                                                        : (elec_gen_online(e, (uint8_t)i) ? EL_VIEW_GEN_ON : EL_VIEW_GEN_OFF)));
+        snprintf(nm, sizeof(nm), "elec.gen%d_a", i + 1);
+        S(nm, "A", e->gen_a[i]);
+        snprintf(nm, sizeof(nm), "elec.tie%d_a", i + 1);
+        S(nm, "A", e->tie_a[i]);
+        snprintf(nm, sizeof(nm), "elec.sw_gen%d", i + 1);
+        S(nm, "", e->sw_gen[i] ? 1.0 : 0.0);
+        snprintf(nm, sizeof(nm), "elec.sw_tie%d", i + 1);
+        S(nm, "", e->sw_tie[i] ? 1.0 : 0.0);
+    }
+    for (i = 0; i < EL_FEEDS; i++) {
+        snprintf(nm, sizeof(nm), "elec.feed%d_a", i + 1);
+        S(nm, "A", e->feed_a[i]);
+    }
+    S("elec.batt_a", "A", e->bat_a);
+    S("elec.batt_soc", "%", e->soc * ELEC_PCT);
+    S("elec.batt_fail", "", e->f_bat ? 1.0 : 0.0);
+    S("elec.epu_a", "A", e->epu_a);
+    S("elec.endurance", "min", end >= 0.0 ? end : X);
+    S("elec.sw_bat", "", e->sw_bat ? 1.0 : 0.0);
+    S("elec.sw_shed", "", e->sw_shed_emer ? 1.0 : 0.0);
+    S("elec.sw_epu", "", e->sw_epu ? 1.0 : 0.0);
+    for (i = 0; i < EL_K_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.k_%s", elec_contactor_names[i]);
+        SE(nm, k_el_contactor, e->k_trip[i] ? EL_VIEW_TRIPPED : (e->k_on[i] ? EL_VIEW_CLOSED : EL_VIEW_OPEN));
+    }
+    for (i = 0; i < EL_C_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.c_%s", elec_consumers[i].key);
+        S(nm, "", elec_powered(e, (uint8_t)i) ? 1.0 : 0.0);
+    }
+    S("fcs.elec_ok", "", ok ? (double)fe->ok : X);
+    S("fcs.elec_bus1_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_BUS1] : X);
+    S("fcs.elec_bus2_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_BUS2] : X);
+    S("fcs.elec_ess_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_ESS] : X);
+    S("fcs.elec_gen1_a", "A", fok ? fe->d.gen_amps[0] : X);
+    S("fcs.elec_gen2_a", "A", fok ? fe->d.gen_amps[1] : X);
+    S("fcs.elec_batt_a", "A", fok ? fe->d.bat_amps : X);
+    S("fcs.elec_batt_v", "V", fok ? fe->d.bat_volts : X);
+    S("fcs.elec_batt_soc", "%", fok ? fe->d.bat_soc : X);
+    S("fcs.elec_status", "", fok ? (double)fe->d.status : X);
+    S("fcs.elec_det", "", ok ? (double)fe->det : X);
+    S("fcs.elec_endurance", "min", (fok && fe->endurance_min >= 0.0f) ? fe->endurance_min : X);
+}
+
 static void signals(sigctx_t *s)
 {
     const heli_t *h = &W.heli;
@@ -526,6 +603,8 @@ static void signals(sigctx_t *s)
         }
     }
 
+    elec_signals(s, ok, hl);
+
     grp = "FMS";
     SE("fms.phase", sim_fms_phase_names, ok ? f->fms.phase : X);
     S("fms.leg", "", ok ? f->fms.leg : X);
@@ -556,6 +635,11 @@ static void signals(sigctx_t *s)
         S(LN("cpu"), "%", lok ? L->tlm.cpu_pct10 / ST_PCT10_PER_PCT : X);
         S(LN("claw_us"), "us", lok ? L->tlm.claw_us : X);
         S(LN("overruns"), "", lok ? L->tlm.overruns : X);
+        S(LN("powered"), "", L->powered ? 1.0 : 0.0);
+        S(LN("supply_v"), "V", lok ? L->tlm.fcs.bus_lane[i] : X);
+        SE(LN("pwr"), k_pwr_state, lok ? L->tlm.fcs.pwr_state : X);
+        S(LN("pwr_interrupts"), "", lok ? L->tlm.fcs.pwr_interrupts : X);
+        S(LN("away"), "", ok ? (((f->pwr_away >> i) & 1u) ? 1.0 : 0.0) : X);
 #undef LN
     }
 }
@@ -658,6 +742,10 @@ static void injected(jbuf_t *b)
         ADD();
     }
     for (i = 0; buses_fault_text(&W.bus, (uint32_t)i, t, sizeof(t)); i++) {
+        ADD();
+    }
+    for (i = 0; i < elec_injected(&W.elec, -1, NULL, 0u); i++) {
+        (void)elec_injected(&W.elec, i, t, sizeof(t));
         ADD();
     }
     {
