@@ -213,9 +213,10 @@ static void report(const char *name, const lf_t *m, double km)
         UT_ASSERT(!has_cas(i, CAS_BELOW_MSA) && !has_cas(i, CAS_DEST_FUEL) && !has_cas(i, CAS_FMS_DISAGREE));
         UT_ASSERT(W.lane[i].relay);
     }
-    /* the fuel predicted at the destination early in the cruise is what was there at the landing */
+    /* the fuel predicted at the destination early in the cruise is what was there at the landing,
+       to the 25 kg of a descent and a landing that take longer than the legs at their speeds */
     UT_ASSERT(m->pred > 0.0);
-    UT_NEAR(m->pred, m->fuel1 - 3.0, 15.0);
+    UT_NEAR(m->pred, m->fuel1 - 3.0, 25.0);
 }
 
 /* ---- 250 km over a mountain (default suite) ---------------------------------------------------- */

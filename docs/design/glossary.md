@@ -794,7 +794,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 108 headers: every `typedef struct`, 230 structures with 2887 fields. Unit and meaning come from the comment of each field.
+Generated from 108 headers: every `typedef struct`, 230 structures with 2891 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1108,7 +1108,7 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2887 fie
 | `msa` | `azos_f32` | m above mean sea level | Minimum safe altitude of the active leg (0: none) |
 | `min_alt` | `azos_f32` | m above mean sea level | The minimum that applies now: the lowest of msa, the climb-out line and the approach path (0: none) |
 | `fuel_dest` | `azos_f32` | kg | Usable fuel predicted at the destination (FMS_F2_FUEL) |
-| `fuel_res` | `azos_f32` | kg | Final reserve at the present burn (FMS_F2_FUEL) |
+| `fuel_res` | `azos_f32` | kg | Final reserve at the cruise's burn (FMS_F2_FUEL) |
 | `pg` | `fcs_plan_pt_t[PLN_TLM_PAGE]` |  | Points of the page (beyond path_n: zero) |
 
 **`fcs_fms_cmd_t`**: Flight-management commands to the guidance.
@@ -1221,7 +1221,8 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2887 fie
 | `fuel_low` | `azos_bool` |  | The prediction is below the final reserve, time passed |
 | `fuel_timer` | `azos_u16` |  | Consecutive steps with the prediction below the reserve |
 | `fuel_dest` | `azos_f32` | kg | Usable fuel predicted at the destination |
-| `fuel_res` | `azos_f32` | kg | Final reserve at the present burn |
+| `fuel_res` | `azos_f32` | kg | Final reserve at the cruise's burn |
+| `burn_crz` | `azos_f32` | kg/h | Fuel flow of the cruise: the present one in CRUISE, kept after |
 | `from_g` | `hal_geo_t` |  | Start of the active leg, WGS-84 |
 | `alt_msl` | `azos_f32[PLN_PATH_MAX]` | m | Path point altitudes above mean sea level |
 | `len` | `azos_f32[PLN_PATH_MAX]` | m | Length of the leg from path point k - 1 to k (k >= 1) |
@@ -1261,6 +1262,8 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2887 fie
 | `pl_s1` | `azos_f32` | m | Along-track distance on the active leg where it starts |
 | `dwell` | `azos_bool` |  | Hovering over a hover point |
 | `gates` | `azos_bool` |  | Stabilised-approach gates armed |
+| `ramp_on` | `azos_bool` |  | Descending from the altitude target the active leg began at (ramp_alt) |
+| `ramp_alt` | `azos_f32` | m above mean sea level | Altitude target when the active leg began |
 | `climb_spd` | `azos_bool` |  | Climbing to the altitude target: the speed target is limited to FMS_V_CLIMB |
 | `spd_grant` | `azos_f32` | m/s | Speed target granted above FMS_V_CLIMB |
 | `spd_rising` | `azos_bool` |  | The grant is rising toward the leg's speed: the aircraft accelerates |
@@ -4371,6 +4374,7 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2887 fie
 | `spd` | `double` | m/s | Ground speed planned |
 | `level` | `double` | m above mean sea level | Altitude it is flown at |
 | `entry` | `double` | m above mean sea level | Altitude it is entered at |
+| `level_land` | `double` | m above mean sea level | Altitude of its end waypoint (the landing point's on the landing leg) |
 | `land` | `bool` |  | The leg to the landing point: the approach, no en-route minimum |
 | `cover` | `double` | 0..1 | Part of its corridor the terrain grids hold |
 | `has_msa` | `bool` |  | A minimum safe altitude could be given (corridor covered, not the approach) |
@@ -4925,7 +4929,7 @@ Generated from 108 headers: every `typedef struct`, 230 structures with 2887 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 176 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3157 constants.
+Generated from 176 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3158 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5515,6 +5519,7 @@ Generated from 176 files: every `#define` at file level (include guards and macr
 | `FMS_PATH_DEV_MAX` | `60.0f` |  | m | Altitude off the vertical path in descent or approach that reports a guidance limit |
 | `FMS_SEQ_OVERSHOOT` | `200.0f` |  | m | Overshoot past a hover or landing point that reports a sequencing error |
 | `FMS_V_CLIMB` | `50.0f` |  | m/s | Climb speed: the speed target is not above it while the mission climbs to its altitude target |
+| `FMS_V_DESC` | `50.0f` |  | m/s | Descent speed: the speed target is not above it in DESCENT and APPROACH |
 | `FMS_CLIMB_BAND` | `50.0f` |  | m | The mission is climbing when its altitude target is more than this above the aircraft |
 | `FMS_CLIMB_BAND_OFF` | `15.0f` |  | m | The climb has ended when the altitude target is less than this above the aircraft |
 | `FMS_ACCEL_CRZ` | `0.25f` |  | m/s2 | Rate at which the speed target above the climb speed is granted, and taken back |
