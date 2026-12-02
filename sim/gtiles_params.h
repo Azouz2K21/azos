@@ -19,7 +19,8 @@
 /**
  * Folder of the usage file under %LOCALAPPDATA% (Windows), shared with the Unreal IG.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_DIR_WINDOWS "AzosIG"
 
@@ -33,21 +34,24 @@
 /**
  * State folder under the home folder when $XDG_STATE_HOME is not set.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_HOME_STATE ".local/state"
 
 /**
  * Name of the usage file.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_FILE_NAME "google_tiles_usage.json"
 
 /**
  * Suffix of the temporary file written before it is renamed over the usage file.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_TMP_SUFFIX ".tmp"
 
@@ -61,14 +65,16 @@
 /**
  * UTC days kept in the file ("days"), most recent first.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_KEEP_DAYS 62
 
 /**
  * UTC months kept in the file ("months"), most recent first.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_KEEP_MONTHS 24
 
@@ -81,72 +87,78 @@
 #define GTILES_FILE_MAX 16384u
 
 /**
- * Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM".
+ * Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM", count.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO 8601 calendar date YYYY-MM-DD, 10 characters.
  */
 #define GTILES_DAY_CHARS 10u
 
 /**
- * Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM".
+ * Characters of a day key "YYYY-MM-DD" and of a month key "YYYY-MM", count.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: ISO 8601 year and month YYYY-MM, 7 characters.
  */
 #define GTILES_MONTH_CHARS 7u
 
 /**
  * Room for a day key and its terminating NUL.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_KEY_MAX 12u
 
 /**
  * Longest path of the usage file and of the settings file.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_PATH_MAX 520u
 
 /**
  * Attempts to read or replace the usage file while another program (the IG) holds it.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_TRIES 20
 
 /**
  * ... and the wait between two attempts, ms.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_RETRY_MS 10u
 
 /**
- * Nanoseconds per millisecond.
+ * Nanoseconds per millisecond, ns/ms.
  *
- * POSIX sleep. Source: definition. Status: assumed.
+ * POSIX sleep. Source: definition: 1 ms = 10^6 ns.
  */
 #define GTILES_NS_PER_MS 1000000L
 
 /**
- * Hexadecimal digits of a JSON \u escape.
+ * Hexadecimal digits of a JSON \u escape, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: standard: RFC 8259 section 7, \u escape with four hexadecimal digits.
  */
 #define GTILES_JSON_U_DIGITS 4
 
 /**
  * Deepest nesting of JSON values skipped.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_JSON_DEPTH 16
 
 /**
  * Room for a note about the caps.
  *
- * Source: analysis: Room for a note about the caps. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * analysis: Room for a note about the caps. Status: assumed.
  */
 #define GTILES_NOTE_MAX 160u
 
@@ -155,7 +167,8 @@
 /**
  * Monthly cap when "googleTilesMonthlyCap" is absent: below Google's 1,000 free requests a month.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_MONTHLY_CAP_DEFAULT 900
 
@@ -169,21 +182,23 @@
 /**
  * Largest cap accepted.
  *
- * int32. Source: assumed. Status: assumed.
+ * int32. Source: definition: largest 32-bit signed integer, 2^31 - 1.
  */
 #define GTILES_CAP_MAX 2147483647.0
 
 /**
  * Field names in local_config.json.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_FIELD_MONTHLY "googleTilesMonthlyCap"
 
 /**
  * Field names in local_config.json.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_FIELD_DAILY "googleTilesDailyCap"
 
@@ -192,14 +207,16 @@
 /**
  * Path of the endpoint: GET reads the counts and caps, POST {"delta": n} adds n requests.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_URL "/api/google-tiles"
 
 /**
  * Largest request body accepted, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_BODY_MAX 1024u
 
@@ -213,7 +230,8 @@
 /**
  * Largest answer, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Implementation setting of the Google 3D Tiles usage budget (google-tiles-budget.md). Source:
+ * assumed. Status: assumed.
  */
 #define GTILES_REPLY_MAX 640u
 

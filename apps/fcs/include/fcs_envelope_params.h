@@ -24,28 +24,28 @@
 /**
  * Lever position of the centre of the hold detent (zero vertical-speed command), 0..1.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: control-law-design.md 5.1 (detent 0.45..0.55, HLR-FCS-030).
  */
 #define FCS_LEVER_DETENT_POS 0.5f
 
 /**
  * Half-width of the hold detent, lever 0..1.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: control-law-design.md 5.1 (detent 0.45..0.55, HLR-FCS-030).
  */
 #define FCS_LEVER_DETENT 0.05f
 
 /**
  * Climb rate commanded with the lever fully up, m/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: control-law-design.md 5.1 and 5.8 (+7.5 m/s at full up).
  */
 #define FCS_LEVER_CLIMB_MAX 7.5f
 
 /**
  * Descent rate commanded with the lever fully down, m/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: control-law-design.md 5.1 and 5.8 (-5 m/s at full down).
  */
 #define FCS_LEVER_DESC_MAX 5.0f
 
@@ -66,14 +66,14 @@
 /**
  * Bank limit at low speed, rad.
  *
- * 20 deg. Source: assumed. Status: assumed.
+ * 20 deg. Source: design: control-law-design.md 5.8 (bank command 20 deg at low speed).
  */
 #define FCS_ENV_PHI_LIM_TRC (20.0f * FCS_D2R)
 
 /**
  * Bank limit in forward flight, rad.
  *
- * 35 deg. Source: assumed. Status: assumed.
+ * 35 deg. Source: design: control-law-design.md 5.8 (bank command 35 deg in forward flight).
  */
 #define FCS_ENV_PHI_LIM_FWD (35.0f * FCS_D2R)
 

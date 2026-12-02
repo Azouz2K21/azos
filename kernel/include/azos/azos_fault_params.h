@@ -19,56 +19,58 @@
 /**
  * First code of the HAL catalogue; codes below belong to the kernel.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: fault-catalogue.md (kernel range 0x0001-0x0FFF).
  */
 #define AZOS_FAULT_HAL_FIRST 0x1000u
 
 /**
  * First code of the flight software catalogue.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: fault-catalogue.md (FCS codes written as 0x2000 + code).
  */
 #define AZOS_FAULT_APP_FIRST 0x2000u
 
 /**
  * Last code of the flight software catalogue.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: fault-catalogue.md (FCS codes 1-24575 at 0x2000 + code).
  */
 #define AZOS_FAULT_APP_LAST 0x7FFFu
 
 /**
  * Severity given to a fault whose code is in no catalogue.
  *
- * Source: assumed. Status: assumed.
+ * A code that no catalogue knows is treated as serious until it is catalogued; not from a safety
+ * assessment. Source: assumed. Status: assumed.
  */
 #define AZOS_FAULT_UNKNOWN_SEV AZOS_SEV_WARNING
 
 /**
  * Code of an error reported through azos_hm_report: this plus the error class.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: first code of the reported-error block of faults/kernel.ini
+ * (AZOS_FLT_REPORTED_BUDGET, 0x0080).
  */
 #define AZOS_FLT_REPORTED_FIRST 0x0080u
 
 /**
  * Detail flag of a memory fault: the refused access was a write.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: fault-catalogue.md (memory faults: region, +0x100 for a write).
  */
 #define AZOS_FLT_DETAIL_WRITE 0x100u
 
 /**
  * Detail flag of a CBIT stack fault: a guard word, not a process, failed.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: fault-catalogue.md (CBIT stack fault: guard word lost, 0x100+).
  */
 #define AZOS_FLT_DETAIL_GUARD 0x100u
 
 /**
  * Region detail of a memory fault when no region is involved.
  *
- * Source: assumed. Status: assumed.
+ * A region index that no configuration has. Source: assumed. Status: assumed.
  */
 #define AZOS_FLT_NO_REGION 0xFFu
 
@@ -77,42 +79,43 @@
 /**
  * Bit position of the lane (module) number in a fault source, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: ground-station-protocol.md (src = lane << 12 | partition << 8 | process).
  */
 #define AZOS_SRC_LANE_SHIFT 12u
 
 /**
  * Bit position of the partition in a fault source, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: ground-station-protocol.md (src = lane << 12 | partition << 8 | process).
  */
 #define AZOS_SRC_PART_SHIFT 8u
 
 /**
  * Mask of the lane and partition parts of a fault source, after the shift.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: ground-station-protocol.md (src = lane << 12 | partition << 8 | process).
  */
 #define AZOS_SRC_NIBBLE 0x0Fu
 
 /**
  * Mask of the process part of a fault source, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: ground-station-protocol.md (src = lane << 12 | partition << 8 | process; process
+ * 255: none).
  */
 #define AZOS_SRC_PROC_MASK 0xFFu
 
 /**
  * Partition part of a fault source when no partition was running.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: ground-station-protocol.md (partition 15: the module).
  */
 #define AZOS_SRC_NO_PART 0x0Fu
 
 /**
  * Largest lane (module) number.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: largest value of the 4-bit lane field of a fault source.
  */
 #define AZOS_MAX_MODULE_ID 15u
 
@@ -307,14 +310,14 @@
 /**
  * Magic number of the header.
  *
- * "AZFK": AZOS fault log, kernel. Source: assumed. Status: assumed.
+ * "AZFK": AZOS fault log, kernel. Source: definition: "AZFK" in ASCII, little-endian.
  */
 #define AZOS_FAULT_NVM_MAGIC 0x4B465A41u
 
 /**
  * Format of the non-volatile fault log.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: first format of the AZOS NVM fault log (LLR-AZOS-FLT-030).
  */
 #define AZOS_FAULT_NVM_FORMAT 1u
 
@@ -335,9 +338,10 @@
 #define AZOS_CRC16_POLY 0x1021u
 
 /**
- * Longest function name covered by the name CRC, characters.
+ * Longest function name covered by the name CRC, characters, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: analysis: longer than the longest function name of the airborne code (29 characters,
+ * azos_partition_apply_restarts).
  */
 #define AZOS_FAULT_NAME_MAX 64u
 

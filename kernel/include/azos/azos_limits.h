@@ -102,10 +102,10 @@
 #endif
 
 /**
- * Entries in the health-monitor event log.
+ * Entries in the health-monitor event log, count.
  *
- * circular. Source: design: build option. Status: assumed. Build option: may be set with
- * -DAZOS_LOG_DEPTH=<value>.
+ * Circular; build option sized for the memory budget, not from an analysis of error rates. Source:
+ * assumed. Status: assumed. Build option: may be set with -DAZOS_LOG_DEPTH=<value>.
  */
 #ifndef AZOS_LOG_DEPTH
 #define AZOS_LOG_DEPTH 64u
@@ -252,20 +252,20 @@
 #endif
 
 /**
- * Records held by the fault log in RAM.
+ * Records held by the fault log in RAM, count.
  *
- * circular. Source: design: build option. Status: assumed. Build option: may be set with
- * -DAZOS_FAULT_LOG_DEPTH=<value>.
+ * Circular; build option sized for the memory budget, not from an analysis of fault rates. Source:
+ * assumed. Status: assumed. Build option: may be set with -DAZOS_FAULT_LOG_DEPTH=<value>.
  */
 #ifndef AZOS_FAULT_LOG_DEPTH
 #define AZOS_FAULT_LOG_DEPTH 64u
 #endif
 
 /**
- * Entries of the active-fault table.
+ * Entries of the active-fault table, count.
  *
- * Source: design: build option. Status: assumed. Build option: may be set with
- * -DAZOS_FAULT_ACTIVE_MAX=<value>.
+ * Build option sized for the memory budget; a full table is itself logged (HLR-AZOS-057). Source:
+ * assumed. Status: assumed. Build option: may be set with -DAZOS_FAULT_ACTIVE_MAX=<value>.
  */
 #ifndef AZOS_FAULT_ACTIVE_MAX
 #define AZOS_FAULT_ACTIVE_MAX 32u
@@ -306,21 +306,21 @@
 /**
  * Pattern of the guard words at both ends of the AZOS instance.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: any pattern unlikely to be written by accident (HLR-AZOS-047).
  */
 #define AZOS_GUARD_PATTERN 0x5AFEC0DEu
 
 /**
  * Watchdog service window: shortest and longest interval between two services, us.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-AZOS-045 (half to twice the major frame).
  */
 #define AZOS_CBIT_WDG_MIN_US (AZOS_MAJOR_US / 2u)
 
 /**
  * Watchdog service window: shortest and longest interval between two services, us.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-AZOS-045 (half to twice the major frame).
  */
 #define AZOS_CBIT_WDG_MAX_US (AZOS_MAJOR_US * 2u)
 
@@ -340,14 +340,6 @@
 #define AZOS_CBIT_CPU_CHECKS 16u
 
 /**
- * Reflected CRC-32 polynomial.
- *
- * IEEE 802.3. Source: standard: IEEE 802.3 CRC-32, reflected polynomial (CRC catalogue
- * CRC-32/ISO-HDLC). Status: imported.
- */
-#define AZOS_CRC32_POLY 0xEDB88320u
-
-/**
  * Word patterns of the March C- test.
  *
  * Source: standard: March C- memory test (A. J. van de Goor), all-zero data background. Status:
@@ -364,9 +356,9 @@
 #define AZOS_MARCH_ONE 0xFFFFFFFFu
 
 /**
- * Bytes of the length field that precedes each queuing-port message slot.
+ * Bytes of the length field that precedes each queuing-port message slot, bytes.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: the azos_u16 length stored before each queuing-port message.
  */
 #define AZOS_PORT_SLOT_HEADER 2u
 

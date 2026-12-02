@@ -148,35 +148,40 @@
 /**
  * Lowest 1 - h / K used (h about 22 km), keeps powf in range.
  *
- * Source: analysis: h about 22 km. Status: assumed.
+ * Source: analysis: ISA (ICAO Doc 7488) pressure altitude h = K (1 - (p / p0)^0.1903), K 44330.8 m:
+ * a ratio of 0.5 is h 22 km.
  */
 #define FCP_ISA_RATIO_MIN 0.5f
 
 /**
  * Highest 1 - h / K used.
  *
- * h about -8.9 km. Source: analysis: h about -8.9 km. Status: assumed.
+ * h about -8.9 km. Source: analysis: ISA (ICAO Doc 7488) pressure altitude h = K (1 - (p /
+ * p0)^0.1903), K 44330.8 m: a ratio of 1.2 is h -8.9 km.
  */
 #define FCP_ISA_RATIO_MAX 1.2f
 
 /**
  * Lowest static temperature used, K.
  *
- * -93 deg C. Source: assumed. Status: assumed.
+ * -93 deg C. Plausibility bound below any static temperature met in flight (ISA 216.65 K above 11
+ * km, ICAO Doc 7488, less a cold day). Source: assumed. Status: assumed.
  */
 #define FCP_TS_MIN_K 180.0f
 
 /**
  * Highest static temperature used, K.
  *
- * 77 deg C. Source: assumed. Status: assumed.
+ * 77 deg C. Plausibility bound above any static temperature met in flight (hot day at sea level).
+ * Source: assumed. Status: assumed.
  */
 #define FCP_TS_MAX_K 350.0f
 
 /**
  * Air temperature probe recovery factor.
  *
- * probe data, assumed 0.98. Source: datasheet: probe data, assumed 0.98. Status: assumed.
+ * Typical recovery factor of a heated total air temperature probe; no probe chosen. Source:
+ * assumed. Status: assumed.
  */
 #define FCP_TAT_RECOVERY 0.98f
 
@@ -245,7 +250,8 @@
 /**
  * Highest notch frequency as a fraction of the sample rate.
  *
- * Source: assumed. Status: assumed.
+ * Keeps the notch below the Nyquist frequency (0.5 of the sample rate) with a margin. Source:
+ * assumed. Status: assumed.
  */
 #define FCP_NYQ_MARGIN 0.45f
 
@@ -260,14 +266,14 @@
  * Frames a one-frame event (filter reset) stays reported, so the 40 Hz fault process sees it (1 s),
  * frames.
  *
- * Source: assumed. Status: assumed.
+ * Much longer than the 25 ms period of the 40 Hz fault process. Source: assumed. Status: assumed.
  */
 #define FCP_EVENT_HOLD FCS_FRAMES(1000u)
 
 /**
  * Frames after start before an invalid rotor speed is reported (1 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-FCS-113 (after the first second of operation).
  */
 #define FCP_NR_STARTUP FCS_FRAMES(1000u)
 
@@ -303,28 +309,29 @@
  * A sample this far from both neighbours, in the same direction, is a spike (10x tremor, 1 % of
  * span), fraction of half-span.
  *
- * Source: assumed. Status: assumed.
+ * Ten times the hand tremor of the inceptor noise model (noise-models.md section 2). Source:
+ * assumed. Status: assumed.
  */
 #define FCP_SPIKE_THR 0.02f
 
 /**
  * Spike-rate window, frames (1 s).
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 5 (FLT_INCEPT_SPIKE: more than 8 spikes in 1 s).
  */
 #define FCP_SPIKE_WINDOW FCS_FRAMES(1000u)
 
 /**
- * More spikes than this in a window: intermittent inceptor sensor.
+ * More spikes than this in a window: intermittent inceptor sensor, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 5 (FLT_INCEPT_SPIKE: more than 8 spikes in 1 s).
  */
 #define FCP_SPIKE_MAX 8u
 
 /**
  * Cyclic and pedal dead band, fraction.
  *
- * as guidance STICK_DB. Source: assumed. Status: assumed.
+ * as guidance STICK_DB. Source: design: control-law-design.md 5.1 (dead band of 0.05).
  */
 #define FCP_STICK_DB 0.05f
 
@@ -338,7 +345,7 @@
 /**
  * Collective detent half-width around mid lever.
  *
- * as guidance DETENT. Source: assumed. Status: assumed.
+ * as guidance DETENT. Source: design: control-law-design.md 5.1 (detent 0.45..0.55).
  */
 #define FCP_DETENT 0.05f
 
@@ -352,16 +359,17 @@
 /**
  * Collective detent centre.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: control-law-design.md 5.1 (detent 0.45..0.55).
  */
 #define FCP_LEVER_MID 0.5f
 
 /* ---- Push buttons ---------------------------------------------------------------------------- */
 
 /**
- * Buttons in the button word.
+ * Buttons in the button word, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: the low 16 bits of the button word, which hold the 13 HAL_BTN_* buttons
+ * (hal.h).
  */
 #define FCP_BTNS 16u
 
@@ -399,14 +407,14 @@
 /**
  * Over-temperature persistence (1 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-FCS-106 (outside -40 to 85 deg C for 1 s).
  */
 #define FCP_IMU_TEMP_PERSIST FCS_FRAMES(1000u)
 
 /**
  * Status bits that invalidate the IMU data.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-FCS-106 (a saturation or a BIT failure).
  */
 #define FCP_IMU_STATUS_BAD (HAL_IMU_ST_GYRO_SAT | HAL_IMU_ST_ACC_SAT | HAL_IMU_ST_BIT_FAIL)
 
@@ -453,14 +461,14 @@
 /**
  * Identical raw IMU frames, while the vote changes, that mean a frozen IMU (100 ms), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-FCS-107 (identical for 100 ms).
  */
 #define FCP_IMU_STUCK FCS_FRAMES(100u)
 
 /**
  * Identical raw magnetometer frames, while the vote changes, that mean a frozen sensor, frames.
  *
- * 1 s, 50 samples. Source: assumed. Status: assumed.
+ * 1 s, 50 samples. Source: design: HLR-FCS-108 (identical for 1 s).
  */
 #define FCP_MAG_STUCK FCS_FRAMES(1000u)
 
@@ -475,14 +483,16 @@
 /**
  * Voted acceleration change per frame that counts as motion, m/s^2.
  *
- * Source: assumed. Status: assumed.
+ * Far below the accelerometer noise, so any real motion of the voted value counts. Source: assumed.
+ * Status: assumed.
  */
 #define FCP_MOVE_ACC 1.0e-3f
 
 /**
  * Voted field change per frame that counts as motion, nT.
  *
- * below the 6.7 nT resolution. Source: assumed. Status: assumed.
+ * Below the 6.7 nT resolution, so any change of the voted field counts. Source: assumed. Status:
+ * assumed.
  */
 #define FCP_MOVE_MAG 1.0f
 
@@ -491,14 +501,16 @@
 /**
  * Lowest plausible static pressure, Pa.
  *
- * above 16 km. Source: assumed. Status: assumed.
+ * above 16 km. Source: analysis: ISA (ICAO Doc 7488): 10 kPa is about 16.2 km, above the service
+ * ceiling.
  */
 #define FCP_PS_MIN 10000.0f
 
 /**
  * Highest plausible static pressure, Pa.
  *
- * Source: assumed. Status: assumed.
+ * Source: analysis: ISA (ICAO Doc 7488): 110 kPa is about -700 m, below any airfield on a
+ * low-pressure day.
  */
 #define FCP_PS_MAX 110000.0f
 
@@ -520,7 +532,7 @@
 /**
  * Pressure out-of-range persistence (100 ms), frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-FCS-104 (reported after 100 ms).
  */
 #define FCP_PRESS_PERSIST FCS_FRAMES(100u)
 
@@ -534,14 +546,14 @@
 /**
  * Lowest plausible air temperature probe reading, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 5 (FLT_TAT_RANGE: TAT outside -70 to 100 deg C).
  */
 #define FCP_TAT_MIN (-70.0f)
 
 /**
  * Highest plausible air temperature probe reading, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 5 (FLT_TAT_RANGE: TAT outside -70 to 100 deg C).
  */
 #define FCP_TAT_MAX 100.0f
 
@@ -651,14 +663,14 @@
 /**
  * Torque above the limit for 0.5 s, monitor frames, half-rate frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-FCS-119 (0.5 s for torque).
  */
 #define FCP_ENG_TQ_PERSIST FCS_HALF_FRAMES(500u)
 
 /**
  * N1 above the limit for 0.5 s, monitor frames, half-rate frames.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: HLR-FCS-119 (0.5 s for N1).
  */
 #define FCP_ENG_N1_PERSIST FCS_HALF_FRAMES(500u)
 
