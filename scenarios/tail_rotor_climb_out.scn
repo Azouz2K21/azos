@@ -1,0 +1,9 @@
+name Tail rotor drive failure in the climb-out
+category Emergencies
+order 43
+desc Climbing through 100 m at 25 m/s and 4 m/s after take-off. The tail rotor drive fails after
+desc 5 s. Below 36 m/s the fin cannot hold the engine torque, so the flight computers go to
+desc autorotation at once: engines to idle, glide at 25 to 30 m/s holding the track, flare from
+desc about 25 m, level at 3.5 m and run on at about 10 m/s and 2 m/s down. Keep the cyclic centred.
+start air height=80 speed=25 vs=4 hdg=90
+at 5 fault tr drive

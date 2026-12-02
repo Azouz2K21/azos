@@ -75,7 +75,7 @@ pass-through of raw sensor, MCE, engine-monitoring, drive-train, fuel and route 
 | Servo commands, MCE status | CAN-A | servo command, MCE status 1 and 2 | `act_write`, `act_fb_read` (`mce[]`) |
 | Engine commands, N1, TOT, torque, oil pressure | CAN-B | engine command, engine data 1 and 2 | `engine_write`, `engine_read` |
 | Engine monitoring: N2, fuel flow and pressure, oil temperature, chip, filter bypass | CAN-B | engine data 2 and 3 | `engine_mon_read` |
-| Drive train: gearbox oil, chips, vibration, torque | CAN-B | drive train 1 to 3 | `drivetrain_read` |
+| Drive train: gearbox oil, chips, vibration, torque, tail gearbox output speed | CAN-B | drive train 1 to 3 | `drivetrain_read` |
 | Fuel quantity and switches | CAN-B | fuel quantity, fuel switches | `fuel_read` |
 | Electrical power system: bus voltages, generator and battery currents, battery charge, status | CAN-B | electrical voltage (4), electrical current (3), battery charge, electrical status | `elec_read` |
 | Flight-management route | CAN-B | route segment | `route_read` |
@@ -100,13 +100,13 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | A429 GNSS | ARINC 429 HS | 100 kbit/s | receiver 3 | 3.3 % | 3.3-3.6 % (10 or 11 fixes in a 1 s window) |
 | A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
 | CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 24 % |
-| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 47.9 % | about 42 % |
+| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 48.0 % | about 42 % |
 | CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 14.1 % | about 7 % |
 | SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
 
 An ARINC 429 word occupies 36 bit times: 32 bits plus a 4-bit gap. The CCDL figure is the two
-messages of each minor frame, 252 and 172 bytes, as frames of 520 and 360 bytes with every
+messages of each minor frame, 252 and 173 bytes, as frames of 520 and 362 bytes with every
 byte escaped. SPI: 88 us (IMU) and 30 us (ADC) every 6.25 ms and 120 us (MAG) every 10 ms.
 I2C, periodic: power rail (three register reads) every 100 ms, board temperature every 1 s and
 one 1 KiB NVM page check (16 chunks of 64 bytes) every 1 s, about 11.4 kbit/s. Note: an NVM
@@ -334,25 +334,25 @@ The worst case is reached by the last instance of each message.
 | MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (2.5 ms after each command) | 1.20 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767 |
 | MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed); current int16 0.001 A |
 
-**CAN-B, 500 kbit/s** (1605 frames/s, 47.9 %)
+**CAN-B, 500 kbit/s** (1605 frames/s, 48.0 %)
 
 | Message | DOC | Inst. | Direction | DLC | Interval | Worst-case response | Flags (byte 1, bits 4-7) | Fields | HAL destination |
 |---|---|---|---|---|---|---|---|---|---|
 | Engine command | 0x300 + engine | 2 | FCC → EIU | 4 | 6.25 ms | 1.43 ms | 0x10 starter, 0x20 igniters, 0x40 fuel shut-off valve open | fuel demand uint16, 1/65535 of maximum | EIU fuel metering |
-| Engine data 1 | 0x380 + engine | 2 | EIU → FCC | 8 | 5 ms | 3.52 ms | 0x10 valid | N1 uint16 0.01 %; TOT int16 0.1 deg C; torque int16 0.01 % | `hal_engine_sens_t` |
-| Engine data 2 | 0x390 + engine | 2 | EIU → FCC | 6 | 20 ms | 4.08 ms | 0x10 valid, 0x20 chip, 0x40 filter impending bypass, 0x80 monitoring valid | oil pressure uint16 0.01 bar; oil temperature int16 0.1 deg C | `hal_engine_sens_t.oil_press`; `hal_engine_mon_t.oil_temp`, `.chip`, `.filter_bypass` |
-| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.72 ms | 0x10 valid | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press` |
+| Engine data 1 | 0x380 + engine | 2 | EIU → FCC | 8 | 5 ms | 3.56 ms | 0x10 valid | N1 uint16 0.01 %; TOT int16 0.1 deg C; torque int16 0.01 % | `hal_engine_sens_t` |
+| Engine data 2 | 0x390 + engine | 2 | EIU → FCC | 6 | 20 ms | 4.12 ms | 0x10 valid, 0x20 chip, 0x40 filter impending bypass, 0x80 monitoring valid | oil pressure uint16 0.01 bar; oil temperature int16 0.1 deg C | `hal_engine_sens_t.oil_press`; `hal_engine_mon_t.oil_temp`, `.chip`, `.filter_bypass` |
+| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.76 ms | 0x10 valid | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press` |
 | Drive train 1 | 0x3C0 | 1 | DMU → FCC | 8 | 100 ms | 2.32 ms | 0x10 valid, 0x20 MGB chip, 0x40 TGB chip | MGB oil pressure uint16 0.01 bar; MGB oil temperature int16 0.1 deg C; TGB oil temperature int16 0.1 deg C | `hal_drivetrain_t` |
 | Drive train 2 | 0x3C1 | 1 | DMU → FCC | 8 | 100 ms | 2.64 ms | 0x10 valid | main rotor 1/rev, n/rev and tail shaft vibration, uint16 0.001 in/s | `hal_drivetrain_t.vib_*` |
-| Drive train 3 | 0x3C2 | 1 | DMU → FCC | 4 | 100 ms | 2.88 ms | 0x10 valid | MGB torque int16 0.01 % | `hal_drivetrain_t.mgb_torque` |
+| Drive train 3 | 0x3C2 | 1 | DMU → FCC | 6 | 100 ms | 2.92 ms | 0x10 valid | MGB torque int16 0.01 %; tail gearbox output speed uint16 0.01 % (of its speed at 100 % NR) | `hal_drivetrain_t.mgb_torque`, `.tr_speed` |
 | Fuel quantity | 0x3D0 | 1 | FQU → FCC | 8 | 200 ms | 1.12 ms | 0x10 valid | main, supply 1, supply 2 tanks uint16 0.1 kg | `hal_fuel_t.qty` |
 | Fuel switches | 0x3D1 | 1 | FQU → FCC | 4 | 200 ms | 1.36 ms | 0x10 valid | switch word: bits 0-1 low level 1, 2; bits 2-3 boost pressure 1, 2; bits 4-5 transfer pressure 1, 2 | `hal_fuel_t.low_level`, `.boost_press`, `.xfer_press` |
 | Route segment | 0x3E0 | 1 | MDL → FCC | 8 | 5 ms | 1.68 ms | 0x10 a route is loaded | byte 2 segment index, bytes 3-7 five route bytes | `hal_route_t` (`route_read`) |
 | Obstacle segment | 0x3E1 | 1 | MDL → FCC | 8 | 10 ms | 2.00 ms | 0x10 an obstacle list is loaded | byte 2 segment index, bytes 3-7 five obstacle list bytes | `hal_obstacles_t` (`obstacles_read`) |
-| Electrical voltage | 0x3F0 + bus (0 DC BUS 1, 1 DC BUS 2, 2 ESS BUS, 3 BATT BUS) | 4 | EPM → FCC | 4 | 200 ms | 7.76 ms | 0x10 valid | voltage uint16 0.01 V | `hal_elec_t.bus_volts`, `.bat_volts` (`elec_read`) |
-| Electrical current | 0x3F8 + source (0 GEN 1, 1 GEN 2, 2 battery) | 3 | EPM → FCC | 4 | 200 ms | 8.48 ms | 0x10 valid | current int16 0.1 A (battery: positive when discharging) | `hal_elec_t.gen_amps`, `.bat_amps` |
-| Battery charge | 0x3FC | 1 | EPM → FCC | 4 | 200 ms | 8.72 ms | 0x10 valid | state of charge uint16 0.01 % | `hal_elec_t.bat_soc` |
-| Electrical status | 0x3FD | 1 | EPM → FCC | 4 | 200 ms | 8.96 ms | 0x10 valid | status word (`HAL_ELEC_ST_*`): bit 0 generator 1 on line, 1 generator 2 on line, 2 battery connected, 3 bus tie 1 closed, 4 bus tie 2 closed, 5 shed bus 1 connected, 6 shed bus 2 connected, 7 external power, 8 a contactor held open by its protection | `hal_elec_t.status` |
+| Electrical voltage | 0x3F0 + bus (0 DC BUS 1, 1 DC BUS 2, 2 ESS BUS, 3 BATT BUS) | 4 | EPM → FCC | 4 | 200 ms | 7.80 ms | 0x10 valid | voltage uint16 0.01 V | `hal_elec_t.bus_volts`, `.bat_volts` (`elec_read`) |
+| Electrical current | 0x3F8 + source (0 GEN 1, 1 GEN 2, 2 battery) | 3 | EPM → FCC | 4 | 200 ms | 8.52 ms | 0x10 valid | current int16 0.1 A (battery: positive when discharging) | `hal_elec_t.gen_amps`, `.bat_amps` |
+| Battery charge | 0x3FC | 1 | EPM → FCC | 4 | 200 ms | 8.76 ms | 0x10 valid | state of charge uint16 0.01 % | `hal_elec_t.bat_soc` |
+| Electrical status | 0x3FD | 1 | EPM → FCC | 4 | 200 ms | 9.00 ms | 0x10 valid | status word (`HAL_ELEC_ST_*`): bit 0 generator 1 on line, 1 generator 2 on line, 2 battery connected, 3 bus tie 1 closed, 4 bus tie 2 closed, 5 shed bus 1 connected, 6 shed bus 2 connected, 7 external power, 8 a contactor held open by its protection | `hal_elec_t.status` |
 
 The electrical power monitor (EPM) has the function code 124, above every other node of CAN-B,
 so its nine short frames have the lowest priority of the bus: the worst-case responses of the
@@ -534,7 +534,7 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Application messages, layout version 4 (HLR-FCS-210, HLR-FCS-253)
+### Application messages, layout version 5 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231)
 
 Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
 (`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
@@ -542,7 +542,8 @@ IEEE-754 bits little-endian, positions as two signed 32-bit position codes (lati
 longitude, two's complement), no padding; the layout does not depend on the C structures. The
 constants are in `apps/fcs/include/fcs_ccdl_params.h`. Version 4 replaced the three positions
 that version 3 carried as single-precision metres (GNSS, selected waypoint, position-hold
-reference) by position codes; the sizes did not change.
+reference) by position codes; the sizes did not change. Version 5 added the tail rotor drive
+flags at the end of the command message, which grew from 172 to 173 bytes.
 
 | Offset | Bytes | Header field (both messages) |
 |---|---|---|
@@ -578,7 +579,7 @@ reference) by position codes; the sizes did not change.
 | 240 | 8 | route upload number, route CRC (u32) |
 | 248 | 4 | CRC-32 |
 
-**Channel 1, command message** (`ccdl_cmd_msg_t`, 172 bytes, every minor frame):
+**Channel 1, command message** (`ccdl_cmd_msg_t`, 173 bytes, every minor frame):
 
 | Offset | Bytes | Fields |
 |---|---|---|
@@ -596,12 +597,13 @@ reference) by position codes; the sizes did not change.
 | 155 | 8 | FMS latest obstacle list: upload number and CRC (u32; 0 for none) |
 | 163 | 1 | its check (`obst_icd_result_t`, 0 valid) |
 | 164 | 4 | FMS path CRC (u32; 0 without a path; the route CRC when the route is flown as uploaded) |
-| 168 | 4 | CRC-32 |
+| 168 | 1 | tail rotor drive flags of the sender (u8, `TLB_*`): bit 0 tail gearbox speed low, 1 yaw not answering, 2 this lane detects the failure, 3 failure latched, 4 engines commanded to idle, 5 hover modes not available, 6 speed evidence alone |
+| 169 | 4 | CRC-32 |
 
 | Channel | Message | Information | Wire bytes, no escapes / every byte escaped | Interval | Age |
 |---|---|---|---|---|---|
 | 0 | sensors | 252 bytes | 261 / 520 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
-| 1 | commands | 172 bytes | 181 / 360 | 6.25 ms | ≤ 1.25 ms |
+| 1 | commands | 173 bytes | 182 / 362 | 6.25 ms | ≤ 1.25 ms |
 
 ### Receive checks (HLR-FCS-211)
 
@@ -612,7 +614,7 @@ failure; a rejected message changes nothing in the receiver:
 |---|---|---|---|
 | Length equals the message length | `FCS_CCDL_E_LENGTH` | `FLT_CCDL_LENGTH` | 300 |
 | CRC-32 trailer matches | `FCS_CCDL_E_CRC` | `FLT_CCDL_CRC` | 301 |
-| Layout version is 4 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
+| Layout version is 5 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
 | Type matches the channel | `FCS_CCDL_E_TYPE` | `FLT_CCDL_TYPE` | 303 |
 | Sending-lane field is the link's lane | `FCS_CCDL_E_LANE` | `FLT_CCDL_LANE` | 304 |
 

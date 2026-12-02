@@ -225,7 +225,9 @@ static void running_transitions(const fcs_p1_t *p1, fcs_engine_t *e, azos_u8 i, 
  *      switch leaves OFF with N1 still at or above 66 %. MOTOR shall become ABORT after 10 s,
  *      or OFF when the switch is set to OFF. FAILED and ABORT shall become OFF when the switch
  *      is set to OFF, clearing the latched failure.
- * @trace HLR-FCS-050, HLR-FCS-051, HLR-FCS-055, HLR-FCS-056, HLR-FCS-057, HLR-FCS-059
+ * @llr LLR-FCS-ENG-240 While P0 requests idle (automatic autorotative landing), a switch at FLY
+ *      shall be taken as a switch at IDLE by the state transitions of the engine.
+ * @trace HLR-FCS-050, HLR-FCS-051, HLR-FCS-055, HLR-FCS-056, HLR-FCS-057, HLR-FCS-059, HLR-FCS-239
  */
 static void transitions(fcs_p1_t *p1, azos_u8 i)
 {
@@ -233,6 +235,10 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
     azos_u8 sw = p1->in.eng_sw[i];
     azos_f32 n1 = p1->in.eng[i].n1;
     azos_f32 tot = p1->in.eng[i].tot;
+
+    if (p1->in.idle_req && (sw == HAL_ENG_SW_FLY)) {
+        sw = HAL_ENG_SW_IDLE; /* automatic autorotative landing: as if the switch were at IDLE */
+    }
 
     if (e->timer < AZOS_U16_MAX) {
         e->timer++;
@@ -317,6 +323,8 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
  *      ignition, and fuel rising at FCS_ENG_WF_START_RAMP per second, above N1 60 % moved toward
  *      the idle N1 by FCS_ENG_K_IDLE_P x (70 % - N1) x FCS_ENG_ACCEL_IDLE_GAIN per second.
  * @llr LLR-FCS-ENG-020 IDLE: fuel shall be governed to N1 70 % by a PI loop.
+ * @llr LLR-FCS-ENG-242 IDLE in flight while P0 requests idle (automatic autorotative landing): the
+ *      N1 reference of that loop shall be the flight-idle N1 (FCS_ENG_N1_FLT_IDLE).
  * @llr LLR-FCS-ENG-034 On entering FLY or OEI from another state, the governor reference shall
  *      start at the present rotor speed (at most 100 %) and the governor integrator shall be set
  *      so that the fuel does not step; the reference shall then rise to 100 % at FCS_ENG_NR_RAMP.
@@ -346,7 +354,7 @@ static void transitions(fcs_p1_t *p1, azos_u8 i)
  * @llr LLR-FCS-ENG-024 In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with
  *      no fuel, no ignition and no starter.
  * @trace HLR-FCS-049, HLR-FCS-050, HLR-FCS-052, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-057,
- *        HLR-FCS-058, HLR-FCS-059, HLR-FCS-156
+ *        HLR-FCS-058, HLR-FCS-059, HLR-FCS-156, HLR-FCS-239
  */
 static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
 {
@@ -390,13 +398,16 @@ static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
                              : fcs_clamp(e->wf + (FCS_ENG_WF_RELIGHT_RAMP * FCS_DT), 0.0f,
                                          FCS_ENG_WF_RELIGHT_MAX);
         break;
-    case ENG_IDLE:
+    case ENG_IDLE: {
+        /* In the automatic autorotative landing the engines idle lower: at the flight-idle N1
+           their power is below the accessory load, so no torque reaches the airframe. */
+        azos_f32 ref = (p1->in.idle_req && !p1->in.on_ground) ? FCS_ENG_N1_FLT_IDLE : FCS_ENG_N1_IDLE_REF;
         cmd->fuel_valve[i] = true;
-        e->gov_int = fcs_clamp(e->gov_int + (FCS_ENG_K_IDLE_I * (FCS_ENG_N1_IDLE_REF - s->n1) *
-                                             FCS_DT),
+        e->gov_int = fcs_clamp(e->gov_int + (FCS_ENG_K_IDLE_I * (ref - s->n1) * FCS_DT),
                                FCS_ENG_IDLE_INT_MIN, FCS_ENG_IDLE_INT_MAX);
-        wf = e->gov_int + (FCS_ENG_K_IDLE_P * (FCS_ENG_N1_IDLE_REF - s->n1));
+        wf = e->gov_int + (FCS_ENG_K_IDLE_P * (ref - s->n1));
         break;
+    }
     case ENG_FLY:
     case ENG_OEI: {
         const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
@@ -513,12 +524,14 @@ static void overspeed(fcs_p1_t *p1, azos_u8 i)
  *      relights or runs, and
  *      whether any engine is in a start phase; and publish telemetry with the states, switches,
  *      fuel, engine data, abort reasons and relight attempts.
+ * @llr LLR-FCS-ENG-241 It shall publish to P0 whether the tail gearbox speed is monitored
+ *      (LLR-FCS-DRV-240) and whether it is confirmed below the rotor speed (DTS_TR_SPEED).
  * @llr LLR-FCS-ENG-506 Each frame it shall read the engine monitoring sensors (LLR-FCS-DRV-004)
  *      and, with a fresh input, apply the overspeed protection (LLR-FCS-ENG-504) to each engine
  *      after its state transitions and before its fuel control; it shall publish the fuel state
  *      to P0 and the drive-train telemetry (LLR-FCS-DRV-016) to P3.
  * @trace HLR-FCS-050, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-083, HLR-FCS-090,
- *        HLR-FCS-150, HLR-FCS-155, HLR-FCS-167, HLR-FCS-168, HLR-FCS-191
+ *        HLR-FCS-150, HLR-FCS-155, HLR-FCS-167, HLR-FCS-168, HLR-FCS-191, HLR-FCS-230
  */
 void fcs_proc_engine(void *arg)
 {
@@ -592,6 +605,8 @@ void fcs_proc_engine(void *arg)
     o.all_out = !delivering(p1->e[0].state) && !delivering(p1->e[1].state);
     o.oei = (p1->e[0].state == ENG_OEI) || (p1->e[1].state == ENG_OEI);
     o.fuel = p1->dt.st.fuel;
+    o.tr_spd_ok = p1->dt.tr_ok;
+    o.tr_spd_low = (p1->dt.st.sys & (azos_u16)(1u << (azos_u8)DTS_TR_SPEED)) != 0u;
     (void)azos_sampling_write(l->os, PORT_ENG_TO_FCS, &o, (azos_u16)sizeof(o));
 
     (void)memset(&t, 0, sizeof(t));

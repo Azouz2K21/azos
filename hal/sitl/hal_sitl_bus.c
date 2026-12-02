@@ -2394,7 +2394,8 @@ hal_status_t hal_sitl_engine_mon_read(void *ctx, azos_u8 eng, hal_engine_mon_t *
  * @llr LLR-HAL-BUS-181 hal_sitl_drivetrain_read shall report BP_FLT_NULL_DRIVETRAIN and return
  *      HAL_E_PARAM for a NULL output; otherwise give the main gearbox oil pressure and
  *      temperature, tail gearbox oil temperature and the two chip flags from drive train 1, the
- *      three vibration levels from drive train 2 and the main gearbox torque from drive train 3,
+ *      three vibration levels from drive train 2 and the main gearbox torque and the tail
+ *      gearbox output speed from drive train 3,
  *      and return HAL_OK when the three messages are valid with the data-valid flag
  *      (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
  * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-061
@@ -2426,6 +2427,7 @@ hal_status_t hal_sitl_drivetrain_read(void *ctx, hal_drivetrain_t *out)
         out->vib_nr = v2[BP_DRV2_F_VIB_NR];
         out->vib_tr_shaft = v2[BP_DRV2_F_VIB_TR_SHAFT];
         out->mgb_torque = v3[BP_DRV3_F_MGB_TORQUE];
+        out->tr_speed = v3[BP_DRV3_F_TR_SPEED];
         out->mgb_chip = (f1[BP_E2E_CTR_BYTE] & BP_F_MGB_CHIP) != 0u;
         out->tgb_chip = (f1[BP_E2E_CTR_BYTE] & BP_F_TGB_CHIP) != 0u;
         st = ok ? HAL_OK : HAL_E_INVALID;

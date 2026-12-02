@@ -410,7 +410,6 @@ void drivetrain_sensors(drivetrain_t *d, uint8_t lane, const heli_t *h, hal_engi
     const double *b = d->lane_bias[(lane < HAL_LANES) ? lane : 0u];
     uint32_t *r = &d->rng;
     int i, k;
-    (void)h;
     for (i = 0; i < HELI_ENGINES; i++) {
         double ff = d->ff_kgh[i] * (1.0 + DT_SB_FF * b[DT_BIAS_FF]) + DT_SN_FF * gauss(r);
         mon[i].n2 = (float)(d->n2[i] + DT_SN_N2 * gauss(r));
@@ -427,6 +426,7 @@ void drivetrain_sensors(drivetrain_t *d, uint8_t lane, const heli_t *h, hal_engi
     dt->vib_1r = (float)fabs(d->vib_1r + DT_SN_VIB * gauss(r));
     dt->vib_nr = (float)fabs(d->vib_nr + DT_SN_VIB * gauss(r));
     dt->vib_tr_shaft = (float)fabs(d->vib_tr + DT_SN_VIB * gauss(r));
+    dt->tr_speed = (float)fabs(heli_nr(h) * h->tr_spd + DT_SN_N2 * gauss(r));
     dt->mgb_chip = d->f.chip_mgb;
     dt->tgb_chip = d->f.chip_tgb;
     for (k = 0; k < (int)HAL_FUEL_TANKS; k++) {

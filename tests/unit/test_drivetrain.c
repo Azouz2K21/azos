@@ -340,6 +340,7 @@ static void mon_healthy(void)
     g_m.dt.vib_1r = 0.1f;
     g_m.dt.vib_nr = 0.3f;
     g_m.dt.vib_tr_shaft = 0.1f;
+    g_m.dt.tr_speed = 100.0f;
     g_m.dt_ok = true;
     g_m.fuel.qty[HAL_TANK_MAIN] = 80.0f;
     g_m.fuel.qty[HAL_TANK_SUPPLY1] = 30.0f;
@@ -406,6 +407,7 @@ static void set_tgb_temp(void) { g_m.dt.tgb_oil_temp = 111.0f; }
 static void set_vib_1r(void) { g_m.dt.vib_1r = 0.6f; }
 static void set_vib_nr(void) { g_m.dt.vib_nr = 1.1f; }
 static void set_vib_tr(void) { g_m.dt.vib_tr_shaft = 0.8f; }
+static void set_tr_speed(void) { g_m.dt.tr_speed = 100.0f - FCS_DRV_TR_SPD_DIFF - 1.0f; }
 static void set_dt_invalid(void) { g_m.dt_ok = false; }
 static void set_dt_range(void) { g_m.dt.mgb_torque = 250.0f; }
 static void set_fuel_invalid(void) { g_m.fuel_ok = false; }
@@ -432,6 +434,7 @@ static const mon_case_t k_mon_cases[] = {
     { "1/rev vibration", set_vib_1r, 0xFFu, DTS_VIB_1R, FCS_DRV_VIB_MS, FLT_VIB_MR_1R, CAS_VIBRATION },
     { "blade-passage vibration", set_vib_nr, 0xFFu, DTS_VIB_NR, FCS_DRV_VIB_MS, FLT_VIB_MR_NR, CAS_VIBRATION },
     { "tail shaft vibration", set_vib_tr, 0xFFu, DTS_VIB_TR, FCS_DRV_VIB_MS, FLT_VIB_TR_SHAFT, CAS_VIBRATION },
+    { "tail gearbox speed below the rotor speed", set_tr_speed, 0xFFu, DTS_TR_SPEED, FCS_DRV_TR_SPD_MS, FLT_TR_SPEED_LOW, CAS_TAIL_ROTOR },
     { "transmission sensors invalid", set_dt_invalid, 0xFFu, DTS_DT_SENS_INVALID, FCS_DRV_DISCRETE_MS, FLT_DT_SENS_INVALID, CAS_SENSOR_DEGRADED },
     { "transmission reading out of range", set_dt_range, 0xFFu, DTS_DT_SENS_RANGE, FCS_DRV_DISCRETE_MS, FLT_DT_SENS_RANGE, CAS_SENSOR_DEGRADED },
     { "fuel sensors invalid", set_fuel_invalid, 0xFFu, DTS_FUEL_SENS_INVALID, FCS_DRV_DISCRETE_MS, FLT_FUEL_SENS_INVALID, CAS_SENSOR_DEGRADED },
@@ -442,7 +445,7 @@ static const mon_case_t k_mon_cases[] = {
  * HLR-FCS-158 HLR-FCS-159 HLR-FCS-160 HLR-FCS-161 HLR-FCS-162 HLR-FCS-164 HLR-FCS-166
  * LLR-FCS-DRV-001 LLR-FCS-DRV-002 LLR-FCS-DRV-003 LLR-FCS-DRV-005 LLR-FCS-DRV-007 LLR-FCS-DRV-008
  * LLR-FCS-DRV-009 LLR-FCS-DRV-010 LLR-FCS-DRV-011 LLR-FCS-DRV-012 LLR-FCS-DRV-013 LLR-FCS-DRV-014
- * LLR-FCS-DRV-015 LLR-FCS-HLT-501 LLR-FCS-CAS-501 LLR-FCS-CAS-502 */
+ * LLR-FCS-DRV-015 LLR-FCS-HLT-501 LLR-FCS-CAS-501 LLR-FCS-CAS-502 LLR-FCS-DRV-240 HLR-FCS-230 */
 static void t_monitors(void)
 {
     unsigned k;
@@ -667,7 +670,8 @@ static void t_fault_codes_and_telemetry(void)
     UT_EQ(g_p2.n_faults, 2 * DTE_COUNT + DTS_COUNT);
     for (i = 0u; i < g_p2.n_faults; i++) {
         UT_ASSERT(g_p2.faults[i].active);
-        UT_ASSERT(g_p2.faults[i].code >= 150u && g_p2.faults[i].code <= 183u);
+        UT_ASSERT((g_p2.faults[i].code >= 150u && g_p2.faults[i].code <= 183u) ||
+                  (g_p2.faults[i].code == (fcs_fault_code_t)FLT_TR_SPEED_LOW)); /* the drive-train codes, and 242 */
         for (j = (uint8_t)(i + 1u); j < g_p2.n_faults; j++) {
             UT_ASSERT(g_p2.faults[i].code != g_p2.faults[j].code || g_p2.faults[i].detail != g_p2.faults[j].detail);
         }
