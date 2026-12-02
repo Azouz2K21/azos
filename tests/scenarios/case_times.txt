@@ -33,7 +33,7 @@
 10.5	drive train: no false alerts on the ground, in the hover and in cruise
 10.2	hover position and height hold in wind
 9.6	actuators: main valve slide jam and bypass valve open
-9.4	tactile cue: soft stop at the TOT limit in a hot and high climb
+9.4	tactile cue: soft stop at the N1 limit in a hot and high climb
 8.6	translational-rate command and stop
 8.4	actuators: ram jam of a swashplate servo and of the tail EMA
 8.3	IBIT passes, and fails with a jammed actuator

@@ -26,7 +26,7 @@ enum {
     BA_PITCH = 0, BA_ROLL, BA_THDG,                                    /* AHRS */
     BA_PALT, BA_CAS, BA_ALTR, BA_PT, BA_PS, BA_TAT, BA_PHEAT, BA_THEAT, /* air data */
     BA_RALT,                                                           /* radar altimeter */
-    BA_GLAT, BA_GLATF, BA_GLON, BA_GLONF, BA_GALT, BA_GVNS, BA_GVEW, BA_GVZ, BA_UTC, /* GNSS */
+    BA_GLAT, BA_GLATF, BA_GLON, BA_GLONF, BA_GALT, BA_GVNS, BA_GVEW, BA_GVZ, BA_MVAR, BA_UTC, /* GNSS */
     BA_MAINT,                                                          /* FCC output, wrap-around */
     BA_N
 };

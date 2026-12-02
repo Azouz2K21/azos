@@ -543,10 +543,12 @@ static void baro_monitor(fcs_p0_t *p0)
 /**
  * @brief Tilt-compensated magnetic heading and its comparison with the AHRS heading.
  *
- * @llr LLR-FCS-NAV-113 With the magnetometer and AHRS valid and bank and pitch below
- *      FNP_MAG_ATT_MAX, the voted body field shall be rotated to the horizontal plane with the
- *      voted roll and pitch; the true heading shall be atan2(-By_h, Bx_h) plus FNP_MAG_DECL,
- *      wrapped to [0, 2 pi), and valid.
+ * @llr LLR-FCS-NAV-113 The magnetic variation shall be the voted GNSS variation of the last
+ *      frame with the GNSS valid. With a variation received, the magnetometer and AHRS valid and
+ *      bank and pitch below FNP_MAG_ATT_MAX, the voted body field shall be rotated to the
+ *      horizontal plane with the voted roll and pitch; the true heading shall be
+ *      atan2(-By_h, Bx_h) plus the magnetic variation, wrapped to [0, 2 pi), and valid; it shall
+ *      be invalid otherwise.
  * @llr LLR-FCS-NAV-114 A magnetic heading that differs from the AHRS heading by more than
  *      FNP_HDG_DIFF shall be a disagreement; persisting FNP_HDG_PERSIST frames it shall report
  *      NF_HDG, cleared per LLR-FCS-NAV-102.
@@ -558,8 +560,12 @@ static void mag_heading(fcs_p0_t *p0)
     fcs_nav_t *n = &p0->nav;
     const fcs_voted_t *v = &p0->v;
     azos_bool bad = false;
-    n->mag_ok = v->ok[SG_MAG] && v->ok[SG_AHRS] && (fcs_absf(v->ahrs.phi) < FNP_MAG_ATT_MAX) &&
-                (fcs_absf(v->ahrs.theta) < FNP_MAG_ATT_MAX);
+    if (v->ok[SG_GNSS]) {
+        f->mag_var = v->gnss.mag_var;
+        f->mag_var_ok = true;
+    }
+    n->mag_ok = f->mag_var_ok && v->ok[SG_MAG] && v->ok[SG_AHRS] &&
+                (fcs_absf(v->ahrs.phi) < FNP_MAG_ATT_MAX) && (fcs_absf(v->ahrs.theta) < FNP_MAG_ATT_MAX);
     if (n->mag_ok) {
         azos_f32 sf = sinf(v->ahrs.phi);
         azos_f32 cf = cosf(v->ahrs.phi);
@@ -567,7 +573,7 @@ static void mag_heading(fcs_p0_t *p0)
         azos_f32 ct = cosf(v->ahrs.theta);
         azos_f32 bxh = (v->mag.bx * ct) + (v->mag.by * sf * st) + (v->mag.bz * cf * st);
         azos_f32 byh = (v->mag.by * cf) - (v->mag.bz * sf);
-        n->mag_hdg = fcs_wrap_2pi(atan2f(-byh, bxh) + FNP_MAG_DECL);
+        n->mag_hdg = fcs_wrap_2pi(atan2f(-byh, bxh) + f->mag_var);
         bad = fcs_absf(fcs_wrap_pi(n->mag_hdg - v->ahrs.psi)) > FNP_HDG_DIFF;
     }
     f->hdg_dis = declare(&f->hdg_n, &f->hdg_ok_n, n->mag_ok, bad, f->hdg_dis, FNP_HDG_PERSIST);

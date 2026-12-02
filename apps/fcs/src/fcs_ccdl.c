@@ -69,7 +69,7 @@ static fcs_ccdl_result_t check_frame(const azos_u8 *b, azos_u16 len, azos_u16 si
  *      then the validity word; the IMU rates, specific forces and temperature, status word and
  *      self-test result; AHRS roll, pitch and heading; air data (airspeed, pressure altitude and
  *      rate, total and static pressures, air temperature, pitot and probe heater currents); radar
- *      height; GNSS position and velocity; the four inceptors; rotor speed; each engine's N1, TOT,
+ *      height; GNSS position, velocity and magnetic variation; the four inceptors; rotor speed; each engine's N1, TOT,
  *      torque and oil pressure; the magnetic field; the servo positions; the hydraulic pressures;
  *      the bus voltage; the five cockpit selections; the buttons; weight on wheels, the engine
  *      switches, maintenance and direct-law switches, raw flags and route status (one byte each);
@@ -111,6 +111,7 @@ azos_u16 fcs_ccdl_sens_encode(const ccdl_sensor_msg_t *m, azos_u8 out[FCS_CCDL_S
     fcs_wr_f32(&w, m->gnss.vel_n);
     fcs_wr_f32(&w, m->gnss.vel_e);
     fcs_wr_f32(&w, m->gnss.vel_d);
+    fcs_wr_f32(&w, m->gnss.mag_var);
     fcs_wr_f32(&w, m->inc.lon);
     fcs_wr_f32(&w, m->inc.lat);
     fcs_wr_f32(&w, m->inc.coll);
@@ -193,6 +194,7 @@ fcs_ccdl_result_t fcs_ccdl_sens_decode(const azos_u8 *b, azos_u16 len, azos_u8 f
         m->gnss.vel_n = fcs_rd_f32(&r);
         m->gnss.vel_e = fcs_rd_f32(&r);
         m->gnss.vel_d = fcs_rd_f32(&r);
+        m->gnss.mag_var = fcs_rd_f32(&r);
         m->inc.lon = fcs_rd_f32(&r);
         m->inc.lat = fcs_rd_f32(&r);
         m->inc.coll = fcs_rd_f32(&r);

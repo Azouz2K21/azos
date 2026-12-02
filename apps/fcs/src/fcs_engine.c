@@ -441,7 +441,7 @@ static void control(fcs_p1_t *p1, azos_u8 i, hal_engine_cmd_t *cmd)
         if (wf_lim < wf) {
             wf = wf_lim;
         }
-        wf_lim = e->wf + (FCS_ENG_K_LIM * (lim[LIM_TQ] - s->torque));
+        wf_lim = e->wf + (FCS_ENG_K_LIM * (lim[LIM_TQ] - s->torque) * FCS_ENG_LIM_TQ_SCALE);
         if (wf_lim < wf) {
             wf = wf_lim;
         }

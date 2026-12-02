@@ -195,6 +195,8 @@ typedef struct world_s {
     double geo_lat, geo_lon;       /**< Origin, deg WGS84. */
     double geo_elev;               /**< Origin elevation, m above MSL; "env reset" restores the field elevation to it. */
     char geo_name[WORLD_GEO_NAME_LEN]; /**< Origin name ("" when none was given). */
+    double mag_ned[AX_N];          /**< Earth's magnetic field at the origin (WMM2025), NED, nT. */
+    double mag_var;                /**< Magnetic variation (declination) at the origin, rad east. */
     terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
     char terrain_dir[WORLD_DIR_LEN]; /**< Folder searched for a grid after "geo origin" ("" for none). */
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
@@ -211,6 +213,9 @@ void world_reset(world_t *w, heli_reset_t mode);
 bool world_start(world_t *w, const heli_start_t *s);
 /** Default weather: ISA, calm, clear, noon. */
 void world_env_defaults(world_t *w);
+/** Earth's magnetic field and variation at the geo origin and today's date (WMM2025, sim/wmm.h),
+    into mag_ned and mag_var; called whenever the origin is set. */
+void world_mag_update(world_t *w);
 /** Simulation time, s. */
 double world_time(const world_t *w);
 /** Queue a command: at simulation time t (armed) or t s after the aircraft release (not armed). */

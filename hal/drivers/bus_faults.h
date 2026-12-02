@@ -353,11 +353,11 @@
       "CBIT: board temperature above the warning limit")                                           \
     X(BP_FLT_CB_TEMP_FAIL, 0x0711u, AZOS_SEV_CAUTION,                                              \
       "CBIT: board temperature above the failure limit or unreadable")                             \
-    X(BP_FLT_CB_VOLT_WARN, 0x0712u, AZOS_SEV_CAUTION,                                              \
+    X(BP_FLT_CB_VOLT_WARN, 0x0712u, AZOS_SEV_ADVISORY,                                             \
       "CBIT: power rail outside the warning band")                                                 \
     X(BP_FLT_CB_VOLT_FAIL, 0x0713u, AZOS_SEV_CAUTION,                                              \
       "CBIT: power rail outside the failure band or unreadable")                                   \
-    X(BP_FLT_CB_CUR_WARN, 0x0714u, AZOS_SEV_CAUTION,                                               \
+    X(BP_FLT_CB_CUR_WARN, 0x0714u, AZOS_SEV_ADVISORY,                                              \
       "CBIT: lane current above the warning limit")                                                \
     X(BP_FLT_CB_CUR_FAIL, 0x0715u, AZOS_SEV_CAUTION,                                               \
       "CBIT: lane current above the failure limit")                                                \

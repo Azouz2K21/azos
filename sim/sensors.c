@@ -668,9 +668,7 @@ static void mag_model(world_t *w, uint8_t i, double t)
         double dt = 1.0 / NZP_MAG_HZ;
         double kr = sensors_gain(w, NZ_MAG, NZC_RANDOM), kc = sensors_gain(w, NZ_MAG, NZC_CAL);
         double ke = sensors_gain(w, NZ_MAG, NZC_ENV);
-        double ci = cos(NZP_MAG_INCL), si = sin(NZP_MAG_INCL);
-        double bn[AX_N] = { NZP_MAG_F * ci * cos(NZP_MAG_DECL), NZP_MAG_F * ci * sin(NZP_MAG_DECL),
-                            NZP_MAG_F * si };
+        const double *bn = w->mag_ned; /* the Earth's field at the origin (WMM2025) */
         double cf = cos(h->phi), sf = sin(h->phi), ct = cos(h->theta), st = sin(h->theta);
         double cp = cos(h->psi), sp = sin(h->psi);
         double c[AX_N][AX_N] = { { ct * cp, ct * sp, -st },
@@ -790,6 +788,7 @@ static void gnss_model(world_t *w, uint8_t i, double t)
         L->gn_pend.vel_n = (float)vel[AX_X];
         L->gn_pend.vel_e = (float)vel[AX_Y];
         L->gn_pend.vel_d = (float)vel[AX_Z];
+        L->gn_pend.mag_var = (float)w->mag_var; /* WMM2025 at the origin (world_mag_update) */
         L->gn_release = S->gn_epoch_t +
                         (on ? NZP_GNSS_LAT_MIN + (NZP_GNSS_LAT_MAX - NZP_GNSS_LAT_MIN) * L->u_gn_lat : 0.0);
         L->gn_pending = true;

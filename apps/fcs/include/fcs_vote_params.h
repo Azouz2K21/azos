@@ -49,11 +49,11 @@
 #define VOT_MONITOR_VALUES VOT_MEDIAN_VALUES
 
 /**
- * Largest number of values in a sensor group (IMU and GNSS: six), count.
+ * Largest number of values in a sensor group (GNSS: seven), count.
  *
  * Valid range 1 .. 255 count. Source: definition: fcs_vote.c k_groups.
  */
-#define VOT_GROUP_MAX 6u
+#define VOT_GROUP_MAX 7u
 
 /**
  * Added to the voted engine-switch position before it is truncated to a position.
@@ -162,6 +162,16 @@
  * Valid range 0 .. inf m. Source: design: control-law-design.md 2.6.
  */
 #define VOT_THR_GNSS_POS 20.0f
+
+/**
+ * Miscompare threshold of the GNSS magnetic variation, rad (1 deg).
+ *
+ * Every receiver computes the variation from the same world magnetic model at positions within
+ * VOT_THR_GNSS_POS of each other, where it differs by far less than 0.01 deg; 1 deg is a receiver
+ * fault, and a tenth of the heading monitor's FNP_HDG_DIFF. Valid range 0 .. inf rad (1 deg).
+ * Source: design: control-law-design.md 2.6.
+ */
+#define VOT_THR_GNSS_MVAR 0.01745329f
 
 /**
  * Miscompare threshold of the GNSS velocities north, east and down, m/s.

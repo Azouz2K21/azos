@@ -1431,6 +1431,15 @@
 #define BP_L_GVZ 0165u
 
 /**
+ * Magnetic variation at the present position, BNR, deg, east positive, -180..180.
+ *
+ * Sent with every fix, in the heading format (BP_HDG_SIG, BP_HDG_RES); the flight software turns
+ * the magnetic heading into a true heading with it (LLR-FCS-NAV-113). Source: icd:
+ * docs/icd/avionics-buses.md section 2, label catalogue (label 147, magnetic variation, BNR).
+ */
+#define BP_L_MVAR 0147u
+
+/**
  * UTC hours, minutes, tenths of minutes, BCD.
  *
  * 5 digits. Source: icd: docs/icd/avionics-buses.md section 2, label catalogue (label 125, UTC,

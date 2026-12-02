@@ -505,9 +505,14 @@
 /**
  * Rotor speed below which, airborne and outside autorotation, the collective limit lowers, %.
  *
- * Valid range 80 .. 100 %. Source: design: control-law-design.md 5.8.
+ * 1 % above the power-on minimum rotor speed of the type certificate (97 %, HLT_NR_LOW), so that
+ * the protection acts before the rotor reaches it. Raised from 95 % with the type-certificate
+ * limits (assumed-data.md): with the engines torque-limited at 2 x 78 %, at 95 % the rotor took 5.9
+ * s to come back into the normal band after a pull through the soft stop at 30 deg C and 2000 m
+ * (HLR-FCS-201 asks 5 s), at 98 % none. Valid range 80 .. 100 %. Source: design:
+ * control-law-design.md 5.8.
  */
-#define GUI_NR_DROOP 95.0f
+#define GUI_NR_DROOP 98.0f
 
 /**
  * Collective the limit takes off per % of rotor speed below GUI_NR_DROOP, per frame, 1/%.

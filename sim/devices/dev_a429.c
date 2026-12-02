@@ -120,6 +120,7 @@ static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
     case BA_GVNS: v = (double)io->gnss.vel_n * DP_MPS_TO_KT; ssm = gnss_ssm(w, lane); break;
     case BA_GVEW: v = (double)io->gnss.vel_e * DP_MPS_TO_KT; ssm = gnss_ssm(w, lane); break;
     case BA_GVZ: v = -(double)io->gnss.vel_d * DP_MPS_TO_FPM; ssm = gnss_ssm(w, lane); break;
+    case BA_MVAR: v = (double)io->gnss.mag_var * DP_R2D; ssm = gnss_ssm(w, lane); break;
     case BA_GLAT: case BA_GLATF: case BA_GLON: case BA_GLONF: {
         bool lat = (idx == BA_GLAT) || (idx == BA_GLATF);
         double m = lat ? (double)io->gnss.pos_n : (double)io->gnss.pos_e;

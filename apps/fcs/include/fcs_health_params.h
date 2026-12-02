@@ -75,19 +75,34 @@
 #define HLT_BUS_LOW_V 24.0f
 
 /**
- * Rotor speed below which, airborne, the rotor-low fault is set, %.
+ * Rotor speed below which, airborne with an engine delivering power, the rotor-low fault is set, %.
  *
- * Bottom of the governed band; the same 95 % as the ground-run threshold of the phase logic
- * (MOD_NR_RUN). Valid range 0 .. HLT_NR_HIGH %. Source: design: control-law-design.md 7.2.
+ * The power-on minimum. Valid range 0 .. HLT_NR_HIGH %. Source: datasheet: UK CAA TCDS
+ * UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009), section 15 EC135 T2+, page
+ * 119, III.9.
  */
-#define HLT_NR_LOW 95.0f
+#define HLT_NR_LOW 97.0f
+
+/**
+ * Rotor speed below which, airborne with no engine delivering power, the rotor-low fault is set, %.
+ *
+ * The power-off minimum above 1 900 kg (80 % up to 1 900 kg); the simulated aircraft weighs 2 700
+ * kg with full tanks and 2 140 kg with empty ones, so the higher value applies. Valid range 0 ..
+ * HLT_NR_LOW %. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation
+ * of EASA.R.009), section 15 EC135 T2+, page 119, III.9.
+ */
+#define HLT_NR_LOW_OFF 85.0f
 
 /**
  * Rotor speed above which the rotor-high fault is set, %.
  *
- * Valid range 100 .. 120 %. Source: design: control-law-design.md 7.2.
+ * The power-off maximum, the highest rotor speed allowed at all. With power on the governor holds
+ * 100 % and the 104 % power-on maximum is passed only in transients (flight manual, not public),
+ * for example when the air drives the rotor in a flare. Valid range 100 .. 120 %. Source:
+ * datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009),
+ * section 15 EC135 T2+, page 119, III.9.
  */
-#define HLT_NR_HIGH 108.0f
+#define HLT_NR_HIGH 106.0f
 
 /**
  * Servo tracking error (position against the voted command, fraction of the -1 .. 1 travel) that
