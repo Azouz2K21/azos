@@ -16,8 +16,8 @@
 //   D-pad up = each engine switch one step up (OFF, IDLE, FLY), D-pad down held 1 s on the
 //   ground = each engine switch one step down, D-pad left = glance at the panel and back
 //   (cockpit view), D-pad right = the next autopilot mode ("ap next": ALT, HDG, SPD hold what the
-//   aircraft has now, then HOVER, AUTO LAND, off; on the ground AUTO T/O). 12 % dead zone on the sticks, 5 % on the
-//   triggers. Buttons act only while the page has focus; a button held when the pad first
+//   aircraft has now, then HOVER, AUTO LAND, off; on the ground AUTO T/O), Create [View] held 2 s =
+//   the guarded BACKUP FCS switch. 12 % dead zone on the sticks, 5 % on the triggers. Buttons act only while the page has focus; a button held when the pad first
 //   appears does nothing.
 // Native controller: when the simulator reads the controller itself (status.pad: enabled and
 //   connected; SDL3 build), this page leaves the gamepad alone and sends `in` only while the
