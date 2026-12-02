@@ -748,6 +748,23 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_HDG_DIFF", (double)(FNP_HDG_DIFF), 0.1745329052209854, -1.0e308, 1.0e308, 1 },
     { "FNP_HDG_PERSIST", (double)(FNP_HDG_PERSIST), 800.0, 0.0, 4294967295.0, 0 },
     { "FNP_MAG_ATT_MAX", (double)(FNP_MAG_ATT_MAX), 0.699999988079071, -1.0e308, 1.0e308, 1 },
+    { "FNP_SLIP_MASS", (double)(FNP_SLIP_MASS), 2700.0, 1000.0, 5000.0, 1 },
+    { "FNP_SLIP_TR_K", (double)(FNP_SLIP_TR_K), 250.0, 0.0, 5000.0, 1 },
+    { "FNP_SLIP_NR_REF", (double)(FNP_SLIP_NR_REF), 100.0, 50.0, 150.0, 1 },
+    { "FNP_SLIP_TR_KV", (double)(FNP_SLIP_TR_KV), 120.0, 0.0, 5000.0, 1 },
+    { "FNP_SLIP_TR_PITCH0", (double)(FNP_SLIP_TR_PITCH0), 7.0, -30.0, 30.0, 1 },
+    { "FNP_SLIP_TR_RANGE", (double)(FNP_SLIP_TR_RANGE), 18.0, 0.0, 60.0, 1 },
+    { "FNP_SLIP_TR_ARM", (double)(FNP_SLIP_TR_ARM), 6.0, 0.0, 20.0, 1 },
+    { "FNP_SLIP_TR_SHARE", (double)(FNP_SLIP_TR_SHARE), 0.8529999852180481, 0.0, 1.0, 1 },
+    { "FNP_SLIP_FIN_SA", (double)(FNP_SLIP_FIN_SA), 4.199999809265137, 0.0, 50.0, 1 },
+    { "FNP_SLIP_V0", (double)(FNP_SLIP_V0), 15.0, 0.0, 25.0, 1 },
+    { "FNP_SLIP_V1", (double)(FNP_SLIP_V1), 25.0, 1.0, 100.0, 1 },
+    { "FNP_SLIP_AY_TAU", (double)(FNP_SLIP_AY_TAU), 1.0, 0.05, 30.0, 1 },
+    { "FNP_SLIP_TAU", (double)(FNP_SLIP_TAU), 5.0, 0.5, 120.0, 1 },
+    { "FNP_SLIP_MAX", (double)(FNP_SLIP_MAX), 0.3499999940395355, 0.0, 1.5, 1 },
+    { "FNP_SLIP_DEN_MIN", (double)(FNP_SLIP_DEN_MIN), 500.0, 1.0, 100000.0, 1 },
+    { "FNP_SLIP_SIGMA_MIN", (double)(FNP_SLIP_SIGMA_MIN), 0.4000000059604645, 0.05, 1.0, 1 },
+    { "FNP_SLIP_SIGMA_MAX", (double)(FNP_SLIP_SIGMA_MAX), 1.2999999523162842, 1.0, 2.0, 1 },
     { "PLN_OBST_MAX", (double)(PLN_OBST_MAX), 32.0, 1.0, 32.0, 0 },
     { "PLN_POLY_MAX", (double)(PLN_POLY_MAX), 8.0, 8.0, 8.0, 0 },
     { "PLN_NODES", (double)(PLN_NODES), 258.0, 3.0, 65535.0, 0 },
@@ -3275,6 +3292,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3202u
+#define PRM_ROWS 3219u
 
 #endif /* PARAMS_TABLE_H */

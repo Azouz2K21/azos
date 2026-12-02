@@ -279,6 +279,13 @@ A filter whose output is not finite is reset and reported (`FLT_COND_FILTER`).
 The slow estimator states travel on the CCDL: ground elevation, barometric bias and wind. A
 lane that restarts takes the voted values, so it re-engages without a miscompare.
 
+The wind has two parts in heading axes. Along the heading it is the ground speed less the true
+airspeed (60 s, frozen while airspeed and prediction disagree). Across the heading it follows the
+sideslip measured from the balance of the side forces (lateral specific force against the tail
+rotor's side force, 5 s, from 15 m/s of airspeed), and is remembered below. The sideslip
+estimate of the yaw law is the angle of the ground velocity less this wind from the heading
+([control-law-design.md](control-law-design.md) section 5.5, HLR-FCS-243).
+
 ### Reliability monitors
 
 | Monitor | Declared when | Fault |
