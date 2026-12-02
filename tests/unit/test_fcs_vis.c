@@ -2,7 +2,8 @@
  * @file test_fcs_vis.c
  * @brief Unit tests of the sensed obstacles in the lanes (apps/fcs/src/fcs_vis.c): the checks of
  *        the reports on a lane's link, the lane message of CCDL channel 2 and the vote, the
- *        persistence and plausibility of a sensed obstacle, the kept obstacles (grow only, never
+ *        persistence and plausibility of a sensed obstacle, the evidence asked of a first
+ *        sighting much nearer than expected, the kept obstacles (grow only, never
  *        removed by a failure, forgotten far behind), OBSTACLE AHEAD, VISION FAIL and the
  *        telemetry. The reports are built and serialised as the vision computer does (vis_icd.c).
  */
@@ -501,6 +502,124 @@ static void t_fvs_full_far(void)
     UT_EQ(g_v.set.n, 0u);
 }
 
+/* ---- First sightings much nearer than expected ------------------------------------------------ */
+
+/** A picture with one 4 m block (a map cell) of a confidence. */
+static void picture_c(uint8_t id, float n, float e, uint8_t conf)
+{
+    rep_begin((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R), 100u);
+    rep_box(id, n, e, 2.0f, 2.0f, 0.0f, 20.0f, 0u);
+    g_rep.obst[0].conf = conf;
+    rep_send();
+    steps(4);
+}
+
+/** The slot following an identity (NULL: none). */
+static const fcs_vis_trk_t *trk(uint8_t id)
+{
+    uint32_t t;
+    for (t = 0u; t < FVS_TRK_MAX; t++) {
+        if (g_v.trk[t].id == id) return &g_v.trk[t];
+    }
+    return NULL;
+}
+
+/** A clean state, the aircraft still, heading hdg (deg), its way recorded for FVS_SEE_LATE_MS. */
+static void reset_way(float hdg)
+{
+    reset();
+    g_nav.hdg_ok = true;
+    g_nav.hdg = hdg * (float)(3.14159265358979 / 180.0);
+    steps((int)(FMS_STEPS(FVS_WAY_MS) * FVS_WAY_N));
+    UT_EQ(g_v.way_n, FVS_WAY_N);
+}
+
+/* @verifies HLR-FCS-310 HLR-FCS-302 LLR-FCS-FVS-036 LLR-FCS-FVS-037 LLR-FCS-FVS-038 LLR-FCS-FVS-039 LLR-FCS-FVS-042 LLR-FCS-FVS-043 LLR-FCS-FVS-044 LLR-FCS-FVS-027 */
+static void t_fvs_close(void)
+{
+    const fcs_vis_trk_t *k;
+    int i;
+    /* the way: a record every FVS_WAY_MS, FVS_WAY_N of them, the oldest written over */
+    reset();
+    g_nav.hdg_ok = true;
+    steps((int)FMS_STEPS(FVS_WAY_MS) - 1);
+    UT_EQ(g_v.way_n, 0u);
+    step();
+    UT_EQ(g_v.way_n, 1u);
+    UT_ASSERT(g_v.way[0].ok);
+    steps((int)(FMS_STEPS(FVS_WAY_MS) * (FVS_WAY_N + 2u)));
+    UT_EQ(g_v.way_n, FVS_WAY_N);
+    UT_EQ(g_v.way_i, 3u % FVS_WAY_N);
+    /* heading east, a weak sighting 60 m ahead that should have been seen long before (the rain
+       mission's false obstacle): held back, however long it lasts */
+    reset_way(90.0f);
+    for (i = 0; i < 20; i++) picture_c(11u, 0.0f, 60.0f, 50u);
+    k = trk(11u);
+    UT_ASSERT(k != NULL && k->close == 1u && k->hits == 20u);
+    UT_EQ(g_v.set.n, 0u);
+    /* the same with the unit's confidence rising: believed after FVS_CLOSE_N pictures over
+       FVS_CLOSE_MS, not after the usual three over 300 ms */
+    reset_way(90.0f);
+    for (i = 0; i < 8; i++) {
+        picture_c(12u, 0.0f, 60.0f, 80u);
+        UT_EQ(g_v.set.n, 0u);
+    }
+    picture_c(12u, 0.0f, 60.0f, 80u);   /* the ninth, 800 ms after the first */
+    UT_EQ(g_v.set.n, 1u);
+    /* the confidence asked is FVS_CLOSE_CONF: one point below is not enough */
+    reset_way(90.0f);
+    for (i = 0; i < 12; i++) picture_c(13u, 0.0f, 60.0f, (uint8_t)(FVS_CLOSE_CONF - 1u));
+    UT_EQ(g_v.set.n, 0u);
+    picture_c(13u, 0.0f, 60.0f, (uint8_t)FVS_CLOSE_CONF);
+    UT_EQ(g_v.set.n, 1u);
+    /* a sighting that does not stay where it was first seen while the aircraft moves (it moves
+       with it, 10 m a picture): its count starts again at every picture, never believed */
+    reset_way(90.0f);
+    for (i = 0; i < 12; i++) picture_c(14u, 0.0f, 60.0f + 10.0f * (float)i, 90u);
+    k = trk(14u);
+    UT_ASSERT(k != NULL && k->hits == 1u);
+    UT_EQ(g_v.set.n, 0u);
+    /* out of a turn: it was not in view (heading north, the sighting east), so the usual
+       persistence: kept at the fourth picture */
+    reset_way(0.0f);
+    g_nav.hdg = 90.0f * (float)(3.14159265358979 / 180.0);
+    for (i = 0; i < 3; i++) picture_c(15u, 0.0f, 60.0f, 50u);
+    UT_EQ(trk(15u)->close, 0u);
+    UT_EQ(g_v.set.n, 0u);
+    picture_c(15u, 0.0f, 60.0f, 50u);
+    UT_EQ(g_v.set.n, 1u);
+    /* beyond FVS_SEE_M: expected, the usual persistence */
+    reset_way(90.0f);
+    for (i = 0; i < 4; i++) picture_c(16u, 0.0f, FVS_SEE_M + 10.0f, 50u);
+    UT_EQ(trk(16u)->close, 0u);
+    UT_EQ(g_v.set.n, 1u);
+    /* outside FVS_SEE_HALF_DEG of the heading: not in view, expected */
+    reset_way(90.0f);
+    for (i = 0; i < 4; i++) picture_c(17u, 60.0f, 60.0f, 50u);   /* 45 deg off */
+    UT_EQ(trk(17u)->close, 0u);
+    UT_EQ(g_v.set.n, 1u);
+    /* the way not yet recorded (just started) or its heading not valid: expected */
+    reset();
+    g_nav.hdg_ok = true;
+    for (i = 0; i < 4; i++) picture_c(18u, 0.0f, 60.0f, 50u);
+    UT_EQ(trk(18u)->close, 0u);
+    UT_EQ(g_v.set.n, 1u);
+    reset_way(90.0f);
+    g_nav.hdg_ok = false;
+    steps((int)FMS_STEPS(FVS_WAY_MS));
+    for (i = 0; i < 4; i++) picture_c(19u, 0.0f, 60.0f, 50u);
+    UT_EQ(trk(19u)->close, 0u);
+    UT_EQ(g_v.set.n, 1u);
+    /* a close sighting on an obstacle already kept is part of it: the usual persistence */
+    reset_way(90.0f);
+    for (i = 0; i < 9; i++) picture_c(20u, 0.0f, 60.0f, 80u);
+    UT_EQ(g_v.set.n, 1u);
+    for (i = 0; i < 4; i++) picture_c(21u, 0.0f, 64.0f, 50u);
+    k = trk(21u);
+    UT_ASSERT(k != NULL && k->close == 1u && k->box == 1u);
+    UT_EQ(g_v.set.n, 1u);
+}
+
 /* ---- VISION FAIL ------------------------------------------------------------------------------ */
 
 /* @verifies HLR-FCS-308 HLR-FCS-303 LLR-FCS-FVS-031 LLR-FCS-FVS-032 */
@@ -640,6 +759,7 @@ void suite_fcs_vis(void)
         { "sensed obstacles: persistence before keeping", t_fvs_confirm },
         { "sensed obstacles: implausible ones refused", t_fvs_plausible },
         { "sensed obstacles: kept boxes only grow", t_fvs_grow },
+        { "sensed obstacles: a first sighting much nearer than expected", t_fvs_close },
         { "sensed obstacles: full set, forgotten far behind", t_fvs_full_far },
         { "sensed obstacles: VISION FAIL keeps what is kept", t_fvs_fail },
         { "sensed obstacles: OBSTACLE AHEAD", t_fvs_ahead },

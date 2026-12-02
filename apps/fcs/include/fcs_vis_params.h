@@ -181,6 +181,93 @@
  */
 #define FVS_TOP_HIGH_M 1500.0f
 
+/* ---- First sightings much nearer than expected ----------------------------------------------- */
+
+/**
+ * Range within which the vision computer reports an obstacle in view in any weather and light it
+ * calls valid, m.
+ *
+ * The evaluation's shortest first report of an approach is 235 m (a 100 m wall in rain at 50 m/s;
+ * the others 319 m and more, 380 to 550 m in clear air: vision.md section 9.1); 200 m leaves a
+ * margin. The lanes have no measure of the visibility, so they take the worst weather the unit
+ * still calls valid: in better weather it sees farther, so a nearer first sighting is even less
+ * expected, and the test errs on the side of believing. Valid range 50 .. 700 m. Source: analysis:
+ * tests/eval/vis_eval.c (vision.md section 9.1). Status: assumed.
+ */
+#define FVS_SEE_M 200.0f
+
+/**
+ * An obstacle counts as in view when its centre is within this angle of the heading, deg.
+ *
+ * The pictures are 480 pixels wide at a focal length of 500 pixels: 25.6 deg either side. The
+ * matcher's window and the left-right check lose the edge columns and the heading is known to a
+ * fraction of a degree; 20 deg is surely in the picture. Valid range 1 .. 25 deg. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_SEE_HALF_DEG 20.0f
+
+/**
+ * A first sighting is much nearer than expected when the obstacle had been in view within FVS_SEE_M
+ * for this long before it, ms.
+ *
+ * The unit reports a new obstacle three pictures (0.3 s) after it first sees it, the report
+ * reaching the lanes 0.1 s later; 1.5 s is three times that. Flying straight at it, the first
+ * sighting is then at least 1.5 s of flight nearer than FVS_SEE_M: at most 170 m at 20 m/s, 155 m
+ * at 30 m/s; in the hover, an obstacle in view for 1.5 s not reported before. Out of a turn it was
+ * not in view, so it is not held back. Valid range 500 .. 10000 ms. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_SEE_LATE_MS 1500u
+
+/**
+ * The aircraft's position and heading are recorded this often for the test, ms.
+ *
+ * Ten FMS steps: at 50 m/s the aircraft moves 12.5 m between records, at 3 deg/s it turns 0.75 deg.
+ * Valid range 25 .. 1000 ms. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_WAY_MS 250u
+
+/**
+ * Records kept: the present one and those of the last FVS_SEE_LATE_MS, count.
+ *
+ * Derived. Valid range 2 .. 64 count. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_WAY_N ((FVS_SEE_LATE_MS / FVS_WAY_MS) + 1u)
+
+/**
+ * An identity first sighted much nearer than expected must have been in the voted reports for this
+ * long before the lanes act on it, ms.
+ *
+ * With FVS_CLOSE_N, eight pictures instead of three. A real obstacle in view is sighted in nearly
+ * every picture, so its confidence rises past FVS_CLOSE_CONF within two or three pictures; 0.5 s
+ * more than the usual persistence costs 10 m at 20 m/s. The rain mission's false obstacles stayed
+ * in the reports for minutes, so time alone does not tell them: the confidence does. Valid range 0
+ * .. 5000 ms. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_CLOSE_MS 800u
+
+/**
+ * and in at least this many of its pictures, count.
+ *
+ * See FVS_CLOSE_MS. Valid range 1 .. 255 count. Source: design: sensed-obstacles.md. Status:
+ * assumed.
+ */
+#define FVS_CLOSE_N 8u
+
+/**
+ * and with the vision computer's confidence in it at least this, %.
+ *
+ * The confidence is the evidence of the obstacle's map cells: a cell is confirmed at 50 %
+ * (VIS_EV_CONF of VIS_EV_MAX, three sightings); each later picture whose disparities put a sighting
+ * in it adds 17 % (VIS_EV_HIT) and each picture that sees through it or past it takes some away.
+ * Above 60 % the cells have been sighted again since they were confirmed, at the same place: the
+ * disparities of later pictures agree with the first, the box staying where it was while the
+ * aircraft moved. The rain mission's false obstacles came at 50 % and fell (29 to 50 %); the real
+ * block was at 57 to 87 % within a picture or two. Valid range 0 .. 100 %. Source: analysis:
+ * tests/scenarios/test_vision_missions.c (sensed-obstacles.md section 4). Status: assumed.
+ */
+#define FVS_CLOSE_CONF 60u
+
 /* ---- Sensed obstacles kept ------------------------------------------------------------------- */
 
 /**
@@ -373,6 +460,12 @@ AZOS_STATIC_ASSERT((FVS_CONFIRM_MS) <= 5000u, prm_FVS_CONFIRM_MS);
 AZOS_STATIC_ASSERT(((FVS_CONFIRM_N) >= 1u) && ((FVS_CONFIRM_N) <= 255u), prm_FVS_CONFIRM_N);
 AZOS_STATIC_ASSERT(((FVS_DROP_MS) >= 100u) && ((FVS_DROP_MS) <= 10000u), prm_FVS_DROP_MS);
 AZOS_STATIC_ASSERT((FVS_HOLD_MS) <= 60000u, prm_FVS_HOLD_MS);
+AZOS_STATIC_ASSERT(((FVS_SEE_LATE_MS) >= 500u) && ((FVS_SEE_LATE_MS) <= 10000u), prm_FVS_SEE_LATE_MS);
+AZOS_STATIC_ASSERT(((FVS_WAY_MS) >= 25u) && ((FVS_WAY_MS) <= 1000u), prm_FVS_WAY_MS);
+AZOS_STATIC_ASSERT(((FVS_WAY_N) >= 2u) && ((FVS_WAY_N) <= 64u), prm_FVS_WAY_N);
+AZOS_STATIC_ASSERT((FVS_CLOSE_MS) <= 5000u, prm_FVS_CLOSE_MS);
+AZOS_STATIC_ASSERT(((FVS_CLOSE_N) >= 1u) && ((FVS_CLOSE_N) <= 255u), prm_FVS_CLOSE_N);
+AZOS_STATIC_ASSERT((FVS_CLOSE_CONF) <= 100u, prm_FVS_CLOSE_CONF);
 AZOS_STATIC_ASSERT((FVS_AHEAD_HOLD_MS) <= 30000u, prm_FVS_AHEAD_HOLD_MS);
 AZOS_STATIC_ASSERT((FVS_MSG_TYPE) <= 255u, prm_FVS_MSG_TYPE);
 AZOS_STATIC_ASSERT(((FVS_MSG_OBST_BYTES) >= 28u) && ((FVS_MSG_OBST_BYTES) <= 28u), prm_FVS_MSG_OBST_BYTES);

@@ -8,7 +8,7 @@
  * (fcs_fms_path.c). Kept obstacles only grow and stay when the vision computer fails: a failure
  * of the vision never removes an obstacle and never makes the aircraft less careful.
  *
- * Requirements: HLR-FCS-300 to HLR-FCS-312 in docs/do178c/SRS-HLR.md; design and safety
+ * Requirements: HLR-FCS-300 to HLR-FCS-310 in docs/do178c/SRS-HLR.md; design and safety
  * argument: docs/design/sensed-obstacles.md.
  */
 #ifndef FCS_VIS_H
@@ -72,6 +72,8 @@ typedef struct {
     azos_u32 first_ms;  /**< Exposure of its first picture (vision computer clock), ms. */
     azos_u32 last_ms;   /**< Exposure of its last picture, ms. */
     azos_u32 last_pic;  /**< Frame counter of its last picture. */
+    azos_u8 close;      /**< 1: first sighted much nearer than the unit should have seen it: more evidence asked. */
+    fcs_vis_box_t foot; /**< Footprint of its first sighting (of the latest, for a close one that moved off it). */
 } fcs_vis_trk_t;
 
 /** The vision message of CCDL channel 2: the sender's latest accepted report and its kept set. */
@@ -98,7 +100,16 @@ typedef struct {
     azos_f32 alt;       /**< Altitude above mean sea level, m. */
     azos_bool gnd_ok;   /**< Ground elevation under the aircraft known. */
     azos_f32 gnd;       /**< That elevation, m above mean sea level. */
+    azos_bool hdg_ok;   /**< Heading valid. */
+    azos_f32 hdg;       /**< True heading, rad: where the cameras look. */
 } fcs_vis_nav_t;
+
+/** A record of the aircraft's way: where it was and where the cameras looked. */
+typedef struct {
+    azos_bool ok;       /**< Position and heading valid. */
+    hal_geo_t pos;      /**< Position, WGS-84. */
+    azos_f32 hdg;       /**< True heading, rad. */
+} fcs_vis_way_t;
 
 /** Telemetry: the summary and one kept obstacle per frame, in turn. */
 enum {
@@ -150,6 +161,10 @@ typedef struct {
     /* Identities and kept obstacles */
     fcs_vis_trk_t trk[FVS_TRK_MAX]; /**< Identities followed. */
     fcs_vis_set_t set;          /**< Kept obstacles. */
+    fcs_vis_way_t way[FVS_WAY_N]; /**< The aircraft's way: the present record and those of the last FVS_SEE_LATE_MS. */
+    azos_u8 way_i;              /**< Next record written. */
+    azos_u8 way_n;              /**< Records held. */
+    azos_u16 way_timer;         /**< Steps since the last record. */
     azos_bool ahead;            /**< A kept obstacle is ahead (velocity check). */
     azos_u8 ahead_box;          /**< Which. */
     azos_u16 ahead_hold;        /**< Steps OBSTACLE AHEAD stays after its condition ends. */

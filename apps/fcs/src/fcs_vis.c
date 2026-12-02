@@ -11,7 +11,7 @@
  * its reports by their checks, by persistence and plausibility, and by never letting a failure
  * of it remove an obstacle or make the aircraft less careful.
  *
- * Requirements: HLR-FCS-300 to HLR-FCS-309 in docs/do178c/SRS-HLR.md; design and safety
+ * Requirements: HLR-FCS-300 to HLR-FCS-310 in docs/do178c/SRS-HLR.md; design and safety
  * argument: docs/design/sensed-obstacles.md.
  */
 #include <math.h>
@@ -30,6 +30,7 @@
 AZOS_STATIC_ASSERT(FVS_MSG_BYTES <= HAL_CCDL_MAX, vision_message_fits);
 AZOS_STATIC_ASSERT(FVS_TRK_MAX < AZOS_U8_MAX, vision_tracks_fit);
 AZOS_STATIC_ASSERT(FVS_BOX_MAX < AZOS_U8_MAX, vision_boxes_fit);
+AZOS_STATIC_ASSERT(FVS_WAY_N < AZOS_U8_MAX, vision_way_fits);
 
 /** Axes of a kept obstacle. */
 enum { FVS_AX_ALONG = 0, FVS_AX_ACROSS = FVS_AX_ALONG + 1, FVS_AXES = FVS_AX_ACROSS + 1 };
@@ -714,6 +715,130 @@ static azos_u8 keep(fcs_vis_t *v, const hal_vis_obst_t *o, const fcs_vis_nav_t *
 }
 
 /**
+ * @brief Record the aircraft's way.
+ *
+ * @llr LLR-FCS-FVS-036 way_step shall, every FVS_WAY_MS, write the position, the heading and
+ *      whether both are valid into the next of the FVS_WAY_N records, over the oldest.
+ * @trace HLR-FCS-310
+ */
+static void way_step(fcs_vis_t *v, const fcs_vis_nav_t *nav)
+{
+    inc(&v->way_timer);
+    if (v->way_timer >= (azos_u16)FMS_STEPS(FVS_WAY_MS)) {
+        fcs_vis_way_t *w = &v->way[v->way_i];
+        v->way_timer = 0u;
+        w->ok = nav->pos_ok && nav->hdg_ok;
+        w->pos = nav->pos;
+        w->hdg = nav->hdg;
+        v->way_i = (azos_u8)(v->way_i + 1u);
+        if (v->way_i >= (azos_u8)FVS_WAY_N) {
+            v->way_i = 0u;
+        }
+        if (v->way_n < (azos_u8)FVS_WAY_N) {
+            v->way_n++;
+        }
+    }
+}
+
+/**
+ * @brief Whether a reported obstacle was in view, within the range the unit sees at, from a
+ *        record of the way.
+ *
+ * @llr LLR-FCS-FVS-037 in_view shall return true when the record is valid, the obstacle's near
+ *      side (the distance to its centre less its larger half size) is within FVS_SEE_M of the
+ *      record's position and its centre within FVS_SEE_HALF_DEG of the record's heading.
+ * @trace HLR-FCS-310
+ */
+static azos_bool in_view(const fcs_vis_way_t *w, const hal_vis_obst_t *o)
+{
+    azos_bool in = w->ok;
+    if (in) {
+        azos_f32 dn = 0.0f;
+        azos_f32 de = 0.0f;
+        azos_f32 d;
+        azos_f32 half = (o->half_len > o->half_wid) ? o->half_len : o->half_wid;
+        fcs_geo_delta(w->pos, o->pos, &dn, &de);
+        d = sqrtf((dn * dn) + (de * de));
+        in = ((d - half) <= FVS_SEE_M) &&
+             (((dn * cosf(w->hdg)) + (de * sinf(w->hdg))) >= (d * cosf(FVS_SEE_HALF_DEG * FCS_D2R)));
+    }
+    return in;
+}
+
+/**
+ * @brief Whether a first sighting comes much nearer than the unit should have seen it.
+ *
+ * @llr LLR-FCS-FVS-038 unexpected shall return true when the way holds its FVS_WAY_N records and
+ *      the obstacle was in view, within FVS_SEE_M, from every one of them (in_view): for the
+ *      FVS_SEE_LATE_MS before its first report the unit should already have seen it.
+ * @trace HLR-FCS-310
+ */
+static azos_bool unexpected(const fcs_vis_t *v, const hal_vis_obst_t *o)
+{
+    azos_bool late = v->way_n >= (azos_u8)FVS_WAY_N;
+    azos_u32 i;
+    for (i = 0u; (i < FVS_WAY_N) && late; i++) {
+        late = in_view(&v->way[i], o);
+    }
+    return late;
+}
+
+/**
+ * @brief The footprint of a reported obstacle.
+ *
+ * @llr LLR-FCS-FVS-039 foot_of shall give the reported obstacle's centre, half sizes, heading,
+ *      top (top_of) and identity as a box.
+ * @trace HLR-FCS-310
+ */
+static void foot_of(fcs_vis_box_t *b, const hal_vis_obst_t *o)
+{
+    (void)memset(b, 0, sizeof(*b));
+    b->pos = o->pos;
+    b->half_len = o->half_len;
+    b->half_wid = o->half_wid;
+    b->hdg_deg = o->hdg_deg;
+    b->top = top_of(o);
+    b->id = o->id;
+}
+
+/**
+ * @brief Whether a reported obstacle meets one already kept.
+ *
+ * @llr LLR-FCS-FVS-042 on_kept shall return true when the reported obstacle meets a kept one
+ *      (meets).
+ * @trace HLR-FCS-310
+ */
+static azos_bool on_kept(const fcs_vis_t *v, const hal_vis_obst_t *o)
+{
+    azos_bool on = AZOS_FALSE;
+    azos_u8 i;
+    for (i = 0u; (i < v->set.n) && !on; i++) {
+        on = meets(&v->set.box[i], o);
+    }
+    return on;
+}
+
+/**
+ * @brief Whether an identity not yet kept has been seen enough to be believed.
+ *
+ * @llr LLR-FCS-FVS-043 believed shall return true when the identity has been in at least
+ *      FVS_CONFIRM_N pictures over at least FVS_CONFIRM_MS and, for one first sighted much nearer
+ *      than expected (close) whose report meets no kept obstacle (on_kept), when it has also been
+ *      in at least FVS_CLOSE_N pictures over at least FVS_CLOSE_MS and the vision computer's
+ *      confidence in it is at least FVS_CLOSE_CONF.
+ * @trace HLR-FCS-302, HLR-FCS-310
+ */
+static azos_bool believed(const fcs_vis_t *v, const fcs_vis_trk_t *k, const hal_vis_obst_t *o, azos_u32 t_ms)
+{
+    azos_u32 dt = t_ms - k->first_ms;
+    azos_bool ok = (k->hits >= (azos_u8)FVS_CONFIRM_N) && (dt >= FVS_CONFIRM_MS);
+    if (ok && (k->close != 0u) && !on_kept(v, o)) {
+        ok = (k->hits >= (azos_u8)FVS_CLOSE_N) && (dt >= FVS_CLOSE_MS) && (o->conf >= (azos_u8)FVS_CLOSE_CONF);
+    }
+    return ok;
+}
+
+/**
  * @brief The identity slot of a reported obstacle.
  *
  * @llr LLR-FCS-FVS-026 track_of shall return the slot following the identity; otherwise a free
@@ -761,10 +886,15 @@ static fcs_vis_trk_t *track_of(fcs_vis_t *v, azos_u8 id, azos_u32 t_ms)
  *      plausible (holding FVS_FLT_IMPLAUSIBLE with its identity for FVS_HOLD_MS); otherwise count
  *      the picture in its identity's slot (track_of), grow its kept obstacle when the identity is
  *      confirmed (grow; a report that no longer fits is kept as another obstacle), and confirm it
- *      (keep) once it has been in at least FVS_CONFIRM_N pictures over at least FVS_CONFIRM_MS.
+ *      (keep) once it is believed (believed).
+ * @llr LLR-FCS-FVS-044 At an identity's first picture sense shall record whether it comes much
+ *      nearer than expected (unexpected: close) and its footprint (foot_of). A report of a close
+ *      identity not yet confirmed that no longer meets that footprint (meets: it did not stay
+ *      where it was while the aircraft moved) shall start its count again from this picture, with
+ *      this footprint.
  * @llr LLR-FCS-FVS-028 Identities not confirmed and not in a picture for FVS_DROP_MS shall be
  *      forgotten; confirmed ones too, their kept obstacle staying.
- * @trace HLR-FCS-302, HLR-FCS-303
+ * @trace HLR-FCS-302, HLR-FCS-303, HLR-FCS-310
  */
 static void sense(fcs_vis_t *v, const fcs_vis_msg_t *m, const fcs_vis_nav_t *nav)
 {
@@ -778,6 +908,16 @@ static void sense(fcs_vis_t *v, const fcs_vis_msg_t *m, const fcs_vis_nav_t *nav
         } else {
             fcs_vis_trk_t *k = track_of(v, o->id, m->t_ms);
             if (k != NULL) {
+                if (k->hits == 0u) {
+                    k->close = unexpected(v, o) ? 1u : 0u;
+                    foot_of(&k->foot, o);
+                } else if ((k->close != 0u) && (k->box == 0u) && !meets(&k->foot, o)) {
+                    k->hits = 0u;
+                    k->first_ms = m->t_ms;
+                    foot_of(&k->foot, o);
+                } else {
+                    /* the same footprint, or not held back */
+                }
                 if (k->hits < AZOS_U8_MAX) {
                     k->hits++;
                 }
@@ -791,7 +931,7 @@ static void sense(fcs_vis_t *v, const fcs_vis_msg_t *m, const fcs_vis_nav_t *nav
                     if (!fits) {
                         k->box = (azos_u8)(keep(v, o, nav) + 1u);
                     }
-                } else if ((k->hits >= (azos_u8)FVS_CONFIRM_N) && ((azos_u32)(m->t_ms - k->first_ms) >= FVS_CONFIRM_MS)) {
+                } else if (believed(v, k, o, m->t_ms)) {
                     k->box = (azos_u8)(keep(v, o, nav) + 1u);
                 } else {
                     /* not yet seen long enough */
@@ -889,9 +1029,10 @@ static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
  *      talking for at least FVS_START_MS; the kept obstacles are not changed by it.
  * @llr LLR-FCS-FVS-033 Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft
  *      (valid position) shall be forgotten (drop_box), and FVS_FLT_IMPLAUSIBLE held while its time
- *      runs; the step shall end with the check of obstacles ahead (ahead_check), and the kept
- *      obstacle given in the telemetry shall move to the next one every FVS_TLM_HOLD_MS.
- * @trace HLR-FCS-301, HLR-FCS-302, HLR-FCS-303, HLR-FCS-308
+ *      runs; the way shall be recorded (way_step); the step shall end with the check of obstacles
+ *      ahead (ahead_check), and the kept obstacle given in the telemetry shall move to the next
+ *      one every FVS_TLM_HOLD_MS.
+ * @trace HLR-FCS-301, HLR-FCS-302, HLR-FCS-303, HLR-FCS-308, HLR-FCS-310
  */
 void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
 {
@@ -933,6 +1074,7 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
     }
     dec(&v->impl_hold);
     fault(v, FVS_FLT_IMPLAUSIBLE, v->impl_id, v->impl_hold > 0u);
+    way_step(v, nav);
     ahead_check(v, nav);
     inc(&v->tlm_timer);
     if (v->tlm_timer >= (azos_u16)FMS_STEPS(FVS_TLM_HOLD_MS)) {

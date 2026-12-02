@@ -1004,6 +1004,14 @@ static const prm_row_t k_param_rows[] = {
     { "FVS_HALF_MAX_M", (double)(FVS_HALF_MAX_M), 600.0, 10.0, 1500.0, 1 },
     { "FVS_TOP_LOW_M", (double)(FVS_TOP_LOW_M), 50.0, 0.0, 1000.0, 1 },
     { "FVS_TOP_HIGH_M", (double)(FVS_TOP_HIGH_M), 1500.0, 100.0, 10000.0, 1 },
+    { "FVS_SEE_M", (double)(FVS_SEE_M), 200.0, 50.0, 700.0, 1 },
+    { "FVS_SEE_HALF_DEG", (double)(FVS_SEE_HALF_DEG), 20.0, 1.0, 25.0, 1 },
+    { "FVS_SEE_LATE_MS", (double)(FVS_SEE_LATE_MS), 1500.0, 500.0, 10000.0, 0 },
+    { "FVS_WAY_MS", (double)(FVS_WAY_MS), 250.0, 25.0, 1000.0, 0 },
+    { "FVS_WAY_N", (double)(FVS_WAY_N), 7.0, 2.0, 64.0, 0 },
+    { "FVS_CLOSE_MS", (double)(FVS_CLOSE_MS), 800.0, 0.0, 5000.0, 0 },
+    { "FVS_CLOSE_N", (double)(FVS_CLOSE_N), 8.0, 1.0, 255.0, 0 },
+    { "FVS_CLOSE_CONF", (double)(FVS_CLOSE_CONF), 60.0, 0.0, 100.0, 0 },
     { "FVS_GROW_TOL_M", (double)(FVS_GROW_TOL_M), 3.0, 0.0, 50.0, 1 },
     { "FVS_OPEN_TOP_M", (double)(FVS_OPEN_TOP_M), 300.0, 0.0, 2000.0, 1 },
     { "FVS_KEEP_M", (double)(FVS_KEEP_M), 2000.0, 500.0, 20000.0, 1 },
@@ -4065,6 +4073,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3978u
+#define PRM_ROWS 3986u
 
 #endif /* PARAMS_TABLE_H */

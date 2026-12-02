@@ -23,8 +23,9 @@ AZOS_STATIC_ASSERT((azos_u32)CCDL_CH_VISION < HAL_CCDL_CHANNELS, vision_channel_
  *      message on CCDL channel 2 (none in simplex mode) and take it when it passes
  *      fcs_vis_msg_decode (fcs_vis_peer), a failed check setting the bit of that check in the
  *      rejected-message indication of the lane and channel for FCS_CCDL_REJ_HOLD frames; and run
- *      fcs_vis_step on the voted position, ground velocity, altitude and learned ground elevation.
- * @trace HLR-FCS-300, HLR-FCS-301, HLR-FCS-211
+ *      fcs_vis_step on the voted position, ground velocity, altitude, learned ground elevation and
+ *      heading.
+ * @trace HLR-FCS-300, HLR-FCS-301, HLR-FCS-211, HLR-FCS-310
  */
 void fcs_vis_lane_in(fcs_lane_t *l)
 {
@@ -66,6 +67,8 @@ void fcs_vis_lane_in(fcs_lane_t *l)
     nav.alt = n->alt;
     nav.gnd_ok = n->gnd_ok;
     nav.gnd = n->gnd_elev;
+    nav.hdg_ok = n->att_ok;
+    nav.hdg = n->psi;
     fcs_vis_step(v, l->lane, &nav);
 }
 
