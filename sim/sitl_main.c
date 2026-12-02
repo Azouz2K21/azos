@@ -317,6 +317,11 @@ static void signals(sigctx_t *s)
     S("sim.oat", "degC", W.env.oat - ST_ISA_LAPSE_K_PER_M * heli_height(h));
     S("sim.dens_alt", "m", sim_density_altitude(W.env.sigma));
 
+    grp = "Obstacles (truth)";
+    S("obs.closest", "m", W.obs.closest);
+    S("obs.closest_id", "", (double)W.obs.closest_id);
+    S("obs.collision", "", W.obs.collided ? 1.0 : 0.0);
+
     grp = "Rotor and engines (truth)";
     S("sim.nr", "%", heli_nr(h));
     S("sim.thrust_kn", "kN", h->thrust / ST_KILO);
@@ -811,6 +816,11 @@ static void send_status(void)
         jb_add(b, ",\"mission\":%s", mis);
     }
     {
+        static char obs[OBS_JSON_MAX];
+        (void)sim_obstacles_json(&W, obs, sizeof(obs));
+        jb_add(b, ",\"obstacles\":%s", obs);
+    }
+    {
         char igj[IG_STATUS_JSON_MAX];
         ig_host_status_json(&g_ig, &W, now_s(), igj, sizeof(igj));
         jb_add(b, ",\"ig\":%s", igj);
@@ -1039,7 +1049,8 @@ static void on_sigint(int s)
 static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
-           "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--ig HOST:PORT] [--open] [--no-pad]\n"
+           "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--obstacles DIR]\n"
+           "                 [--ig HOST:PORT] [--open] [--no-pad]\n"
            "                 [--pad-list] [--pad-probe] [--tile-usage FILE]\n"
            "  --nvm        folder of the lanes' NVM images (default build/nvm); the last geo origin set\n"
            "               from the ground station is kept next to it in geo_origin.cfg and is the\n"
@@ -1047,6 +1058,7 @@ static void usage(void)
            "  --scenarios  folder of scenario files (default scenarios)\n"
            "  --scenario   start in that scenario\n"
            "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
+           "  --obstacles  folder of the saved obstacle sets (default obstacles)\n"
            "  --ig         send the aircraft to an image generator over CIGI 3.3 / UDP (docs/icd/cigi-ig.md)\n"
            "  --open       open the ground station in the default browser once the server is listening\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
@@ -1115,6 +1127,7 @@ int main(int argc, char **argv)
     const char *scn_dir = "scenarios";
     const char *scn_first = NULL;
     const char *terrain_dir = NULL;
+    const char *obs_dir = NULL;
     const char *ig_addr = NULL;
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
@@ -1137,6 +1150,8 @@ int main(int argc, char **argv)
             scn_first = argv[++i];
         } else if (strcmp(argv[i], "--terrain") == 0 && i + 1 < argc) {
             terrain_dir = argv[++i];
+        } else if (strcmp(argv[i], "--obstacles") == 0 && i + 1 < argc) {
+            obs_dir = argv[++i];
         } else if (strcmp(argv[i], "--open") == 0) {
             open = true;
         } else if (strcmp(argv[i], "--no-pad") == 0) {
@@ -1169,6 +1184,7 @@ int main(int argc, char **argv)
     W.realtime = true; /* the lanes' frame deadline is watched (AZOS_PORT_HOST_DEADLINE_US) */
     bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
+    if (obs_dir != NULL) sim_obstacles_set_dir(&W.obs, obs_dir);
     (void)geo_start_path(nvm, g_geo_file, sizeof(g_geo_file));
     if (geo_start_apply(&W, g_geo_file)) {
         printf("Start location: %s (kept in %s)\n", W.geo_name, g_geo_file);

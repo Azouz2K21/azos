@@ -980,6 +980,11 @@ static void crash(heli_t *h, const char *why)
     }
 }
 
+void heli_crash(heli_t *h, const char *why)
+{
+    crash(h, why);
+}
+
 void heli_step(heli_t *h, const heli_in_t *in, double dt)
 {
     aero_t a;

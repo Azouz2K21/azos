@@ -126,6 +126,9 @@ void heli_reset(heli_t *h, heli_reset_t mode);
  */
 bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env);
 void heli_step(heli_t *h, const heli_in_t *in, double dt);
+/** Mark a crash from outside the model (an obstacle hit, sim/obstacles.c) and freeze it; the
+    first reason is kept. */
+void heli_crash(heli_t *h, const char *why);
 void heli_update_outputs(heli_t *h, const heli_in_t *in);
 double heli_nr(const heli_t *h);
 double heli_height(const heli_t *h);

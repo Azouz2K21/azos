@@ -6,10 +6,12 @@
  *
  *  - `route clear`: empty the route being entered.
  *  - `route add <n> <e> <alt> <spd> [flyby|flyover|hover|land]`: append a waypoint (north and
- *    east of the origin, m; altitude above the origin elevation, m; ground speed on the leg to
- *    it, m/s; type, fly-by when omitted).
+ *    east of the origin, m; altitude above the origin elevation, m, or `gnd` for the ground
+ *    under the point (a landing point picked on the map); ground speed on the leg to it, m/s;
+ *    type, fly-by when omitted).
  *  - `route activate` (or `route upload`): upload the route to the lanes with the present field
- *    elevation (`env elev`) as origin elevation and a new upload number.
+ *    elevation (`env elev`) as origin elevation and a new upload number, with the obstacle list
+ *    of the world (sim/obstacles.h; an empty list after `obs know off`).
  *  - `route load <n,e,alt,spd[,type]> ...`: clear, add each waypoint and upload, in one line.
  *  - `route engage`: press the FMS button (same as `btn fms`).
  *  - `route corrupt [A|B|C]`: upload with a corrupted CRC in every lane or in one lane (fault

@@ -10,7 +10,6 @@
 #include <string.h>
 
 #include "commands.h"
-#include "obst_icd.h"
 
 const char *const sim_fms_phase_names[FMS_PHASE_COUNT] = {
     "PREFLIGHT", "TAKEOFF", "CLIMB", "CRUISE", "DESCENT", "APPROACH", "LANDING", "LANDED", "GO_AROUND"
@@ -21,6 +20,9 @@ const char *const sim_route_stat_names[ROUTE_STAT_COUNT] = {
 };
 
 const char *const sim_wpt_type_names[HAL_WPT_COUNT] = { "flyby", "flyover", "hover", "land" };
+
+/** Altitude word of a waypoint on the ground under it (a landing point picked on the map). */
+static const char k_ground[] = "gnd";
 
 /** Fields of a waypoint in `route add` and `route load`. */
 enum { WF_N, WF_E, WF_ALT, WF_SPD, WF_TYPE, WF_COUNT };
@@ -67,8 +69,12 @@ static bool add_wpt(world_t *w, char *const *f, int nf)
     int type = HAL_WPT_FLYBY;
     hal_wpt_t *p;
     if (r->n >= HAL_ROUTE_MAX || (nf != WF_TYPE && nf != WF_COUNT)) return false;
-    if (!parse_num(f[WF_N], &n) || !parse_num(f[WF_E], &e) || !parse_num(f[WF_ALT], &alt) ||
-        !parse_num(f[WF_SPD], &spd)) {
+    if (!parse_num(f[WF_N], &n) || !parse_num(f[WF_E], &e) || !parse_num(f[WF_SPD], &spd)) {
+        return false;
+    }
+    if (strcmp(f[WF_ALT], k_ground) == 0) {
+        alt = world_ground(w, n, e); /* a point on the map: the ground there */
+    } else if (!parse_num(f[WF_ALT], &alt)) {
         return false;
     }
     if (nf == WF_COUNT) {
@@ -102,15 +108,14 @@ static void upload(world_t *w, uint8_t corrupt)
         memset(m->up.wpt[k].pad, 0, sizeof(m->up.wpt[k].pad));
     }
     m->up.crc = fcs_fms_route_crc(&m->up);
-    /* the obstacle list goes with the route, under the same upload number */
-    memset(&m->obst_up, 0, sizeof(m->obst_up));
-    m->obst_up.id = m->up.id;
-    m->obst_up.crc = obst_icd_crc(&m->obst_up);
+    /* the obstacle list goes with the route, under the same upload number and origin elevation */
+    sim_obstacles_upload(w, &m->obst_up, m->up.id, w->env.elev);
     m->uploaded = true;
     m->corrupt = corrupt;
     m->obst_corrupt = 0u;
-    world_event(w, corrupt ? "WARN" : "INFO", "Route %u uploaded: %u waypoints, origin elevation %.0f m%s",
-                (unsigned)m->up.id, (unsigned)m->up.n, w->env.elev, corrupt ? " (CRC corrupted)" : "");
+    world_event(w, corrupt ? "WARN" : "INFO", "Route %u uploaded: %u waypoints, %u obstacles, origin elevation %.0f m%s",
+                (unsigned)m->up.id, (unsigned)m->up.n, (unsigned)m->obst_up.n, w->env.elev,
+                corrupt ? " (CRC corrupted)" : "");
 }
 
 bool sim_mission_command(world_t *w, char **tok, int n)

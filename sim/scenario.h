@@ -16,10 +16,15 @@
  *
  * `start` is `ground` (engines off), `ground_run` (rotor turning) or `air`, with any of n=, e=,
  * height=, hdg=, speed= (along the heading: airspeed above 10 m/s, ground speed up to 10 m/s) and
- * vs= (vertical speed, up positive). `env` and `geo` lines are applied before the start, so the
- * aircraft is trimmed in that wind and air, at that place (`geo origin <lat> <lon> <elev> <name>`
+ * vs= (vertical speed, up positive). `env`, `geo` and `obs` lines are applied before the start, so
+ * the aircraft is trimmed in that wind and air, at that place (`geo origin <lat> <lon> <elev> <name>`
  * moves the geo-reference, and with it the ground station's map and 3D world and the IG's origin,
- * and loads the terrain grid made for it). Other lines without a
+ * and loads the terrain grid made for it), among those obstacles (`obs add ...`, `obs load
+ * <set>`; a scenario with obstacle lines starts from an empty set). `check no_collision` and
+ * `check landed <m>` state the outcome expected: no collision (with an obstacle or the ground)
+ * until the landing, and a landing within that distance of the destination, the landing point
+ * that ends the uploaded route; a last word `pending` marks a check whose behaviour is not built
+ * yet (its result is shown, but does not count). Other lines without a
  * time run when the aircraft is released to the flight control system; `at T` and `at T1..T2`
  * (a random time in the window) run that many seconds after the release. Any simulator command
  * can be used (see commands.h).
@@ -31,6 +36,7 @@
 #include <stddef.h>
 
 #include "heli.h"
+#include "obstacles.h"       /* obs_check_t */
 #include "scenario_params.h" /* SCN_MAX, SCN_LINES, SCN_CMD and the text sizes */
 
 /** A command at a time after the release (t2 > t: a random time in t..t2). */
@@ -47,8 +53,10 @@ typedef struct {
     char desc[SCN_DESC_TEXT];         /**< What happens and what to do. */
     int order;             /**< Position in its category (default 50). */
     heli_start_t start;    /**< Start condition. */
-    int n_env;             /**< env and geo lines (before the start). */
+    int n_env;             /**< env, geo and obs lines (before the start). */
     char env[SCN_LINES][SCN_CMD];
+    int n_checks;          /**< Checks of the outcome. */
+    obs_check_t checks[OBS_CHECKS_MAX];
     int n_ev;              /**< Commands after the release. */
     scn_event_t ev[SCN_LINES];
 } scenario_t;

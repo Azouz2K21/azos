@@ -45,6 +45,7 @@
 #include "ig_params.h"
 #include "mission_params.h"
 #include "noise_params.h"
+#include "obstacles_params.h"
 #include "pad_params.h"
 #include "phys_params.h"
 #include "scenario_params.h"
@@ -2655,6 +2656,44 @@ static const prm_row_t k_param_rows[] = {
     { "NZP_BUS_V", (double)(NZP_BUS_V), 28.0, -1.0e308, 1.0e308, 2 },
     { "NZP_BUS_WHITE", (double)(NZP_BUS_WHITE), 0.05, -1.0e308, 1.0e308, 2 },
     { "NZP_BUS_OFFSET", (double)(NZP_BUS_OFFSET), 0.1, -1.0e308, 1.0e308, 2 },
+    { "OBS_CHANNELS_MAX", (double)(OBS_CHANNELS_MAX), 16.0, 1.0, 255.0, 0 },
+    { "OBS_JSON_MAX", (double)(OBS_JSON_MAX), 16384.0, 1024.0, 1048576.0, 0 },
+    { "OBS_NAME_TEXT", (double)(OBS_NAME_TEXT), 48.0, 8.0, 256.0, 0 },
+    { "OBS_SETS_MAX", (double)(OBS_SETS_MAX), 64.0, 1.0, 1024.0, 0 },
+    { "OBS_PATH_TEXT", (double)(OBS_PATH_TEXT), 512.0, 64.0, 4096.0, 0 },
+    { "OBS_LINE_TEXT", (double)(OBS_LINE_TEXT), 256.0, 64.0, 4096.0, 0 },
+    { "OBS_TEXT", (double)(OBS_TEXT), 160.0, 32.0, 1024.0, 0 },
+    { "OBS_FILE_MAX", (double)(OBS_FILE_MAX), 16384.0, 1024.0, 1048576.0, 0 },
+    { "OBS_TOKENS", (double)(OBS_TOKENS), 24.0, 4.0, 64.0, 0 },
+    { "OBS_HALF", (double)(OBS_HALF), 0.5, 0.5, 0.5, 2 },
+    { "OBS_HALF_MIN_M", (double)(OBS_HALF_MIN_M), 0.5, 0.1, 10.0, 2 },
+    { "OBS_HALF_MAX_M", (double)(OBS_HALF_MAX_M), 5000.0, 10.0, 100000.0, 2 },
+    { "OBS_POS_MAX_M", (double)(OBS_POS_MAX_M), 200000.0, 1000.0, 1000000.0, 2 },
+    { "OBS_HEIGHT_MAX_M", (double)(OBS_HEIGHT_MAX_M), 3000.0, 10.0, 10000.0, 2 },
+    { "OBS_HEIGHT_DEFAULT_M", (double)(OBS_HEIGHT_DEFAULT_M), 60.0, 1.0, 3000.0, 2 },
+    { "OBS_WALL_THICK_M", (double)(OBS_WALL_THICK_M), 3.0, 1.0, 100.0, 2 },
+    { "OBS_CHANNEL_GAP_M", (double)(OBS_CHANNEL_GAP_M), 90.0, 2.0, 2000.0, 2 },
+    { "OBS_CHANNEL_GAP_MIN_M", (double)(OBS_CHANNEL_GAP_MIN_M), 2.0, 1.0, 100.0, 2 },
+    { "OBS_CHANNEL_THICK_M", (double)(OBS_CHANNEL_THICK_M), 5.0, 1.0, 100.0, 2 },
+    { "OBS_CHANNEL_HEIGHT_M", (double)(OBS_CHANNEL_HEIGHT_M), 100.0, 1.0, 3000.0, 2 },
+    { "OBS_ROOF_THICK_M", (double)(OBS_ROOF_THICK_M), 3.0, 1.0, 50.0, 2 },
+    { "OBS_DANGER_MARGIN_M", (double)(OBS_DANGER_MARGIN_M), 25.0, 0.0, 500.0, 2 },
+    { "OBS_CHECK_STEPS", (double)(OBS_CHECK_STEPS), 8.0, 1.0, 1600.0, 0 },
+    { "OBS_FAR_STEPS", (double)(OBS_FAR_STEPS), 40.0, 1.0, 1600.0, 0 },
+    { "OBS_BROAD_M", (double)(OBS_BROAD_M), 12.0, 8.0, 100.0, 2 },
+    { "OBS_GOLDEN_ITER", (double)(OBS_GOLDEN_ITER), 26.0, 8.0, 100.0, 0 },
+    { "OBS_GOLDEN_INV", (double)(OBS_GOLDEN_INV), 0.6180339887498949, 0.6, 0.7, 2 },
+    { "OBS_CABIN_R_M", (double)(OBS_CABIN_R_M), 1.0, 0.3, 3.0, 2 },
+    { "OBS_CABIN_Z_M", (double)(OBS_CABIN_Z_M), 0.2, -2.0, 2.0, 2 },
+    { "OBS_SKID_R_M", (double)(OBS_SKID_R_M), 0.1, 0.02, 0.5, 2 },
+    { "OBS_BOOM_R_M", (double)(OBS_BOOM_R_M), 0.4, 0.1, 2.0, 2 },
+    { "OBS_BOOM_Z_M", (double)(OBS_BOOM_Z_M), -0.2, -3.0, 2.0, 2 },
+    { "OBS_TR_R_M", (double)(OBS_TR_R_M), 0.6, 0.2, 2.0, 2 },
+    { "OBS_FIN_TOP_Z_M", (double)(OBS_FIN_TOP_Z_M), -2.2, -5.0, 0.0, 2 },
+    { "OBS_AIRBORNE_M", (double)(OBS_AIRBORNE_M), 3.0, 0.5, 50.0, 2 },
+    { "OBS_STOPPED_MPS", (double)(OBS_STOPPED_MPS), 1.0, 0.1, 10.0, 2 },
+    { "OBS_CHECKS_MAX", (double)(OBS_CHECKS_MAX), 8.0, 1.0, 64.0, 0 },
+    { "OBS_LANDED_R_MAX_M", (double)(OBS_LANDED_R_MAX_M), 10000.0, 10.0, 100000.0, 2 },
     { "PAD_DEAD", (double)(PAD_DEAD), 0.12, -1.0e308, 1.0e308, 2 },
     { "PAD_TRIG_DEAD", (double)(PAD_TRIG_DEAD), 0.05, -1.0e308, 1.0e308, 2 },
     { "PAD_FINE", (double)(PAD_FINE), 0.35, -1.0e308, 1.0e308, 2 },
@@ -3087,6 +3126,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3019u
+#define PRM_ROWS 3057u
 
 #endif /* PARAMS_TABLE_H */

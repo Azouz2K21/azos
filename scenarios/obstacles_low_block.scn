@@ -1,0 +1,14 @@
+name Obstacles: low block, climb over
+category Obstacles
+order 30
+desc Hovering at 40 m over Portland International, heading east. A low block, 50 m high but
+desc 1 km wide, lies across the route 1 km ahead: going round is long, so the flight management
+desc climbs over it with its vertical clearance and lands 2 km east. Press ENGAGE on the
+desc MISSION tab. The checks are pending until the obstacle-avoiding planner is in the flight
+desc software.
+geo origin 45.588699 -122.598000 9.4 KPDX
+obs add block n=0 e=1000 len=1000 wid=100 height=50
+start air height=40 speed=0 hdg=90
+route load 0,400,40,25,flyby 0,2000,gnd,25,land
+check no_collision pending
+check landed 30 pending

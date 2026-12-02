@@ -10,6 +10,7 @@ void suite_fcs(void);
 void suite_fcs_faults(void);
 void suite_buses(void);
 void suite_obstacles(void);
+void suite_sim_obstacles(void);
 void suite_drivetrain(void);
 void suite_fms(void);
 void suite_terrain(void);
@@ -34,6 +35,7 @@ int main(void)
     suite_drivetrain();
     suite_fms();
     suite_terrain();
+    suite_sim_obstacles();
     suite_cue();
     suite_pad();
     suite_act();
