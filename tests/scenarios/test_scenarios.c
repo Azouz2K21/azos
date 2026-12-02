@@ -1535,6 +1535,7 @@ static void s_terrain_landing(void)
 void suite_drivetrain_scenarios(void); /* test_drivetrain_scn.c */
 void suite_bus_faults(void); /* test_bus_faults.c */
 void suite_cue_scenarios(void);
+void suite_safety_scenarios(void); /* test_safety_scn.c */
 
 int main(int argc, char **argv)
 {
@@ -1592,6 +1593,7 @@ int main(int argc, char **argv)
     suite_missions();
     suite_obstacle_missions();
     suite_obstacle_flights();
+    suite_safety_scenarios();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

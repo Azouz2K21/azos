@@ -1,0 +1,9 @@
+name Departure with a 20 m/s tail wind
+category Weather
+order 70
+desc Hovering at 60 m with a 20 m/s wind from behind. Hold the cyclic fully forward: at 18 m/s
+desc over the ground the aircraft still flies backwards through the air, so the hover law keeps
+desc accelerating until the airspeed reaches 15 m/s, near 35 m/s over the ground. Then press HOVER:
+desc the hover law takes over at 10 m/s of airspeed, 30 m/s over the ground.
+env wind 0 20 0.1
+start air height=60 hdg=180

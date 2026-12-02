@@ -211,6 +211,12 @@ typedef enum {
     /** Aircraft closer to an obstacle than the proximity limit. Detail: obstacle. */
     FLT_FMS_PROXIMITY = 316,
     FLT_FMS_GA_BLOCKED = 317,     /**< Go-around blocked by an obstacle: hover. Detail: obstacle. */
+    /* Flight safety: law selection, tail rotor, coordinated flight (codes 240-259) */
+    /**
+     * Forward-flight mode selected on ground speed less the last wind: no usable airspeed. Detail:
+     * 0.
+     */
+    FLT_LAW_GND_SPEED = 240,
     /* Electrical power system (fcs_elec.c); detail: the generator, bus or bus tie, 0 otherwise */
     /** Electrical power monitor data missing or invalid for 1 s. Detail: 0. */
     FLT_ELEC_DATA = 340,
@@ -449,6 +455,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_PROXIMITY, 316u, AZOS_SEV_CAUTION,                                                   \
       "Aircraft closer to an obstacle than the proximity limit")                                   \
     X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")       \
+    X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY,                                                  \
+      "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")       \
     X(FLT_ELEC_DATA, 340u, AZOS_SEV_CAUTION,                                                       \
       "Electrical power monitor data missing or invalid for 1 s")                                  \
     X(FLT_ELEC_GEN_OFF, 341u, AZOS_SEV_CAUTION,                                                    \
@@ -618,6 +626,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_NO_PATH, 315u, "FMS NO PATH")                                                        \
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
     X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
+    X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")                                                 \
     X(FLT_ELEC_DATA, 340u, "ELEC DATA")                                                            \
     X(FLT_ELEC_GEN_OFF, 341u, "ELEC GEN OFF")                                                      \
     X(FLT_ELEC_BUS_OFF, 342u, "ELEC BUS OFF")                                                      \

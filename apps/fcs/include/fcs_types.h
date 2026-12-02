@@ -141,6 +141,7 @@ typedef enum {
     CAS_FMS_DISAGREE,  /**< The lanes' flight-management states disagree (FLT_FMS_DISAGREE). */
     CAS_OBSTACLE,      /**< Closer to an obstacle than PLN_PROX_D (FLT_FMS_PROXIMITY). */
     CAS_FMS_NO_PATH,   /**< No path round the obstacles for the loaded route. */
+    CAS_FCS_GND_SPEED, /**< Forward-flight mode selected without air data (FLT_LAW_GND_SPEED). */
     /* Electrical power system (fcs_elec.c) */
     CAS_GEN1_DISCON, CAS_GEN2_DISCON, CAS_BUS1_OFF, CAS_BUS2_OFF, CAS_ESS_OFF, CAS_BATT_ONLY,
     CAS_BATT_LOW, CAS_BATT_DISCON, CAS_BATT_DISCH, CAS_BUS_TIE_OPEN,
@@ -161,7 +162,8 @@ enum {
 enum {
     NF_AIRSPEED = 1u, NF_BARO_ALT = NF_AIRSPEED << 1u, NF_BARO_VS = NF_BARO_ALT << 1u,
     NF_HDG = NF_BARO_VS << 1u, NF_GNSS_REJECT = NF_HDG << 1u, NF_RESET = NF_GNSS_REJECT << 1u,
-    NF_BTN_STUCK = NF_RESET << 1u
+    NF_BTN_STUCK = NF_RESET << 1u,
+    NF_LAW_GS = NF_BTN_STUCK << 1u /**< Forward-flight mode selected without air data (ground speed less the last wind). */
 };
 
 /** Raw-sensor flags of a lane sensor message (ccdl_sensor_msg_t::raw_ok). */

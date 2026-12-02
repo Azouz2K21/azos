@@ -571,6 +571,10 @@ static const prm_row_t k_param_rows[] = {
     { "GUI_ACAH_BANK_DEG", (double)(GUI_ACAH_BANK_DEG), 20.0, 0.0, 45.0, 1 },
     { "GUI_TRC_VX_MAX", (double)(GUI_TRC_VX_MAX), 18.0, 0.0, 50.0, 1 },
     { "GUI_TRC_VY_MAX", (double)(GUI_TRC_VY_MAX), 8.0, 0.0, 50.0, 1 },
+    { "GUI_TRC_TAIL_DEAD", (double)(GUI_TRC_TAIL_DEAD), 3.0, 0.0, 20.0, 1 },
+    { "GUI_TRC_TAIL_GAIN", (double)(GUI_TRC_TAIL_GAIN), 2.0, 1.0, 10.0, 1 },
+    { "GUI_TRC_TAIL_MAX", (double)(GUI_TRC_TAIL_MAX), 30.0, 0.0, 60.0, 1 },
+    { "GUI_TRC_TAIL_TAU", (double)(GUI_TRC_TAIL_TAU), 2.0, 0.1, 30.0, 1 },
     { "GUI_K_NAV", (double)(GUI_K_NAV), 0.30000001192092896, 0.0, 10.0, 1 },
     { "GUI_NAV_DIST_MIN", (double)(GUI_NAV_DIST_MIN), 0.10000000149011612, 0.0, 3.0, 1 },
     { "GUI_WP_CAPTURE", (double)(GUI_WP_CAPTURE), 3.0, 0.0, 100.0, 1 },
@@ -718,6 +722,8 @@ static const prm_row_t k_param_rows[] = {
     { "MNT_NUM_CHARS", (double)(MNT_NUM_CHARS), 16.0, 8.0, 96.0, 0 },
     { "MOD_FWD_ENTER", (double)(MOD_FWD_ENTER), 15.0, 10.0, 1.0e308, 1 },
     { "MOD_FWD_EXIT", (double)(MOD_FWD_EXIT), 10.0, 0.0, 1.0e308, 1 },
+    { "MOD_FWD_GS_ENTER", (double)(MOD_FWD_GS_ENTER), 5.0, 2.0, 1.0e308, 1 },
+    { "MOD_FWD_GS_EXIT", (double)(MOD_FWD_GS_EXIT), 2.0, 0.0, 1.0e308, 1 },
     { "MOD_LOW_HEIGHT", (double)(MOD_LOW_HEIGHT), 3.0, 0.0, 1.0e308, 1 },
     { "MOD_LAND_SINK", (double)(MOD_LAND_SINK), -0.20000000298023224, -1.0e308, 0.0, 1 },
     { "MOD_NR_RUN", (double)(MOD_NR_RUN), 95.0, 0.0, 120.0, 1 },
@@ -3369,6 +3375,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3293u
+#define PRM_ROWS 3299u
 
 #endif /* PARAMS_TABLE_H */

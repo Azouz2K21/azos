@@ -232,12 +232,53 @@ static void autopilot(fcs_p0_t *p0)
 }
 
 /**
+ * @brief Forward-flight mode from the airspeed, with a ground-speed floor and a fall-back.
+ *
+ * @llr LLR-FCS-MOD-240 On the ground or without valid velocity the forward-flight mode shall be
+ *      off. Otherwise it shall be entered when the law-selection speed is above MOD_FWD_ENTER
+ *      and the ground speed along the heading above MOD_FWD_GS_ENTER, and left when that speed is
+ *      below MOD_FWD_EXIT or that ground speed below MOD_FWD_GS_EXIT. With air data valid and the
+ *      airspeed not declared unreliable, the law-selection speed shall be the voted calibrated
+ *      airspeed.
+ * @llr LLR-FCS-MOD-241 Without usable air data (invalid, or the airspeed declared unreliable) the
+ *      law-selection speed shall be the navigation airspeed (LLR-FCS-NAV-006: the ground velocity
+ *      along the heading less the estimated wind) when a wind estimate is held, else the ground
+ *      speed along the heading, and while airborne the detection NF_LAW_GS shall be reported.
+ * @trace HLR-FCS-034, HLR-FCS-240, HLR-FCS-241
+ */
+static void forward_mode(fcs_p0_t *p0)
+{
+    const fcs_nav_t *n = &p0->nav;
+    azos_bool air = p0->v.ok[SG_AIR] && !n->ias_unrel;
+    azos_f32 v = n->vx;
+    if (air) {
+        v = p0->v.air.ias;
+    } else if (p0->navf.wind_init) {
+        v = n->ias;
+    } else {
+        /* no air data and no wind estimate: the ground speed along the heading */
+    }
+    if (p0->v.wow || !n->vel_ok) {
+        p0->fwd_mode = false;
+    } else if (!p0->fwd_mode && (v > MOD_FWD_ENTER) && (n->vx > MOD_FWD_GS_ENTER)) {
+        p0->fwd_mode = true;
+    } else if (p0->fwd_mode && ((v < MOD_FWD_EXIT) || (n->vx < MOD_FWD_GS_EXIT))) {
+        p0->fwd_mode = false;
+    } else {
+        /* unchanged */
+    }
+    if (!air && !p0->v.wow) {
+        p0->navf.faults |= NF_LAW_GS;
+    }
+}
+
+/**
  * @brief Mode logic process (160 Hz, every minor frame).
  *
- * @llr LLR-FCS-MOD-013 The modes process shall select the law, enter forward-flight mode when
- *      airborne with forward ground speed above 15 m/s and leave it below 10 m/s or on the
- *      ground, requiring the stick to be re-centred after leaving it, and then update the
- *      autopilot modes and the flight phase.
+ * @llr LLR-FCS-MOD-013 The modes process shall select the law, update the forward-flight mode
+ *      (LLR-FCS-MOD-240, 241), require the stick to be re-centred after leaving it and release
+ *      the heading and position holds on every change of it, and then update the autopilot
+ *      modes and the flight phase.
  * @llr LLR-FCS-MOD-014 An FCC reset seen by P0 shall be passed to the law selection.
  * @trace HLR-FCS-031, HLR-FCS-032, HLR-FCS-034
  */
@@ -249,15 +290,7 @@ void fcs_proc_modes(void *arg)
     azos_bool was_fwd = p0->fwd_mode;
 
     select_law(p0, reset);
-    if (p0->v.wow || !p0->nav.vel_ok) {
-        p0->fwd_mode = false;
-    } else if (!p0->fwd_mode && (p0->nav.vx > MOD_FWD_ENTER)) {
-        p0->fwd_mode = true;
-    } else if (p0->fwd_mode && (p0->nav.vx < MOD_FWD_EXIT)) {
-        p0->fwd_mode = false;
-    } else {
-        /* unchanged */
-    }
+    forward_mode(p0);
     if (was_fwd && !p0->fwd_mode) {
         p0->stick_recentre = true;
     }

@@ -1297,9 +1297,10 @@ rotor (one servo).
 
 ### HLR-FCS-034 Forward-flight mode
 
-- **Requirement:** The FCS shall enter forward-flight mode when airborne above 15 m/s ground speed
-  and leave it below 10 m/s or on the ground; in this mode the longitudinal cyclic shall change
-  a speed reference held by the velocity loop and the lateral cyclic shall command bank angle.
+- **Requirement:** The FCS shall enter forward-flight mode when airborne above 15 m/s and leave
+  it below 10 m/s or on the ground, the speed being that of HLR-FCS-240 and HLR-FCS-241; in
+  this mode the longitudinal cyclic shall change a speed reference held by the velocity loop and
+  the lateral cyclic shall command bank angle.
 - **Rationale:** At speed the pilot sets a speed and a turn instead of a ground velocity.
 - **Allocation:** P0
 - **DAL:** A
@@ -1724,6 +1725,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | FMS DISAGREE | Caution | FLT_FMS_DISAGREE active (HLR-FCS-213) |
 | OBSTACLE | Caution | FLT_FMS_PROXIMITY active (HLR-FCS-148) |
 | FMS NO PATH | Caution | FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED active (HLR-FCS-147, HLR-FCS-149) |
+| FCS GND SPEED | Advisory | FLT_LAW_GND_SPEED active: airborne without usable air data, the forward-flight mode is selected on the ground speed less the last estimated wind (HLR-FCS-241) |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -2934,7 +2936,54 @@ described in `docs/design/noise-models.md`.
 - **Allocation:** P2 (fcs_health, fcs_lane, fcs_maint)
 - **DAL:** B
 
-## 19 FCS: electrical power and lane power supply
+## 19 FCS: flight safety (law selection on airspeed, coordinated flight, tail rotor, hot and high)
+
+### HLR-FCS-240 Forward-flight mode on airspeed
+
+- **Requirement:** With usable air data (valid, and the airspeed not declared unreliable by
+  HLR-FCS-115), the FCS shall enter the forward-flight mode when the voted calibrated airspeed is
+  above 15 m/s and the ground speed along the heading above 5 m/s, and shall leave it when that
+  airspeed is below 10 m/s or that ground speed below 2 m/s.
+- **Rationale:** The forward-flight law (turns by bank, turn coordination, speed reference)
+  belongs to the aerodynamic regime, which the airspeed gives: on ground speed, an aircraft
+  flying at 30 m/s into a 20 m/s head wind fell back to the hover law, and one at 15 m/s of ground
+  speed in a 20 m/s tail wind flew the forward-flight law backwards through the air. The ground
+  speed floor keeps the low-speed law, which alone holds a position over the ground, for a hover
+  or an approach to the hover in a wind above 15 m/s. The two bands are hysteresis.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-241 Law selection without air data
+
+- **Requirement:** Without usable air data, the speed of HLR-FCS-240 shall be the ground
+  velocity along the heading less the estimated wind (HLR-FCS-110) when a wind estimate is held,
+  else the ground speed along the heading, and while airborne the FCS shall report it (fault
+  FLT_LAW_GND_SPEED, advisory FCS GND SPEED).
+- **Rationale:** The mode must stay available after the loss of air data. With the last wind the
+  law does not change at the moment of the loss (an aircraft at 30 m/s into a 20 m/s wind would
+  otherwise fall back to the hover law at once); the crew must know that the speed is no longer
+  measured in the air, and that after a wind change the law changes at another airspeed.
+- **Allocation:** P0, P2 (alert)
+- **DAL:** A
+
+### HLR-FCS-242 Airspeed where the air matters, ground speed where the ground does
+
+- **Requirement:** The FCS shall use: the true airspeed (ground speed along the heading without
+  usable air data) to turn the lateral acceleration into the coordinated turn rate; the
+  horizontal airspeed (the voted airspeed above 15 m/s, else the ground velocity less the
+  estimated wind, else the ground speed) for the vortex-ring cue; the ground speed for the
+  HOVER deceleration, position hold, AUTO LAND and the translational-rate command. In the
+  low-speed law, full forward cyclic shall command 18 m/s of ground speed plus the tail-wind
+  component along the heading (ground speed less voted airspeed, filtered; nothing below 3 m/s,
+  the whole component from 6 m/s, at most 30 m/s).
+- **Rationale:** A turn is coordinated in the air mass, and the rotor meets its own wake at low
+  airspeed, whatever the ground speed; stopping over a spot and landing are ground-referenced.
+  Without the extension, an aircraft accelerating down wind in a 20 m/s wind would stop at 18 m/s
+  of ground speed, below the airspeed of the forward-flight mode, and could not leave the hover
+  law.
+- **Allocation:** P0
+- **DAL:** A
+## 20 FCS: electrical power and lane power supply
 
 Design, feed table and measured behaviour: [electrical-power.md](../design/electrical-power.md).
 

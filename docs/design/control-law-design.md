@@ -783,23 +783,61 @@ pitch mode stays as in the table and the flare bounds the pitch command (section
 
 ### 4.3 Forward-flight mode
 
-The FCS changes from low-speed to forward-flight behaviour on the ground speed along the
-heading, `vx` (`fcs_modes.c:fcs_proc_modes`, HLR-FCS-034). The gap between 15 and 10 m/s is
-*hysteresis*: it stops the mode from toggling near one speed.
+The FCS changes from low-speed to forward-flight behaviour on the **airspeed**
+(`fcs_modes.c:forward_mode`, HLR-FCS-034, HLR-FCS-240, HLR-FCS-241). The forward-flight law turns
+by bank, coordinates the turn in the air mass and relies on the fin: it belongs to an
+aerodynamic regime, and only the airspeed says which one the aircraft is in. The speed is the
+voted calibrated airspeed. The gap between 15 and 10 m/s is *hysteresis*: it stops the mode from
+toggling near one speed.
+
+A ground-speed floor goes with it. Holding a spot over the ground is a ground-referenced task
+whatever the wind, and only the low-speed law has a lateral ground-speed loop and position hold;
+so the mode also needs 5 m/s of ground speed along the heading (`vx`) to be entered, and is left
+below 2 m/s.
 
 ```mermaid
 stateDiagram-v2
     [*] --> LowSpeed
-    LowSpeed --> Forward: airborne, GNSS valid, vx above 15 m/s
-    Forward --> LowSpeed: vx below 10 m/s
-    Forward --> LowSpeed: on the ground or GNSS invalid
+    LowSpeed --> Forward: airborne, velocity valid, airspeed above 15 m/s and vx above 5 m/s
+    Forward --> LowSpeed: airspeed below 10 m/s
+    Forward --> LowSpeed: vx below 2 m/s
+    Forward --> LowSpeed: on the ground or velocity invalid
 ```
+
+| Situation | Before (ground speed above 15 m/s) | Now |
+|---|---|---|
+| Calm air | forward flight above 15 m/s, low speed below 10 m/s | the same (airspeed and ground speed are equal) |
+| 30 m/s of airspeed into a 20 m/s head wind (10 m/s over the ground) | hover law at 30 m/s of airspeed: no turn coordination, sideways cyclic commands a sideslip | forward flight |
+| Hover over a spot in a 20 m/s head wind | hover law | hover law (ground-speed floor), position held within 2 m |
+| 15 m/s over the ground in a 20 m/s tail wind | forward-flight law at 5 m/s backwards through the air | low-speed law until the airspeed is 15 m/s (35 m/s over the ground) |
+| HOVER pressed in cruise with a 20 m/s tail wind | hover law from 10 m/s of ground speed, 10 m/s backwards through the air | hover law from 10 m/s of airspeed (30 m/s over the ground): the low-speed law flies the rest of the deceleration along the ground track |
+
+**Without usable air data** (invalid in every lane, or the airspeed declared unreliable by the
+monitor of HLR-FCS-115) the same rule runs on the navigation airspeed of `fcs_nav.c`: the ground
+velocity along the heading less the last estimated wind when a wind estimate is held, else the
+ground speed along the heading (`vx`). With the wind remembered the law does not change at the
+moment of the loss. While airborne this is reported: `NF_LAW_GS` in the status message, fault
+`FLT_LAW_GND_SPEED` (240), advisory **FCS GND SPEED** (section 7.5).
 
 On every change the heading hold and the position hold are released. On entry, the speed
 reference starts at the present `vx` (`fcs_guidance.c:forward`). On exit, the velocity commands
 start at the present velocity and the cyclic is **ignored until it is centred**
 (`stick_recentre`, `fcs_guidance.c:low_speed`): a pilot who was holding the stick forward to
 increase the speed reference would otherwise suddenly command 18 m/s of TRC.
+
+**Where the airspeed is used and where the ground speed** (HLR-FCS-242; every use of a speed in
+the flight software was reviewed when the law selection changed):
+
+| Function | Speed | Why |
+|---|---|---|
+| Forward-flight mode | calibrated airspeed, floor on ground speed | above |
+| Turn coordination (section 5.5) | true airspeed, else `vx` | the sideslip rate is $a_y + g\sin\phi\cos\theta - r\,u_{air}$: a turn is coordinated in the air mass. On ground speed, at 30 m/s into a 20 m/s wind the yaw rate commanded for a bank was three times too large |
+| Speed limit cue (VNE) | airspeed | unchanged: `fcs_cue.c` already used it |
+| Vortex-ring cue | horizontal airspeed: the voted airspeed above 15 m/s, else ground velocity less the estimated wind, else ground speed | the rotor meets its wake at low airspeed. On ground speed, a descent at 20 m/s down wind in a 20 m/s wind (no airspeed) gave no cue, and a descent over a spot in that wind gave a false one |
+| HOVER deceleration, position hold, AUTO LAND (below 5 m/s) | ground speed | stopping over a spot and landing are referred to the ground; the law change during the deceleration now follows the airspeed |
+| Translational-rate command | ground speed, forward range extended by the tail wind (section 5.3) | the pilot positions the aircraft over the ground |
+| Speed reference of forward flight, SPD, flight management | ground speed along the heading | unchanged. A selected speed is a ground speed, so a head wind adds to the airspeed flown; holding an airspeed instead is not part of this change |
+| Autorotation flare (section 5.7) | ground speed along the heading | the flare is there to reduce the touchdown ground speed |
 
 ### 4.4 Flight phases
 
@@ -847,8 +885,8 @@ stateDiagram-v2
     GROUND_IDLE --> GROUND_RUN: switches to FLY, NR 95 %
     GROUND_RUN --> TAKEOFF: lift-off
     TAKEOFF --> HOVER: above 3 m
-    HOVER --> FORWARD_FLIGHT: vx above 15 m/s
-    FORWARD_FLIGHT --> HOVER: vx below 10 m/s
+    HOVER --> FORWARD_FLIGHT: airspeed above 15 m/s
+    FORWARD_FLIGHT --> HOVER: airspeed below 10 m/s
     HOVER --> LANDING: below 3 m, descending
     LANDING --> GROUND_RUN: touchdown
     GROUND_RUN --> SHUTDOWN: switches to OFF
@@ -893,8 +931,9 @@ stateDiagram-v2
 ```
 
 In forward flight HOVER winds the speed reference down to zero at 1.5 m/s² and feeds that
-deceleration forward to the velocity loop (section 5.4). Below 10 m/s the low-speed law takes
-over and slows the velocity command along the ground track at the same rate (section 5.3). Below
+deceleration forward to the velocity loop (section 5.4). Below 10 m/s of airspeed (or 2 m/s of
+ground speed, section 4.3) the low-speed law takes over and slows the velocity command along the
+ground track at the same rate (section 5.3). Below
 1 m/s it captures the present position. Before the deceleration was fed forward, the change to
 the low-speed law gave a 14.6° pitch step; with it the deceleration is a steady attitude of about
 8° nose up. The phase (DECEL, HOLD) is reported for the flight-mode annunciator (FMA).
@@ -962,7 +1001,14 @@ what lets the two loops be designed separately.
 - **Without GNSS velocity**: ACAH. θ_cmd = −15° × lon, φ_cmd = 20° × lat. The velocity commands
   follow the measured velocity, ready for when GNSS returns.
 - **With GNSS velocity**, the velocity target is the stick times 18 m/s (forward) and 8 m/s
-  (sideways), in heading axes. With the stick centred:
+  (sideways), in heading axes. Forward stick commands up to 18 m/s plus the *tail-wind
+  extension* (`fcs_guidance.c:tail_extension`, HLR-FCS-242): the tail-wind component is `vx`
+  less the voted airspeed, filtered at 2 s; the extension is twice the component above 3 m/s (the
+  pitot-static error at low speed stays inside), at most the whole component and 30 m/s. In a
+  20 m/s tail wind full stick therefore commands 38 m/s over the ground, 18 m/s of airspeed,
+  above the 15 m/s of the forward-flight mode; without it the aircraft stopped accelerating at
+  18 m/s of ground speed, flying backwards through the air, and could not leave the hover law.
+  With the stick centred:
   - **NAV**: fly toward the waypoint at 0.3 × distance (m/s), at most the selected speed; within
     3 m, change NAV to HOVER with the position held at the waypoint.
   - **Position hold** (once engaged): target velocity = 0.35 /s × position error, at most 5 m/s.
@@ -999,10 +1045,11 @@ what lets the two loops be designed separately.
 
 `fcs_guidance.c:yaw` (HLR-FCS-035, HLR-FCS-135):
 
-- **Forward flight**: $r_{cmd} = (g \sin\phi \cos\theta + a_y) / \max(v_x, 10) + k_\beta \beta_g +
-  10°/\text{s} \times \text{ped}$. The first term is the turn rate of the flight path, from the bank
-  and the lateral specific force $a_y$ (IMU, filtered at 1 /s), so the pilot turns with the
-  cyclic alone. It is zero in any straight flight, also at the small bank that balances the
+- **Forward flight**: $r_{cmd} = (g \sin\phi \cos\theta + a_y) / \max(V, 10) + k_\beta \beta_g +
+  10°/\text{s} \times \text{ped}$, with $V$ the true airspeed (the ground speed along the heading
+  without usable air data, section 4.3). The first term is the turn rate of the flight path in
+  the air mass, from the bank and the lateral specific force $a_y$ (IMU, filtered at 1 /s), so
+  the pilot turns with the cyclic alone. It is zero in any straight flight, also at the small bank that balances the
   tail rotor's side force; the former $g \tan\phi / V$ made wings-level the only straight
   flight, and the aircraft balanced the tail rotor with 15° of sideslip instead (ten minutes of
   ALT/HDG/SPD cruise). The second term turns the nose toward the ground track:
@@ -1652,12 +1699,15 @@ The *crew alerting system* lists messages in three levels: **warnings** (red, ac
 | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | warning | ram jammed, no channel engaged, or in flight both bypasses open ([actuators-mce.md](actuators-mce.md) section 5) |
 | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | caution | slide jammed, a bypass open with pressure, or a channel failed, halted, lost or force fighting; not with FAIL |
 | FMS DISAGREE | caution | the lanes' flight management disagrees (section 5.9) |
+| OBSTACLE | caution | closer to an obstacle than 15 m ([obstacle-avoidance.md](obstacle-avoidance.md)) |
+| FMS NO PATH | caution | no path round the obstacles for the loaded route |
+| FCS GND SPEED | advisory | airborne without usable air data: the forward-flight mode is selected on ground speed less the last wind (section 4.3) |
 
 SENSOR DEGRADED is also raised by a drive-train, engine-monitoring or fuel sensor detection. The
 drive-train alerts need the engine status to be available (`fcs_drivetrain.c:fcs_dt_cas`); the
 actuator alerts are set by `fcs_act_health.c:fcs_act_cas`. Requirement: HLR-FCS-072, Table 1.
 
-That is 67 messages: 16 warnings, 39 cautions and 12 advisories. The list sent to the display is
+That is 70 messages: 16 warnings, 41 cautions and 13 advisories. The list sent to the display is
 sorted warnings first, then cautions, then advisories, at most 16 at a time (`FCS_CAS_MAX`).
 
 ### 7.6 Master warning, master caution and aural alert
@@ -1943,6 +1993,7 @@ The control laws and logic are verified by unit tests and closed-loop scenario t
 | Tactile cues (section 5.8) | `tests/unit/test_cue.c`; `tests/scenarios/test_cue_scenarios.c` |
 | Drive train, fuel and N2 protection (section 6.8) | `tests/unit/test_drivetrain.c`; `tests/scenarios/test_drivetrain_scn.c` (ten cases, from `d_no_false_alerts` to `d_vibration`) |
 | Actuators and MCE channels (section 2.7) | `tests/unit/test_act.c`; `tests/scenarios/test_act_scenarios.c` (eleven cases, from `s_act_nominal_force_fight` to `s_act_ibit_channels`) |
+| Forward-flight law on airspeed (section 4.3, HLR-FCS-240 to 242) | `tests/unit/test_safety.c`: `t_fwd_mode_airspeed`, `t_fwd_mode_fallback`, `t_trc_tail_wind_range`, `t_turn_coordination_speed`, `t_vrs_cue_airspeed`, `t_law_speed_fault_and_alert`; `tests/scenarios/test_safety_scn.c`: `s_law_head_wind`, `s_law_tail_wind`, `s_law_air_data_lost` (20 m/s head and tail winds) |
 | Sensor errors, conditioning and navigation monitors | `tests/unit/test_noise.c`; `tests/scenarios/test_noise_scn.c` ([noise-models.md](noise-models.md) section 6) |
 | Avionics buses and CCDL message checks | `tests/unit/test_buses.c`; `tests/scenarios/test_bus_faults.c`: `b_nominal`, `b_fault_injection`, `b_busoff_recovery`, `b_fault_log_records`, `b_ccdl_message_checks` |
 | Kernel services (schedule, ports, health monitor, memory regions, CBIT, fault log, host clocks) | `tests/unit/test_azos.c`, `tests/unit/test_azos_os.c` |
