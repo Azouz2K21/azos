@@ -34,6 +34,7 @@ typedef struct {
     azos_u8 id;        /**< Identity kept from picture to picture (1 to VIS_ID_MAX; 0: none). */
     azos_u8 conf;      /**< Confidence: mean evidence of its cells, percent of VIS_EV_MAX. */
     azos_u8 flags;     /**< VIS_F_OPEN, VIS_F_NEW. */
+    azos_u8 age;       /**< Pictures in a row it has been taken out of the map with this identity (saturates at VIS_AGE_MAX). */
     azos_u16 cells;    /**< Map cells. */
     azos_f32 n, e;     /**< Centre north and east of the map anchor, m. */
     azos_f32 half_len; /**< Half length along hdg, m. */

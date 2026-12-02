@@ -10,6 +10,7 @@
 #include "fcs_faults.h"
 #include "bus_faults.h"
 #include "azos/azos_faults.h"
+#include "vis_faults.h"
 
 /** One fault: catalogue, name, compiled code, database code, severity, text and
     maintenance message ("" when the entry has none). */
@@ -369,9 +370,22 @@ static const flt_row_t k_fault_rows[] = {
     { "kernel", "AZOS_FLT_IDENT_PARAM", (unsigned long)(AZOS_FLT_IDENT_PARAM), 344ul, 1, "azos_ident called without an output. Detail: 0.", "" },
     { "kernel", "AZOS_FLT_CBIT_RESULT_PARAM", (unsigned long)(AZOS_FLT_CBIT_RESULT_PARAM), 345ul, 1, "azos_cbit_result called without an output or for a test that does not exist. Detail: test number.", "" },
     { "kernel", "AZOS_FLT_CBIT_INJECT_PARAM", (unsigned long)(AZOS_FLT_CBIT_INJECT_PARAM), 346ul, 1, "azos_cbit_cpu_inject called for a processor check that does not exist. Detail: check number.", "" },
+    { "vision", "VIS_FLT_CALIB", (unsigned long)(VIS_FLT_CALIB), 1ul, 2, "Camera calibration not read or not accepted", "VIS CALIBRATION" },
+    { "vision", "VIS_FLT_CAM_LOST", (unsigned long)(VIS_FLT_CAM_LOST), 2ul, 2, "Camera sends no picture", "VIS CAMERA LOST" },
+    { "vision", "VIS_FLT_CAM_FROZEN", (unsigned long)(VIS_FLT_CAM_FROZEN), 3ul, 2, "Camera picture frozen", "VIS CAMERA FROZEN" },
+    { "vision", "VIS_FLT_CAM_FLAT", (unsigned long)(VIS_FLT_CAM_FLAT), 4ul, 2, "Camera picture without contrast", "VIS CAMERA NO CONTRAST" },
+    { "vision", "VIS_FLT_CAM_PAIR", (unsigned long)(VIS_FLT_CAM_PAIR), 5ul, 2, "Pictures of the two cameras are not of one exposure", "VIS CAMERA PAIR" },
+    { "vision", "VIS_FLT_ALIGN", (unsigned long)(VIS_FLT_ALIGN), 6ul, 2, "Camera pair out of alignment", "VIS CAMERA ALIGNMENT" },
+    { "vision", "VIS_FLT_NAV_SOURCE", (unsigned long)(VIS_FLT_NAV_SOURCE), 7ul, 1, "Navigation source without attitude, position or height", "VIS NAV SOURCE" },
+    { "vision", "VIS_FLT_NAV_DISAGREE", (unsigned long)(VIS_FLT_NAV_DISAGREE), 8ul, 2, "Navigation sources disagree", "VIS NAV DISAGREE" },
+    { "vision", "VIS_FLT_NAV_LOST", (unsigned long)(VIS_FLT_NAV_LOST), 9ul, 2, "No navigation for a picture's exposure", "VIS NAV LOST" },
+    { "vision", "VIS_FLT_PORT", (unsigned long)(VIS_FLT_PORT), 10ul, 2, "Partition port service failed", "VIS PORT" },
+    { "vision", "VIS_FLT_PACE", (unsigned long)(VIS_FLT_PACE), 11ul, 2, "Obstacle list not recent", "VIS PACE" },
+    { "vision", "VIS_FLT_LINK", (unsigned long)(VIS_FLT_LINK), 12ul, 2, "Link to a lane did not take the report", "VIS LINK" },
+    { "vision", "VIS_FLT_ENCODE", (unsigned long)(VIS_FLT_ENCODE), 13ul, 2, "Report could not be serialised", "VIS REPORT ENCODE" },
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 344u
+#define FAULT_ROWS 357u
 
 #endif /* FAULTS_TABLE_H */

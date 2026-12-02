@@ -17,8 +17,9 @@ static const azos_u16 lv_rows[VIS_LEVELS] = VIS_Q_MATCH;
  * @brief Set the pipeline up.
  *
  * @llr LLR-VIS-PIP-001 vis_pipe_init shall build the rectification data from the two
- *      calibrations, reset the map, leave no picture in work and return whether the
- *      calibrations were accepted.
+ *      calibrations, reset the map, leave no picture in work, forget the previous pictures and
+ *      the checks and outcome of the last one, and return whether the calibrations were
+ *      accepted.
  * @trace HLR-VIS-010
  */
 azos_bool vis_pipe_init(vis_pipe_t *p, const hal_vis_calib_t calib[HAL_VIS_EYES])
@@ -33,6 +34,11 @@ azos_bool vis_pipe_init(vis_pipe_t *p, const hal_vis_calib_t calib[HAL_VIS_EYES]
     p->sightings = 0u;
     p->mapped = false;
     p->fix.valid = false;
+    p->have_prev = false;
+    p->cam[HAL_VIS_LEFT] = 0u;
+    p->cam[HAL_VIS_RIGHT] = 0u;
+    p->outcome = (azos_u8)VIS_OUT_NONE;
+    vis_align_clear(&p->align);
     return ok;
 }
 
@@ -40,8 +46,9 @@ azos_bool vis_pipe_init(vis_pipe_t *p, const hal_vis_calib_t calib[HAL_VIS_EYES]
  * @brief Start the work on a pair of pictures.
  *
  * @llr LLR-VIS-PIP-002 vis_pipe_start shall take the two pictures and the aircraft's fix at
- *      their exposure, clear the measures and counts of the picture and set the stage to the
- *      first (rectify) at row 0. It shall do nothing when the rectification data is not valid.
+ *      their exposure, clear the measures, checks and counts of the picture and set the stage to
+ *      the first (rectify) at row 0. It shall do nothing when the rectification data is not
+ *      valid.
  * @trace HLR-VIS-002
  */
 void vis_pipe_start(vis_pipe_t *p, const azos_u8 *left, const azos_u8 *right, const vis_fix_t *fix)
@@ -52,36 +59,16 @@ void vis_pipe_start(vis_pipe_t *p, const azos_u8 *left, const azos_u8 *right, co
         p->src[HAL_VIS_RIGHT] = right;
         p->fix = *fix;
         for (e = 0; e < HAL_VIS_EYES; e++) {
-            p->pic[e].sum = 0u;
-            p->pic[e].n = 0u;
-            p->pic[e].sig = 0u;
+            vis_pic_clear(&p->pic[e]);
+            p->cam[e] = 0u;
         }
+        vis_align_clear(&p->align);
         p->stage = (azos_u8)VIS_ST_RECT;
         p->level = 0u;
         p->at = 0u;
         p->units = 0u;
         p->sightings = 0u;
         p->mapped = false;
-    }
-}
-
-/**
- * @brief Measure rows of a picture as it came.
- *
- * @llr LLR-VIS-PIP-003 sample shall, for every VIS_SAMPLE_STEP-th pixel of the rows y to
- *      y + n - 1 of a camera's picture, add the pixel to the sum, count it, and set the
- *      signature to the signature times VIS_SIG_MUL plus the pixel, modulo 2^32.
- * @trace HLR-VIS-011
- */
-static void sample(vis_pic_t *s, const azos_u8 *src, azos_u32 y, azos_u32 n)
-{
-    azos_u32 i = y * VIS_W;
-    azos_u32 end = (y + n) * VIS_W;
-    end = (end > VIS_PIX) ? VIS_PIX : end;
-    for (; i < end; i += VIS_SAMPLE_STEP) {
-        s->sum += src[i];
-        s->n++;
-        s->sig = (s->sig * VIS_SIG_MUL) + src[i];
     }
 }
 
@@ -291,20 +278,44 @@ static azos_bool map_rows(vis_pipe_t *p)
 }
 
 /**
+ * @brief Check the pictures once they are measured.
+ *
+ * @llr LLR-VIS-PIP-012 pics_ok shall set each camera's check bits (vis_pic_check against that
+ *      camera's previous signature, when a pair was measured before), keep the signatures as
+ *      the previous ones, and return true when neither picture has a bit set.
+ * @trace HLR-VIS-011
+ */
+static azos_bool pics_ok(vis_pipe_t *p)
+{
+    azos_u32 e;
+    azos_bool ok = true;
+    for (e = 0; e < HAL_VIS_EYES; e++) {
+        p->cam[e] = vis_pic_check(&p->pic[e], p->have_prev, p->prev_sig[e]);
+        p->prev_sig[e] = p->pic[e].sig;
+        ok = ok && (p->cam[e] == 0u);
+    }
+    p->have_prev = true;
+    return ok;
+}
+
+/**
  * @brief One release of work.
  *
  * @llr LLR-VIS-PIP-011 vis_pipe_step shall return true when no picture is in work. Otherwise it
  *      shall count the release and do the work of the present stage: rectify VIS_Q_RECT rows of
  *      both pictures and measure the same rows of the pictures as they came; prefilter VIS_Q_PRE
- *      rows of both; one step of the smaller pictures; the rows of one release of matching; set
- *      the view from the fix and empty the table at row 0, then place VIS_Q_PRE rows of the
- *      disparity picture; move the map's window; VIS_Q_SIGHT level columns of sightings; or the
- *      rows of one release of a map stage. It shall go to the next stage when the present one
- *      is finished; after matching, and when the map's window could not be placed, it shall end
- *      the picture when the fix is not valid or the window not placed, leaving the map as it
- *      was. When the last stage is finished it shall keep the number of releases used, leave no
- *      picture in work and return true.
- * @trace HLR-VIS-002
+ *      rows of both; check VIS_Q_ALIGN patches of the alignment; one step of the smaller
+ *      pictures; the rows of one release of matching; set the view from the fix and empty the
+ *      table at row 0, then place VIS_Q_PRE rows of the disparity picture; move the map's
+ *      window; VIS_Q_SIGHT level columns of sightings; or the rows of one release of a map
+ *      stage. It shall go to the next stage when the present one is finished. It shall end the
+ *      picture, leaving the map as it was, with the outcome VIS_OUT_CAMERA when after the last
+ *      rectified rows a picture fails its check (pics_ok), VIS_OUT_ALIGN when after the last
+ *      patch the pair is out of alignment (vis_align_bad), VIS_OUT_NOFIX after matching when
+ *      the fix is not valid, and VIS_OUT_PLACE when the map's window could not be placed; and
+ *      with VIS_OUT_MAPPED when the last map stage is finished. When the picture ends it shall
+ *      keep the number of releases used, leave no picture in work and return true.
+ * @trace HLR-VIS-002, HLR-VIS-011, HLR-VIS-012
  */
 azos_bool vis_pipe_step(vis_pipe_t *p)
 {
@@ -317,17 +328,30 @@ azos_bool vis_pipe_step(vis_pipe_t *p)
     case VIS_ST_RECT:
         for (e = 0; e < HAL_VIS_EYES; e++) {
             vis_rect_rows(&p->rect, (azos_u8)e, p->src[e], p->at, (azos_u16)VIS_Q_RECT, p->img[e]);
-            sample(&p->pic[e], p->src[e], p->at, VIS_Q_RECT);
+            vis_pic_rows(&p->pic[e], p->src[e], p->at, VIS_Q_RECT);
         }
         p->at = (azos_u16)(p->at + VIS_Q_RECT);
-        next = ((azos_u32)p->at >= VIS_H) ? (azos_u8)VIS_ST_PRE : next;
+        if ((azos_u32)p->at >= VIS_H) {
+            next = pics_ok(p) ? (azos_u8)VIS_ST_PRE : (azos_u8)VIS_ST_IDLE;
+            p->outcome = (next == (azos_u8)VIS_ST_IDLE) ? (azos_u8)VIS_OUT_CAMERA : p->outcome;
+        }
         break;
     case VIS_ST_PRE:
         for (e = 0; e < HAL_VIS_EYES; e++) {
             vis_pre_rows(p->img[e], (azos_u16)VIS_W, (azos_u16)VIS_H, p->at, (azos_u16)VIS_Q_PRE, p->pre[e]);
         }
         p->at = (azos_u16)(p->at + VIS_Q_PRE);
-        next = ((azos_u32)p->at >= VIS_H) ? (azos_u8)VIS_ST_PYR : next;
+        next = ((azos_u32)p->at >= VIS_H) ? (azos_u8)VIS_ST_ALIGN : next;
+        break;
+    case VIS_ST_ALIGN:
+        for (e = 0; (e < VIS_Q_ALIGN) && (((azos_u32)p->at + e) < VIS_AL_PATCHES); e++) {
+            vis_align_patch(&p->align, p->img[HAL_VIS_LEFT], p->img[HAL_VIS_RIGHT], (azos_u32)p->at + e);
+        }
+        p->at = (azos_u16)(p->at + VIS_Q_ALIGN);
+        if ((azos_u32)p->at >= VIS_AL_PATCHES) {
+            next = vis_align_bad(&p->align) ? (azos_u8)VIS_ST_IDLE : (azos_u8)VIS_ST_PYR;
+            p->outcome = (next == (azos_u8)VIS_ST_IDLE) ? (azos_u8)VIS_OUT_ALIGN : p->outcome;
+        }
         break;
     case VIS_ST_PYR:
         if (pyramid(p, p->at)) {
@@ -339,6 +363,7 @@ azos_bool vis_pipe_step(vis_pipe_t *p)
     case VIS_ST_MATCH:
         if (match_rows(p)) {
             next = p->fix.valid ? (azos_u8)VIS_ST_CELLS : (azos_u8)VIS_ST_IDLE;
+            p->outcome = p->fix.valid ? p->outcome : (azos_u8)VIS_OUT_NOFIX;
         }
         break;
     case VIS_ST_CELLS:
@@ -355,6 +380,7 @@ azos_bool vis_pipe_step(vis_pipe_t *p)
     case VIS_ST_PLACE:
         p->mapped = vis_map_place(&p->map, p->fix.pos);
         next = p->mapped ? (azos_u8)VIS_ST_SIGHT : (azos_u8)VIS_ST_IDLE;
+        p->outcome = p->mapped ? p->outcome : (azos_u8)VIS_OUT_PLACE;
         break;
     case VIS_ST_SIGHT:
         sight_cols(p, p->at, VIS_Q_SIGHT);
@@ -366,6 +392,7 @@ azos_bool vis_pipe_step(vis_pipe_t *p)
     case VIS_ST_GROUP:
         if (map_rows(p)) {
             next = (p->stage == (azos_u8)VIS_ST_GROUP) ? (azos_u8)VIS_ST_IDLE : (azos_u8)(p->stage + 1u);
+            p->outcome = (next == (azos_u8)VIS_ST_IDLE) ? (azos_u8)VIS_OUT_MAPPED : p->outcome;
         } else {
             p->at = (azos_u16)(p->at + VIS_Q_MAP);
         }

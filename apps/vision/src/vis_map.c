@@ -485,6 +485,7 @@ static void box(const vis_map_t *m, const vis_group_t *g, vis_obj_t *o)
     o->flags = g->flags;
     o->cells = (g->cells > VIS_CELLS_MAX) ? (azos_u16)VIS_CELLS_MAX : (azos_u16)g->cells;
     o->id = 0u;
+    o->age = 0u;
     dn = o->n - m->ac_n;
     de = o->e - m->ac_e;
     dist = sqrtf((dn * dn) + (de * de)) - o->half_len;
@@ -498,10 +499,11 @@ static void box(const vis_map_t *m, const vis_group_t *g, vis_obj_t *o)
  *
  * @llr LLR-VIS-MAP-013 identify shall give every obstacle, nearest first, the identity of the
  *      nearest obstacle of the picture before that no other obstacle has taken and whose centre
- *      is within the larger of the two half lengths plus VIS_ID_GATE_M of its own; and otherwise
- *      the next identity after the one given last (1 to VIS_ID_MAX, then 1 again) that no
- *      obstacle of this or of the last picture has, with the new flag.
- * @trace HLR-VIS-031
+ *      is within the larger of the two half lengths plus VIS_ID_GATE_M of its own, with that
+ *      obstacle's age plus 1 (not above VIS_AGE_MAX); and otherwise the next identity after the
+ *      one given last (1 to VIS_ID_MAX, then 1 again) that no obstacle of this or of the last
+ *      picture has, with the new flag and the age 1.
+ * @trace HLR-VIS-031, HLR-VIS-032
  */
 static void identify(vis_map_t *m)
 {
@@ -528,6 +530,7 @@ static void identify(vis_map_t *m)
         if (pick < VIS_OBJ_MAX) {
             used[pick] = true;
             o->id = m->prev[pick].id;
+            o->age = (m->prev[pick].age < (azos_u8)VIS_AGE_MAX) ? (azos_u8)(m->prev[pick].age + 1u) : (azos_u8)VIS_AGE_MAX;
         }
     }
     for (i = 0; i < (azos_u32)m->n_obj; i++) {
@@ -543,6 +546,7 @@ static void identify(vis_map_t *m)
             }
             if (!taken) {
                 o->id = m->next_id;
+                o->age = 1u;
                 o->flags = (azos_u8)(o->flags | (azos_u8)VIS_F_NEW);
             }
         }

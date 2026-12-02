@@ -12,7 +12,9 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 
 - the AZOS kernel (`kernel/`) and its processor port (`ports/`);
 - the hardware abstraction layer interface and its software-in-the-loop implementation (`hal/`);
-- the flight control software of the triplex flight control computer (`apps/fcs/`).
+- the flight control software of the triplex flight control computer (`apps/fcs/`);
+- the application of the vision computer, which finds obstacles with the forward stereo cameras
+  (`apps/vision/`).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
 stated by the low-level requirements (LLR), which live in the Doxygen block of each function
@@ -1075,6 +1077,36 @@ rotor (one servo).
   voltage, not the regulated voltage behind the hold-up reservoir.
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
 - **DAL:** A
+
+### HLR-HAL-100 Sensed-obstacle report serialisation
+
+- **Requirement:** The sensed-obstacle report of the vision computer shall be serialised, its
+  CRC-32 computed and its values checked by one set of functions used by the vision computer, the
+  lanes' HAL and the simulator's link monitor: header (layout version, message counter, frame
+  counter, exposure time, age, status, obstacle count: 17 bytes), each obstacle (identity,
+  confidence, flags, age, latitude and longitude codes, half length, half width, heading, top: 28
+  bytes), then the CRC-32 (ISO-HDLC) of every byte before it, integers least significant byte
+  first and floats as their IEEE-754 bits, at most 8 obstacles (245 bytes). It shall be sent on
+  the vision computer's RS-422 link to each lane (1 Mbit/s, 8N1) as an HDLC-like frame of
+  address 0xB0 and channel 0 (HLR-HAL-025 framing).
+- **Rationale:** One definition on both ends removes the risk of the sender and the receivers
+  disagreeing on a field; the CAN-B bus has no room left for it (avionics-buses.md section 12).
+- **Allocation:** `hal/drivers` (vis_icd, hdlc): run by the lanes and by the vision computer
+  (`apps/vision`, DAL C), which uses the same code
+- **DAL:** B
+
+### HLR-HAL-101 Sensed-obstacle report checks
+
+- **Requirement:** A received report shall be accepted only when its length is the one its
+  obstacle count gives, its count is at most 8, its CRC-32 is right, its layout version is 1 and
+  every obstacle has an identity from 1 to 255 not used by another obstacle of the report, a
+  latitude within the poles, half sizes above 0 and at most 1500 m, a heading from 0 to below
+  180 deg, a top from -1000 m to 10000 m, a confidence of at most 100 % and no unknown flag; the
+  first failed check shall be given with the index of the obstacle that failed it.
+- **Rationale:** The flight computers must not trust the vision computer blindly: a corrupted or
+  absurd report is refused whole, before any of it reaches the planner.
+- **Allocation:** `hal/drivers` (vis_icd): the lanes' check of data from a DAL C unit
+- **DAL:** B
 
 ## 4 FCS: lane architecture
 
@@ -3316,3 +3348,227 @@ Table 1b: electrical crew alerts.
   computers know of the electrical system, not the simulator's truth.
 - **Allocation:** P0 (lane supply), P2 (electrical system), P3
 - **DAL:** D
+
+## 22 Vision computer (obstacle detection with the forward stereo cameras)
+
+The vision computer is a unit of its own, outside the three lanes: a processor module running
+AZOS with the application `apps/vision`, two cameras with a frame grabber, receivers on the
+navigation data of two sensor installations and one RS-422 link to each lane. It finds obstacles
+in the pictures of the forward stereo camera pair and tells the lanes where they are. The lanes
+check every report and decide themselves what to do with it. Design, measured performance and
+the reasons for the level: [vision.md](../design/vision.md).
+
+### HLR-VIS-001 Vision computer configuration
+
+- **Requirement:** The vision computer shall run AZOS with partition SENSE (ticks 0 to 8 of every
+  minor frame), holding the input process at tick 0 and eight step processes at ticks 1 to 8 of
+  every minor frame, and partition REPORT (tick 9), holding the report process at tick 9 of the
+  first minor frame of every major frame (40 Hz); a sampling port from SENSE to REPORT with a
+  refresh period of 12.5 ms; each partition's data a memory region only it may access; every CBIT
+  test; and the health-monitor rules: SENSE restarted on a memory or access error and after
+  three application errors, the module reset on a hardware, configuration or code image error.
+- **Rationale:** The picture work is long and its time depends on the pictures; time
+  partitioning keeps the report going at its own rate whatever the sensing partition does, so
+  that the lanes learn at once when the sensing stops.
+- **Allocation:** vision computer (vis_app)
+- **DAL:** C
+
+### HLR-VIS-002 Picture work in bounded releases
+
+- **Requirement:** The sensing partition shall work on one picture pair at a time, cut into
+  releases of bounded work (rectify 30 rows, prefilter 68 rows, check 4 alignment patches, one
+  step of the smaller pictures, 6, 6 or 17 rows of matching, place 68 rows of disparities, 160
+  columns of sightings, 128 rows of a map stage), so that a pair of 480 x 270 pictures needs at
+  most 128 releases: eight minor frames' worth of releases in 100 ms, the camera's frame period.
+- **Rationale:** Each release fits its tick; a whole picture fits the time until the next one.
+- **Allocation:** vision computer, partition SENSE (vis_pipe, vis_app)
+- **DAL:** C
+
+### HLR-VIS-003 Navigation at the exposure
+
+- **Requirement:** The input process shall read both navigation sources every minor frame into a
+  history of the last 64 readings, carrying each source's position forward from the time it last
+  changed with that source's velocity, for at most 0.5 s; and shall give the pipeline the
+  attitude, position, altitude and height at a picture pair's exposure, interpolated between the
+  two readings round it, or the newest reading when the exposure is at most 12.5 ms after it, and
+  no fix when no reading is round it.
+- **Rationale:** The pictures come 60 ms or more after their exposure, while the aircraft moves
+  and turns; a sighting is placed with where the aircraft was when the picture was taken.
+- **Allocation:** vision computer, partition SENSE (vis_app)
+- **DAL:** C
+
+### HLR-VIS-004 Choice of the navigation source
+
+- **Requirement:** The vision computer shall use navigation source 1 when both sources have
+  attitude, position and height and they agree (roll and pitch within 2 deg, heading within
+  3 deg, positions within 30 m and heights within the larger of 10 m and 10 %), the one source
+  that has all three when only one has, and none when neither has or the two disagree; it shall
+  record a source without them and a disagreement.
+- **Rationale:** A wrong attitude or height puts the ground where it is not (false obstacles) or
+  hides real ones; two sources that disagree cannot be told apart, so neither is used.
+- **Allocation:** vision computer, partition SENSE (vis_app)
+- **DAL:** C
+
+### HLR-VIS-005 Fault records of the vision computer
+
+- **Requirement:** The vision computer shall record each fault of its catalogue
+  (`faults/vision.ini`) in its AZOS fault log when the fault (code and detail) is detected after
+  it was last not detected, with the catalogue given to AZOS as the application catalogue.
+- **Rationale:** Maintenance finds why the vision computer stopped reporting, without a record
+  every frame for a fault that lasts.
+- **Allocation:** vision computer (vis_app)
+- **DAL:** C
+
+### HLR-VIS-010 Rectification
+
+- **Requirement:** From the calibrations of the two cameras (pinhole model with two radial and
+  two tangential distortion terms and the place of each camera on the aircraft) the vision
+  computer shall make rectified pictures of 480 x 270 pixels with a focal length of 500 px whose
+  rows are parallel to the line between the two optical centres, each pixel interpolated from the
+  four nearest pixels of the camera's picture; it shall refuse calibrations of another picture
+  size, without a positive focal length or with optical centres closer than 0.1 m.
+- **Rationale:** Matching along rows needs the two pictures' rows to show the same things; the
+  lens distortion and the mounting errors of real cameras would otherwise give wrong ranges.
+- **Allocation:** vision computer, partition SENSE (vis_rect)
+- **DAL:** C
+
+### HLR-VIS-011 Picture checks
+
+- **Requirement:** The vision computer shall take a camera as lost when it gives no new picture
+  for 300 ms; take a picture as frozen when every seventh pixel is the same as in the camera's
+  previous picture (the same signature) and as without contrast when the spread of those pixels'
+  grey levels is below 3 grey levels; not work further on a pair with a frozen picture or a
+  picture without contrast; and not work on two pictures whose frame counters differ.
+- **Rationale:** A failed, frozen or blinded camera gives no obstacles, or false ones; the
+  lanes must be told that the vision computer cannot see rather than that nothing is there.
+- **Allocation:** vision computer, partition SENSE (vis_mon, vis_pipe, vis_app)
+- **DAL:** C
+
+### HLR-VIS-012 Alignment check
+
+- **Requirement:** For every rectified pair the vision computer shall search 24 patches of
+  9 x 9 pixels of the left picture with enough texture along and across the rows in the right
+  picture, up to 32 pixels to the left and 6 rows up or down; when at least 6 patches were tested
+  and more than half of them match best 2 or more rows away, at a cost below 0.7 times the best
+  in their own row, it shall take the pair as out of alignment and not work further on it.
+- **Rationale:** A camera knocked out of alignment no longer fits its calibration: rows no longer
+  match and the ranges become wrong.
+- **Allocation:** vision computer, partition SENSE (vis_mon, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-013 Persistence of the camera checks
+
+- **Requirement:** A camera's picture check and the alignment check shall become bad after 2 bad
+  pictures in a row and good again after 3 good ones.
+- **Rationale:** One odd picture does not fail the vision computer, and a failed camera is not
+  taken back on one good picture.
+- **Allocation:** vision computer, partition SENSE (vis_app)
+- **DAL:** C
+
+### HLR-VIS-020 Stereo matching
+
+- **Requirement:** The vision computer shall find the disparity of each pixel of the left
+  rectified picture by the smallest sum of absolute differences of 9 x 9 windows of the
+  horizontally prefiltered pictures, first at a quarter, then at half, then at full size (each
+  size searching its own band of disparities: the quarter size the largest, of the nearest
+  things, the full size the smallest, of the farthest), with a sixteenth of a pixel from a
+  fit of the costs round the best; it shall give no disparity where the window has too little
+  texture, the best cost is too large for the texture, the best is at the end of the search, a
+  second best more than one pixel away is nearly as good, or the right picture's best match
+  points back more than one pixel away.
+- **Rationale:** Range is the camera baseline times the focal length over the disparity; an
+  unreliable disparity is worse than none because it makes false obstacles.
+- **Allocation:** vision computer, partition SENSE (vis_stereo, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-021 Ground removal
+
+- **Requirement:** With the roll, pitch and height of the fix, the vision computer shall turn
+  each matched pixel into level axes and count it as standing above the ground only when it is
+  higher than 3 m plus 3 % of its distance plus the height error of 0.35 pixels of disparity at
+  its distance above the ground the height gives, and at most 60 m above the aircraft.
+- **Rationale:** Most of each picture is ground; only what stands out of it can be an obstacle.
+- **Allocation:** vision computer, partition SENSE (vis_ground)
+- **DAL:** C
+
+### HLR-VIS-022 Sightings
+
+- **Requirement:** The vision computer shall gather the pixels standing above the ground into a
+  table of directions and distances and give one sighting for each run of at least 6 such pixels
+  at about the same distance in one direction, with its distance, the sigma of that distance, its
+  top and whether its top was in the picture, nearest first.
+- **Rationale:** A few pixels with a wrong disparity must not make an obstacle; a real one shows
+  many pixels at one distance.
+- **Allocation:** vision computer, partition SENSE (vis_ground, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-030 Obstacle map
+
+- **Requirement:** The vision computer shall keep a map of 512 x 512 cells of 4 m fixed to the
+  ground round the aircraft, add evidence to the cells along each sighting's line of sight within
+  its sigma, take evidence from the cells in view that the pictures show to be free, and keep the
+  map with the aircraft by emptying the rows and columns it leaves.
+- **Rationale:** One picture's ranges at long distance are uncertain; evidence gathered over many
+  pictures from different places finds the obstacle and forgets what was only noise.
+- **Allocation:** vision computer, partition SENSE (vis_map, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-031 Obstacles and their identity
+
+- **Requirement:** The vision computer shall take as an obstacle each group of touching cells with
+  enough evidence, as a box on the ground (centre, half length, half width, direction of the
+  length, top above mean sea level and whether the top was seen) at most 8 of them, the nearest
+  first, and give each the identity of the obstacle of the picture before whose centre is within
+  its size plus 12 m, or a new one.
+- **Rationale:** The lanes follow an obstacle by its identity and need a box they can plan round.
+- **Allocation:** vision computer, partition SENSE (vis_map)
+- **DAL:** C
+
+### HLR-VIS-032 Stable obstacles only
+
+- **Requirement:** The vision computer shall report an obstacle only after it has been taken out
+  of the map with the same identity in at least 3 pictures in a row.
+- **Rationale:** A report is stable before it is sent: noise that lasts a picture or two never
+  reaches the lanes.
+- **Allocation:** vision computer, partition SENSE (vis_map, vis_app)
+- **DAL:** C
+
+### HLR-VIS-040 Sensed-obstacle report
+
+- **Requirement:** The report process shall send in each report the message counter (one more
+  than in the report before), the frame counter and exposure time of the last pictures whose
+  obstacles were taken out, the time from that exposure to the report, the status and those
+  obstacles (HLR-VIS-032), serialised and protected as HLR-HAL-100 states.
+- **Rationale:** The lanes can tell a new report from an old one, how old its obstacles are and
+  whether it was corrupted on the way.
+- **Allocation:** vision computer, partition REPORT (vis_app, vis_icd)
+- **DAL:** C
+
+### HLR-VIS-041 Report status
+
+- **Requirement:** The report status shall have a bit for each camera that is not lost and whose
+  picture check is good, a bit for the alignment check good with calibrations accepted, a bit for
+  the navigation usable now (HLR-VIS-004), a bit for the obstacle list recent (HLR-VIS-043), a
+  valid bit when all five are set, and a bit when more obstacles were found than the report holds.
+- **Rationale:** The lanes use the obstacles only when the vision computer itself says they can
+  be used, and know why when they cannot (VISION FAIL).
+- **Allocation:** vision computer, partitions SENSE and REPORT (vis_app)
+- **DAL:** C
+
+### HLR-VIS-042 Report sending
+
+- **Requirement:** The report process shall send the report to each of the three lanes once per
+  major frame (40 Hz) and record a link that does not take it.
+- **Rationale:** Each lane checks and votes on what it received itself.
+- **Allocation:** vision computer, partition REPORT (vis_app)
+- **DAL:** C
+
+### HLR-VIS-043 Pace check
+
+- **Requirement:** The report process shall take the obstacle list as recent only when the
+  sensing partition's message is fresh and the exposure of its pictures is at most 400 ms old,
+  and record when it is not.
+- **Rationale:** A sensing partition that stopped or fell behind leaves an old list: the lanes
+  must not take it for what is ahead now.
+- **Allocation:** vision computer, partition REPORT (vis_app)
+- **DAL:** C

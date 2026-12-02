@@ -1,9 +1,10 @@
 /**
  * @file vis_pipe.h
  * @brief The work on one pair of pictures, from the two pictures to the obstacles, cut into
- *        releases of bounded work: rectify, prefilter, the smaller pictures, match from the
- *        coarsest to the finest size, take the ground away, add the sightings to the map, let
- *        the map fade, and take the obstacles out.
+ *        releases of bounded work: rectify and check the pictures, prefilter, check the
+ *        alignment, the smaller pictures, match from the coarsest to the finest size, take the
+ *        ground away, add the sightings to the map, let the map fade, and take the obstacles
+ *        out.
  *
  * A release does a fixed number of rows or columns of the present stage (VIS_Q_*), whatever the
  * pictures show, so that the time of a release and the number of releases a picture needs are
@@ -16,6 +17,7 @@
 #include "hal_vision.h"
 #include "vis_ground.h"
 #include "vis_map.h"
+#include "vis_mon.h"
 #include "vis_params.h"
 #include "vis_rect.h"
 #include "vis_stereo.h"
@@ -29,6 +31,7 @@ typedef enum {
     VIS_ST_IDLE = 0, /**< No picture in work. */
     VIS_ST_RECT,     /**< Rectify both pictures. */
     VIS_ST_PRE,      /**< Prefilter the full-size pictures. */
+    VIS_ST_ALIGN,    /**< Check that the rows of the two pictures agree. */
     VIS_ST_PYR,      /**< Half-size and quarter-size pictures and their prefilter. */
     VIS_ST_MATCH,    /**< Match, the coarsest size first. */
     VIS_ST_CELLS,    /**< Place the matched pixels and take the ground away. */
@@ -65,12 +68,15 @@ typedef struct {
     azos_bool valid;          /**< All of them are known. */
 } vis_fix_t;
 
-/** What was measured on one camera's picture as it came. */
-typedef struct {
-    azos_u32 sum;   /**< Sum of the sampled pixels. */
-    azos_u32 n;     /**< Sampled pixels. */
-    azos_u32 sig;   /**< Signature of the sampled pixels: two pictures with the same signature are taken as the same picture. */
-} vis_pic_t;
+/** How the work on the last picture ended. */
+typedef enum {
+    VIS_OUT_NONE = 0, /**< No picture finished yet. */
+    VIS_OUT_MAPPED,   /**< Its sightings went into the map and the obstacles were taken out. */
+    VIS_OUT_CAMERA,   /**< Stopped after the picture check: a picture frozen or without contrast. */
+    VIS_OUT_ALIGN,    /**< Stopped after the alignment check: the pair does not fit its calibration. */
+    VIS_OUT_NOFIX,    /**< Stopped after matching: where the aircraft was is not known. */
+    VIS_OUT_PLACE     /**< Stopped: the map's window could not be placed (being emptied, or a jump). */
+} vis_outcome_t;
 
 /** State and working memory of the pipeline. */
 typedef struct {
@@ -97,6 +103,11 @@ typedef struct {
     azos_u32 units;                        /**< Releases used by the picture in work. */
     azos_u32 units_last;                   /**< Releases the last finished picture used. */
     vis_pic_t pic[HAL_VIS_EYES];           /**< Measures of the pictures as they came. */
+    azos_u32 prev_sig[HAL_VIS_EYES];       /**< Signature of each camera's last picture. */
+    azos_bool have_prev;                   /**< A picture pair was measured before. */
+    azos_u8 cam[HAL_VIS_EYES];             /**< VIS_CAM_* bits of each camera's present picture. */
+    vis_align_t align;                     /**< Alignment check of the present pair. */
+    azos_u8 outcome;                       /**< vis_outcome_t of the last finished picture. */
     vis_match_stats_t mstats[VIS_LEVELS];  /**< Matcher counts per size of the present picture. */
     azos_u16 sightings;                    /**< Sightings of the present picture. */
     azos_bool mapped;                      /**< The present picture's sightings went into the map. */
