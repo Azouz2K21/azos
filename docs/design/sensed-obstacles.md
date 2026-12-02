@@ -150,13 +150,13 @@ more evidence, the more the nearer it is:
 
 | Evidence | Asked | Why |
 |---|---|---|
-| Seen longer, the nearer it is | one more picture and 100 ms more than the usual 3 pictures over 300 ms for each 70 m its centre is inside 200 m (`FVS_CLOSE_STEP_M`, `FVS_PIC_MS`), at most two (`FVS_CLOSE_EXTRA_N`): a centre 130 to 200 m away, as usual; 60 to 130 m, one more; nearer, two | The confirmation scales with how unexpected the sighting is. Rain's false obstacles came 40 to 70 m ahead: they wait the longest. A 30 m block appearing 150 m ahead at 20 m/s is first reported about 150 m from its centre and has no picture to spare: with 50 m steps it was asked one more picture (0.1 s, 2 m) and ended in the proximity hover instead of being flown round; with five pictures over 0.5 s (8 over 0.8 s) for every close sighting, likewise. The centre, not the near side: the unit's first box of a large obstacle seen in part is uncertain, and a large obstacle is the less likely to be rain. Waiting longer would not tell rain's false obstacles anyway: they last minutes |
+| Seen longer, the nearer it is | one more picture and 100 ms more than the usual 3 pictures over 300 ms for each 70 m its centre is inside 200 m (`FVS_CLOSE_STEP_M`, `FVS_PIC_MS`), at most two (`FVS_CLOSE_EXTRA_N`): a centre 130 to 200 m away, as usual; 60 to 130 m, one more; nearer, two | The confirmation scales with how unexpected the sighting is. Rain's false obstacles came 40 to 70 m ahead: they wait the longest. A 30 m block appearing 150 m ahead at 20 m/s (section 9) is first reported about 150 m from its centre and has no picture to spare: with the steps counted on its near side (50 m or 70 m) it was asked one more picture (0.1 s, 2 m) and ended in the proximity hover instead of being flown round; with five pictures over 0.5 s (8 over 0.8 s) for every close sighting, likewise. A tower or a wall appearing 100 m ahead at 30 m/s is asked one more picture and believed 3 m later than without section 4.1 (vis_eval `--appear`: 76 m instead of 79 m); one appearing 150 m ahead at 20 m/s, none. The centre, not the near side: the unit's first box of a large obstacle seen in part is uncertain, and a large obstacle is the less likely to be rain. Waiting longer would not tell rain's false obstacles anyway: they last minutes |
 | The unit keeps seeing it | believed only on a report whose confidence is at least 60 % (`FVS_CLOSE_CONF_ON`); a report below 50 % (`FVS_CLOSE_CONF_OFF`) starts the count again; between the two the count goes on | The confidence is the evidence of the obstacle's map cells, built from the disparities of each picture: 50 % when a cell is just confirmed (3 sightings), 17 % more for each later picture whose disparities put a sighting in it, less for each that sees through or past it. Above 60 % the later pictures' disparities agreed with the first ones; below 50 % the evidence is falling. Rain's false obstacles came at 45 to 50 % and stayed there or fell, to 25 % (the missions and the evaluation's rain flight); real ones appearing 100 to 150 m ahead were at 59 to 70 % in their first report and 60 to 85 % in their fourth (vis_eval `--appear`). The two thresholds are the hysteresis: a confidence about 60 % neither restarts the count nor believes the obstacle on one picture and not the next |
 | It stays where it was while the aircraft moves | each report still meets the box first reported (within 3 m), else the count starts again | A real obstacle is fixed in the world and its box only grows over its first one; what moves with the aircraft (a drop or streak at a fixed distance from the camera) leaves its first box |
 
-So a real obstacle that appears close is believed when its confidence shows that the unit keeps
-seeing it, at most 0.2 s later than one seen from afar; a false one that the unit does not keep
-seeing is not believed however long it lasts.
+So a real obstacle that appears close is believed at most two pictures later than one seen from
+afar, on its first report at 60 % or more; a false one that the unit does not keep seeing is not
+believed however long it lasts.
 
 A close sighting that meets an obstacle already kept is a part of it, not a new obstacle: it
 grows that box after the usual persistence. The rule is in `fcs_vis.c` (`way_step`, `in_view`,
@@ -378,10 +378,12 @@ is deterministic).
 | False obstacle 350 m ahead for 0.25 s (`vision ghost`) | nothing kept; no plan; no OBSTACLE AHEAD; path unchanged; landed | in 30 reports (2 to 3 pictures); nothing kept; path unchanged; touchdown 2.0 m |
 | False obstacle 380 m ahead for 20 s | kept; plan round it; OBSTACLE AHEAD; ≥ 20 m from its footprint; lanes agree; landed | kept, and a plan started, 0.3 s after it appeared; path ready 0.1 s later; 29.6 m from it; touchdown 1.8 m |
 | Rain on the descent: a false obstacle (`vision ghost 40 300 50`) 40 m ahead at 20 m/s, at 50 % confidence, for the rest of the flight (the rain finding as a regression mission, the same on every platform) | found much nearer than expected; never kept; no proximity hover; landed | found much nearer than expected and held back (in 11 043 reports); touchdown 2.0 m; one other false box kept, 0.4 s into the run. Before section 4.1: kept, the proximity hover, no landing; 25 (Windows) and 29 (Linux) false boxes kept while hovering |
-| A 30 m block 160 m high appearing with its near side 150 m ahead at 20 m/s on the descent, clear air (as from behind another obstacle) | found much nearer than expected and kept within 2 s; plan round it; clearance ≥ 10 m; landed | found much nearer than expected, its confidence already above 60 %: kept, planned and OBSTACLE AHEAD 1.0 to 1.1 s after it appeared, as before section 4.1; clearance 19.8 m (Linux 18.5 m); touchdown 1.9 m |
+| A 30 m block 160 m high appearing with its near side 150 m ahead at 20 m/s on the descent, clear air (as from behind another obstacle) | found much nearer than expected and kept within 2 s; plan round it; clearance ≥ 10 m; landed | found much nearer than expected; its centre about 150 m away, so no more pictures asked; its confidence above 60 %: kept and planned 1.0 s, OBSTACLE AHEAD 1.1 s after it appeared, as before section 4.1; clearance 19.8 m (Linux 18.5 m); touchdown 1.9 m |
+| A false obstacle 380 m ahead (`vision ghost 380 25 70`) blinking 0.3 s on, 0.4 s off (`vision blink 0.3 0.4`), about the persistence threshold; later the vision link of all three lanes off 1.2 s, on 0.6 s, six times, about the VISION FAIL timeout | kept; one plan; ≥ 20 m from its footprint; OBSTACLE AHEAD once; VISION FAIL once; two voice messages in all; no proximity hover; landed | kept; one planner job; 29.5 m from it; OBSTACLE AHEAD once, VISION FAIL once (the rule before HLR-FCS-311, on while no report for 1 s, would have come at each of the six gaps); two voice messages; touchdown 1.7 m |
 
-**Before and after section 4.1** (HLR-FCS-310), the eleven missions on both builds, the same
-binaries but for the lanes' vision code (develop at e4bb05e for "before"):
+**Before and after section 4.1** (HLR-FCS-310) and the debounce (HLR-FCS-311), the eleven missions
+that existed before on both builds, the same binaries but for the lanes' vision code (develop at
+e4bb05e for "before"). The twelfth, the toggling one, passes on both builds after:
 
 | | Windows before | Windows after | Linux before | Linux after |
 |---|---|---|---|---|
@@ -394,8 +396,33 @@ binaries but for the lanes' vision code (develop at e4bb05e for "before"):
 
 False alarms fell from 30 to 5 and from 46 to 5, all the difference in rain; no real obstacle was
 kept later or passed closer, including the block appearing 150 m ahead, which the rule found
-much nearer than expected and believed at once on its confidence. What a longer persistence
-would have cost is in section 4.1.
+much nearer than expected and believed after the usual persistence on its confidence. What a
+longer persistence would have cost is in section 4.1. The debounce changed none of the eleven
+missions' ranges, clearances or touchdowns (checked number by number on both builds).
+
+**Alerts and plans.** How often each caution came, the voice messages the aural sequencer
+(`sim/aural.c`) would have played, and the planner jobs lane A started, in each mission (Windows;
+Linux the same but where noted):
+
+| Mission | OBSTACLE AHEAD | VISION FAIL | Voice messages | Planner jobs |
+|---|---|---|---|---|
+| Hidden block, clear noon | 2 (63.9 s, 73.1 s; Linux 1) | 0 | 2 (Linux 1) | 4 |
+| Hidden block, rain | 1 | 0 | 1 | 7 (Linux 4) |
+| Hidden block, dusk | 1 | 0 | 1 | 3 (Linux 4) |
+| Hidden wall with a gap | 1 | 0 | 1 | 5 (Linux 4) |
+| Block appearing 250 m ahead | 1 | 0 | 1 | 2 |
+| Camera failure | 1 | 1 | 2 | 4 |
+| Brief false obstacle; rain descent | 0 | 0 | 0 | 0 |
+| Lasting false obstacle | 1 | 0 | 1 | 1 |
+| Block appearing 150 m ahead | 1 | 0 | 1 | 2 (Linux 1) |
+| Toggling | 1 | 1 | 2 | 1 |
+
+A real obstacle's box grows as more of it is seen (the clear-noon block: 13 versions of the kept
+set in 9 s), and the flight management plans again only when a grown box crosses the path: 2 to
+7 jobs, none of them for a box that came and went. The second OBSTACLE AHEAD of the clear-noon
+mission on Windows is such a plan: the caution had ended at 71.0 s, 3 s after the block left the
+track, and at 73.0 s, just as its 2 s off-time ended, the box grew across the new path and the
+flight management planned again (one step); the caution came again for 5 s.
 
 **The lanes' code on the evaluation's reports** (`vis_eval` section 5: the evaluation of
 [vision.md](vision.md) section 9 with `fcs_vis.c` run on every report as one lane alone would,
@@ -427,9 +454,9 @@ position and size errors; false detections per flight hour; processing time) are
 - **What the close-sighting test does not know.** It has no measure of the visibility: in clear
   air the unit sees to 380 m and more, but only a first sighting inside 200 m (`FVS_SEE_M`, the
   worst valid weather) is asked for more. It does not know what hides what: an obstacle that
-  comes from behind another or over a crest is asked for the confidence, and one that the unit
-  sees only now and then (thin, in rain) may stay below 60 % and not be believed, as without
-  the vision computer. It does not model the picture's height: an obstacle below the picture
+  comes from behind another or over a crest is asked for the confidence and, inside 130 m, one
+  or two more pictures; one that the unit sees only now and then (thin, in rain) may stay below
+  60 % and not be believed, as without the vision computer. It does not model the picture's height: an obstacle below the picture
   counts as in view. A lane restarted less than 1.5 s ago has no record of its way and asks
   nothing more; its kept set may differ from the others' for a while (FLT_VIS_VOTE).
 - **Reports of what is out of view.** The unit's map holds what it has seen and can give an old
@@ -438,6 +465,12 @@ position and size errors; false detections per flight hour; processing time) are
 - **The proximity hover is the crew's to end** (section 6), also for a sensed box the unit no
   longer reports: releasing it would need the unit to report places seen free, which the report
   does not carry.
+- **A caution can come again for the same obstacle** when its condition comes back after the
+  minimum off-time: OBSTACLE AHEAD for a plan round a grown box (section 9). A condition that
+  comes and goes inside a minimum off-time is not announced at all (a plan done in one step just
+  after the caution ended; a link that fails for 1 to 2 s just after VISION FAIL ended). Tying
+  the caution to the obstacle (announce each kept obstacle once) would remove the first and is
+  not done.
 - **Darkness.** From about 19:36 in the simulator's light the pictures fail the unit's check and
   VISION FAIL comes on; there is no night capability (no infrared camera).
 - **Late obstacles at speed.** The hold alone cannot stop within the stopping distance (360 m at
