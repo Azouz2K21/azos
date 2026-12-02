@@ -112,6 +112,7 @@ export const FUNC_NAMES = {
     0x6339: 'cue_inactive_phase',
     0x706B: 'shaker',
     0x7565: 'lever_of_hdot',
+    0x810D: 'air_speed_h',
     0x830B: 'detent',
     0x8467: 'ramp',
     0x9586: 'cue_delivering',
@@ -215,6 +216,7 @@ export const FUNC_NAMES = {
     0xDBB5: 'fms_vert',
     0xDDCD: 'heave',
     0xDDF5: 'forward',
+    0xF42F: 'tail_extension',
   },
   'apps/fcs/src/fcs_health.c': {
     0x1414: 'fcs_fault_report',
@@ -289,6 +291,7 @@ export const FUNC_NAMES = {
     0x3DE5: 'ground_phase',
     0x4E10: 'next_phase',
     0x5054: 'autopilot',
+    0x69B8: 'forward_mode',
     0x8F2A: 'ap_drop',
     0xC7C6: 'fcs_proc_modes',
   },

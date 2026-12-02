@@ -132,11 +132,35 @@ static azos_bool fms_vert(const fcs_p0_t *p0)
 }
 
 /**
+ * @brief Extension of the low-speed forward speed range in a tail wind.
+ *
+ * @llr LLR-FCS-GUI-240 With air data valid, the airspeed not declared unreliable and valid
+ *      velocity, the tail-wind component shall be the ground speed along the heading less the
+ *      voted calibrated airspeed, filtered with the time constant GUI_TRC_TAIL_TAU; otherwise it
+ *      shall be 0. The extension shall be GUI_TRC_TAIL_GAIN times the component above
+ *      GUI_TRC_TAIL_DEAD, at least 0 and at most the component and GUI_TRC_TAIL_MAX.
+ * @trace HLR-FCS-242
+ */
+static azos_f32 tail_extension(fcs_p0_t *p0)
+{
+    const fcs_nav_t *n = &p0->nav;
+    azos_f32 raw = 0.0f;
+    azos_f32 hi;
+    if (p0->v.ok[SG_AIR] && !n->ias_unrel && n->vel_ok) {
+        raw = n->vx - p0->v.air.ias;
+    }
+    p0->tail_f += (raw - p0->tail_f) * (FCS_DT / GUI_TRC_TAIL_TAU);
+    hi = fcs_clamp(p0->tail_f, 0.0f, GUI_TRC_TAIL_MAX);
+    return fcs_clamp(GUI_TRC_TAIL_GAIN * (p0->tail_f - GUI_TRC_TAIL_DEAD), 0.0f, hi);
+}
+
+/**
  * @brief Pitch and roll at low speed: translational-rate command and hover hold.
  *
  * @llr LLR-FCS-GUI-005 At low speed with valid velocity, the cyclic (after the dead band) shall
  *      command forward and lateral ground speed up to GUI_TRC_VX_MAX and GUI_TRC_VY_MAX; after
- *      leaving forward flight the stick shall command nothing until re-centred.
+ *      leaving forward flight the stick shall command nothing until re-centred. Forward cyclic
+ *      shall command up to GUI_TRC_VX_MAX plus the tail-wind extension (LLR-FCS-GUI-240).
  * @llr LLR-FCS-GUI-006 With the cyclic centred: NAV shall command a speed toward the waypoint of
  *      min(selected speed, GUI_K_NAV x distance) and change to HOVER within GUI_WP_CAPTURE;
  *      position hold shall command GUI_KPOS times the position error (limited to GUI_POS_VMAX); and
@@ -152,9 +176,9 @@ static azos_bool fms_vert(const fcs_p0_t *p0)
  * @llr LLR-FCS-GUI-203 With the cyclic centred and the FMS commands in use, the velocity target
  *      shall be the FMS ground-velocity command in the heading frame, with position hold
  *      released.
- * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125
+ * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-242
  */
-static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
+static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat, azos_f32 ext)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
@@ -177,7 +201,7 @@ static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
             lon = 0.0f;
             lat = 0.0f;
         }
-        vx_tgt = lon * GUI_TRC_VX_MAX;
+        vx_tgt = lon * ((lon > 0.0f) ? (GUI_TRC_VX_MAX + ext) : GUI_TRC_VX_MAX);
         vy_tgt = lat * GUI_TRC_VY_MAX;
         if ((lon == 0.0f) && (lat == 0.0f)) {
             if (fms_lat(p0)) {
@@ -333,8 +357,10 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
  * @brief Yaw axis.
  *
  * @llr LLR-FCS-GUI-010 In forward flight the yaw-rate command shall be the turn rate of the flight
- *      path, (g sin(phi) cos(theta) + ay_f) / max(vx, GUI_V_COORD_MIN), where ay_f is the lateral
- *      specific force filtered at GUI_K_AY, plus the pedal times GUI_R_PEDAL_FWD.
+ *      path, (g sin(phi) cos(theta) + ay_f) / max(v, GUI_V_COORD_MIN), where ay_f is the lateral
+ *      specific force filtered at GUI_K_AY and v the true airspeed when it is valid and the
+ *      airspeed is not declared unreliable, else the ground speed along the heading, plus the
+ *      pedal times GUI_R_PEDAL_FWD.
  * @llr LLR-FCS-GUI-011 At low speed the pedals shall command yaw rate up to GUI_R_PEDAL and cancel
  *      heading hold; with the pedals centred, heading hold shall engage at the present heading once
  *      the yaw rate is below GUI_HDG_CAPTURE_RATE and command GUI_K_PSI_R x heading error limited
@@ -344,15 +370,18 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
  * @llr LLR-FCS-GUI-207 In forward flight with valid velocity and the ground speed above
  *      GUI_BETA_V_MIN, GUI_K_BETA times the ground track minus the heading, limited to
  *      +/-GUI_R_BETA, shall be added to the yaw-rate command.
- * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135
+ * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135, HLR-FCS-242
  */
 static void yaw(fcs_p0_t *p0, azos_f32 ped)
 {
     fcs_guid_t *g = &p0->guid;
     const fcs_nav_t *n = &p0->nav;
     if (p0->fwd_mode) {
-        azos_f32 v = (n->vx > GUI_V_COORD_MIN) ? n->vx : GUI_V_COORD_MIN;
+        azos_f32 v = (n->tas_ok && !n->ias_unrel) ? n->tas : n->vx;
         azos_f32 a_lat;
+        if (v < GUI_V_COORD_MIN) {
+            v = GUI_V_COORD_MIN;
+        }
         p0->ay_f += GUI_K_AY * (n->ay - p0->ay_f) * FCS_DT;
         a_lat = (FCS_G * sinf(n->phi) * cosf(n->theta)) + p0->ay_f;
         g->r_cmd = (a_lat / v) + (ped * GUI_R_PEDAL_FWD);
@@ -525,8 +554,9 @@ static void protections(fcs_p0_t *p0)
 /**
  * @brief Guidance process (160 Hz, every minor frame).
  *
- * @llr LLR-FCS-GUI-016 In NORMAL law in flight, guidance shall run the forward-flight or the
- *      low-speed pitch and roll laws (by forward-flight mode), the yaw law and the heave law.
+ * @llr LLR-FCS-GUI-016 In NORMAL law in flight, guidance shall update the tail-wind extension
+ *      (LLR-FCS-GUI-240) and run the forward-flight or the low-speed pitch and roll laws (by
+ *      forward-flight mode), the yaw law and the heave law.
  * @llr LLR-FCS-GUI-017 On the ground in NORMAL law, pitch, roll and yaw modes shall be GROUND
  *      with zero attitude and rate commands, the velocity integrators, holds and velocity
  *      commands reset; the heave law shall still run.
@@ -591,6 +621,7 @@ void fcs_proc_guidance(void *arg)
         p0->hdg_hold = false;
         heave(p0);
     } else {
+        azos_f32 ext = tail_extension(p0);
         if (p0->fwd_mode) {
             forward(p0, lon, lat);
         } else {
@@ -598,7 +629,7 @@ void fcs_proc_guidance(void *arg)
                 g->vx_cmd = n->vx;
                 g->vy_cmd = n->vy;
             }
-            low_speed(p0, lon, lat);
+            low_speed(p0, lon, lat, ext);
         }
         yaw(p0, ped);
         heave(p0);
