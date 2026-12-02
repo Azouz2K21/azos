@@ -111,7 +111,8 @@ static hal_status_t nav_read(void *ctx, azos_u8 src, hal_vis_nav_t *out)
     return HAL_OK;
 }
 
-/** TE-VIS-L20: ghost_add shall, while an injected false detection lasts, add the false obstacle
+/** TE-VIS-L20: ghost_add shall, while an injected false detection lasts and is not in the off
+    part of its coming and going (`vision blink`), add the false obstacle
     (SVU_GHOST_ID, a square of SVU_GHOST_HALF_M half sides at its place, its top SVU_GHOST_HEIGHT_M
     above the ground there, its confidence as commanded, its age the pictures since the first
     report it was added to: the same
@@ -126,6 +127,10 @@ static azos_u16 ghost_add(world_t *w, const azos_u8 *bytes, azos_u16 len, azos_u
     azos_u8 bad = 0u;
     uint8_t i;
     if (w->us >= v->ghost_until_us || vis_icd_decode(bytes, len, &r, &bad) != VIS_ICD_OK) return 0u;
+    if (v->ghost_on_s > 0.0 && v->ghost_off_s > 0.0 &&
+        fmod((double)(w->us - v->ghost_blink_us) / PHYS_US_PER_S, v->ghost_on_s + v->ghost_off_s) >= v->ghost_on_s) {
+        return 0u;
+    }
     if ((r.status & HAL_VIS_ST_VALID) == 0u || r.n >= (azos_u8)HAL_VIS_OBST_MAX) return 0u;
     for (i = 0u; i < r.n; i++) {
         if (r.obst[i].id == (azos_u8)SVU_GHOST_ID) return 0u;
@@ -384,9 +389,11 @@ static void power(world_t *w, bool on)
 
 /** TE-VIS-L14: sim_vision_command shall execute `vision on|off`, `vision reset`,
     `vision calib fail|ok` (at the next start), `vision nav 1|2 ok|fail`, `vision nav 1|2 hdg <deg>`,
-    `vision link a|b|c|all ok|off|corrupt` and `vision ghost <ahead m> <s> [<confidence %>]` (a
+    `vision link a|b|c|all ok|off|corrupt`, `vision ghost <ahead m> <s> [<confidence %>]` (a
     false obstacle that far ahead on the heading, in the reports for that long, with that
-    confidence, SVU_GHOST_CONF when none is given; 0 s ends it), and refuse anything else. */
+    confidence, SVU_GHOST_CONF when none is given; 0 s ends it) and `vision blink <on s> <off s>`
+    (from now the false obstacle is in the reports for on, out for off, in turn; 0 0: always in),
+    and refuse anything else. */
 bool sim_vision_command(world_t *w, char **tok, int n)
 {
     sim_vision_t *v = &w->vis;
@@ -447,6 +454,19 @@ bool sim_vision_command(world_t *w, char **tok, int n)
                     secs, (unsigned)v->ghost_conf);
         return true;
     }
+    if (n == SW_VALUE && strcmp(tok[SW_VERB], "blink") == 0) {
+        char *e1 = NULL, *e2 = NULL;
+        const double on_s = strtod(tok[SW_ARG], &e1);
+        const double off_s = strtod(tok[SW_MODE], &e2);
+        if (*e1 != '\0' || *e2 != '\0' || !(on_s >= 0.0 && on_s <= SVU_GHOST_S_MAX) || !(off_s >= 0.0 && off_s <= SVU_GHOST_S_MAX)) {
+            return false;
+        }
+        v->ghost_on_s = on_s;
+        v->ghost_off_s = off_s;
+        v->ghost_blink_us = w->us;
+        world_event(w, "INFO", "Vision false obstacle in the reports %.2f s, out %.2f s, in turn", on_s, off_s);
+        return true;
+    }
     if (n == SW_VALUE && strcmp(tok[SW_VERB], "link") == 0) {
         const int l = find(k_lane, HAL_LANES, tok[SW_ARG]);
         const bool all = strcmp(tok[SW_ARG], "all") == 0;
@@ -474,6 +494,8 @@ void sim_vision_fault_clear(world_t *w)
     }
     for (i = 0; i < (int)HAL_LANES; i++) v->link[i].fault = (uint8_t)SVU_LINK_OK;
     v->ghost_until_us = 0u;
+    v->ghost_on_s = 0.0;
+    v->ghost_off_s = 0.0;
 }
 
 /** TE-VIS-L16: sim_vision_fault_text shall write the command of injected failure item: 0 the

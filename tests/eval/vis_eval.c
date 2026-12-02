@@ -871,7 +871,7 @@ static void appear(int ti, const char *cond, double speed, double pop_m, double 
     const target_t *t = &k_targets[ti];
     char c[160];
     double e_ac = START_RANGE_M - pop_m - 150.0;
-    int k, added = 0;
+    int k, added = 0, shown = 0;
     *first = 0.0;
     *r_new = 0.0;
     *r_old = 0.0;
@@ -897,6 +897,12 @@ static void appear(int ti, const char *cond, double speed, double pop_m, double 
         if (added) {
             for (i = 0u; i < n && *first == 0.0; i++) {
                 if (is_target(t, &out[i], range)) *first = range;
+            }
+            for (i = 0u; i < n && g_verbose && shown < 8; i++) {
+                if (!is_target(t, &out[i], range)) continue;
+                printf("    %.0f m: id %u conf %u; the lanes believe it: %s\n", range, (unsigned)out[i].id,
+                       (unsigned)out[i].conf, lane_on_target(t, range) ? "yes" : "no");
+                shown++;
             }
             if (*r_new == 0.0 && lane_on_target(t, range)) *r_new = range;
             if (*r_old == 0.0 && old_on_target(t, out, n, range)) *r_old = range;
@@ -976,6 +982,17 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "--flight") == 0 && i + 1 < argc) {
             g_fa_only = 1;
             g_fa_pick = atoi(argv[i + 1]);
+        }
+        if (strcmp(argv[i], "--appear") == 0 && i + 4 < argc) {
+            /* --appear <target> <speed m/s> <near side m> <condition>: one appearance, verbose */
+            double f, a, b;
+            int ti = atoi(argv[i + 1]), ci = atoi(argv[i + 4]);
+            if (ti < 0 || ti >= N_TARGETS || ci < 0 || ci >= N_CONDS) return 2;
+            g_verbose = 1;
+            appear(ti, k_conds[ci], atof(argv[i + 2]), atof(argv[i + 3]), &f, &a, &b);
+            printf("%s, %s m/s, appearing at %s m, %s: first report %.0f m; believed %.0f m (before %.0f m)\n",
+                   k_targets[ti].name, argv[i + 2], argv[i + 3], k_conds[ci], f, a, b);
+            return 0;
         }
         if (strcmp(argv[i], "--one") == 0 && i + 3 < argc) {
             double rm, r;

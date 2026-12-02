@@ -74,14 +74,54 @@
 #define FVS_LINK_MS 500u
 
 /**
- * No valid voted report this long, once one has been seen (or the unit has talked for
- * FVS_START_MS): VISION FAIL, ms.
+ * The stale-data timeout: no valid voted report of a new picture this long, once one has been seen
+ * (or the unit has talked for FVS_START_MS), sets VISION FAIL, ms.
  *
  * Ten pictures. Shorter would flash the caution on a single bad picture; longer leaves the crew
- * unaware while the aircraft covers 50 m a second. Valid range 100 .. 10000 ms. Source: design:
- * sensed-obstacles.md. Status: assumed.
+ * unaware while the aircraft covers 50 m a second. Only a new picture counts: the unit sends a
+ * report every 25 ms whether or not it has worked a new picture (avionics-buses.md section 12), so
+ * a unit stuck on one picture that still says VALID is stale too. Valid range 100 .. 10000 ms.
+ * Source: design: sensed-obstacles.md. Status: assumed.
  */
 #define FVS_FAIL_MS 1000u
+
+/**
+ * VISION FAIL ends only while valid reports of new pictures come at most this far apart, ms.
+ *
+ * The hysteresis of the timeout: set at 1 s without a new valid picture, cleared only by pictures
+ * at most three apart (the unit's own pace check allows no more), so a unit whose gaps hover about
+ * 1 s does not set and clear the caution in turn. Valid range 25 .. 1000 ms. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_FAIL_OK_MS 300u
+
+/**
+ * and has done so for this long, ms.
+ *
+ * Twenty pictures in a row: the unit is back, not passing through a good moment. The obstacles of
+ * its reports are used meanwhile: only the caution waits. Valid range 0 .. 30000 ms. Source:
+ * design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_FAIL_CLEAR_MS 2000u
+
+/**
+ * VISION FAIL, once set, stays at least this long, ms.
+ *
+ * Long enough for the crew to read it and for its voice message to end; a caution that comes and
+ * goes faster is noise. Valid range 0 .. 60000 ms. Source: design: sensed-obstacles.md. Status:
+ * assumed.
+ */
+#define FVS_FAIL_MIN_ON_MS 5000u
+
+/**
+ * VISION FAIL, once ended, is not set again for at least this long, ms.
+ *
+ * With the minimum on-time, a unit failing and recovering over and over sounds the caution at most
+ * once in 7 s. It delays a new caution by at most 1 s beyond the timeout, and nothing else: the
+ * kept obstacles and the flight management do not depend on the caution. Valid range 0 .. 60000 ms.
+ * Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_FAIL_MIN_OFF_MS 2000u
 
 /**
  * A unit whose reports have never been valid this long after its first one has failed (VISION
@@ -131,10 +171,12 @@
 #define FVS_DROP_MS 1000u
 
 /**
- * A refused report or obstacle keeps its maintenance fault this long, ms.
+ * A refused report or obstacle keeps its maintenance fault this long; VIS LINK and VIS VOTE end
+ * only when their condition has been false this long, ms.
  *
- * Long enough for the fault log and the maintenance page to show a single refusal. Valid range 0 ..
- * 60000 ms. Source: design: sensed-obstacles.md. Status: assumed.
+ * Long enough for the fault log and the maintenance page to show a single refusal; a link or a vote
+ * that fails and recovers over and over makes one entry every 2 s at most, not one every few steps.
+ * Valid range 0 .. 60000 ms. Source: design: sensed-obstacles.md. Status: assumed.
  */
 #define FVS_HOLD_MS 2000u
 
@@ -235,23 +277,71 @@
 #define FVS_WAY_N ((FVS_SEE_LATE_MS / FVS_WAY_MS) + 1u)
 
 /**
- * An identity first sighted much nearer than expected is acted on only when the vision computer's
- * confidence in it is at least this, %.
+ * The vision computer's picture period: each more picture asked of an identity is this much more
+ * time, ms.
+ *
+ * Ten picture pairs a second (vision.md); the lanes ask pictures and the time they take together,
+ * so a picture the unit leaves out is not made up by a shorter wait. Valid range 25 .. 1000 ms.
+ * Source: design: docs/design/vision.md. Status: assumed.
+ */
+#define FVS_PIC_MS 100u
+
+/**
+ * A first sighting much nearer than expected must be counted in one more picture, and wait
+ * FVS_PIC_MS more, for each this much its centre is inside FVS_SEE_M, m.
+ *
+ * The confirmation scales with how unexpected the sighting is: a centre 130 to 200 m away, no more
+ * than usual; 60 to 130 m, one more picture; nearer (where rain's false obstacles came, 40 to 70 m
+ * ahead), two. The centre, not the near side: the unit's first box of a large obstacle seen in part
+ * is uncertain, and a large obstacle is the less likely to be rain. Waiting only delays credit,
+ * which leaves the aircraft as it is without the vision computer (sensed-obstacles.md section 8,
+ * C3), but it costs a real obstacle room: a 30 m block appearing 150 m ahead at 20 m/s has no
+ * picture to spare (one more picture, 2 m, and it ended in the proximity hover instead of being
+ * flown round: section 9). Valid range 1 .. 700 m. Source: analysis:
+ * tests/scenarios/test_vision_missions.c, tests/eval/vis_eval.c (sensed-obstacles.md section 4.1).
+ * Status: assumed.
+ */
+#define FVS_CLOSE_STEP_M 70.0f
+
+/**
+ * Most pictures asked beyond FVS_CONFIRM_N, count.
+ *
+ * Two pictures, 0.2 s, 4 to 6 m at 20 to 30 m/s. A longer wait does not tell rain's false
+ * obstacles, which last minutes (the confidence does), and costs a real one appearing close the
+ * room it has left. Valid range 0 .. 10 count. Source: design: sensed-obstacles.md. Status:
+ * assumed.
+ */
+#define FVS_CLOSE_EXTRA_N 2u
+
+/**
+ * An identity first sighted much nearer than expected is believed only on a report whose confidence
+ * is at least this, %.
  *
  * The confidence is the evidence of the obstacle's map cells: a cell is confirmed at 50 %
  * (VIS_EV_CONF of VIS_EV_MAX, three sightings); each later picture whose disparities put a sighting
  * in it adds 17 % (VIS_EV_HIT) and each picture that sees through it or past it takes some away.
  * Above 60 % the cells have been sighted again since they were confirmed, at the same place: the
  * disparities of later pictures agree with the first. Rain's false obstacles came at 45 to 50 % and
- * stayed there or fell (to 25 %) in the missions and the evaluation; the real obstacles were at 57
- * to 89 % by their second picture and 61 % or more by their third, when the usual persistence ends.
- * A longer persistence was tried (five pictures over 0.5 s, eight over 0.8 s): rain's false
- * obstacles last minutes, so it did not tell them apart, and a block appearing 150 m ahead at 20
- * m/s, kept 4 to 10 m later, ended in the proximity hover instead of being flown round. Valid range
- * 0 .. 100 %. Source: analysis: tests/scenarios/test_vision_missions.c, tests/eval/vis_eval.c
- * (sensed-obstacles.md section 4.1). Status: assumed.
+ * stayed there or fell (to 25 %) in the missions and the evaluation; real obstacles appearing 100
+ * to 150 m ahead (mast, tower, building, wall, clear air and rain, vis_eval --appear) were at 59 to
+ * 70 % in their first report and 60 to 85 % in their fourth. Valid range 0 .. 100 %. Source:
+ * analysis: tests/scenarios/test_vision_missions.c, tests/eval/vis_eval.c (sensed-obstacles.md
+ * section 4.1). Status: assumed.
  */
-#define FVS_CLOSE_CONF 60u
+#define FVS_CLOSE_CONF_ON 60u
+
+/**
+ * and its count starts again on a report whose confidence is below this; in between, the picture
+ * counts but does not make it believed, %.
+ *
+ * The hysteresis of the confidence: a cell just confirmed is at 50 %, so below it the unit's
+ * evidence is falling and the count starts again; between 50 and 60 % the count goes on (real
+ * obstacles' first reports came at 59 % and a thin mast's went 60, 70, 66, 60, 59 %) but the
+ * identity is believed only on a report at 60 % or more. Once believed it is kept (HLR-FCS-303): a
+ * confidence about the thresholds makes it believed once, never believed and disbelieved in turn.
+ * Valid range 0 .. 100 %. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_CLOSE_CONF_OFF 50u
 
 /* ---- Sensed obstacles kept ------------------------------------------------------------------- */
 
@@ -320,12 +410,56 @@
 #define FVS_AHEAD_V 3.0f
 
 /**
- * OBSTACLE AHEAD stays this long after its condition ends, ms.
+ * Once an obstacle is ahead, the test goes on with FVS_AHEAD_D_M and FVS_AHEAD_H_M this much
+ * larger, m.
+ *
+ * The hysteresis of the test: a track passing 15 m beside a box, or a height 15 m above its top,
+ * moves by a few metres with wind and the controller; 5 m keeps OBSTACLE AHEAD from following
+ * those. Valid range 0 .. 100 m. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_HYST_M 5.0f
+
+/**
+ * and with FVS_AHEAD_S this much longer, s.
+ *
+ * A box at the end of the 15 s look moves in and out of it as the ground speed changes by a few
+ * metres a second; 2 s is 13 % of the look. Valid range 0 .. 60 s. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_HYST_S 2.0f
+
+/**
+ * and with FVS_AHEAD_V this much lower, m/s.
+ *
+ * Slowing to the hover the ground speed passes 3 m/s with gusts of about 1 m/s. Valid range 0 .. 10
+ * m/s. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_V_HYST 1.0f
+
+/**
+ * OBSTACLE AHEAD ends only when its condition has been false this long, ms.
  *
  * A caution that comes and goes within a turn is noise to the crew. Valid range 0 .. 30000 ms.
  * Source: design: sensed-obstacles.md. Status: assumed.
  */
 #define FVS_AHEAD_HOLD_MS 3000u
+
+/**
+ * OBSTACLE AHEAD, once set, stays at least this long, ms.
+ *
+ * Long enough for the crew to read it and for its voice message to end. Valid range 0 .. 60000 ms.
+ * Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_MIN_ON_MS 5000u
+
+/**
+ * OBSTACLE AHEAD, once ended, is not set again for at least this long, ms.
+ *
+ * With the minimum on-time and the hold, the caution sounds at most once in 7 s. It delays only the
+ * caution: the flight management plans round a kept obstacle and holds before it whatever the
+ * caution shows. Valid range 0 .. 60000 ms. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_MIN_OFF_MS 2000u
 
 /**
  * Deceleration counted on to stop: that of the automatic hover the hold engages, m/s^2.
@@ -439,6 +573,10 @@ AZOS_STATIC_ASSERT(((FVS_FRESH_MS) >= 25u) && ((FVS_FRESH_MS) <= 1000u), prm_FVS
 AZOS_STATIC_ASSERT(((FVS_AGE_MAX_MS) >= 100u) && ((FVS_AGE_MAX_MS) <= 2000u), prm_FVS_AGE_MAX_MS);
 AZOS_STATIC_ASSERT(((FVS_LINK_MS) >= 50u) && ((FVS_LINK_MS) <= 5000u), prm_FVS_LINK_MS);
 AZOS_STATIC_ASSERT(((FVS_FAIL_MS) >= 100u) && ((FVS_FAIL_MS) <= 10000u), prm_FVS_FAIL_MS);
+AZOS_STATIC_ASSERT(((FVS_FAIL_OK_MS) >= 25u) && ((FVS_FAIL_OK_MS) <= 1000u), prm_FVS_FAIL_OK_MS);
+AZOS_STATIC_ASSERT((FVS_FAIL_CLEAR_MS) <= 30000u, prm_FVS_FAIL_CLEAR_MS);
+AZOS_STATIC_ASSERT((FVS_FAIL_MIN_ON_MS) <= 60000u, prm_FVS_FAIL_MIN_ON_MS);
+AZOS_STATIC_ASSERT((FVS_FAIL_MIN_OFF_MS) <= 60000u, prm_FVS_FAIL_MIN_OFF_MS);
 AZOS_STATIC_ASSERT(((FVS_START_MS) >= 1000u) && ((FVS_START_MS) <= 15000u), prm_FVS_START_MS);
 AZOS_STATIC_ASSERT(((FVS_VOTE_MS) >= 100u) && ((FVS_VOTE_MS) <= 10000u), prm_FVS_VOTE_MS);
 AZOS_STATIC_ASSERT((FVS_CONFIRM_MS) <= 5000u, prm_FVS_CONFIRM_MS);
@@ -448,8 +586,13 @@ AZOS_STATIC_ASSERT((FVS_HOLD_MS) <= 60000u, prm_FVS_HOLD_MS);
 AZOS_STATIC_ASSERT(((FVS_SEE_LATE_MS) >= 500u) && ((FVS_SEE_LATE_MS) <= 10000u), prm_FVS_SEE_LATE_MS);
 AZOS_STATIC_ASSERT(((FVS_WAY_MS) >= 25u) && ((FVS_WAY_MS) <= 1000u), prm_FVS_WAY_MS);
 AZOS_STATIC_ASSERT(((FVS_WAY_N) >= 2u) && ((FVS_WAY_N) <= 64u), prm_FVS_WAY_N);
-AZOS_STATIC_ASSERT((FVS_CLOSE_CONF) <= 100u, prm_FVS_CLOSE_CONF);
+AZOS_STATIC_ASSERT(((FVS_PIC_MS) >= 25u) && ((FVS_PIC_MS) <= 1000u), prm_FVS_PIC_MS);
+AZOS_STATIC_ASSERT((FVS_CLOSE_EXTRA_N) <= 10u, prm_FVS_CLOSE_EXTRA_N);
+AZOS_STATIC_ASSERT((FVS_CLOSE_CONF_ON) <= 100u, prm_FVS_CLOSE_CONF_ON);
+AZOS_STATIC_ASSERT((FVS_CLOSE_CONF_OFF) <= 100u, prm_FVS_CLOSE_CONF_OFF);
 AZOS_STATIC_ASSERT((FVS_AHEAD_HOLD_MS) <= 30000u, prm_FVS_AHEAD_HOLD_MS);
+AZOS_STATIC_ASSERT((FVS_AHEAD_MIN_ON_MS) <= 60000u, prm_FVS_AHEAD_MIN_ON_MS);
+AZOS_STATIC_ASSERT((FVS_AHEAD_MIN_OFF_MS) <= 60000u, prm_FVS_AHEAD_MIN_OFF_MS);
 AZOS_STATIC_ASSERT((FVS_MSG_TYPE) <= 255u, prm_FVS_MSG_TYPE);
 AZOS_STATIC_ASSERT(((FVS_MSG_OBST_BYTES) >= 28u) && ((FVS_MSG_OBST_BYTES) <= 28u), prm_FVS_MSG_OBST_BYTES);
 AZOS_STATIC_ASSERT(((FVS_MSG_FIXED) >= 19u) && ((FVS_MSG_FIXED) <= 19u), prm_FVS_MSG_FIXED);

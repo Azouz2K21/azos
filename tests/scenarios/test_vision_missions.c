@@ -4,15 +4,17 @@
  *        (hidden=1: in the world and in the camera pictures, not in the uploaded list) are found
  *        by the simulated vision unit, checked, exchanged and voted by the three lanes, kept, and
  *        flown round; an obstacle appearing inside the stopping distance; a camera failing in
- *        flight; false detections; first sightings much nearer than expected. Each case prints
- *        its numbers and checks them against numeric pass criteria. Requirements: HLR-FCS-300 to
- *        HLR-FCS-310 (docs/do178c/SRS-HLR.md section 24); design and safety argument:
- *        docs/design/sensed-obstacles.md.
+ *        flight; false detections; first sightings much nearer than expected; a detection and
+ *        the unit toggling at the thresholds. Each case prints its numbers (with how often each
+ *        caution came, its voice messages and the plans) and checks them against numeric pass
+ *        criteria. Requirements: HLR-FCS-300 to HLR-FCS-311 (docs/do178c/SRS-HLR.md section 24);
+ *        design and safety argument: docs/design/sensed-obstacles.md.
  */
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "aural.h"
 #include "commands.h"
 #include "fcs_internal.h"
 #include "mission.h"
@@ -69,6 +71,13 @@ typedef struct {
     uint8_t close_ids[32]; /**< Which, a bit each. */
     bool ghost_close;    /**< The injected false obstacle was one. */
     bool tgt_close;      /**< A box kept over the target came from one. */
+    unsigned tgt_need;   /**< The pictures that identity had to be counted in. */
+    unsigned ahead_n;    /**< Times OBSTACLE AHEAD came on (lane A). */
+    unsigned fail_n;     /**< Times VISION FAIL came on. */
+    unsigned voice_n;    /**< Voice messages of those two cautions (sim/aural.c, as the cockpit sounds them). */
+    unsigned plan_n;     /**< Planner jobs started by lane A's FMS. */
+    bool was_ahead, was_fail, was_busy; /**< Their state at the last step. */
+    aural_t aural;       /**< The aural sequencer fed with lane A's alerts. */
 } vrun_t;
 
 static void run(double s)
@@ -184,6 +193,7 @@ static void vrun_reset(vrun_t *r)
     r->stop_t = -1.0;
     r->tgt_at = -1.0;
     r->tgt_t = -1.0;
+    aural_init(&r->aural);
 }
 
 /** A kept box of lane A is over an obstacle of the world (centre within its half size plus the
@@ -247,6 +257,30 @@ static void watch(vrun_t *r, double *set_bad_s)
     }
     if (has_cas(0, CAS_OBST_AHEAD) && r->ahead_t < 0.0) r->ahead_t = r->t;
     if (has_cas(0, CAS_VISION_FAIL) && r->fail_t < 0.0) r->fail_t = r->t;
+    if (has_cas(0, CAS_OBST_AHEAD) && !r->was_ahead) r->ahead_n++;
+    if (has_cas(0, CAS_VISION_FAIL) && !r->was_fail) r->fail_n++;
+    if (f->plan.state == (uint8_t)PLN_BUSY && !r->was_busy) r->plan_n++;
+    r->was_ahead = has_cas(0, CAS_OBST_AHEAD);
+    r->was_fail = has_cas(0, CAS_VISION_FAIL);
+    r->was_busy = f->plan.state == (uint8_t)PLN_BUSY;
+    {
+        /* the voice messages, as sim/sitl_main.c feeds the sequencer from the lane's alerts */
+        const msg_tlm_health_t *hl = &W.lane[0].tlm.health;
+        aural_cas_t cas[FCS_CAS_MAX];
+        int n = 0;
+        for (i = 0; i < (int)hl->n_cas && i < (int)FCS_CAS_MAX; i++) {
+            if (hl->cas[i] < (uint8_t)CAS_COUNT) {
+                cas[n].msg = hl->cas[i];
+                cas[n].level = (uint8_t)fcs_cas_table()[hl->cas[i]].level;
+                cas[n].unack = (hl->cas_unack & (1u << i)) != 0u;
+                n++;
+            }
+        }
+        if (aural_step(&r->aural, r->t, false, (W.annunc.aural <= (uint8_t)CAS_COUNT) ? W.annunc.aural : 0u, cas, n) &&
+            (r->aural.msg == (uint8_t)CAS_OBST_AHEAD || r->aural.msg == (uint8_t)CAS_VISION_FAIL)) {
+            r->voice_n++;
+        }
+    }
     if (has_cas(0, CAS_FMS_NO_PATH)) r->no_path = true;
     if (f->ph_hold == (uint8_t)FMS_PH_PROX) r->prox = true;
     for (i = 0; i < (int)FVS_TRK_MAX; i++) {
@@ -260,6 +294,7 @@ static void watch(vrun_t *r, double *set_bad_s)
         if (r->target && k->box != 0u && k->box <= vis(0)->set.n &&
             box_on(&vis(0)->set.box[k->box - 1u], r->tgt_n, r->tgt_e, r->tgt_half)) {
             r->tgt_close = true;
+            r->tgt_need = k->need;
         }
     }
     for (i = 0; i < (int)HAL_LANES; i++) {
@@ -372,6 +407,8 @@ static void report(const char *name, const vrun_t *r)
     printf("    false obstacles kept: %u in the flight, at most %u at once; FMS proximity hover: %s; first sightings much "
            "nearer than expected: %u\n",
            r->off_n, (unsigned)r->other_max, r->prox ? "yes" : "no", r->close_n);
+    printf("    OBSTACLE AHEAD came %u times, VISION FAIL %u times, their voice messages %u; planner jobs %u\n", r->ahead_n,
+           r->fail_n, r->voice_n, r->plan_n);
 }
 
 /** The checks every mission that should reach its landing point passes. */
@@ -700,15 +737,63 @@ static void s_close_real(void)
     fly(&r, 500.0, act, (int)UT_COUNT(act));
     report("an obstacle appearing close ahead on the descent", &r);
     t_add = r.t_act[0];
-    printf("    appeared at %.1f s: kept after %.1f s (from a first sighting much nearer than expected: %s), plan after "
-           "%.1f s, OBSTACLE AHEAD after %.1f s\n",
-           t_add, r.kept_t - t_add, r.tgt_close ? "yes" : "no", r.avoid_t - t_add, r.ahead_t - t_add);
+    printf("    appeared at %.1f s: kept after %.1f s (from a first sighting much nearer than expected: %s, %u pictures "
+           "asked), plan after %.1f s, OBSTACLE AHEAD after %.1f s\n",
+           t_add, r.kept_t - t_add, r.tgt_close ? "yes" : "no", r.tgt_need, r.avoid_t - t_add, r.ahead_t - t_add);
     UT_ASSERT(t_add > 0.0);
     UT_ASSERT(r.tgt_close);
     UT_ASSERT(r.kept_t >= t_add && r.kept_t - t_add <= 2.0);
     UT_ASSERT(r.avoid_t >= t_add);
     UT_ASSERT(r.ahead_t >= t_add);
     check_reached(&r, 10.0);
+}
+
+/**
+ * @verifies HLR-FCS-311 HLR-FCS-302 HLR-FCS-305 HLR-FCS-307 HLR-FCS-308
+ * A detection and the unit toggling at the thresholds, in cruise in clear air. A false obstacle
+ * 380 m ahead comes and goes at the persistence threshold: in the reports for 0.3 s (three
+ * pictures, one short of the lanes' persistence), out for 0.4 s, for 25 s. Later the unit's
+ * reports fail and recover at the VISION FAIL timeout: none for 1.2 s, then 0.6 s of them, six
+ * times. Pass: the false obstacle is kept once and flown round once (one planner job, no
+ * proximity hover); OBSTACLE AHEAD and VISION FAIL each come once, with one voice message each;
+ * no collision; landed within 3 m; the lanes agree.
+ */
+static void s_toggle(void)
+{
+    static const vact_t act[] = {
+        { 0.0, 1200.0, "vision blink 0.3 0.4" },
+        { 0.0, 1200.0, "vision ghost 380 25 70" },
+        { 0.0, 2600.0, "vision link all off" },
+        { 0.0, 2636.0, "vision link all ok" },
+        { 0.0, 2654.0, "vision link all off" },
+        { 0.0, 2690.0, "vision link all ok" },
+        { 0.0, 2708.0, "vision link all off" },
+        { 0.0, 2744.0, "vision link all ok" },
+        { 0.0, 2762.0, "vision link all off" },
+        { 0.0, 2798.0, "vision link all ok" },
+        { 0.0, 2816.0, "vision link all off" },
+        { 0.0, 2852.0, "vision link all ok" },
+        { 0.0, 2870.0, "vision link all off" },
+        { 0.0, 2906.0, "vision link all ok" },
+    };
+    vrun_t r;
+    setup("clear", NULL, ROUTE_EAST);
+    engage();
+    vrun_reset(&r);
+    r.ghost = true;
+    fly(&r, 500.0, act, (int)UT_COUNT(act));
+    report("a detection and the unit toggling at the thresholds", &r);
+    printf("    false obstacle in %u reports; least distance from its footprint %.1f m\n", (unsigned)W.vis.ghost_sent,
+           r.ghost_d);
+    check_reached(&r, 0.0);
+    UT_ASSERT(W.vis.ghost_sent > 0u);
+    UT_ASSERT(r.ghost_kept);
+    UT_EQ(r.plan_n, 1u);
+    UT_ASSERT(!r.prox);
+    UT_ASSERT(r.ghost_d >= 20.0);
+    UT_EQ(r.ahead_n, 1u);
+    UT_EQ(r.fail_n, 1u);
+    UT_EQ(r.voice_n, 2u);
 }
 
 void suite_vision_missions(void)
@@ -725,6 +810,7 @@ void suite_vision_missions(void)
         { "vision missions: a lasting false detection, flown round", s_ghost_persistent },
         { "vision missions: rain on the descent, a weak false obstacle close ahead", s_rain_descent },
         { "vision missions: an obstacle appearing close ahead on the descent, believed", s_close_real },
+        { "vision missions: a detection and the unit toggling at the thresholds", s_toggle },
     };
     (void)ut_run("Missions with the vision computer", cases, UT_COUNT(cases));
 }

@@ -682,8 +682,9 @@ static azos_bool eng_starting(azos_u8 st)
  *      while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
  * @llr LLR-FCS-CAS-812 BACKUP FCS shall be on while FLT_BACKUP_ACTIVE is active and BACKUP FCS FAIL
  *      while FLT_BACKUP_UNAVAIL is active.
- * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD or FLT_VIS_FULL is active,
- *      and VISION FAIL while FLT_VIS_FAIL is.
+ * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD is active (its latch
+ *      already covers an obstacle left out of the map, FLT_VIS_FULL), and VISION FAIL while
+ *      FLT_VIS_FAIL is.
  * @llr LLR-FCS-CAS-802 FCC POWER shall be on while FLT_POWER_LOW, FLT_PWR_SHUTDOWN or
  *      FLT_PWR_LANE_AWAY is active; the electrical power system alerts shall be set by
  *      fcs_elec_cas.
@@ -782,7 +783,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     }
     cond[CAS_BACKUP_FCS] = fault_active(p2, FLT_BACKUP_ACTIVE, FCS_DETAIL_ANY);
     cond[CAS_BACKUP_FAIL] = fault_active(p2, FLT_BACKUP_UNAVAIL, FCS_DETAIL_ANY);
-    cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY) || fault_active(p2, FLT_VIS_FULL, FCS_DETAIL_ANY);
+    cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY);
     cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
 }
 

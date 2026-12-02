@@ -830,7 +830,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fields. Unit and meaning come from the comment of each field.
+Generated from 131 headers: every `typedef struct`, 288 structures with 3532 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2333,6 +2333,8 @@ Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fie
 | `first_ms` | `azos_u32` | ms | Exposure of its first picture (vision computer clock) |
 | `last_ms` | `azos_u32` | ms | Exposure of its last picture |
 | `last_pic` | `azos_u32` |  | Frame counter of its last picture |
+| `close` | `azos_u8` |  | 1: first sighted much nearer than the unit should have seen it: more evidence asked |
+| `foot` | `fcs_vis_box_t` |  | Footprint of its first sighting (of the latest, for a close one that moved off it) |
 
 **`fcs_vis_msg_t`**: The vision message of CCDL channel 2: the sender's latest accepted report and its kept set.
 
@@ -2362,6 +2364,16 @@ Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fie
 | `alt` | `azos_f32` | m | Altitude above mean sea level |
 | `gnd_ok` | `azos_bool` |  | Ground elevation under the aircraft known |
 | `gnd` | `azos_f32` | m above mean sea level | That elevation |
+| `hdg_ok` | `azos_bool` |  | Heading valid |
+| `hdg` | `azos_f32` | rad: where the cameras look | True heading |
+
+**`fcs_vis_way_t`**: A record of the aircraft's way: where it was and where the cameras looked.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `ok` | `azos_bool` |  | Position and heading valid |
+| `pos` | `hal_geo_t` |  | Position, WGS-84 |
+| `hdg` | `azos_f32` | rad | True heading |
 
 **`fcs_vis_tlm_t`**: Vision part of the lane telemetry.
 
@@ -2403,6 +2415,10 @@ Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fie
 | `impl_id` | `azos_u8` |  | Identity refused last |
 | `trk` | `fcs_vis_trk_t[FVS_TRK_MAX]` |  | Identities followed |
 | `set` | `fcs_vis_set_t` |  | Kept obstacles |
+| `way` | `fcs_vis_way_t[FVS_WAY_N]` |  | The aircraft's way: the present record and those of the last FVS_SEE_LATE_MS |
+| `way_i` | `azos_u8` |  | Next record written |
+| `way_n` | `azos_u8` |  | Records held |
+| `way_timer` | `azos_u16` |  | Steps since the last record |
 | `ahead` | `azos_bool` |  | A kept obstacle is ahead (velocity check) |
 | `ahead_box` | `azos_u8` |  | Which |
 | `ahead_hold` | `azos_u16` |  | Steps OBSTACLE AHEAD stays after its condition ends |
@@ -5648,6 +5664,7 @@ Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fie
 | `ghost_n` | `double` | m | Its centre in the simulator's frame |
 | `ghost_e` | `double` | m | Its centre in the simulator's frame |
 | `ghost_s` | `double` | s | Its duration as commanded |
+| `ghost_conf` | `uint8_t` | percent | Its confidence (SVU_GHOST_CONF unless commanded) |
 | `ghost_sent` | `uint32_t` |  | Reports it was added to (all links) |
 | `ghost_seq0` | `uint32_t` |  | Frame counter of the first picture it was added to (0: none yet) |
 
@@ -5907,7 +5924,7 @@ Generated from 131 headers: every `typedef struct`, 287 structures with 3520 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 214 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3586 constants.
+Generated from 214 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3592 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6939,6 +6956,12 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `FVS_HALF_MAX_M` | `600.0f` |  | m | Largest half length or half width of a plausible sensed obstacle |
 | `FVS_TOP_LOW_M` | `50.0f` |  | m | A sensed obstacle whose top is more than this below the ground under the aircraft is refused as implausible |
 | `FVS_TOP_HIGH_M` | `1500.0f` |  | m | and whose top is more than this above it |
+| `FVS_SEE_M` | `200.0f` |  | m | Range within which the vision computer reports an obstacle in view in any weather and light it calls valid |
+| `FVS_SEE_HALF_DEG` | `20.0f` |  | deg | An obstacle counts as in view when its centre is within this angle of the heading |
+| `FVS_SEE_LATE_MS` | `1500u` |  | ms | A first sighting is much nearer than expected when the obstacle had been in view within FVS_SEE_M for this long before it |
+| `FVS_WAY_MS` | `250u` |  | ms | The aircraft's position and heading are recorded this often for the test |
+| `FVS_WAY_N` | `((FVS_SEE_LATE_MS / FVS_WAY_MS) + 1u)` | `7` |  | Records kept: the present one and those of the last FVS_SEE_LATE_MS, count |
+| `FVS_CLOSE_CONF` | `60u` |  | % | An identity first sighted much nearer than expected is acted on only when the vision computer's confidence in it is at least this |
 | `FVS_GROW_TOL_M` | `3.0f` |  | m | A kept obstacle's box grows to hold the newly reported box when that passes it by more than this |
 | `FVS_OPEN_TOP_M` | `300.0f` |  | m | Added to the top of an obstacle whose top was not seen (above the picture) |
 | `FVS_KEEP_M` | `2000.0f` |  | m | A kept sensed obstacle is forgotten once its centre is this far from the aircraft |
@@ -9925,7 +9948,7 @@ Generated from 214 files: every `#define` at file level (include guards and macr
 | `SVU_GHOST_ID` | `250u` |  |  | Identity of the false obstacle added to the reports (`vision ghost`) |
 | `SVU_GHOST_HALF_M` | `10.0` |  | m | Half length and half width of the false obstacle |
 | `SVU_GHOST_HEIGHT_M` | `120.0` |  | m | Height of the false obstacle's top above the ground under it |
-| `SVU_GHOST_CONF` | `70u` |  | percent | Confidence given with the false obstacle |
+| `SVU_GHOST_CONF` | `70u` |  | percent | Confidence given with the false obstacle when the command gives none |
 | `SVU_GHOST_RANGE_MAX_M` | `2000.0` |  | m | Largest distance ahead the command takes |
 | `SVU_GHOST_S_MAX` | `3600.0` |  | s | Longest time the command takes |
 | `SVU_JSON_MAX` | `4096u` |  | bytes | Largest vision object of the status message |

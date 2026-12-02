@@ -10971,9 +10971,9 @@ on_kept shall return true when the reported obstacle meets a kept one (meets).
 
 ### LLR-FCS-FVS-043
 
-believed shall return true when the identity has been in at least FVS_CONFIRM_N pictures over at least FVS_CONFIRM_MS and, for one first sighted much nearer than expected (close) whose report meets no kept obstacle (on_kept), when it has also been in at least FVS_CLOSE_N pictures over at least FVS_CLOSE_MS and the vision computer's confidence in it is at least FVS_CLOSE_CONF.
+believed shall return true when the identity has been in at least FVS_CONFIRM_N pictures over at least FVS_CONFIRM_MS and, for one first sighted much nearer than expected (close) whose report meets no kept obstacle (on_kept), when the vision computer's confidence in it is at least FVS_CLOSE_CONF.
 
-- Function: [`believed`](../../apps/fcs/src/fcs_vis.c#L831)
+- Function: [`believed`](../../apps/fcs/src/fcs_vis.c#L830)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
 - Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
 
@@ -10981,7 +10981,7 @@ believed shall return true when the identity has been in at least FVS_CONFIRM_N 
 
 track_of shall return the slot following the identity; otherwise a free slot, else the slot not seen for the longest time (preferring one not yet confirmed), started for the identity at the picture's exposure.
 
-- Function: [`track_of`](../../apps/fcs/src/fcs_vis.c#L849)
+- Function: [`track_of`](../../apps/fcs/src/fcs_vis.c#L847)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle)
 - Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L355)
 
@@ -10989,7 +10989,7 @@ track_of shall return the slot following the identity; otherwise a free slot, el
 
 sense shall, for each obstacle of the report: refuse it when it is not plausible (holding FVS_FLT_IMPLAUSIBLE with its identity for FVS_HOLD_MS); otherwise count the picture in its identity's slot (track_of), grow its kept obstacle when the identity is confirmed (grow; a report that no longer fits is kept as another obstacle), and confirm it (keep) once it is believed (believed).
 
-- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L899)
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L897)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
 - Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L355), [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
 
@@ -10997,7 +10997,7 @@ sense shall, for each obstacle of the report: refuse it when it is not plausible
 
 At an identity's first picture sense shall record whether it comes much nearer than expected (unexpected: close) and its footprint (foot_of). A report of a close identity not yet confirmed that no longer meets that footprint (meets: it did not stay where it was while the aircraft moved) shall start its count again from this picture, with this footprint.
 
-- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L899)
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L897)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
 - Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L537)
 
@@ -11005,7 +11005,7 @@ At an identity's first picture sense shall record whether it comes much nearer t
 
 Identities not confirmed and not in a picture for FVS_DROP_MS shall be forgotten; confirmed ones too, their kept obstacle staying.
 
-- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L899)
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L897)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
 - Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L355)
 
@@ -11013,7 +11013,7 @@ Identities not confirmed and not in a picture for FVS_DROP_MS shall be forgotten
 
 slab shall narrow [t0, t1] to the parameters t of p + t d within -half to half, and return false when none is (for d = 0: when p is outside).
 
-- Function: [`slab`](../../apps/fcs/src/fcs_vis.c#L957)
+- Function: [`slab`](../../apps/fcs/src/fcs_vis.c#L955)
 - Parent HLRs: [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
 - Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L676)
 
@@ -11021,7 +11021,7 @@ slab shall narrow [t0, t1] to the parameters t of p + t d within -half to half, 
 
 ahead_check shall set ahead, with the obstacle, when with a valid position and altitude and a ground speed above FVS_AHEAD_V the ground track over the next FVS_AHEAD_S passes within FVS_AHEAD_D_M of a kept obstacle's footprint while the aircraft is lower than its top plus FVS_AHEAD_H_M; and clear it otherwise.
 
-- Function: [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L983)
+- Function: [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L981)
 - Parent HLRs: [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
 - Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L676)
 
@@ -11029,7 +11029,7 @@ ahead_check shall set ahead, with the obstacle, when with a valid position and a
 
 fcs_vis_step shall vote the report of the step (vote); a voted report with a message counter other than the last voted one is new. A new report with the VALID status bit shall mark the unit seen and restart the time since the last valid report, and its obstacles shall be used (sense) when its frame counter differs from the last picture used. Any other step adds one to the time since the last valid report. Any voted report marks the unit as talking; the time since the first one is counted.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1037)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1035)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
 - Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L284), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L625)
 
@@ -11037,7 +11037,7 @@ fcs_vis_step shall vote the report of the step (vote); a voted report with a mes
 
 FVS_FLT_FAIL shall be set, with the last voted status, while the time since the last valid voted report is at least FVS_FAIL_MS and the unit has been seen, or has been talking for at least FVS_START_MS; the kept obstacles are not changed by it.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1037)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1035)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
 - Verified by: [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L625)
 
@@ -11045,7 +11045,7 @@ FVS_FLT_FAIL shall be set, with the last voted status, while the time since the 
 
 Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft (valid position) shall be forgotten (drop_box), and FVS_FLT_IMPLAUSIBLE held while its time runs; the way shall be recorded (way_step); the step shall end with the check of obstacles ahead (ahead_check), and the kept obstacle given in the telemetry shall move to the next one every FVS_TLM_HOLD_MS.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1037)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1035)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
 - Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L401), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L486), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L720)
 
@@ -11053,7 +11053,7 @@ Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft (valid 
 
 fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, while an obstacle is ahead (ahead_check), the flight management is avoiding a sensed obstacle or a kept obstacle was left out of the map, and for FVS_AHEAD_HOLD_MS after; and FVS_FLT_FULL, with the number left out, while any is.
 
-- Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1098)
+- Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1096)
 - Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
 - Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L676)
 
@@ -11061,7 +11061,7 @@ fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, while an obstacl
 
 fcs_vis_tlm shall give the number of kept obstacles and of identities followed, the flags (seen, VISION FAIL, OBSTACLE AHEAD, the last new voted report had the VALID status bit) and the kept obstacle of the telemetry index with that index (LLR-FCS-FVS-033).
 
-- Function: [`fcs_vis_tlm`](../../apps/fcs/src/fcs_vis.c#L1119)
+- Function: [`fcs_vis_tlm`](../../apps/fcs/src/fcs_vis.c#L1117)
 - Parent HLRs: [HLR-FCS-309](SRS-HLR.md#hlr-fcs-309-sensed-obstacles-in-the-telemetry)
 - Verified by: [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L720)
 

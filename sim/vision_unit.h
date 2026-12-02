@@ -92,6 +92,8 @@ typedef struct {
     uint8_t ghost_conf;                        /**< Its confidence, percent (SVU_GHOST_CONF unless commanded). */
     uint32_t ghost_sent;                       /**< Reports it was added to (all links). */
     uint32_t ghost_seq0;                       /**< Frame counter of the first picture it was added to (0: none yet). */
+    double ghost_on_s, ghost_off_s;            /**< It comes and goes: in the reports for on, out for off, in turn (0: always in). */
+    uint64_t ghost_blink_us;                   /**< When that started. */
 } sim_vision_t;
 
 /** Off, no injected failure. */
