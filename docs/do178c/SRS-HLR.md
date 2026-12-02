@@ -4137,7 +4137,8 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   a caution sounds at most once in 7 s however its input toggles; the release of VISION FAIL
   needs the unit back, not passing through a good moment. The alerts are the crew's: the flight
   management plans round a kept obstacle and holds before it whatever they show, so the minimum
-  off-time delays a caution and nothing else. Belief has its own hysteresis (HLR-FCS-310) and is
+  off-time acts on the caution only (it delays one whose condition lasts and drops one whose
+  condition ends inside it). Belief has its own hysteresis (HLR-FCS-310) and is
   never taken back, so the kept set, and with it the plan, changes once for a detection that
   comes and goes.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
