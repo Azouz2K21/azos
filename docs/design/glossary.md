@@ -301,11 +301,21 @@ there when you add such an item. A signal with no meaning shows "no description 
 | Disparity | How many pixels apart a point is in the left and the right picture: focal length × baseline / distance. | 1000 px·m / distance: 2.5 px at 400 m. |
 | Lens distortion | A real lens bends straight lines, more toward the corners (barrel distortion). | The Brown-Conrady model, `cam_lens_project`; 9 px in the corners. |
 | Calibration data | The measured lens and mounting of each camera (focal length, principal point, distortion, mounting error), which a vision computer needs to undo them. | `sim_camera_lens`, `cam_lens_t`. |
-| Rectification | Redrawing the two pictures as two ideal, parallel cameras would have taken them, so that a point is on the same row in both. | The vision computer's first step (not in the simulator). |
+| Rectification | Redrawing the two pictures as two ideal, parallel cameras would have taken them, so that a point is on the same row in both. | The vision computer's first step, `vis_rect.c` ([vision.md](vision.md) section 3). |
 | Exposure, gain | How long the sensor collects light for a picture, and how much its signal is amplified afterwards. A camera lengthens the exposure and then raises the gain as the light goes; the noise rises with the gain. | `exposure_set`, `frame_finish` (`sim/camera.c`). |
 | Visibility (meteorological optical range) | The distance at which a black object keeps 2 % of its contrast against the horizon; contrast falls as exp(−3.912 × distance / visibility) (Koschmieder). | `env vis`; `CAM_KOSCHMIEDER`. |
 | Hidden obstacle | An obstacle that stands in the simulated world but is not sent to the flight computers with the route: they can only see it. | `obs add ... hidden=1`, the HIDDEN tick of the MISSION tab ([obstacles.md](obstacles.md)). |
 | Ground truth | What is really there, known because the simulator made it: here the true distance and the obstacle behind every pixel, to check a vision algorithm against. | `sim_camera_capture` (depth and id maps). |
+| Vision computer | A unit of its own, outside the three lanes, that finds obstacles in the forward cameras' pictures and reports them to the lanes, which check the reports and decide what to do. | `apps/vision`, simulated by `sim/vision_unit.c` ([vision.md](vision.md)). |
+| Stereo matching, block matching | Finding, for each pixel of the left picture, how far along its row the same small window is in the right picture: its disparity. | Sum of absolute differences of 9 × 9 windows, `vis_stereo.c`. |
+| SAD | Sum of absolute differences: the cost of a match, the smaller the better. | `vis_match_row`. |
+| Left-right check | A match is kept only when the right picture's own best match points back to the same pixel; occluded pixels fail it. | `VIS_LR_MAX`. |
+| Sub-pixel disparity | The disparity to a fraction of a pixel, from a parabola through the costs round the best. | A sixteenth of a pixel, `VIS_SUB`. |
+| Aperture problem | Along an edge, a window matches equally well anywhere on the edge: a stereo match on a near-horizontal edge slides along it with the slightest vertical misalignment of the two pictures. | Windows dominated by such edges get no disparity: the edge-direction picture, `vis_hz_rows`, `VIS_HZ_MAX` ([vision.md](vision.md) section 4). |
+| Ground removal | Taking away the matched pixels that lie on the ground, from the attitude and height of the aircraft, so that only what stands up remains. | `vis_cells_row` ([vision.md](vision.md) section 5). |
+| Sighting | A run of pixels standing above the ground at about one distance in one direction of one picture: the vision computer's raw find. | `vis_cells_hits`. |
+| Obstacle map (evidence grid) | A grid of 4 m cells fixed to the ground in which sightings add evidence and what the camera sees through loses it, so that obstacles build up over pictures and noise is forgotten. | `vis_map.c`, 512 × 512 cells. |
+| Sensed-obstacle report | The vision computer's message to each lane, 40 times a second: counter, picture time, status and up to 8 obstacles as boxes, with a CRC. | [avionics-buses.md](../icd/avionics-buses.md) section 12, `vis_icd.c`. |
 
 ## Abbreviations
 
@@ -384,7 +394,10 @@ there when you add such an item. A signal with no meaning shows "no description 
 | `SF_`, `FM_`, `LF_`, `LP_` | Simulator: faulted sensor group, fault mode, lane fault, lane power state | `sim/world.h` |
 | `CAM_`, `cam_` | Simulator: the forward cameras and their renderer (constant, failure, pixel identity; type and function) | `sim/camera.h`, `sim/camera_params.h` |
 | `OBS_`, `sim_obst` | Simulator: the obstacles of the world | `sim/obstacles.h` |
-| `TE-OBS-`, `TE-CAM-` | Requirements of the test equipment (simulator and ground station): obstacles, cameras; `-Lnn` the low-level ones | [obstacles.md](obstacles.md), [camera.md](camera.md) |
+| `VIS_`, `vis_` | Vision computer (constant, fault, type and function) | `apps/vision/include/` |
+| `HAL_VIS_`, `hal_vis_` | Vision computer's hardware interface and sensed-obstacle report | `hal_vision.h`, `hal_vis_report.h` |
+| `SVU_`, `sim_vision` | Simulator: the simulated vision computer unit | `sim/vision_unit.h` |
+| `TE-OBS-`, `TE-CAM-`, `TE-VIS-` | Requirements of the test equipment (simulator and ground station): obstacles, cameras, vision unit; `-Lnn` the low-level ones | [obstacles.md](obstacles.md), [camera.md](camera.md), [vision.md](vision.md) |
 | `p0`, `p1`, `p2`, `p3` | The data of partitions P0 to P3 inside `fcs_lane_t` | `fcs_lane.h` |
 | `v.` | Voted sensor data (`fcs_voted_t`) | `fcs_types.h` |
 | `nav.`, `guid.` | Navigation solution, guidance commands | `fcs_types.h` |
@@ -817,7 +830,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fields. Unit and meaning come from the comment of each field.
+Generated from 129 headers: every `typedef struct`, 279 structures with 3429 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2271,6 +2284,342 @@ Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fie
 | `text` | `const azos_char *` |  | Message text |
 | `level` | `fcs_cas_level_t` |  | Level |
 
+#### `apps/vision/include/vis_app.h`
+
+**`vis_nav_sample_t`**: The navigation sources as the input process read them at one time.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `t_us` | `azos_u64` | us | AZOS time of the reading |
+| `nav` | `hal_vis_nav_t[HAL_VIS_NAV_SOURCES]` |  | Each source, its position carried forward (vis_app.c nav_carry) |
+
+**`vis_msg_sense_t`**: Message of the port "sense": the state of the sensing partition.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `beat` | `azos_u32` |  | One more in every message |
+| `seq` | `azos_u32` |  | Frame counter of the last picture whose obstacles were taken out (0: none yet) |
+| `t_us` | `azos_u64` | us | Its exposure, AZOS time |
+| `pictures` | `azos_u32` |  | Pictures whose obstacles were taken out since the partition started |
+| `dropped` | `azos_u32` |  | Picture pairs not worked on since then (the pipeline was busy, or the pair incomplete) |
+| `units` | `azos_u16` |  | Releases the last finished picture used |
+| `status` | `azos_u8` |  | HAL_VIS_ST_CAM_L, _CAM_R, _ALIGN and _NAV as they are now |
+| `outcome` | `azos_u8` |  | vis_outcome_t of the last finished picture |
+| `more` | `azos_u8` |  | More obstacles than the report holds |
+| `n` | `azos_u8` |  | Obstacles used |
+| `pad` | `azos_u16` |  | Alignment (zero) |
+| `obst` | `hal_vis_obst_t[HAL_VIS_OBST_MAX]` |  | Obstacles of that picture seen in at least VIS_RPT_AGE_MIN pictures, nearest first |
+
+**`vis_check_t`**: A check with persistence: bad after VIS_CHK_BAD_N bad results in a row, good again after VIS_CHK_GOOD_N good ones.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `bad` | `azos_u8` |  | Bad results in a row |
+| `good` | `azos_u8` |  | Good results in a row |
+| `ok` | `azos_bool` |  | State |
+
+**`vis_sense_t`**: Data of partition SENSE (its memory region).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `pipe` | `vis_pipe_t` |  | The pipeline |
+| `ready` | `azos_bool` |  | The calibrations were read and accepted |
+| `in_work` | `azos_bool` |  | A picture pair is in the pipeline |
+| `work_seq` | `azos_u32` |  | Its frame counter |
+| `work_t` | `azos_u64` | us | Its exposure, AZOS time |
+| `fix_why` | `azos_u8` |  | vis_nav_why_t of its fix |
+| `ring` | `vis_nav_sample_t[VIS_NAV_RING]` |  | Navigation history, oldest overwritten |
+| `ring_at` | `azos_u8` |  | Next entry to write |
+| `ring_n` | `azos_u8` |  | Entries written (up to VIS_NAV_RING) |
+| `raw_pos` | `hal_geo_t[HAL_VIS_NAV_SOURCES]` |  | Per source: the position as the source last gave it |
+| `raw_t` | `azos_u64[HAL_VIS_NAV_SOURCES]` | us | Per source: when that position first came (0: never) |
+| `last_seq` | `azos_u32` |  | Frame counter of the last pair taken or passed over |
+| `cam_seq` | `azos_u32[HAL_VIS_EYES]` |  | Per camera: frame counter of its newest picture |
+| `cam_t` | `azos_u64[HAL_VIS_EYES]` |  | Per camera: AZOS time its newest picture came (0: none yet) |
+| `cam` | `vis_check_t[HAL_VIS_EYES]` |  | Per camera: the picture checks (frozen, flat) |
+| `align` | `vis_check_t` |  | The alignment check |
+| `nav_ok` | `azos_u8` |  | Navigation usable now (vis_nav_choose on the newest reading) |
+| `nav_why` | `azos_u8` |  | vis_nav_why_t of the last choice |
+| `flt` | `azos_u32[HAL_VIS_EYES]` |  | Bit c of entry k: fault code c with detail k (or of a fault without a camera detail, entry 0) detected and not yet gone |
+| `msg` | `vis_msg_sense_t` |  | The message of the port |
+
+**`vis_out_t`**: Data of partition REPORT (its memory region).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `count` | `azos_u32` |  | Message counter of the last report |
+| `rpt` | `hal_vis_report_t` |  | The last report |
+| `wire` | `azos_u8[HAL_VIS_RPT_MAX_BYTES]` |  | It serialised |
+| `len` | `azos_u16` |  | Its length |
+| `sent` | `azos_u32[HAL_LANES]` |  | Per lane: reports the link took |
+| `flt` | `azos_u32[HAL_LANES]` |  | Bit c of entry k: fault code c for lane k (or of a fault without a lane detail, entry 0) detected and not yet gone |
+
+**`vis_app_t`**: The application.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `hal` | `const hal_vis_t *` |  | The vision computer's hardware |
+| `os` | `azos_t *` |  | Its AZOS instance |
+| `sense` | `vis_sense_t` |  | P0 data |
+| `out` | `vis_out_t` |  | P1 data |
+| `parts` | `azos_partition_cfg_t[VIS_PART_COUNT]` |  | Partition table |
+| `procs` | `azos_process_cfg_t[VIS_PROC_COUNT]` |  | Schedule table |
+| `ports` | `azos_port_cfg_t[VIS_PORT_COUNT]` |  | Port table |
+| `regions` | `azos_region_cfg_t[VIS_PART_COUNT]` |  | Memory regions: each partition's data |
+| `cfg` | `azos_config_t` |  | The configuration |
+
+#### `apps/vision/include/vis_ground.h`
+
+**`vis_view_t`**: How the rectified camera sees the level world at one exposure.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `fwd` | `azos_f32[VIS_AXES]` |  | Level forward in rectified camera axes |
+| `right` | `azos_f32[VIS_AXES]` |  | Level right in rectified camera axes |
+| `down` | `azos_f32[VIS_AXES]` |  | Down in rectified camera axes |
+| `cam_h` | `azos_f32` | m | Left optical centre above the ground under the aircraft |
+| `cam_fwd` | `azos_f32` | m | Left optical centre ahead of the aircraft reference point, level axes |
+| `cam_right` | `azos_f32` | m | Left optical centre right of the aircraft reference point, level axes |
+| `fb` | `azos_f32` |  | Disparity times distance: VIS_F_PX times the baseline, px m |
+| `ax` | `azos_f32[VIS_W]` |  | Per picture column: (x - VIS_CX) / VIS_F_PX |
+
+**`vis_cells_t`**: Counts of one picture's matched pixels and the table of level columns and disparities.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `n` | `azos_u16[VIS_BINS][VIS_UW]` |  | Pixels above the ground per disparity bin and level column |
+| `frac` | `azos_u16[VIS_BINS][VIS_UW]` |  | Sum of their level disparities above the start of the bin, 1/VIS_SUB px |
+| `top` | `azos_s16[VIS_BINS][VIS_UW]` |  | Smallest slope of them (the highest pixel), 1/VIS_SLOPE_ONE |
+| `bot` | `azos_s16[VIS_BINS][VIS_UW]` |  | Largest slope of them (the lowest pixel), 1/VIS_SLOPE_ONE |
+| `row` | `azos_u16[VIS_BINS][VIS_UW]` |  | First picture row of them |
+| `seen` | `azos_u8[VIS_UW]` |  | A matched pixel fell in this level column |
+| `high` | `azos_u8[VIS_UW]` |  | A pixel of this level column is higher above the camera than is counted |
+| `edge` | `azos_f32[VIS_UW]` |  | Largest slope (down over forward) of a pixel on the picture's border in this level column (-VIS_BIG: none) |
+| `valid` | `azos_u32` |  | Matched pixels placed |
+| `ground` | `azos_u32` |  | Of them on the ground (inside the tolerance) |
+| `above` | `azos_u32` |  | Above the ground and counted in the table |
+| `below` | `azos_u32` |  | Below the ground by more than the tolerance |
+| `out` | `azos_u32` |  | Above the ground but not counted: too high, too near or too far |
+| `resid` | `azos_u32[VIS_RES_BINS]` |  | Histogram of disparity minus the disparity of the ground at that pixel |
+
+**`vis_hit_t`**: One sighting: a full run of cells of a level column.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `fwd` | `azos_f32` | m | Ahead of the aircraft reference point, level axes |
+| `right` | `azos_f32` | m | Right of it |
+| `sigma` | `azos_f32` | m | Standard deviation of fwd from the disparity error |
+| `top` | `azos_f32` | m | Highest pixel above the ground, at the sighting's distance |
+| `bot` | `azos_f32` | m | Lowest pixel above the ground, at the sighting's distance |
+| `n` | `azos_u16` |  | Pixels |
+| `open` | `azos_bool` |  | The top is not known: it is in the first rows of the picture or higher than is counted |
+
+#### `apps/vision/include/vis_map.h`
+
+**`vis_obj_t`**: An obstacle taken from the map.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `azos_u8` |  | Identity kept from picture to picture (1 to VIS_ID_MAX; 0: none) |
+| `conf` | `azos_u8` | percent of VIS_EV_MAX | Confidence: mean evidence of its cells |
+| `flags` | `azos_u8` |  | VIS_F_OPEN, VIS_F_NEW |
+| `age` | `azos_u8` |  | Pictures in a row it has been taken out of the map with this identity (saturates at VIS_AGE_MAX) |
+| `cells` | `azos_u16` |  | Map cells |
+| `n` | `azos_f32` | m | Centre north and east of the map anchor |
+| `e` | `azos_f32` | m | Centre north and east of the map anchor |
+| `half_len` | `azos_f32` | m | Half length along hdg |
+| `half_wid` | `azos_f32` | m | Half width across hdg |
+| `hdg` | `azos_f32` | rad | Direction of the length axis from true north (0 to below pi) |
+| `top` | `azos_f32` | m | Top above mean sea level |
+| `range` | `azos_f32` | m | From the aircraft to the centre less the half length, not below 0 |
+| `pos` | `hal_geo_t` |  | Centre, WGS-84 |
+
+**`vis_group_t`**: Running sums of one group of joined cells.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `cells` | `azos_u32` |  | Cells |
+| `ev` | `azos_u32` |  | Sum of their evidence |
+| `a0` | `azos_f32[VIS_BOX_ANGLES]` |  | Per direction: smallest place of a cell along it, cells |
+| `a1` | `azos_f32[VIS_BOX_ANGLES]` |  | Per direction: largest place along it |
+| `b0` | `azos_f32[VIS_BOX_ANGLES]` |  | Per direction: smallest place across it |
+| `b1` | `azos_f32[VIS_BOX_ANGLES]` |  | Per direction: largest place across it |
+| `top` | `azos_s16` |  | Highest top of its cells, VIS_ALT_LSB_M |
+| `flags` | `azos_u8` |  | VIS_F_OPEN when any cell has it |
+
+**`vis_map_t`**: The map.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `anchor` | `hal_geo_t` |  | WGS-84 position of the origin of the map's metres |
+| `kn` | `azos_f32` |  | Metres of one position code north and east at the anchor |
+| `ke` | `azos_f32` |  | Metres of one position code north and east at the anchor |
+| `placed` | `azos_bool` |  | The anchor is set and the window is valid |
+| `clear_row` | `azos_u16` |  | Rows still to empty after a reset (0: none) |
+| `gi` | `azos_s32` |  | Cell numbers (north, east) of the window's first row and column |
+| `gj` | `azos_s32` |  | Cell numbers (north, east) of the window's first row and column |
+| `ac_n` | `azos_f32` | m | Aircraft north and east of the anchor |
+| `ac_e` | `azos_f32` | m | Aircraft north and east of the anchor |
+| `ev` | `azos_u8[VIS_MAP_CELLS]` |  | Evidence, 0 to VIS_EV_MAX |
+| `flag` | `azos_u8[VIS_MAP_CELLS]` |  | VIS_F_HIT, VIS_F_OPEN |
+| `top` | `azos_s16[VIS_MAP_CELLS]` |  | Top above mean sea level, VIS_ALT_LSB_M |
+| `label` | `azos_u16[VIS_MAP_CELLS]` |  | Group label of the cell at the last extraction (0: none) |
+| `rows` | `azos_u16[VIS_MAP_N]` |  | Per ring row: its cells with evidence |
+| `parent` | `azos_u16[VIS_LABELS_MAX]` |  | Label joined to (itself: a group) |
+| `n_labels` | `azos_u16` |  | Labels given in this extraction |
+| `group` | `vis_group_t[VIS_LABELS_MAX]` |  | Sums per group label |
+| `obj` | `vis_obj_t[VIS_OBJ_MAX]` |  | Obstacles of the present picture, nearest first |
+| `n_obj` | `azos_u8` |  | Their number |
+| `prev` | `vis_obj_t[VIS_OBJ_MAX]` |  | Obstacles of the picture before |
+| `n_prev` | `azos_u8` |  | Their number |
+| `next_id` | `azos_u8` |  | Identity given last |
+| `more` | `azos_bool` |  | There were more groups or labels than can be held |
+| `dir_n` | `azos_f32[VIS_BOX_ANGLES]` |  | North part of the unit vector of each box direction |
+| `dir_e` | `azos_f32[VIS_BOX_ANGLES]` |  | East part of it |
+
+**`vis_look_t`**: What the map needs to know about the present picture to let unseen cells fade.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `cpsi` | `azos_f32` |  | Cosine and sine of the true heading |
+| `spsi` | `azos_f32` |  | Cosine and sine of the true heading |
+| `seen` | `const azos_u8 *` |  | Per level column: a matched pixel fell in it (VIS_UW entries) |
+| `nearest` | `const azos_f32 *` | m | Per level column: forward distance of the nearest sighting (0: none) |
+| `sigma` | `const azos_f32 *` | m | Per level column: sigma of that sighting's distance |
+
+#### `apps/vision/include/vis_mon.h`
+
+**`vis_pic_t`**: What was measured on one camera's picture as it came.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `sum` | `azos_u32` |  | Sum of the sampled pixels |
+| `sq` | `azos_u32` |  | Sum of their squares |
+| `n` | `azos_u32` |  | Sampled pixels |
+| `sig` | `azos_u32` |  | Signature of the sampled pixels: two pictures with the same signature are taken as the same picture |
+
+**`vis_align_t`**: Result of the alignment check of one picture pair.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `tested` | `azos_u8` |  | Patches with enough texture across and along the rows |
+| `off` | `azos_u8` |  | Of them, those that match clearly better in another row |
+| `dy` | `azos_s8[VIS_AL_PATCHES]` |  | Per patch: row offset of the best match (0 when not tested) |
+
+#### `apps/vision/include/vis_pipe.h`
+
+**`vis_fix_t`**: Where the aircraft was when the pictures were taken.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `phi` | `azos_f32` | rad | Roll, pitch and true heading |
+| `theta` | `azos_f32` | rad | Roll, pitch and true heading |
+| `psi` | `azos_f32` | rad | Roll, pitch and true heading |
+| `pos` | `hal_geo_t` |  | Position, WGS-84 |
+| `alt` | `azos_f32` | m | Altitude above mean sea level |
+| `height` | `azos_f32` | m | Aircraft reference point above the ground under it |
+| `valid` | `azos_bool` |  | All of them are known |
+
+**`vis_pipe_t`**: State and working memory of the pipeline.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `rect` | `vis_rect_t` |  | Rectification data |
+| `match` | `vis_match_t` |  | Matcher |
+| `view` | `vis_view_t` |  | View of the present picture |
+| `cells` | `vis_cells_t` |  | Table of level columns and disparities |
+| `map` | `vis_map_t` |  | Obstacle map |
+| `img` | `azos_u8[HAL_VIS_EYES][VIS_PIX]` |  | Rectified pictures |
+| `pre` | `azos_u8[HAL_VIS_EYES][VIS_PIX]` |  | Prefiltered, full size |
+| `hz` | `azos_u8[VIS_PIX]` |  | Edge-direction picture of the left camera, full size |
+| `hhz` | `azos_u8[VIS_HPIX]` |  | The same, half size |
+| `qhz` | `azos_u8[VIS_QPIX]` |  | The same, quarter size |
+| `half` | `azos_u8[HAL_VIS_EYES][VIS_HPIX]` |  | Half size |
+| `hpre` | `azos_u8[HAL_VIS_EYES][VIS_HPIX]` |  | Prefiltered, half size |
+| `quar` | `azos_u8[HAL_VIS_EYES][VIS_QPIX]` |  | Quarter size |
+| `qpre` | `azos_u8[HAL_VIS_EYES][VIS_QPIX]` |  | Prefiltered, quarter size |
+| `disp` | `azos_s16[VIS_PIX]` |  | Disparity of the left picture, 1/VIS_SUB px of the full size (VIS_DISP_NONE: none) |
+| `row` | `azos_s16[VIS_W]` |  | One matched row |
+| `nearest` | `azos_f32[VIS_UW]` | m | Per level column: forward distance of the nearest sighting (0: none) |
+| `nsig` | `azos_f32[VIS_UW]` | m | Per level column: sigma of that sighting's distance |
+| `src` | `const azos_u8 *[HAL_VIS_EYES]` |  | The pictures in work, as the cameras gave them |
+| `fix` | `vis_fix_t` |  | Where the aircraft was at the exposure |
+| `stage` | `azos_u8` |  | vis_stage_t |
+| `level` | `azos_u8` |  | Size being matched (0: full) |
+| `at` | `azos_u16` |  | Next row, column or step of the stage |
+| `units` | `azos_u32` |  | Releases used by the picture in work |
+| `units_last` | `azos_u32` |  | Releases the last finished picture used |
+| `pic` | `vis_pic_t[HAL_VIS_EYES]` |  | Measures of the pictures as they came |
+| `prev_sig` | `azos_u32[HAL_VIS_EYES]` |  | Signature of each camera's last picture |
+| `have_prev` | `azos_bool` |  | A picture pair was measured before |
+| `cam` | `azos_u8[HAL_VIS_EYES]` |  | VIS_CAM_\* bits of each camera's present picture |
+| `align` | `vis_align_t` |  | Alignment check of the present pair |
+| `outcome` | `azos_u8` |  | vis_outcome_t of the last finished picture |
+| `mstats` | `vis_match_stats_t[VIS_LEVELS]` |  | Matcher counts per size of the present picture |
+| `sightings` | `azos_u16` |  | Sightings of the present picture |
+| `floating` | `azos_u16` |  | Sightings of the present picture refused as floating |
+| `mapped` | `azos_bool` |  | The present picture's sightings went into the map |
+
+#### `apps/vision/include/vis_rect.h`
+
+**`vis_mat_t`**: A 3 x 3 matrix: m[i][j] is row i, column j.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `m` | `azos_f32[VIS_AXES][VIS_AXES]` |  | Elements |
+
+**`vis_rect_t`**: Rectification data of the camera pair, built once from the calibrations.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lut` | `azos_u32[HAL_VIS_EYES][VIS_PIX]` |  | Per rectified pixel and camera: the place in the camera's picture that it is taken from: index of the top left of the four pixels, then the weights of the right column and of the lower row in 1/VIS_LUT_ONE; VIS_LUT_NONE when the place is outside the picture |
+| `axes` | `vis_mat_t` |  | Rectified camera axes in body axes: column j is axis j (from rectified to body axes) |
+| `eye` | `vis_mat_t[HAL_VIS_EYES]` |  | From rectified to each camera's as-built axes |
+| `pos` | `azos_f32[VIS_AXES]` | m | Left optical centre in body axes |
+| `base` | `azos_f32` | m | Distance between the optical centres |
+| `x0` | `azos_u16` |  | Rectangle (inclusive) inside which both rectified pictures are complete |
+| `x1` | `azos_u16` |  | Rectangle (inclusive) inside which both rectified pictures are complete |
+| `y0` | `azos_u16` |  | Rectangle (inclusive) inside which both rectified pictures are complete |
+| `y1` | `azos_u16` |  | Rectangle (inclusive) inside which both rectified pictures are complete |
+| `ok` | `azos_bool` |  | The table was built from two acceptable calibrations |
+
+#### `apps/vision/include/vis_stereo.h`
+
+**`vis_match_stats_t`**: What became of the pixels of the rows matched since vis_match_begin.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `tried` | `azos_u32` |  | Pixels inside the matching rectangle |
+| `valid` | `azos_u32` |  | Pixels given a disparity |
+| `flat` | `azos_u32` |  | Refused: not enough texture in the window |
+| `edge` | `azos_u32` |  | Refused: near-horizontal edges outweigh the rest of the window |
+| `noisy` | `azos_u32` |  | Refused: the best match is not good enough for its texture |
+| `twofold` | `azos_u32` |  | Refused: another disparity matches nearly as well |
+| `onesided` | `azos_u32` |  | Refused: the right picture's own best match is elsewhere |
+| `limit` | `azos_u32` |  | Refused: the best match is at the end of the search range |
+
+**`vis_match_t`**: State of the matcher for one pair of pictures.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `w` | `azos_u16` |  | Picture size, px |
+| `h` | `azos_u16` |  | Picture size, px |
+| `x0` | `azos_u16` |  | Rectangle (inclusive) inside which both pictures are complete |
+| `x1` | `azos_u16` |  | Rectangle (inclusive) inside which both pictures are complete |
+| `y0` | `azos_u16` |  | Rectangle (inclusive) inside which both pictures are complete |
+| `y1` | `azos_u16` |  | Rectangle (inclusive) inside which both pictures are complete |
+| `nd` | `azos_u16` |  | Disparities searched: 0 to nd - 1 |
+| `y` | `azos_u16` |  | Next row to match |
+| `col` | `azos_s16[VIS_ND_MAX][VIS_W]` |  | Per disparity and column: \|left - right\| summed over the window's rows |
+| `cost` | `azos_s16[VIS_ND_MAX][VIS_W]` |  | Per disparity and column: the same summed over the window |
+| `tcol` | `azos_s16[VIS_W]` |  | Per column: texture of the left picture summed over the window's rows |
+| `tex` | `azos_s16[VIS_W]` |  | Per column: the same summed over the window |
+| `zcol` | `azos_s16[VIS_W]` |  | Per column: edge-direction picture less VIS_PRE_CAP summed over the window's rows |
+| `zs` | `azos_s16[VIS_W]` |  | Per column: the same summed over the window |
+| `best` | `azos_s16[VIS_W]` |  | Smallest cost of the left pixel |
+| `bd` | `azos_s16[VIS_W]` |  | Disparity of best |
+| `stats` | `vis_match_stats_t` |  | Counts since vis_match_begin |
+
 #### `hal/include/hal.h`
 
 **`hal_geo_t`**: A WGS-84 position as two position codes of pi / 2^31 rad (9.3 mm of latitude): the 32-bit two's-complement code of the GNSS position labels (docs/icd/avionics-buses.md section 2). North and east positive; the longitude wraps at +-180 deg by itself.
@@ -2592,6 +2941,99 @@ Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fie
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `ops` | `const hal_ops_t *` |  | Operations |
+| `ctx` | `void *` |  | Platform context |
+
+#### `hal/include/hal_vis_report.h`
+
+**`hal_vis_obst_t`**: One sensed obstacle: a box standing on the ground, as the vision computer measured it in the pictures given by hal_vis_report_t::seq.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `azos_u8` |  | Identity kept from picture to picture, 1 to 255 |
+| `conf` | `azos_u8` | percent | Confidence: mean evidence of its map cells |
+| `flags` | `azos_u8` |  | HAL_VIS_OF_\* bits |
+| `age` | `azos_u8` |  | Pictures it has been reported in, this one included (saturates at 255) |
+| `pos` | `hal_geo_t` |  | Centre of its footprint, WGS-84 |
+| `half_len` | `azos_f32` | m | Half length along hdg_deg |
+| `half_wid` | `azos_f32` | m | Half width across hdg_deg |
+| `hdg_deg` | `azos_f32` |  | Direction of the length axis from true north, deg, 0 to below 180 |
+| `top` | `azos_f32` | m | Top above mean sea level |
+
+**`hal_vis_report_t`**: The sensed-obstacle report.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `version` | `azos_u8` |  | Layout version, HAL_VIS_RPT_VERSION |
+| `status` | `azos_u8` |  | HAL_VIS_ST_\* bits |
+| `n` | `azos_u8` |  | Obstacles used, 0 to HAL_VIS_OBST_MAX |
+| `pad` | `azos_u8` |  | Alignment (zero, not sent) |
+| `count` | `azos_u32` |  | Message counter: one more in every message (wraps) |
+| `seq` | `azos_u32` |  | Frame counter of the camera pair of the pictures the obstacles come from (0: none yet) |
+| `t_ms` | `azos_u32` | ms | Exposure of those pictures on the vision computer's clock (wraps) |
+| `age_ms` | `azos_u16` | ms | From that exposure to the sending of this message (saturates) |
+| `pad2` | `azos_u16` |  | Alignment (zero, not sent) |
+| `obst` | `hal_vis_obst_t[HAL_VIS_OBST_MAX]` |  | Obstacles, nearest first; unused entries zero |
+| `crc` | `azos_u32` |  | CRC-32 of the serialised fields (vis_icd_crc) |
+
+#### `hal/include/hal_vision.h`
+
+**`hal_vis_calib_t`**: Calibration of one camera, from the calibration memory of the camera pair: the pinhole model with Brown-Conrady distortion and the place of the camera on the aircraft.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `width` | `azos_u16` |  | Picture size, px |
+| `height` | `azos_u16` |  | Picture size, px |
+| `fx` | `azos_f32` |  | Focal lengths, px |
+| `fy` | `azos_f32` |  | Focal lengths, px |
+| `cx` | `azos_f32` |  | Principal point, px |
+| `cy` | `azos_f32` |  | Principal point, px |
+| `k1` | `azos_f32` |  | Radial distortion |
+| `k2` | `azos_f32` |  | Radial distortion |
+| `p1` | `azos_f32` |  | Tangential distortion |
+| `p2` | `azos_f32` |  | Tangential distortion |
+| `pos` | `azos_f32[HAL_VIS_AXES]` | m | Optical centre in body axes from the aircraft reference point |
+| `rot` | `azos_f32[HAL_VIS_AXES]` | rad | Rotation vector from the nominal to the as-built camera axes |
+| `tilt` | `azos_f32` | rad | Nominal optical axis below the body x axis |
+
+**`hal_vis_frame_t`**: One picture of a camera, as the frame grabber holds it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `px` | `const azos_u8 *` |  | width x height pixels, row by row from the top; valid until the next frame_read of this camera. NULL when there is no picture |
+| `seq` | `azos_u32` |  | Frame counter of the camera pair; the two pictures of one exposure carry the same number |
+| `t_us` | `azos_u64` | us | Time of the exposure on the vision computer's own clock (the frame grabber latches it at the exposure strobe) |
+| `exp_ms` | `azos_f32` | ms | Exposure time |
+| `gain` | `azos_f32` |  | Sensor gain |
+
+**`hal_vis_nav_t`**: Navigation data of one source, each value as its ARINC 429 word last carried it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `phi` | `azos_f32` | rad | Roll, pitch and true heading (0..2 pi) |
+| `theta` | `azos_f32` | rad | Roll, pitch and true heading (0..2 pi) |
+| `psi` | `azos_f32` | rad | Roll, pitch and true heading (0..2 pi) |
+| `pos` | `hal_geo_t` |  | Position, WGS-84 |
+| `alt` | `azos_f32` | m | Altitude above mean sea level |
+| `vel_n` | `azos_f32` | m/s | Velocity north, east and down |
+| `vel_e` | `azos_f32` | m/s | Velocity north, east and down |
+| `vel_d` | `azos_f32` | m/s | Velocity north, east and down |
+| `height` | `azos_f32` | m | Radio height above the ground |
+| `valid` | `azos_u8` |  | HAL_VIS_NAV_\* bits |
+
+**`hal_vis_ops_t`**: HAL operations of the vision computer. Every operation takes the platform context.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `calib_read` | `hal_status_t (*)(void *ctx, azos_u8 eye, hal_vis_calib_t *out)` |  | Read the calibration of a camera. HAL_E_INVALID when the memory's check fails |
+| `frame_read` | `hal_status_t (*)(void *ctx, azos_u8 eye, hal_vis_frame_t *out)` |  | Give the newest complete picture of a camera. HAL_E_INVALID when the camera sends none |
+| `nav_read` | `hal_status_t (*)(void *ctx, azos_u8 src, hal_vis_nav_t *out)` |  | Read the navigation data of a source; valid tells which parts are fresh |
+| `link_send` | `hal_status_t (*)(void *ctx, azos_u8 lane, const azos_u8 *bytes, azos_u16 len)` |  | Send one report to a lane: the driver frames the bytes (HDLC, address HAL_VIS_LINK_ADDR, channel HAL_VIS_LINK_CH, CRC-32 FCS: avionics-buses.md section 12) and queues the frame for the RS-422 transmitter. HAL_E_HW when the transmitter cannot take it |
+
+**`hal_vis_t`**: A vision HAL instance: operations and their context.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `ops` | `const hal_vis_ops_t *` |  | Operations |
 | `ctx` | `void *` |  | Platform context |
 
 #### `kernel/include/azos/azos.h`
@@ -5029,6 +5471,53 @@ Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fie
 | `lat` | `double` | deg | Origin the grids are for |
 | `lon` | `double` | deg | Origin the grids are for |
 
+#### `sim/vision_unit.h`
+
+**`svu_link_t`**: One link to a lane: transmitter, wire and the monitor's decoding of it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `tx` | `uint8_t[SVU_TX_BYTES]` |  | Bytes queued in the transmitter, oldest first |
+| `tx_n` | `uint16_t` |  | Bytes queued |
+| `fault` | `uint8_t` |  | svu_link_fault_t |
+| `bytes` | `uint32_t` |  | Bytes put on the wire |
+| `mon` | `hdlc_rx_t` |  | Monitor deframer |
+| `good` | `uint32_t` |  | Reports the monitor decoded and accepted |
+| `bad` | `uint32_t` |  | Frames the monitor refused (framing, address or vis_icd_decode) |
+| `last_err` | `uint8_t` |  | vis_icd_result_t of the last refused report (0: framing or address) |
+| `rpt` | `hal_vis_report_t` |  | Last accepted report |
+| `rpt_us` | `uint64_t` | us | Simulation time it ended on the wire (0: none) |
+
+**`sim_vision_t`**: The simulated vision unit.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `on` | `bool` |  | Powered |
+| `running` | `bool` |  | AZOS started and not reset |
+| `boots` | `uint32_t` |  | Starts since the simulator started |
+| `boot_at_us` | `uint64_t` |  | Simulation time of the next start (after a reset) |
+| `calib_fail` | `bool` |  | Injected: the calibration memory fails its check |
+| `nav_fault` | `uint8_t[HAL_VIS_NAV_SOURCES]` |  | svu_nav_fault_t of each source |
+| `nav_bias_deg` | `double[HAL_VIS_NAV_SOURCES]` | deg | Heading bias of SVU_NAV_HDG |
+| `nav` | `hal_vis_nav_t[HAL_VIS_NAV_SOURCES]` |  | What each source's words carry now |
+| `wdg_kicks_seen` | `uint32_t` |  | Watchdog services counted |
+| `last_kick_us` | `uint64_t` |  | Simulation time of the last service |
+| `host` | `azos_port_host_t` |  | Host processor port state |
+| `port` | `azos_port_t` |  | Processor port |
+| `os` | `azos_t` |  | The unit's AZOS instance |
+| `hal` | `hal_vis_t` |  | Its HAL: k_ops and the world |
+| `app` | `vis_app_t` |  | The vision application |
+| `px` | `uint8_t[HAL_VIS_EYES][CAM_W*CAM_H]` |  | Frame grabber: the newest picture of each camera |
+| `grab_seq` | `uint32_t[HAL_VIS_EYES]` |  | Its frame counter (0: none) |
+| `grab_us` | `uint64_t[HAL_VIS_EYES]` | us | Its exposure, simulation time |
+| `grab_exp_ms` | `float` | ms | Exposure time of the newest pair |
+| `grab_gain` | `float` |  | Its gain |
+| `link` | `svu_link_t[HAL_LANES]` |  | The links to the lanes |
+| `corrupt_count` | `uint32_t` |  | Bytes since the last corrupted one |
+| `cpu_ms` | `double` | ms | Processor time of the unit's ticks over the last picture (status) |
+| `cpu_acc_ms` | `double` |  | The same, being summed |
+| `cpu_seq` | `uint32_t` |  | Frame counter of the picture being summed |
+
 #### `sim/wmm.h`
 
 **`wmm_field_t`**: The field at one place and date.
@@ -5277,6 +5766,7 @@ Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fie
 | `sens` | `sens_world_t` |  | Sensor error models and their settings (sim/sensors.h) |
 | `obs` | `sim_obstacles_t` |  | Obstacles, collisions and scenario checks (sim/obstacles.h) |
 | `cam` | `sim_camera_t` |  | Forward stereo camera pair and its renderer (sim/camera.h) |
+| `vis` | `sim_vision_t` |  | Vision computer: obstacle detection with the cameras (sim/vision_unit.h) |
 
 <!-- END GENERATED: structs -->
 
@@ -5284,7 +5774,7 @@ Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 186 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3320 constants.
+Generated from 210 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3543 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6485,6 +6975,209 @@ Generated from 186 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `SG_AIR_ALT` | `1u` |  |  | Index of the pressure altitude in the air-data group |
 
+#### `apps/vision/include/vis_app.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `VIS_FAULT_KCODE(code)` | `((azos_u16)(AZOS_FAULT_APP_FIRST + (azos_u16)(code)))` |  |  | Code of a vision catalogue entry in the AZOS fault log (application range of azos_faults.h) |
+
+#### `apps/vision/include/vis_faults.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `VIS_FAULTS(X)` | `X(VIS_FLT_CALIB, 1u, AZOS_SEV_CAUTION, "Camera calibration not read or not accepted") X(VIS_FLT_CAM_LOST, 2u, AZOS_SEV_CAUTION, "Camera sends no picture") X(VIS_FLT_CAM_FROZEN, 3u, AZOS_SEV_CAUTION, "Camera picture frozen") X(VIS_FLT_CAM_FLAT, 4u, AZOS_SEV_CAUTION, "Camera picture without contrast") X(VIS_FLT_CAM_PAIR, 5u, AZOS_SEV_CAUTION, "Pictures of the two cameras are not of one exposure") X(VIS_FLT_ALIGN, 6u, AZOS_SEV_CAUTION, "Camera pair out of alignment") X(VIS_FLT_NAV_SOURCE, 7u, AZOS_SEV_ADVISORY, "Navigation source without attitude, position or height") X(VIS_FLT_NAV_DISAGREE, 8u, AZOS_SEV_CAUTION, "Navigation sources disagree") X(VIS_FLT_NAV_LOST, 9u, AZOS_SEV_CAUTION, "No navigation for a picture's exposure") X(VIS_FLT_PORT, 10u, AZOS_SEV_CAUTION, "Partition port service failed") X(VIS_FLT_PACE, 11u, AZOS_SEV_CAUTION, "Obstacle list not recent") X(VIS_FLT_LINK, 12u, AZOS_SEV_CAUTION, "Link to a lane did not take the report") X(VIS_FLT_ENCODE, 13u, AZOS_SEV_CAUTION, "Report could not be serialised")` |  |  | The codes above as X(name, code, severity, text), for tables of names and severities (severity on the AZOS scale of azos_faults.h) |
+| `VIS_FAULTS_MAINT(X)` | `X(VIS_FLT_CALIB, 1u, "VIS CALIBRATION") X(VIS_FLT_CAM_LOST, 2u, "VIS CAMERA LOST") X(VIS_FLT_CAM_FROZEN, 3u, "VIS CAMERA FROZEN") X(VIS_FLT_CAM_FLAT, 4u, "VIS CAMERA NO CONTRAST") X(VIS_FLT_CAM_PAIR, 5u, "VIS CAMERA PAIR") X(VIS_FLT_ALIGN, 6u, "VIS CAMERA ALIGNMENT") X(VIS_FLT_NAV_SOURCE, 7u, "VIS NAV SOURCE") X(VIS_FLT_NAV_DISAGREE, 8u, "VIS NAV DISAGREE") X(VIS_FLT_NAV_LOST, 9u, "VIS NAV LOST") X(VIS_FLT_PORT, 10u, "VIS PORT") X(VIS_FLT_PACE, 11u, "VIS PACE") X(VIS_FLT_LINK, 12u, "VIS LINK") X(VIS_FLT_ENCODE, 13u, "VIS REPORT ENCODE")` |  |  | The codes above as X(name, code, maintenance message): the name the maintenance port, the maintenance page and the bus monitor show (maint in faults/vision.ini) |
+
+#### `apps/vision/include/vis_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `VIS_W` | `480u` |  |  | Width of a rectified picture, px |
+| `VIS_H` | `270u` |  |  | Height of a rectified picture, px |
+| `VIS_PIX` | `(VIS_W * VIS_H)` | `129600` |  | Pixels of a picture, count |
+| `VIS_HW` | `240u` |  |  | Width of the half-size pictures (VIS_W / 2), px |
+| `VIS_HH` | `135u` |  |  | Height of the half-size pictures (VIS_H / 2), px |
+| `VIS_HPIX` | `(VIS_HW * VIS_HH)` | `32400` |  | Pixels of a half-size picture, count |
+| `VIS_AXES` | `3u` |  |  | Components of a vector in space, count |
+| `VIS_F_PX` | `500.0f` |  |  | Focal length of the rectified pictures, px |
+| `VIS_CX` | `239.5f` |  |  | Principal point x of the rectified pictures: the middle of the picture, px |
+| `VIS_CY` | `134.5f` |  |  | Principal point y of the rectified pictures: the middle of the picture, px |
+| `VIS_HALF` | `0.5f` |  |  | One half: rounding to the nearest and the middle of a cell |
+| `VIS_TWO` | `2.0f` |  |  | Two: factor of the tangential terms of the lens model (hal_vis_calib_t) |
+| `VIS_LUT_FRAC_BITS` | `7u` |  | bits | Bits of each interpolation fraction in a table entry |
+| `VIS_LUT_POS_SHIFT` | `14u` |  | bits | Shift of the source pixel index in a table entry, and of the interpolated value (2 x VIS_LUT_FRAC_BITS) |
+| `VIS_LUT_ONE` | `128u` |  |  | One whole pixel in units of the fractions (2^VIS_LUT_FRAC_BITS) |
+| `VIS_LUT_MASK` | `127u` |  |  | Mask of one fraction (VIS_LUT_ONE - 1) |
+| `VIS_LUT_NONE` | `0xFFFFFFFFu` | `4294967295` |  | Table entry of a rectified pixel that has no four source pixels round it |
+| `VIS_LUT_ROUND` | `8192u` |  |  | Half of the product of two fractions' units (2^(VIS_LUT_POS_SHIFT - 1)): rounds the interpolation to the nearest |
+| `VIS_GREY` | `128u` |  |  | Grey level of a rectified pixel without a source pixel, DN |
+| `VIS_BASE_MIN` | `0.1f` |  | m | Smallest distance between the two optical centres accepted from the calibrations |
+| `VIS_ROT_EPS` | `1.0e-9f` |  | rad | Rotation angle below which a rotation vector is taken as none |
+| `VIS_RECT_MIN` | `64u` |  |  | Smallest width and height of the area where both rectified pictures are complete, px |
+| `VIS_PRE_CAP` | `31` |  |  | Largest horizontal gradient of the prefilter, either sign; the prefiltered value is the gradient plus VIS_PRE_CAP, DN |
+| `VIS_SOBEL_MID` | `2` |  |  | Weight of the middle row of the Sobel kernel |
+| `VIS_HALF_TAPS_ROUND` | `2u` |  |  | Half of the four pixels averaged to make a half-size pixel: rounds the mean |
+| `VIS_HALF_SHIFT` | `2u` |  | bits | Shift that divides the sum of four pixels by four |
+| `VIS_HALF_STEP` | `2u` |  |  | Size ratio of two pyramid levels |
+| `VIS_WIN_R` | `4u` |  |  | Half size of the matching window: (2 VIS_WIN_R + 1)^2 pixels, px |
+| `VIS_LEVELS` | `3u` |  |  | Picture sizes matched: full, half and quarter, count |
+| `VIS_ND_MAX` | `18u` |  |  | Most disparities searched at one size, count |
+| `VIS_QW` | `120u` |  |  | Width of the quarter-size pictures (VIS_HW / 2), px |
+| `VIS_QH` | `67u` |  |  | Height of the quarter-size pictures (VIS_HH / 2), px |
+| `VIS_QPIX` | `(VIS_QW * VIS_QH)` | `8040` |  | Pixels of a quarter-size picture, count |
+| `VIS_SUB` | `16` |  |  | Sub-pixel steps of a disparity: disparities are kept in 1/16 px, 1/px |
+| `VIS_SUB_HALF` | `8` |  |  | Half a pixel in sub-pixel steps: the largest correction of the fit, 1/px |
+| `VIS_COST_INF` | `0x7FFF` | `32767` |  | Window cost of a disparity not searched |
+| `VIS_TEX_MIN` | `324` |  |  | Smallest texture of a window (sum of absolute prefiltered values) for a match, DN |
+| `VIS_HZ_K` | `2` |  |  | Weight of the horizontal gradient in the edge-direction picture: a pixel counts \|vertical Sobel\| - VIS_HZ_K x \|horizontal Sobel\| |
+| `VIS_HZ_MAX` | `0` |  |  | Largest sum of the edge-direction picture over a window for a match, DN |
+| `VIS_SNR_NUM` | `3` |  |  | Numerator of the noise check: a match needs VIS_SNR_DEN x texture at least VIS_SNR_NUM x best cost |
+| `VIS_SNR_DEN` | `2` |  |  | Denominator of the noise check |
+| `VIS_UNIQ_NUM` | `18` |  |  | Numerator of the uniqueness check: the second best cost (more than a pixel away) must be above VIS_UNIQ_NUM / VIS_UNIQ_DEN x the best |
+| `VIS_UNIQ_DEN` | `10` |  |  | Denominator of the uniqueness check |
+| `VIS_LR_MAX` | `1` |  |  | Largest difference between the left and the right picture's best match (left-right check), px |
+| `VIS_DISP_NONE` | `(-1)` |  |  | Disparity of a pixel without a match |
+| `VIS_UW` | `640u` |  |  | Level columns of the table: directions across the field of view, VIS_F_PX to a unit of tangent, count |
+| `VIS_UC` | `319.5f` |  |  | Level column of the straight-ahead direction |
+| `VIS_BINS` | `72u` |  |  | Disparity bins of each level column, count |
+| `VIS_BIN_SEGS` | `3u` |  |  | Stretches of the disparity bins, each with its own bin width, count |
+| `VIS_BIN_START` | `{ 0, 128, 384 }` |  |  | First level disparity of each stretch, 1/VIS_SUB px, 1/px |
+| `VIS_BIN_SHIFT` | `{ 2u, 4u, 5u }` |  | bits | Shift of the disparity (1/VIS_SUB px) to its bin in each stretch: bin widths 1/4, 1 and 2 px |
+| `VIS_BIN_FIRST` | `{ 0, 32, 48 }` |  |  | First bin of each stretch, count |
+| `VIS_BIN_SIGMA` | `{ 0.12f, 0.25f, 0.5f }` |  |  | Disparity sigma of a sighting in each stretch, px |
+| `VIS_CF_MIN` | `0.3f` |  |  | Smallest level forward part of a pixel's ray for the table |
+| `VIS_D_MIN16` | `19` |  |  | Smallest level disparity of a sighting, 1/VIS_SUB px, 1/px |
+| `VIS_GND_BASE_M` | `3.0f` |  | m | Height above the ground under which a pixel is ground, at the aircraft |
+| `VIS_GND_SLOPE` | `0.03f` |  |  | Increase of that height with distance (3 %) |
+| `VIS_GND_DERR_PX` | `0.35f` |  |  | Disparity error taken into that height: the height error of 0.35 px at the pixel's distance, px |
+| `VIS_FLOAT_BASE_M` | `10.0f` |  | m | Height of a sighting's bottom above the ground and above the line of sight of the picture's lower border in its direction beyond which it is refused as floating (fixed part) |
+| `VIS_FLOAT_REL` | `0.03f` |  |  | The same, part growing with the sighting's forward distance |
+| `VIS_UP_MAX_M` | `60.0f` |  | m | Highest point above the aircraft counted |
+| `VIS_Z_MIN_M` | `8.0f` |  | m | Nearest forward distance counted (and faded) |
+| `VIS_SLOPE_ONE` | `8192.0f` |  |  | Units of a slope (up over forward) code in the table, 1/- |
+| `VIS_ROW_NONE` | `0xFFFFu` | `65535` |  | First row of a cell without pixels |
+| `VIS_CELL_COUNT_MAX` | `2000u` |  |  | Largest pixel count of a cell of the table, count |
+| `VIS_CELL_MIN` | `6u` |  |  | Smallest number of pixels of a sighting (a run of bins with those next to it), count |
+| `VIS_RES_BINS` | `32u` |  |  | Bins of the ground residual histogram (measured less predicted ground disparity), count |
+| `VIS_RES_LSB_PX` | `0.25f` |  |  | Width of a residual bin, px |
+| `VIS_RES_SPAN_PX` | `4.0f` |  |  | Residual of the first bin (less than 0): the histogram spans -4 to +4 px, px |
+| `VIS_RES_DG_MIN` | `1.5f` |  |  | Smallest predicted ground disparity whose pixels go into the residual histogram, px |
+| `VIS_HITS_MAX` | `4u` |  |  | Most sightings taken from one level column, nearest first, count |
+| `VIS_GEO_CODE_RAD` | `1.46291808e-9f` |  | rad | Angle of one position code (pi / 2^31) |
+| `VIS_GEO_B` | `6356752.3f` |  | m | Polar semi-minor axis term of the WGS-84 meridian radius: radius of curvature numerator a (1 - e^2) |
+| `VIS_GEO_E2` | `0.00669437999f` |  |  | First eccentricity squared of WGS-84 |
+| `VIS_GEO_COS_MIN` | `0.01f` |  |  | Smallest cosine of the latitude used for the east scale |
+| `VIS_GEO_CODE_LIMIT` | `2.0e9f` |  |  | Largest step of position codes added at once, count |
+| `VIS_PI` | `3.14159265f` |  | rad | Pi |
+| `VIS_TWO_PI` | `6.28318531f` |  | rad | Two pi: one turn |
+| `VIS_DEG_PER_RAD` | `57.2957795f` |  | deg | Degrees of one radian |
+| `VIS_BIG` | `1.0e9f` |  | m | Start value of the extents of a group of cells (larger than any map) |
+| `VIS_PERCENT` | `100u` |  | % | Percent of a whole |
+| `VIS_US_PER_MS` | `1000u` |  | us | Microseconds of a millisecond |
+| `VIS_US_PER_S` | `1.0e6f` |  | us | Microseconds of a second |
+| `VIS_MAP_N` | `512u` |  |  | Cells of the map along north and along east, count |
+| `VIS_MAP_SHIFT` | `9u` |  | bits | Shift of a row number to a cell index (log2 VIS_MAP_N) |
+| `VIS_MAP_MASK` | `511u` |  |  | Mask of a ring cell number (VIS_MAP_N - 1) |
+| `VIS_MAP_HALF` | `256u` |  |  | Cells from the aircraft to the window's edge (VIS_MAP_N / 2), count |
+| `VIS_MAP_CELLS` | `(VIS_MAP_N * VIS_MAP_N)` | `262144` |  | Cells of the map, count |
+| `VIS_MAP_CELL_M` | `4.0f` |  | m | Side of a map cell |
+| `VIS_MAP_CLEAR_ROWS` | `64u` |  |  | Rows emptied in one release after a reset, count |
+| `VIS_MAP_JUMP` | `64` |  |  | Move of the aircraft between two pictures, in cells, above which the map is reset, count |
+| `VIS_MAP_JOIN` | `2u` |  |  | Cells within which two confirmed cells are one obstacle, count |
+| `VIS_EV_HIT` | `40u` |  |  | Evidence a cell gains when a sighting's line passes it, count |
+| `VIS_EV_MAX` | `240u` |  |  | Largest evidence of a cell, count |
+| `VIS_EV_CONF` | `120u` |  |  | Evidence of a confirmed cell, count |
+| `VIS_EV_KEEP` | `60u` |  |  | Evidence that keeps a cell confirmed when it was in an obstacle at the last extraction, count |
+| `VIS_EV_FADE` | `10u` |  |  | Evidence lost per picture by a cell in view in a column without sighting, nearer than VIS_FREE_RANGE_M, count |
+| `VIS_BAND_MAX_M` | `40.0f` |  | m | Largest half length of the band of cells a sighting marks along its line |
+| `VIS_BAND_STEP_M` | `2.0f` |  | m | Step along a sighting's line |
+| `VIS_ALT_LSB_M` | `0.25f` |  | m | Unit of a cell's top |
+| `VIS_TOP_PULL` | `4` |  |  | Fraction of the way a cell's top moves to a new sighting's (1/VIS_TOP_PULL), count |
+| `VIS_FREE_RANGE_M` | `300.0f` |  | m | Distance up to which a column without sighting clears what it shows |
+| `VIS_EV_CLEAR` | `40u` |  |  | Evidence lost per picture by a cell nearer than the column's nearest sighting (seen through), count |
+| `VIS_EV_SLOW` | `8u` |  |  | Evidence lost per picture by a cell hidden behind a sighting or beyond VIS_FREE_RANGE_M, count |
+| `VIS_FADE_K` | `1.0f` |  |  | Sigmas of the nearest sighting within which a cell is neither seen through nor hidden |
+| `VIS_FADE_MARGIN_M` | `4.0f` |  | m | Margin added to that band |
+| `VIS_LABELS_MAX` | `512u` |  |  | Most group labels of one extraction, count |
+| `VIS_OBJ_MAX` | `8u` |  |  | Most obstacles taken out of the map (the nearest), count |
+| `VIS_BOX_ANGLES` | `12u` |  |  | Box directions tried for each group: every 15 deg, count |
+| `VIS_CELLS_MAX` | `65535u` |  |  | Largest cell count of an obstacle as kept, count |
+| `VIS_ID_MAX` | `255u` |  |  | Largest obstacle identity, count |
+| `VIS_ID_GATE_M` | `12.0f` |  | m | Distance beyond the larger half length within which an obstacle keeps the identity of one of the picture before |
+| `VIS_OPEN_ROWS` | `24u` |  |  | Picture rows from the top in which a sighting's top counts as not seen, count |
+| `VIS_AGE_MAX` | `255u` |  |  | Largest age of an obstacle (pictures), count |
+| `VIS_SAMPLE_STEP` | `7u` |  |  | Step of the pixels sampled for the picture checks, px |
+| `VIS_SIG_MUL` | `31u` |  |  | Multiplier of the signature of the sampled pixels |
+| `VIS_FLAT_DN` | `3.0f` |  |  | Smallest spread (standard deviation) of the sampled grey levels of a picture with contrast, DN |
+| `VIS_AL_NX` | `8u` |  |  | Alignment patches across the picture, count |
+| `VIS_AL_NY` | `3u` |  |  | Alignment patches down the picture, count |
+| `VIS_AL_PATCHES` | `(VIS_AL_NX * VIS_AL_NY)` | `24` |  | Alignment patches of a picture pair, count |
+| `VIS_AL_X0` | `48u` |  |  | Column of the first alignment patch's centre, px |
+| `VIS_AL_XSTEP` | `52u` |  |  | Columns between alignment patches, px |
+| `VIS_AL_Y0` | `50u` |  |  | Row of the first alignment patch's centre, px |
+| `VIS_AL_YSTEP` | `80u` |  |  | Rows between alignment patches, px |
+| `VIS_AL_R` | `4u` |  |  | Half size of an alignment patch: 9 x 9 pixels, px |
+| `VIS_AL_DX` | `32u` |  |  | Largest disparity searched for an alignment patch, px |
+| `VIS_AL_DY` | `6u` |  |  | Rows searched up and down for an alignment patch, px |
+| `VIS_AL_TOL` | `1` |  |  | Row offset of a patch's best match taken as aligned, px |
+| `VIS_AL_TEX_MIN` | `400u` |  |  | Smallest sum of absolute differences of neighbouring pixels down the columns of a patch for it to be tested, DN |
+| `VIS_AL_GAIN_NUM` | `7u` |  |  | Numerator of the alignment margin: an offset patch's best cost is below VIS_AL_GAIN_NUM / VIS_AL_GAIN_DEN of the best in its own row |
+| `VIS_AL_GAIN_DEN` | `10u` |  |  | Denominator of the alignment margin |
+| `VIS_AL_MIN_TESTED` | `6u` |  |  | Fewest tested patches for an alignment verdict, count |
+| `VIS_Q_RECT` | `30u` |  |  | Rows of both pictures rectified in one release, count |
+| `VIS_Q_PRE` | `68u` |  |  | Rows of both pictures prefiltered, or of disparities placed in the table, in one release, count |
+| `VIS_Q_ALIGN` | `4u` |  |  | Alignment patches checked in one release, count |
+| `VIS_Q_MATCH` | `{ 6u, 6u, 17u }` |  |  | Rows matched in one release at the full, half and quarter size, count |
+| `VIS_Q_SIGHT` | `160u` |  |  | Level columns of sightings added to the map in one release, count |
+| `VIS_Q_MAP` | `128u` |  |  | Map rows of a map stage in one release, count |
+| `VIS_LV_ND` | `{ 8u, 14u, 18u }` |  |  | Disparities searched at the full, half and quarter size, count |
+| `VIS_LV_DMIN` | `{ 0, 6, 24 }` |  |  | Smallest full-size disparity for which a match of the full, half and quarter size is kept, px |
+| `VIS_P0_TICKS` | `0x01FFu` | `511` |  | Tick window of partition SENSE: ticks 0 to 8 of every minor frame |
+| `VIS_P1_TICKS` | `0x0200u` | `512` |  | Tick window of partition REPORT: tick 9 of every minor frame |
+| `VIS_TICK_INPUT` | `0u` |  |  | Tick of the input process, tick |
+| `VIS_TICK_STEP_FIRST` | `1u` |  |  | Tick of the first step process; the others follow one tick each, tick |
+| `VIS_STEPS` | `8u` |  |  | Step processes (one release of pipeline work each, every minor frame), count |
+| `VIS_TICK_REPORT` | `9u` |  |  | Tick of the report process, tick |
+| `VIS_BUDGET_INPUT_US` | `200u` |  | us | Execution budget of the input process |
+| `VIS_BUDGET_STEP_US` | `500u` |  | us | Execution budget of a step process |
+| `VIS_BUDGET_REPORT_US` | `200u` |  | us | Execution budget of the report process |
+| `VIS_STACK_BYTES` | `8192u` |  | bytes | Stack budget of each process |
+| `VIS_REFRESH_SENSE_US` | `12500u` |  | us | Refresh period of the port SENSE to REPORT |
+| `VIS_HM_SEQUENCE_RESET` | `2u` |  |  | Missed critical releases before the module is reset, count |
+| `VIS_HM_APPLICATION_RESTART` | `3u` |  |  | Application errors before a partition is restarted, count |
+| `VIS_MODULE_ID` | `3u` |  |  | Module identity in the vision computer's fault records |
+| `VIS_NAV_RING` | `64u` |  |  | Readings of the navigation history, count |
+| `VIS_NAV_GAP_US` | `12500u` |  | us | Time after the newest reading within which an exposure takes it as it is |
+| `VIS_NAV_CARRY_MAX_US` | `500000u` |  | us | Longest time a source's position is carried forward with its velocity |
+| `VIS_NAV_ATT_TOL_RAD` | `0.0349f` |  | rad | Largest difference of the two sources' roll or pitch (2 deg) |
+| `VIS_NAV_HDG_TOL_RAD` | `0.0524f` |  | rad | Largest difference of the two sources' headings (3 deg) |
+| `VIS_NAV_POS_TOL_M` | `30.0f` |  | m | Largest distance between the two sources' positions |
+| `VIS_NAV_HGT_TOL_M` | `10.0f` |  | m | Smallest tolerance of the two sources' heights |
+| `VIS_NAV_HGT_TOL_REL` | `0.1f` |  |  | Tolerance of the heights as a share of the larger one |
+| `VIS_CAM_TIMEOUT_US` | `300000u` |  | us | Time without a new picture after which a camera is lost |
+| `VIS_CHK_BAD_N` | `2u` |  |  | Bad results in a row that make a camera or the alignment check bad, count |
+| `VIS_CHK_GOOD_N` | `3u` |  |  | Good results in a row that make it good again, count |
+| `VIS_ALIGN_DETAIL_SCALE` | `256u` |  |  | Scale of the offset patches in the detail of VIS_FLT_ALIGN |
+| `VIS_CALIB_REJECTED` | `2u` |  |  | Detail of VIS_FLT_CALIB when the calibrations were read but refused |
+| `VIS_PACE_MAX_US` | `400000u` |  | us | Oldest exposure of an obstacle list taken as recent |
+| `VIS_RPT_RANGE_MAX_M` | `400.0f` |  | m | Farthest range (to the obstacle's near side) at which an obstacle is reported |
+| `VIS_RPT_AGE_MIN` | `3u` |  |  | Pictures in a row an obstacle must have kept its identity before it is reported, count |
+
+#### `apps/vision/src/vis_app.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AZOS_FILE_ID` | `AZOS_FILE_VIS_APP` |  |  |  |
+| `NAV_ALL` | `((azos_u8)((azos_u32)HAL_VIS_NAV_ATT \| (azos_u32)HAL_VIS_NAV_POS \| (azos_u32)HAL_VIS_NAV_HGT))` |  |  | The three validity bits a navigation source needs |
+| `ST_SENSE` | `((azos_u8)((azos_u32)HAL_VIS_ST_CAM_L \| (azos_u32)HAL_VIS_ST_CAM_R \| (azos_u32)HAL_VIS_ST_ALIGN \| (azos_u32)HAL_VIS_ST_NAV))` |  |  | Status bits the sensing partition sets |
+| `ST_ALL` | `((azos_u8)((azos_u32)ST_SENSE \| (azos_u32)HAL_VIS_ST_PACE))` |  |  | Status bits that together make a report valid |
+| `ALL_MINORS` | `((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))` |  |  | Every minor frame |
+| `MAJOR` | `0x0001u` | `1` |  | First minor frame of the major frame only (40 Hz) |
+| `VIS_KBIT(name, code, sev, text)` | `AZOS_STATIC_ASSERT((code) < AZOS_U32_BITS, name##_has_a_bit);` |  |  | Every fault code has a bit in the application's fault state |
+| `VIS_KDEF(name, code, sev, text)` | `{ VIS_FAULT_KCODE(code), (azos_u8)(sev), #name, (text) },` |  |  | The catalogue in the form AZOS takes as an application catalogue |
+| `VIS_KCOUNT` | `(sizeof(k_catalogue) / sizeof(k_catalogue[0]))` |  |  |  |
+| `VIS_FAULT_IF(os, state, code, detail, active)` | `fault_edge((os), (state), (code), (azos_s32)(detail), (active), AZOS_SITE)` |  |  | The monitor of a fault ran here: recorded when it is detected after it was last not detected |
+
 #### `hal/include/hal.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -6529,6 +7222,32 @@ Generated from 186 files: every `#define` at file level (include guards and macr
 | `HAL_OBST_MAX` | `32u` |  |  | Largest number of obstacles in an obstacle list from the mission data loader, count |
 | `HAL_WORD_PAD_BYTES` | `3u` |  | bytes | Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t, hal_obstacles_t) |
 | `HAL_OBST_PAD_BYTES` | `2u` |  | bytes | Padding after the two bytes (kind, group) that start an obstacle (hal_obst_t) |
+
+#### `hal/include/hal_vision_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `HAL_VIS_EYES` | `2u` |  |  | Cameras of the pair, count |
+| `HAL_VIS_AXES` | `3u` |  |  | Components of a vector in space, count |
+| `HAL_VIS_NAV_SOURCES` | `2u` |  |  | Navigation sources the vision computer receives, count |
+| `HAL_VIS_W` | `480u` |  |  | Width of a camera picture, px |
+| `HAL_VIS_H` | `270u` |  |  | Height of a camera picture, px |
+| `HAL_VIS_OBST_MAX` | `8u` |  |  | Obstacles in one report, count |
+| `HAL_VIS_RPT_VERSION` | `1u` |  |  | Layout version of the report |
+| `HAL_VIS_RPT_HDR_BYTES` | `17u` |  | bytes | Serialised header: version, message counter, frame counter, exposure, age, status, count |
+| `HAL_VIS_RPT_REC_BYTES` | `28u` |  | bytes | Serialised obstacle: identity, confidence, flags, age, latitude, longitude, half length, half width, heading, top |
+| `HAL_VIS_RPT_CRC_BYTES` | `4u` |  | bytes | Serialised CRC-32 |
+| `HAL_VIS_RPT_N_BYTE` | `16u` |  | bytes | Offset of the obstacle count in the serialised header |
+| `HAL_VIS_RPT_MAX_BYTES` | `(HAL_VIS_RPT_HDR_BYTES + (HAL_VIS_OBST_MAX * HAL_VIS_RPT_REC_BYTES) + HAL_VIS_RPT_CRC_BYTES)` | `245` | bytes | Longest serialised report (245 bytes) |
+| `HAL_VIS_LAT_MAX` | `1073741824` |  |  | Latitude code of the poles (90 deg = 2^30 codes of pi / 2^31 rad) |
+| `HAL_VIS_SIZE_MAX` | `1500.0f` |  | m | Largest half length or half width of a sensed obstacle |
+| `HAL_VIS_HDG_MAX` | `180.0f` |  | deg | Heading of the length axis: from 0 to below this (a box is the same turned by 180 deg) |
+| `HAL_VIS_TOP_MIN` | `(-1000.0f)` |  | m | Lowest top of a sensed obstacle above mean sea level |
+| `HAL_VIS_TOP_MAX` | `10000.0f` |  | m | Highest top of a sensed obstacle above mean sea level |
+| `HAL_VIS_CONF_MAX` | `100u` |  | % | Largest confidence |
+| `HAL_VIS_LINK_ADDR` | `0xB0u` | `176` |  | HDLC address of the vision computer's frames |
+| `HAL_VIS_LINK_CH` | `0u` |  |  | HDLC channel of the report |
+| `HAL_VIS_LINK_BPS` | `1000000u` |  |  | Bit rate of the vision computer's RS-422 link to each lane, bit/s |
 
 #### `kernel/include/azos/azos.h`
 
@@ -6671,7 +7390,7 @@ Generated from 186 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `AZOS_FILE_TABLE(X)` | `X(AZOS_FILE_UNKNOWN, 0x0000u, "?") X(AZOS_FILE_KERNEL_CORE, 0x0001u, "kernel/src/azos_core.c") X(AZOS_FILE_KERNEL_HM, 0x0002u, "kernel/src/azos_hm.c") X(AZOS_FILE_KERNEL_INTEGRITY, 0x0003u, "kernel/src/azos_integrity.c") X(AZOS_FILE_KERNEL_PARTITION, 0x0004u, "kernel/src/azos_partition.c") X(AZOS_FILE_KERNEL_PORTS, 0x0005u, "kernel/src/azos_ports.c") X(AZOS_FILE_KERNEL_SCHEDULE, 0x0006u, "kernel/src/azos_schedule.c") X(AZOS_FILE_KERNEL_MEMORY, 0x0007u, "kernel/src/azos_memory.c") X(AZOS_FILE_KERNEL_FAULTS, 0x0008u, "kernel/src/azos_faults.c") X(AZOS_FILE_KERNEL_CBIT, 0x0009u, "kernel/src/azos_cbit.c") X(AZOS_FILE_PORT_HOST, 0x0020u, "ports/host/azos_port_host.c") X(AZOS_FILE_HAL_SITL, 0x0030u, "hal/sitl/hal_sitl.c") X(AZOS_FILE_FCS_BIT, 0x0040u, "apps/fcs/src/fcs_bit.c") X(AZOS_FILE_FCS_CONTROL, 0x0041u, "apps/fcs/src/fcs_control.c") X(AZOS_FILE_FCS_ENGINE, 0x0042u, "apps/fcs/src/fcs_engine.c") X(AZOS_FILE_FCS_GUIDANCE, 0x0043u, "apps/fcs/src/fcs_guidance.c") X(AZOS_FILE_FCS_HEALTH, 0x0044u, "apps/fcs/src/fcs_health.c") X(AZOS_FILE_FCS_IO, 0x0045u, "apps/fcs/src/fcs_io.c") X(AZOS_FILE_FCS_LANE, 0x0046u, "apps/fcs/src/fcs_lane.c") X(AZOS_FILE_FCS_MAINT, 0x0047u, "apps/fcs/src/fcs_maint.c") X(AZOS_FILE_FCS_MODES, 0x0048u, "apps/fcs/src/fcs_modes.c") X(AZOS_FILE_FCS_NAV, 0x0049u, "apps/fcs/src/fcs_nav.c") X(AZOS_FILE_FCS_P0_IO, 0x004Au, "apps/fcs/src/fcs_p0_io.c") X(AZOS_FILE_FCS_UTIL, 0x004Bu, "apps/fcs/src/fcs_util.c") X(AZOS_FILE_FCS_VOTE, 0x004Cu, "apps/fcs/src/fcs_vote.c") X(AZOS_FILE_FCS_ACT, 0x004Du, "apps/fcs/src/fcs_act.c") X(AZOS_FILE_FCS_ACT_HEALTH, 0x004Eu, "apps/fcs/src/fcs_act_health.c") X(AZOS_FILE_FCS_CCDL, 0x004Fu, "apps/fcs/src/fcs_ccdl.c") X(AZOS_FILE_FCS_COND, 0x0050u, "apps/fcs/src/fcs_cond.c") X(AZOS_FILE_FCS_CUE, 0x0051u, "apps/fcs/src/fcs_cue.c") X(AZOS_FILE_FCS_DRIVETRAIN, 0x0052u, "apps/fcs/src/fcs_drivetrain.c") X(AZOS_FILE_FCS_FMS, 0x0053u, "apps/fcs/src/fcs_fms.c") X(AZOS_FILE_FCS_SER, 0x0054u, "apps/fcs/src/fcs_ser.c") X(AZOS_FILE_FCS_ELEC, 0x0058u, "apps/fcs/src/fcs_elec.c") X(AZOS_FILE_FCS_TAIL, 0x005Au, "apps/fcs/src/fcs_tail.c") X(AZOS_FILE_FCS_CLAW_A, 0x0060u, "apps/fcs/lanes/claw_a.c") X(AZOS_FILE_FCS_CLAW_B, 0x0061u, "apps/fcs/lanes/claw_b.c") X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c") X(AZOS_FILE_TEST_AZOS_OS, 0x0080u, "tests/unit/test_azos_os.c") X(AZOS_FILE_TEST_FCS_FAULTS, 0x0081u, "tests/unit/test_fcs_faults.c")` |  |  | Source files: X(enumeration name, file ID, path from the repository root) |
+| `AZOS_FILE_TABLE(X)` | `X(AZOS_FILE_UNKNOWN, 0x0000u, "?") X(AZOS_FILE_KERNEL_CORE, 0x0001u, "kernel/src/azos_core.c") X(AZOS_FILE_KERNEL_HM, 0x0002u, "kernel/src/azos_hm.c") X(AZOS_FILE_KERNEL_INTEGRITY, 0x0003u, "kernel/src/azos_integrity.c") X(AZOS_FILE_KERNEL_PARTITION, 0x0004u, "kernel/src/azos_partition.c") X(AZOS_FILE_KERNEL_PORTS, 0x0005u, "kernel/src/azos_ports.c") X(AZOS_FILE_KERNEL_SCHEDULE, 0x0006u, "kernel/src/azos_schedule.c") X(AZOS_FILE_KERNEL_MEMORY, 0x0007u, "kernel/src/azos_memory.c") X(AZOS_FILE_KERNEL_FAULTS, 0x0008u, "kernel/src/azos_faults.c") X(AZOS_FILE_KERNEL_CBIT, 0x0009u, "kernel/src/azos_cbit.c") X(AZOS_FILE_PORT_HOST, 0x0020u, "ports/host/azos_port_host.c") X(AZOS_FILE_HAL_SITL, 0x0030u, "hal/sitl/hal_sitl.c") X(AZOS_FILE_FCS_BIT, 0x0040u, "apps/fcs/src/fcs_bit.c") X(AZOS_FILE_FCS_CONTROL, 0x0041u, "apps/fcs/src/fcs_control.c") X(AZOS_FILE_FCS_ENGINE, 0x0042u, "apps/fcs/src/fcs_engine.c") X(AZOS_FILE_FCS_GUIDANCE, 0x0043u, "apps/fcs/src/fcs_guidance.c") X(AZOS_FILE_FCS_HEALTH, 0x0044u, "apps/fcs/src/fcs_health.c") X(AZOS_FILE_FCS_IO, 0x0045u, "apps/fcs/src/fcs_io.c") X(AZOS_FILE_FCS_LANE, 0x0046u, "apps/fcs/src/fcs_lane.c") X(AZOS_FILE_FCS_MAINT, 0x0047u, "apps/fcs/src/fcs_maint.c") X(AZOS_FILE_FCS_MODES, 0x0048u, "apps/fcs/src/fcs_modes.c") X(AZOS_FILE_FCS_NAV, 0x0049u, "apps/fcs/src/fcs_nav.c") X(AZOS_FILE_FCS_P0_IO, 0x004Au, "apps/fcs/src/fcs_p0_io.c") X(AZOS_FILE_FCS_UTIL, 0x004Bu, "apps/fcs/src/fcs_util.c") X(AZOS_FILE_FCS_VOTE, 0x004Cu, "apps/fcs/src/fcs_vote.c") X(AZOS_FILE_FCS_ACT, 0x004Du, "apps/fcs/src/fcs_act.c") X(AZOS_FILE_FCS_ACT_HEALTH, 0x004Eu, "apps/fcs/src/fcs_act_health.c") X(AZOS_FILE_FCS_CCDL, 0x004Fu, "apps/fcs/src/fcs_ccdl.c") X(AZOS_FILE_FCS_COND, 0x0050u, "apps/fcs/src/fcs_cond.c") X(AZOS_FILE_FCS_CUE, 0x0051u, "apps/fcs/src/fcs_cue.c") X(AZOS_FILE_FCS_DRIVETRAIN, 0x0052u, "apps/fcs/src/fcs_drivetrain.c") X(AZOS_FILE_FCS_FMS, 0x0053u, "apps/fcs/src/fcs_fms.c") X(AZOS_FILE_FCS_SER, 0x0054u, "apps/fcs/src/fcs_ser.c") X(AZOS_FILE_FCS_ELEC, 0x0058u, "apps/fcs/src/fcs_elec.c") X(AZOS_FILE_FCS_TAIL, 0x005Au, "apps/fcs/src/fcs_tail.c") X(AZOS_FILE_FCS_CLAW_A, 0x0060u, "apps/fcs/lanes/claw_a.c") X(AZOS_FILE_FCS_CLAW_B, 0x0061u, "apps/fcs/lanes/claw_b.c") X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c") X(AZOS_FILE_TEST_AZOS_OS, 0x0080u, "tests/unit/test_azos_os.c") X(AZOS_FILE_TEST_FCS_FAULTS, 0x0081u, "tests/unit/test_fcs_faults.c") X(AZOS_FILE_VIS_APP, 0x0090u, "apps/vision/src/vis_app.c")` |  |  | Source files: X(enumeration name, file ID, path from the repository root) |
 | `AZOS_FILE_ENUM(name, id, path)` | `name = (id),` |  |  | Expand a file table entry into an enumeration constant |
 | `AZOS_FILE_ROW(name, id, path)` | `{ (id), (path) },` |  |  | Expand a file table entry into an azos_file_def_t initialiser |
 
@@ -9004,6 +9723,35 @@ Generated from 186 files: every `#define` at file level (include guards and macr
 | `TJ_ROUTE_POINT_LEN` | `40` |  | bytes | Room for one point "lat,lon/" of the route given to the tool |
 | `TJ_START_OFF_M` | `50.0` |  | m | The aircraft farther than this from the origin is a point of the route given to the terrain tool |
 
+#### `sim/vision_unit.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `SVU_FAULT_NAME(name, code, text)` | `[code] = text,` |  |  | Maintenance names of the vision faults, by code ("" for a code without a fault) |
+
+#### `sim/vision_unit_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `SVU_TX_BYTES` | `(2u * BP_HDLC_WIRE_MAX)` |  | bytes | Bytes a link's transmitter queue holds |
+| `SVU_LINK_BYTES_STEP` | `(HAL_VIS_LINK_BPS / 16000u)` | `62` | bytes | Bytes a link puts on its wire in one simulation step |
+| `SVU_CORRUPT_EVERY` | `13u` |  |  | Bytes between two flipped bits on a corrupting link, count |
+| `SVU_ROLL_BIAS_DEG` | `{ 0.10, -0.08 }` |  | deg | Roll error of each source |
+| `SVU_PITCH_BIAS_DEG` | `{ -0.06, 0.09 }` |  | deg | Pitch error of each source |
+| `SVU_HDG_BIAS_DEG` | `{ 0.25, -0.30 }` |  | deg | True heading error of each source |
+| `SVU_GNSS_ERR_N_M` | `{ 1.5, -1.0 }` |  | m | North position error of each source |
+| `SVU_GNSS_ERR_E_M` | `{ -1.0, 2.0 }` |  | m | East position error of each source |
+| `SVU_GNSS_PERIOD_STEPS` | `160u` |  |  | Steps between two position updates of a source (10 Hz), steps |
+| `SVU_GNSS_PHASE_STEPS` | `80u` |  |  | Steps by which source 2 updates after source 1, steps |
+| `SVU_RADALT_MAX_M` | `760.0` |  | m | Highest height a source's radar altimeter gives (2500 ft) |
+| `SVU_NAV_BIAS_MAX_DEG` | `180.0` |  | deg | Largest heading bias the command takes |
+| `SVU_REBOOT_DELAY_MS` | `200u` |  | ms | Time from a reset of the unit to its start |
+| `SVU_FAULT_ITEMS` | `(1 + HAL_VIS_NAV_SOURCES + HAL_LANES)` | `6` |  | Injected failure items of the status message: the calibration, each source, each link, count |
+| `SVU_JSON_MAX` | `4096u` |  | bytes | Largest vision object of the status message |
+| `SVU_DEG_PER_CODE` | `8.381903171539307e-8` |  | deg | Degrees of one position code (180 / 2^31) |
+| `SVU_BOX_SIDES` | `2` |  |  | Sides of a box along each axis (and halves in a whole), count |
+| `SVU_DEG_TURN` | `360.0` |  | deg | Degrees of a turn |
+
 #### `sim/wmm_params.h`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -9117,7 +9865,7 @@ These names are local to each file but mean different things; read the file you 
 
 | Name | Values |
 |---|---|
-| `AZOS_FILE_ID` | `AZOS_FILE_FCS_ACT_HEALTH` in `apps/fcs/src/fcs_act_health.c`; `AZOS_FILE_FCS_BIT` in `apps/fcs/src/fcs_bit.c`; `AZOS_FILE_FCS_COND` in `apps/fcs/src/fcs_cond.c`; `AZOS_FILE_FCS_DRIVETRAIN` in `apps/fcs/src/fcs_drivetrain.c`; `AZOS_FILE_FCS_ELEC` in `apps/fcs/src/fcs_elec.c`; `AZOS_FILE_FCS_HEALTH` in `apps/fcs/src/fcs_health.c`; `AZOS_FILE_FCS_TAIL` in `apps/fcs/src/fcs_tail.c` |
+| `AZOS_FILE_ID` | `AZOS_FILE_FCS_ACT_HEALTH` in `apps/fcs/src/fcs_act_health.c`; `AZOS_FILE_FCS_BIT` in `apps/fcs/src/fcs_bit.c`; `AZOS_FILE_FCS_COND` in `apps/fcs/src/fcs_cond.c`; `AZOS_FILE_FCS_DRIVETRAIN` in `apps/fcs/src/fcs_drivetrain.c`; `AZOS_FILE_FCS_ELEC` in `apps/fcs/src/fcs_elec.c`; `AZOS_FILE_FCS_HEALTH` in `apps/fcs/src/fcs_health.c`; `AZOS_FILE_FCS_TAIL` in `apps/fcs/src/fcs_tail.c`; `AZOS_FILE_VIS_APP` in `apps/vision/src/vis_app.c` |
 
 <!-- END GENERATED: constants -->
 
@@ -9125,7 +9873,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 114 headers: 156 enumerations with 1231 members. A member without a value in the source has the previous value plus one.
+Generated from 129 headers: 175 enumerations with 1320 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -10141,6 +10889,143 @@ Generated from 114 headers: 156 enumerations with 1231 members. A member without
 | `AGL_HELD` | `3` | Altitude minus the last ground elevation learned from the radar. |
 | `AGL_SRC_COUNT` | `4` | Number of members (not a value) |
 
+#### `apps/vision/include/vis_app.h`
+
+**(unnamed `enum`)**: Partitions.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_PART_SENSE` | `0` | P0: pictures to obstacles. |
+| `VIS_PART_REPORT` | `1` | P1: the report to the lanes. |
+| `VIS_PART_COUNT` | `2` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Schedule-table entries, in release order.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_PROC_INPUT` | `0` | Navigation history, pictures, checks, port. |
+| `VIS_PROC_STEP_FIRST` | `1` | First of the VIS_STEPS step processes. |
+| `VIS_PROC_REPORT` | `9` | The report to the lanes. |
+| `VIS_PROC_COUNT` | `10` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Ports.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_PORT_SENSE` | `0` | Sampling, SENSE to REPORT: vis_msg_sense_t. |
+| `VIS_PORT_COUNT` | `1` | Number of members (not a value) |
+
+**`vis_nav_why_t`**: Why the navigation could not be used (vis_sense_t::nav_why, the detail of VIS_FLT_NAV_DISAGREE).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_NAV_GOOD` | `0` | Usable. |
+| `VIS_NAV_NONE` | `1` | No source has attitude, position and height. |
+| `VIS_NAV_ATT` | `2` | The two sources' roll or pitch differ by more than VIS_NAV_ATT_TOL_RAD. |
+| `VIS_NAV_HDG` | `3` | Their headings differ by more than VIS_NAV_HDG_TOL_RAD. |
+| `VIS_NAV_POS` | `4` | Their positions are more than VIS_NAV_POS_TOL_M apart. |
+| `VIS_NAV_HGT` | `5` | Their heights differ by more than the tolerance (VIS_NAV_HGT_TOL_M, VIS_NAV_HGT_TOL_REL). |
+| `VIS_NAV_OLD` | `6` | No reading brackets the exposure (it is older than the history or after the newest reading). |
+
+#### `apps/vision/include/vis_faults.h`
+
+**`vis_fault_t`**: Fault codes recorded in the fault log.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_FLT_NONE` | `0` | No fault. |
+| `VIS_FLT_CALIB` | `1` | Camera calibration not read or not accepted. Detail: 0: the left camera's calibration memory failed its check; 1: the right one's; 2: the calibrations were read but do not give a rectification (vis_rect_init). |
+| `VIS_FLT_CAM_LOST` | `2` | Camera sends no picture. Detail: Camera: 0 left, 1 right. |
+| `VIS_FLT_CAM_FROZEN` | `3` | Camera picture frozen. Detail: Camera: 0 left, 1 right. |
+| `VIS_FLT_CAM_FLAT` | `4` | Camera picture without contrast. Detail: Camera: 0 left, 1 right. |
+| `VIS_FLT_CAM_PAIR` | `5` | Pictures of the two cameras are not of one exposure. Detail: Frame counter of the right picture less that of the left one. |
+| `VIS_FLT_ALIGN` | `6` | Camera pair out of alignment. Detail: Patches matched best in another row \* 256 + patches tested. |
+| `VIS_FLT_NAV_SOURCE` | `7` | Navigation source without attitude, position or height. Detail: Source: 0 installation 1, 1 installation 2. |
+| `VIS_FLT_NAV_DISAGREE` | `8` | Navigation sources disagree. Detail: vis_nav_why_t: 2 roll or pitch, 3 heading, 4 position, 5 height. |
+| `VIS_FLT_NAV_LOST` | `9` | No navigation for a picture's exposure. Detail: vis_nav_why_t: 1 no source usable, 2 to 5 the sources disagree, 6 no reading brackets the exposure. |
+| `VIS_FLT_PORT` | `10` | Partition port service failed. Detail: azos_status_t of the service. |
+| `VIS_FLT_PACE` | `11` | Obstacle list not recent. Detail: Age of the obstacle list, ms (saturated at 65535; 65535 also when there is none). |
+| `VIS_FLT_LINK` | `12` | Link to a lane did not take the report. Detail: Lane: 0 A, 1 B, 2 C. |
+| `VIS_FLT_ENCODE` | `13` | Report could not be serialised. Detail: Obstacle count of the report. |
+
+#### `apps/vision/include/vis_map.h`
+
+**(unnamed `enum`)**: Bits of a map cell's flags and of an obstacle's flags.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_F_HIT` | `1` | Cell: seen in the present picture. |
+| `VIS_F_OPEN` | `2 (0x2)` | The top was not in the picture: it is at least the value given. |
+| `VIS_F_NEW` | `4 (0x4)` | Obstacle: first reported with this picture. |
+
+#### `apps/vision/include/vis_mon.h`
+
+**(unnamed `enum`)**: Bits of a camera's picture check (vis_pipe_t::cam).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_CAM_FROZEN` | `1` | Same signature as the camera's last picture. |
+| `VIS_CAM_FLAT` | `2 (0x2)` | Spread of the grey levels below VIS_FLAT_DN. |
+
+#### `apps/vision/include/vis_pipe.h`
+
+**`vis_stage_t`**: Stages of the work on a pair of pictures, in order.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_ST_IDLE` | `0` | No picture in work. |
+| `VIS_ST_RECT` | `1` | Rectify both pictures. |
+| `VIS_ST_PRE` | `2` | Prefilter the full-size pictures. |
+| `VIS_ST_ALIGN` | `3` | Check that the rows of the two pictures agree. |
+| `VIS_ST_PYR` | `4` | Half-size and quarter-size pictures and their prefilter. |
+| `VIS_ST_MATCH` | `5` | Match, the coarsest size first. |
+| `VIS_ST_CELLS` | `6` | Place the matched pixels and take the ground away. |
+| `VIS_ST_PLACE` | `7` | Move the map's window to the aircraft. |
+| `VIS_ST_SIGHT` | `8` | Add the sightings to the map. |
+| `VIS_ST_FADE` | `9` | Let unseen cells fade. |
+| `VIS_ST_LABEL` | `10` | Join the confirmed cells. |
+| `VIS_ST_GROUP` | `11` | Sum and measure the groups and take the obstacles out. |
+| `VIS_ST_COUNT` | `12` | Number of stages. |
+
+**(unnamed `enum`)**: Picture sizes the matcher works on: each half the one before.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_LV_FULL` | `0` | VIS_W x VIS_H: the far distances. |
+| `VIS_LV_HALF` | `1` | VIS_HW x VIS_HH: the middle distances. |
+| `VIS_LV_QUARTER` | `2` | VIS_QW x VIS_QH: the near distances. |
+
+**(unnamed `enum`)**: Steps of the stage that makes the smaller pictures.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_PYR_CLEAR` | `0` | Clear the disparity picture. |
+| `VIS_PYR_HALF` | `1` | Half-size pictures. |
+| `VIS_PYR_HPRE` | `2` | Their prefilter. |
+| `VIS_PYR_QUARTER` | `3` | Quarter-size pictures. |
+| `VIS_PYR_QPRE` | `4` | Their prefilter. |
+
+**`vis_outcome_t`**: How the work on the last picture ended.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_OUT_NONE` | `0` | No picture finished yet. |
+| `VIS_OUT_MAPPED` | `1` | Its sightings went into the map and the obstacles were taken out. |
+| `VIS_OUT_CAMERA` | `2` | Stopped after the picture check: a picture frozen or without contrast. |
+| `VIS_OUT_ALIGN` | `3` | Stopped after the alignment check: the pair does not fit its calibration. |
+| `VIS_OUT_NOFIX` | `4` | Stopped after matching: where the aircraft was is not known. |
+| `VIS_OUT_PLACE` | `5` | Stopped: the map's window could not be placed (being emptied, or a jump). |
+
+#### `apps/vision/include/vis_rect.h`
+
+**(unnamed `enum`)**: Axis indices of a vector and of a matrix.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `VIS_AX_X` | `0` | x. |
+| `VIS_AX_Y` | `1` | y. |
+| `VIS_AX_Z` | `2` | z. |
+
 #### `hal/include/hal.h`
 
 **(unnamed `enum`)**: Actuator indices.
@@ -10299,6 +11184,51 @@ Generated from 114 headers: 156 enumerations with 1231 members. A member without
 | `HAL_CUE_STOP_TORQUE` | `1` | Torque limit. |
 | `HAL_CUE_STOP_TOT` | `2` | Turbine outlet temperature limit. |
 | `HAL_CUE_STOP_N1` | `3` | Gas-generator speed limit. |
+
+#### `hal/include/hal_vis_report.h`
+
+**(unnamed `enum`)**: Status bits of hal_vis_report_t::status: each the next bit up from the one before.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_VIS_ST_CAM_L` | `1` | Left camera healthy: pictures coming, not frozen, with contrast. |
+| `HAL_VIS_ST_CAM_R` | `2 (0x2)` | Right camera healthy. |
+| `HAL_VIS_ST_ALIGN` | `4 (0x4)` | The pictures fit the calibration (rows of the two pictures agree). |
+| `HAL_VIS_ST_NAV` | `8 (0x8)` | Attitude, position and height known and the two sources agree. |
+| `HAL_VIS_ST_PACE` | `16 (0x10)` | Pictures processed at the camera rate: the list is recent. |
+| `HAL_VIS_ST_VALID` | `32 (0x20)` | All of the above: the obstacle list may be used. |
+| `HAL_VIS_ST_MORE` | `64 (0x40)` | More obstacles were found than the report holds (the nearest are sent). |
+
+**(unnamed `enum`)**: Flag bits of hal_vis_obst_t::flags: each the next bit up from the one before.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_VIS_OF_OPEN` | `1` | The top was not seen (above the picture): it is at least the value given. |
+| `HAL_VIS_OF_NEW` | `2 (0x2)` | First reported with this picture. |
+
+#### `hal/include/hal_vision.h`
+
+**(unnamed `enum`)**: Cameras of the pair (index of the frame and calibration services).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_VIS_LEFT` | `0` | Left camera: the reference picture. |
+| `HAL_VIS_RIGHT` | `1` | Right camera. |
+
+**(unnamed `enum`)**: Navigation sources (index of the navigation service): sensor installations 1 and 2.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_VIS_NAV_1` | `0` | AHRS 1, GNSS 1 and radar altimeter 1. |
+| `HAL_VIS_NAV_2` | `1` | AHRS 2, GNSS 2 and radar altimeter 2. |
+
+**(unnamed `enum`)**: Validity bits of hal_vis_nav_t::valid: each the next bit up from the one before.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_VIS_NAV_ATT` | `1` | Attitude and heading valid. |
+| `HAL_VIS_NAV_POS` | `2 (0x2)` | Position, altitude and velocity valid. |
+| `HAL_VIS_NAV_HGT` | `4 (0x4)` | Radio height valid. |
 
 #### `kernel/include/azos/azos.h`
 
@@ -11148,6 +12078,26 @@ Generated from 114 headers: 156 enumerations with 1231 members. A member without
 | `TJ_RUNNING` | `1` | The tool runs. |
 | `TJ_DONE` | `2` | It finished: the grids are in the folder. |
 | `TJ_FAILED` | `3` | It could not be started, or stopped without finishing (text says why). |
+
+#### `sim/vision_unit.h`
+
+**`svu_nav_fault_t`**: Injected failures of a navigation source.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `SVU_NAV_OK` | `0` | As the aircraft flies (with the source's own errors). |
+| `SVU_NAV_FAIL` | `1` | No validity bit. |
+| `SVU_NAV_HDG` | `2` | Heading off by the given bias. |
+| `SVU_NAV_COUNT` | `3` | Number of members (not a value) |
+
+**`svu_link_fault_t`**: Injected failures of a link to a lane.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `SVU_LINK_OK` | `0` | Every byte arrives. |
+| `SVU_LINK_OFF` | `1` | The wire is cut: nothing arrives. |
+| `SVU_LINK_CORRUPT` | `2` | One bit of every SVU_CORRUPT_EVERY-th byte is flipped. |
+| `SVU_LINK_COUNT` | `3` | Number of members (not a value) |
 
 #### `sim/world.h`
 

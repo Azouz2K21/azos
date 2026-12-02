@@ -55,6 +55,7 @@ Assumptions:
 | F9 | Ground maintenance: maintenance mode, rigging, initiated BIT, fault log | P2, P3 |
 | F10 | Telemetry to the displays and the ground station | P3 |
 | F11 | Partitioning, scheduling and health monitoring of all of the above | kernel, port, HAL |
+| F12 | Sensing of obstacles ahead that were not uploaded (vision computer, a unit of its own) | vision computer (`apps/vision`) |
 
 ## 3 Failure conditions
 
@@ -82,6 +83,8 @@ Assumptions:
 | FC20 | Erroneous command of the backup control unit while it is engaged, or its failure to engage when no lane drives the actuators | flight without the lanes | loss of control | Catastrophic |
 | FC21 | Backup control unit takes the actuators from healthy lanes | all flight | loss of the normal law without cause: direct law, large workload increase | Hazardous |
 | FC22 | Loss of the backup control unit not announced | all | the protection against a common error of the lanes is gone unknowingly | Major |
+| FC23 | Loss of obstacle sensing, detected (VISION FAIL) | flight | the aircraft flies by the uploaded obstacles and the pilot's lookout alone, as without the function; crew told | Minor |
+| FC24 | Erroneous obstacle sensing not detected: an obstacle ahead missed, or a false one reported | flight, near obstacles | missed: the protection the function adds is lost without the crew knowing (collision only if the pilot's lookout also fails); false: an unneeded slow-down, hover or detour, workload | Major |
 
 ## 4 Resulting software levels
 
@@ -93,10 +96,17 @@ Assumptions:
 | P2 HEALTH | F7, F8, F9 | FC14 | B |
 | P3 IO | F10, transport for F7 and F9 | FC18 | D |
 | Backup control unit (`apps/backup`, its own computer) | F1 without the lanes | FC20, FC21 | A |
+| Vision computer | F12 | FC24 | C |
 
 These are the levels used in [SRS-HLR.md](SRS-HLR.md) and recorded in the partition table of
 `apps/fcs/src/fcs_lane.c`, where each partition carries its DAL letter (the kernel checks only
 that the letter is A to E).
+
+The vision computer's level C holds because it commands nothing: the lanes check every report
+(CRC, counter, age, plausibility, persistence, agreement between lanes) and a vision failure
+never removes an uploaded obstacle or makes the aircraft less careful
+([vision.md](../design/vision.md) section 1). It runs on its own processor, so FC19 does not
+arise between it and the lanes.
 
 ## 5 Open items
 
