@@ -1,0 +1,11 @@
+name Hover at the ceiling, 35 deg C at 2500 m
+category Weather
+order 35
+desc Hovering at 60 m on a 35 deg C day at 2500 m: the density altitude is about 3900 m, the
+desc engines are at their N1 limit and the rotor turns at 98.5 %. This is the hover ceiling at this
+desc weight. Pull the lever to the top through the soft stop, hold it a few seconds and put it back
+desc in the detent: the climb is small, and the aircraft must not sink when the lever comes back.
+env temp 35
+env elev 2500
+env wind 200 3 0
+start air height=60 hdg=200

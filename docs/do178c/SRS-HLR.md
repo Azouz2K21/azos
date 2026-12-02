@@ -3005,3 +3005,23 @@ described in `docs/design/noise-models.md`.
   hand or with the autopilot, and the estimate the yaw law uses.
 - **Allocation:** P0, P3 (telemetry); ground station (display)
 - **DAL:** A
+
+### HLR-FCS-246 Coming off the collective limit
+
+- **Requirement:** While the vertical-speed law holds the collective at the collective limit
+  (HLR-FCS-040), the part of the proportional term that the limit takes off the heave integrator
+  (HLR-FCS-200) shall be given back to the integrator as the demand falls, so that the
+  collective leaves the limit by the present proportional term only; a limit that lets go while
+  the demand lasts shall cause no step. After the lever has been at the top for 8 s and is back
+  in the detent, at 30 deg C and 2000 m the aircraft shall lose less than 1 m with the rotor
+  within 99..101 % from 5 s on, and at 35 deg C and 2500 m (the hover ceiling) less than 3 m
+  with the rotor above 97 % and back at its hover speed from 30 s on.
+- **Rationale:** In a climb that the power limit does not allow, back-calculation keeps the
+  integrator below the limit by the saturated proportional term (0.24 of collective). When the
+  lever came back to the detent that term changed sign and the collective fell by twice as much,
+  to 0.30 against 0.655 in the hover: the engines ran down to 35 % torque, the aircraft sank,
+  and the recovery ran into the torque limit and the rotor-droop limit (3.1 m lost at 30 deg C
+  and 2000 m; 19.8 m at the hover ceiling, where no power is left to stop a sink, with the rotor
+  at 97.9 % for more than 30 s).
+- **Allocation:** P0 (control laws, the three lanes)
+- **DAL:** A
