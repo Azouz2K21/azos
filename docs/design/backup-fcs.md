@@ -340,7 +340,7 @@ that state. No such unit is defined for this aircraft; it stands for the require
 
 - **A wrong command common to the three lanes is detected by the pilot only.** See section 8
   for the reaction time that was enough and the one that was not. The options note
-  (`docs/safety/options-dissimilar-lanes.md`) recommends a
+  ([options-dissimilar-lanes.md](../safety/options-dissimilar-lanes.md)) recommends a
   command/monitor pair in each lane to take the pilot out of this path.
 - **Essential bus.** The unit shares the essential bus with lane C. A short on that bus removes
   lane C and the backup together; lanes A and B fly on and raise BACKUP FCS FAIL.
