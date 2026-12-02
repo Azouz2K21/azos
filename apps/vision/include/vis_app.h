@@ -4,7 +4,7 @@
  *        of its two partitions.
  *
  * The vision computer is a processor module of its own, outside the three lanes of the flight
- * control computer, running AZOS with this configuration (docs/design/vision.md section 9):
+ * control computer, running AZOS with this configuration (docs/design/vision.md section 1):
  *
  * | Partition | DAL | Ticks | Processes |
  * |---|---|---|---|

@@ -94,8 +94,9 @@ typedef struct {
     hal_status_t (*frame_read)(void *ctx, azos_u8 eye, hal_vis_frame_t *out);
     /** Read the navigation data of a source; valid tells which parts are fresh. */
     hal_status_t (*nav_read)(void *ctx, azos_u8 src, hal_vis_nav_t *out);
-    /** Queue the bytes of one frame for the RS-422 transmitter to a lane. HAL_E_HW when the
-        transmitter cannot take them. */
+    /** Send one report to a lane: the driver frames the bytes (HDLC, address HAL_VIS_LINK_ADDR,
+        channel HAL_VIS_LINK_CH, CRC-32 FCS: avionics-buses.md section 12) and queues the frame for
+        the RS-422 transmitter. HAL_E_HW when the transmitter cannot take it. */
     hal_status_t (*link_send)(void *ctx, azos_u8 lane, const azos_u8 *bytes, azos_u16 len);
 } hal_vis_ops_t;
 

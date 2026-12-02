@@ -618,6 +618,147 @@ static void t_map_window_and_fix(void)
     UT_EQ(warm(), VIS_MAP_N / VIS_MAP_CLEAR_ROWS);
 }
 
+/**
+ * Work a rendered pair with its disparities replaced, before the ground is taken away, by those of
+ * flat ground plus a patch of the columns x0 to x0 + 19 at forward distance fwd whose points lie
+ * from h0 to h1 m above the ground: as the matcher would give them for such a thing. The pixels of
+ * the patch above the ground's own ray are replaced (a thing in front of the ground).
+ */
+static void picture_patch(double fwd, double h0, double h1, uint32_t x0)
+{
+    const cam_frame_t *f;
+    vis_fix_t fix;
+    vis_view_t v;
+    uint32_t x, y, guard = 0u;
+    sim_camera_capture(&W, NULL, NULL);
+    f = sim_camera_frame(&W);
+    fix_of(&fix);
+    vis_pipe_start(&P, f->px[CAM_LEFT], f->px[CAM_RIGHT], &fix);
+    while (P.stage != (azos_u8)VIS_ST_CELLS && P.stage != (azos_u8)VIS_ST_IDLE && guard++ < 10000u) (void)vis_pipe_step(&P);
+    UT_EQ(P.stage, VIS_ST_CELLS);
+    vis_view_set(&v, &P.rect, fix.phi, fix.theta, fix.height);
+    for (y = 0u; y < VIS_H; y++) {
+        double by = ((double)y - (double)VIS_CY) / (double)VIS_F_PX;
+        for (x = 0u; x < VIS_W; x++) {
+            double cf = v.fwd[VIS_AX_X] * v.ax[x] + v.fwd[VIS_AX_Y] * by + v.fwd[VIS_AX_Z];
+            double cd = v.down[VIS_AX_X] * v.ax[x] + v.down[VIS_AX_Y] * by + v.down[VIS_AX_Z];
+            double d = (cd > 1e-3) ? v.fb * cd / v.cam_h : 0.0; /* the ground */
+            if (x >= x0 && x < x0 + 20u && cf > 0.3) {
+                double h = v.cam_h - fwd / cf * cd; /* the ray's height at the patch's distance */
+                if (h >= h0 && h <= h1) d = v.fb * cf / fwd;
+            }
+            P.disp[y * VIS_W + x] = (d * VIS_SUB >= 1.0) ? (azos_s16)(d * VIS_SUB + 0.5) : (azos_s16)VIS_DISP_NONE;
+        }
+    }
+    while (P.stage != (azos_u8)VIS_ST_IDLE && guard++ < 10000u) (void)vis_pipe_step(&P);
+    UT_EQ(P.outcome, VIS_OUT_MAPPED);
+}
+
+/** The level columns whose nearest kept sighting is between a and b m ahead. */
+static int columns_at(double a, double b)
+{
+    int u, n = 0;
+    for (u = 0; u < (int)VIS_UW; u++) {
+        if (P.nearest[u] >= a && P.nearest[u] <= b) n++;
+    }
+    return n;
+}
+
+/**
+ * @verifies HLR-VIS-022 LLR-VIS-PIP-009 LLR-VIS-GND-002 LLR-VIS-GND-005
+ * 85 m above flat ground: a patch 244 m ahead hanging 74 to 82 m above the ground (what the far,
+ * faint ground near the horizon gave in the evaluation) is refused as floating and leaves no
+ * sighting; the same patch reaching down to the ground (a wall) is kept; one reaching down out of
+ * the bottom of the picture (a tall thing whose foot is not in view) is kept too. (A level column
+ * at the patch's edge may take only some of its rows, as at the edge of any obstacle, and be
+ * refused: at most 2.)
+ */
+static void t_floating(void)
+{
+    int hang, wall, tall;
+    scene();
+    pose(0.0, 0.0, 85.0, 0.0, 0.0, 90.0);
+    (void)warm();
+    picture_patch(244.0, 74.0, 82.0, 150u);
+    hang = columns_at(230.0, 260.0);
+    printf("    hanging 74-82 m: %u refused, %d columns with a sighting at 230-260 m\n", (unsigned)P.floating, hang);
+    UT_ASSERT(P.floating >= 10u);
+    UT_EQ(hang, 0);
+    picture_patch(244.0, -1.0, 82.0, 150u);
+    wall = columns_at(230.0, 260.0);
+    printf("    standing 0-82 m: %u refused, %d columns with a sighting at 230-260 m\n", (unsigned)P.floating, wall);
+    UT_ASSERT(P.floating <= 2u);
+    UT_ASSERT(wall >= 10);
+    pose(0.0, 0.0, 150.0, 0.0, 0.0, 90.0);
+    (void)warm();
+    picture_patch(150.0, -200.0, 140.0, 150u);
+    tall = columns_at(140.0, 160.0);
+    printf("    150 m up, 150 m ahead, its foot below the picture: %u refused, %d columns with a sighting\n", (unsigned)P.floating, tall);
+    UT_ASSERT(P.floating <= 2u);
+    UT_ASSERT(tall >= 10);
+}
+
+/** One picture's map work with no pixel matched (nothing fades): the sightings given, then every
+ *  map stage over all rows. */
+static void map_picture(vis_map_t *m, int fragment)
+{
+    static const azos_u8 seen[VIS_UW];
+    static const azos_f32 nearest[VIS_UW], sigma[VIS_UW];
+    vis_look_t look;
+    azos_u16 r;
+    azos_f32 n, e;
+    look.cpsi = 1.0f;
+    look.spsi = 0.0f;
+    look.seen = seen;
+    look.nearest = nearest;
+    look.sigma = sigma;
+    for (n = 202.0f; n < 240.0f; n += 4.0f) { /* a block 40 m square, 200 to 240 m north */
+        for (e = -18.0f; e < 20.0f; e += 4.0f) vis_map_sight(m, m->ac_n + n, m->ac_e + e, 1.0f, 0.0f, 0.0f, 100.0f, AZOS_FALSE);
+    }
+    if (fragment) vis_map_sight(m, m->ac_n + 190.0f, m->ac_e + 2.0f, 1.0f, 0.0f, 0.0f, 100.0f, AZOS_FALSE); /* 12 m in front */
+    for (r = 0u; r < (azos_u16)VIS_MAP_N; r = (azos_u16)(r + VIS_Q_MAP)) vis_map_fade_rows(m, r, (azos_u16)VIS_Q_MAP, &look);
+    for (r = 0u; r < (azos_u16)VIS_MAP_N; r = (azos_u16)(r + VIS_Q_MAP)) vis_map_label_rows(m, r, (azos_u16)VIS_Q_MAP);
+    for (r = 0u; r < (azos_u16)VIS_MAP_N; r = (azos_u16)(r + VIS_Q_MAP)) vis_map_group_rows(m, r, (azos_u16)VIS_Q_MAP);
+    vis_map_objects(m);
+}
+
+/**
+ * @verifies HLR-VIS-031 LLR-VIS-MAP-013 LLR-VIS-MAP-014
+ * A block reported for some pictures, then a fragment of one cell in front of it, nearer and
+ * within the block's gate: the block keeps its identity and its age (the largest obstacle is
+ * given its identity first); the fragment gets a new one.
+ */
+static void t_identity_largest_first(void)
+{
+    static vis_map_t m;
+    hal_geo_t pos;
+    int k;
+    azos_u8 id = 0u;
+    pos.lat = 542900000;
+    pos.lon = -1460000000;
+    vis_map_reset(&m);
+    for (k = 0; k < 40 && !vis_map_place(&m, pos); k++) {
+    }
+    UT_ASSERT(m.placed);
+    for (k = 0; k < 4; k++) map_picture(&m, 0);
+    UT_EQ(m.n_obj, 1u);
+    id = m.obj[0].id;
+    UT_EQ(m.obj[0].age, 2u);
+    for (k = 0; k < 3; k++) map_picture(&m, 1);
+    printf("    %u obstacles: ", (unsigned)m.n_obj);
+    for (k = 0; k < (int)m.n_obj; k++) {
+        printf("id %u (%u cells, age %u, %.0f m) ", (unsigned)m.obj[k].id, (unsigned)m.obj[k].cells, (unsigned)m.obj[k].age,
+               (double)m.obj[k].range);
+    }
+    printf("\n");
+    UT_EQ(m.n_obj, 2u);
+    UT_ASSERT(m.obj[0].cells == 1u && m.obj[1].cells > 1u); /* the fragment is the nearer */
+    UT_EQ(m.obj[1].id, id);
+    UT_EQ(m.obj[1].age, 5u);
+    UT_ASSERT(m.obj[0].id != id);
+    UT_EQ(m.obj[0].age, 1u);
+}
+
 /* ---- Picture and alignment checks ------------------------------------------------------------- */
 
 /**
@@ -929,6 +1070,8 @@ void suite_vision(void)
         { "vision: ground removed over the example terrain, no obstacle", t_ground_no_obstacle },
         { "vision: block approach, place, size, identity and time", t_block_approach },
         { "vision: map window and a picture without a fix", t_map_window_and_fix },
+        { "vision: a sighting hanging above the ground refused, a standing one kept", t_floating },
+        { "vision: identities given to the largest obstacle first", t_identity_largest_first },
         { "vision: frozen and flat pictures", t_picture_checks },
         { "vision: alignment check with a shifted camera", t_alignment },
         { "vision: choice of the navigation source", t_nav_choose },
