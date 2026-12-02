@@ -817,7 +817,8 @@ static void t_check_persistence(void)
 
 /**
  * @verifies HLR-VIS-032 HLR-VIS-040 HLR-VIS-041 HLR-VIS-043 LLR-VIS-APP-011 LLR-VIS-APP-018
- * Obstacles of the map are given only from VIS_RPT_AGE_MIN pictures on, new on the first, the
+ * Obstacles of the map are given only from VIS_RPT_AGE_MIN pictures on and up to
+ * VIS_RPT_RANGE_MAX_M, new on the first, the
  * heading in degrees (0 to below 180) and the top limited; the report's status: VALID only with
  * both cameras, the alignment, the navigation and the pace; no sensing bits when the sensing
  * message is not fresh; PACE lost when the exposure is older than VIS_PACE_MAX_US; the age
@@ -849,6 +850,11 @@ static void t_take_and_report(void)
     m.obj[2].top = 123.0f;
     m.obj[2].half_len = 5.0f;
     m.obj[2].half_wid = 2.0f;
+    m.obj[2].range = (azos_f32)VIS_RPT_RANGE_MAX_M;
+    m.obj[3] = m.obj[2];
+    m.obj[3].id = 10u;
+    m.obj[3].range = (azos_f32)VIS_RPT_RANGE_MAX_M + 1.0f; /* too far to be reported */
+    m.n_obj = 4u;
     UT_EQ(vis_obst_take(&m, out, &more), 2u);
     UT_ASSERT(!more);
     UT_EQ(out[0].id, 8u);

@@ -214,9 +214,10 @@ static azos_u32 right_best(const vis_match_t *m, azos_u32 xr)
  *
  * @llr LLR-VIS-STM-005 decide shall return VIS_DISP_NONE and count the first reason that
  *      applies: the texture sum of the window below VIS_TEX_MIN (flat); VIS_SNR_DEN times the
- *      texture sum below VIS_SNR_NUM times the best cost (noisy); the best disparity the last one
- *      the pixel has a cost for, in the search range or before the left side of the rectangle
- *      (limit); VIS_UNIQ_DEN times the second cost (second_cost) not above VIS_UNIQ_NUM
+ *      texture sum below VIS_SNR_NUM times the best cost (noisy); the search range cut by the
+ *      left side of the rectangle (fewer than nd disparities have a window inside it), or the
+ *      best disparity the last of the range (limit); VIS_UNIQ_DEN times the second cost
+ *      (second_cost) not above VIS_UNIQ_NUM
  *      times the best cost (twofold); the right pixel's own best disparity (right_best) more
  *      than VIS_LR_MAX from it (onesided). Otherwise it shall count the pixel valid and return
  *      the disparity in 1/VIS_SUB px: the best disparity, moved, when the costs c0 and c2 at the
@@ -232,12 +233,11 @@ static azos_s16 decide(vis_match_t *m, azos_u32 x)
     azos_s32 t = (azos_s32)m->tex[x];
     azos_s32 out = VIS_DISP_NONE;
     azos_u32 avail = (x - (azos_u32)m->x0 - VIS_WIN_R) + 1u;
-    avail = (avail > (azos_u32)m->nd) ? (azos_u32)m->nd : avail;
     if ((c1 >= VIS_COST_INF) || (t < VIS_TEX_MIN)) {
         m->stats.flat++;
     } else if ((t * VIS_SNR_DEN) < (c1 * VIS_SNR_NUM)) {
         m->stats.noisy++;
-    } else if ((d + 1u) >= avail) {
+    } else if ((avail < (azos_u32)m->nd) || ((d + 1u) >= (azos_u32)m->nd)) {
         m->stats.limit++;
     } else if ((second_cost(m, x, d) * VIS_UNIQ_DEN) <= (c1 * VIS_UNIQ_NUM)) {
         m->stats.twofold++;

@@ -1306,6 +1306,18 @@
 #define VIS_PACE_MAX_US 400000u
 
 /**
+ * Farthest range (to the obstacle's near side) at which an obstacle is reported, m.
+ *
+ * The distance error grows with the square of the distance: with the matcher's 0.17 px median
+ * disparity error, 1 sigma is about 27 m at 400 m and 110 m at 800 m; and beyond 400 m the pixels
+ * at the edge of a near obstacle in front of a far one give thin phantoms between the two
+ * (docs/design/vision.md section 9). Farther obstacles stay in the map and are reported when
+ * nearer. 400 m covers a stop from about 41 m/s (80 kt) at 3 m/s2 with 1.5 s to react. Valid range
+ * 100.0 .. 2000.0 m. Source: design: docs/design/vision.md.
+ */
+#define VIS_RPT_RANGE_MAX_M 400.0f
+
+/**
  * Pictures in a row an obstacle must have kept its identity before it is reported, count.
  *
  * 0.3 s: a mismatch of a picture or two never reaches the lanes (docs/design/vision.md section 7).

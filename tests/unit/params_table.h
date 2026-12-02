@@ -3781,10 +3781,11 @@ static const prm_row_t k_param_rows[] = {
     { "VIS_ALIGN_DETAIL_SCALE", (double)(VIS_ALIGN_DETAIL_SCALE), 256.0, 256.0, 256.0, 0 },
     { "VIS_CALIB_REJECTED", (double)(VIS_CALIB_REJECTED), 2.0, 2.0, 2.0, 0 },
     { "VIS_PACE_MAX_US", (double)(VIS_PACE_MAX_US), 400000.0, 100000.0, 10000000.0, 0 },
+    { "VIS_RPT_RANGE_MAX_M", (double)(VIS_RPT_RANGE_MAX_M), 400.0, 100.0, 2000.0, 1 },
     { "VIS_RPT_AGE_MIN", (double)(VIS_RPT_AGE_MIN), 3.0, 1.0, 255.0, 0 },
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3703u
+#define PRM_ROWS 3704u
 
 #endif /* PARAMS_TABLE_H */

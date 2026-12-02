@@ -15,6 +15,9 @@
 #include "vis_icd.h"
 #include "world.h"
 
+/* The frame grabber holds the cameras' pictures as the HAL gives them. */
+AZOS_STATIC_ASSERT((CAM_W == HAL_VIS_W) && (CAM_H == HAL_VIS_H), svu_picture_size);
+
 /** Command words: `vision <verb> <arg> <mode> <value>`. */
 enum { SW_VERB = 1, SW_ARG, SW_MODE, SW_VALUE, SW_MAX };
 

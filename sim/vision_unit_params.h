@@ -30,10 +30,10 @@
 /**
  * Bytes a link puts on its wire in one simulation step, bytes.
  *
- * 1 Mbit/s with 10 bits a byte (8N1) for 625 us: 62.5. Valid range 1 .. 1024 bytes. Source: icd:
- * avionics-buses.md section 12.
+ * The link's bit rate over 10 bits a byte (8N1) and 1600 steps a second: 62 at 1 Mbit/s. Valid
+ * range 1 .. 1024 bytes. Source: icd: avionics-buses.md section 12.
  */
-#define SVU_LINK_BYTES_STEP 62u
+#define SVU_LINK_BYTES_STEP (HAL_VIS_LINK_BPS / 16000u)
 
 /**
  * Bytes between two flipped bits on a corrupting link, count.

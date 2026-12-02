@@ -383,7 +383,8 @@ static void nav_read_all(vis_app_t *a, azos_u64 now)
  * @brief The obstacles of the map that may be reported.
  *
  * @llr LLR-VIS-APP-011 vis_obst_take shall go through the map's obstacles in their order
- *      (nearest first) and give each one whose age is at least VIS_RPT_AGE_MIN, up to
+ *      (nearest first) and give each one whose age is at least VIS_RPT_AGE_MIN and whose range
+ *      is at most VIS_RPT_RANGE_MAX_M, up to
  *      HAL_VIS_OBST_MAX of them: its identity, confidence and age; HAL_VIS_OF_OPEN when its top
  *      was not seen and HAL_VIS_OF_NEW when its age is VIS_RPT_AGE_MIN (its first report); its
  *      position, half length and half width; its direction in degrees (times VIS_DEG_PER_RAD,
@@ -399,7 +400,7 @@ azos_u8 vis_obst_take(const vis_map_t *m, hal_vis_obst_t out[HAL_VIS_OBST_MAX], 
     *more = m->more;
     for (i = 0u; (i < m->n_obj) && (i < (azos_u8)VIS_OBJ_MAX); i++) {
         const vis_obj_t *o = &m->obj[i];
-        if (o->age >= (azos_u8)VIS_RPT_AGE_MIN) {
+        if ((o->age >= (azos_u8)VIS_RPT_AGE_MIN) && (o->range <= VIS_RPT_RANGE_MAX_M)) {
             if (n < (azos_u8)HAL_VIS_OBST_MAX) {
                 hal_vis_obst_t *r = &out[n];
                 azos_f32 hdg = o->hdg * VIS_DEG_PER_RAD;

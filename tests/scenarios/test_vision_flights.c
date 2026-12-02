@@ -10,6 +10,8 @@
 #include <string.h>
 
 #include "commands.h"
+#include "obstacles.h"
+#include "scenario.h"
 #include "ut.h"
 #include "world.h"
 
@@ -225,6 +227,112 @@ static void s_calibration_and_power(void)
     UT_ASSERT(!W.vis.running);
 }
 
+/** Distance from a point to the nearest obstacle of the simulator's list (its footprint), m. */
+static double to_truth(double n, double e)
+{
+    double best = 1e9;
+    uint8_t i;
+    for (i = 0u; i < W.obs.n; i++) {
+        const sim_obst_t *o = &W.obs.o[i];
+        double dn = n - o->n, de = e - o->e, along, across, d;
+        if (o->shape == OBS_SHAPE_CYL) {
+            d = hypot(dn, de) - o->half_len;
+        } else {
+            along = fabs(dn * o->c + de * o->s) - o->half_len;
+            across = fabs(-dn * o->s + de * o->c) - o->half_wid;
+            d = hypot(fmax(along, 0.0), fmax(across, 0.0));
+        }
+        if (d < best) best = d;
+    }
+    return best;
+}
+
+/** Distance from a point to a reported obstacle's box (0 inside), m. */
+static double to_box(const hal_vis_obst_t *o, double bn, double be, double n, double e)
+{
+    double a = (double)o->hdg_deg * 3.14159265358979323846 / 180.0 - W.geo_conv;
+    double dn = n - bn, de = e - be;
+    double along = fabs(dn * cos(a) + de * sin(a)) - (double)o->half_len;
+    double across = fabs(-dn * sin(a) + de * cos(a)) - (double)o->half_wid;
+    return hypot(fmax(along, 0.0), fmax(across, 0.0));
+}
+
+/** Distance from a reported obstacle's box to the nearest real footprint, m (0: they meet). */
+static double box_to_truth(const hal_vis_obst_t *r, double bn, double be)
+{
+    double best = to_truth(bn, be);
+    uint8_t i;
+    int k;
+    for (i = 0u; i < W.obs.n; i++) {
+        const sim_obst_t *o = &W.obs.o[i];
+        for (k = 0; k < 32; k++) {
+            double t = k * 2.0 * 3.14159265358979323846 / 32.0, pn, pe;
+            if (o->shape == OBS_SHAPE_CYL) {
+                pn = o->n + o->half_len * cos(t);
+                pe = o->e + o->half_len * sin(t);
+            } else {
+                double u = (k % 8) / 4.0 - 1.0, sa, sb;
+                int side = k / 8;
+                sa = (side == 0) ? u : ((side == 1) ? 1.0 : ((side == 2) ? -u : -1.0));
+                sb = (side == 0) ? -1.0 : ((side == 1) ? u : ((side == 2) ? 1.0 : -u));
+                pn = o->n + sa * o->half_len * o->c - sb * o->half_wid * o->s;
+                pe = o->e + sa * o->half_len * o->s + sb * o->half_wid * o->c;
+            }
+            best = fmin(best, to_box(r, bn, be, pn, pe));
+        }
+    }
+    return best;
+}
+
+/**
+ * @verifies HLR-VIS-021 HLR-VIS-031 HLR-VIS-032
+ * The wall scenario's hover at Portland (flat ground) with three hidden obstacles 230 to 520 m
+ * ahead and the wall at 800 m: over 10 s every reported obstacle's box comes within 10 m and
+ * 10 % of its range of a real obstacle: no false detection, also at the picture's edges; and
+ * none is reported beyond VIS_RPT_RANGE_MAX_M.
+ */
+static void s_no_false_detection(void)
+{
+    const scenario_t *sc;
+    double t, worst = 0.0, far = 0.0;
+    int reports = 0;
+    UT_ASSERT(scn_load_dir("scenarios") > 0);
+    sc = scn_find("obstacles_wall");
+    UT_ASSERT(sc != NULL);
+    if (sc == NULL) return;
+    world_init(&W, "");
+    UT_ASSERT(sim_scenario_run(&W, sc));
+    run(1.0);
+    UT_ASSERT(sim_command(&W, "obs add cyl n=-45 e=230 r=8 height=70 hidden=1"));
+    UT_ASSERT(sim_command(&W, "obs add block n=35 e=340 len=30 wid=40 hdg=10 height=55 hidden=1"));
+    UT_ASSERT(sim_command(&W, "obs add block n=-10 e=520 len=20 wid=60 height=40 hidden=1"));
+    UT_ASSERT(sim_command(&W, "vision on"));
+    run(2.0);
+    for (t = 0.0; t < 10.0; t += 0.5) {
+        const hal_vis_report_t *r = sim_vision_report(&W, 0u);
+        uint8_t i;
+        run(0.5);
+        if (r == NULL) continue;
+        for (i = 0u; i < r->n; i++) {
+            double n, e, range, d;
+            place(&r->obst[i], &n, &e);
+            range = hypot(n - W.heli.pos[AX_X], e - W.heli.pos[AX_Y]);
+            d = box_to_truth(&r->obst[i], n, e);
+            reports++;
+            if (d > 10.0 + 0.10 * range) {
+                printf("    t %.1f: id %u at N %.0f E %.0f (range %.0f m) is %.0f m from every obstacle\n", world_time(&W), (unsigned)r->obst[i].id,
+                       n, e, range, d);
+            }
+            worst = fmax(worst, d - (10.0 + 0.10 * range));
+            far = fmax(far, range - fmax((double)r->obst[i].half_len, (double)r->obst[i].half_wid));
+        }
+    }
+    printf("    %d obstacle reports; worst excess over the allowance %.0f m; farthest near side %.0f m\n", reports, worst, far);
+    UT_ASSERT(reports > 20);
+    UT_ASSERT(worst <= 0.0);
+    UT_ASSERT(far <= (double)VIS_RPT_RANGE_MAX_M + 10.0);
+}
+
 void suite_vision_flights(void)
 {
     static const ut_case_t cases[] = {
@@ -233,6 +341,7 @@ void suite_vision_flights(void)
         { "vision: navigation sources and alignment", s_nav_and_alignment },
         { "vision: links to the lanes", s_links },
         { "vision: calibration memory and power", s_calibration_and_power },
+        { "vision: no false detection in the wall scenario", s_no_false_detection },
     };
     (void)ut_run("Vision flights", cases, UT_COUNT(cases));
 }
