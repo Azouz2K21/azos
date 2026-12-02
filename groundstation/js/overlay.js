@@ -12,7 +12,8 @@
 // ?ig=1: the image generator shows the page. The page then never draws what the image generator
 // draws itself: its crash screen (the page draws no crash card without the parameter either) and
 // its "Loading scenery" (the layer is quiet while status.ig.solid.spot.pending is true, with or
-// without the parameter).
+// without the parameter) and its note on scenery that has not loaded (without the parameter the
+// page shows that note while status.ig.no_scenery is true).
 //
 // ?bg= gives the page a background for tests and screenshots (a bright sky, dark ground, both, or
 // a CSS colour); without it the page is transparent.
@@ -32,7 +33,8 @@ else if (bg && (window.CSS && CSS.supports('color', bg))) document.body.style.ba
 const store = new Store();
 const net = new Net(store);
 const byIg = q.get('ig') === '1'; // composited by the image generator
-const layer = new OverlayLayer(document.getElementById('host'), store, { advice: true, notes: true, help: true, quietWhileLoading: true });
+const layer = new OverlayLayer(document.getElementById('host'), store,
+  { advice: true, notes: true, help: true, quietWhileLoading: true, scenery: !byIg });
 layer.onHelpClick = () => net.send('ui help off');
 installHelpKey(net, store, (what) => layer.toggleLocalHelp(what));
 net.connect();

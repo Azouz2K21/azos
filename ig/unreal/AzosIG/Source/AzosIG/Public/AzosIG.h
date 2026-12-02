@@ -82,6 +82,7 @@ namespace AzosIG
 	constexpr uint32 StateMenuAvailable = 4u;
 	constexpr uint32 StateViewShift = 8u;
 	constexpr uint32 StateSolid = 32u; // the IG reports contacts of the hull with its scenery and checks start spots
+	constexpr uint32 StateNoScenery = 64u; // the scenery did not load where the aircraft is: flat ground at the simulator's height
 	enum class ERequest : uint8
 	{
 		None,
@@ -93,6 +94,20 @@ namespace AzosIG
 		Quit,
 		FlyHere,  // the crash screen: on the ground where the aircraft is, rotor turning
 		FlyStart, // the crash screen: on the ground at the start location
+		// the pilot aids of the menu (docs/icd/cigi-ig.md "Pilot aids")
+		EnginesUp,   // both engine switches one step up (OFF > IDLE > FLY)
+		EnginesDown, // one step down (on the ground only)
+		ApHover,
+		ApAlt,
+		ApHdg,
+		ApSpd,
+		AutoTakeoff,
+		AutoLand,
+		ApOff,
+		Mission,     // the FMS engaged on the loaded route, or disengaged
+		Help,        // the controls and help card shown or hidden
+		AdviceOn,
+		AdviceOff,
 	};
 
 	// Weather layers

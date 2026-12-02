@@ -1,6 +1,8 @@
 // The image generator's menu. See AzosMenu.h.
 #include "AzosMenu.h"
 
+#include "AzosScene.h"
+
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -13,7 +15,7 @@ namespace
 	// Sizes at a 1080-pixel-high window; scaled with the height
 	constexpr float BaseHeightPx = 1080.0f;
 	constexpr float MinScale = 0.6f;
-	constexpr float PanelWidthPx = 500.0f;
+	constexpr float PanelWidthPx = 560.0f;
 	constexpr float PaddingPx = 22.0f;
 	constexpr float RowHeightPx = 38.0f;
 	constexpr float TitlePx = 24.0f;
@@ -79,8 +81,50 @@ void FAzosMenu::Open()
 	bCrashPage = false;
 	bFromCrash = false;
 	bConfirmQuit = false;
-	Current = ItemResume;
+	bApPage = false;
+	Items.Reset();
+	Relayout();
+	Current = 0;
 	LastMouse = FVector2D(-1.0, -1.0);
+}
+
+void FAzosMenu::Sync(const FAzosMenuModel& M)
+{
+	bAidsRows = M.bAids && !M.bCrashed;
+	bGuideRows = bAidsRows && M.bGuide;
+	if (bApPage && !bAidsRows)
+	{
+		bApPage = false; // the simulator has gone, or crashed: back to the menu
+		Relayout();
+		GoTo(ItemResume);
+		return;
+	}
+	Relayout();
+}
+
+void FAzosMenu::Relayout()
+{
+	const int32 Was = Items.IsValidIndex(Current) ? Items[Current] : INDEX_NONE;
+	Items.Reset();
+	const int32 N = bApPage ? static_cast<int32>(ApItemCount) : static_cast<int32>(ItemCount);
+	for (int32 I = 0; I < N; ++I)
+	{
+		const bool bAid = !bApPage && (I == ItemEngines || I == ItemAutopilot);
+		const bool bGuide = !bApPage && (I == ItemHelp || I == ItemAdvice);
+		if ((bAid && !bAidsRows) || (bGuide && !bGuideRows))
+		{
+			continue;
+		}
+		Items.Add(I);
+	}
+	const int32 At = Was == INDEX_NONE ? INDEX_NONE : Items.IndexOfByKey(Was);
+	Current = At != INDEX_NONE ? At : FMath::Clamp(Current, 0, Items.Num() - 1);
+}
+
+void FAzosMenu::GoTo(int32 Item)
+{
+	const int32 At = Items.IndexOfByKey(Item);
+	Current = At != INDEX_NONE ? At : 0;
 }
 
 void FAzosMenu::Close()
@@ -89,6 +133,7 @@ void FAzosMenu::Close()
 	bCrashPage = false;
 	bFromCrash = false;
 	bConfirmQuit = false;
+	bApPage = false;
 }
 
 void FAzosMenu::OpenCrash(bool bFlyAgain)
@@ -98,6 +143,7 @@ void FAzosMenu::OpenCrash(bool bFlyAgain)
 	bCrashFlyAgain = bFlyAgain;
 	bFromCrash = false;
 	bConfirmQuit = false;
+	bApPage = false;
 	Current = 0;
 	LastMouse = FVector2D(-1.0, -1.0);
 }
@@ -138,12 +184,16 @@ EAzosMenuAction FAzosMenu::Change(FAzosMenuModel& M, int32 Step)
 		ConfirmChoice = Step > 0 ? 1 : 0;
 		return EAzosMenuAction::None;
 	}
-	if (bCrashPage)
+	if (bCrashPage || bApPage)
 	{
-		return EAzosMenuAction::None; // nothing to change on the crash screen
+		return EAzosMenuAction::None; // nothing to change on the crash screen and the Autopilot page
 	}
-	switch (Current)
+	switch (GetCurrent())
 	{
+	case ItemEngines:
+		return Step > 0 ? EAzosMenuAction::EnginesUp : EAzosMenuAction::EnginesDown;
+	case ItemAdvice:
+		return M.bAdvice ? EAzosMenuAction::AdviceOff : EAzosMenuAction::AdviceOn;
 	case ItemView:
 	{
 		const int32 N = static_cast<int32>(EView::Count);
@@ -190,11 +240,16 @@ EAzosMenuAction FAzosMenu::Select(FAzosMenuModel& M)
 			// the menu, from which Back (or Resume) comes back here
 			bCrashPage = false;
 			bFromCrash = true;
-			Current = ItemView;
+			Relayout();
+			GoTo(ItemView);
 			return EAzosMenuAction::None;
 		}
 	}
-	switch (Current)
+	if (bApPage)
+	{
+		return SelectAutopilot();
+	}
+	switch (GetCurrent())
 	{
 	case ItemResume:
 		if (bFromCrash)
@@ -207,6 +262,17 @@ EAzosMenuAction FAzosMenu::Select(FAzosMenuModel& M)
 		}
 		Close();
 		return EAzosMenuAction::Closed;
+	case ItemEngines:
+		return EAzosMenuAction::EnginesUp;
+	case ItemAutopilot:
+		bApPage = true;
+		Relayout();
+		Current = 0;
+		return EAzosMenuAction::None;
+	case ItemHelp:
+		return EAzosMenuAction::Help;
+	case ItemAdvice:
+		return Change(M, +1);
 	case ItemView:
 	case ItemSound:
 	case ItemStatus:
@@ -232,6 +298,32 @@ EAzosMenuAction FAzosMenu::Select(FAzosMenuModel& M)
 	}
 }
 
+EAzosMenuAction FAzosMenu::SelectAutopilot()
+{
+	switch (GetCurrent())
+	{
+	case ApItemHover:
+		return EAzosMenuAction::ApHover;
+	case ApItemAlt:
+		return EAzosMenuAction::ApAlt;
+	case ApItemHdg:
+		return EAzosMenuAction::ApHdg;
+	case ApItemSpd:
+		return EAzosMenuAction::ApSpd;
+	case ApItemAutoTo:
+		return EAzosMenuAction::AutoTakeoff;
+	case ApItemAutoLand:
+		return EAzosMenuAction::AutoLand;
+	case ApItemMission:
+		return EAzosMenuAction::Mission;
+	case ApItemOff:
+		return EAzosMenuAction::ApOff;
+	default:
+		(void)Back();
+		return EAzosMenuAction::None;
+	}
+}
+
 EAzosMenuAction FAzosMenu::Back()
 {
 	if (bConfirmQuit)
@@ -239,12 +331,20 @@ EAzosMenuAction FAzosMenu::Back()
 		bConfirmQuit = false;
 		return EAzosMenuAction::None;
 	}
+	if (bApPage)
+	{
+		bApPage = false;
+		Relayout();
+		GoTo(ItemAutopilot);
+		return EAzosMenuAction::None;
+	}
 	if (bCrashPage)
 	{
 		// Esc or OPTIONS on the crash screen: the menu
 		bCrashPage = false;
 		bFromCrash = true;
-		Current = ItemView;
+		Relayout();
+		GoTo(ItemView);
 		return EAzosMenuAction::None;
 	}
 	if (bFromCrash)
@@ -314,9 +414,55 @@ FString FAzosMenu::RowText(int32 Item, const FAzosMenuModel& M, FString& Out) co
 		return TEXT("Status text (H)");
 	case ItemQuit:
 		return TEXT("Quit the image generator");
+	case ItemEngines:
+		Out = FString::Printf(TEXT("<  %s  >"), *M.Engines);
+		return TEXT("Engines");
+	case ItemAutopilot:
+		if (!M.bModesValid)
+		{
+			Out = TEXT("---  >");
+		}
+		else
+		{
+			FString Modes;
+			for (int32 B = 0; B < AzosScene::ApModes; ++B)
+			{
+				if ((M.ApModes & (1u << B)) != 0u)
+				{
+					Modes += (Modes.IsEmpty() ? TEXT("") : TEXT(" ")) + FString(ANSI_TO_TCHAR(AzosScene::ApModeName(1u << B)));
+				}
+			}
+			Out = (Modes.IsEmpty() ? FString(TEXT("off")) : Modes) + TEXT("  >");
+		}
+		return TEXT("Autopilot");
+	case ItemHelp:
+		Out = M.bHelp ? TEXT("Shown") : TEXT("Hidden");
+		return TEXT("Controls and help (F1)");
+	case ItemAdvice:
+		Out = M.bAdvice ? TEXT("On") : TEXT("Off");
+		return TEXT("Advice of the alerts");
 	default:
 		return FString();
 	}
+}
+
+FString FAzosMenu::ApRowText(int32 Item, const FAzosMenuModel& M, FString& Out) const
+{
+	static const TCHAR* const Names[ApItemCount] = { TEXT("HOVER"), TEXT("ALT  altitude hold"), TEXT("HDG  heading hold"),
+		TEXT("SPD  speed hold"), TEXT("AUTO T/O  take-off"), TEXT("AUTO LAND  landing"), TEXT("Mission  the loaded route (FMS)"),
+		TEXT("All off"), TEXT("Back") };
+	static const uint32 Bits[ApItemCount] = { AzosScene::ApHover, AzosScene::ApAlt, AzosScene::ApHdg, AzosScene::ApSpd,
+		AzosScene::ApAutoTo, AzosScene::ApAutoLand, AzosScene::ApFms, 0u, 0u };
+	Out.Reset();
+	if (Item < 0 || Item >= ApItemCount)
+	{
+		return FString();
+	}
+	if (Bits[Item] != 0u && M.bModesValid && (M.ApModes & Bits[Item]) != 0u)
+	{
+		Out = TEXT("ON");
+	}
+	return Names[Item];
 }
 
 void FAzosMenu::DrawCrash(UCanvas* C, const FAzosMenuModel& M)
@@ -401,7 +547,7 @@ void FAzosMenu::Draw(UCanvas* C, const FAzosMenuModel& M)
 	const float Pad = PaddingPx * S;
 	const float RowH = RowHeightPx * S;
 	const float W = PanelWidthPx * S;
-	const int32 N = bConfirmQuit ? 2 : static_cast<int32>(ItemCount);
+	const int32 N = bConfirmQuit ? 2 : RowCount();
 	const float HeaderH = (TitlePx + HintPx) * S + Pad * 1.6f;
 	const float FooterH = HintPx * S * 2.6f + Pad;
 	const float H = Pad + HeaderH + N * RowH + FooterH;
@@ -411,10 +557,20 @@ void FAzosMenu::Draw(UCanvas* C, const FAzosMenuModel& M)
 	Tile(C, 0.0f, 0.0f, C->ClipX, C->ClipY, ColShade);
 	Tile(C, X0, Y0, W, H, ColPanel);
 	float Y = Y0 + Pad;
-	Label(C, Font, bConfirmQuit ? TEXT("Quit the image generator?") : TEXT("AZOS image generator"), X0 + Pad, Y, TitlePx * S, ColText);
+	Label(C, Font, bConfirmQuit ? TEXT("Quit the image generator?") : (bApPage ? TEXT("Autopilot") : TEXT("AZOS image generator")), X0 + Pad, Y,
+		TitlePx * S, ColText);
 	Y += TitlePx * S * 1.25f;
-	Label(C, Font, bFromCrash ? TEXT("The flight has ended: Resume or Esc goes back to the crash screen")
-		: (M.bHostLive ? TEXT("Simulation paused") : TEXT("No simulator connected")), X0 + Pad, Y, HintPx * S, ColDim);
+	const TCHAR* Sub = bFromCrash ? TEXT("The flight has ended: Resume or Esc goes back to the crash screen")
+		: (M.bHostLive ? TEXT("Simulation paused") : TEXT("No simulator connected"));
+	if (!bConfirmQuit && bApPage)
+	{
+		Sub = TEXT("Each mode turns on or off as its panel button does; the flight resumes");
+	}
+	else if (!bConfirmQuit && GetCurrent() == ItemEngines)
+	{
+		Sub = TEXT("Right or Enter: both switches a step up (OFF, IDLE, FLY)   Left: down, on the ground");
+	}
+	Label(C, Font, Sub, X0 + Pad, Y, HintPx * S, ColDim);
 	Y += HintPx * S + Pad * 1.6f - Pad * 0.6f;
 
 	Rows.Reset();
@@ -435,7 +591,7 @@ void FAzosMenu::Draw(UCanvas* C, const FAzosMenuModel& M)
 		else
 		{
 			FString V;
-			const FString Name = RowText(I, M, V);
+			const FString Name = bApPage ? ApRowText(Items[I], M, V) : RowText(Items[I], M, V);
 			Label(C, Font, Name, X0 + Pad, TextY, TextPx * S, ColText);
 			if (!V.IsEmpty())
 			{
