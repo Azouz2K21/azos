@@ -11,7 +11,7 @@
  * its reports by their checks, by persistence and plausibility, and by never letting a failure
  * of it remove an obstacle or make the aircraft less careful.
  *
- * Requirements: HLR-FCS-300 to HLR-FCS-309 in docs/do178c/SRS-HLR.md; design and safety
+ * Requirements: HLR-FCS-300 to HLR-FCS-311 in docs/do178c/SRS-HLR.md; design and safety
  * argument: docs/design/sensed-obstacles.md.
  */
 #include <math.h>
@@ -30,6 +30,7 @@
 AZOS_STATIC_ASSERT(FVS_MSG_BYTES <= HAL_CCDL_MAX, vision_message_fits);
 AZOS_STATIC_ASSERT(FVS_TRK_MAX < AZOS_U8_MAX, vision_tracks_fit);
 AZOS_STATIC_ASSERT(FVS_BOX_MAX < AZOS_U8_MAX, vision_boxes_fit);
+AZOS_STATIC_ASSERT(FVS_WAY_N < AZOS_U8_MAX, vision_way_fits);
 
 /** Axes of a kept obstacle. */
 enum { FVS_AX_ALONG = 0, FVS_AX_ACROSS = FVS_AX_ALONG + 1, FVS_AXES = FVS_AX_ACROSS + 1 };
@@ -82,15 +83,53 @@ static void dec(azos_u16 *c)
 }
 
 /**
+ * @brief One step of an alert with debounce.
+ *
+ * @llr LLR-FCS-FVS-045 latch_step shall count the steps since the alert last changed. Off, it
+ *      shall come on when its set condition holds and it has been off for at least min_off steps.
+ *      On, it shall count the steps its release condition has held without a break (restarting
+ *      at 0 at any step it does not) and go off when that count reaches rel steps and it has been
+ *      on for at least min_on steps. Each change restarts both counts.
+ * @trace HLR-FCS-311
+ */
+static void latch_step(fcs_vis_latch_t *l, azos_bool set, azos_bool clear, azos_u16 rel, azos_u16 min_on,
+                       azos_u16 min_off)
+{
+    inc(&l->t_state);
+    if (l->on == 0u) {
+        if (set && (l->t_state >= min_off)) {
+            l->on = 1u;
+            l->t_state = 0u;
+            l->t_clear = 0u;
+        }
+    } else {
+        if (clear) {
+            inc(&l->t_clear);
+        } else {
+            l->t_clear = 0u;
+        }
+        if ((l->t_clear >= rel) && (l->t_state >= min_on)) {
+            l->on = 0u;
+            l->t_state = 0u;
+            l->t_clear = 0u;
+        }
+    }
+}
+
+/**
  * @brief Initial state.
  *
  * @llr LLR-FCS-FVS-004 fcs_vis_init shall clear the whole state: nothing heard, voted or kept,
- *      no fault.
- * @trace HLR-FCS-300
+ *      no fault; every alert off, as if off for ever (it may come on at once).
+ * @trace HLR-FCS-300, HLR-FCS-311
  */
 void fcs_vis_init(fcs_vis_t *v)
 {
     (void)memset(v, 0, sizeof(*v));
+    v->fail_l.t_state = AZOS_U16_MAX;
+    v->link_l.t_state = AZOS_U16_MAX;
+    v->vote_l.t_state = AZOS_U16_MAX;
+    v->ahead_l.t_state = AZOS_U16_MAX;
 }
 
 /**
@@ -117,9 +156,10 @@ static void refuse(fcs_vis_t *v, azos_u8 why)
  *      for obstacles; it may have no picture at all). A report that passes shall become the
  *      lane's own report, its age 0 steps.
  * @llr LLR-FCS-FVS-007 Without a new accepted report the own report's age shall grow by one step;
- *      FVS_FLT_LINK shall be set while a report has been accepted since start and the age is at
- *      least FVS_LINK_MS; FVS_FLT_REPORT, with the reason, while a refusal is held.
- * @trace HLR-FCS-300
+ *      FVS_FLT_LINK shall follow a latch (latch_step) set while a report has been accepted since
+ *      start and the age is at least FVS_LINK_MS, released after FVS_HOLD_MS without it;
+ *      FVS_FLT_REPORT, with the reason, while a refusal is held.
+ * @trace HLR-FCS-300, HLR-FCS-311
  */
 void fcs_vis_link(fcs_vis_t *v, azos_bool got, const azos_u8 *buf, azos_u16 len, azos_u32 frames)
 {
@@ -152,7 +192,11 @@ void fcs_vis_link(fcs_vis_t *v, azos_bool got, const azos_u8 *buf, azos_u16 len,
         inc(&v->own_age);
     }
     dec(&v->ref_hold);
-    fault(v, FVS_FLT_LINK, 0u, v->heard && (v->own_age >= (azos_u16)FMS_STEPS(FVS_LINK_MS)));
+    {
+        azos_bool silent = v->heard && (v->own_age >= (azos_u16)FMS_STEPS(FVS_LINK_MS));
+        latch_step(&v->link_l, silent, !silent, (azos_u16)FMS_STEPS(FVS_HOLD_MS), 0u, 0u);
+    }
+    fault(v, FVS_FLT_LINK, 0u, v->link_l.on != 0u);
     fault(v, FVS_FLT_REPORT, v->ref, v->ref_hold > 0u);
 }
 
@@ -389,9 +433,10 @@ static void offers(const fcs_vis_t *v, azos_u8 lane, const fcs_vis_msg_t *o[HAL_
  *      on a tie the one with the newest message counter (modulo 2^32), then the lowest lane; and
  *      return it (NULL without an offer). Lanes offering a different report with the chosen
  *      message counter, and lanes whose fresh message gives a kept set CRC other than this lane's,
- *      shall be recorded as disagreeing; FVS_FLT_VOTE shall be set, with those lanes, once lanes
- *      have disagreed in every step for FVS_VOTE_MS.
- * @trace HLR-FCS-301
+ *      shall be recorded as disagreeing; FVS_FLT_VOTE, with those lanes, shall follow a latch
+ *      (latch_step) set once lanes have disagreed in every step for FVS_VOTE_MS and released
+ *      after FVS_HOLD_MS without disagreement.
+ * @trace HLR-FCS-301, HLR-FCS-311
  */
 static const fcs_vis_msg_t *vote(fcs_vis_t *v, azos_u8 lane)
 {
@@ -431,7 +476,9 @@ static const fcs_vis_msg_t *vote(fcs_vis_t *v, azos_u8 lane)
         inc(&v->vote_bad);
         v->vote_lanes = bad;
     }
-    fault(v, FVS_FLT_VOTE, v->vote_lanes, v->vote_bad >= (azos_u16)FMS_STEPS(FVS_VOTE_MS));
+    latch_step(&v->vote_l, v->vote_bad >= (azos_u16)FMS_STEPS(FVS_VOTE_MS), bad == 0u, (azos_u16)FMS_STEPS(FVS_HOLD_MS),
+               0u, 0u);
+    fault(v, FVS_FLT_VOTE, v->vote_lanes, v->vote_l.on != 0u);
     return best;
 }
 
@@ -714,6 +761,164 @@ static azos_u8 keep(fcs_vis_t *v, const hal_vis_obst_t *o, const fcs_vis_nav_t *
 }
 
 /**
+ * @brief Record the aircraft's way.
+ *
+ * @llr LLR-FCS-FVS-036 way_step shall, every FVS_WAY_MS, write the position, the heading and
+ *      whether both are valid into the next of the FVS_WAY_N records, over the oldest.
+ * @trace HLR-FCS-310
+ */
+static void way_step(fcs_vis_t *v, const fcs_vis_nav_t *nav)
+{
+    inc(&v->way_timer);
+    if (v->way_timer >= (azos_u16)FMS_STEPS(FVS_WAY_MS)) {
+        fcs_vis_way_t *w = &v->way[v->way_i];
+        v->way_timer = 0u;
+        w->ok = nav->pos_ok && nav->hdg_ok;
+        w->pos = nav->pos;
+        w->hdg = nav->hdg;
+        v->way_i = (azos_u8)(v->way_i + 1u);
+        if (v->way_i >= (azos_u8)FVS_WAY_N) {
+            v->way_i = 0u;
+        }
+        if (v->way_n < (azos_u8)FVS_WAY_N) {
+            v->way_n++;
+        }
+    }
+}
+
+/**
+ * @brief Whether a reported obstacle was in view, within the range the unit sees at, from a
+ *        record of the way.
+ *
+ * @llr LLR-FCS-FVS-037 in_view shall return true when the record is valid, the obstacle's near
+ *      side (the distance to its centre less its larger half size) is within FVS_SEE_M of the
+ *      record's position and its centre within FVS_SEE_HALF_DEG of the record's heading.
+ * @trace HLR-FCS-310
+ */
+static azos_bool in_view(const fcs_vis_way_t *w, const hal_vis_obst_t *o)
+{
+    azos_bool in = w->ok;
+    if (in) {
+        azos_f32 dn = 0.0f;
+        azos_f32 de = 0.0f;
+        azos_f32 d;
+        azos_f32 half = (o->half_len > o->half_wid) ? o->half_len : o->half_wid;
+        fcs_geo_delta(w->pos, o->pos, &dn, &de);
+        d = sqrtf((dn * dn) + (de * de));
+        in = ((d - half) <= FVS_SEE_M) &&
+             (((dn * cosf(w->hdg)) + (de * sinf(w->hdg))) >= (d * cosf(FVS_SEE_HALF_DEG * FCS_D2R)));
+    }
+    return in;
+}
+
+/**
+ * @brief Whether a first sighting comes much nearer than the unit should have seen it.
+ *
+ * @llr LLR-FCS-FVS-038 unexpected shall return true when the way holds its FVS_WAY_N records and
+ *      the obstacle was in view, within FVS_SEE_M, from every one of them (in_view): for the
+ *      FVS_SEE_LATE_MS before its first report the unit should already have seen it.
+ * @trace HLR-FCS-310
+ */
+static azos_bool unexpected(const fcs_vis_t *v, const hal_vis_obst_t *o)
+{
+    azos_bool late = v->way_n >= (azos_u8)FVS_WAY_N;
+    azos_u32 i;
+    for (i = 0u; (i < FVS_WAY_N) && late; i++) {
+        late = in_view(&v->way[i], o);
+    }
+    return late;
+}
+
+/**
+ * @brief The confirmation asked of an identity at its first picture.
+ *
+ * @llr LLR-FCS-FVS-046 ask shall set the pictures and the time an identity must be counted in and
+ *      span: FVS_CONFIRM_N and FVS_CONFIRM_MS, and for one first sighted much nearer than expected
+ *      (close) E pictures and E times FVS_PIC_MS more, E being the whole number of FVS_CLOSE_STEP_M
+ *      its centre (from the newest record of the way) is inside FVS_SEE_M, at most
+ *      FVS_CLOSE_EXTRA_N.
+ * @trace HLR-FCS-310
+ */
+static void ask(const fcs_vis_t *v, fcs_vis_trk_t *k, const hal_vis_obst_t *o)
+{
+    azos_u32 e = 0u;
+    if (k->close != 0u) {
+        azos_u8 newest = (v->way_i > 0u) ? (azos_u8)(v->way_i - 1u) : (azos_u8)(FVS_WAY_N - 1u);
+        azos_f32 dn = 0.0f;
+        azos_f32 de = 0.0f;
+        azos_f32 inside;
+        fcs_geo_delta(v->way[newest].pos, o->pos, &dn, &de);
+        inside = FVS_SEE_M - sqrtf((dn * dn) + (de * de));
+        if (inside >= (FVS_CLOSE_STEP_M * (azos_f32)FVS_CLOSE_EXTRA_N)) {
+            e = FVS_CLOSE_EXTRA_N;
+        } else if (inside > 0.0f) {
+            e = (azos_u32)(inside / FVS_CLOSE_STEP_M);
+        } else {
+            e = 0u;
+        }
+    }
+    k->need = (azos_u8)(FVS_CONFIRM_N + e);
+    k->wait_ms = FVS_CONFIRM_MS + (e * FVS_PIC_MS);
+}
+
+/**
+ * @brief The footprint of a reported obstacle.
+ *
+ * @llr LLR-FCS-FVS-039 foot_of shall give the reported obstacle's centre, half sizes, heading,
+ *      top (top_of) and identity as a box.
+ * @trace HLR-FCS-310
+ */
+static void foot_of(fcs_vis_box_t *b, const hal_vis_obst_t *o)
+{
+    (void)memset(b, 0, sizeof(*b));
+    b->pos = o->pos;
+    b->half_len = o->half_len;
+    b->half_wid = o->half_wid;
+    b->hdg_deg = o->hdg_deg;
+    b->top = top_of(o);
+    b->id = o->id;
+}
+
+/**
+ * @brief Whether a reported obstacle meets one already kept.
+ *
+ * @llr LLR-FCS-FVS-042 on_kept shall return true when the reported obstacle meets a kept one
+ *      (meets).
+ * @trace HLR-FCS-310
+ */
+static azos_bool on_kept(const fcs_vis_t *v, const hal_vis_obst_t *o)
+{
+    azos_bool on = AZOS_FALSE;
+    azos_u8 i;
+    for (i = 0u; (i < v->set.n) && !on; i++) {
+        on = meets(&v->set.box[i], o);
+    }
+    return on;
+}
+
+/**
+ * @brief Whether an identity not yet kept has been seen enough to be believed.
+ *
+ * @llr LLR-FCS-FVS-043 believed shall return true when the identity has been counted in at least
+ *      FVS_CONFIRM_N pictures spanning at least FVS_CONFIRM_MS (meet: its report meets a kept
+ *      obstacle, on_kept, or it is not close); else when it has been counted in at least the
+ *      pictures and the time asked of it (ask) and the report's confidence is at least
+ *      FVS_CLOSE_CONF_ON.
+ * @trace HLR-FCS-302, HLR-FCS-310
+ */
+static azos_bool believed(const fcs_vis_trk_t *k, const hal_vis_obst_t *o, azos_bool meet, azos_u32 t_ms)
+{
+    azos_u32 dt = t_ms - k->first_ms;
+    azos_bool ok;
+    if (meet) {
+        ok = (k->hits >= (azos_u8)FVS_CONFIRM_N) && (dt >= FVS_CONFIRM_MS);
+    } else {
+        ok = (k->hits >= k->need) && (dt >= k->wait_ms) && (o->conf >= (azos_u8)FVS_CLOSE_CONF_ON);
+    }
+    return ok;
+}
+
+/**
  * @brief The identity slot of a reported obstacle.
  *
  * @llr LLR-FCS-FVS-026 track_of shall return the slot following the identity; otherwise a free
@@ -759,12 +964,20 @@ static fcs_vis_trk_t *track_of(fcs_vis_t *v, azos_u8 id, azos_u32 t_ms)
  *
  * @llr LLR-FCS-FVS-027 sense shall, for each obstacle of the report: refuse it when it is not
  *      plausible (holding FVS_FLT_IMPLAUSIBLE with its identity for FVS_HOLD_MS); otherwise count
- *      the picture in its identity's slot (track_of), grow its kept obstacle when the identity is
- *      confirmed (grow; a report that no longer fits is kept as another obstacle), and confirm it
- *      (keep) once it has been in at least FVS_CONFIRM_N pictures over at least FVS_CONFIRM_MS.
+ *      the picture in its identity's slot (track_of, LLR-FCS-FVS-044), grow its kept obstacle when
+ *      the identity is confirmed (grow; a report that no longer fits is kept as another obstacle),
+ *      and confirm it (keep) once it is believed (believed). A confirmed identity stays confirmed:
+ *      no report takes back its kept obstacle.
+ * @llr LLR-FCS-FVS-044 At an identity's first picture sense shall record whether it comes much
+ *      nearer than expected (unexpected: close), the confirmation asked of it (ask) and its
+ *      footprint (foot_of). A report of a close identity not yet confirmed that meets no kept
+ *      obstacle (on_kept) shall start its count again from this picture, with this footprint,
+ *      when it no longer meets that footprint (meets: it did not stay where it was while the
+ *      aircraft moved), and shall not be counted when its confidence is below
+ *      FVS_CLOSE_CONF_OFF (its count starting again). Any other report is counted.
  * @llr LLR-FCS-FVS-028 Identities not confirmed and not in a picture for FVS_DROP_MS shall be
  *      forgotten; confirmed ones too, their kept obstacle staying.
- * @trace HLR-FCS-302, HLR-FCS-303
+ * @trace HLR-FCS-302, HLR-FCS-303, HLR-FCS-310
  */
 static void sense(fcs_vis_t *v, const fcs_vis_msg_t *m, const fcs_vis_nav_t *nav)
 {
@@ -778,7 +991,25 @@ static void sense(fcs_vis_t *v, const fcs_vis_msg_t *m, const fcs_vis_nav_t *nav
         } else {
             fcs_vis_trk_t *k = track_of(v, o->id, m->t_ms);
             if (k != NULL) {
-                if (k->hits < AZOS_U8_MAX) {
+                azos_bool meet = (k->close == 0u) || on_kept(v, o);
+                azos_bool count = AZOS_TRUE;
+                if (k->need == 0u) {
+                    k->close = unexpected(v, o) ? 1u : 0u;
+                    ask(v, k, o);
+                    foot_of(&k->foot, o);
+                    meet = (k->close == 0u) || on_kept(v, o);
+                } else if ((k->box == 0u) && !meet &&
+                           (!meets(&k->foot, o) || (o->conf < (azos_u8)FVS_CLOSE_CONF_OFF))) {
+                    k->hits = 0u;
+                    k->first_ms = m->t_ms;
+                    foot_of(&k->foot, o);
+                } else {
+                    /* the same footprint and confidence, or not held back */
+                }
+                if ((k->box == 0u) && !meet && (o->conf < (azos_u8)FVS_CLOSE_CONF_OFF)) {
+                    count = AZOS_FALSE;
+                }
+                if (count && (k->hits < AZOS_U8_MAX)) {
                     k->hits++;
                 }
                 k->last_ms = m->t_ms;
@@ -791,7 +1022,7 @@ static void sense(fcs_vis_t *v, const fcs_vis_msg_t *m, const fcs_vis_nav_t *nav
                     if (!fits) {
                         k->box = (azos_u8)(keep(v, o, nav) + 1u);
                     }
-                } else if ((k->hits >= (azos_u8)FVS_CONFIRM_N) && ((azos_u32)(m->t_ms - k->first_ms) >= FVS_CONFIRM_MS)) {
+                } else if (believed(k, o, meet, m->t_ms)) {
                     k->box = (azos_u8)(keep(v, o, nav) + 1u);
                 } else {
                     /* not yet seen long enough */
@@ -837,18 +1068,31 @@ static azos_bool slab(azos_f32 p, azos_f32 d, azos_f32 half, azos_f32 *t0, azos_
  * @llr LLR-FCS-FVS-030 ahead_check shall set ahead, with the obstacle, when with a valid position
  *      and altitude and a ground speed above FVS_AHEAD_V the ground track over the next
  *      FVS_AHEAD_S passes within FVS_AHEAD_D_M of a kept obstacle's footprint while the aircraft
- *      is lower than its top plus FVS_AHEAD_H_M; and clear it otherwise.
- * @trace HLR-FCS-307
+ *      is lower than its top plus FVS_AHEAD_H_M; and clear it otherwise. While ahead is set (from
+ *      the last step) the test shall use FVS_AHEAD_D_M and FVS_AHEAD_H_M larger by
+ *      FVS_AHEAD_HYST_M, FVS_AHEAD_S longer by FVS_AHEAD_HYST_S and FVS_AHEAD_V lower by
+ *      FVS_AHEAD_V_HYST.
+ * @trace HLR-FCS-307, HLR-FCS-311
  */
 static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
 {
     azos_f32 gs = sqrtf((nav->vn * nav->vn) + (nav->ve * nav->ve));
+    azos_f32 d_m = FVS_AHEAD_D_M;
+    azos_f32 h_m = FVS_AHEAD_H_M;
+    azos_f32 look = FVS_AHEAD_S;
+    azos_f32 v_min = FVS_AHEAD_V;
     azos_u8 i;
+    if (v->ahead) {
+        d_m = d_m + FVS_AHEAD_HYST_M;
+        h_m = h_m + FVS_AHEAD_HYST_M;
+        look = look + FVS_AHEAD_HYST_S;
+        v_min = v_min - FVS_AHEAD_V_HYST;
+    }
     v->ahead = AZOS_FALSE;
-    if (nav->pos_ok && nav->alt_ok && (gs > FVS_AHEAD_V)) {
+    if (nav->pos_ok && nav->alt_ok && (gs > v_min)) {
         for (i = 0u; (i < v->set.n) && !v->ahead; i++) {
             const fcs_vis_box_t *k = &v->set.box[i];
-            if (nav->alt < (k->top + FVS_AHEAD_H_M)) {
+            if (nav->alt < (k->top + h_m)) {
                 azos_f32 dn = 0.0f;
                 azos_f32 de = 0.0f;
                 azos_f32 h = k->hdg_deg * FCS_D2R;
@@ -863,10 +1107,9 @@ static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
                 fcs_geo_delta(k->pos, nav->pos, &dn, &de);
                 pa = (dn * c) + (de * s);
                 pc = (de * c) - (dn * s);
-                da = ((nav->vn * c) + (nav->ve * s)) * FVS_AHEAD_S;
-                dc = ((nav->ve * c) - (nav->vn * s)) * FVS_AHEAD_S;
-                if (slab(pa, da, k->half_len + FVS_AHEAD_D_M, &t0, &t1) &&
-                    slab(pc, dc, k->half_wid + FVS_AHEAD_D_M, &t0, &t1)) {
+                da = ((nav->vn * c) + (nav->ve * s)) * look;
+                dc = ((nav->ve * c) - (nav->vn * s)) * look;
+                if (slab(pa, da, k->half_len + d_m, &t0, &t1) && slab(pc, dc, k->half_wid + d_m, &t0, &t1)) {
                     v->ahead = AZOS_TRUE;
                     v->ahead_box = i;
                 }
@@ -880,18 +1123,22 @@ static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
  *
  * @llr LLR-FCS-FVS-031 fcs_vis_step shall vote the report of the step (vote); a voted report with
  *      a message counter other than the last voted one is new. A new report with the VALID status
- *      bit shall mark the unit seen and restart the time since the last valid report, and its
- *      obstacles shall be used (sense) when its frame counter differs from the last picture used.
- *      Any other step adds one to the time since the last valid report. Any voted report marks the
- *      unit as talking; the time since the first one is counted.
- * @llr LLR-FCS-FVS-032 FVS_FLT_FAIL shall be set, with the last voted status, while the time since
- *      the last valid voted report is at least FVS_FAIL_MS and the unit has been seen, or has been
- *      talking for at least FVS_START_MS; the kept obstacles are not changed by it.
+ *      bit shall mark the unit seen; when its frame counter differs from the last picture used,
+ *      its obstacles shall be used (sense) and the time since the last valid report of a new
+ *      picture restarted. Any other step adds one to that time. Any voted report marks the unit
+ *      as talking; the time since the first one is counted.
+ * @llr LLR-FCS-FVS-032 FVS_FLT_FAIL, with the last voted status, shall follow a latch (latch_step)
+ *      set while the time since the last valid report of a new picture is at least FVS_FAIL_MS
+ *      and the unit has been seen, or has been talking for at least FVS_START_MS; released once
+ *      that time has stayed below FVS_FAIL_OK_MS for FVS_FAIL_CLEAR_MS; on at least
+ *      FVS_FAIL_MIN_ON_MS and off at least FVS_FAIL_MIN_OFF_MS. The kept obstacles are not
+ *      changed by it.
  * @llr LLR-FCS-FVS-033 Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft
  *      (valid position) shall be forgotten (drop_box), and FVS_FLT_IMPLAUSIBLE held while its time
- *      runs; the step shall end with the check of obstacles ahead (ahead_check), and the kept
- *      obstacle given in the telemetry shall move to the next one every FVS_TLM_HOLD_MS.
- * @trace HLR-FCS-301, HLR-FCS-302, HLR-FCS-303, HLR-FCS-308
+ *      runs; the way shall be recorded (way_step); the step shall end with the check of obstacles
+ *      ahead (ahead_check), and the kept obstacle given in the telemetry shall move to the next
+ *      one every FVS_TLM_HOLD_MS.
+ * @trace HLR-FCS-301, HLR-FCS-302, HLR-FCS-303, HLR-FCS-308, HLR-FCS-310, HLR-FCS-311
  */
 void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
 {
@@ -907,9 +1154,9 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
         v->v_count = m->count;
         v->v_status = m->status;
         if ((m->status & (azos_u8)HAL_VIS_ST_VALID) != 0u) {
-            valid = AZOS_TRUE;
             v->seen = AZOS_TRUE;
             if (m->pic != v->v_pic) {
+                valid = AZOS_TRUE;
                 v->v_pic = m->pic;
                 sense(v, m, nav);
             }
@@ -920,8 +1167,11 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
     } else {
         inc(&v->invalid);
     }
-    fault(v, FVS_FLT_FAIL, v->v_status,
-          (v->seen || (v->talk >= (azos_u16)FMS_STEPS(FVS_START_MS))) && (v->invalid >= (azos_u16)FMS_STEPS(FVS_FAIL_MS)));
+    latch_step(&v->fail_l,
+               (v->seen || (v->talk >= (azos_u16)FMS_STEPS(FVS_START_MS))) && (v->invalid >= (azos_u16)FMS_STEPS(FVS_FAIL_MS)),
+               v->invalid < (azos_u16)FMS_STEPS(FVS_FAIL_OK_MS), (azos_u16)FMS_STEPS(FVS_FAIL_CLEAR_MS),
+               (azos_u16)FMS_STEPS(FVS_FAIL_MIN_ON_MS), (azos_u16)FMS_STEPS(FVS_FAIL_MIN_OFF_MS));
+    fault(v, FVS_FLT_FAIL, v->v_status, v->fail_l.on != 0u);
     i = 0u;
     while (nav->pos_ok && (i < v->set.n)) {
         if (box_dist(&v->set.box[i], nav) > FVS_KEEP_M) {
@@ -933,6 +1183,7 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
     }
     dec(&v->impl_hold);
     fault(v, FVS_FLT_IMPLAUSIBLE, v->impl_id, v->impl_hold > 0u);
+    way_step(v, nav);
     ahead_check(v, nav);
     inc(&v->tlm_timer);
     if (v->tlm_timer >= (azos_u16)FMS_STEPS(FVS_TLM_HOLD_MS)) {
@@ -947,21 +1198,19 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
 /**
  * @brief OBSTACLE AHEAD and the obstacles left out of the map, after the flight-management step.
  *
- * @llr LLR-FCS-FVS-034 fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, while an
- *      obstacle is ahead (ahead_check), the flight management is avoiding a sensed obstacle or a
- *      kept obstacle was left out of the map, and for FVS_AHEAD_HOLD_MS after; and FVS_FLT_FULL,
- *      with the number left out, while any is.
- * @trace HLR-FCS-304, HLR-FCS-307
+ * @llr LLR-FCS-FVS-034 fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, by a latch
+ *      (latch_step) set while an obstacle is ahead (ahead_check), the flight management is avoiding
+ *      a sensed obstacle or a kept obstacle was left out of the map, released when none of these
+ *      has held for FVS_AHEAD_HOLD_MS, on at least FVS_AHEAD_MIN_ON_MS and off at least
+ *      FVS_AHEAD_MIN_OFF_MS; and FVS_FLT_FULL, with the number left out, while any is.
+ * @trace HLR-FCS-304, HLR-FCS-307, HLR-FCS-311
  */
 void fcs_vis_alert(fcs_vis_t *v, azos_bool fms_avoiding, azos_u8 left_out)
 {
-    if (v->ahead || fms_avoiding || (left_out > 0u)) {
-        v->ahead_hold = (azos_u16)FMS_STEPS(FVS_AHEAD_HOLD_MS);
-        fault(v, FVS_FLT_AHEAD, v->ahead_box, AZOS_TRUE);
-    } else {
-        dec(&v->ahead_hold);
-        fault(v, FVS_FLT_AHEAD, v->ahead_box, v->ahead_hold > 0u);
-    }
+    azos_bool cond = v->ahead || fms_avoiding || (left_out > 0u);
+    latch_step(&v->ahead_l, cond, !cond, (azos_u16)FMS_STEPS(FVS_AHEAD_HOLD_MS), (azos_u16)FMS_STEPS(FVS_AHEAD_MIN_ON_MS),
+               (azos_u16)FMS_STEPS(FVS_AHEAD_MIN_OFF_MS));
+    fault(v, FVS_FLT_AHEAD, v->ahead_box, v->ahead_l.on != 0u);
     fault(v, FVS_FLT_FULL, left_out, left_out > 0u);
 }
 

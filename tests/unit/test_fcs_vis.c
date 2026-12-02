@@ -2,9 +2,12 @@
  * @file test_fcs_vis.c
  * @brief Unit tests of the sensed obstacles in the lanes (apps/fcs/src/fcs_vis.c): the checks of
  *        the reports on a lane's link, the lane message of CCDL channel 2 and the vote, the
- *        persistence and plausibility of a sensed obstacle, the kept obstacles (grow only, never
- *        removed by a failure, forgotten far behind), OBSTACLE AHEAD, VISION FAIL and the
- *        telemetry. The reports are built and serialised as the vision computer does (vis_icd.c).
+ *        persistence and plausibility of a sensed obstacle, the evidence asked of a first
+ *        sighting much nearer than expected (scaled, with hysteresis of the confidence), the kept
+ *        obstacles (grow only, never removed by a failure, forgotten far behind), OBSTACLE AHEAD
+ *        and VISION FAIL with their debounce (hysteresis, latch, minimum on and off times, the
+ *        stale-data timeout), a detection toggling at the thresholds, and the telemetry. The
+ *        reports are built and serialised as the vision computer does (vis_icd.c).
  */
 #include <math.h>
 #include <stdint.h>
@@ -139,9 +142,10 @@ static void box_ne(const fcs_vis_box_t *b, double *n, double *e)
 
 /* ---- Link checks ------------------------------------------------------------------------------ */
 
-/* @verifies HLR-FCS-300 LLR-FCS-FVS-004 LLR-FCS-FVS-005 LLR-FCS-FVS-006 LLR-FCS-FVS-007 LLR-FCS-FVS-002 LLR-FCS-FVS-003 */
+/* @verifies HLR-FCS-300 HLR-FCS-311 LLR-FCS-FVS-004 LLR-FCS-FVS-005 LLR-FCS-FVS-006 LLR-FCS-FVS-007 LLR-FCS-FVS-002 LLR-FCS-FVS-003 LLR-FCS-FVS-045 */
 static void t_fvs_link(void)
 {
+    int k;
     reset();
     steps(40);
     UT_ASSERT(!g_v.heard);
@@ -183,15 +187,23 @@ static void t_fvs_link(void)
     /* the refusal is held FVS_HOLD_MS, then clears */
     steps((int)FMS_STEPS(FVS_HOLD_MS));
     UT_ASSERT(!flt(FVS_FLT_REPORT));
-    /* nothing accepted for FVS_LINK_MS since the last: link fault; a good report clears it */
+    /* nothing accepted for FVS_LINK_MS since the last: link fault; it ends once the link has been
+       good for FVS_HOLD_MS (a report every step) */
     UT_ASSERT(flt(FVS_FLT_LINK));
-    rep_begin((uint8_t)HAL_VIS_ST_VALID, 100u);
+    for (k = 1; k < (int)FMS_STEPS(FVS_HOLD_MS); k++) {
+        rep_begin((uint8_t)HAL_VIS_ST_VALID, 25u);
+        rep_send();
+        step();
+        UT_ASSERT(flt(FVS_FLT_LINK));
+    }
+    rep_begin((uint8_t)HAL_VIS_ST_VALID, 25u);
     rep_send();
     step();
     UT_ASSERT(!flt(FVS_FLT_LINK));
-    steps((int)FMS_STEPS(FVS_LINK_MS) - 2);
+    /* silent again: the fault after FVS_LINK_MS (no minimum off-time for a maintenance fault) */
+    steps((int)FMS_STEPS(FVS_LINK_MS) - 1);
     UT_ASSERT(!flt(FVS_FLT_LINK));
-    steps(2);
+    step();
     UT_ASSERT(flt(FVS_FLT_LINK));
 }
 
@@ -344,7 +356,12 @@ static void t_fvs_vote(void)
         UT_EQ(flt(FVS_FLT_VOTE), k + 1 >= (int)FMS_STEPS(FVS_VOTE_MS));
     }
     UT_EQ(g_v.flt.detail[FVS_FLT_VOTE], 2u);
-    (void)fcs_vis_peer(&g_v, 1u, &b); /* not fresh: no disagreement */
+    /* no disagreement any more: the fault ends after FVS_HOLD_MS */
+    (void)fcs_vis_peer(&g_v, 1u, &b); /* not fresh */
+    for (k = 1; k < (int)FMS_STEPS(FVS_HOLD_MS); k++) {
+        fcs_vis_step(&g_v, 0u, &g_nav);
+        UT_ASSERT(flt(FVS_FLT_VOTE));
+    }
     fcs_vis_step(&g_v, 0u, &g_nav);
     UT_ASSERT(!flt(FVS_FLT_VOTE));
 }
@@ -501,12 +518,191 @@ static void t_fvs_full_far(void)
     UT_EQ(g_v.set.n, 0u);
 }
 
+/* ---- First sightings much nearer than expected ------------------------------------------------ */
+
+/** A picture with one 4 m block (a map cell) of a confidence. */
+static void picture_c(uint8_t id, float n, float e, uint8_t conf)
+{
+    rep_begin((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R), 100u);
+    rep_box(id, n, e, 2.0f, 2.0f, 0.0f, 20.0f, 0u);
+    g_rep.obst[0].conf = conf;
+    rep_send();
+    steps(4);
+}
+
+/** The slot following an identity (NULL: none). */
+static const fcs_vis_trk_t *trk(uint8_t id)
+{
+    uint32_t t;
+    for (t = 0u; t < FVS_TRK_MAX; t++) {
+        if (g_v.trk[t].id == id) return &g_v.trk[t];
+    }
+    return NULL;
+}
+
+/** A picture without obstacles. */
+static void picture_none(void)
+{
+    rep_begin((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R), 100u);
+    rep_send();
+    steps(4);
+}
+
+/** The picture at which a close sighting whose centre is d m away is believed when every picture
+    is at FVS_CLOSE_CONF_ON: the fourth (3 pictures over 300 ms), and one more for each
+    FVS_CLOSE_STEP_M the centre is inside FVS_SEE_M, at most FVS_CLOSE_EXTRA_N more. */
+static int asked(float d)
+{
+    int e = (int)((FVS_SEE_M - d) / FVS_CLOSE_STEP_M);
+    if (e < 0) e = 0;
+    if (e > (int)FVS_CLOSE_EXTRA_N) e = (int)FVS_CLOSE_EXTRA_N;
+    return (int)(FVS_CONFIRM_MS / FVS_PIC_MS) + 1 + e;
+}
+
+/** A clean state, the aircraft still, heading hdg (deg), its way recorded for FVS_SEE_LATE_MS. */
+static void reset_way(float hdg)
+{
+    reset();
+    g_nav.hdg_ok = true;
+    g_nav.hdg = hdg * (float)(3.14159265358979 / 180.0);
+    steps((int)(FMS_STEPS(FVS_WAY_MS) * FVS_WAY_N));
+    UT_EQ(g_v.way_n, FVS_WAY_N);
+}
+
+/* @verifies HLR-FCS-310 HLR-FCS-302 LLR-FCS-FVS-036 LLR-FCS-FVS-037 LLR-FCS-FVS-038 LLR-FCS-FVS-039 LLR-FCS-FVS-042 LLR-FCS-FVS-043 LLR-FCS-FVS-044 LLR-FCS-FVS-046 LLR-FCS-FVS-027 */
+static void t_fvs_close(void)
+{
+    static const float dist[] = { 190.0f, 120.0f, 60.0f, 20.0f };
+    const fcs_vis_trk_t *k;
+    uint32_t ver;
+    int i, j, need, nh;
+    /* the way: a record every FVS_WAY_MS, FVS_WAY_N of them, the oldest written over */
+    reset();
+    g_nav.hdg_ok = true;
+    steps((int)FMS_STEPS(FVS_WAY_MS) - 1);
+    UT_EQ(g_v.way_n, 0u);
+    step();
+    UT_EQ(g_v.way_n, 1u);
+    UT_ASSERT(g_v.way[0].ok);
+    steps((int)(FMS_STEPS(FVS_WAY_MS) * (FVS_WAY_N + 2u)));
+    UT_EQ(g_v.way_n, FVS_WAY_N);
+    UT_EQ(g_v.way_i, 3u % FVS_WAY_N);
+    /* heading east, a weak sighting 60 m ahead that should have been seen long before (the rain
+       mission's false obstacle, at the confidence of a cell just confirmed): counted, never
+       believed, however long it lasts */
+    reset_way(90.0f);
+    for (i = 0; i < 20; i++) picture_c(11u, 0.0f, 60.0f, (uint8_t)FVS_CLOSE_CONF_OFF);
+    k = trk(11u);
+    UT_ASSERT(k != NULL && k->close == 1u && k->hits == 20u);
+    UT_EQ(g_v.set.n, 0u);
+    /* the confirmation scales with how much nearer than expected: with the unit's confidence
+       high, a sighting 190, 120, 60 or 20 m away is believed at the fourth picture, the fifth,
+       the sixth, the sixth (pictures 100 ms apart) */
+    UT_ASSERT(asked(dist[0]) == 4 && asked(dist[1]) == 5 && asked(dist[3]) == 4 + (int)FVS_CLOSE_EXTRA_N);
+    for (j = 0; j < (int)UT_COUNT(dist); j++) {
+        need = asked(dist[j]);
+        reset_way(90.0f);
+        for (i = 1; i < need; i++) {
+            picture_c(12u, 0.0f, dist[j], 80u);
+            UT_EQ(g_v.set.n, 0u);
+        }
+        picture_c(12u, 0.0f, dist[j], 80u);
+        UT_EQ(g_v.set.n, 1u);
+        k = trk(12u);
+        UT_ASSERT(k != NULL && k->close == 1u);
+        UT_EQ(k->need, (uint8_t)(FVS_CONFIRM_N + (uint32_t)(need - 4)));
+        UT_EQ(k->wait_ms, FVS_CONFIRM_MS + (uint32_t)(need - 4) * FVS_PIC_MS);
+    }
+    /* the confidence asked is FVS_CLOSE_CONF_ON: pictures one point below count but do not make
+       it believed (FVS_CLOSE_CONF_OFF is lower); the first at FVS_CLOSE_CONF_ON does */
+    reset_way(90.0f);
+    for (i = 0; i < 12; i++) picture_c(13u, 0.0f, 60.0f, (uint8_t)(FVS_CLOSE_CONF_ON - 1u));
+    UT_EQ(g_v.set.n, 0u);
+    UT_EQ(trk(13u)->hits, 12u);
+    picture_c(13u, 0.0f, 60.0f, (uint8_t)FVS_CLOSE_CONF_ON);
+    UT_EQ(g_v.set.n, 1u);
+    /* the hysteresis of the confidence: toggling between FVS_CLOSE_CONF_ON and one point below,
+       believed once, at the first picture at FVS_CLOSE_CONF_ON once enough have been counted, and
+       kept whatever the confidence does after (nothing is believed and disbelieved in turn) */
+    need = asked(60.0f);
+    nh = ((need % 2) == 1) ? need : need + 1; /* odd pictures are at FVS_CLOSE_CONF_ON */
+    reset_way(90.0f);
+    ver = g_v.set.ver;
+    for (i = 1; i < nh; i++) {
+        picture_c(22u, 0.0f, 60.0f, (uint8_t)(((i % 2) == 1) ? FVS_CLOSE_CONF_ON : FVS_CLOSE_CONF_ON - 1u));
+        UT_EQ(g_v.set.n, 0u);
+    }
+    picture_c(22u, 0.0f, 60.0f, (uint8_t)FVS_CLOSE_CONF_ON);
+    UT_EQ(g_v.set.n, 1u);
+    UT_EQ(g_v.set.ver, ver + 1u);
+    for (i = 0; i < 20; i++) {
+        picture_c(22u, 0.0f, 60.0f, (uint8_t)(((i % 2) == 0) ? FVS_CLOSE_CONF_ON - 1u : 30u));
+        UT_EQ(g_v.set.n, 1u);
+    }
+    UT_EQ(g_v.set.ver, ver + 1u);
+    /* toggling between FVS_CLOSE_CONF_ON and below FVS_CLOSE_CONF_OFF: each low picture starts
+       the count again, never believed */
+    reset_way(90.0f);
+    for (i = 0; i < 30; i++) {
+        picture_c(23u, 0.0f, 60.0f, (uint8_t)(((i % 2) == 0) ? FVS_CLOSE_CONF_ON : FVS_CLOSE_CONF_OFF - 1u));
+        UT_ASSERT(trk(23u)->hits <= 1u);
+    }
+    UT_EQ(g_v.set.n, 0u);
+    /* a sighting that does not stay where it was first seen while the aircraft moves (it moves
+       with it, 10 m a picture): its count starts again at every picture, never believed */
+    reset_way(90.0f);
+    for (i = 0; i < 12; i++) picture_c(14u, 0.0f, 60.0f + 10.0f * (float)i, 90u);
+    k = trk(14u);
+    UT_ASSERT(k != NULL && k->hits == 1u);
+    UT_EQ(g_v.set.n, 0u);
+    /* out of a turn: it was not in view (heading north, the sighting east), so the usual
+       persistence: kept at the fourth picture */
+    reset_way(0.0f);
+    g_nav.hdg = 90.0f * (float)(3.14159265358979 / 180.0);
+    for (i = 0; i < 3; i++) picture_c(15u, 0.0f, 60.0f, 50u);
+    UT_EQ(trk(15u)->close, 0u);
+    UT_EQ(g_v.set.n, 0u);
+    picture_c(15u, 0.0f, 60.0f, 50u);
+    UT_EQ(g_v.set.n, 1u);
+    /* beyond FVS_SEE_M: expected, the usual persistence */
+    reset_way(90.0f);
+    for (i = 0; i < 4; i++) picture_c(16u, 0.0f, FVS_SEE_M + 10.0f, 50u);
+    UT_EQ(trk(16u)->close, 0u);
+    UT_EQ(g_v.set.n, 1u);
+    /* outside FVS_SEE_HALF_DEG of the heading: not in view, expected */
+    reset_way(90.0f);
+    for (i = 0; i < 4; i++) picture_c(17u, 60.0f, 60.0f, 50u);   /* 45 deg off */
+    UT_EQ(trk(17u)->close, 0u);
+    UT_EQ(g_v.set.n, 1u);
+    /* the way not yet recorded (just started) or its heading not valid: expected */
+    reset();
+    g_nav.hdg_ok = true;
+    for (i = 0; i < 4; i++) picture_c(18u, 0.0f, 60.0f, 50u);
+    UT_EQ(trk(18u)->close, 0u);
+    UT_EQ(g_v.set.n, 1u);
+    reset_way(90.0f);
+    g_nav.hdg_ok = false;
+    steps((int)FMS_STEPS(FVS_WAY_MS));
+    for (i = 0; i < 4; i++) picture_c(19u, 0.0f, 60.0f, 50u);
+    UT_EQ(trk(19u)->close, 0u);
+    UT_EQ(g_v.set.n, 1u);
+    /* a close sighting on an obstacle already kept is part of it: the usual persistence */
+    reset_way(90.0f);
+    for (i = 0; i < asked(60.0f); i++) picture_c(20u, 0.0f, 60.0f, 80u);
+    UT_EQ(g_v.set.n, 1u);
+    for (i = 0; i < 4; i++) picture_c(21u, 0.0f, 64.0f, 50u);
+    k = trk(21u);
+    UT_ASSERT(k != NULL && k->close == 1u && k->box == 1u);
+    UT_EQ(g_v.set.n, 1u);
+}
+
 /* ---- VISION FAIL ------------------------------------------------------------------------------ */
 
-/* @verifies HLR-FCS-308 HLR-FCS-303 LLR-FCS-FVS-031 LLR-FCS-FVS-032 */
+/* @verifies HLR-FCS-308 HLR-FCS-303 HLR-FCS-311 LLR-FCS-FVS-031 LLR-FCS-FVS-032 LLR-FCS-FVS-045 */
 static void t_fvs_fail(void)
 {
-    uint32_t crc;
+    uint32_t crc, frozen;
+    uint8_t hits;
     int k;
     reset();
     steps(2);
@@ -530,9 +726,45 @@ static void t_fvs_fail(void)
     UT_ASSERT(flt(FVS_FLT_LINK));
     UT_EQ(g_v.set.n, 1u);
     UT_EQ(g_v.set.crc, crc);
-    /* valid again: VISION FAIL off */
+    /* valid pictures again: VISION FAIL ends once they have come at most FVS_FAIL_OK_MS apart for
+       FVS_FAIL_CLEAR_MS (it has been on far longer than FVS_FAIL_MIN_ON_MS); the first picture
+       is voted at the second step */
+    for (k = 0; k < (int)(FVS_FAIL_CLEAR_MS / FVS_PIC_MS); k++) {
+        picture(4u, 0.0f, 300.0f, 10.0f, 10.0f, 150.0f);
+        UT_ASSERT(flt(FVS_FLT_FAIL));
+    }
     picture(4u, 0.0f, 300.0f, 10.0f, 10.0f, 150.0f);
     UT_ASSERT(!flt(FVS_FLT_FAIL));
+    /* silent again: the timeout has run after FVS_FAIL_MS, but VISION FAIL waits until it has
+       been off FVS_FAIL_MIN_OFF_MS */
+    UT_ASSERT(FVS_FAIL_MIN_OFF_MS >= FVS_FAIL_MS + 2u * FVS_PIC_MS);
+    steps((int)FMS_STEPS(FVS_FAIL_MS) + 4);
+    UT_ASSERT(g_v.invalid >= (azos_u16)FMS_STEPS(FVS_FAIL_MS));
+    UT_ASSERT(!flt(FVS_FLT_FAIL));
+    steps((int)FMS_STEPS(FVS_FAIL_MIN_OFF_MS) - (int)FMS_STEPS(FVS_FAIL_MS));
+    UT_ASSERT(flt(FVS_FLT_FAIL));
+    /* good pictures at once: on at least FVS_FAIL_MIN_ON_MS */
+    for (k = 0; k < (int)(FVS_FAIL_MIN_ON_MS / FVS_PIC_MS) - 4; k++) {
+        picture(4u, 0.0f, 300.0f, 10.0f, 10.0f, 150.0f);
+        UT_ASSERT(flt(FVS_FLT_FAIL));
+    }
+    for (k = 0; k < 4; k++) picture(4u, 0.0f, 300.0f, 10.0f, 10.0f, 150.0f);
+    UT_ASSERT(!flt(FVS_FLT_FAIL));
+    /* the stale-data timeout: a unit stuck on one picture, still saying VALID, its reports new
+       (message counter) and young by their age: VISION FAIL after FVS_FAIL_MS (here after the
+       minimum off-time, which is longer), its obstacles not counted again */
+    frozen = g_pic;
+    hits = trk(4u)->hits;
+    for (k = 0; k < (int)FMS_STEPS(FVS_FAIL_MIN_OFF_MS) + 1; k++) {
+        rep_begin((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R), 25u);
+        rep_box(4u, 0.0f, 300.0f, 10.0f, 10.0f, 0.0f, 150.0f, 0u);
+        g_rep.seq = frozen;
+        rep_send();
+        step();
+    }
+    UT_ASSERT(flt(FVS_FLT_FAIL));
+    UT_ASSERT(!flt(FVS_FLT_LINK));
+    UT_EQ(trk(4u)->hits, hits);
     /* a unit never valid since its first report: VISION FAIL FVS_FAIL_MS after FVS_START_MS */
     reset();
     for (k = 0; k < (int)FMS_STEPS(FVS_START_MS); k++) {
@@ -554,9 +786,10 @@ static void t_fvs_fail(void)
 
 /* ---- OBSTACLE AHEAD, telemetry ---------------------------------------------------------------- */
 
-/* @verifies HLR-FCS-307 LLR-FCS-FVS-029 LLR-FCS-FVS-030 LLR-FCS-FVS-034 */
+/* @verifies HLR-FCS-307 HLR-FCS-311 LLR-FCS-FVS-029 LLR-FCS-FVS-030 LLR-FCS-FVS-034 LLR-FCS-FVS-045 */
 static void t_fvs_ahead(void)
 {
+    const float side = -10.0f - FVS_AHEAD_D_M; /* east of the aircraft where the inflated box ends */
     int k;
     reset();
     steps(2);
@@ -569,25 +802,99 @@ static void t_fvs_ahead(void)
     nav_at(0.0f, 0.0f, 100.0f, 0.0f, 30.0f);         /* east: not on the track */
     step();
     UT_ASSERT(!g_v.ahead);
-    UT_ASSERT(flt(FVS_FLT_AHEAD));                   /* held FVS_AHEAD_HOLD_MS */
-    nav_at(0.0f, -10.0f - FVS_AHEAD_D_M + 1.0f, 100.0f, 30.0f, 0.0f); /* beside, inside 15 m */
+    UT_ASSERT(flt(FVS_FLT_AHEAD));                   /* latched */
+    /* beside it: the track 1 m inside FVS_AHEAD_D_M sets ahead; it goes on until the track is
+       FVS_AHEAD_HYST_M farther */
+    nav_at(0.0f, side + 1.0f, 100.0f, 30.0f, 0.0f);
     step();
     UT_ASSERT(g_v.ahead);
-    nav_at(0.0f, -10.0f - FVS_AHEAD_D_M - 1.0f, 100.0f, 30.0f, 0.0f); /* beside, outside */
+    nav_at(0.0f, side - 1.0f, 100.0f, 30.0f, 0.0f);
+    step();
+    UT_ASSERT(g_v.ahead);
+    nav_at(0.0f, side - FVS_AHEAD_HYST_M - 1.0f, 100.0f, 30.0f, 0.0f);
     step();
     UT_ASSERT(!g_v.ahead);
-    nav_at(0.0f, 0.0f, 150.0f + FVS_AHEAD_H_M + 1.0f, 30.0f, 0.0f);   /* high above its top */
+    nav_at(0.0f, side - 1.0f, 100.0f, 30.0f, 0.0f);
     step();
     UT_ASSERT(!g_v.ahead);
-    nav_at(0.0f, 0.0f, 100.0f, 2.0f, 0.0f);          /* slower than FVS_AHEAD_V */
+    /* above its top: the same with the height */
+    nav_at(0.0f, 0.0f, 150.0f + FVS_AHEAD_H_M - 1.0f, 30.0f, 0.0f);
+    step();
+    UT_ASSERT(g_v.ahead);
+    nav_at(0.0f, 0.0f, 150.0f + FVS_AHEAD_H_M + 1.0f, 30.0f, 0.0f);
+    step();
+    UT_ASSERT(g_v.ahead);
+    nav_at(0.0f, 0.0f, 150.0f + FVS_AHEAD_H_M + FVS_AHEAD_HYST_M + 1.0f, 30.0f, 0.0f);
     step();
     UT_ASSERT(!g_v.ahead);
-    nav_at(-200.0f, 0.0f, 100.0f, 30.0f, 0.0f);      /* 500 m away: in 16.7 s, beyond FVS_AHEAD_S */
+    nav_at(0.0f, 0.0f, 150.0f + FVS_AHEAD_H_M + 1.0f, 30.0f, 0.0f);
     step();
     UT_ASSERT(!g_v.ahead);
-    for (k = 0; k < (int)FMS_STEPS(FVS_AHEAD_HOLD_MS); k++) step();
+    /* 20 m short of it: the ground speed with FVS_AHEAD_V_HYST */
+    nav_at(270.0f, 0.0f, 100.0f, FVS_AHEAD_V + 0.5f, 0.0f);
+    step();
+    UT_ASSERT(g_v.ahead);
+    nav_at(270.0f, 0.0f, 100.0f, FVS_AHEAD_V - 0.5f, 0.0f);
+    step();
+    UT_ASSERT(g_v.ahead);
+    nav_at(270.0f, 0.0f, 100.0f, FVS_AHEAD_V - FVS_AHEAD_V_HYST - 0.5f, 0.0f);
+    step();
+    UT_ASSERT(!g_v.ahead);
+    nav_at(270.0f, 0.0f, 100.0f, FVS_AHEAD_V - 0.5f, 0.0f);
+    step();
+    UT_ASSERT(!g_v.ahead);
+    /* the look ahead: 475 m to the inflated box at 30 m/s is 15.8 s, beyond FVS_AHEAD_S but within
+       it plus FVS_AHEAD_HYST_S; 525 m (17.5 s) beyond both */
+    UT_ASSERT(475.0f > 30.0f * FVS_AHEAD_S && 475.0f < 30.0f * (FVS_AHEAD_S + FVS_AHEAD_HYST_S));
+    UT_ASSERT(525.0f > 30.0f * (FVS_AHEAD_S + FVS_AHEAD_HYST_S));
+    nav_at(0.0f, 0.0f, 100.0f, 30.0f, 0.0f);
+    step();
+    UT_ASSERT(g_v.ahead);
+    nav_at(-200.0f, 0.0f, 100.0f, 30.0f, 0.0f);
+    step();
+    UT_ASSERT(g_v.ahead);
+    nav_at(-250.0f, 0.0f, 100.0f, 30.0f, 0.0f);
+    step();
+    UT_ASSERT(!g_v.ahead);
+    nav_at(-200.0f, 0.0f, 100.0f, 30.0f, 0.0f);
+    step();
+    UT_ASSERT(!g_v.ahead);
+    /* the latch: OBSTACLE AHEAD on at once; a condition of one step keeps it FVS_AHEAD_MIN_ON_MS */
+    reset();
+    steps(2);
+    confirm(4u, 300.0f, 0.0f, 10.0f, 10.0f, 150.0f);
+    UT_ASSERT(!flt(FVS_FLT_AHEAD));
+    nav_at(0.0f, 0.0f, 100.0f, 30.0f, 0.0f);
+    step();
+    UT_ASSERT(flt(FVS_FLT_AHEAD));
+    nav_at(0.0f, 0.0f, 100.0f, 0.0f, 30.0f);
+    UT_ASSERT(FVS_AHEAD_MIN_ON_MS > FVS_AHEAD_HOLD_MS);
+    for (k = 1; k < (int)FMS_STEPS(FVS_AHEAD_MIN_ON_MS); k++) {
+        step();
+        UT_ASSERT(flt(FVS_FLT_AHEAD));
+    }
+    step();
+    UT_ASSERT(!flt(FVS_FLT_AHEAD));
+    /* the condition again at once: not on before it has been off FVS_AHEAD_MIN_OFF_MS */
+    nav_at(0.0f, 0.0f, 100.0f, 30.0f, 0.0f);
+    for (k = 1; k < (int)FMS_STEPS(FVS_AHEAD_MIN_OFF_MS); k++) {
+        step();
+        UT_ASSERT(g_v.ahead);
+        UT_ASSERT(!flt(FVS_FLT_AHEAD));
+    }
+    step();
+    UT_ASSERT(flt(FVS_FLT_AHEAD));
+    /* on longer than FVS_AHEAD_MIN_ON_MS: it ends FVS_AHEAD_HOLD_MS after its condition */
+    steps((int)FMS_STEPS(FVS_AHEAD_MIN_ON_MS));
+    nav_at(0.0f, 0.0f, 100.0f, 0.0f, 30.0f);
+    for (k = 1; k < (int)FMS_STEPS(FVS_AHEAD_HOLD_MS); k++) {
+        step();
+        UT_ASSERT(flt(FVS_FLT_AHEAD));
+    }
+    step();
     UT_ASSERT(!flt(FVS_FLT_AHEAD));
     /* the FMS avoiding, or an obstacle left out of the map */
+    steps((int)FMS_STEPS(FVS_AHEAD_MIN_OFF_MS));
     fcs_vis_alert(&g_v, true, 0u);
     UT_ASSERT(flt(FVS_FLT_AHEAD));
     fcs_vis_alert(&g_v, false, 2u);
@@ -596,6 +903,109 @@ static void t_fvs_ahead(void)
     fcs_vis_alert(&g_v, false, 0u);
     UT_ASSERT(!flt(FVS_FLT_FULL));
     UT_ASSERT(flt(FVS_FLT_AHEAD));
+}
+
+/* ---- A detection toggling at the thresholds --------------------------------------------------- */
+
+/* @verifies HLR-FCS-311 HLR-FCS-307 HLR-FCS-308 HLR-FCS-310 LLR-FCS-FVS-030 LLR-FCS-FVS-032 LLR-FCS-FVS-034 LLR-FCS-FVS-044 LLR-FCS-FVS-045 */
+static void t_fvs_toggle(void)
+{
+    const float side = -10.0f - FVS_AHEAD_D_M;
+    uint32_t ver;
+    int k, c, raw_up, alert_up;
+    bool raw, alert;
+    /* the track passes a kept box at the edge of the test, in and out (beyond the hysteresis)
+       every second for a minute: ahead comes and goes 30 times, the caution once */
+    reset();
+    steps(2);
+    confirm(4u, 300.0f, 0.0f, 10.0f, 10.0f, 150.0f);
+    raw = false;
+    alert = false;
+    raw_up = 0;
+    alert_up = 0;
+    for (k = 0; k < (int)FMS_STEPS(60000u); k++) {
+        bool in = ((k / (int)FMS_STEPS(1000u)) % 2) == 0;
+        nav_at(0.0f, in ? side + 1.0f : side - FVS_AHEAD_HYST_M - 1.0f, 100.0f, 30.0f, 0.0f);
+        step();
+        if (g_v.ahead && !raw) raw_up++;
+        if (flt(FVS_FLT_AHEAD) && !alert) alert_up++;
+        raw = g_v.ahead;
+        alert = flt(FVS_FLT_AHEAD);
+    }
+    UT_EQ(raw_up, 30);
+    UT_EQ(alert_up, 1);
+    /* the track dithering half a metre about the edge every step: ahead itself sets once */
+    reset();
+    steps(2);
+    confirm(4u, 300.0f, 0.0f, 10.0f, 10.0f, 150.0f);
+    raw = false;
+    raw_up = 0;
+    for (k = 0; k < (int)FMS_STEPS(10000u); k++) {
+        nav_at(0.0f, side + (((k % 2) == 0) ? 0.5f : -0.5f), 100.0f, 30.0f, 0.0f);
+        step();
+        if (g_v.ahead && !raw) raw_up++;
+        raw = g_v.ahead;
+    }
+    UT_EQ(raw_up, 1);
+    /* the unit's reports failing and recovering at the timeout: a second of silence, then half
+       a second of pictures, for half a minute: the timeout runs out 18 times, VISION FAIL comes
+       once and stays */
+    reset();
+    steps(2);
+    confirm(4u, 0.0f, 300.0f, 10.0f, 10.0f, 150.0f);
+    raw = false;
+    alert = false;
+    raw_up = 0;
+    alert_up = 0;
+    for (c = 0; c < 18; c++) {
+        for (k = 0; k < (int)FMS_STEPS(FVS_FAIL_MS) + 4; k++) {
+            step();
+            if ((g_v.invalid >= (azos_u16)FMS_STEPS(FVS_FAIL_MS)) && !raw) raw_up++;
+            if (flt(FVS_FLT_FAIL) && !alert) alert_up++;
+            raw = g_v.invalid >= (azos_u16)FMS_STEPS(FVS_FAIL_MS);
+            alert = flt(FVS_FLT_FAIL);
+        }
+        for (k = 0; k < 5; k++) picture(4u, 0.0f, 300.0f, 10.0f, 10.0f, 150.0f);
+        raw = false;
+    }
+    UT_EQ(raw_up, 18);
+    UT_EQ(alert_up, 1);
+    UT_ASSERT(flt(FVS_FLT_FAIL));
+    /* a close sighting 60 m ahead (top 20 m), the aircraft 10 m up moving at 5 m/s towards it:
+       three pictures of it (confidence FVS_CLOSE_CONF_ON, one below, FVS_CLOSE_CONF_ON) and three
+       without, for 40 s. It is believed once: the kept set changes once (the flight management
+       plans again only when it changes) and OBSTACLE AHEAD comes once */
+    reset_way(90.0f);
+    nav_at(0.0f, 0.0f, 10.0f, 0.0f, 5.0f);
+    ver = g_v.set.ver;
+    alert = false;
+    alert_up = 0;
+    for (c = 0; c < 67; c++) {
+        picture_c(24u, 0.0f, 60.0f, (uint8_t)FVS_CLOSE_CONF_ON);
+        picture_c(24u, 0.0f, 60.0f, (uint8_t)(FVS_CLOSE_CONF_ON - 1u));
+        picture_c(24u, 0.0f, 60.0f, (uint8_t)FVS_CLOSE_CONF_ON);
+        if (flt(FVS_FLT_AHEAD) && !alert) alert_up++;
+        alert = flt(FVS_FLT_AHEAD);
+        for (k = 0; k < 3; k++) {
+            picture_none();
+            if (flt(FVS_FLT_AHEAD) && !alert) alert_up++;
+            alert = flt(FVS_FLT_AHEAD);
+        }
+    }
+    UT_EQ(g_v.set.n, 1u);
+    UT_EQ(g_v.set.ver, ver + 1u);
+    UT_EQ(alert_up, 1);
+    /* one beside the heading (expected) seen for three pictures and gone for longer than
+       FVS_DROP_MS, again and again: forgotten each time, never believed, nothing changes */
+    reset_way(90.0f);
+    ver = g_v.set.ver;
+    for (c = 0; c < 20; c++) {
+        for (k = 0; k < 3; k++) picture_c(25u, 212.0f, 212.0f, 80u);
+        for (k = 0; k < (int)(FVS_DROP_MS / FVS_PIC_MS) + 1; k++) picture_none();
+    }
+    UT_EQ(g_v.set.n, 0u);
+    UT_EQ(g_v.set.ver, ver);
+    UT_ASSERT(!flt(FVS_FLT_AHEAD));
 }
 
 /* @verifies HLR-FCS-309 LLR-FCS-FVS-035 LLR-FCS-FVS-033 */
@@ -640,9 +1050,11 @@ void suite_fcs_vis(void)
         { "sensed obstacles: persistence before keeping", t_fvs_confirm },
         { "sensed obstacles: implausible ones refused", t_fvs_plausible },
         { "sensed obstacles: kept boxes only grow", t_fvs_grow },
+        { "sensed obstacles: a first sighting much nearer than expected", t_fvs_close },
         { "sensed obstacles: full set, forgotten far behind", t_fvs_full_far },
         { "sensed obstacles: VISION FAIL keeps what is kept", t_fvs_fail },
         { "sensed obstacles: OBSTACLE AHEAD", t_fvs_ahead },
+        { "sensed obstacles: a detection toggling at the thresholds", t_fvs_toggle },
         { "sensed obstacles: telemetry", t_fvs_tlm },
         { "sensed obstacles: parameters", t_fvs_params },
     };

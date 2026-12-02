@@ -3999,8 +3999,9 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   valid, only when its centre is within 700 m of the aircraft, its half sizes from 0.5 to 600 m
   and its top within 50 m below to 1500 m above the ground under the aircraft (else recorded as
   FLT_VIS_IMPLAUSIBLE for 2 s), and only once its identity has been in at least 3 pictures over
-  at least 300 ms (FVS_CONFIRM_N, FVS_CONFIRM_MS). An identity not seen for 1 s before then shall
-  be forgotten.
+  at least 300 ms (FVS_CONFIRM_N, FVS_CONFIRM_MS), with more evidence for a first sighting much
+  nearer than expected (HLR-FCS-310). An identity not seen for 1 s before then shall be
+  forgotten.
 - **Rationale:** A false detection lasts a picture or two; a wrong place or size is a fault of
   the unit. The persistence costs 15 m at 50 m/s.
 - **Allocation:** FCS P0 (fcs_vis.c)
@@ -4058,11 +4059,12 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 
 ### HLR-FCS-307 OBSTACLE AHEAD
 
-- **Requirement:** The caution OBSTACLE AHEAD, with its aural alert, shall be on while a kept
+- **Requirement:** The caution OBSTACLE AHEAD, with its aural alert, shall come on when a kept
   sensed obstacle lies on the ground track within the next 15 s (closer than 15 m beside its
-  footprint, the aircraft lower than 15 m above its top, ground speed above 3 m/s), while the FMS
-  is avoiding a sensed obstacle (HLR-FCS-305, HLR-FCS-306), while a kept obstacle is left out of
-  the map (HLR-FCS-304), and for 3 s after.
+  footprint, the aircraft lower than 15 m above its top, ground speed above 3 m/s), when the FMS
+  is avoiding a sensed obstacle (HLR-FCS-305, HLR-FCS-306) or when a kept obstacle is left out of
+  the map (HLR-FCS-304), and end 3 s after none of these holds, with the hysteresis, minimum
+  on-time and minimum off-time of HLR-FCS-311.
 - **Rationale:** The crew must know at once that the aircraft is about to turn or stop, and why;
   in flight by hand it is their only cue of an obstacle not on the map.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
@@ -4070,10 +4072,10 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 
 ### HLR-FCS-308 VISION FAIL
 
-- **Requirement:** The caution VISION FAIL, with its aural alert, shall be on while no valid voted
-  report has been used for 1 s, once one has been or once the unit's first report is 10 s old
-  (FLT_VIS_FAIL, with the last status bits). The kept sensed obstacles and the uploaded ones shall
-  stay in the map.
+- **Requirement:** The caution VISION FAIL, with its aural alert, shall come on when no valid voted
+  report of a new picture has been used for 1 s (the stale-data timeout), once one has been or
+  once the unit's first report is 10 s old (FLT_VIS_FAIL, with the last status bits), and end as
+  HLR-FCS-311 says. The kept sensed obstacles and the uploaded ones shall stay in the map.
 - **Rationale:** The crew must know that obstacles not on the map are no longer looked for, also
   when the unit cannot see from its start (too dark, a failed camera); the unit is taken as fitted
   once it talks, so an aircraft without it gives no caution, and its start gives none either.
@@ -4088,4 +4090,56 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   identity, open top) per frame in turn.
 - **Rationale:** The ground station shows what the lanes act on, not only what the camera sees.
 - **Allocation:** FCS P0 (fcs_vis.c, fcs_p0_io.c)
+- **DAL:** B
+
+### HLR-FCS-310 A first sighting much nearer than expected
+
+- **Requirement:** The lanes shall record the aircraft's position and heading every 250 ms
+  (FVS_WAY_MS). A sensed obstacle whose identity is first reported when, at every record of the
+  last 1.5 s (FVS_SEE_LATE_MS), its centre was within 20 deg of the heading (FVS_SEE_HALF_DEG)
+  and its near side within 200 m of the aircraft (FVS_SEE_M, the range the vision computer
+  reports at in any weather and light it calls valid) is much nearer than expected. Unless it
+  meets an obstacle already kept, it shall be taken only after a persistence that grows with how
+  much nearer than expected it is: one more picture and 100 ms more than HLR-FCS-302 asks for
+  each 70 m its centre is inside 200 m, at most two (FVS_CLOSE_STEP_M, FVS_CLOSE_EXTRA_N), and
+  only on a report whose confidence is at least 60 % (FVS_CLOSE_CONF_ON). A report of it below
+  50 % (FVS_CLOSE_CONF_OFF), or that no longer meets the box first reported, shall start its
+  count again; between the two the count goes on. It shall never be refused for being near.
+- **Rationale:** The unit sees a real obstacle from 235 m or more in every valid weather; one
+  first reported much nearer is either false (rain gives small obstacles 40 to 60 m ahead that
+  last minutes at the confidence of a cell just confirmed, 50 %, falling) or real and hidden
+  until then (out of a turn it was not in view and is not held back; from behind another
+  obstacle or over a crest it was). A real one keeps being sighted, at the same place, so its
+  confidence is 60 % or more when the persistence ends. The persistence grows where false ones
+  come (40 to 70 m ahead) but not where a real one appearing at 150 m still has to be flown round
+  (its first report about 150 m from its centre, no picture to spare); longer would not tell
+  rain's false obstacles (they last minutes). The two thresholds of the confidence keep one near
+  60 % from being believed on one picture and refused on the next. Refusing near sightings would
+  lose the real ones; a false one kept close ahead holds the aircraft in the proximity hover.
+- **Allocation:** FCS P0 (fcs_vis.c, fcs_vis_lane.c)
+- **DAL:** B
+
+### HLR-FCS-311 Debounce of the vision alerts
+
+- **Requirement:** OBSTACLE AHEAD (FLT_VIS_AHEAD) and VISION FAIL (FLT_VIS_FAIL) shall each be
+  latched: on when their condition comes, off only when their release condition has held without
+  a break for a release time, never off sooner than a minimum on-time after coming on and never on
+  sooner than a minimum off-time after going off. OBSTACLE AHEAD: released 3 s after its
+  condition (HLR-FCS-307) ends; once an obstacle is ahead, the test shall go on with the distance
+  beside the footprint and the height above the top 5 m larger, the look 2 s longer and the
+  ground speed 1 m/s lower (FVS_AHEAD_HYST_M, FVS_AHEAD_HYST_S, FVS_AHEAD_V_HYST); on at least 5 s,
+  off at least 2 s. VISION FAIL: released once valid reports of new pictures have come at most
+  0.3 s apart for 2 s (FVS_FAIL_OK_MS, FVS_FAIL_CLEAR_MS); on at least 5 s, off at least 2 s. The
+  maintenance faults FLT_VIS_LINK and FLT_VIS_VOTE shall end only 2 s (FVS_HOLD_MS) after their
+  condition. A confirmed sensed obstacle shall stay confirmed (HLR-FCS-303).
+- **Rationale:** A detection, a track or a unit hovering about a threshold must not set and clear
+  a caution in turn: each time it comes the crew hears its voice message again. With these times
+  a caution sounds at most once in 7 s however its input toggles; the release of VISION FAIL
+  needs the unit back, not passing through a good moment. The alerts are the crew's: the flight
+  management plans round a kept obstacle and holds before it whatever they show, so the minimum
+  off-time acts on the caution only (it delays one whose condition lasts and drops one whose
+  condition ends inside it). Belief has its own hysteresis (HLR-FCS-310) and is
+  never taken back, so the kept set, and with it the plan, changes once for a detection that
+  comes and goes.
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B

@@ -158,7 +158,7 @@
 #define SVU_GHOST_HEIGHT_M 120.0
 
 /**
- * Confidence given with the false obstacle, percent.
+ * Confidence given with the false obstacle when the command gives none, percent.
  *
  * Valid range 0 .. 100 percent. Source: definition. Status: assumed.
  */
