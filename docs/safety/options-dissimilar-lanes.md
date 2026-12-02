@@ -18,7 +18,7 @@ This note says what each choice buys, what it does not, and what it costs in thi
 
 ## Where the project stands
 
-- Of the 31 253 lines of airborne software of a lane (kernel, port, HAL drivers and flight
+- Of the 31 317 lines of airborne software of a lane (kernel, port, HAL drivers and flight
   software, without the generated headers), only the control laws differ between the lanes:
   978 lines, 3.1 %. The other 96.9 % is the same in all three.
 - The backup control unit ([backup-fcs.md](../design/backup-fcs.md): 985 lines of its own,
@@ -57,7 +57,7 @@ This note says what each choice buys, what it does not, and what it costs in thi
 - Costs: about three times the backup unit: some 700 lines of monitor software, about 15
   high-level and 40 low-level requirements, about 30 tests, a monitor model per lane in the
   simulator and one more engage path per lane. The band must be tuned against every test case
-  (559 today) with no false trip. In an aircraft: three more processors.
+  (578 today) with no false trip. In an aircraft: three more processors.
 
 **C. Three different flight softwares (N-version).**
 - What is built: two more complete versions of the kernel, the HAL and the flight software, by
@@ -67,8 +67,8 @@ This note says what each choice buys, what it does not, and what it costs in thi
   Experiments found that versions written apart fail together more often than chance would say
   (Knight and Leveson, 1986), so no number can be claimed for the protection. Different
   algorithms also need wider vote thresholds, which let larger errors through.
-- Costs: about 63 000 lines written and verified again, with their 1 776 requirements and
-  559 tests; every later change made three times. The dissimilar control laws already show
+- Costs: about 63 000 lines written and verified again, with their 1 842 requirements and
+  578 tests; every later change made three times. The dissimilar control laws already show
   the price at a small scale: an equalisation function was needed to keep three different
   integrators together.
 
@@ -116,7 +116,7 @@ that does not go with the flight control lanes should be decided together with t
    ([lane-monitor.md](../design/lane-monitor.md)). What it turned out to buy is less than this
    note expected: the normal law of the lanes steps its attitude references at full authority, so
    the band had to be wide (0.6 of authority on the side that pushes the aircraft, more on the
-   others) and the trip slow (0.5 s) to give no false trip in the 574 test cases. Measured:
+   others) and the trip slow (0.5 s) to give no false trip in the 578 test cases. Measured:
    - a runaway from about 0.2 half strokes per second is cut off without the pilot, 0.6 to 1.5 s
      after the fault, and the backup takes over by itself, with 17 to 34 deg of upset (53 to 166
      deg when the pilot switches after 1.5 s without monitors);

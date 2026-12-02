@@ -33,7 +33,7 @@ fly-by-wire computers, but no part of it has been reviewed by an authority.
 | What it computes | modes, holds, envelope, three laws | the direct law and a band around it |
 | Inputs | everything the lane has | the lane's rate gyros and inceptor sensors, through its own receivers; the commands its MCE channels took |
 | Outputs | servo commands | one relay in series with the lane's engage relay; a status frame to the MCE |
-| Size | 30 925 lines | 1 137 lines in four files, 695 without comments and blank lines |
+| Size | 31 317 lines | 1 137 lines in four files, 695 without comments and blank lines |
 | Software level | A | A |
 
 It shares no source with the lanes or the backup unit (HLR-MON-001; the unit test
@@ -168,10 +168,12 @@ The monitor keeps its own fault log (HLR-MON-015): a ring of MON_LOG_N (16) reco
 fields of every AZOS fault record (time, code, severity, source, file, function, line, detail),
 written once per occurrence, with the codes and texts of its own catalogue (`faults/mon.ini`).
 The detail of a trip is the axis times MON_DETAIL_AXIS plus the reason (1 size, 2 rate); of a
-relay failure, which way the contact disagreed (MON_DETAIL_*). The telemetry carries the bits in the channel records of the
-actuator view (HLR-FCS-332); the simulator also publishes each monitor's own state as `mon.A.*`
-(state, relay, trip axis, faults, the share of the band used per axis) and the lanes' view as
-`fcs.mon_A_ok`, `fcs.mon_A_trip`. The FCS tab shows the three monitors.
+relay failure, which way the contact disagreed (MON_DETAIL_*).
+
+The telemetry carries the bits in the channel records of the actuator view (HLR-FCS-332); the
+simulator also publishes each monitor's own state as `mon.A.*` (state, relay, trip axis, faults,
+the share of the band used per axis) and the lanes' view as `fcs.mon_A_ok`, `fcs.mon_A_trip`.
+The FCS tab shows the three monitors.
 
 ## 11 Interface with the MCE (IR-MCE-07 to IR-MCE-09)
 
@@ -215,7 +217,7 @@ library has `monitor_runaway_cruise` (category Backup).
 
 ### 13.1 No false trip, and the margins
 
-Every scenario case (168) and every unit case (406) runs with the three monitors active, and
+Every scenario case (171) and every unit case (407) runs with the three monitors active, and
 `tests/mon_watch.c` fails any case in which a monitor trips unless the case says it expects one.
 The cases that expect a trip are the monitor scenarios themselves, the library scenario
 `monitor_runaway_cruise` (the scenario library case asserts that the three monitors trip there
@@ -223,7 +225,7 @@ and that no monitor trips in any other library scenario) and one more: "elec: ba
 endurance counts down to the end", which asserts that no monitor has tripped up to the last
 seconds of the battery. There the aircraft is lost (yaw rate past 90 deg/s against full pedal)
 while the lanes still run and command full authority on every axis, and the monitor of lane A
-trips 2 s before the lanes stop. That is the band seeing a correct law flying a lost aircraft; it
+trips before the lanes stop. That is the band seeing a correct law flying a lost aircraft; it
 changes nothing.
 
 With `AZOS_MON_MEASURE=1` the monitors count their trips without opening a relay, and with

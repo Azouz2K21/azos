@@ -111,7 +111,7 @@ Minimal cut sets, by order:
 | 1 | CM-ENV | - | Depends on the installation: [CCA.md](CCA.md) |
 | 2 | CM-SW-L, BCU-L | CM x 2.5e-4 | The case the backup unit was built for; its own loss must be announced. The latent part is what remains |
 | 2 | CM-SW-L, BUS(ESS) | CM x 1e-6 | The backup shares the essential bus with lane C |
-| 2 | CM-MON, BCU-L | CM x 2.5e-4 | A common error of the monitors that trips three correct lanes is a loss of the three lanes, which the backup takes, as CM-SW-L. No false trip in any of the 574 test cases (lane-monitor.md section 13.1) |
+| 2 | CM-MON, BCU-L | CM x 2.5e-4 | A common error of the monitors that trips three correct lanes is a loss of the three lanes, which the backup takes, as CM-SW-L. No false trip in any of the 578 test cases (lane-monitor.md section 13.1) |
 | 2 | CM-SW-L, WOW (pilot does not select) | CM x 5e-5 x PILOT | Latent stuck discrete: gap G5 |
 | 2 | HYD(1), HYD(2) | 1e-8 | Above the target for CAT with these assumed rates: outside this assessment (hydraulic design) |
 | 3 | GEN(1), GEN(2), endurance exceeded | 4e-8 x (crew does not land in 28 min) | BATT ONLY and BATT LOW warnings, endurance on the ELEC page |

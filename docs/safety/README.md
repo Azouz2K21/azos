@@ -33,14 +33,22 @@ do not change these findings.
 2. **The loss of all three lanes by one software error is covered**: the backup control unit
    takes the actuators 70 ms later with an attitude transient below 0.7 deg, and a scripted
    pilot lands it from the hover, the cruise and an approach.
-3. **A wrong command that the three lanes agree on is not detected on board.** The pilot's
-   guarded switch is the only barrier: a runaway in the cruise is recovered when the backup is
-   selected within about 2 s; near the ground there is no time. This is the dominant cut set
-   and the subject of the options note (recommendation: a command/monitor pair in each lane).
+3. **A wrong command that the three lanes agree on is caught on board only when it is large.**
+   Since 2026-12-02 a monitor beside each lane (option B of the options note,
+   [lane-monitor.md](../design/lane-monitor.md)) cuts its lane off when the command leaves its
+   band, and the backup takes over by itself: a runaway from about 0.2/s is in the backup's hands
+   0.7 to 1.5 s after it starts, with 17 to 34 deg of upset, which the scripted pilot does not
+   always recover. Inside the band (the slow runaway of the reference, a frozen command) the
+   pilot's guarded switch is still the only barrier: a runaway in the cruise is recovered when
+   the backup is selected within about 2 s; near the ground there is no time. This is still the
+   dominant cut set (gap G1, narrowed); the follow-up limits the normal law's reference steps so
+   that the band can be narrowed.
 4. **The motor control electronics are common** to all channels and to the backup path, and hold
    the arbitration between lanes and backup: a single point for common-mode errors.
 5. **The engine control goes with the lanes.** A landing on the backup needed reversion governors
-   in the fuel metering units, assumed in the simulator.
+   in the fuel metering units, assumed in the simulator. The options note sets out the choices
+   (gap G3) and recommends an engine control unit of its own per engine, with a hydromechanical
+   reversion; not built.
 6. **The backup has latent failure modes** (guarded switch open, weight-on-wheels discrete
    stuck) that only a pre-flight test would find; none is built.
 7. **Tail rotor drive failure**: since pull request #82 the flight software detects it in 0.30
