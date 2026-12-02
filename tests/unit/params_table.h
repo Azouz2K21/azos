@@ -3010,7 +3010,19 @@ static const prm_row_t k_param_rows[] = {
     { "IG_STATE_FLAG_MOVED", (double)(IG_STATE_FLAG_MOVED), 4.0, 4.0, 4.0, 0 },
     { "IG_STATE_FLAG_SIM_GROUND", (double)(IG_STATE_FLAG_SIM_GROUND), 8.0, 8.0, 8.0, 0 },
     { "IG_EVT_SOLID", (double)(IG_EVT_SOLID), 32.0, 32.0, 32.0, 0 },
+    { "IG_EVT_NO_SCENERY", (double)(IG_EVT_NO_SCENERY), 64.0, 64.0, 64.0, 0 },
     { "IG_SPOT_AIR_M", (double)(IG_SPOT_AIR_M), 1.0, 0.1, 10.0, 2 },
+    { "IG_COMP_SYS_AIDS", (double)(IG_COMP_SYS_AIDS), 8.0, 0.0, 4294967295.0, 0 },
+    { "IG_AIDS_PHASE", (double)(IG_AIDS_PHASE), 5.0, 0.0, 5.0, 0 },
+    { "IG_AIDS_FLAG_REQUESTS", (double)(IG_AIDS_FLAG_REQUESTS), 1.0, 1.0, 1.0, 0 },
+    { "IG_AIDS_FLAG_FCS", (double)(IG_AIDS_FLAG_FCS), 2.0, 2.0, 2.0, 0 },
+    { "IG_AIDS_FLAG_GUIDE", (double)(IG_AIDS_FLAG_GUIDE), 4.0, 4.0, 4.0, 0 },
+    { "IG_AIDS_FLAG_ADVICE", (double)(IG_AIDS_FLAG_ADVICE), 8.0, 8.0, 8.0, 0 },
+    { "IG_AIDS_FLAG_HELP", (double)(IG_AIDS_FLAG_HELP), 16.0, 16.0, 16.0, 0 },
+    { "IG_AIDS_FLAG_MASTER_WARNING", (double)(IG_AIDS_FLAG_MASTER_WARNING), 32.0, 32.0, 32.0, 0 },
+    { "IG_AIDS_FLAG_MASTER_CAUTION", (double)(IG_AIDS_FLAG_MASTER_CAUTION), 64.0, 64.0, 64.0, 0 },
+    { "IG_ENG_SW_GIVEN", (double)(IG_ENG_SW_GIVEN), 1.0, 1.0, 1.0, 0 },
+    { "IG_ENG_STATE_GIVEN", (double)(IG_ENG_STATE_GIVEN), 1.0, 1.0, 1.0, 0 },
     { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 32768.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_CRC_FLIP", (double)(SIM_MISSION_CRC_FLIP), 1.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_WPT_TEXT", (double)(SIM_MISSION_WPT_TEXT), 128.0, -2147483648.0, 2147483647.0, 0 },
@@ -3809,6 +3821,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3726u
+#define PRM_ROWS 3738u
 
 #endif /* PARAMS_TABLE_H */

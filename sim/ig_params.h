@@ -1826,11 +1826,108 @@
 #define IG_EVT_SOLID 32u
 
 /**
+ * IG state flags, bit 6: the IG's scenery did not load where the aircraft is (network): it draws
+ * flat ground at the simulator's height (status ig.no_scenery, the overlay page's note).
+ *
+ * Valid range 64 .. 64. Source: icd: docs/icd/cigi-ig.md (Solid scenery). Status: assumed.
+ */
+#define IG_EVT_NO_SCENERY 64u
+
+/**
  * Skids higher than this above the ground: the aircraft is in the air for the start check, m.
  *
  * Valid range 0.1 .. 10.0 m. Source: design. Status: assumed.
  */
 #define IG_SPOT_AIR_M 1.0
+
+/* ---- Pilot aids: engine switches, autopilot and help from the IG's menu (docs/icd/cigi-ig.md) ---- */
+
+/**
+ * System component: pilot aids (State 1; Data 1 = engaged autopilot modes, the flight computers'
+ * AP_* bits; Data 2 = IG_AIDS_FLAG_* bits).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_COMP_SYS_AIDS 8u
+
+/**
+ * Frame phase of the 10 Hz pilot aids component: f % IG_COMPONENT_EVERY == IG_AIDS_PHASE, frames.
+ *
+ * The lightest phase (only the 1 Hz web server component): the component frame (phase 1) has no
+ * room left. Valid range 0 .. 5 frames. Source: icd: cigi-ig.md Timing. Status: assumed.
+ */
+#define IG_AIDS_PHASE 5u
+
+/**
+ * Pilot aids, Data 2 bit 0: the simulator takes the engine switch and autopilot requests of the
+ * IG's menu (an older one does not: the IG leaves those rows out).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_REQUESTS 1u
+
+/**
+ * Pilot aids, Data 2 bit 1: Data 1 holds the autopilot modes of the flight computers (their
+ * telemetry is coming).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_FCS 2u
+
+/**
+ * Pilot aids, Data 2 bit 2: the simulator has the pilot guidance (overlay page, ui help and ui
+ * advice): the IG offers its help and advice rows.
+ *
+ * Valid range 4 .. 4. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_GUIDE 4u
+
+/**
+ * Pilot aids, Data 2 bit 3: alert advice is shown on the overlay (ui advice on).
+ *
+ * Valid range 8 .. 8. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_ADVICE 8u
+
+/**
+ * Pilot aids, Data 2 bit 4: the controls and help card is shown on the overlay (ui help on).
+ *
+ * Valid range 16 .. 16. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_HELP 16u
+
+/**
+ * Pilot aids, Data 2 bit 5: the cockpit's MASTER WARNING lamp is lit (the IG flashes it).
+ *
+ * Valid range 32 .. 32. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_MASTER_WARNING 32u
+
+/**
+ * Pilot aids, Data 2 bit 6: the cockpit's MASTER CAUTION lamp is lit.
+ *
+ * Valid range 64 .. 64. Source: icd: docs/icd/cigi-ig.md (Pilot aids). Status: assumed.
+ */
+#define IG_AIDS_FLAG_MASTER_CAUTION 64u
+
+/**
+ * Engine components, Data 4 = the engine control switch position (HAL_ENG_SW_*: 0 OFF, 1 IDLE, 2
+ * FLY) + this; 0: not given (an older simulator).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md Component Control (Entity components 5, 6).
+ * Status: assumed.
+ */
+#define IG_ENG_SW_GIVEN 1u
+
+/**
+ * Engine components, Data 5 = the engine control state of the flight computers (fcs_eng_state_t: 0
+ * OFF, 1 CRANK, 2 LIGHTOFF, 3 ACCEL, 4 IDLE, 5 FLY, 6 OEI, 7 RELIGHT, 8 SHUTDOWN, 9 MOTOR, 10
+ * ABORT, 11 FAILED) + this; 0: not known (no flight computer telemetry, or an older simulator).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md Component Control (Entity components 5, 6).
+ * Status: assumed.
+ */
+#define IG_ENG_STATE_GIVEN 1u
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
@@ -1879,5 +1976,16 @@ AZOS_STATIC_ASSERT(((IG_STATE_FLAG_CHECK) >= 2u) && ((IG_STATE_FLAG_CHECK) <= 2u
 AZOS_STATIC_ASSERT(((IG_STATE_FLAG_MOVED) >= 4u) && ((IG_STATE_FLAG_MOVED) <= 4u), prm_IG_STATE_FLAG_MOVED);
 AZOS_STATIC_ASSERT(((IG_STATE_FLAG_SIM_GROUND) >= 8u) && ((IG_STATE_FLAG_SIM_GROUND) <= 8u), prm_IG_STATE_FLAG_SIM_GROUND);
 AZOS_STATIC_ASSERT(((IG_EVT_SOLID) >= 32u) && ((IG_EVT_SOLID) <= 32u), prm_IG_EVT_SOLID);
+AZOS_STATIC_ASSERT(((IG_EVT_NO_SCENERY) >= 64u) && ((IG_EVT_NO_SCENERY) <= 64u), prm_IG_EVT_NO_SCENERY);
+AZOS_STATIC_ASSERT((IG_AIDS_PHASE) <= 5u, prm_IG_AIDS_PHASE);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_REQUESTS) >= 1u) && ((IG_AIDS_FLAG_REQUESTS) <= 1u), prm_IG_AIDS_FLAG_REQUESTS);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_FCS) >= 2u) && ((IG_AIDS_FLAG_FCS) <= 2u), prm_IG_AIDS_FLAG_FCS);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_GUIDE) >= 4u) && ((IG_AIDS_FLAG_GUIDE) <= 4u), prm_IG_AIDS_FLAG_GUIDE);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_ADVICE) >= 8u) && ((IG_AIDS_FLAG_ADVICE) <= 8u), prm_IG_AIDS_FLAG_ADVICE);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_HELP) >= 16u) && ((IG_AIDS_FLAG_HELP) <= 16u), prm_IG_AIDS_FLAG_HELP);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_MASTER_WARNING) >= 32u) && ((IG_AIDS_FLAG_MASTER_WARNING) <= 32u), prm_IG_AIDS_FLAG_MASTER_WARNING);
+AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_MASTER_CAUTION) >= 64u) && ((IG_AIDS_FLAG_MASTER_CAUTION) <= 64u), prm_IG_AIDS_FLAG_MASTER_CAUTION);
+AZOS_STATIC_ASSERT(((IG_ENG_SW_GIVEN) >= 1u) && ((IG_ENG_SW_GIVEN) <= 1u), prm_IG_ENG_SW_GIVEN);
+AZOS_STATIC_ASSERT(((IG_ENG_STATE_GIVEN) >= 1u) && ((IG_ENG_STATE_GIVEN) <= 1u), prm_IG_ENG_STATE_GIVEN);
 
 #endif /* SIM_IG_PARAMS_H */

@@ -22,7 +22,10 @@
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "CanvasItem.h"
+#include "Engine/Canvas.h"
 #include "Engine/HitResult.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
@@ -101,6 +104,11 @@ namespace
 	constexpr double FlatGroundSizeM = 40000.0;   // flat ground without tiles: 40 km square under the ownship
 	constexpr double EnginePlaneSizeM = 1.0;      // /Engine/BasicShapes/Plane is 1 m square
 	constexpr double HostSilentS = 1.0;
+	// the pilot guidance's overlay page (docs/icd/ground-station-protocol.md "Overlay page")
+	const TCHAR* const GuidePageName = TEXT("overlay");
+	const TCHAR* const GuideTitle = TEXT("AZOS overlay");
+	constexpr int32 GuideMaxHeightPx = 1080; // drawn at the window's size up to this height, then scaled
+	constexpr int32 GuideRateHz = 15;
 	constexpr float FrameRateSmoothing = 0.05f;
 	constexpr float MouseLookDegPerCount = 0.15f;
 	// The cockpit view's resting look and its glance at the panel come from the host (View Control
@@ -278,6 +286,8 @@ void AAzosIGDirector::LoadSettings()
 		GConfig->GetInt(SettingsSection, TEXT("DisplayWidth"), DisplaySettings.Width, GGameIni);
 		GConfig->GetInt(SettingsSection, TEXT("DisplayHeight"), DisplaySettings.Height, GGameIni);
 		GConfig->GetInt(SettingsSection, TEXT("DisplayRateHz"), DisplaySettings.RateHz, GGameIni);
+		GConfig->GetBool(SettingsSection, TEXT("Overlay"), bGuideWanted, GGameIni);
+		GConfig->GetString(SettingsSection, TEXT("OverlayUrl"), GuideUrl, GGameIni);
 		GConfig->GetFloat(SettingsSection, TEXT("DisplayBrightness"), DisplaySettings.Brightness, GGameIni);
 	}
 	// Command line overrides (tests and captures)
@@ -325,6 +335,8 @@ void AAzosIGDirector::LoadSettings()
 	CollisionViewPixels = FMath::Clamp(CollisionViewPixels, 0, 2048);
 	bSceneryCollision = bSceneryCollision && bBuildingCollision; // the buildings need their physics meshes
 	FParse::Bool(Line, TEXT("AzosDisplays="), DisplaySettings.bEnabled);
+	FParse::Bool(Line, TEXT("AzosOverlay="), bGuideWanted);
+	FParse::Value(Line, TEXT("AzosOverlayUrl="), GuideUrl, false);
 	FParse::Value(Line, TEXT("AzosDisplayUrl="), DisplaySettings.UrlPattern, false);
 	FParse::Value(Line, TEXT("AzosDisplayPort="), DisplaySettings.Port);
 	FParse::Value(Line, TEXT("AzosDisplayRateHz="), DisplaySettings.RateHz);
@@ -609,6 +621,10 @@ void AAzosIGDirector::EndPlay(const EEndPlayReason::Type Reason)
 	{
 		Displays->Shutdown();
 	}
+	if (GuidePage != nullptr)
+	{
+		GuidePage->Shutdown();
+	}
 	Link.Close();
 	RemoveCollisionCameras();
 	OnCesium3DTilesetLoadFailure.RemoveAll(this);
@@ -665,6 +681,54 @@ void AAzosIGDirector::CreateDisplays()
 	UE_LOG(LogAzosIG, Display, TEXT("Cockpit displays: %d screens, %d pages from %s on %s at %d Hz"), Displays->NumScreens(), Displays->NumPages(),
 		*DisplaySettings.UrlPattern, DisplaySettings.Port > 0 ? *FString::Printf(TEXT("port %d (set)"), DisplaySettings.Port) : TEXT("the port the simulator gives over CIGI"),
 		DisplaySettings.RateHz);
+}
+
+void AAzosIGDirector::UpdateGuidePage(double Now, bool bHostUp, int32 Port)
+{
+	if (!bGuideWanted)
+	{
+		return;
+	}
+	if (GuidePage == nullptr)
+	{
+		// sized as the window once it has one: the page's type follows its height
+		FIntPoint Window(0, 0);
+		if (GEngine != nullptr && GEngine->GameViewport != nullptr && GEngine->GameViewport->Viewport != nullptr)
+		{
+			Window = GEngine->GameViewport->Viewport->GetSizeXY();
+		}
+		if (Window.X <= 0 || Window.Y <= 0)
+		{
+			return;
+		}
+		const int32 H = FMath::Min(Window.Y, GuideMaxHeightPx);
+		const FIntPoint Size(FMath::Max(1, FMath::RoundToInt(static_cast<double>(H) * Window.X / Window.Y)), H);
+		GuideSettings.bEnabled = true;
+		GuideSettings.UrlPattern = GuideUrl;
+		GuideSettings.Title = GuideTitle;
+		GuideSettings.bTransparent = true;
+		GuideSettings.RateHz = GuideRateHz;
+		GuideSettings.Port = 0;
+		GuidePage = NewObject<UAzosCockpitDisplays>(this);
+		GuidePage->Configure(GuideSettings);
+		GuidePage->AddPicture(GuidePageName, Size);
+		UE_LOG(LogAzosIG, Display, TEXT("Pilot guidance overlay: %s, %d x %d at %d Hz (-AzosOverlay=0: off)"), *GuideSettings.UrlPattern, Size.X, Size.Y,
+			GuideRateHz);
+	}
+	GuidePage->Update(Now, Link.GetHostIp(), Port, bHostUp, true);
+}
+
+void AAzosIGDirector::DrawGuidePage(UCanvas* Canvas)
+{
+	UTextureRenderTarget2D* Picture = GuidePage != nullptr ? GuidePage->GetPicture(GuidePageName) : nullptr;
+	if (Picture == nullptr || Picture->GetResource() == nullptr)
+	{
+		return;
+	}
+	// the page's picture: Slate draws it with its colours already multiplied by their alpha
+	FCanvasTileItem Tile(FVector2D(0.0, 0.0), Picture->GetResource(), FVector2D(Canvas->ClipX, Canvas->ClipY), FLinearColor::White);
+	Tile.BlendMode = SE_BLEND_AlphaComposite;
+	Canvas->DrawItem(Tile);
 }
 
 void AAzosIGDirector::CreateTileset(const FString& Key)
@@ -1342,6 +1406,10 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 		const int32 Port = DisplaySettings.Port > 0 ? DisplaySettings.Port : Host.HttpPort;
 		Displays->Update(Now, Link.GetHostIp(), Port, bHostUp, bNear);
 	}
+	{
+		const bool bHostUp = Link.HasHost() && Now - Link.GetLastMessageTime() < DisplayHostTimeoutS;
+		UpdateGuidePage(Now, bHostUp, DisplaySettings.Port > 0 ? DisplaySettings.Port : (bHostUp ? Host.HttpPort : 0));
+	}
 	for (UAzosTileExcluder* X : Excluders)
 	{
 		if (IsValid(X))
@@ -1425,6 +1493,11 @@ void AAzosIGDirector::HandleInput(float Dt)
 	if (PC->WasInputKeyJustPressed(EKeys::H))
 	{
 		bHud = !bHud;
+	}
+	// F1: the controls and help card over the picture (as F1 in the ground station's windows)
+	if (PC->WasInputKeyJustPressed(EKeys::F1) && !Menu.IsOpen() && Host.bHaveAids && Host.Aids.bRequests && Host.Aids.bGuide)
+	{
+		Request(ERequest::Help);
 	}
 	// P: glance at the panel and back (cockpit view); a press held the host's hold time or longer
 	// that started the glance ends it on release (as the ground station's P key)
@@ -1514,6 +1587,19 @@ FAzosMenuModel AAzosIGDirector::MenuModel() const
 	M.bHostLive = Link.HasHost() && FPlatformTime::Seconds() - Link.GetLastMessageTime() < HostSilentS;
 	M.bCrashed = bCrashed;
 	M.bCollision = Host.Crash.Kind == AzosScene::CrashHit;
+	// the pilot aids, while the simulator sends them
+	M.bAids = M.bHostLive && Host.bHaveAids && Host.Aids.bRequests;
+	M.bGuide = Host.Aids.bGuide;
+	M.bAdvice = Host.Aids.bAdvice;
+	M.bHelp = Host.Aids.bHelp;
+	M.bModesValid = Host.Aids.bModesValid;
+	M.ApModes = Host.Aids.Modes;
+	for (int32 K = 0; K < 2; ++K)
+	{
+		const char* Word = Host.EngineState[K] != AzosScene::Unknown ? AzosScene::EngineWord(Host.EngineState[K])
+																	 : AzosScene::SwitchName(Host.EngineSwitch[K]);
+		M.Engines += (K > 0 ? TEXT("   ") : TEXT("")) + FString(ANSI_TO_TCHAR(Word));
+	}
 	if (bCrashed)
 	{
 		ANSICHAR Text[AzosScene::CrashTextParts * AzosScene::TextChars + 1];
@@ -1589,7 +1675,7 @@ AzosCigi::FEvent AAzosIGDirector::IgState() const
 	AzosCigi::FEvent E {};
 	E.Id = EventState;
 	E.Data[0] = (Menu.IsOpen() ? StateMenuOpen : 0u) | (bAudio ? StateSoundOn : 0u) | StateMenuAvailable |
-		(IsSolid() ? StateSolid : 0u) | (static_cast<uint32>(View) << StateViewShift);
+		(IsSolid() ? StateSolid : 0u) | (bFallbackGround ? StateNoScenery : 0u) | (static_cast<uint32>(View) << StateViewShift);
 	E.Data[1] = WordFromFloat(Volume);
 	E.Data[2] = static_cast<uint32>(RequestSerial) | (static_cast<uint32>(RequestCode) << 16);
 	return E;
@@ -1633,6 +1719,42 @@ void AAzosIGDirector::ApplyMenuAction(EAzosMenuAction Action, const FAzosMenuMod
 	case EAzosMenuAction::ChangeLocation:
 		Request(ERequest::OpenLauncher);
 		break;
+	case EAzosMenuAction::EnginesUp:
+		Request(ERequest::EnginesUp);
+		break;
+	case EAzosMenuAction::EnginesDown:
+		Request(ERequest::EnginesDown);
+		break;
+	case EAzosMenuAction::AdviceOn:
+		Request(ERequest::AdviceOn);
+		break;
+	case EAzosMenuAction::AdviceOff:
+		Request(ERequest::AdviceOff);
+		break;
+	case EAzosMenuAction::ApHover:
+	case EAzosMenuAction::ApAlt:
+	case EAzosMenuAction::ApHdg:
+	case EAzosMenuAction::ApSpd:
+	case EAzosMenuAction::AutoTakeoff:
+	case EAzosMenuAction::AutoLand:
+	case EAzosMenuAction::ApOff:
+	case EAzosMenuAction::Mission:
+	case EAzosMenuAction::Help:
+	{
+		// the flight resumes with the mode, and the help card is read over the picture
+		const ERequest What = Action == EAzosMenuAction::ApHover ? ERequest::ApHover
+			: Action == EAzosMenuAction::ApAlt                  ? ERequest::ApAlt
+			: Action == EAzosMenuAction::ApHdg                  ? ERequest::ApHdg
+			: Action == EAzosMenuAction::ApSpd                  ? ERequest::ApSpd
+			: Action == EAzosMenuAction::AutoTakeoff            ? ERequest::AutoTakeoff
+			: Action == EAzosMenuAction::AutoLand               ? ERequest::AutoLand
+			: Action == EAzosMenuAction::ApOff                  ? ERequest::ApOff
+			: Action == EAzosMenuAction::Mission                ? ERequest::Mission
+																: ERequest::Help;
+		Request(What);
+		SetMenuOpen(false);
+		break;
+	}
 	default:
 		break;
 	}
@@ -1660,6 +1782,7 @@ void AAzosIGDirector::HandleMenu(APlayerController* PC)
 		bMenuSeen = true;
 	}
 	FAzosMenuModel M = MenuModel();
+	Menu.Sync(M);
 	auto Do = [&](EAzosMenuAction A)
 	{
 		if (A != EAzosMenuAction::None)
@@ -1731,7 +1854,9 @@ void AAzosIGDirector::HandleMenu(APlayerController* PC)
 
 void AAzosIGDirector::DrawMenu(UCanvas* Canvas)
 {
-	Menu.Draw(Canvas, MenuModel());
+	const FAzosMenuModel M = MenuModel();
+	Menu.Sync(M);
+	Menu.Draw(Canvas, M);
 }
 
 void AAzosIGDirector::UpdateAural(double Now)

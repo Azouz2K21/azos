@@ -445,6 +445,53 @@ static void SolidScenery()
 	std::printf("  start spot search: %d places within 360 m\n", Count);
 }
 
+// Pilot aids and the engine components (docs/icd/cigi-ig.md "Pilot aids") against the golden bytes
+static void PilotAids()
+{
+	using namespace AzosScene;
+	const std::vector<uint8_t> M = Cat({ PART(g_ig_ctrl), PART(g_comp_pilot_aids), PART(g_comp_engine) });
+	FReader R;
+	FPacket P;
+	CHECK(R.Begin(M.data(), M.size(), IdIgCtrl) == EStatus::Ok);
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdIgCtrl);
+
+	// ALT and HOVER engaged; requests taken, modes valid, guidance there, advice on, help hidden;
+	// MASTER CAUTION lit, MASTER WARNING not
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 13 && P.Component.Id == CompPilotAids);
+	const FPilotAids A = DecodePilotAids(P.Component);
+	CHECK(A.bRequests && A.bModesValid && A.bGuide && A.bAdvice && !A.bHelp && A.Modes == (ApAlt | ApHover));
+	CHECK(A.bMasterCaution && !A.bMasterWarning);
+	CHECK(std::strcmp(ApModeName(ApHover), "HOVER") == 0 && std::strcmp(ApModeName(ApFms), "FMS") == 0 &&
+		  std::strcmp(ApModeName(3u), "---") == 0);
+	// without the flight computers' telemetry the modes are not known; State 0: no requests
+	FComponent C = P.Component;
+	C.Data[1] = AidsRequests;
+	CHECK(DecodePilotAids(C).Modes == 0u && !DecodePilotAids(C).bModesValid && DecodePilotAids(C).bRequests);
+	C.State = 0;
+	CHECK(!DecodePilotAids(C).bRequests);
+
+	// engine 1 running at FLY: N1, TOT, torque, the switch and the state
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 0 && P.Component.Id == 5);
+	const FEngine E = DecodeEngine(P.Component);
+	CHECK(E.bRunning && E.Switch == SwitchFly && E.State == 5);
+	NEAR(E.N1Pct, 98.5, 0.0);
+	NEAR(E.TotC, 640.0, 0.0);
+	NEAR(E.TorquePct, 55.0, 0.0);
+	CHECK(std::strcmp(SwitchName(E.Switch), "FLY") == 0 && std::strcmp(EngineWord(E.State), "FLY") == 0);
+	CHECK(std::strcmp(EngineWord(1), "STARTING") == 0 && std::strcmp(EngineWord(3), "STARTING") == 0 &&
+		  std::strcmp(EngineWord(8), "STOPPING") == 0 && std::strcmp(EngineWord(Unknown), "---") == 0);
+	// an older simulator: Data 4 and 5 are 0, neither is known
+	FComponent Old = P.Component;
+	Old.Data[3] = 0;
+	Old.Data[4] = 0;
+	CHECK(DecodeEngine(Old).Switch == Unknown && DecodeEngine(Old).State == Unknown);
+	Old.Data[3] = 4;
+	Old.Data[4] = 13;
+	CHECK(DecodeEngine(Old).Switch == Unknown && DecodeEngine(Old).State == Unknown);
+	CHECK(std::strcmp(SwitchName(Unknown), "---") == 0);
+	CHECK(R.Next(P) == EStatus::End);
+}
+
 int main()
 {
 	DecodeHostMessage();
@@ -453,6 +500,7 @@ int main()
 	DecodeLittleEndian();
 	Malformed();
 	SolidScenery();
+	PilotAids();
 	std::printf("IG CIGI codec: %d checks, %d failed\n", GChecks, GFailures);
 	return GFailures == 0 ? 0 : 1;
 }

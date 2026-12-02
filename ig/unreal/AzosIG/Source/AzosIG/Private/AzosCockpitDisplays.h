@@ -16,6 +16,10 @@
 // dark and reload when it is back. The pictures are only redrawn while the camera is near the
 // cockpit, and the browsers pause while they are out of view. Settings: [AzosIG] Display* in
 // Config/DefaultGame.ini, -AzosDisplay*.
+//
+// The same machinery shows the pilot guidance's overlay page (overlay.html?ig=1, title "AZOS
+// overlay", docs/icd/ground-station-protocol.md "Overlay page") as a transparent picture without a
+// mesh (AddPicture): the director draws it over the outside view (GetPicture).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -42,6 +46,8 @@ struct FAzosDisplaySettings
 	int32 Height = 0;
 	int32 RateHz = 30;            // browser paints and picture updates per second
 	float Brightness = 600.0f;    // white of a lit screen, cd/m2 (M_AzosScreen "Brightness")
+	FString Title = TEXT("AZOS display"); // the page's <title>: anything else is not shown
+	bool bTransparent = false;    // the page's background is transparent (the overlay)
 };
 
 UCLASS()
@@ -52,12 +58,17 @@ class UAzosCockpitDisplays : public UObject
 public:
 	/** Title of the AZOS display page (groundstation/display.html): a page without it is not shown. */
 	static const TCHAR* const PageTitle;
-	/** The title of a loaded display page: PageTitle, or "AZOS PFD" etc. (set by its script). */
-	static bool IsPageTitle(const FString& Title, const FString& Page);
+	/** The title of a loaded page: Expected (PageTitle for the display pages), or "AZOS PFD" etc.
+	 *  (set by the display page's script). */
+	static bool IsPageTitle(const FString& Title, const FString& Page, const FString& Expected = PageTitle);
 
 	void Configure(const FAzosDisplaySettings& InSettings) { Settings = InSettings; }
 	/** One screen: the page it shows ("pfd", "nd", "eng", "cas") and the mesh whose sections show it. */
 	void AddScreen(const FString& Page, UMeshComponent* Mesh);
+	/** A page without a mesh, Size pixels: its picture is drawn by the caller (GetPicture). */
+	void AddPicture(const FString& Page, FIntPoint Size);
+	/** The picture of a page while it shows the AZOS page (else nullptr: draw nothing). */
+	UTextureRenderTarget2D* GetPicture(const FString& Page) const;
 	/**
 	 * Every frame. HostIp: the simulator's address (no port; empty when unknown); Port: its web
 	 * server (0: not known yet); bHostUp: its frames are arriving; bVisible: the camera is near the
@@ -111,12 +122,14 @@ private:
 		int32 Failures = 0;
 		FString LastWhy;         // the last failure (a new one is logged at once)
 		bool bPaused = false;
+		bool bDrawn = false;     // the picture has been drawn since the page went live
 		// the error of the last failed load (0: none), kept: Chromium then loads its own error page,
 		// which completes like a good one
 		TSharedRef<int32> LoadError = MakeShared<int32>(0);
 	};
 
 	FIntPoint PageSize(const FString& Page) const;
+	FPage& NewPage(const FString& Page, FIntPoint Size);
 	FString MakeUrl(const FPage& P, const FString& HostIp, int32 Port) const;
 	bool CreateBrowser(FPage& P, const FString& Url);
 	void StartCheck(FPage& P, double Now);

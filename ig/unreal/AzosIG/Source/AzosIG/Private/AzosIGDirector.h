@@ -185,6 +185,9 @@ private:
 	/** Frozen view (-AzosFrozenView): the tilesets load nothing, except while a requested picture waits. */
 	/** The live cockpit displays on the helicopter's screens (after it is spawned). */
 	void CreateDisplays();
+	/** The overlay page once the window's size is known; then its picture every frame. */
+	void UpdateGuidePage(double Now, bool bHostUp, int32 Port);
+	void DrawGuidePage(UCanvas* Canvas);
 	void SetTilesFrozen(bool bFrozen);
 	/** Height of mean sea level above the ellipsoid at the origin, m. */
 	double Geoid() const;
@@ -279,6 +282,14 @@ private:
 	/** Live cockpit displays on the helicopter's screens (null when off or no screens). */
 	UPROPERTY()
 	UAzosCockpitDisplays* Displays = nullptr;
+	/** The pilot guidance's overlay page over the picture (overlay.html?ig=1; null when off). */
+	UPROPERTY()
+	UAzosCockpitDisplays* GuidePage = nullptr;
+	FAzosDisplaySettings GuideSettings;
+	FString GuideUrl = TEXT("http://{host}:{port}/overlay.html?ig=1"); // [AzosIG] OverlayUrl, -AzosOverlayUrl=
+	bool bGuideWanted = true;         // [AzosIG] Overlay, -AzosOverlay=
+	bool bHintShown = false;          // "OPTIONS / Esc: menu and help" after the first picture
+	bool bHintDue = false;            // ... once no other note is on the screen
 	UPROPERTY()
 	AAzosEnvironment* Environment = nullptr;
 	UPROPERTY()
