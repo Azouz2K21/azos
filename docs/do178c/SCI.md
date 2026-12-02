@@ -50,7 +50,7 @@ are listed so that a reviewer knows not to change them by hand.
 
 | Item | Path |
 |---|---|
-| Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `scenarios-serial`, `sitl`, `coverage`, `trace`, `rules`, `glossary`, `params`, `params-check`, `nosdl`, `clean`) |
+| Build procedure | `Makefile` (targets `all`, `test`, `unit`, `scenarios`, `scenarios-serial`, `scenarios-long`, `sitl`, `coverage`, `trace`, `rules`, `glossary`, `params`, `params-check`, `nosdl`, `clean`) |
 | Data item tools | `tools/azos_db.py` (shared), `tools/gen_params.py`, `tools/gen_faults.py`, `tools/gen_func_names.py` (generators and checks), `tools/import_params.py`, `tools/import_faults.py` (importers of hand-written headers), `tests/tools/test_data_tools.py` (their tests) |
 | Code standard check | `tools/check_rules.py` and its ratchet `tools/rules_baseline.json` (SCS.md section 3) |
 | Documentation generator | `tools/gen_glossary.py` (data dictionary of `docs/design/glossary.md`) |

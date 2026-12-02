@@ -432,6 +432,12 @@
    "words": "backup F C S fail"
   },
   {
+   "clip": "dest-fuel-low",
+   "text": "DEST FUEL LOW",
+   "level": "caution",
+   "words": "destination fuel low"
+  },
+  {
    "clip": "obstacle-ahead",
    "text": "OBSTACLE AHEAD",
    "level": "caution",

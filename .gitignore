@@ -18,6 +18,10 @@
 /nvm/
 *.csv
 
+# Folders the unit tests make and remove in the working directory (left behind when a run is cut)
+/ut_terrain_dir/
+/ut_plan_tmp/
+
 # Editors and OS
 .vscode/
 .idea/

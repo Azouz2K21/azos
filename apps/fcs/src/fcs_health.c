@@ -417,6 +417,7 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
     FCS_FAULT_IF(p2, FLT_FMS_ROUTE_TERRAIN, d[FMS_FLT_ROUTE_TERRAIN],
                   (a & (1u << FMS_FLT_ROUTE_TERRAIN)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_BELOW_MSA, d[FMS_FLT_BELOW_MSA], (a & (1u << FMS_FLT_BELOW_MSA)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_FUEL_DEST, d[FMS_FLT_FUEL_DEST], (a & (1u << FMS_FLT_FUEL_DEST)) != 0u);
 }
 
 /**
@@ -772,6 +773,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_BELOW_MSA] = fault_active(p2, FLT_FMS_BELOW_MSA, FCS_DETAIL_ANY);
     cond[CAS_HOVER_UNAVAIL] = fault_active(p2, FLT_TR_NO_HOVER, FCS_DETAIL_ANY);
     cond[CAS_AUTOROT_LAND] = fault_active(p2, FLT_TR_AUTOROT, FCS_DETAIL_ANY);
+    cond[CAS_DEST_FUEL] = fault_active(p2, FLT_FMS_FUEL_DEST, FCS_DETAIL_ANY);
     fcs_act_cas(l, cond);
     fcs_dt_cas(&e->dt, p2->eng_ok, cond);
     fcs_elec_cas(p2, cond);

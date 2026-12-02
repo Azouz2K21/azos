@@ -186,7 +186,7 @@ export class MissionPanel {
     this.follow = this.viewOnly;
     this.mis = null; // status.mission
     this.simPlan = null; // the simulator's plan of the route being entered (status.mission.plan)
-    this.planState = ''; // '', 'start' (not at the departure), 'checking', 'done'
+    this.planState = ''; // '', 'start' (not at the departure), 'flight' (a mission is flown), 'checking', 'done'
     this.planToken = Math.floor(Math.random() * 1e9); // numbers of this page's plan requests
     this.planFix = ''; // 'steps': levels are set from the next plan
     this.jobKey = null; // the simulator's terrain build as last seen (run and state)
@@ -294,6 +294,7 @@ export class MissionPanel {
     this.ui.tcheck = h('button', { class: 'btn sm', onclick: () => this._setTerrainOn(!this.terrainOn), title: 'ON: the route is uploaded with the minimum safe altitude of every leg and the flight computers refuse a leg below its minimum. OFF: no minima (low flights between obstacles)' }, 'TERRAIN CHECK');
     this.ui.perf = h('div', { class: 'hint mis-terrain mis-perf' });
     this.ui.spdOk = h('button', { class: 'btn sm warn', onclick: () => this.setSpeedOk(), title: 'The fastest cruise the power allows on this route' }, 'SET SPEED');
+    this.ui.fuel = h('div', { class: 'hint mis-terrain mis-perf' });
     this.ui.job = h('div', { class: 'hint mis-terrain mis-job' });
     for (const b of [this.ui.raise, this.ui.steps, this.ui.build, this.ui.spdOk]) b.hidden = true;
     const row = (label, ...els) => h('div', { class: 'row' }, h('label', null, label), ...els);
@@ -309,6 +310,7 @@ export class MissionPanel {
       h('div', { class: 'row mis-terrain-row' }, this.ui.terrain, h('div', { class: 'mis-fix' }, this.ui.raise, this.ui.steps, this.ui.build, this.ui.tcheck)),
       this.ui.job,
       h('div', { class: 'row mis-terrain-row' }, this.ui.perf, this.ui.spdOk),
+      this.ui.fuel,
       this.ui.simTerrain,
       this.ui.planMsg));
 
@@ -349,6 +351,7 @@ export class MissionPanel {
       alt: field(kv, 'ALT TARGET'),
       spd: field(kv, 'SPEED TARGET'),
       msa: field(kv, 'MIN SAFE ALT'),
+      fuel: field(kv, 'FUEL AT DEST'),
       flags: field(kv, 'STATE'),
     };
     this.ui.reason = h('div', { class: 'hint mis-reason' });
@@ -612,12 +615,21 @@ export class MissionPanel {
       UPLOAD sends anyway), and the plan comes back in the status with this request's number. */
   _planRequest() {
     if (this.viewOnly) return;
+    if (!this.mis) {
+      // no status from the simulator yet: whether a mission is being flown is not known
+      this.terrainTimer = setTimeout(() => this._planRequest(), MIS.TERRAIN_DELAY_MS);
+      return;
+    }
     const r = this.planned;
     this.simPlan = null;
     if (!r || !r.wpts.length || r.msg) {
       this.planState = '';
     } else if (!this._atDeparture()) {
       this.planState = 'start'; // the simulator plans in its own frame, from where the aircraft stands
+    } else if (this.mis && !['PREFLIGHT', 'LANDED', '---'].includes(this.mis.phase)) {
+      // a mission is being flown: its route was planned at the upload, and a plan takes the
+      // simulator up to a second, so none is asked for until the aircraft is on the ground
+      this.planState = 'flight';
     } else {
       this.planState = 'checking';
       this.planToken = (this.planToken + 1) % 4000000000;
@@ -659,6 +671,7 @@ export class MissionPanel {
     setClass(ui.terrain, 'hint mis-terrain');
     setClass(ui.perf, 'hint mis-terrain mis-perf');
     setText(ui.perf, '');
+    setText(ui.fuel, '');
     this.needDraw = true;
     if (this.planState === '') {
       setText(ui.terrain, '');
@@ -666,6 +679,10 @@ export class MissionPanel {
     }
     if (this.planState === 'start') {
       setText(ui.terrain, `Terrain: START AT ${isPoint(this.plan.dep) ? 'the departure' : this.plan.dep.ident} first: the simulator checks the route against its terrain from where the aircraft stands.`);
+      return;
+    }
+    if (this.planState === 'flight') {
+      setText(ui.terrain, 'Terrain: the route being flown was checked at its upload. A plan entered now is checked when the aircraft is on the ground, or at UPLOAD.');
       return;
     }
     if (!pl) {
@@ -758,6 +775,29 @@ export class MissionPanel {
     }
     setText(ui.perf, t);
     setClass(ui.perf, `hint mis-terrain mis-perf ${pl.perf_ok ? 'c-green' : 'c-red'}`);
+    this._fuelText(pl);
+  }
+
+  /** Fuel required for the route against the fuel on board (the simulator's fuel and engine model). */
+  _fuelText(pl) {
+    const f = pl.fuel;
+    const ui = this.ui;
+    if (!f) {
+      setText(ui.fuel, '');
+      return;
+    }
+    const kg = (x) => fmt(x, 0);
+    const parts = `take-off ${kg(f.taxi)} + route ${kg(f.trip)} + approach and landing ${kg(f.approach)} + ` +
+      `reserve ${kg(f.reserve)} (${kg(f.reserve_min)} min at cruise, 14 CFR 91.167)`;
+    const t = f.ok
+      ? `Fuel: ${kg(f.required)} kg needed (${parts}), ${kg(f.onboard)} kg on board: ${kg(f.margin)} kg spare. ` +
+        `Flight ${fmtDur(f.time_s)} min, landing with ${kg(f.landing)} kg.`
+      : `FUEL: ${kg(-f.margin)} kg SHORT. ${kg(f.required)} kg needed (${parts}), ${kg(f.onboard)} kg on board. ` +
+        `Flight ${fmtDur(f.time_s)} min, landing with ${kg(f.landing)} kg` +
+        (f.landing > 0 ? `, ${fmt((f.landing / f.reserve) * f.reserve_min, 0)} min of cruise: less than the reserve.` : ': the tanks are empty before the destination.') +
+        ' A higher cruise burns less a kilometre (thinner air), a slower one more: try another level or speed.';
+    setText(ui.fuel, t);
+    setClass(ui.fuel, `hint mis-terrain mis-perf ${f.ok ? 'c-green' : 'c-red'}`);
   }
 
   /** One click: the whole route at the highest minimum safe altitude. */
@@ -972,6 +1012,10 @@ export class MissionPanel {
     if (upId !== null && upId !== this.upId && !this.plan.dep && !this.plan.dest) this.fitPending = true; // a route from elsewhere
     this.upId = upId;
     this.mis = m || null;
+    // a mission that has ended: the plan being entered is checked again (it was not, in flight)
+    const flyingNow = !!m && !['PREFLIGHT', 'LANDED', '---'].includes(m.phase);
+    if (this.wasFlying && !flyingNow && !this.viewOnly) this._updatePlan();
+    this.wasFlying = flyingNow;
     this.ed.status(s);
     const P = this.ui.p;
     if (!m) {
@@ -996,6 +1040,10 @@ export class MissionPanel {
     const sa = flying && m.msa ? m.msa : null;
     setText(P.msa, sa ? `${fmt(sa.leg, 0)} m MSL${sa.min > 0 && sa.min < sa.leg - 0.5 ? ` (now ${fmt(sa.min, 0)})` : ''}${sa.below ? '  BELOW' : ''}` : '---');
     setClass(P.msa, 'fv ' + (sa && sa.below ? 'c-amber' : ''));
+    // the fuel the flight computers predict at the destination, against the final reserve
+    const fu = flying && m.fuel ? m.fuel : null;
+    setText(P.fuel, fu ? `${fmt(fu.dest, 0)} kg (reserve ${fmt(fu.reserve, 0)})${fu.low ? '  LOW' : ''}` : '---');
+    setClass(P.fuel, 'fv ' + (fu && fu.low ? 'c-amber' : ''));
     if (!this.viewOnly) {
       if (m.plan && m.plan.token === this.planToken && this.planState === 'checking') {
         this.simPlan = m.plan;
