@@ -12,6 +12,8 @@
 #ifndef SIM_IG_PARAMS_H
 #define SIM_IG_PARAMS_H
 
+#include "heli_params.h"
+
 /* ---- Units and mathematics ------------------------------------------------------------------- */
 
 /**
@@ -753,11 +755,11 @@
 #define IG_LAG_AT_MCP_DEG 1.2
 
 /**
- * Maximum continuous power.
+ * Maximum continuous power of one engine, the scale of the blade lead-lag animation, W.
  *
- * heli.c P_MCP. Source: assumed. Status: assumed.
+ * Valid range HELI_P_MCP .. HELI_P_MCP W. Source: analysis: equal to HELI_P_MCP by construction.
  */
-#define IG_MCP_W 450000.0
+#define IG_MCP_W HELI_P_MCP
 
 /**
  * Mass of the model, kg.

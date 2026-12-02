@@ -2386,7 +2386,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_CONING_MAX_DEG", (double)(IG_CONING_MAX_DEG), 8.0, -1.0e308, 1.0e308, 2 },
     { "IG_DROOP_DEG", (double)(IG_DROOP_DEG), 1.5, -1.0e308, 1.0e308, 2 },
     { "IG_LAG_AT_MCP_DEG", (double)(IG_LAG_AT_MCP_DEG), 1.2, -1.0e308, 1.0e308, 2 },
-    { "IG_MCP_W", (double)(IG_MCP_W), 450000.0, -1.0e308, 1.0e308, 2 },
+    { "IG_MCP_W", (double)(IG_MCP_W), 432000.0, 432000.0, 432000.0, 2 },
     { "IG_MASS_KG", (double)(IG_MASS_KG), 2700.0, -1.0e308, 1.0e308, 2 },
     { "IG_SERVO_STROKE_M", (double)(IG_SERVO_STROKE_M), 0.045, -1.0e308, 1.0e308, 2 },
     { "IG_TAIL_SERVO_STROKE_M", (double)(IG_TAIL_SERVO_STROKE_M), 0.03, -1.0e308, 1.0e308, 2 },

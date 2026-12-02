@@ -748,7 +748,7 @@ Drive train and fuel (truth), group `Drive train and fuel (truth)`:
 bar, `sim.eng1_oil_press` bar, `sim.eng1_oil_temp` degC, `sim.eng1_oil_qty` l, and the same for
 `eng2`; `sim.fuel_main` `sim.fuel_supply1` `sim.fuel_supply2` `sim.fuel_total` `sim.fuel_used`
 kg, `sim.mass` kg, `sim.mgb_oil_press` bar, `sim.mgb_oil_temp` `sim.tgb_oil_temp` degC,
-`sim.mgb_tq` % (main gearbox torque, 100 % = twice the 450 kW engine MCP at 100 % NR), `sim.vib_1r` `sim.vib_nr`
+`sim.mgb_tq` % (main gearbox torque, 100 % = twice the 432 kW engine MCP at 100 % NR), `sim.vib_1r` `sim.vib_nr`
 `sim.vib_tr` in/s (main rotor once and N per rev, tail drive shaft).
 
 Actuators and blade pitch (truth), group `Actuators (truth)`:

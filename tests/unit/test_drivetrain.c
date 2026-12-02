@@ -212,7 +212,7 @@ static void t_model_mgb_oil_loss(void)
     heli_in_t in;
     double t = 0.0, t_hot = -1.0, t_fail = -1.0;
     model_start(&h, &in, DT_FUEL_DEFAULT_KG);
-    h.eng[0].power = h.eng[1].power = 225000.0; /* 450 kW: maximum continuous power */
+    h.eng[0].power = h.eng[1].power = 216000.0; /* 432 kW: maximum continuous power of one engine */
     g_d.f.mgb_oil_loss = true;
     model_run(&h, &in, 3.0, 0.01);
     UT_ASSERT(g_d.mgb_press < FCS_DRV_MGB_OIL_P_MIN);
@@ -222,7 +222,7 @@ static void t_model_mgb_oil_loss(void)
         if (t_hot < 0.0 && g_d.mgb_temp > FCS_DRV_MGB_OIL_T_MAX) t_hot = t;
         if (g_d.mgb_failed) t_fail = t;
     }
-    printf("    MGB oil loss at 450 kW: %.0f deg C after %.0f s, gearbox failed after %.0f s\n",
+    printf("    MGB oil loss at 432 kW: %.0f deg C after %.0f s, gearbox failed after %.0f s\n",
            FCS_DRV_MGB_OIL_T_MAX, t_hot, t_fail);
     /* limited time to land: the temperature limit within minutes, failure some minutes later */
     UT_ASSERT(t_hot > 60.0 && t_hot < 420.0);
