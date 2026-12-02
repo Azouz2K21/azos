@@ -57,7 +57,7 @@ This note says what each choice buys, what it does not, and what it costs in thi
 - Costs: about three times the backup unit: some 700 lines of monitor software, about 15
   high-level and 40 low-level requirements, about 30 tests, a monitor model per lane in the
   simulator and one more engage path per lane. The band must be tuned against every test case
-  (489 today) with no false trip. In an aircraft: three more processors.
+  (497 today) with no false trip. In an aircraft: three more processors.
 
 **C. Three different flight softwares (N-version).**
 - What is built: two more complete versions of the kernel, the HAL and the flight software, by
@@ -68,7 +68,7 @@ This note says what each choice buys, what it does not, and what it costs in thi
   (Knight and Leveson, 1986), so no number can be claimed for the protection. Different
   algorithms also need wider vote thresholds, which let larger errors through.
 - Costs: about 57 000 lines written and verified again, with their 1 570 requirements and
-  489 tests; every later change made three times. The dissimilar control laws already show
+  497 tests; every later change made three times. The dissimilar control laws already show
   the price at a small scale: an equalisation function was needed to keep three different
   integrators together.
 
