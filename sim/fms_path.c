@@ -58,21 +58,6 @@ static void take_page(const fcs_fms_tlm_t *t)
     }
 }
 
-uint8_t sim_fms_path_points(const world_t *w, uint8_t lane, const fcs_plan_pt_t **pt, uint32_t *crc, uint8_t *leg)
-{
-    const sim_lane_t *L = &w->lane[(lane < HAL_LANES) ? lane : 0u];
-    const fcs_fms_tlm_t *t = &L->tlm.fcs.fms;
-    *pt = g_fp.done_pt;
-    *crc = 0u;
-    *leg = 0u;
-    if (!L->tlm_ok || L->run != LP_RUNNING) return 0u;
-    take_page(t);
-    if (!g_fp.done || g_fp.done_crc != t->path_crc || g_fp.done_n != t->path_n || t->path_n == 0u) return 0u;
-    *crc = g_fp.done_crc;
-    *leg = t->path_leg;
-    return g_fp.done_n;
-}
-
 size_t sim_fms_path_json(const world_t *w, uint8_t lane, char *out, size_t size)
 {
     const sim_lane_t *L = &w->lane[(lane < HAL_LANES) ? lane : 0u];
