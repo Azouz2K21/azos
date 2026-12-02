@@ -144,7 +144,9 @@ static void t_settings(void)
     app_settings_default(&s);
     UT_EQ(s.world, APP_WORLD_CESIUM); /* free scenery unless the user opts in to Google */
     UT_ASSERT(s.sound);
+    UT_ASSERT(s.advice); /* the advice card of the newest alert is shown unless it was turned off */
     UT_EQ(s.unreal_monitor, 0);
+    s.advice = false;
     s.unreal_monitor = 3;
     s.telemetry_monitor = 2;
     s.sound = false;
@@ -155,7 +157,12 @@ static void t_settings(void)
     UT_EQ(r.unreal_monitor, 3);
     UT_EQ(r.telemetry_monitor, 2);
     UT_ASSERT(!r.sound);
+    UT_ASSERT(!r.advice);
     UT_EQ(r.world, APP_WORLD_GOOGLE);
+    /* a settings file written before the advice setting: the card is on */
+    app_settings_default(&r);
+    app_settings_parse("{\"unreal_monitor\":1,\"telemetry_monitor\":2,\"sound\":true,\"scenery\":\"cesium\"}", &r);
+    UT_ASSERT(r.advice);
     /* bad fields keep the defaults; spaces and other keys are fine */
     app_settings_default(&r);
     app_settings_parse("{ \"unreal_monitor\" : 99, \"other\": 1, \"scenery\" : \"flat\", \"sound\": maybe }", &r);
@@ -249,6 +256,41 @@ static void t_commands(void)
     UT_EQ(app_unreal_monitor(&a), 2);
     UT_EQ(app_windows_monitor(&a), 1);
     UT_ASSERT(app_host_command(&a, NULL, NULL, "app set scenery cesium", 0.0));
+
+    /* ui help: shown in every window, not kept; ui advice: kept in the settings; both in the status */
+    {
+        static char st[APP_JSON_MAX];
+        static app_host_t again;
+        UT_ASSERT(app_host_is_command("ui help toggle"));
+        UT_ASSERT(app_host_is_command("ui advice off"));
+        UT_ASSERT(!a.help && a.set.advice);
+        UT_ASSERT(app_host_status_json(&a, st, sizeof(st)) > 0u);
+        UT_ASSERT(strstr(st, "\"ui\":{\"help\":false,\"advice\":true}") != NULL);
+        UT_ASSERT(app_host_command(&a, NULL, NULL, "ui help on", 0.0));
+        UT_ASSERT(a.help);
+        UT_ASSERT(app_host_command(&a, NULL, NULL, "ui help toggle", 0.0));
+        UT_ASSERT(!a.help);
+        UT_ASSERT(app_host_command(&a, NULL, NULL, "ui help toggle", 0.0));
+        UT_ASSERT(a.help);
+        UT_ASSERT(app_host_command(&a, NULL, NULL, "ui advice off", 0.0));
+        UT_ASSERT(!a.set.advice);
+        UT_ASSERT(app_host_status_json(&a, st, sizeof(st)) > 0u);
+        UT_ASSERT(strstr(st, "\"ui\":{\"help\":true,\"advice\":false}") != NULL);
+        UT_ASSERT(strstr(st, "\"scenery\":\"cesium\",\"advice\":false}") != NULL);
+        UT_ASSERT(read_file(TMP_ROOT "/app_settings.json", text, sizeof(text)));
+        UT_ASSERT(strstr(text, "\"advice\":false") != NULL);
+        /* the next start reads the setting back; the help card starts hidden */
+        app_host_init(&again, TMP_ROOT, TMP_NVM, true);
+        UT_ASSERT(!again.set.advice);
+        UT_ASSERT(!again.help);
+    }
+    UT_ASSERT(app_host_command(&a, NULL, NULL, "ui help off", 0.0));
+    UT_ASSERT(app_host_command(&a, NULL, NULL, "ui advice on", 0.0));
+    UT_ASSERT(!a.help && a.set.advice);
+    UT_ASSERT(!app_host_command(&a, NULL, NULL, "ui help maybe", 0.0));
+    UT_ASSERT(!app_host_command(&a, NULL, NULL, "ui advice toggle", 0.0));
+    UT_ASSERT(!app_host_command(&a, NULL, NULL, "ui advice", 0.0));
+    UT_ASSERT(!app_host_command(&a, NULL, NULL, "ui notes on", 0.0));
 
     /* ui open: an app window on the telemetry monitor (maximised), the launcher centred on the primary */
     a.port = 8143u;
@@ -555,7 +597,7 @@ void suite_app(void)
         { "monitor numbers and choice", t_monitors },
         { "IG command line", t_ig_cmdline },
         { "app window command line", t_browser_cmdline },
-        { "ui open, app set, app quit", t_commands },
+        { "ui open, ui help, ui advice, app set, app quit", t_commands },
         { "IG started and stopped by its process", t_ig_process },
         { "instance file and app endpoint", t_instance_and_endpoint },
         { "automatic port", t_port_search },

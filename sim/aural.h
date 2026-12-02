@@ -26,7 +26,7 @@ typedef enum { AURAL_NONE, AURAL_WARNING, AURAL_CAUTION } aural_kind_t;
 /** One active crew-alert message as the sequencer sees it. */
 typedef struct {
     uint8_t msg;     /**< Message number (fcs_cas_t). */
-    uint8_t level;   /**< 0 warning, 1 caution, 2 advisory (fcs CAS levels). */
+    uint8_t level;   /**< fcs_cas_level_t: CAS_WARNING, CAS_CAUTION or CAS_ADVISORY. */
     bool unack;      /**< Not yet acknowledged. */
 } aural_cas_t;
 
