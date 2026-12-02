@@ -17,6 +17,19 @@
 
 #define AZOS_FILE_ID AZOS_FILE_TEST_FCS_FAULTS
 
+/**
+ * Detail of the OS budget event that t_record_event_full_legacy raises itself. A real budget
+ * overrun carries the number of the process that overran (0 to PROC_COUNT - 1). The execution
+ * clock of the host port is the processor time of the simulator's thread, so on a loaded host a
+ * process can really overrun its budget while boot() runs the lanes; P2 then already holds
+ * FLT_OS_BUDGET with that process as detail, and an event of the test with the same detail would
+ * not be the first of the power-up (seen with 7, the engine process and its 500 us budget). No
+ * process has this number.
+ */
+#define EVENT_DETAIL 200u
+AZOS_STATIC_ASSERT((EVENT_DETAIL >= (unsigned)PROC_COUNT) && (EVENT_DETAIL >= (unsigned)AZOS_MAX_PROCESSES) &&
+                   (EVENT_DETAIL <= (unsigned)AZOS_U8_MAX), event_detail_is_no_process);
+
 static world_t W;
 
 /** Run the simulator for s seconds. */
@@ -221,15 +234,23 @@ static void t_record_event_full_legacy(void)
     boot();
     os = &W.lane[2].os;
     p2 = &W.lane[2].fcs.p2;
+    /* the event of this test is not in the table yet, whatever boot() met (EVENT_DETAIL) */
+    UT_ASSERT(entry(p2, FLT_OS_BUDGET, EVENT_DETAIL) == NULL);
+    UT_EQ(records_of(os, FCS_FAULT_KCODE(FLT_OS_BUDGET), (azos_s32)EVENT_DETAIL, NULL), 0u);
     before = azos_fault_count(os);
     /* an event: its detection only, never a clear record, once per power-up */
-    FCS_FAULT_EVENT(p2, FLT_OS_BUDGET, 7u);
+    FCS_FAULT_EVENT(p2, FLT_OS_BUDGET, EVENT_DETAIL);
     UT_EQ(azos_fault_count(os), before + 1u);
-    UT_ASSERT(!entry(p2, FLT_OS_BUDGET, 7u)->active);
-    FCS_FAULT_EVENT(p2, FLT_OS_BUDGET, 7u);
-    FCS_FAULT_CLEAR(p2, FLT_OS_BUDGET, 7u);
+    UT_EQ(records_of(os, FCS_FAULT_KCODE(FLT_OS_BUDGET), (azos_s32)EVENT_DETAIL, &r), 1u);
+    UT_EQ(r.detail, (azos_s32)EVENT_DETAIL);
+    UT_ASSERT(entry(p2, FLT_OS_BUDGET, EVENT_DETAIL) != NULL);
+    UT_ASSERT(!entry(p2, FLT_OS_BUDGET, EVENT_DETAIL)->active);
+    UT_EQ(entry(p2, FLT_OS_BUDGET, EVENT_DETAIL)->occurrences, 1u);
+    FCS_FAULT_EVENT(p2, FLT_OS_BUDGET, EVENT_DETAIL);
+    FCS_FAULT_CLEAR(p2, FLT_OS_BUDGET, EVENT_DETAIL);
     UT_EQ(azos_fault_count(os), before + 1u);
-    UT_EQ(entry(p2, FLT_OS_BUDGET, 7u)->occurrences, 2u);
+    UT_EQ(records_of(os, FCS_FAULT_KCODE(FLT_OS_BUDGET), (azos_s32)EVENT_DETAIL, NULL), 1u);
+    UT_EQ(entry(p2, FLT_OS_BUDGET, EVENT_DETAIL)->occurrences, 2u);
     /* the wrapper of the files not yet converted: its own site */
     fcs_fault_set(p2, FLT_LAW_DIRECT, 0u, true);
     UT_EQ(azos_fault_count(os), before + 2u);
@@ -390,7 +411,8 @@ static const fcs_fault_t k_dt_eng[] = {
 static const fcs_fault_t k_dt_sys[] = {
     FLT_MGB_OIL_PRESS, FLT_MGB_OIL_TEMP, FLT_MGB_CHIP, FLT_TGB_CHIP, FLT_TGB_OIL_TEMP,
     FLT_VIB_MR_1R, FLT_VIB_MR_NR, FLT_VIB_TR_SHAFT, FLT_FUEL_LOW_QTY, FLT_FUEL_LEAK,
-    FLT_DT_SENS_INVALID, FLT_DT_SENS_RANGE, FLT_FUEL_SENS_INVALID, FLT_FUEL_SENS_RANGE
+    FLT_DT_SENS_INVALID, FLT_DT_SENS_RANGE, FLT_FUEL_SENS_INVALID, FLT_FUEL_SENS_RANGE,
+    FLT_TR_SPEED_LOW
 };
 
 /* Every drive-train detection is reported from its own call: its record names the detection by

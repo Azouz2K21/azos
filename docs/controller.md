@@ -37,9 +37,11 @@ PS5 names first, Xbox names in brackets.
 | R1 [RB] tap | Next camera: the image generator's cockpit, chase, orbit, tower, cockpit ... (`ig view next`); without an image generator the ground station's 3D camera |
 | R1 [RB] held + right stick | Look round: the image generator's chase or orbit camera turns (in the cockpit, the head); the pedals hold and the lever stays meanwhile; the chase camera eases back behind the aircraft after release |
 | D-pad left | Glance at the panel and back (ground station and image generator cockpit views) |
+| D-pad right | The next autopilot mode (`ap next`). In flight: ALT, HDG, SPD (while the forward-flight law flies), HOVER, AUTO LAND, then autopilot off; ALT, HDG and SPD first set their selection to the present altitude, heading and forward speed, so they hold what the aircraft has. On the ground: AUTO T/O. The lever goes to the hold detent first (as triangle) and the button follows 0.5 s later. Not used while the mission flies or AUTO T/O climbs. A state note says what engaged, or why not |
 | OPTIONS [Menu] | With the image generator's menu (`status.ig.menu.avail`): open or close it (the simulation pauses while it is open); else pause / resume |
 | D-pad up | Each engine switch one step up (OFF, IDLE, FLY) |
 | D-pad down held 1 s | On the ground only: each engine switch one step down |
+| Create [View] held 2 s | Guarded BACKUP FCS switch (`bcu sw on`): the backup control unit takes the actuators. The hold stands for the guard. One way: the switch is opened, and the unit reset on the ground, on the FCS tab |
 
 **In the image generator's menu** (open: the controller does not fly; stick, pedals and lever
 hold): D-pad up / down move, D-pad left / right change a value (view, volume), ✕ [A] selects,
@@ -49,7 +51,8 @@ Open ground station, Sound on/off, Volume, Show status text, Quit Unreal (asks f
 **Keyboard** (the image generator's window): Esc the menu (mouse, arrows, Enter, Backspace work
 in it), 1-5 cockpit / chase / orbit / tower / free, 0 back to the simulator's view, C reset the
 head look, P glance, M acknowledge, H status text. In the ground station: C the lever to the
-detent, M acknowledge, P glance (also the image generator's when it shows the cockpit).
+detent, M acknowledge, P glance (also the image generator's when it shows the cockpit), B held
+2 s the guarded BACKUP FCS switch.
 
 **ENGAGE** on the MISSION tab with the simulator's controller active puts its lever in the
 detent and presses the FMS button 0.5 s later (`route engage`, HLR-FCS-216): one click. When the
@@ -64,6 +67,13 @@ use.
 | Lever rate | 0.5 / s | `PAD_COLL_RATE` | `COLL_RATE_PAD` |
 | Take-over movement | 0.25 | `PAD_TAKEOVER` | `TAKEOVER` |
 | Engine-down hold | 1 s | `PAD_ENG_DOWN_HOLD_S` | `ENG_DOWN_HOLD_MS` |
+| BACKUP FCS hold | 2 s | `PAD_BACKUP_HOLD_S` | `BACKUP_HOLD_MS` |
+
+D-pad right was the one control of the mapping still free in flight (in the image generator's
+menu it changes a value; the menu is open then and the controller does not fly). The guarded
+BACKUP FCS switch therefore sits on Create [View], held 2 s: a button no other action uses, so
+the hold cannot also step the autopilot. The stick clicks (L3, R3), the touchpad and the PS
+button stay unused.
 
 A controller that has just appeared ignores the buttons already held. With `pad set coll r2`
 the native controller flies the lever with R2 (absolute position, an adaptive trigger) and the

@@ -7,6 +7,24 @@ export const SEVERITIES = Object.freeze(['INFO', 'ADVISORY', 'CAUTION', 'WARNING
 
 /** Catalogues by id: code space and the faults by code. */
 export const FAULT_CATALOGUES = Object.freeze({
+  bcu: Object.freeze({
+    space: 'fault log of the backup control unit (bcu_fault, BCU_FAULT): codes 1-255, its own log, not shared with the flight computer lanes',
+    codes: Object.freeze({
+      1: { name: 'BCU_FLT_GYRO_STALE', sev: 'CAUTION', text: 'Backup rate gyros: no new sample for 20 ms', detail: 'frames without a new sample', alert: '', maint: 'BCU GYRO STALE' },
+      2: { name: 'BCU_FLT_GYRO_RANGE', sev: 'CAUTION', text: 'Backup rate gyros: a rate at the end of the range', detail: 'axis (0 roll, 1 pitch, 2 yaw)', alert: '', maint: 'BCU GYRO RANGE' },
+      3: { name: 'BCU_FLT_GYRO_STATUS', sev: 'CAUTION', text: 'Backup rate gyros: the unit reports a failure', detail: 'status word of the gyro unit', alert: '', maint: 'BCU GYRO STATUS' },
+      4: { name: 'BCU_FLT_INCEPT_STALE', sev: 'CAUTION', text: 'Backup inceptor sensors: no new conversion for 20 ms', detail: 'frames without a new conversion', alert: '', maint: 'BCU INCEPTOR STALE' },
+      5: { name: 'BCU_FLT_INCEPT_RANGE', sev: 'CAUTION', text: 'Backup inceptor sensors: a position outside its range', detail: 'axis (0 collective, 1 longitudinal, 2 lateral, 3 pedal)', alert: '', maint: 'BCU INCEPTOR RANGE' },
+      6: { name: 'BCU_FLT_LINK_NONE', sev: 'CAUTION', text: 'No motor control electronics channel of an actuator answers on the backup link', detail: 'actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL)', alert: '', maint: 'BCU LINK NONE' },
+      7: { name: 'BCU_FLT_LINK_CRC', sev: 'CAUTION', text: 'A status frame of the backup link failed its check (sync, identity or CRC)', detail: 'actuator x 4 + channel', alert: '', maint: 'BCU LINK CRC' },
+      8: { name: 'BCU_FLT_NO_CHANNEL', sev: 'WARNING', text: 'Backup engaged and no channel of an actuator follows it', detail: 'actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL)', alert: '', maint: 'BCU NO CHANNEL' },
+      9: { name: 'BCU_FLT_ENGAGE_AUTO', sev: 'WARNING', text: 'Backup engaged by itself: no primary lane drives any actuator', detail: 'frames since the primary system was last seen driving', alert: 'BACKUP FCS', maint: 'BCU ENGAGE AUTO' },
+      10: { name: 'BCU_FLT_ENGAGE_PILOT', sev: 'WARNING', text: 'Backup engaged by the guarded BACKUP FCS switch', detail: '0', alert: 'BACKUP FCS', maint: 'BCU ENGAGE PILOT' },
+      11: { name: 'BCU_FLT_RESET', sev: 'INFO', text: 'Backup disengaged by the reset on the ground', detail: '0', alert: '', maint: 'BCU RESET' },
+      12: { name: 'BCU_FLT_PARAM', sev: 'CAUTION', text: 'A service of the backup control unit was called with a NULL argument', detail: '0', alert: '', maint: 'BCU PARAM' },
+      13: { name: 'BCU_FLT_SWITCH', sev: 'CAUTION', text: 'Guarded switch: the unit and the MCE channels read it differently for 200 ms', detail: '1: closed at the unit only; 2: closed at an MCE channel only', alert: '', maint: 'BCU SWITCH DISAGREE' },
+    }),
+  }),
   fcs: Object.freeze({
     space: 'FCS fault table and NVM fault log of partition P2 (fcs_fault_log.h): 16-bit codes 1-24575, written to the AZOS fault log as 0x2000 + code (application range)',
     codes: Object.freeze({
@@ -150,6 +168,11 @@ export const FAULT_CATALOGUES = Object.freeze({
       316: { name: 'FLT_FMS_PROXIMITY', sev: 'CAUTION', text: 'Aircraft closer to an obstacle than the proximity limit', detail: 'obstacle', alert: '', maint: 'FMS OBST PROXIMITY' },
       317: { name: 'FLT_FMS_GA_BLOCKED', sev: 'CAUTION', text: 'Go-around blocked by an obstacle: hover', detail: 'obstacle', alert: '', maint: 'FMS GA BLOCKED' },
       240: { name: 'FLT_LAW_GND_SPEED', sev: 'ADVISORY', text: 'Forward-flight mode selected on ground speed less the last wind: no usable airspeed', detail: '0', alert: 'FCS GND SPEED', maint: 'LAW ON GND SPEED' },
+      241: { name: 'FLT_TR_DRIVE_FAIL', sev: 'WARNING', text: 'Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not answering, in two lanes', detail: '0', alert: 'TAIL ROTOR', maint: 'TR DRIVE FAIL' },
+      242: { name: 'FLT_TR_SPEED_LOW', sev: 'WARNING', text: 'Tail gearbox output speed below the rotor speed', detail: '0', alert: 'TAIL ROTOR', maint: 'TR SPEED LOW' },
+      243: { name: 'FLT_TR_AUTOROT', sev: 'CAUTION', text: 'Engines commanded to idle by the flight computers: automatic autorotative landing', detail: '0', alert: 'AUTOROT LAND', maint: 'TR AUTOROTATION' },
+      244: { name: 'FLT_TR_NO_HOVER', sev: 'ADVISORY', text: 'Hover modes not available: tail rotor drive failed in flight', detail: '0', alert: 'HOVER UNAVAIL', maint: 'TR NO HOVER' },
+      245: { name: 'FLT_TR_SPD_UNCONFIRMED', sev: 'ADVISORY', text: 'Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected', detail: '0', alert: '', maint: 'TR SPEED UNCONFIRMED' },
       260: { name: 'FLT_FMS_ROUTE_TERRAIN', sev: 'CAUTION', text: 'Route upload: a leg below its minimum safe altitude', detail: 'waypoint', alert: '', maint: 'FMS ROUTE TERRAIN' },
       261: { name: 'FLT_FMS_BELOW_MSA', sev: 'CAUTION', text: 'Below the minimum safe altitude of the active leg', detail: 'waypoint', alert: 'BELOW MSA', maint: 'FMS BELOW MSA' },
       340: { name: 'FLT_ELEC_DATA', sev: 'CAUTION', text: 'Electrical power monitor data missing or invalid for 1 s', detail: '0', alert: '', maint: 'ELEC DATA' },
@@ -165,6 +188,8 @@ export const FAULT_CATALOGUES = Object.freeze({
       352: { name: 'FLT_PWR_LANE_AWAY', sev: 'CAUTION', text: 'Another lane announced its power-down and has not rejoined', detail: 'lane', alert: 'FCC POWER', maint: 'PWR LANE AWAY' },
       353: { name: 'FLT_PWR_REJOIN', sev: 'CAUTION', text: 'A lane re-engaged by itself after a power loss', detail: 'lane', alert: '', maint: 'PWR REJOIN' },
       354: { name: 'FLT_PWR_REJOIN_LIMIT', sev: 'CAUTION', text: 'A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure', detail: 'lane', alert: '', maint: 'PWR REJOIN LIMIT' },
+      360: { name: 'FLT_BACKUP_ACTIVE', sev: 'WARNING', text: 'The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode', detail: 'lane', alert: 'BACKUP FCS', maint: 'BACKUP ACTIVE' },
+      361: { name: 'FLT_BACKUP_UNAVAIL', sev: 'CAUTION', text: 'The backup control unit is not heard by the MCE channels of the lane for 1 s', detail: 'lane', alert: 'BACKUP FCS FAIL', maint: 'BACKUP UNAVAILABLE' },
     }),
   }),
   hal_bus: Object.freeze({

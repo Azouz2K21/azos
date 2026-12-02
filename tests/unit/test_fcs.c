@@ -537,18 +537,20 @@ static void t_ccdl_layout(void)
     c.fms_obst_crc = 0x55667788u;
     c.fms_obst_stat = 4u;
     c.fms_path_crc = 0x99AABBCCu;
+    c.tail = (uint8_t)(TLB_DET | TLB_FAIL);
     n = fcs_ccdl_cmd_encode(&c, w);
     UT_EQ(n, FCS_CCDL_CMD_BYTES);
     UT_EQ(w[0], FCS_CCDL_VERSION);
     UT_EQ(w[1], FCS_CCDL_TYPE_COMMANDS);
-    UT_EQ(w[n - 19u], 3);        /* FMS leg and phase, then the obstacle list and the path */
-    UT_EQ(w[n - 18u], FMS_CRUISE);
-    UT_EQ(w[n - 17u], 0x0D);     /* obstacle list number, least significant byte first */
-    UT_EQ(w[n - 14u], 0x0A);
-    UT_EQ(w[n - 13u], 0x88);     /* its CRC */
-    UT_EQ(w[n - 9u], 4);         /* its check */
-    UT_EQ(w[n - 8u], 0xCC);      /* path CRC, just before the message CRC */
-    UT_EQ(w[n - 5u], 0x99);
+    UT_EQ(w[n - 20u], 3);        /* FMS leg and phase, then the obstacle list and the path */
+    UT_EQ(w[n - 19u], FMS_CRUISE);
+    UT_EQ(w[n - 18u], 0x0D);     /* obstacle list number, least significant byte first */
+    UT_EQ(w[n - 15u], 0x0A);
+    UT_EQ(w[n - 14u], 0x88);     /* its CRC */
+    UT_EQ(w[n - 10u], 4);        /* its check */
+    UT_EQ(w[n - 9u], 0xCC);      /* path CRC */
+    UT_EQ(w[n - 6u], 0x99);
+    UT_EQ(w[n - 5u], TLB_DET | TLB_FAIL); /* tail rotor drive flags, just before the message CRC (layout 4) */
     memset(&cb, 0, sizeof(cb));
     UT_EQ(fcs_ccdl_cmd_decode(w, n, 2u, &cb), FCS_CCDL_OK);
     UT_EQ(cb.seq, c.seq);

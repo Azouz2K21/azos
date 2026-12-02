@@ -85,15 +85,23 @@ azos_bool mce_icd_sts1_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_statu
  * @llr LLR-HAL-MCE-005 mce_icd_sts2_encode shall put the discretes (BP_MCE_DISC_MASK) in the flag
  *      nibble, the BIT word (bits 0-15) in field 0, the link bits (BP_MCE_XALIVE_MASK) with the
  *      state at BP_MCE_STATE_SHIFT in field 1 and the current in field 2 of the status 2 entry.
+ *      The discretes HAL_MCE_DISC_BACKUP and HAL_MCE_DISC_BK_LINK shall travel in field 1 as the
+ *      bits BP_MCE_LINK_BACKUP and BP_MCE_LINK_BK_LINK.
  *      The current travels in the later status so that the force-fight monitor sees it as late
  *      in the frame as possible.
- * @trace HLR-HAL-062
+ * @trace HLR-HAL-062, HLR-HAL-082
  */
 void mce_icd_sts2_encode(const hal_mce_status_t *s, azos_u8 data[BP_CAN_DATA_MAX])
 {
     azos_f32 v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
     azos_u32 link = ((azos_u32)s->xalive & BP_MCE_XALIVE_MASK) |
                     (((azos_u32)s->state & BP_MCE_STATE_MASK) << BP_MCE_STATE_SHIFT);
+    if ((s->disc & HAL_MCE_DISC_BACKUP) != 0u) {
+        link |= BP_MCE_LINK_BACKUP;
+    }
+    if ((s->disc & HAL_MCE_DISC_BK_LINK) != 0u) {
+        link |= BP_MCE_LINK_BK_LINK;
+    }
     v[BP_MCE_F_BIT] = (azos_f32)(s->bit & BP_MCE_BIT_MASK);
     v[BP_MCE_F_LINK] = (azos_f32)link;
     v[BP_MCE_F_CUR] = s->current;
@@ -103,9 +111,10 @@ void mce_icd_sts2_encode(const hal_mce_status_t *s, azos_u8 data[BP_CAN_DATA_MAX
 /**
  * @brief Status fields of an MCE status 2 payload.
  *
- * @llr LLR-HAL-MCE-006 mce_icd_sts2_decode shall give the discretes, BIT word, link bits, state
- *      and current written by mce_icd_sts2_encode.
- * @trace HLR-HAL-062
+ * @llr LLR-HAL-MCE-006 mce_icd_sts2_decode shall give the discretes (those of the flag nibble and
+ *      the two of the link word), BIT word, link bits, state and current written by
+ *      mce_icd_sts2_encode.
+ * @trace HLR-HAL-062, HLR-HAL-082
  */
 void mce_icd_sts2_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_status_t *s)
 {
@@ -117,5 +126,11 @@ void mce_icd_sts2_decode(const azos_u8 data[BP_CAN_DATA_MAX], hal_mce_status_t *
     s->xalive = (azos_u8)(link & BP_MCE_XALIVE_MASK);
     s->state = (azos_u8)((link >> BP_MCE_STATE_SHIFT) & BP_MCE_STATE_MASK);
     s->disc = (azos_u8)((data[BP_E2E_CTR_BYTE] >> BP_MCE_DISC_SHIFT) & BP_MCE_DISC_MASK);
+    if ((link & BP_MCE_LINK_BACKUP) != 0u) {
+        s->disc = (azos_u8)(s->disc | HAL_MCE_DISC_BACKUP);
+    }
+    if ((link & BP_MCE_LINK_BK_LINK) != 0u) {
+        s->disc = (azos_u8)(s->disc | HAL_MCE_DISC_BK_LINK);
+    }
     s->current = v[BP_MCE_F_CUR];
 }

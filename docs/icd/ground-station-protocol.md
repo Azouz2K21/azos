@@ -58,7 +58,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "overruns":0,"miscompares":0,"faults":0,"boots":1}],
  "engines":[{"id":1,"switch":"FLY","state":"FLY","abort":"NONE","relights":0},{"id":2,"switch":"FLY","state":"FLY","abort":"NONE","relights":0}],
  "fuel":{"valid":true,"qty_kg":412.6,"burn_kgh":238.4,"endurance_min":103.8,"low":false},
- "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
+ "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true,"why":"...","do":["..."],"source":"...","cause":"eng 1 flameout","fault":null,"values":[]},
+        {"level":"CAUTION","text":"FCC LANE B","new":false,"why":"...","do":["..."],"source":"...","cause":null,"fault":null,"values":[]}],
+ "advice":{"current":{"msg":0,"text":"ENG 1 FAIL","level":"WARNING","why":"...","do":["..."],"source":"...","cause":"eng 1 flameout","fault":null,"values":[]},"unack":1},
+ "crash":{"crashed":false},
  "annunc":{"master_warning":true,"master_caution":false,"aural":"ENG 1 FAIL"},
  "maint":{"active":false,"ibit":"IDLE","ibit_progress":0,"rig":""},
  "injected":["ahrs B bias 10","fuel 2 pump","chip mgb on","bus can B ber 0.001"],
@@ -107,8 +110,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `aural/<clip>.wav` (`tools/gen_aural.py`). `warning`: a warning is unacknowledged. `player`:
   who plays it, `ig` (the image generator, connected with its sound on) or `gs` (this page,
   `js/aural.js`, one page only), so each alert is heard once.
+- `cas[]` advice, `advice`, `crash`: see [Pilot guidance](#pilot-guidance).
 - `engines[].state`: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`,
-  `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`.
+  `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`. The displays show it in words: `STARTING` for the three
+  start states, `FLY (OEI)`, `STOPPING`, `ABORTED` (`engineWord` in `js/engines.js`).
 - `engines[].abort`: reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`,
   `HUNG`, `TIMEOUT`. `engines[].relights`: automatic relight attempts since power-up.
 - `fuel`: the fuel state the flight computer computes (source lane, HLR-FCS-163/168): `qty_kg`
@@ -560,7 +565,9 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 {"type":"event","t":12.3,"level":"INFO","text":"Lane B disengaged: output miscompare"}
 ```
 
-`level` is `INFO`, `WARN` or `ALERT`.
+`level` is `INFO`, `WARN` or `ALERT`, or a state note of the pilot guidance: `NOTE` (something the
+pilot did took effect) or `REFUSED` (it did not, with the reason); see
+[Pilot guidance](#pilot-guidance).
 
 ## Client to server
 
@@ -568,6 +575,8 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | --- | --- |
 | `in <lon> <lat> <coll> <ped>` | Pilot inceptors. `lon`, `lat`, `ped` in [-1, 1], `coll` in [0, 1]. Stick forward, stick right and right pedal are positive. Sent at 50 Hz while the page has focus. |
 | `btn <name>` | Momentary button: `ap_alt`, `ap_hdg`, `ap_spd`, `ap_nav`, `hover`, `auto_to`, `auto_land`, `ap_off`, `fcc_reset`, `ibit`, `mw_ack` (MASTER WARNING lamp), `mc_ack` (MASTER CAUTION lamp), `fms` (flight management: engage with a route loaded, the collective in its detent; press again to disengage) |
+| `ap next` | The next autopilot mode, without the panel (the controller's D-pad right, the image generator's menu). In flight, in this order: ALT, HDG, SPD (only while the forward-flight law flies), HOVER, AUTO LAND, then autopilot off; ALT, HDG and SPD hold what the aircraft has now. On the ground: AUTO T/O. Not used while the mission flies or AUTO T/O climbs. With the simulator's game controller in use its lever goes to the hold detent first and the button follows 0.5 s later (as `route engage`). The flight computers decide whether the mode engages; the result is a state note |
+| `ap hold <alt\|hdg\|spd>` | Set the selection to the present altitude, heading or forward speed (as `sel`) and engage the mode when it is not engaged |
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
@@ -588,6 +597,10 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
+| `fault common <halt\|freeze\|ramp [rate]\|none>` | One software error in all three lanes ([backup-fcs.md](../design/backup-fcs.md) section 7). `halt`: the three halt in the same step; the backup control unit engages by itself. `freeze`: the three keep sending the servo commands of that moment, well formed and in agreement: nothing on board detects it. `ramp`: as freeze, and the forward servo command runs away at `rate` half strokes per second (0.05 when left out, up to 2). `none` removes it; halted lanes restart |
+| `fault bcu <halt\|gyro\|incept\|erroneous\|none>` | Backup control unit: its processor halts; its gyro unit reports a failure; its inceptor converter stops; it sends engaged frames with every servo hard over (no MCE channel follows while a lane drives the actuator). BACKUP FCS FAIL after 1 s in each case |
+| `bcu sw <on\|off>` | Guarded BACKUP FCS switch (both poles). `on` engages the backup control unit after 20 ms, whatever the lanes do; `off` opens the switch, the unit stays engaged |
+| `bcu reset` | BACKUP RESET, held 1 s: on the ground with the switch off the unit goes back to standby and the MCE channels to their lanes |
 | `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
 | `fault os <A\|B\|C> <overrun\|stall> <us>` | AZOS timing fault in the lane's next IMU read (input process), 1 to 1000000 us. `overrun`: keeps the processor busy for `us` of processor time, a budget overrun (`AZOS_FLT_BUDGET`, FCS `OS BUDGET`) when above the 300 us budget. `stall`: waits `us` of real time without the processor; no budget overrun, but a missed frame deadline (`AZOS_FLT_DEADLINE`, FCS `OS DEADLINE`) when above 50 ms. See [os-timing.md](../design/os-timing.md). |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
@@ -652,6 +665,8 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `pad set <key> <value>` | Feedback settings, saved in `controller.cfg`: `intensity <0..1>`, `native <0\|1>`, `coll <stick\|r2>`, `pedal_feel <0..8>`, `calm <r,g,b>`, `select <name>`, `fx.<seat\|rotor\|drive\|etl\|vrs\|stall\|turb\|engine\|ground\|failures\|soft_stop\|detent\|shaker> <0\|1>`, `out.<triggers\|lightbar\|player_leds\|mute_led> <0\|1>` |
 | `pad save` | Save the settings now |
 | `ui open <launcher\|telemetry\|groundstation\|mission\|scenarios>` | Open an AZOS app window, or bring it to the front when it is open; see [AZOS app](#azos-app). Used by the launcher and the Unreal IG's Esc menu |
+| `ui help <on\|off\|toggle>` | Show or hide the controls and help card in every window (the overlay of the flying view, the ground station, the telemetry window): `app.ui.help` in the status. Not kept: hidden at every start. F1 or ? in a browser window sends `toggle`, Esc `off`; the image generator's menu sends it too |
+| `ui advice <on\|off>` | Show or hide the advice card of the newest alert (the overlay, the CAS panel's card): `app.ui.advice` in the status. Kept in `groundstation/app_settings.json`. The alerts and their advice in the status are not affected |
 | `ig start [<monitor 0-8>] [<udp port>]` / `ig stop` | Start the Unreal IG on a monitor (0: the app setting) and connect to it on that CIGI port (47100 by default); stop the IG the simulator started; see [AZOS app](#azos-app) |
 | `app set <unreal_monitor\|telemetry_monitor> <0-8>` / `app set sound <on\|off>` / `app set scenery <cesium\|google>` | AZOS app settings, kept in `groundstation/app_settings.json` |
 | `app quit` | Stop the IG the simulator started, close the AZOS app windows, and stop the simulator when the AZOS app started it (`--app`) |
@@ -667,7 +682,7 @@ http://<simulator host:port>/display.html?d=<pfd|nd|eng|cas>[&w=<px>&h=<px>][&ws
 
 | Parameter | Meaning |
 |---|---|
-| `d` | `pfd` primary flight display, `nd` navigation display, `eng` engine and rotor page, `cas` crew alerting (master warning and caution, warning / caution / advisory messages) |
+| `d` | `pfd` primary flight display with its mode annunciator (engaged autopilot modes in green, `AP OFF`, the law when it is not NORMAL), `nd` navigation display, `eng` engine and rotor page (each engine's switch and its state in words: OFF, STARTING, IDLE, FLY), `cas` crew alerting (master warning and caution, warning / caution / advisory messages, and under them why the newest alert is on and what to do) |
 | `w`, `h` | picture size in pixels, whole numbers 64 to 4096; default 640 x 480 for `pfd`, 512 x 384 for the others (`DISPLAYS.PX` in `groundstation/js/visual_config.js`) |
 | `ws` | simulator WebSocket, as on the main page; default the page's own host (`ws://<host>/ws`) |
 
@@ -688,6 +703,116 @@ http://<simulator host:port>/display.html?d=<pfd|nd|eng|cas>[&w=<px>&h=<px>][&ws
 - glTF screens (docs/design/heli-model.md, Cockpit): `SCREEN_PFD` and `SCREEN_STBY` show `d=pfd`,
   `SCREEN_ND` `d=nd`, `SCREEN_ENG` `d=eng`, `SCREEN_CAS` `d=cas`; their texture coordinate (0, 0)
   is the top-left of the page.
+
+## Overlay page (external renderers)
+
+The pilot guidance of the flying view, to be composited over the outside view by a renderer that
+shows web pages (the Unreal image generator), and openable in a browser for tests:
+
+```
+http://<simulator host:port>/overlay.html[?ig=1][&ws=<host:port>][&bg=<sky|ground|split|css colour>]
+```
+
+| Parameter | Meaning |
+|---|---|
+| `ig` | `1`: the image generator shows the page. The page then never draws what the image generator draws itself: a crash (its crash screen) and the loading of the scenery. It draws no crash card without the parameter either |
+| `ws` | simulator WebSocket, as on the display page; default the page's own host (`ws://<host>/ws`) |
+| `bg` | tests and screenshots only: a background behind the page (`sky` bright, `ground` dark, `split` both, or a CSS colour). Without it the page is transparent |
+
+- The file has `<title>AZOS overlay</title>` (check it before showing the page, as for the display
+  page) and a **transparent background** (`html`, `body`: `background: transparent`); the widget
+  must be created with transparency.
+- **It draws nothing while there is nothing to say**: no frame, no title, no link state. A page
+  without an alert, a note or the help card is fully transparent. While the link is down it draws
+  nothing either, and reconnects every 2 s; a script error shows as a red line at the bottom.
+- What it draws (`js/overlay_layer.js`, styles in `overlay.css`):
+  - **the advice card**, top left, at most half the width: the message of `advice.current` in its
+    alert colour (red warning, amber caution), `Why:`, `Do:` with one to three steps, the live
+    values with their limits, and which button acknowledges (`Square button or M`, `X button or M`
+    with an Xbox controller). It stays 6 s after the acknowledge (marked ACKNOWLEDGED) or after the
+    alert went out (CLEARED), then leaves. `ui advice off` hides it;
+  - **state notes**, top right, each for about 3 s: events of level `NOTE` (green bar) and
+    `REFUSED` (amber): `ENGINES: FLY`, `AUTOPILOT: HOVER`, `HOVER not available: on the ground`;
+  - **the controls and help card**, centred, while `app.ui.help` is true (`ui help on`): every
+    control of the controller and the keyboard on one screen. It hides the card and the notes.
+- Sizes are multiples of 1 % of the page height: the body type is 23 px at 1080p and 31 px at
+  1440p. Every text sits on a dark plate of 86 % opacity (92 % for the help card), so it reads
+  over a bright sky and over dark ground.
+- It reads `status`, `event` and (for the live values) `schema` and `frame`, and sends nothing
+  unless it has the keyboard: F1 or ? sends `ui help toggle`, Esc and a click on the help card
+  `ui help off`.
+- It does not draw a crash: the image generator has its own crash screen, from `crash` in the
+  status ([Pilot guidance](#pilot-guidance)).
+- It is quiet while the image generator checks the start spot and shows its "Loading scenery":
+  while `ig.solid.spot.pending` in the status is true the page draws nothing (no card, no note, no
+  help card), and the notes of that time are dropped. A status without the field counts as not
+  loading.
+
+## Pilot guidance
+
+What the simulator tells the pilot beyond the displays (`sim/advice.c`): the advice of the crew
+alerts, the state notes, and the crash record. The advice comes from the alert advice database
+`advice/cas.ini` ([docs/design/alert-advice.md](../design/alert-advice.md)).
+
+**Advice of an alert.** Every element of `cas` carries, besides `level`, `text` and `new`:
+
+| Field | Meaning |
+|---|---|
+| `why` | What the aircraft has detected, one sentence. When the simulator knows the direct cause it is named: an injected failure (`Engine 1 flamed out and cannot relight (injected failure 'eng 1 flameout').`), else the fault record that raised the alert (`... (fault HYD PRESS LOW, detail 0).`) |
+| `do` | What the pilot does now: one to three steps, in order |
+| `source` | Where the procedure comes from, for a window that has room for it |
+| `cause` | The injected failure that is the direct cause, as in `injected`, or `null` |
+| `fault` | The fault record that raised it: `{"code":55,"detail":0,"name":"HYD PRESS LOW"}` (FCS fault code, its detail, its maintenance message), or `null`. Given only when no injected failure explains the alert |
+| `values` | Live values worth showing: `[{"label":"HYD 1","signal":"sim.hyd1","unit":"bar","limit":100,"kind":"min"}]`. `signal` is a signal of the schema (read its value from the frames); `kind` is `min` (bad below the limit), `max` (bad above) or empty with `limit` `null` |
+
+**`advice` in `status`.** `current`: the alert the pilot should read now, with `msg` (its number
+in the CAS table), `text`, `level` and the fields above; `null` when there is none. It is the
+newest unacknowledged warning, else the newest unacknowledged caution; advisories never. An alert
+the database marks as the consequence of another (`follows`, `docs/design/alert-advice.md`)
+waits while that one is unacknowledged: BATT ONLY does not replace DUAL ENG OUT. It ends
+when the alert is acknowledged (`btn mw_ack`, `btn mc_ack`) or goes out. `unack`: how many
+warnings and cautions are unacknowledged.
+
+**State notes** are `event` messages of level `NOTE` and `REFUSED`, made when something the pilot
+did takes effect or fails to (never for the state a reset, a start or a scenario sets up):
+
+| Note | When |
+|---|---|
+| `ENGINES: STARTING`, `ENGINES: IDLE`, `ENGINES: FLY`, `ENGINES: SHUTTING DOWN`, `ENGINES: OFF`; `ENGINE 1: IDLE` | An engine's control state changes. Both engines changing within 1.5 s give one note; a relight, an abort or a failure is left to the crew alerts |
+| `ROTOR AT FLIGHT SPEED: READY TO LIFT OFF` | On the ground, the flight phase becomes GROUND_RUN after a start |
+| `AUTOPILOT: ALT HDG HOVER` | The engaged modes changed (stable for 0.4 s): the modes now engaged |
+| `AUTOPILOT OFF`, `AUTOPILOT OFF: a control was moved`, `: control law DEGRADED`, `: landed` | No mode is engaged any more; the reason unless the pilot pressed an autopilot button in the last 3 s |
+| `MISSION ENGAGED`, `MISSION OFF: collective out of the hold detent. AUTOPILOT: HOVER` | The FMS mode came on or went off (with the flight computers' reason, `mission.why_text`) |
+| `REFUSED` `HOVER not available: on the ground` | A mode button was pressed and its mode is not engaged 0.8 s later. The reason is the first condition of the mode logic that is not met (LLR-FCS-MOD-010, -011), from the same telemetry: on the ground, control law, no valid ground speed, attitude or altitude, the rotor not at flight speed, ground speed above 5 m/s (AUTO LAND), the lever out of its detent or a control out of its centre |
+| `REFUSED` `MISSION not engaged: no route uploaded (MISSION tab)` | The FMS button, with the flight computers' own reason |
+| `REFUSED` `ENGINE 1 did not start: its start was aborted. Switch OFF, then start again` | An engine switch was moved up and the engine is still OFF, ABORT or FAILED 2 s later (also: it has failed; maintenance mode is on) |
+| `REFUSED` `AUTOPILOT step not used: the MISSION is flying (autopilot off takes over)` | `ap next` while the mission flies or AUTO T/O climbs |
+
+**`crash` in `status`**: what a crash screen needs. `{"crashed":false}` in flight; after a crash:
+
+```json
+"crash":{"crashed":true,"reason":"Hard landing (4.2 m/s)","kind":"ground",
+         "hit":"the ground or a building of the Unreal scenery","obstacle":0,
+         "pos":{"n":120.0,"e":-35.5,"hdg":87,"agl":0.4},
+         "again":[{"id":"here","label":"FLY AGAIN FROM HERE","hint":"in a hover 30 m above this place",
+                   "cmd":"start air n=120.0 e=-35.5 hdg=87 height=30 speed=0"},
+                  {"id":"start","label":"FLY AGAIN FROM THE START LOCATION","hint":"on the ground, engines off",
+                   "cmd":"sim reset ground"}],
+         "reset":["sim reset ground","sim reset hover","sim reset cruise"]}
+```
+
+| Field | Meaning |
+|---|---|
+| `crashed` | The aircraft has crashed and the model is frozen (also `crashed` at the top level, with `crash_reason`) |
+| `reason` | The model's reason in words: `Hard landing (4.2 m/s)`, `Touchdown too fast (12 m/s)`, `Touchdown attitude`, `Dynamic rollover`, `Fuselage or tail strike`, `Main rotor strike`, `Ground impact`, `Structural overspeed`, `Overstress`, `Rotor overspeed`, `Collision: main rotor with obstacle 3` |
+| `kind` | `obstacle`: it hit an obstacle of the MISSION map (`obstacles.collided`); `ground`: a contact with the ground (no obstacle hit, at most 8 m above the ground); `in_flight`: a failure in flight |
+| `hit` | What was hit, in words. `obstacle`: `main rotor hit obstacle 3 (cyl)` (the part of the aircraft, the obstacle's id and shape; `obstacle` is its id). `ground`: `the ground or a building of the Unreal scenery` while the image generator's scenery sets the simulator's ground (the simulator cannot tell a roof from the ground), `the terrain` with a terrain grid, else `the ground`. `in_flight`: empty |
+| `pos` | Where: metres north and east of the origin, heading in degrees, height above the ground |
+| `again` | The ways to fly again, each a simulator command to send as it is: `here` (a trimmed hover 30 m above the crash position, same heading; left out when the position is outside what `start` takes) and `start` (what RESET GROUND sends) |
+| `reset` | The commands of the ground station's crash buttons RESET GROUND, RESET HOVER and RESET CRUISE |
+
+The launcher shows a crash card with the `again` choices and CHANGE LOCATION; the telemetry window
+a CRASHED banner (it only shows); the ground station its banner with the three RESET buttons.
 
 ## Real world (geo-reference)
 
@@ -815,8 +940,9 @@ A number for a monitor that is not there is taken as 0. The IG gets the same num
   close the link. An IG started by hand is never stopped. The IG exiting by itself is reported in
   the event log and closes the link.
 
-**Settings.** `groundstation/app_settings.json` (gitignored), written on each `app set`:
-`{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium"}`. `scenery` is the
+**Settings.** `groundstation/app_settings.json` (gitignored), written on each `app set` and
+`ui advice`: `{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium","advice":true}`.
+`advice`: the advice card of the newest alert is shown (`ui advice on|off`). `scenery` is the
 IG's world (`-AzosWorld`): `cesium` (free; default) or `google` (billed per tile, see
 [Google 3D Tiles budget](#google-3d-tiles-budget)). A missing or unreadable file gives these
 defaults.
@@ -827,14 +953,17 @@ defaults.
 "app":{"port":8080,"pid":1234,"by_app":true,"browser":true,
        "monitors":[{"n":1,"x":0,"y":0,"w":1920,"h":1080,"primary":true},{"n":2,"x":1920,"y":0,"w":1920,"h":1080,"primary":false}],
        "unreal_monitor":1,"windows_monitor":2,
-       "settings":{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium"},
+       "settings":{"unreal_monitor":0,"telemetry_monitor":0,"sound":true,"scenery":"cesium","advice":true},
+       "ui":{"help":false,"advice":true},
        "ig_proc":{"running":true,"pid":5678,"monitor":1,"world":"cesium","cigi_port":47100,"editor":false},
        "msg":"Unreal IG starting on monitor 1 (cesium world, packaged build, PID 5678); the picture comes in about 20 s"}
 ```
 
 `port` and `pid`: the simulator's. `by_app`: started with `--app` (`app quit` stops it).
 `browser`: Edge or Chrome found. `monitors`: rectangles in virtual-screen pixels.
-`unreal_monitor`, `windows_monitor`: the monitors chosen now (settings resolved). `ig_proc`: the
+`unreal_monitor`, `windows_monitor`: the monitors chosen now (settings resolved). `ui`: what
+every window shows of the pilot guidance: `help` (the controls and help card, `ui help`) and
+`advice` (the advice card of the newest alert, `ui advice`). `ig_proc`: the
 IG process the simulator started (`editor`: the editor's game mode). `msg`: the app host's last
 event log message.
 
@@ -1102,7 +1231,8 @@ ground: the terrain grid, or flat ground at the origin's elevation).
 
 Rotor and engines (truth), group `Rotor and engines (truth)`:
 
-`sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN,
+`sim.nr` %, `sim.thrust_kn` kN, `sim.power_kw` kW, `sim.tr_thrust_kn` kN, `sim.tr_speed` %
+(tail gearbox output speed, in % of its speed at 100 % NR; it runs down after a drive failure),
 `sim.flap_fwd_deg` `sim.flap_right_deg` deg (main rotor tip-path-plane tilt forward and right
 relative to the shaft), `sim.coning_deg` deg, `sim.inflow` m/s (induced velocity through the
 disc), `sim.eng1_n1` %, `sim.eng1_tot` degC, `sim.eng1_tq` %, `sim.eng1_running` (0/1),
@@ -1150,7 +1280,11 @@ also `left`, `right` and `tail`):
 
 Flight control computer, group `FCS` (from the first engaged lane):
 
-`fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
+`fcs.phase` (enum), `fcs.law` (enum), `fcs.hover` (enum `NONE`, `DECEL`, `HOLD`),
+`fcs.autorot_landing` (enum `OFF`, `GLIDE`, `FLARE`, `LEVEL`: stage of the automatic autorotative
+landing), `fcs.tr_fail` `fcs.tr_speed_low` `fcs.tr_yaw_evidence` `fcs.tr_idle` (0 or 1: tail
+rotor drive failure latched, tail gearbox speed low, yaw not answering the tail rotor command,
+engines commanded to idle), `fcs.phi` `fcs.theta` `fcs.psi` deg, `fcs.p` `fcs.q` `fcs.r`
 deg/s, `fcs.ias` m/s, `fcs.gs` m/s, `fcs.alt` m, `fcs.agl` m (height above ground: radar, flight-plan aerodrome elevation or held ground elevation; absent when unknown), `fcs.ra` m (radar height, absent above the radar's 400 m range), `fcs.agl_src` (enum `NONE`, `RADAR`, `PLAN`, `HELD`), `fcs.gnd_elev` m (ground elevation learned from the radar), `fcs.hdot` m/s, `fcs.vx` `fcs.vy`
 m/s (forward and right ground speed in the heading frame), `fcs.nr` %,
 `fcs.pilot_lon` `fcs.pilot_lat` `fcs.pilot_coll` `fcs.pilot_ped`,
@@ -1198,7 +1332,7 @@ battery bus, essential bus), `elec.<bus>_load` A, `elec.<bus>_fault` (NONE, SHOR
 `elec.sw_gen1` `elec.sw_gen2` `elec.sw_tie1` `elec.sw_tie2` `elec.sw_shed` (1: EMERG) `elec.sw_epu`
 (0/1); the contactors `elec.k_gc1` `elec.k_gc2` `elec.k_btc1` `elec.k_btc2` `elec.k_bc` `elec.k_ef1`
 `elec.k_ef2` `elec.k_ebc` `elec.k_sbc1` `elec.k_sbc2` `elec.k_epu` (OPEN, CLOSED, TRIPPED); and
-the power of each consumer `elec.c_lane_a` `elec.c_lane_b` `elec.c_lane_c` `elec.c_pfd` `elec.c_nd`
+the power of each consumer `elec.c_lane_a` `elec.c_lane_b` `elec.c_lane_c` `elec.c_bcu` (the backup control unit) `elec.c_pfd` `elec.c_nd`
 `elec.c_eng` `elec.c_cas` `elec.c_stby` `elec.c_ess` `elec.c_main1` `elec.c_main2` `elec.c_shed1`
 `elec.c_shed2` (0/1). A display page shows NO POWER while its `elec.c_<display>` is 0.
 
@@ -1208,6 +1342,21 @@ What the source lane reads from the electrical power monitor: `fcs.elec_ok` (0/1
 bits), `fcs.elec_det` (bit m: monitor m of `fcs_elec_mon_t` confirmed: 0 data, 1 and 2 generators,
 3 to 5 DC BUS 1, DC BUS 2, ESS BUS off, 6 battery only, 7 battery low, 8 battery off line, 9 battery
 discharging, 10 and 11 bus ties), `fcs.elec_endurance` min (no value unless on battery only).
+
+Backup control unit, group `Backup control unit` (the unit's own data, not a lane's):
+`bcu.state` (OFF, STANDBY, ARMED, ENGAGED, HALTED), `bcu.powered`, `bcu.armed`, `bcu.engaged`,
+`bcu.by_pilot` (1: by the guarded switch), `bcu.sw` (guarded switch), `bcu.wow` (its own
+weight-on-wheels discrete), `bcu.fault_out` (its "fault" discrete), `bcu.faults` (bit c: fault code
+c of `faults/bcu.ini` active), `bcu.records` (fault records written), `bcu.gyro_ok`, `bcu.heard`
+(MCE channels it hears, of 12), `bcu.channels` (MCE channels in backup mode, of 12),
+`bcu.lane_driven` (actuators it sees driven by a lane, of 4), `bcu.gyro_p` `bcu.gyro_q`
+`bcu.gyro_r` deg/s, `bcu.stick_coll` `bcu.stick_lon` `bcu.stick_lat` `bcu.stick_ped` (inceptor
+positions it uses), `bcu.trim_coll` `bcu.trim_lon` `bcu.trim_lat` `bcu.trim_ped` (axis trims),
+`bcu.cmd_fwd` `bcu.cmd_left` `bcu.cmd_right` `bcu.cmd_tail` (its servo commands, half strokes);
+`sim.common_fault` (none, halt, freeze, ramp); from the source lane `fcs.backup_active` and
+`fcs.backup_link` (0/1: an own MCE channel is in backup mode; the backup is available). With the
+backup engaged and no lane listing it, the status `cas` list carries the unit's own BACKUP FCS
+warning, and `annunc` the MASTER WARNING it lights.
 
 Per lane, in group `Lane A` (B, C): `laneA.powered` (0/1, truth), `laneA.supply_v` V (the voltage
 the lane measures at its supply input), `laneA.pwr` (OK, INTERRUPT, DOWN), `laneA.pwr_interrupts`

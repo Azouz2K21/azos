@@ -1795,7 +1795,7 @@
 #define BP_DOC_DRV2 0x3C1u
 
 /**
- * CAN-B, DMU -> FCC: main gearbox input torque.
+ * CAN-B, DMU -> FCC: main gearbox input torque, tail gearbox output speed.
  *
  * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (drive train 3). Status:
  * imported.
@@ -2293,6 +2293,22 @@
  * imported.
  */
 #define BP_MCE_STATE_MASK 3u
+
+/**
+ * MCE status 2 link word: the channel is in backup mode (HAL_MCE_DISC_BACKUP), mask.
+ *
+ * bit 10, the first free bit above the state field. Valid range 0 .. 65535 mask. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (MCE status 2).
+ */
+#define BP_MCE_LINK_BACKUP 0x0400u
+
+/**
+ * MCE status 2 link word: the channel hears the backup control unit (HAL_MCE_DISC_BK_LINK), mask.
+ *
+ * bit 11. Valid range 0 .. 65535 mask. Source: icd: docs/icd/avionics-buses.md section 3, message
+ * catalogue (MCE status 2).
+ */
+#define BP_MCE_LINK_BK_LINK 0x0800u
 
 /**
  * MCE status 2: HAL_MCE_BIT_* bits carried, mask.
@@ -3994,6 +4010,14 @@
  */
 #define BP_DRV3_F_MGB_TORQUE 0u
 
+/**
+ * Drive train 3 field index: tail gearbox output speed.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 3. Status: imported.
+ */
+#define BP_DRV3_F_TR_SPEED 1u
+
 /* ---- Inertial sensor axes -------------------------------------------------------------------- */
 
 /**
@@ -4190,6 +4214,8 @@ AZOS_STATIC_ASSERT(((BP_OBST_CRC_BYTES) >= 4u) && ((BP_OBST_CRC_BYTES) <= 4u), p
 AZOS_STATIC_ASSERT(((BP_OBST_BYTES_MAX) >= 969u) && ((BP_OBST_BYTES_MAX) <= 969u), prm_BP_OBST_BYTES_MAX);
 AZOS_STATIC_ASSERT(((BP_OBST_SEGS_MAX) >= 1u) && ((BP_OBST_SEGS_MAX) <= 255u), prm_BP_OBST_SEGS_MAX);
 AZOS_STATIC_ASSERT(((BP_U16_BYTES) >= 2u) && ((BP_U16_BYTES) <= 2u), prm_BP_U16_BYTES);
+AZOS_STATIC_ASSERT((BP_MCE_LINK_BACKUP) <= 65535u, prm_BP_MCE_LINK_BACKUP);
+AZOS_STATIC_ASSERT((BP_MCE_LINK_BK_LINK) <= 65535u, prm_BP_MCE_LINK_BK_LINK);
 AZOS_STATIC_ASSERT((BP_ENG1_F_N1) <= 2u, prm_BP_ENG1_F_N1);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TOT) <= 2u, prm_BP_ENG1_F_TOT);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TORQUE) <= 2u, prm_BP_ENG1_F_TORQUE);
@@ -4205,6 +4231,7 @@ AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_1R) <= 2u, prm_BP_DRV2_F_VIB_1R);
 AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_NR) <= 2u, prm_BP_DRV2_F_VIB_NR);
 AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_TR_SHAFT) <= 2u, prm_BP_DRV2_F_VIB_TR_SHAFT);
 AZOS_STATIC_ASSERT((BP_DRV3_F_MGB_TORQUE) <= 2u, prm_BP_DRV3_F_MGB_TORQUE);
+AZOS_STATIC_ASSERT((BP_DRV3_F_TR_SPEED) <= 2u, prm_BP_DRV3_F_TR_SPEED);
 AZOS_STATIC_ASSERT((BP_ADIS_X) <= 2u, prm_BP_ADIS_X);
 AZOS_STATIC_ASSERT((BP_ADIS_Y) <= 2u, prm_BP_ADIS_Y);
 AZOS_STATIC_ASSERT((BP_ADIS_Z) <= 2u, prm_BP_ADIS_Z);

@@ -28,6 +28,7 @@ static world_t W;
 void suite_act_scenarios(void); /* test_act_scenarios.c */
 void suite_bit_scenarios(void); /* test_bit_scenarios.c */
 void suite_elec_scenarios(void); /* test_elec_scenarios.c */
+void suite_backup_scenarios(void); /* test_backup_scenarios.c */
 static uint32_t g_rep_seen;
 
 void suite_missions(void); /* test_missions.c */
@@ -1367,9 +1368,15 @@ static void s_tail_rotor_drive_failure(void)
     h0 = hdg_deg();
     UT_ASSERT(sim_command(&W, "fault tr drive"));
     watch_reset(&wt);
-    fly(0.3, &wt);
-    UT_NEAR(W.heli.tr_thrust, 0.0, 1e-9);
-    UT_ASSERT(W.heli.r > 0.1); /* the nose yaws right */
+    {
+        double t0 = W.heli.tr_thrust;
+        fly(0.3, &wt);
+        UT_ASSERT(W.heli.tr_spd < 0.5); /* the fan runs down behind the broken shaft */
+        UT_ASSERT(W.heli.r > 0.1);      /* the nose yaws right */
+        fly(1.7, &wt);
+        UT_ASSERT(W.heli.tr_spd < 0.01);
+        UT_ASSERT(fabs(W.heli.tr_thrust) < 0.02 * fabs(t0) + 5.0);
+    }
     /* the crew lowers the collective: a gentle descent keeps the torque within what the fin holds */
     UT_ASSERT(sim_command(&W, "in 0 0 0.25 0"));
     fly(25.0, &wt);
@@ -1590,6 +1597,7 @@ int main(int argc, char **argv)
     suite_act_scenarios();
     suite_bit_scenarios();
     suite_elec_scenarios();
+    suite_backup_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
     suite_missions();
     suite_obstacle_missions();

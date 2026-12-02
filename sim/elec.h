@@ -58,6 +58,7 @@ typedef enum {
     EL_C_LANE_A = 0, /**< Lane A: computer, sensor set A, MCE channel A of each actuator. */
     EL_C_LANE_B,     /**< Lane B. */
     EL_C_LANE_C,     /**< Lane C. */
+    EL_C_BCU,        /**< Backup control unit with its gyros and inceptor sensors. */
     EL_C_PFD,        /**< Primary flight display. */
     EL_C_ND,         /**< Navigation display. */
     EL_C_ENG,        /**< Engine and vehicle display. */

@@ -15,6 +15,9 @@ import { MissionPanel } from './mission.js';
 import * as geo from './geo.js';
 import { ORIGIN_EPS_DEG, ORIGIN_EPS_M } from './world/world_config.js';
 import { followApp } from './app_window.js';
+import { OverlayLayer } from './overlay_layer.js';
+import { installHelpKey } from './guide.js';
+import { crashInfo } from './advice.js';
 import { $, h, fmt, fmtAuto, fmtTime, isNum, reportError, setText, setClass } from './util.js';
 
 const TM = Object.freeze({
@@ -41,7 +44,24 @@ const pfd = new PFD($('#pfd'), store);
 const engines = new EngineDisplay($('#eng'), store);
 const dt = new DrivetrainDisplay($('#dt'), store);
 dt.visible = true;
-const cas = new CasList($('#cas'), store, net, { aural: false, readOnly: true });
+// the CAS panel is wide here: why the selected or newest alert is on and what to do, inside it
+const cas = new CasList($('#cas'), store, net, { aural: false, readOnly: true, advice: 'panel' });
+
+// the controls and help card, when it is asked for in any window (F1 or ? here too)
+const help = new OverlayLayer(document.body, store, { advice: false, notes: false, help: true });
+help.root.classList.add('ov-fixed');
+help.onHelpClick = () => net.send('ui help off');
+installHelpKey(net, store, (what) => help.toggleLocalHelp(what));
+
+// a crash: a banner with the reason and what was hit (status.crash; status.crashed of an older simulator)
+const crashEl = { box: $('#tm-crash'), title: $('#tm-crash-title'), reason: $('#tm-crash-reason') };
+store.on('status', (s) => {
+  const c = crashInfo(s);
+  crashEl.box.hidden = !c;
+  if (!c) return;
+  setText(crashEl.title, c.title);
+  setText(crashEl.reason, c.text);
+});
 
 // map and mission progress: the mission panel in its view mode, its cards moved where they belong
 const hidden = $('#tm-hidden');
@@ -223,4 +243,4 @@ function loop(now) {
 requestAnimationFrame(loop);
 net.connect();
 
-window.azosTelemetry = { store, net, fma, pfd, engines, dt, cas, mission, plots }; // for tests and debugging
+window.azosTelemetry = { store, net, fma, pfd, engines, dt, cas, mission, plots, help }; // for tests and debugging

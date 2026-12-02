@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "advice.h"
 #include "app_host.h"
 #include "aural.h"
 #include "azos_port_host_params.h"
@@ -48,6 +49,12 @@
 static world_t W;
 static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
 static aural_t g_aural; /* aural alerts: what to sound, played by the IG or the ground station (sim/aural.h) */
+static advice_t g_advice; /* pilot guidance: advice of the alerts, state notes (sim/advice.h) */
+static advice_in_t g_adv_in; /* what the guidance last looked at; the status takes the advice from it */
+static advice_cas_t g_adv_cas[FCS_CAS_MAX];
+static advice_fault_t g_adv_faults[FCS_FAULTS_MAX];
+static char g_adv_inj[ADVICE_INJ_MAX][ST_INJECTED_TEXT];
+static const char *g_adv_inj_p[ADVICE_INJ_MAX];
 static app_host_t g_app; /* the AZOS desktop app: app windows, the IG it starts, settings (sim/app_host.h) */
 static bit_track_t g_bit; /* BIT view of the lanes (sim/bit_json.c) */
 static volatile sig_atomic_t g_quit = 0;
@@ -74,6 +81,7 @@ static const char *const k_yaw[] = { "GROUND", "HDG HOLD", "RATE", "COORD", "DIR
 static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV", "DIRECT" };
 static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND", "FMS" };
 static const char *const k_hover[] = { "NONE", "DECEL", "HOLD" };
+static const char *const k_arl[] = { "OFF", "GLIDE", "FLARE", "LEVEL" };
 static const char *const k_agl_src[] = { "NONE", "RADAR", "PLAN", "HELD" };
 static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNING" };
 #define k_sw sim_sw_names
@@ -232,6 +240,67 @@ static const char *const k_mce_state[] = { "TEST", "STANDBY", "ENGAGED", "FAILED
 static const char *const k_mce_view[] = { "NO DATA", "TEST", "STANDBY", "ENGAGED", "FAILED", "LOST" };
 /** States of k_mce_state after the HAL_MCE_ST_* ones. */
 enum { MCE_VIEW_OFF = HAL_MCE_ST_FAILED + 1, MCE_VIEW_HALTED };
+
+/* Backup control unit as simulated, and the common fault of the lanes ("fault common ..."). */
+static const char *const k_bcu_state[] = { "OFF", "STANDBY", "ARMED", "ENGAGED", "HALTED" };
+enum { BCU_VIEW_OFF = 0, BCU_VIEW_STANDBY, BCU_VIEW_ARMED, BCU_VIEW_ENGAGED, BCU_VIEW_HALTED };
+#define k_common_fault sim_common_fault_names
+
+/** Backup control unit signals (ground station FCS tab): the unit's own data, not a lane's. */
+static void bcu_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
+{
+    static const char *const k_axis_key[BCU_AXES] = { "coll", "lon", "lat", "ped" };
+    static const char *const k_gyro_key[BCU_GYROS] = { "p", "q", "r" };
+    const bcu_host_t *h = &W.bcu;
+    const bcu_t *b = &h->bcu;
+    const char *grp = "Backup control unit";
+    const double X = NAN;
+    bool on = h->powered && h->fault != BCUF_HALT;
+    char nm[ST_SIGNAL_NAME_TEXT];
+    int view = !h->powered ? BCU_VIEW_OFF
+                           : (h->fault == BCUF_HALT ? BCU_VIEW_HALTED
+                                                    : (b->state == (uint8_t)BCU_ST_ENGAGED ? BCU_VIEW_ENGAGED
+                                                                                           : (b->armed ? BCU_VIEW_ARMED : BCU_VIEW_STANDBY)));
+    int i, a, k, n_bk = 0, n_heard = 0;
+    for (a = 0; a < HELI_ACTS; a++) {
+        for (k = 0; k < ACT_CH; k++) {
+            const mce_chan_t *c = &W.acts.u[a].ch[k];
+            n_bk += (c->powered && c->bk_mode) ? 1 : 0;
+            n_heard += (on && b->ch[a][k].age < BCU_LINK_TIMEOUT_FRAMES) ? 1 : 0;
+        }
+    }
+    SE("bcu.state", k_bcu_state, view);
+    S("bcu.powered", "", h->powered ? 1.0 : 0.0);
+    S("bcu.armed", "", on ? (b->armed ? 1.0 : 0.0) : X);
+    S("bcu.engaged", "", bcu_host_engaged(&W) ? 1.0 : 0.0);
+    S("bcu.by_pilot", "", on ? (b->by_pilot ? 1.0 : 0.0) : X);
+    S("bcu.sw", "", h->sw ? 1.0 : 0.0);
+    S("bcu.wow", "", on ? (((h->io.din & BCU_DIN_WOW) != 0u) ? 1.0 : 0.0) : X);
+    S("bcu.fault_out", "", on ? (((h->io.dout & BCU_DOUT_FAULT) != 0u) ? 1.0 : 0.0) : X);
+    S("bcu.faults", "", on ? (double)b->active : X);
+    S("bcu.records", "", on ? (double)b->log_count : X);
+    S("bcu.gyro_ok", "", on ? (b->gyro_ok ? 1.0 : 0.0) : X);
+    S("bcu.heard", "", (double)n_heard);
+    S("bcu.channels", "", (double)n_bk);
+    S("bcu.lane_driven", "", on ? (double)b->n_lane : X);
+    for (i = 0; i < BCU_GYROS; i++) {
+        snprintf(nm, sizeof(nm), "bcu.gyro_%s", k_gyro_key[i]);
+        S(nm, "deg/s", on ? (double)b->rate[i] / (double)BCU_GYRO_LSB_PER_DPS : X);
+    }
+    for (i = 0; i < BCU_AXES; i++) {
+        snprintf(nm, sizeof(nm), "bcu.stick_%s", k_axis_key[i]);
+        S(nm, "", on ? (double)b->stick[i] / (double)BCU_INCEPT_FS : X);
+        snprintf(nm, sizeof(nm), "bcu.trim_%s", k_axis_key[i]);
+        S(nm, "", on ? (double)b->trim[i] / ((double)BCU_TRIM_ONE * (double)BCU_Q15_ONE) : X);
+    }
+    for (i = 0; i < BCU_ACTS; i++) {
+        snprintf(nm, sizeof(nm), "bcu.cmd_%s", k_act[i]);
+        S(nm, "", on ? (double)b->servo[i] / (double)BCU_Q15_ONE : X);
+    }
+    SE("sim.common_fault", k_common_fault, W.common_fault);
+    S("fcs.backup_active", "", ok ? (double)(f->backup & 1u) : X);
+    S("fcs.backup_link", "", ok ? (((f->backup & FCS_TLM_BACKUP_LINK) != 0u) ? 1.0 : 0.0) : X);
+}
 
 /** Actuator and MCE channel signals (ground station ACTUATORS view, animation). */
 static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
@@ -409,6 +478,7 @@ static void signals(sigctx_t *s)
     S("sim.thrust_kn", "kN", h->thrust / ST_KILO);
     S("sim.power_kw", "kW", h->power_req / ST_KILO);
     S("sim.tr_thrust_kn", "kN", h->tr_thrust / ST_KILO);
+    S("sim.tr_speed", "%", heli_nr(h) * h->tr_spd);
     S("sim.flap_fwd_deg", "deg", h->beta_f * ST_DEG_PER_RAD);
     S("sim.flap_right_deg", "deg", h->beta_r * ST_DEG_PER_RAD);
     S("sim.coning_deg", "deg", h->coning * ST_DEG_PER_RAD);
@@ -483,6 +553,11 @@ static void signals(sigctx_t *s)
     SE("fcs.phase", k_phase, ok ? f->phase : X);
     SE("fcs.law", k_law, ok ? f->law : X);
     SE("fcs.hover", k_hover, ok ? f->hover_phase : X);
+    SE("fcs.autorot_landing", k_arl, ok ? f->arl_stage : X);
+    S("fcs.tr_fail", "", ok ? (((f->tail & (unsigned)TLB_FAIL) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_speed_low", "", ok ? (((f->tail & (unsigned)TLB_EV_SPD) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_yaw_evidence", "", ok ? (((f->tail & (unsigned)TLB_EV_YAW) != 0u) ? 1.0 : 0.0) : X);
+    S("fcs.tr_idle", "", ok ? (((f->tail & (unsigned)TLB_IDLE) != 0u) ? 1.0 : 0.0) : X);
     S("fcs.phi", "deg", ok ? f->nav.phi * ST_DEG_PER_RAD : X);
     S("fcs.theta", "deg", ok ? f->nav.theta * ST_DEG_PER_RAD : X);
     S("fcs.psi", "deg", ok ? deg360(f->nav.psi) : X);
@@ -608,6 +683,7 @@ static void signals(sigctx_t *s)
     }
 
     elec_signals(s, ok, hl);
+    bcu_signals(s, ok, f);
 
     grp = "FMS";
     SE("fms.phase", sim_fms_phase_names, ok ? f->fms.phase : X);
@@ -693,11 +769,12 @@ static const char *lane_state_name(const sim_lane_t *L)
     return name_of(k_lane_state, N_OF(k_lane_state), L->tlm.fcs.lane_state);
 }
 
-static void injected(jbuf_t *b)
+/** The injected failures in words, one per entry of out (at most max); returns how many. */
+static int injected_list(char out[][ST_INJECTED_TEXT], int max)
 {
     int i, g, n = 0;
     char t[ST_INJECTED_TEXT];
-#define ADD() do { jb_add(b, n++ ? "," : ""); jb_str(b, t); } while (0)
+#define ADD() do { if (n < max) snprintf(out[n++], ST_INJECTED_TEXT, "%s", t); } while (0)
     for (i = 0; i < (int)HAL_LANES; i++) {
         const sim_lane_t *L = &W.lane[i];
         for (g = 0; g < SF_COUNT; g++) {
@@ -758,6 +835,14 @@ static void injected(jbuf_t *b)
         (void)elec_injected(&W.elec, i, t, sizeof(t));
         ADD();
     }
+    if (W.common_fault != CF_NONE) {
+        snprintf(t, sizeof(t), "common %s", sim_common_fault_names[W.common_fault]);
+        ADD();
+    }
+    if (bcu_host_fault_text(&W) != NULL) {
+        snprintf(t, sizeof(t), "bcu %s", bcu_host_fault_text(&W));
+        ADD();
+    }
     {
         char dt[DT_INJ_MAX][DT_INJ_TEXT];
         int nd = drivetrain_injected(&W.dt, dt, DT_INJ_MAX);
@@ -767,7 +852,117 @@ static void injected(jbuf_t *b)
         }
     }
 #undef ADD
+    return n;
 }
+
+static void injected(jbuf_t *b)
+{
+    static char list[ADVICE_INJ_MAX][ST_INJECTED_TEXT];
+    int i, n = injected_list(list, (int)ADVICE_INJ_MAX);
+    for (i = 0; i < n; i++) {
+        jb_add(b, i ? "," : "");
+        jb_str(b, list[i]);
+    }
+}
+
+/** Pilot guidance: the alerts, the injected failures, the fault records and the aircraft state as
+ *  the guidance takes them; its state notes go out as events of level NOTE or REFUSED. */
+static void advice_tick(void)
+{
+    const sim_lane_t *SL = &W.lane[world_fcs_lane(&W)];
+    bool ok = SL->tlm_ok && SL->run == LP_RUNNING;
+    const msg_tlm_fcs_t *f = &SL->tlm.fcs;
+    const msg_tlm_health_t *hl = &SL->tlm.health;
+    const fcs_p2_t *p2 = &SL->fcs.p2;
+    advice_in_t *in = &g_adv_in;
+    advice_out_t out;
+    uint8_t why = ok ? f->fms.why : (uint8_t)FMS_WHY_NONE;
+    int i, n = 0;
+    memset(in, 0, sizeof(*in));
+    in->ok = ok;
+    for (i = 0; ok && i < (int)hl->n_cas && i < (int)FCS_CAS_MAX; i++) {
+        if (hl->cas[i] < (uint8_t)CAS_COUNT) {
+            g_adv_cas[n].msg = hl->cas[i];
+            g_adv_cas[n].level = (uint8_t)fcs_cas_table()[hl->cas[i]].level;
+            g_adv_cas[n].unack = (hl->cas_unack & (1u << i)) != 0u;
+            n++;
+        }
+    }
+    in->cas = g_adv_cas;
+    in->n_cas = n;
+    n = injected_list(g_adv_inj, (int)ADVICE_INJ_MAX);
+    for (i = 0; i < n; i++) g_adv_inj_p[i] = g_adv_inj[i];
+    in->injected = g_adv_inj_p;
+    in->n_injected = n;
+    n = 0;
+    for (i = 0; ok && i < (int)p2->n_faults && n < (int)FCS_FAULTS_MAX; i++) {
+        if (p2->faults[i].active) {
+            g_adv_faults[n].code = p2->faults[i].code;
+            g_adv_faults[n].detail = p2->faults[i].detail;
+            n++;
+        }
+    }
+    in->faults = g_adv_faults;
+    in->n_faults = n;
+    for (i = 0; i < (int)HAL_ENGINES; i++) {
+        in->eng_sw[i] = W.ck.eng_sw[i];
+        in->eng_state[i] = ok ? SL->tlm.eng.state[i] : (uint8_t)ENG_OFF;
+    }
+    in->maint = ok && hl->maint_active;
+    in->ap = ok ? f->ap : 0u;
+    in->law = ok ? f->law : (uint8_t)LAW_NORMAL;
+    in->phase = ok ? f->phase : (uint8_t)PH_POWER_UP;
+    in->wow = W.heli.wow;
+    in->vel_ok = ok && f->nav.vel_ok;
+    in->att_ok = ok && f->nav.att_ok;
+    in->alt_ok = ok && f->nav.alt_ok;
+    in->gs = ok ? (double)f->nav.gs : 0.0;
+    in->fms_why = (why == (uint8_t)FMS_WHY_ROUTE && !W.mis.uploaded) ? "no route uploaded (MISSION tab)" : sim_fms_why_text(why);
+    in->buttons = W.btn_seen;
+    W.btn_seen = 0u;
+    advice_step(&g_advice, in, sim_t(), &out);
+    for (i = 0; i < out.n; i++) {
+        world_event(&W, out.note[i].level, "%s", out.note[i].text);
+    }
+}
+
+/** True when the backup control unit is engaged and the source lane does not list BACKUP FCS
+    (no lane alive, or not yet): the unit's own annunciator then shows it. */
+static bool bcu_warning_alone(bool ok, const msg_tlm_health_t *hl)
+{
+    int i;
+    if (!bcu_host_engaged(&W)) {
+        return false;
+    }
+    for (i = 0; ok && i < (int)hl->n_cas && i < (int)FCS_CAS_MAX; i++) {
+        if (hl->cas[i] == (uint8_t)CAS_BACKUP_FCS) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** What a crash screen needs (status "crash"). */
+static void crash_json(jbuf_t *b)
+{
+    static char cj[ADVICE_CRASH_JSON];
+    advice_crash_t c;
+    memset(&c, 0, sizeof(c));
+    c.crashed = W.heli.crashed;
+    c.reason = W.heli.crash_reason;
+    c.collided = W.obs.collided;
+    c.obstacle = (unsigned)W.obs.hit_id;
+    c.hit_text = W.obs.hit;
+    c.agl = world_agl(&W);
+    c.n = W.heli.pos[VEC_X];
+    c.e = W.heli.pos[VEC_Y];
+    c.hdg_deg = deg360(W.heli.psi);
+    c.pos_max = SCN_POS_MAX_M;
+    c.ig_ground = W.ground_ig && g_ig.connected;
+    c.terrain = W.terrain.loaded;
+    jb_add(b, ",\"crash\":%s", (advice_crash_json(&c, cj, sizeof(cj)) > 0u) ? cj : "{\"crashed\":false}");
+}
+
 
 /** Aural alerts from the source lane's crew alerts and the annunciator; the IG gets the latest. */
 static void aural_tick(double now)
@@ -784,6 +979,12 @@ static void aural_tick(double now)
             cas[n].unack = (hl->cas_unack & (1u << i)) != 0u;
             n++;
         }
+    }
+    if (bcu_warning_alone(ok, hl) && n < (int)FCS_CAS_MAX) {
+        cas[n].msg = (uint8_t)CAS_BACKUP_FCS;
+        cas[n].level = (uint8_t)CAS_WARNING;
+        cas[n].unack = !W.bcu.acked;
+        n++;
     }
     if (aural_step(&g_aural, now, g_paused, (W.annunc.aural <= (uint8_t)CAS_COUNT) ? W.annunc.aural : 0u, cas, n)) {
         g_ig.aural.seq = g_aural.seq;
@@ -870,9 +1071,28 @@ static void send_status(void)
         const fcs_cas_def_t *d = &fcs_cas_table()[hl->cas[i]];
         jb_add(b, "%s{\"level\":\"%s\",\"text\":", n++ ? "," : "", name_of(k_cas_level, N_OF(k_cas_level), d->level));
         jb_str(b, d->text);
-        jb_add(b, ",\"new\":%s}", (hl->cas_unack & (1u << i)) ? "true" : "false");
+        jb_add(b, ",\"new\":%s", (hl->cas_unack & (1u << i)) ? "true" : "false");
+        {
+            /* why the alert is on and what to do (sim/advice.h) */
+            static char item[ADVICE_ITEM_JSON];
+            if (advice_item_json(&g_adv_in, hl->cas[i], item, sizeof(item)) > 0u) jb_add(b, ",%s", item);
+        }
+        jb_add(b, "}");
+    }
+    if (bcu_warning_alone(ok, hl)) {
+        /* the unit's own BACKUP FCS annunciator: no lane is there to list the warning */
+        jb_add(b, "%s{\"level\":\"%s\",\"text\":", n++ ? "," : "", name_of(k_cas_level, N_OF(k_cas_level), CAS_WARNING));
+        jb_str(b, fcs_cas_table()[CAS_BACKUP_FCS].text);
+        jb_add(b, ",\"new\":%s}", W.bcu.acked ? "false" : "true");
     }
     jb_add(b, "]");
+    {
+        /* the alert to read now: the newest unacknowledged warning, else caution */
+        static char adv[ADVICE_STATUS_JSON];
+        jb_add(b, ",\"advice\":%s",
+               (advice_status_json(&g_advice, &g_adv_in, adv, sizeof(adv)) > 0u) ? adv : "{\"current\":null,\"unack\":0}");
+    }
+    crash_json(b);
     /* cockpit annunciators as driven through the HAL (hardware truth, not the P3 display path) */
     jb_add(b, ",\"annunc\":{\"master_warning\":%s,\"master_caution\":%s,\"aural\":",
            W.annunc.master_warning ? "true" : "false", W.annunc.master_caution ? "true" : "false");
@@ -1319,7 +1539,7 @@ int main(int argc, char **argv)
     bool camera = true;
     int pad_probe = -1; /* -1 none, 0 list, 1 list and pulse */
     server_cb_t cb = { on_open, on_text, NULL, on_app };
-    double last, next_frame, next_status, next_bus, budget = 0.0;
+    double last, next_frame, next_status, next_bus, next_advice, budget = 0.0;
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
@@ -1405,6 +1625,7 @@ int main(int argc, char **argv)
     }
     ig_host_init(&g_ig);
     aural_init(&g_aural);
+    advice_init(&g_advice);
     if (ig_addr != NULL) {
         (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);
     }
@@ -1455,6 +1676,7 @@ int main(int argc, char **argv)
     next_frame = last;
     next_status = last;
     next_bus = last;
+    next_advice = last;
     while (!g_quit) {
         double t = now_s();
         double dt = t - last;
@@ -1473,6 +1695,7 @@ int main(int argc, char **argv)
             /* restarted (reset, start or scenario): new signal set, counters from zero */
             g_resets_seen = W.resets;
             memset(g_miscompares, 0, sizeof(g_miscompares));
+            advice_reset(&g_advice); /* a new start: the state found is not the pilot's doing */
             send_schema(-1);
         }
         /* cannot keep up: slow down instead of spiralling. The window is the lanes' frame
@@ -1496,6 +1719,11 @@ int main(int argc, char **argv)
             }
             pn = pad_sim_message(pm, sizeof(pm), t);
             if (pn > 0 && server_clients() > 0) server_send(-1, pm, (size_t)pn);
+        }
+        if (t >= next_advice) {
+            advice_tick(); /* before the events go out: its notes are events */
+            next_advice += 1.0 / ADVICE_STEP_HZ;
+            if (next_advice < t) next_advice = t + 1.0 / ADVICE_STEP_HZ;
         }
         drain_events();
         cam_stream_poll(&W); /* the camera picture, to the clients that watch it */

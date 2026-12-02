@@ -41,7 +41,7 @@ Each requirement has a heading of the form `### HLR-<AREA>-<NNN> <title>`, which
   from a lower-level to a higher-level partition is listed as an open item in FHA.md.
 
 Areas: `AZOS` kernel and processor port, `HAL` hardware abstraction layer, `FCS` flight control
-software. Numbers are grouped by function and gaps are left for growth. HLR-AZOS-019 was
+software, `BCU` backup control unit. Numbers are grouped by function and gaps are left for growth. HLR-AZOS-019 was
 withdrawn; withdrawn numbers are not reused.
 
 ### 1.3 System overview
@@ -1078,6 +1078,16 @@ rotor (one servo).
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
 - **DAL:** A
 
+### HLR-HAL-082 Backup state of the motor control electronics
+
+- **Requirement:** The status of each MCE channel given by the HAL shall say whether the channel
+  is in backup mode (it follows the backup control unit instead of its lane) and whether it
+  receives valid command frames from the backup control unit, as two bits of the link word of the
+  MCE status 2 message.
+- **Rationale:** A lane must know that the backup control unit has taken the actuators, so that
+  it stands down and tells the crew, and that the backup is available at all.
+- **Allocation:** `hal/drivers` (mce_icd)
+- **DAL:** A
 ### HLR-HAL-100 Sensed-obstacle report serialisation
 
 - **Requirement:** The sensed-obstacle report of the vision computer shall be serialised, its
@@ -1752,6 +1762,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | ENG 1 RELIGHT, ENG 2 RELIGHT | Advisory | engine status reports an automatic relight in progress |
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
+| BACKUP FCS | Warning | FLT_BACKUP_ACTIVE active: an MCE channel of the lane follows the backup control unit (HLR-FCS-279) |
+| BACKUP FCS FAIL | Caution | FLT_BACKUP_UNAVAIL active: the backup control unit is not heard (HLR-FCS-280) |
 | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | Warning | see HLR-FCS-181 |
 | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | Caution | see HLR-FCS-180 |
 | FMS DISAGREE | Caution | FLT_FMS_DISAGREE active (HLR-FCS-213) |
@@ -2973,6 +2985,155 @@ described in `docs/design/noise-models.md`.
 
 ## 19 FCS: flight safety (law selection on airspeed, coordinated flight, tail rotor, hot and high)
 
+### HLR-FCS-230 Tail rotor drive failure: detection
+
+- **Requirement:** Each lane shall detect a tail rotor drive failure in flight from two
+  independent kinds of evidence together: the tail gearbox output speed more than 15 % below
+  the rotor speed (transmission sensors of the lane, 100 ms persistence), and the yaw not
+  answering: the yaw rate more than 8 deg/s above its command while the tail servo stands more
+  than 0.12 of its travel on the opposing side of its trim position, or at its stop, for
+  100 ms. When the tail gearbox speed is not monitored (sensors invalid), the yaw evidence alone
+  shall detect it with 15 deg/s, 0.4 of travel and 400 ms. Speed evidence alone shall raise
+  the warning but no automatic response, and after 3 s the speed sensing shall be reported as
+  suspected.
+- **Rationale:** The response is drastic (in the hover, engines to idle), so one kind of
+  evidence is not enough: a failed speed pick-up must not start it, and a gust yaws the aircraft
+  against the pedal for a moment. The failure itself shows in both within 0.3 s.
+- **Allocation:** P1 (speed monitor), P0 (yaw monitor, detection)
+- **DAL:** A
+
+### HLR-FCS-231 Tail rotor drive failure: vote and latch
+
+- **Requirement:** The detections of the lanes shall be exchanged in the command message of the
+  CCDL (layout version 5). The failure shall be latched in a lane when two lanes detect it, when
+  the lane detects it with no other lane on the link, or when two other lanes report the latch;
+  the idle command of HLR-FCS-236 shall be adopted from two other lanes in the same way. The
+  latch shall be cleared only by an FCC reset while no lane detects the failure and the tail
+  gearbox speed is not confirmed low. The latch shall be reached within 0.5 s of a drive failure
+  in the hover and in cruise, and not at all in gusts, pedal steps, engine failures and the
+  other scenarios of the library.
+- **Rationale:** The lanes must take the response together; a lane that restarts must join them.
+  A reset must not give the engines back while the rotor turns behind a broken shaft.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-232 Tail rotor drive failure: alerting
+
+- **Requirement:** P2 shall raise the warning TAIL ROTOR, with MASTER WARNING and its aural
+  alert, while the failure is latched (fault FLT_TR_DRIVE_FAIL) or the tail gearbox speed is
+  confirmed low (FLT_TR_SPEED_LOW), and the caution AUTOROT LAND while the flight computers
+  command the engines to idle (FLT_TR_AUTOROT); DUAL ENG OUT shall not be shown for engines at
+  idle by that command.
+- **Rationale:** The crew must know at once why the aircraft yaws and what the computers do
+  about it.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-233 Tail rotor drive failure: yaw channel
+
+- **Requirement:** With the failure latched, each control law shall hold its yaw integrator at
+  zero and the tail servo at mid-travel, in every law and on the ground, with the transition
+  faded as a law change; in forward flight the heading hold shall hold the ground track of the
+  moment of the latch instead of the heading.
+- **Rationale:** The tail rotor command has no effect any more: a yaw loop would run to its
+  limits, and a heading hold would bank the aircraft against a nose that the fin has put
+  elsewhere.
+- **Allocation:** P0 (guidance, the three lanes)
+- **DAL:** A
+
+### HLR-FCS-234 Tail rotor drive failure: flight under power
+
+- **Requirement:** With the failure latched in forward flight at or above 36 m/s of airspeed, the
+  FCS shall keep the speed reference between 52 and 65 m/s of airspeed, estimate the sideslip
+  with the fin alone, let the collective limit rise by at most 0.08 of travel per second and
+  lower it while the sideslip estimate exceeds 14 deg. In cruise at 50 m/s the yaw rate shall
+  stay below 25 deg/s, the bank and pitch below 20 deg, and after 20 s the sideslip below 16 deg
+  with the airspeed within 2 m/s of the band, the track within 5 deg and the height held.
+- **Rationale:** Published procedure for a complete loss of tail rotor thrust with airspeed: the
+  fin gives directional stability if the speed is kept and the power reduced. In the model the
+  fin holds the torque of level flight only above 38 m/s, with 13 deg of sideslip at 50 m/s and
+  11 deg at 60 to 70 m/s, and stalls at 23 deg.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-235 Tail rotor drive failure: autopilot modes
+
+- **Requirement:** With the failure latched in flight, HOVER, AUTO T/O and AUTO LAND shall be
+  disengaged and their buttons refused, with the advisory HOVER UNAVAIL (FLT_TR_NO_HOVER); ALT,
+  HDG (holding the track), SPD (inside the band), NAV and the flight management shall stay
+  available under power. With the failure latched on the ground, AUTO T/O shall be refused.
+- **Rationale:** A hover needs the tail rotor; the modes that only need the cyclic and the
+  collective remain useful to reach a landing site.
+- **Allocation:** P0, P2 (alert)
+- **DAL:** A
+
+### HLR-FCS-236 Tail rotor drive failure in the hover or at low speed
+
+- **Requirement:** With the failure latched in flight in the low-speed law, or below 36 m/s of
+  airspeed, the FCS shall command the engines to idle at once and fly the automatic
+  autorotative landing (HLR-FCS-238). From a 3 m hover the touchdown shall be below 2.5 m/s of
+  descent, 2 m/s of ground speed and 10 deg of bank and pitch, with the yaw rate below
+  120 deg/s; from 80 m at 25 m/s in the climb, below 2.5 m/s of descent and 12 m/s of ground
+  speed with the yaw rate below 30 deg/s. From a 30 m hover the touchdown shall be within
+  12 deg of level, below 4 m/s of ground speed and below 9.1 m/s of descent.
+- **Rationale:** Published procedure: in the hover, close the throttles and land; without
+  airspeed for the fin, enter autorotation. The torque is the cause of the rotation, and the
+  engines at idle remove it. A hover at 30 m is inside the height band from which no engine-off
+  landing of the model is soft (the best collective schedule found touches down at 7.1 m/s; 12 m
+  gives 3.2 m/s and 15 m 3.9 m/s; tail-rotor-failure.md section 6 has every height from 3 to
+  400 m, with a hard landing or a crash between 13 and about 280 m); 9.1 m/s (30 ft/s) is the velocity change of the first seat dynamic test of
+  CS 27.562(b), used here as the bound of a survivable landing, not of a soft one.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-237 Tail rotor drive failure during a mission or under the autopilot
+
+- **Requirement:** With the failure latched under power, an engaged flight-management mission
+  shall continue along its route inside the speed band without go-around; on the approach or
+  the landing phase, when the distance to the landing point is the glide distance from the
+  present height (ground speed x 0.75 x height / 9 m/s + 100 m), the autorotative landing shall
+  be requested. Under power the FCS shall not command a descent below 100 m, and shall request
+  the autorotative landing below 40 m. The AUTO LAND button shall request it at any time. In
+  calm air the touchdown of a mission shall be within 250 m of its landing point and 40 m of
+  the centre line of its last leg, below 2.5 m/s of descent and 12 m/s of ground speed.
+- **Rationale:** Published procedure: fly to a suitable area under reduced power, then land in
+  autorotation, the engines at idle before touchdown. A powered run-on landing is not possible
+  in the model: below 38 m/s the fin does not hold the torque of level flight. The glide needs
+  height: an approach flown down to the ground under power would arrive at 50 m/s.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-238 Automatic autorotative landing
+
+- **Requirement:** In AUTOROTATION in NORMAL law with the cyclic centred, the FCS shall fly the
+  landing: glide at 30 m/s of airspeed (the present airspeed when slower and below 120 m), with
+  the collective governing rotor speed; flare to 20 deg nose up from the height the present
+  rate of descent covers in 2.2 s until the ground speed is below 8 m/s, the cushion holding
+  4.5 m; then 5 deg nose up and a descent of at most 1.5 m/s to the ground; the pitch command
+  limited so that the tail stays 0.6 m clear. Entered in the low-speed law, the collective
+  shall follow a profile of rate of descent against height (0.8 m/s at the ground, 1.5 m/s2),
+  held from the start below 6 m. In autorotation the control laws shall add no pedal for the
+  collective. After the touchdown the attitude shall be held level while the aircraft slides
+  faster than 2 m/s, for 8 s at most. From 30 m/s at 200 m and from 45 m/s at 150 m the
+  touchdown shall be below 2.5 m/s of descent and 12 m/s of ground speed with less than 8 deg of
+  bank and pitch.
+- **Rationale:** The landing that the tail rotor procedure ends with must not depend on the crew
+  finding the flare height; the same law serves a failure of both engines.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-239 Engines to idle
+
+- **Requirement:** P0 shall pass the idle command of HLR-FCS-236 and HLR-FCS-237 to P1, and P1
+  shall then treat an engine switch at FLY as a switch at IDLE and, in flight, govern the
+  engines at the flight idle speed (65 % N1), at which they deliver less than the accessories
+  take.
+- **Rationale:** The crew's switches stay where they are; an FCC reset on the ground gives the
+  engines back. At ground idle the two engines still deliver 58 kW to the rotor: that torque
+  turned the aircraft through the flare with nothing to oppose it.
+- **Allocation:** P0, P1
+- **DAL:** A
+
 ### HLR-FCS-240 Forward-flight mode on airspeed
 
 - **Requirement:** With usable air data (valid, and the airspeed not declared unreliable by
@@ -3349,7 +3510,178 @@ Table 1b: electrical crew alerts.
 - **Allocation:** P0 (lane supply), P2 (electrical system), P3
 - **DAL:** D
 
-## 22 Vision computer (obstacle detection with the forward stereo cameras)
+## 22 Backup control unit
+
+The backup control unit (BCU, `apps/backup`) is a separate computer with its own software. Its
+design, the arbitration in the motor control electronics, the engagement transient and how it
+flies are in [backup-fcs.md](../design/backup-fcs.md). The requirements of the arbitration in the
+MCE are interface requirements on the actuator equipment (backup-fcs.md section 5, IR-MCE-01 to
+06); here the MCE firmware is part of the simulator.
+
+### HLR-FCS-279 Lanes while the backup control unit flies
+
+- **Requirement:** While an MCE channel of a lane reports backup mode, the lane shall not be
+  engaged, shall raise FLT_BACKUP_ACTIVE and the warning BACKUP FCS, and shall keep its state and
+  every other function. It shall re-engage as after any disengagement (HLR-FCS-018) once no
+  channel of its own reports backup mode.
+- **Rationale:** The MCE no longer follow the lanes; a lane that kept its relay closed would report
+  actuator and wrap-around faults that are not there. The crew is told by every lane that is
+  alive that the aircraft is on the backup; the backup control unit itself lights MASTER WARNING
+  when none is.
+- **Allocation:** P0 (engagement), P2 (fault, alert)
+- **DAL:** A
+
+### HLR-FCS-280 Backup availability
+
+- **Requirement:** A lane whose own MCE channels have a fresh status, of which none has received
+  a valid command frame of the backup control unit and none is in backup mode, for
+  HLT_PERSIST_BACKUP (1 s), shall raise FLT_BACKUP_UNAVAIL and the caution BACKUP FCS FAIL.
+- **Rationale:** The backup control unit is used once in the life of an aircraft, if ever; its
+  loss (its power, its processor, its link) must not stay hidden until the day it is needed.
+- **Allocation:** P0 (status), P2 (fault, alert)
+- **DAL:** B
+
+### HLR-BCU-001 Independent software
+
+- **Requirement:** The software of the backup control unit shall share no source file with the
+  flight software of the primary lanes, the AZOS kernel, the processor port or the HAL, other
+  than the type names of `azos_types.h` and its own generated parameter and fault code headers.
+  It shall be one cyclic function without an operating system, with no dynamic memory, no
+  recursion and no floating-point arithmetic.
+- **Rationale:** The unit exists for the case of an error common to the three primary lanes; an
+  error in any source they share would be common to the unit too. Integer arithmetic and no
+  kernel keep the unit small enough to be reviewed line by line.
+- **Allocation:** `apps/backup` (bcu, bcu_link)
+- **DAL:** A
+
+### HLR-BCU-002 Frame
+
+- **Requirement:** The unit shall run its function once per BCU_FRAME_US (5 ms, 200 Hz): sensors,
+  backup link input, engagement, law, outputs, in this order, and shall toggle its watchdog output
+  once per frame.
+- **Rationale:** A fixed sequence with nothing else in the computer; the rate is not the 160 Hz
+  of the primary lanes.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-003 Own sensors
+
+- **Requirement:** The unit shall use only its own rate gyros and its own inceptor position
+  sensors. A gyro set that gives no new sample for BCU_STALE_FRAMES (20 ms), reports a failure or
+  has a rate at the end of its range shall not be used: the rates shall be taken as zero. An
+  inceptor position out of its range, or every position when the converter gives no new
+  conversion for 20 ms, shall keep its last valid value. Each of these shall have its own fault
+  code.
+- **Rationale:** Nothing of the primary system's sensors, buses or votes is in the backup path.
+  Without rates the aircraft is still controlled from the stick; a stick position cannot be
+  guessed, so the last one is held.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-004 Direct law with rate damping
+
+- **Requirement:** The unit shall have one law with fixed gains and no modes: collective = lever;
+  longitudinal = 0.6 x stick + 0.5 s/rad x pitch rate; lateral = 0.6 x stick - 0.3 s/rad x roll
+  rate; pedal = 0.6 x pedal - 0.5 s/rad x yaw rate - 0.6 x (collective - 0.5); each plus the trim
+  of HLR-BCU-010, computed in integers.
+- **Rationale:** The simplest law that a pilot can fly: the stick moves the swashplate, the rates
+  are damped. No attitude, speed or position is held, so no attitude reference, air data or
+  navigation is needed and nothing can be in the wrong mode.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-005 Servo mixing
+
+- **Requirement:** The unit shall limit the collective to 0 .. 1 and the other axes to -1 .. 1 and
+  command: FWD = z0 - 0.4 x longitudinal, LEFT = z0 + 0.4 x lateral, RIGHT = z0 - 0.4 x lateral,
+  TAIL = pedal, with z0 = 0.6 x (2 x collective - 1), each limited to -1 .. 1; and shall compute
+  the axes from four measured servo positions by the inverse.
+- **Rationale:** The geometry of the swashplate is a property of the aircraft; it is written
+  again in the unit, not shared with the primary lanes.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-006 Backup link
+
+- **Requirement:** Every frame the unit shall send one command frame to every MCE channel (sync,
+  sequence number, flags engage and reset, four positions, CRC-8) and take the status frame of
+  each channel (identity, flags driven-by-its-lane, in-backup-mode, failed and switch-seen, ram
+  position, CRC-8) only when its sync, identity and CRC are right. A channel not heard for
+  BCU_LINK_TIMEOUT_FRAMES (25 ms) shall not be used; the position of an actuator shall be the
+  middle value of the channels heard. An actuator with no channel heard, a frame refused, and an
+  actuator that does not follow the engaged unit shall each have a fault code.
+- **Rationale:** The unit's own path to the actuators, and its only knowledge of the primary
+  system: whether each actuator is driven by a lane, and where it is.
+- **Allocation:** `apps/backup` (bcu, bcu_link)
+- **DAL:** A
+
+### HLR-BCU-007 Automatic engagement
+
+- **Requirement:** The unit shall engage by itself when all of these hold: it is armed (every
+  actuator was driven by a lane for BCU_ARM_FRAMES, 1 s, since its start or reset); its
+  weight-on-wheels discrete says airborne; a channel of every actuator is heard; and no actuator
+  has been driven by a lane for BCU_ENGAGE_FRAMES (50 ms).
+- **Rationale:** No primary lane valid: all failed, halted, or disconnected after disagreeing
+  without a majority. 50 ms is longer than the 25 ms a channel waits for its lane and shorter than
+  the time in which an unpowered rotor control matters. The unit never engages at power-up, on the
+  ground, or when it cannot see the actuators.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-008 Engagement by the guarded switch
+
+- **Requirement:** The unit shall engage when its guarded BACKUP FCS switch discrete has been
+  closed for BCU_SWITCH_FRAMES (20 ms), whatever the primary lanes report.
+- **Rationale:** An error that makes the three lanes agree on a wrong command cannot be seen by
+  the lanes, the MCE or the unit; only the pilot can decide.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-009 Latch and reset on the ground
+
+- **Requirement:** Once engaged the unit shall stay engaged. It shall go back to standby only
+  with its weight-on-wheels discrete on the ground, the guarded switch open and its reset discrete
+  closed for BCU_RESET_FRAMES (0.5 s); it shall then send the reset flag for BCU_RESET_SEND_FRAMES
+  frames and must be armed again before it engages by itself.
+- **Rationale:** A primary system that has been declared unfit in flight is not given the
+  aircraft back in flight.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-010 Trim and engagement without a step
+
+- **Requirement:** In standby, with every actuator known, the trim of each axis shall follow the
+  difference between the axis that gives the measured servo positions and the axis of the law,
+  with a time constant of BCU_TRIM_DIV frames (2.56 s); engaged, the trims shall be frozen. At an
+  engagement from steady flight the servo commands of the unit shall be within 0.02 of the
+  measured positions.
+- **Rationale:** The primary law holds the swashplate and the tail rotor away from the positions
+  the inceptors alone would give; without a trim the engagement would throw the controls to the
+  stick positions. The slow follow-up keeps the last seconds of a wrong primary command mostly
+  out of the trim.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-011 Fault records
+
+- **Requirement:** Every failure path of the unit shall write, once per occurrence, a record of
+  time, code, severity, source, file, function, line and detail into the unit's own log of
+  BCU_LOG_N records, with the codes, severities and texts of its own catalogue
+  (`faults/bcu.ini`).
+- **Rationale:** The same eight fields as every AZOS fault record, without sharing the kernel's
+  fault log.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-012 Annunciation
+
+- **Requirement:** The unit shall set its "engaged" discrete output while engaged and its "fault"
+  discrete output while a sensor or link fault is active.
+- **Rationale:** The engaged output lights MASTER WARNING and the BACKUP FCS warning and starts
+  the aural alert without any primary lane; the fault output tells maintenance.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+## 23 Vision computer (obstacle detection with the forward stereo cameras)
 
 The vision computer is a unit of its own, outside the three lanes: a processor module running
 AZOS with the application `apps/vision`, two cameras with a frame grabber, receivers on the
@@ -3497,7 +3829,7 @@ the reasons for the level: [vision.md](../design/vision.md).
   table of directions and distances and give one sighting for each run of at least 6 such pixels
   at about the same distance in one direction, with its distance, the sigma of that distance, its
   top and whether its top was in the picture, nearest first; it shall drop the nearest sighting of
-  a direction as floating when its lowest pixel is more than 10 m plus 10 % of its distance above
+  a direction as floating when its lowest pixel is more than 10 m plus 3 % of its distance above
   both the ground and the line of sight of the picture's lower border in that direction.
 - **Rationale:** A few pixels with a wrong disparity must not make an obstacle; a real one shows
   many pixels at one distance. Obstacles stand on the ground: a real one reaches down to its foot

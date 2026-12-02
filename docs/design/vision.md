@@ -45,7 +45,7 @@ Why not in the lanes:
 - **The work.** One picture pair is about 12 ms of a desktop processor's time, ten times a
   second. The lanes' frame (P0 to P3, 80 Hz) has no room for that beside the control laws, and
   three copies of it would buy nothing: there is one camera pair.
-- **The level.** A missed obstacle or a false one is at worst Major (FHA F12, FC20 and FC21):
+- **The level.** A missed obstacle or a false one is at worst Major (FHA F12, FC23 and FC24):
   DAL C. The lanes are DAL A. Mixing the two on one processor would need the partitioning to
   carry the argument (FHA open item 5); a unit of its own keeps the vision software's faults out
   of the lanes by construction.
@@ -151,12 +151,16 @@ mismatched window spreads over a few pixels; a real obstacle shows many at one d
 
 **Floating sightings.** Obstacles stand on the ground: a real one reaches down to its foot, or
 out of the bottom of the picture when the aircraft is high and close. The nearest sighting of a
-direction is dropped when its lowest pixel is more than 10 m + 10 % of its distance above both
-the ground and the ray of the picture's lower border in that direction. These were the false
-detections of the first evaluation: the far, faint ground just below the horizon given a
-disparity of several pixels, seen as small boxes 250 m away at the aircraft's own height. The
-10 % leaves room for a crest that hides an obstacle's foot and for the untextured lower part
-of a wall.
+direction is dropped when its lowest pixel is more than 10 m + 3 % of its distance above both
+the ground and the ray of the picture's lower border in that direction (the border reaches the
+ground when the aircraft is low or the ground is near, and stays above it when the aircraft is
+high and close to a tall thing). These were the false detections of the first evaluation: the
+far, faint ground just below the horizon, given a disparity of several pixels, seen as small
+boxes 250 to 400 m away a few metres below the aircraft's own height. Judging against the
+picture's border rather than the lowest matched pixel matters where the near ground is smooth
+and matches nothing. The 3 % is the ground tolerance's own slope (a crest up to that hides an
+obstacle's foot); 10 % let the phantoms of a flight 30 to 50 m above the ground through, and a
+smaller fixed part (5 m) refused real obstacles.
 
 ## 6 The obstacle map, obstacles and their identity
 

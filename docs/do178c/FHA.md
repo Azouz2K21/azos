@@ -25,6 +25,12 @@ Assumptions:
 - All three lanes run the same software, so a software error can affect all lanes at once.
   The dissimilar control laws reduce this risk for the control-law code only and are not used
   to lower any level.
+- A backup control unit with its own software, sensors and path to the actuators flies the
+  aircraft with a direct law when no lane drives the actuators, or when the pilot selects it with
+  a guarded switch ([backup-fcs.md](../design/backup-fcs.md)). It is not used to lower any level
+  either: it changes what the loss of all lanes (FC1) leads to, and gives the crew a way out of
+  an erroneous command common to the lanes (FC2). Its own software is level A (it is the only
+  means of control when it is engaged).
 - Classification uses the usual severity scale: Catastrophic, Hazardous, Major, Minor,
   No safety effect. The mapping to software level is Catastrophic to A, Hazardous to B,
   Major to C, Minor to D, No safety effect to E.
@@ -69,8 +75,11 @@ Assumptions:
 | FC17 | Engine start during maintenance | ground | injury to maintenance personnel | Hazardous |
 | FC18 | Loss or error of telemetry, maintenance replies or fault log | all | maintenance information lost | Minor |
 | FC19 | Failure of partitioning: a lower-level partition corrupts or starves P0 or P1 | all | any of FC1, FC2, FC9 | Catastrophic |
-| FC20 | Loss of obstacle sensing, detected (VISION FAIL) | flight | the aircraft flies by the uploaded obstacles and the pilot's lookout alone, as without the function; crew told | Minor |
-| FC21 | Erroneous obstacle sensing not detected: an obstacle ahead missed, or a false one reported | flight, near obstacles | missed: the protection the function adds is lost without the crew knowing (collision only if the pilot's lookout also fails); false: an unneeded slow-down, hover or detour, workload | Major |
+| FC20 | Erroneous command of the backup control unit while it is engaged, or its failure to engage when no lane drives the actuators | flight without the lanes | loss of control | Catastrophic |
+| FC21 | Backup control unit takes the actuators from healthy lanes | all flight | loss of the normal law without cause: direct law, large workload increase | Hazardous |
+| FC22 | Loss of the backup control unit not announced | all | the protection against a common error of the lanes is gone unknowingly | Major |
+| FC23 | Loss of obstacle sensing, detected (VISION FAIL) | flight | the aircraft flies by the uploaded obstacles and the pilot's lookout alone, as without the function; crew told | Minor |
+| FC24 | Erroneous obstacle sensing not detected: an obstacle ahead missed, or a false one reported | flight, near obstacles | missed: the protection the function adds is lost without the crew knowing (collision only if the pilot's lookout also fails); false: an unneeded slow-down, hover or detour, workload | Major |
 
 ## 4 Resulting software levels
 
@@ -81,7 +90,8 @@ Assumptions:
 | P1 ENGINE | F5, F6 | FC9 (both engines run the same software) | A |
 | P2 HEALTH | F7, F8, F9 | FC14 | B |
 | P3 IO | F10, transport for F7 and F9 | FC18 | D |
-| Vision computer | F12 | FC21 | C |
+| Backup control unit (`apps/backup`, its own computer) | F1 without the lanes | FC20, FC21 | A |
+| Vision computer | F12 | FC24 | C |
 
 These are the levels used in [SRS-HLR.md](SRS-HLR.md) and recorded in the partition table of
 `apps/fcs/src/fcs_lane.c`, where each partition carries its DAL letter (the kernel checks only
@@ -129,3 +139,15 @@ condition. The current design has data flows that need either a safety argument 
 6. **Common-mode software error in P1 (FC9):** both engines are controlled by the same software
    in the same lanes. A real programme would assess whether an independent engine control path
    (or a manual reversion) is needed.
+   *Made concrete by the backup control unit:* with the three lanes halted the aircraft is
+   flown by the backup, and nothing controls the engines. The simulator's fuel metering units
+   were given an assumed mechanical reversion governor and a hard-wired fuel shut-off so that a
+   landing on the backup is possible at all (backup-fcs.md section 8). The requirement behind
+   it stands open: rotor speed governing must not be lost with the flight control lanes.
+7. **Erroneous command common to the three lanes (FC2):** the lanes cannot detect it and the
+   backup control unit does not judge the lanes; only the pilot's guarded switch removes it. The
+   system safety assessment (`docs/safety/README.md`) treats this as its main finding
+   and the options note there proposes a command/monitor pair in each lane.
+8. **Motor control electronics:** the arbitration between the lanes and the backup control unit
+   (FC21) is in the MCE firmware, which is common to all channels and is simulator code here.
+

@@ -1,0 +1,87 @@
+/* The pilot guidance layer (js/overlay_layer.js): the advice card of the newest alert, the state
+   notes and the controls and help card, drawn over a flying view (overlay.html over the image
+   generator's picture, the ground station over its 3D view), and the advice card of a CAS panel.
+   Every size is a multiple of --u, 1 % of the host's height, so the type is as large at 1440p as
+   at 1080p. Every text sits on a dark translucent plate: readable over bright sky and dark ground. */
+
+.ov {
+  --u: 10.8px;
+  position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none;
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #f4f7f9;
+}
+.ov-advice { position: absolute; left: calc(2.4 * var(--u)); top: calc(2.4 * var(--u)); width: min(50%, calc(96 * var(--u))); }
+.ov-notes {
+  position: absolute; right: calc(2.4 * var(--u)); top: calc(2.4 * var(--u)); max-width: 44%;
+  display: flex; flex-direction: column; align-items: flex-end; gap: calc(0.8 * var(--u));
+}
+.ov-help { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.ov.helping .ov-help { pointer-events: auto; cursor: pointer; }
+.ov.helping .ov-advice, .ov.helping .ov-notes { display: none; }
+/* the image generator shows "Loading scenery": nothing of the layer is drawn */
+.ov.quiet > * { display: none; }
+
+/* ---- advice card ---- */
+.adv {
+  --adv-col: #3ad7f5;
+  background: rgba(4, 8, 12, .86); color: #f4f7f9;
+  border: calc(0.22 * var(--u)) solid var(--adv-col); border-left-width: calc(1 * var(--u));
+  border-radius: calc(0.5 * var(--u)); padding: calc(1 * var(--u)) calc(1.6 * var(--u)) calc(1.1 * var(--u));
+  font-size: calc(2.15 * var(--u)); line-height: 1.27;
+  box-shadow: 0 0 calc(2.2 * var(--u)) rgba(0, 0, 0, .6);
+}
+.adv-WARNING { --adv-col: #ff4646; }
+.adv-CAUTION { --adv-col: #ffb526; }
+.adv-ADVISORY { --adv-col: #3ad7f5; }
+.adv-head { display: flex; align-items: baseline; gap: calc(1.4 * var(--u)); margin-bottom: calc(0.45 * var(--u)); }
+.adv-msg { font: 800 calc(3.3 * var(--u)) Consolas, "Cascadia Mono", "DejaVu Sans Mono", Menlo, monospace; letter-spacing: .03em; color: var(--adv-col); }
+.adv-level { font-size: calc(1.5 * var(--u)); font-weight: 700; letter-spacing: .16em; color: var(--adv-col); }
+.adv-note { margin-left: auto; font-size: calc(1.7 * var(--u)); color: #cad7e0; }
+.adv-row { display: grid; grid-template-columns: calc(6 * var(--u)) minmax(0, 1fr); margin-top: calc(0.25 * var(--u)); }
+.adv-k { font-weight: 700; color: #a9bccb; }
+.adv-do { margin: 0; padding-left: calc(2.5 * var(--u)); }
+.adv-do li { padding-left: calc(0.2 * var(--u)); }
+.adv-values { display: flex; flex-wrap: wrap; gap: calc(0.3 * var(--u)) calc(2.2 * var(--u)); font: calc(1.9 * var(--u)) Consolas, "Cascadia Mono", monospace; color: #cad7e0; }
+.adv-values:not(:empty) { margin-top: calc(0.6 * var(--u)); }
+.adv-val b { color: #a9bccb; font-weight: 700; }
+.adv-val.bad { color: #ffb526; }
+.adv-ack { margin-top: calc(0.6 * var(--u)); font-size: calc(1.8 * var(--u)); color: #cad7e0; }
+.adv-src { margin-top: calc(0.5 * var(--u)); font-size: calc(1.45 * var(--u)); color: #8fa3b3; }
+.adv.leaving { opacity: .66; }
+.adv.leaving .adv-ack { font-weight: 800; letter-spacing: .12em; color: #3ee45e; }
+
+/* ---- state notes ---- */
+.ov-note {
+  background: rgba(4, 8, 12, .86); border-radius: calc(0.5 * var(--u));
+  border-left: calc(0.9 * var(--u)) solid #3ee45e;
+  padding: calc(0.7 * var(--u)) calc(1.8 * var(--u)); text-align: left;
+  font: 800 calc(2.7 * var(--u)) Consolas, "Cascadia Mono", "DejaVu Sans Mono", Menlo, monospace; letter-spacing: .03em;
+  box-shadow: 0 0 calc(2 * var(--u)) rgba(0, 0, 0, .6);
+}
+.ov-REFUSED { border-left-color: #ffb526; color: #ffd27a; font-size: calc(2.3 * var(--u)); }
+
+/* ---- controls and help card ---- */
+.help-card {
+  width: min(97%, calc(172 * var(--u))); max-height: 96%; overflow: hidden;
+  background: rgba(4, 8, 12, .92); color: #f4f7f9;
+  border: calc(0.22 * var(--u)) solid #3ad7f5; border-radius: calc(0.8 * var(--u));
+  padding: calc(1.5 * var(--u)) calc(2.4 * var(--u)) calc(1.8 * var(--u));
+  font-size: calc(2.05 * var(--u)); line-height: 1.24;
+  box-shadow: 0 0 calc(3 * var(--u)) rgba(0, 0, 0, .7);
+}
+.help-head { display: flex; align-items: baseline; gap: calc(2.6 * var(--u)); border-bottom: calc(0.15 * var(--u)) solid #2a3b49; padding-bottom: calc(0.8 * var(--u)); }
+.help-title { font: 800 calc(2.8 * var(--u)) Consolas, "Cascadia Mono", monospace; letter-spacing: .08em; }
+.help-legend { font-size: calc(1.6 * var(--u)); color: #cad7e0; white-space: pre; }
+.help-close { margin-left: auto; font-size: calc(1.6 * var(--u)); color: #a9bccb; }
+.help-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 calc(3.4 * var(--u)); }
+.help-sec h3 { margin: calc(1.2 * var(--u)) 0 calc(0.3 * var(--u)); font: 700 calc(2 * var(--u)) Consolas, "Cascadia Mono", monospace; letter-spacing: .12em; color: #3ad7f5; }
+.help-intro { margin: 0 0 calc(0.3 * var(--u)); font-size: calc(1.8 * var(--u)); color: #cad7e0; }
+.help-sec table { width: 100%; border-collapse: collapse; }
+.help-sec td { padding: calc(0.26 * var(--u)) calc(1 * var(--u)) calc(0.26 * var(--u)) 0; vertical-align: top; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.help-sec td.what { width: 50%; }
+.help-sec td.pad, .help-legend .pad { color: #ffd21f; font-weight: 700; }
+.help-sec td.pad { width: 23%; }
+.help-sec td.keys, .help-legend .keys { color: #7fe3ff; }
+.help-sec tr.plain td.what { color: #cad7e0; }
+
+/* ---- the layer in the ground station's 3D view: below its tool bar ---- */
+#view3d .ov-notes { top: calc(2.4 * var(--u) + 34px); }

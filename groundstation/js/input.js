@@ -15,8 +15,9 @@
 //   one is connected: "ig menu"), else pause/resume,
 //   D-pad up = each engine switch one step up (OFF, IDLE, FLY), D-pad down held 1 s on the
 //   ground = each engine switch one step down, D-pad left = glance at the panel and back
-//   (cockpit view). 12 % dead zone on the sticks, 5 % on the
-//   triggers. Buttons act only while the page has focus; a button held when the pad first
+//   (cockpit view), D-pad right = the next autopilot mode ("ap next": ALT, HDG, SPD hold what the
+//   aircraft has now, then HOVER, AUTO LAND, off; on the ground AUTO T/O), Create [View] held 2 s =
+//   the guarded BACKUP FCS switch. 12 % dead zone on the sticks, 5 % on the triggers. Buttons act only while the page has focus; a button held when the pad first
 //   appears does nothing.
 // Native controller: when the simulator reads the controller itself (status.pad: enabled and
 //   connected; SDL3 build), this page leaves the gamepad alone and sends `in` only while the
@@ -35,9 +36,13 @@ const DEAD = 0.12;
 const TRIG_DEAD = 0.05;
 const TAKEOVER = 0.25; // stick movement from where it rested that gives the controller control
 const ENG_DOWN_HOLD_MS = 1000; // D-pad down must be held this long to step the engines down
+const AP_NEXT_DELAY_MS = 500; // D-pad right: the mode follows the lever going to its detent by this long
+const DETENT = 0.5; // the hold detent of the collective lever
+const DETENT_TOL = 0.01;
+const BACKUP_HOLD_MS = 2000; // B, or Create [View], held this long closes the guarded BACKUP FCS switch (the hold is the guard)
 const ENG_SW = ['OFF', 'IDLE', 'FLY'];
 // Standard-mapping button indices, named after the PlayStation buttons.
-const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13, LEFT: 14 };
+const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15, CREATE: 8 };
 const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF']);
 
 const deadzone = (x) => {
@@ -78,6 +83,9 @@ export class Input {
     this.padName = '';
     this.padKey = ''; // index and id of the pad in use: a new pad starts with no button edges
     this.downSince = null; // when D-pad down was pressed (engine switches down after a hold)
+    this.backupSince = null; // when B or Create [View] was pressed (BACKUP FCS after a hold)
+    this.backupDone = false;
+    this.backupKey = false; // B is down
     this.downDone = false;
     this.onCamera = null; // set by main.js: cycle the 3D view camera
     this.onGlance = null; // set by main.js: glance at the panel in the cockpit view, and back
@@ -161,6 +169,20 @@ export class Input {
     }
   }
 
+  /**
+   * The next autopilot mode ("ap next"; D-pad right). The modes it engages need the lever in its
+   * hold detent: the lever goes there first, as the simulator's own controller does, and the
+   * command follows once the flight computers' lever filter has settled.
+   */
+  apNext() {
+    const there = Math.abs(this.coll - DETENT) <= DETENT_TOL;
+    if (!there) {
+      this.coll = DETENT;
+      this.changed = true;
+    }
+    setTimeout(() => this.net.send('ap next'), there ? 0 : AP_NEXT_DELAY_MS);
+  }
+
   /** The PS5 / standard-mapping buttons that send commands. */
   _padButtons(pressed, edge, now) {
     if (edge(PAD.CROSS)) this.net.send('btn hover');
@@ -174,6 +196,7 @@ export class Input {
       if (ig.connected) this.net.send('ig view next');
     }
     if (edge(PAD.LEFT) && this.onGlance) this.onGlance();
+    if (edge(PAD.RIGHT)) this.apNext();
     if (edge(PAD.OPTIONS)) {
       const paused = this.store.status && this.store.status.paused;
       if (ig.connected && ig.menu && ig.menu.avail) this.net.send('ig menu');
@@ -230,6 +253,25 @@ export class Input {
       this.centreCollective();
       e.preventDefault();
     }
+    if (k === 'KeyB') {
+      this.backupKey = down; // held BACKUP_HOLD_MS: the guarded BACKUP FCS switch (tick)
+      e.preventDefault();
+    }
+  }
+
+  /** The guarded BACKUP FCS switch from the keyboard (B) or the controller (Create [View]): the hold
+   *  is the guard. One way only: the switch is opened on the FCS tab. */
+  _backupHold(held, now) {
+    if (!held) {
+      this.backupSince = null;
+      this.backupDone = false;
+      return;
+    }
+    if (this.backupSince === null) this.backupSince = now;
+    if (!this.backupDone && now - this.backupSince >= BACKUP_HOLD_MS) {
+      this.net.send('bcu sw on');
+      this.backupDone = true;
+    }
   }
 
   _pad() {
@@ -272,6 +314,7 @@ export class Input {
     this.focused = focused;
 
     const pad = native ? null : this._pad();
+    let padBackup = false;
     if (pad) {
       this.padName = pad.id;
       const ax = pad.axes;
@@ -289,6 +332,7 @@ export class Input {
         this.prevBtn = pad.buttons.map((b) => !!(b && b.pressed));
         this.downSince = null;
         this.downDone = true;
+        this.backupDone = true;
       }
       const edge = (i) => focused && pressed(i) && !this.prevBtn[i];
       const trig = (i) => {
@@ -310,6 +354,7 @@ export class Input {
         if (edge(PAD.TRIANGLE)) this.coll = 0.5;
         if (edge(PAD.CIRCLE)) this.net.send('btn ap_off');
         if (std && focused) this._padButtons(pressed, edge, now);
+        padBackup = std && focused && pressed(PAD.CREATE);
       }
       this.prevBtn = pad.buttons.map((b) => !!(b && b.pressed));
     } else {
@@ -338,6 +383,8 @@ export class Input {
       this.kbdDriving = false;
     }
     this.kbdPulse = false;
+    if (!focused) this.backupKey = false;
+    this._backupHold(this.backupKey || padBackup, now);
     // wait for the lever sync and the first status after connecting
     if (focused && !this.syncPending && this.statusSeen && (!native || this.kbdDriving)) this._send();
     this.changed = true;

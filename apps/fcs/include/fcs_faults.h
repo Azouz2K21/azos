@@ -217,6 +217,23 @@ typedef enum {
      * 0.
      */
     FLT_LAW_GND_SPEED = 240,
+    /**
+     * Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not answering, in
+     * two lanes. Detail: 0.
+     */
+    FLT_TR_DRIVE_FAIL = 241,
+    /** Tail gearbox output speed below the rotor speed. Detail: 0. */
+    FLT_TR_SPEED_LOW = 242,
+    /**
+     * Engines commanded to idle by the flight computers: automatic autorotative landing. Detail: 0.
+     */
+    FLT_TR_AUTOROT = 243,
+    /** Hover modes not available: tail rotor drive failed in flight. Detail: 0. */
+    FLT_TR_NO_HOVER = 244,
+    /**
+     * Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected. Detail: 0.
+     */
+    FLT_TR_SPD_UNCONFIRMED = 245,
     /* Long-range missions: terrain and fuel (codes 260-279) */
     /** Route upload: a leg below its minimum safe altitude. Detail: waypoint. */
     FLT_FMS_ROUTE_TERRAIN = 260,
@@ -260,7 +277,17 @@ typedef enum {
      * A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure. Detail:
      * lane.
      */
-    FLT_PWR_REJOIN_LIMIT = 354
+    FLT_PWR_REJOIN_LIMIT = 354,
+    /* Backup control unit as the lanes see it (fcs_health.c); detail: the lane that reports */
+    /**
+     * The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode.
+     * Detail: lane.
+     */
+    FLT_BACKUP_ACTIVE = 360,
+    /**
+     * The backup control unit is not heard by the MCE channels of the lane for 1 s. Detail: lane.
+     */
+    FLT_BACKUP_UNAVAIL = 361
 } fcs_fault_t;
 
 /**
@@ -462,6 +489,17 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")       \
     X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY,                                                  \
       "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")       \
+    X(FLT_TR_DRIVE_FAIL, 241u, AZOS_SEV_WARNING,                                                   \
+      "Tail rotor drive failure: gearbox speed below the rotor speed and the yaw not "             \
+      "answering, in two lanes")                                                                   \
+    X(FLT_TR_SPEED_LOW, 242u, AZOS_SEV_WARNING,                                                    \
+      "Tail gearbox output speed below the rotor speed")                                           \
+    X(FLT_TR_AUTOROT, 243u, AZOS_SEV_CAUTION,                                                      \
+      "Engines commanded to idle by the flight computers: automatic autorotative landing")         \
+    X(FLT_TR_NO_HOVER, 244u, AZOS_SEV_ADVISORY,                                                    \
+      "Hover modes not available: tail rotor drive failed in flight")                              \
+    X(FLT_TR_SPD_UNCONFIRMED, 245u, AZOS_SEV_ADVISORY,                                             \
+      "Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected")         \
     X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION,                                               \
       "Route upload: a leg below its minimum safe altitude")                                       \
     X(FLT_FMS_BELOW_MSA, 261u, AZOS_SEV_CAUTION,                                                   \
@@ -489,7 +527,12 @@ typedef azos_u16 fcs_fault_code_t;
       "Another lane announced its power-down and has not rejoined")                                \
     X(FLT_PWR_REJOIN, 353u, AZOS_SEV_CAUTION, "A lane re-engaged by itself after a power loss")    \
     X(FLT_PWR_REJOIN_LIMIT, 354u, AZOS_SEV_CAUTION,                                                \
-      "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure")
+      "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure")         \
+    X(FLT_BACKUP_ACTIVE, 360u, AZOS_SEV_WARNING,                                                   \
+      "The backup control unit flies the aircraft: an MCE channel of the lane is in backup "       \
+      "mode")                                                                                      \
+    X(FLT_BACKUP_UNAVAIL, 361u, AZOS_SEV_CAUTION,                                                  \
+      "The backup control unit is not heard by the MCE channels of the lane for 1 s")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -636,6 +679,11 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
     X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
     X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")                                                 \
+    X(FLT_TR_DRIVE_FAIL, 241u, "TR DRIVE FAIL")                                                    \
+    X(FLT_TR_SPEED_LOW, 242u, "TR SPEED LOW")                                                      \
+    X(FLT_TR_AUTOROT, 243u, "TR AUTOROTATION")                                                     \
+    X(FLT_TR_NO_HOVER, 244u, "TR NO HOVER")                                                        \
+    X(FLT_TR_SPD_UNCONFIRMED, 245u, "TR SPEED UNCONFIRMED")                                        \
     X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")                                            \
     X(FLT_FMS_BELOW_MSA, 261u, "FMS BELOW MSA")                                                    \
     X(FLT_ELEC_DATA, 340u, "ELEC DATA")                                                            \
@@ -650,6 +698,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_PWR_SHUTDOWN, 351u, "PWR SHUTDOWN")                                                      \
     X(FLT_PWR_LANE_AWAY, 352u, "PWR LANE AWAY")                                                    \
     X(FLT_PWR_REJOIN, 353u, "PWR REJOIN")                                                          \
-    X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")
+    X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")                                              \
+    X(FLT_BACKUP_ACTIVE, 360u, "BACKUP ACTIVE")                                                    \
+    X(FLT_BACKUP_UNAVAIL, 361u, "BACKUP UNAVAILABLE")
 
 #endif /* FCS_FAULTS_H */

@@ -25,6 +25,7 @@ typedef struct {
     fcs_law_t prev_law;             /**< Law of the last frame. */
     azos_bool prev_ground;          /**< On the ground in the last frame. */
     azos_bool started;              /**< At least one step run. */
+    azos_bool prev_yaw_off;         /**< Yaw loop off in the last frame. */
     azos_f32 hv_lent;               /**< Proportional term the collective limit has taken off the heave integrator. */
     azos_f32 hv_lim;                /**< Collective limit when it last took something off. */
 } claw_a_t;
@@ -168,6 +169,11 @@ static azos_f32 heave_a(claw_a_t *s, const fcs_claw_in_t *in)
  * @llr LLR-FCS-CLA-009 In DIRECT law the outputs shall be CLAW_KDIR x stick plus rate damping
  *      (CLAW_KQD q, -CLAW_KPD p, -CLAW_KRD r) when rates are valid, the pedal feedforward on yaw,
  *      and zero integrators.
+ * @llr LLR-FCS-CLA-242 In the heave mode NR_GOV (autorotation) the pedal feedforward shall be zero.
+ * @llr LLR-FCS-CLA-241 With the yaw loop off (tail rotor drive failed), in every law and on the
+ *      ground, the yaw integrator shall be zero and the pedal output zero (tail servo at
+ *      mid-travel); a change of that input shall start the transition offsets of
+ *      LLR-FCS-CLA-010.
  * @llr LLR-FCS-CLA-010 On a change of law or of weight on wheels, the difference between the
  *      previous output and the new axis output shall be kept as an offset that decays by
  *      A_FADE per frame.
@@ -175,7 +181,7 @@ static azos_f32 heave_a(claw_a_t *s, const fcs_claw_in_t *in)
  *      fwd = z0 - CLAW_MIX_CYC lon, left = z0 + CLAW_MIX_CYC lat, right = z0 - CLAW_MIX_CYC lat,
  *      tail = pedal, with z0 = CLAW_MIX_COLL (CLAW_COLL_SCALE coll - 1), each limited to -1..1;
  *      while rigging, the servo outputs shall be the rigging commands.
- * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046
+ * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-233
  */
 static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
@@ -187,6 +193,9 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
 
     ax[AXIS_COLL] = heave_a(s, in);
     ped_ff = -CLAW_KPED_FF * (ax[AXIS_COLL] - CLAW_COLL_MID);
+    if (in->heave_mode == HV_NR_GOV) {
+        ped_ff = 0.0f; /* autorotation: the collective brings no engine torque to balance */
+    }
 
     if (in->law == LAW_DIRECT) {
         s->ip = 0.0f;
@@ -228,7 +237,13 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         ax[AXIS_PED] = ped_ff + (CLAW_KR * e) + s->iy;
     }
 
-    if (s->started && ((in->law != s->prev_law) || (in->on_ground != s->prev_ground))) {
+    if (in->yaw_off) {
+        /* tail rotor drive failed: no yaw loop to wind up, the tail servo at mid-travel */
+        s->iy = 0.0f;
+        ax[AXIS_PED] = 0.0f;
+    }
+    if (s->started && ((in->law != s->prev_law) || (in->on_ground != s->prev_ground) ||
+                       (in->yaw_off != s->prev_yaw_off))) {
         for (i = 0u; i < AXIS_COUNT; i++) {
             s->fade[i] = (s->prev_axis[i] + s->fade[i]) - ax[i];
         }
@@ -240,6 +255,7 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     }
     s->prev_law = in->law;
     s->prev_ground = in->on_ground;
+    s->prev_yaw_off = in->yaw_off;
     s->started = true;
 
     ax[AXIS_COLL] = fcs_clamp(ax[AXIS_COLL], 0.0f, 1.0f);
