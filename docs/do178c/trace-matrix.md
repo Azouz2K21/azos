@@ -231,36 +231,36 @@ the LLR.
 | [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check) | Heading cross-check | A | 3 | 3 | 2 |
 | [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset) | GNSS gating and navigation reset | A | 11 | 8 | 3 |
 | [HLR-FCS-119](SRS-HLR.md#hlr-fcs-119-engine-sensor-conditioning-and-exceedance-persistence) | Engine sensor conditioning and exceedance persistence | A | 2 | 1 | 4 |
-| [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases) | Flight-management mode and mission phases | A | 31 | 16 | 1 |
+| [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases) | Flight-management mode and mission phases | A | 32 | 16 | 1 |
 | [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity) | Route upload, validation and integrity | A | 18 | 16 | 5 |
 | [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes) | Route agreement between lanes | A | 15 | 9 | 2 |
-| [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override) | Flight-management autopilot mode, pilot override | A | 24 | 13 | 2 |
+| [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override) | Flight-management autopilot mode, pilot override | A | 25 | 13 | 2 |
 | [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback) | Flight-management engagement feedback | A | 14 | 6 | 1 |
 | [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing) | Leg sequencing | A | 19 | 12 | 5 |
 | [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance) | Lateral guidance | A | 24 | 10 | 5 |
 | [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance) | Vertical guidance | A | 14 | 6 | 1 |
-| [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule) | Speed schedule | A | 7 | 4 | 3 |
-| [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing) | Approach and automatic landing | A | 17 | 10 | 3 |
+| [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule) | Speed schedule | A | 8 | 5 | 3 |
+| [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing) | Approach and automatic landing | A | 18 | 11 | 3 |
 | [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around) | Stabilised approach and go-around | A | 17 | 8 | 2 |
-| [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative) | One engine inoperative | A | 6 | 4 | 2 |
-| [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry) | Mission telemetry | A | 23 | 18 | 2 |
-| [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring) | Flight-management monitoring | A | 35 | 22 | 5 |
+| [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative) | One engine inoperative | A | 7 | 5 | 2 |
+| [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry) | Mission telemetry | A | 24 | 18 | 2 |
+| [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring) | Flight-management monitoring | A | 36 | 22 | 5 |
 | [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane) | Identical commands in every lane | A | 6 | 4 | 1 |
-| [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range) | Height above ground at elevated fields and above the radar's range | A | 29 | 15 | 2 |
+| [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range) | Height above ground at elevated fields and above the radar's range | A | 30 | 15 | 2 |
 | [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight) | Sideslip and heading in forward flight | A | 15 | 5 | 3 |
-| [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route) | Obstacle list with the route | A | 33 | 30 | 8 |
+| [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route) | Obstacle list with the route | A | 34 | 30 | 8 |
 | [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map) | Obstacle map | A | 24 | 20 | 8 |
 | [HLR-FCS-142](SRS-HLR.md#hlr-fcs-142-path-planning-round-over-and-through-obstacles) | Path planning round, over and through obstacles | A | 30 | 30 | 11 |
 | [HLR-FCS-143](SRS-HLR.md#hlr-fcs-143-plans-refused) | Plans refused | A | 5 | 5 | 4 |
 | [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work) | Bounded planning work | A | 12 | 12 | 3 |
 | [HLR-FCS-145](SRS-HLR.md#hlr-fcs-145-landing-at-a-point-of-the-map) | Landing at a point of the map | A | 11 | 11 | 3 |
 | [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path) | Flying the planned path | A | 27 | 21 | 11 |
-| [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path) | No path | A | 29 | 27 | 3 |
-| [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor) | Obstacle proximity monitor | A | 30 | 28 | 4 |
+| [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path) | No path | A | 30 | 27 | 3 |
+| [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor) | Obstacle proximity monitor | A | 31 | 28 | 4 |
 | [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles) | Go-around among obstacles | A | 9 | 8 | 1 |
 | [HLR-FCS-210](SRS-HLR.md#hlr-fcs-210-ccdl-message-layout) | CCDL message layout | A | 26 | 24 | 3 |
 | [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults) | CCDL message checks and faults | A | 30 | 21 | 3 |
-| [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation) | Flight-management state equalisation | A | 27 | 22 | 2 |
+| [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation) | Flight-management state equalisation | A | 28 | 22 | 2 |
 | [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor) | Flight-management disagreement monitor | B | 25 | 17 | 3 |
 | [HLR-FCS-214](SRS-HLR.md#hlr-fcs-214-16-bit-fault-codes-and-fault-log-layout) | 16-bit fault codes and fault-log layout | B | 20 | 20 | 1 |
 | [HLR-FCS-215](SRS-HLR.md#hlr-fcs-215-fcs-fault-record) | FCS fault record | B | 28 | 18 | 6 |
@@ -272,12 +272,13 @@ the LLR.
 | [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication) | Slip indication | A | 7 | 5 | 1 |
 | [HLR-FCS-246](SRS-HLR.md#hlr-fcs-246-coming-off-the-collective-limit) | Coming off the collective limit | A | 7 | 7 | 2 |
 | [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes) | Positions as WGS-84 position codes | A | 41 | 32 | 6 |
-| [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end) | Legs flown as great circles, in the frame of their end | A | 19 | 18 | 4 |
+| [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end) | Legs flown as great circles, in the frame of their end | A | 20 | 18 | 4 |
 | [HLR-FCS-252](SRS-HLR.md#hlr-fcs-252-route-upload-as-wgs-84-positions) | Route upload as WGS-84 positions | A | 5 | 5 | 2 |
 | [HLR-FCS-253](SRS-HLR.md#hlr-fcs-253-positions-between-the-lanes) | Positions between the lanes | A | 6 | 4 | 4 |
 | [HLR-FCS-255](SRS-HLR.md#hlr-fcs-255-minimum-safe-altitude-of-a-route-leg) | Minimum safe altitude of a route leg | A | 2 | 2 | 2 |
 | [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude) | Vertical path not below the minimum safe altitude | A | 8 | 6 | 2 |
-| [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude) | Below the minimum safe altitude | B | 16 | 15 | 3 |
+| [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude) | Below the minimum safe altitude | B | 17 | 15 | 3 |
+| [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed) | Climb at the climb speed | A | 4 | 3 | 2 |
 | [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring) | Lane supply monitoring | A | 38 | 24 | 4 |
 | [HLR-FCS-271](SRS-HLR.md#hlr-fcs-271-ride-through-of-supply-interrupts) | Ride-through of supply interrupts | A | 14 | 10 | 8 |
 | [HLR-FCS-272](SRS-HLR.md#hlr-fcs-272-orderly-shutdown-on-loss-of-supply) | Orderly shutdown on loss of supply | A | 12 | 8 | 7 |
@@ -4135,28 +4136,29 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-FMS-033](SDD-LLR.md#llr-fcs-fms-033) | [`en_route_phase`](../../apps/fcs/src/fcs_fms.c#L1216) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L604) |
-| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
-| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-033](SDD-LLR.md#llr-fcs-fms-033) | [`en_route_phase`](../../apps/fcs/src/fcs_fms.c#L1270) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L604) |
+| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
+| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 | [LLR-FCS-LAN-004](SDD-LLR.md#llr-fcs-lan-004) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-005](SDD-LLR.md#llr-fcs-lan-005) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
 | [LLR-FCS-LAN-006](SDD-LLR.md#llr-fcs-lan-006) | [`fcs_lane_init`](../../apps/fcs/src/fcs_lane.c#L200) (fcs_lane.c) | *none* |
@@ -4177,17 +4179,17 @@ Tests naming this HLR: [`s_route_rejection`](../../tests/scenarios/test_missions
 | [LLR-FCS-FMS-003](SDD-LLR.md#llr-fcs-fms-003) | [`fcs_fms_route_crc`](../../apps/fcs/src/fcs_fms.c#L135) (fcs_fms.c) | [`t_fms_crc`](../../tests/unit/test_fms.c#L115) |
 | [LLR-FCS-FMS-004](SDD-LLR.md#llr-fcs-fms-004) | [`fcs_fms_route_check`](../../apps/fcs/src/fcs_fms.c#L237) (fcs_fms.c) | [`t_fms_check`](../../tests/unit/test_fms.c#L174), [`t_fms_terrain`](../../tests/unit/test_fms.c#L262) |
 | [LLR-FCS-FMS-005](SDD-LLR.md#llr-fcs-fms-005) | [`fcs_fms_load`](../../apps/fcs/src/fcs_fms.c#L384) (fcs_fms.c) | [`t_fms_load`](../../tests/unit/test_fms.c#L325), [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-042](SDD-LLR.md#llr-fcs-fms-042) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
-| [LLR-FCS-FMS-043](SDD-LLR.md#llr-fcs-fms-043) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
-| [LLR-FCS-FMS-044](SDD-LLR.md#llr-fcs-fms-044) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-042](SDD-LLR.md#llr-fcs-fms-042) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
+| [LLR-FCS-FMS-043](SDD-LLR.md#llr-fcs-fms-043) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
+| [LLR-FCS-FMS-044](SDD-LLR.md#llr-fcs-fms-044) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
 | [LLR-FCS-FMS-055](SDD-LLR.md#llr-fcs-fms-055) | [`crc_byte`](../../apps/fcs/src/fcs_fms.c#L81) (fcs_fms.c) | [`t_fms_crc`](../../tests/unit/test_fms.c#L115) |
 | [LLR-FCS-FMS-056](SDD-LLR.md#llr-fcs-fms-056) | [`crc_u32`](../../apps/fcs/src/fcs_fms.c#L98) (fcs_fms.c) | [`t_fms_crc`](../../tests/unit/test_fms.c#L115) |
 | [LLR-FCS-FMS-057](SDD-LLR.md#llr-fcs-fms-057) | [`crc_u16`](../../apps/fcs/src/fcs_fms.c#L117) (fcs_fms.c) | [`t_fms_crc`](../../tests/unit/test_fms.c#L115) |
-| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
 | [LLR-FCS-FMS-072](SDD-LLR.md#llr-fcs-fms-072) | [`fcs_fms_path_geometry`](../../apps/fcs/src/fcs_fms.c#L342) (fcs_fms.c) | [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
-| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
 | [LLR-FCS-FMS-251](SDD-LLR.md#llr-fcs-fms-251) | [`wpt_values`](../../apps/fcs/src/fcs_fms.c#L182) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
 | [LLR-FCS-FMS-253](SDD-LLR.md#llr-fcs-fms-253) | [`fcs_fms_route_local`](../../apps/fcs/src/fcs_fms.c#L291) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
 | [LLR-HAL-BUS-184](SDD-LLR.md#llr-hal-bus-184) | [`hal_sitl_route_read`](../../hal/sitl/hal_sitl_bus.c#L2516) (hal_sitl_bus.c) | [`s_route_rejection`](../../tests/scenarios/test_missions.c#L622) |
@@ -4198,13 +4200,13 @@ Tests naming this HLR: [`s_route_rejection`](../../tests/scenarios/test_missions
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-FMS-042](SDD-LLR.md#llr-fcs-fms-042) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
-| [LLR-FCS-FMS-043](SDD-LLR.md#llr-fcs-fms-043) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
-| [LLR-FCS-FMS-044](SDD-LLR.md#llr-fcs-fms-044) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-042](SDD-LLR.md#llr-fcs-fms-042) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
+| [LLR-FCS-FMS-043](SDD-LLR.md#llr-fcs-fms-043) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
+| [LLR-FCS-FMS-044](SDD-LLR.md#llr-fcs-fms-044) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
 | [LLR-FCS-INP-001](SDD-LLR.md#llr-fcs-inp-001) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-002](SDD-LLR.md#llr-fcs-inp-002) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-003](SDD-LLR.md#llr-fcs-inp-003) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L82) (fcs_p0_io.c) | [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117) |
@@ -4220,21 +4222,22 @@ Tests naming this HLR: [`s_mission_pilot_override`](../../tests/scenarios/test_m
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 | [LLR-FCS-GUI-201](SDD-LLR.md#llr-fcs-gui-201) | [`fms_lat`](../../apps/fcs/src/fcs_guidance.c#L120) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-202](SDD-LLR.md#llr-fcs-gui-202) | [`fms_vert`](../../apps/fcs/src/fcs_guidance.c#L132) (fcs_guidance.c) | *none* |
 | [LLR-FCS-MOD-009](SDD-LLR.md#llr-fcs-mod-009) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L146) (fcs_modes.c) | *none* |
@@ -4281,16 +4284,16 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 | [LLR-FCS-FMS-021](SDD-LLR.md#llr-fcs-fms-021) | [`sequencing`](../../apps/fcs/src/fcs_fms.c#L835) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
 | [LLR-FCS-FMS-022](SDD-LLR.md#llr-fcs-fms-022) | [`sequencing`](../../apps/fcs/src/fcs_fms.c#L835) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525) |
 | [LLR-FCS-FMS-023](SDD-LLR.md#llr-fcs-fms-023) | [`sequencing`](../../apps/fcs/src/fcs_fms.c#L835) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
-| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
-| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-058](SDD-LLR.md#llr-fcs-fms-058) | [`path_ref`](../../apps/fcs/src/fcs_fms.c#L1004) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
+| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-058](SDD-LLR.md#llr-fcs-fms-058) | [`path_ref`](../../apps/fcs/src/fcs_fms.c#L1058) (fcs_fms.c) | *none* |
 | [LLR-FCS-FMS-059](SDD-LLR.md#llr-fcs-fms-059) | [`sequencing`](../../apps/fcs/src/fcs_fms.c#L835) (fcs_fms.c) | *none* |
 | [LLR-FCS-FMS-072](SDD-LLR.md#llr-fcs-fms-072) | [`fcs_fms_path_geometry`](../../apps/fcs/src/fcs_fms.c#L342) (fcs_fms.c) | [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
-| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-254](SDD-LLR.md#llr-fcs-fms-254) | [`fcs_fms_from_here`](../../apps/fcs/src/fcs_fms.c#L1787) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
+| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-254](SDD-LLR.md#llr-fcs-fms-254) | [`fcs_fms_from_here`](../../apps/fcs/src/fcs_fms.c#L1842) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
 
 ### HLR-FCS-125 Lateral guidance
 
@@ -4304,10 +4307,10 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 | [LLR-FCS-FMS-008](SDD-LLR.md#llr-fcs-fms-008) | [`fcs_fms_ref_arc`](../../apps/fcs/src/fcs_fms.c#L523) (fcs_fms.c) | [`t_fms_geometry`](../../tests/unit/test_fms.c#L354) |
 | [LLR-FCS-FMS-009](SDD-LLR.md#llr-fcs-fms-009) | [`fcs_fms_l1_accel`](../../apps/fcs/src/fcs_fms.c#L543) (fcs_fms.c) | [`t_fms_l1`](../../tests/unit/test_fms.c#L390) |
 | [LLR-FCS-FMS-019](SDD-LLR.md#llr-fcs-fms-019) | [`geometry`](../../apps/fcs/src/fcs_fms.c#L773) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525) |
-| [LLR-FCS-FMS-028](SDD-LLR.md#llr-fcs-fms-028) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1054) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-029](SDD-LLR.md#llr-fcs-fms-029) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1054) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-030](SDD-LLR.md#llr-fcs-fms-030) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1054) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-058](SDD-LLR.md#llr-fcs-fms-058) | [`path_ref`](../../apps/fcs/src/fcs_fms.c#L1004) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-028](SDD-LLR.md#llr-fcs-fms-028) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1108) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-029](SDD-LLR.md#llr-fcs-fms-029) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1108) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-030](SDD-LLR.md#llr-fcs-fms-030) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1108) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-058](SDD-LLR.md#llr-fcs-fms-058) | [`path_ref`](../../apps/fcs/src/fcs_fms.c#L1058) (fcs_fms.c) | *none* |
 | [LLR-FCS-GUI-005](SDD-LLR.md#llr-fcs-gui-005) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L188) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L169) |
 | [LLR-FCS-GUI-006](SDD-LLR.md#llr-fcs-gui-006) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L188) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-007](SDD-LLR.md#llr-fcs-gui-007) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L188) (fcs_guidance.c) | *none* |
@@ -4333,12 +4336,12 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 | [LLR-FCS-FMS-016](SDD-LLR.md#llr-fcs-fms-016) | [`leg_level`](../../apps/fcs/src/fcs_fms.c#L686) (fcs_fms.c) | *none* |
 | [LLR-FCS-FMS-017](SDD-LLR.md#llr-fcs-fms-017) | [`path_alt`](../../apps/fcs/src/fcs_fms.c#L711) (fcs_fms.c) | [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
 | [LLR-FCS-FMS-018](SDD-LLR.md#llr-fcs-fms-018) | [`tod_dist`](../../apps/fcs/src/fcs_fms.c#L739) (fcs_fms.c) | [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
-| [LLR-FCS-FMS-033](SDD-LLR.md#llr-fcs-fms-033) | [`en_route_phase`](../../apps/fcs/src/fcs_fms.c#L1216) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L604) |
-| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
+| [LLR-FCS-FMS-033](SDD-LLR.md#llr-fcs-fms-033) | [`en_route_phase`](../../apps/fcs/src/fcs_fms.c#L1270) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L604) |
+| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
 | [LLR-FCS-GUI-012](SDD-LLR.md#llr-fcs-gui-012) | [`heave`](../../apps/fcs/src/fcs_guidance.c#L466) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-013](SDD-LLR.md#llr-fcs-gui-013) | [`heave`](../../apps/fcs/src/fcs_guidance.c#L466) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-014](SDD-LLR.md#llr-fcs-gui-014) | [`heave`](../../apps/fcs/src/fcs_guidance.c#L466) (fcs_guidance.c) | *none* |
@@ -4352,7 +4355,8 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 |---|---|---|
 | [LLR-FCS-FMS-012](SDD-LLR.md#llr-fcs-fms-012) | [`fcs_fms_stop_speed`](../../apps/fcs/src/fcs_fms.c#L616) (fcs_fms.c) | [`t_fms_profiles`](../../tests/unit/test_fms.c#L435) |
 | [LLR-FCS-FMS-013](SDD-LLR.md#llr-fcs-fms-013) | [`fcs_fms_app_speed`](../../apps/fcs/src/fcs_fms.c#L632) (fcs_fms.c) | [`t_fms_profiles`](../../tests/unit/test_fms.c#L435) |
-| [LLR-FCS-FMS-027](SDD-LLR.md#llr-fcs-fms-027) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L972) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
+| [LLR-FCS-FMS-027](SDD-LLR.md#llr-fcs-fms-027) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1023) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
+| [LLR-FCS-FMS-281](SDD-LLR.md#llr-fcs-fms-281) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1023) (fcs_fms.c) | [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1198), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
 | [LLR-FCS-GUI-008](SDD-LLR.md#llr-fcs-gui-008) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L288) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-009](SDD-LLR.md#llr-fcs-gui-009) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L288) (fcs_guidance.c) | [`t_nav_holds_track`](../../tests/unit/test_safety.c#L557) |
 | [LLR-FCS-GUI-204](SDD-LLR.md#llr-fcs-gui-204) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L288) (fcs_guidance.c) | *none* |
@@ -4368,19 +4372,20 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 | [LLR-FCS-FMS-012](SDD-LLR.md#llr-fcs-fms-012) | [`fcs_fms_stop_speed`](../../apps/fcs/src/fcs_fms.c#L616) (fcs_fms.c) | [`t_fms_profiles`](../../tests/unit/test_fms.c#L435) |
 | [LLR-FCS-FMS-013](SDD-LLR.md#llr-fcs-fms-013) | [`fcs_fms_app_speed`](../../apps/fcs/src/fcs_fms.c#L632) (fcs_fms.c) | [`t_fms_profiles`](../../tests/unit/test_fms.c#L435) |
 | [LLR-FCS-FMS-017](SDD-LLR.md#llr-fcs-fms-017) | [`path_alt`](../../apps/fcs/src/fcs_fms.c#L711) (fcs_fms.c) | [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-027](SDD-LLR.md#llr-fcs-fms-027) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L972) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
-| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
-| [LLR-FCS-FMS-036](SDD-LLR.md#llr-fcs-fms-036) | [`landing`](../../apps/fcs/src/fcs_fms.c#L1280) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
-| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-027](SDD-LLR.md#llr-fcs-fms-027) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1023) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
+| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
+| [LLR-FCS-FMS-036](SDD-LLR.md#llr-fcs-fms-036) | [`landing`](../../apps/fcs/src/fcs_fms.c#L1334) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
+| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-281](SDD-LLR.md#llr-fcs-fms-281) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1023) (fcs_fms.c) | [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1198), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
 
 ### HLR-FCS-129 Stabilised approach and go-around
 
@@ -4392,19 +4397,19 @@ Tests naming this HLR: [`s_mission_go_around`](../../tests/scenarios/test_missio
 | [LLR-FCS-FMS-024](SDD-LLR.md#llr-fcs-fms-024) | [`go_around`](../../apps/fcs/src/fcs_fms.c#L901) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L604) |
 | [LLR-FCS-FMS-025](SDD-LLR.md#llr-fcs-fms-025) | [`gates`](../../apps/fcs/src/fcs_fms.c#L929) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L604) |
 | [LLR-FCS-FMS-026](SDD-LLR.md#llr-fcs-fms-026) | [`gates`](../../apps/fcs/src/fcs_fms.c#L929) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L604) |
-| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
-| [LLR-FCS-FMS-034](SDD-LLR.md#llr-fcs-fms-034) | [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1243) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-035](SDD-LLR.md#llr-fcs-fms-035) | [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1243) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
-| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
+| [LLR-FCS-FMS-034](SDD-LLR.md#llr-fcs-fms-034) | [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1297) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-035](SDD-LLR.md#llr-fcs-fms-035) | [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1297) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
+| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
 
 ### HLR-FCS-130 One engine inoperative
 
@@ -4412,12 +4417,13 @@ Tests naming this HLR: [`s_mission_oei`](../../tests/scenarios/test_missions.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-FMS-027](SDD-LLR.md#llr-fcs-fms-027) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L972) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
-| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
-| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-027](SDD-LLR.md#llr-fcs-fms-027) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1023) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
+| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
+| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-281](SDD-LLR.md#llr-fcs-fms-281) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1023) (fcs_fms.c) | [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1198), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
 
 ### HLR-FCS-131 Mission telemetry
 
@@ -4428,19 +4434,20 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 | [LLR-FCS-FMP-026](SDD-LLR.md#llr-fcs-fmp-026) | [`fcs_fms_path_tlm`](../../apps/fcs/src/fcs_fms_path.c#L562) (fcs_fms_path.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_wait`](../../tests/unit/test_fms_path.c#L266), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452) |
 | [LLR-FCS-FMS-014](SDD-LLR.md#llr-fcs-fms-014) | [`app_dist`](../../apps/fcs/src/fcs_fms.c#L651) (fcs_fms.c) | *none* |
 | [LLR-FCS-FMS-018](SDD-LLR.md#llr-fcs-fms-018) | [`tod_dist`](../../apps/fcs/src/fcs_fms.c#L739) (fcs_fms.c) | [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-045](SDD-LLR.md#llr-fcs-fms-045) | [`eta`](../../apps/fcs/src/fcs_fms.c#L1484) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-046](SDD-LLR.md#llr-fcs-fms-046) | [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1521) (fcs_fms.c) | [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-045](SDD-LLR.md#llr-fcs-fms-045) | [`eta`](../../apps/fcs/src/fcs_fms.c#L1539) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-046](SDD-LLR.md#llr-fcs-fms-046) | [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1576) (fcs_fms.c) | [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-201](SDD-LLR.md#llr-fcs-out-201) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552) (fcs_p0_io.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L544) |
@@ -4457,31 +4464,32 @@ Tests naming this HLR: [`s_mission_go_around`](../../tests/scenarios/test_missio
 |---|---|---|
 | [LLR-FCS-FMP-001](SDD-LLR.md#llr-fcs-fmp-001) | [`path_fault`](../../apps/fcs/src/fcs_fms_path.c#L37) (fcs_fms_path.c) | [`t_fmp_refused`](../../tests/unit/test_fms_path.c#L300) |
 | [LLR-FCS-FMS-001](SDD-LLR.md#llr-fcs-fms-001) | [`fms_fault`](../../apps/fcs/src/fcs_fms.c#L52) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-028](SDD-LLR.md#llr-fcs-fms-028) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1054) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-029](SDD-LLR.md#llr-fcs-fms-029) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1054) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-030](SDD-LLR.md#llr-fcs-fms-030) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1054) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-034](SDD-LLR.md#llr-fcs-fms-034) | [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1243) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-035](SDD-LLR.md#llr-fcs-fms-035) | [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1243) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
-| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-042](SDD-LLR.md#llr-fcs-fms-042) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
-| [LLR-FCS-FMS-043](SDD-LLR.md#llr-fcs-fms-043) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
-| [LLR-FCS-FMS-044](SDD-LLR.md#llr-fcs-fms-044) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-028](SDD-LLR.md#llr-fcs-fms-028) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1108) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-029](SDD-LLR.md#llr-fcs-fms-029) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1108) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-030](SDD-LLR.md#llr-fcs-fms-030) | [`lateral`](../../apps/fcs/src/fcs_fms.c#L1108) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-034](SDD-LLR.md#llr-fcs-fms-034) | [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1297) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-035](SDD-LLR.md#llr-fcs-fms-035) | [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1297) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
+| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-042](SDD-LLR.md#llr-fcs-fms-042) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
+| [LLR-FCS-FMS-043](SDD-LLR.md#llr-fcs-fms-043) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
+| [LLR-FCS-FMS-044](SDD-LLR.md#llr-fcs-fms-044) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 | [LLR-FCS-HLT-201](SDD-LLR.md#llr-fcs-hlt-201) | [`fms_faults`](../../apps/fcs/src/fcs_health.c#L386) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L552) (fcs_p0_io.c) | *none* |
@@ -4497,12 +4505,12 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-256](SDD-LLR.md#llr-fcs-fms-256) | [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L1845) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
-| [LLR-FCS-FMS-257](SDD-LLR.md#llr-fcs-fms-257) | [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L1845) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
+| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-256](SDD-LLR.md#llr-fcs-fms-256) | [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L1900) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
+| [LLR-FCS-FMS-257](SDD-LLR.md#llr-fcs-fms-257) | [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L1900) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
 
 ### HLR-FCS-134 Height above ground at elevated fields and above the radar's range
 
@@ -4511,19 +4519,20 @@ Tests naming this HLR: [`s_agl_elevated_field`](../../tests/scenarios/test_missi
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-FMS-005](SDD-LLR.md#llr-fcs-fms-005) | [`fcs_fms_load`](../../apps/fcs/src/fcs_fms.c#L384) (fcs_fms.c) | [`t_fms_load`](../../tests/unit/test_fms.c#L325), [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 | [LLR-FCS-FMS-061](SDD-LLR.md#llr-fcs-fms-061) | [`fcs_fms_field_elev`](../../apps/fcs/src/fcs_fms.c#L425) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
 | [LLR-FCS-FMS-062](SDD-LLR.md#llr-fcs-fms-062) | [`elev_monitor`](../../apps/fcs/src/fcs_fms.c#L447) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 | [LLR-FCS-GUI-012](SDD-LLR.md#llr-fcs-gui-012) | [`heave`](../../apps/fcs/src/fcs_guidance.c#L466) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-013](SDD-LLR.md#llr-fcs-gui-013) | [`heave`](../../apps/fcs/src/fcs_guidance.c#L466) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-014](SDD-LLR.md#llr-fcs-gui-014) | [`heave`](../../apps/fcs/src/fcs_guidance.c#L466) (fcs_guidance.c) | *none* |
@@ -4582,25 +4591,26 @@ Tests naming this HLR: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missi
 | [LLR-FCS-FMP-017](SDD-LLR.md#llr-fcs-fmp-017) | [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L382) (fcs_fms_path.c) | [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
 | [LLR-FCS-FMP-018](SDD-LLR.md#llr-fcs-fmp-018) | [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L382) (fcs_fms_path.c) | [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L586) |
 | [LLR-FCS-FMP-019](SDD-LLR.md#llr-fcs-fmp-019) | [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L382) (fcs_fms_path.c) | [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452) |
-| [LLR-FCS-FMS-042](SDD-LLR.md#llr-fcs-fms-042) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
-| [LLR-FCS-FMS-043](SDD-LLR.md#llr-fcs-fms-043) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
-| [LLR-FCS-FMS-044](SDD-LLR.md#llr-fcs-fms-044) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1415) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-064](SDD-LLR.md#llr-fcs-fms-064) | [`same_state`](../../apps/fcs/src/fcs_fms.c#L1619) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-042](SDD-LLR.md#llr-fcs-fms-042) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
+| [LLR-FCS-FMS-043](SDD-LLR.md#llr-fcs-fms-043) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463) |
+| [LLR-FCS-FMS-044](SDD-LLR.md#llr-fcs-fms-044) | [`upload`](../../apps/fcs/src/fcs_fms.c#L1470) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-064](SDD-LLR.md#llr-fcs-fms-064) | [`same_state`](../../apps/fcs/src/fcs_fms.c#L1674) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 
 ### HLR-FCS-141 Obstacle map
 
@@ -4619,10 +4629,10 @@ Tests naming this HLR: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missi
 | [LLR-FCS-FMP-010](SDD-LLR.md#llr-fcs-fmp-010) | [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L247) (fcs_fms_path.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_crc_vectors`](../../tests/unit/test_fms_path.c#L173), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L586) |
 | [LLR-FCS-FMP-011](SDD-LLR.md#llr-fcs-fmp-011) | [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L247) (fcs_fms_path.c) | [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342) |
 | [LLR-FCS-FMP-012](SDD-LLR.md#llr-fcs-fmp-012) | [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L247) (fcs_fms_path.c) | [`t_fmp_wait`](../../tests/unit/test_fms_path.c#L266) |
-| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
 | [LLR-FCS-OBS-001](SDD-LLR.md#llr-fcs-obs-001) | [`dot`](../../apps/fcs/src/fcs_obst.c#L21) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
 | [LLR-FCS-OBS-002](SDD-LLR.md#llr-fcs-obs-002) | [`sub`](../../apps/fcs/src/fcs_obst.c#L32) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
 | [LLR-FCS-OBS-003](SDD-LLR.md#llr-fcs-obs-003) | [`fcs_pt_dist`](../../apps/fcs/src/fcs_obst.c#L46) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
@@ -4739,19 +4749,19 @@ Tests naming this HLR: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missi
 | [LLR-FCS-FMP-026](SDD-LLR.md#llr-fcs-fmp-026) | [`fcs_fms_path_tlm`](../../apps/fcs/src/fcs_fms_path.c#L562) (fcs_fms_path.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_wait`](../../tests/unit/test_fms_path.c#L266), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452) |
 | [LLR-FCS-FMS-017](SDD-LLR.md#llr-fcs-fms-017) | [`path_alt`](../../apps/fcs/src/fcs_fms.c#L711) (fcs_fms.c) | [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
 | [LLR-FCS-FMS-018](SDD-LLR.md#llr-fcs-fms-018) | [`tod_dist`](../../apps/fcs/src/fcs_fms.c#L739) (fcs_fms.c) | [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
-| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
-| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-046](SDD-LLR.md#llr-fcs-fms-046) | [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1521) (fcs_fms.c) | [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
-| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
+| [LLR-FCS-FMS-037](SDD-LLR.md#llr-fcs-fms-037) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-038](SDD-LLR.md#llr-fcs-fms-038) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-039](SDD-LLR.md#llr-fcs-fms-039) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L568) |
+| [LLR-FCS-FMS-040](SDD-LLR.md#llr-fcs-fms-040) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-041](SDD-LLR.md#llr-fcs-fms-041) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-046](SDD-LLR.md#llr-fcs-fms-046) | [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1576) (fcs_fms.c) | [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
+| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
 | [LLR-FCS-FMS-072](SDD-LLR.md#llr-fcs-fms-072) | [`fcs_fms_path_geometry`](../../apps/fcs/src/fcs_fms.c#L342) (fcs_fms.c) | [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
-| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1323) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
-| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-074](SDD-LLR.md#llr-fcs-fms-074) | [`mission`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
 
 ### HLR-FCS-147 No path
 
@@ -4777,17 +4787,18 @@ Tests naming this HLR: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_mi
 | [LLR-FCS-FMP-018](SDD-LLR.md#llr-fcs-fmp-018) | [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L382) (fcs_fms_path.c) | [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L586) |
 | [LLR-FCS-FMP-019](SDD-LLR.md#llr-fcs-fmp-019) | [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L382) (fcs_fms_path.c) | [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452) |
 | [LLR-FCS-FMP-021](SDD-LLR.md#llr-fcs-fmp-021) | [`fcs_fms_path_hold`](../../apps/fcs/src/fcs_fms_path.c#L441) (fcs_fms_path.c) | [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532) |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 
 ### HLR-FCS-148 Obstacle proximity monitor
 
@@ -4813,17 +4824,18 @@ Tests naming this HLR: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_
 | [LLR-FCS-FMP-022](SDD-LLR.md#llr-fcs-fmp-022) | [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L468) (fcs_fms_path.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
 | [LLR-FCS-FMP-023](SDD-LLR.md#llr-fcs-fmp-023) | [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L468) (fcs_fms_path.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
 | [LLR-FCS-FMP-024](SDD-LLR.md#llr-fcs-fmp-024) | [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L468) (fcs_fms_path.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 | [LLR-FCS-OBS-011](SDD-LLR.md#llr-fcs-obs-011) | [`fcs_obst_depth`](../../apps/fcs/src/fcs_obst.c#L293) (fcs_obst.c) | [`t_obst_inflate`](../../tests/unit/test_plan.c#L167) |
 
 ### HLR-FCS-149 Go-around among obstacles
@@ -4924,27 +4936,28 @@ Tests naming this HLR: [`s_fms_equalisation`](../../tests/scenarios/test_mission
 | [LLR-FCS-CTL-002](SDD-LLR.md#llr-fcs-ctl-002) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L32) (fcs_control.c) | *none* |
 | [LLR-FCS-CTL-601](SDD-LLR.md#llr-fcs-ctl-601) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L32) (fcs_control.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-CTL-602](SDD-LLR.md#llr-fcs-ctl-602) | [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L32) (fcs_control.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-064](SDD-LLR.md#llr-fcs-fms-064) | [`same_state`](../../apps/fcs/src/fcs_fms.c#L1619) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-065](SDD-LLR.md#llr-fcs-fms-065) | [`peers_agree`](../../apps/fcs/src/fcs_fms.c#L1639) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-066](SDD-LLR.md#llr-fcs-fms-066) | [`adopt`](../../apps/fcs/src/fcs_fms.c#L1661) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-067](SDD-LLR.md#llr-fcs-fms-067) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1700) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-068](SDD-LLR.md#llr-fcs-fms-068) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1700) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-069](SDD-LLR.md#llr-fcs-fms-069) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1700) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2044) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-053](SDD-LLR.md#llr-fcs-fms-053) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-054](SDD-LLR.md#llr-fcs-fms-054) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-064](SDD-LLR.md#llr-fcs-fms-064) | [`same_state`](../../apps/fcs/src/fcs_fms.c#L1674) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-065](SDD-LLR.md#llr-fcs-fms-065) | [`peers_agree`](../../apps/fcs/src/fcs_fms.c#L1694) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-066](SDD-LLR.md#llr-fcs-fms-066) | [`adopt`](../../apps/fcs/src/fcs_fms.c#L1716) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-067](SDD-LLR.md#llr-fcs-fms-067) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1755) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-068](SDD-LLR.md#llr-fcs-fms-068) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1755) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-069](SDD-LLR.md#llr-fcs-fms-069) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1755) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-071](SDD-LLR.md#llr-fcs-fms-071) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-076](SDD-LLR.md#llr-fcs-fms-076) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2107) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 
 ### HLR-FCS-213 Flight-management disagreement monitor
 
@@ -4959,10 +4972,10 @@ Tests naming this HLR: [`s_fms_equalisation`](../../tests/scenarios/test_mission
 | [LLR-FCS-CAS-603](SDD-LLR.md#llr-fcs-cas-603) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L659) (fcs_health.c) | [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L962) |
 | [LLR-FCS-CAS-604](SDD-LLR.md#llr-fcs-cas-604) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L659) (fcs_health.c) | [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480) |
 | [LLR-FCS-CAS-802](SDD-LLR.md#llr-fcs-cas-802) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L659) (fcs_health.c) | [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L519) |
-| [LLR-FCS-FMS-064](SDD-LLR.md#llr-fcs-fms-064) | [`same_state`](../../apps/fcs/src/fcs_fms.c#L1619) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-067](SDD-LLR.md#llr-fcs-fms-067) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1700) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-068](SDD-LLR.md#llr-fcs-fms-068) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1700) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
-| [LLR-FCS-FMS-069](SDD-LLR.md#llr-fcs-fms-069) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1700) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-064](SDD-LLR.md#llr-fcs-fms-064) | [`same_state`](../../apps/fcs/src/fcs_fms.c#L1674) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-067](SDD-LLR.md#llr-fcs-fms-067) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1755) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-068](SDD-LLR.md#llr-fcs-fms-068) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1755) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
+| [LLR-FCS-FMS-069](SDD-LLR.md#llr-fcs-fms-069) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1755) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L812) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L524) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L351) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L524) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L524) (fcs_health.c) | *none* |
@@ -5193,24 +5206,25 @@ Tests naming this HLR: [`s_mission_far`](../../tests/scenarios/test_missions.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
 | [LLR-FCS-FMS-072](SDD-LLR.md#llr-fcs-fms-072) | [`fcs_fms_path_geometry`](../../apps/fcs/src/fcs_fms.c#L342) (fcs_fms.c) | [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
 | [LLR-FCS-FMS-250](SDD-LLR.md#llr-fcs-fms-250) | [`geo_dist`](../../apps/fcs/src/fcs_fms.c#L164) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
 | [LLR-FCS-FMS-253](SDD-LLR.md#llr-fcs-fms-253) | [`fcs_fms_route_local`](../../apps/fcs/src/fcs_fms.c#L291) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
-| [LLR-FCS-FMS-254](SDD-LLR.md#llr-fcs-fms-254) | [`fcs_fms_from_here`](../../apps/fcs/src/fcs_fms.c#L1787) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
-| [LLR-FCS-FMS-255](SDD-LLR.md#llr-fcs-fms-255) | [`reframe`](../../apps/fcs/src/fcs_fms.c#L1804) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
-| [LLR-FCS-FMS-256](SDD-LLR.md#llr-fcs-fms-256) | [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L1845) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
-| [LLR-FCS-FMS-257](SDD-LLR.md#llr-fcs-fms-257) | [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L1845) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-254](SDD-LLR.md#llr-fcs-fms-254) | [`fcs_fms_from_here`](../../apps/fcs/src/fcs_fms.c#L1842) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
+| [LLR-FCS-FMS-255](SDD-LLR.md#llr-fcs-fms-255) | [`reframe`](../../apps/fcs/src/fcs_fms.c#L1859) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
+| [LLR-FCS-FMS-256](SDD-LLR.md#llr-fcs-fms-256) | [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L1900) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
+| [LLR-FCS-FMS-257](SDD-LLR.md#llr-fcs-fms-257) | [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L1900) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
 | [LLR-FCS-GEO-012](SDD-LLR.md#llr-fcs-geo-012) | [`fcs_frame_align`](../../apps/fcs/src/fcs_geo.c#L254) (fcs_geo.c) | [`t_geo_align`](../../tests/unit/test_geo.c#L321) |
 
 ### HLR-FCS-252 Route upload as WGS-84 positions
@@ -5253,14 +5267,14 @@ Tests naming this HLR: [`s_terrain_route`](../../tests/scenarios/test_missions.c
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
-| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
+| [LLR-FCS-FMS-031](SDD-LLR.md#llr-fcs-fms-031) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-032](SDD-LLR.md#llr-fcs-fms-032) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647) |
+| [LLR-FCS-FMS-060](SDD-LLR.md#llr-fcs-fms-060) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-073](SDD-LLR.md#llr-fcs-fms-073) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L750) |
 | [LLR-FCS-FMS-260](SDD-LLR.md#llr-fcs-fms-260) | [`fcs_fms_route_msa`](../../apps/fcs/src/fcs_fms.c#L319) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
-| [LLR-FCS-FMS-261](SDD-LLR.md#llr-fcs-fms-261) | [`leg_msa`](../../apps/fcs/src/fcs_fms.c#L1106) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
-| [LLR-FCS-FMS-262](SDD-LLR.md#llr-fcs-fms-262) | [`msa_floor`](../../apps/fcs/src/fcs_fms.c#L1130) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
-| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1161) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-261](SDD-LLR.md#llr-fcs-fms-261) | [`leg_msa`](../../apps/fcs/src/fcs_fms.c#L1160) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-262](SDD-LLR.md#llr-fcs-fms-262) | [`msa_floor`](../../apps/fcs/src/fcs_fms.c#L1184) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-263](SDD-LLR.md#llr-fcs-fms-263) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1215) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
 
 ### HLR-FCS-257 Below the minimum safe altitude
 
@@ -5268,22 +5282,34 @@ Tests naming this HLR: [`s_terrain_route`](../../tests/scenarios/test_missions.c
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-FMS-046](SDD-LLR.md#llr-fcs-fms-046) | [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1521) (fcs_fms.c) | [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
-| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
-| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
-| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
-| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
-| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
-| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
+| [LLR-FCS-FMS-046](SDD-LLR.md#llr-fcs-fms-046) | [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1576) (fcs_fms.c) | [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382) |
+| [LLR-FCS-FMS-047](SDD-LLR.md#llr-fcs-fms-047) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-048](SDD-LLR.md#llr-fcs-fms-048) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200) |
+| [LLR-FCS-FMS-049](SDD-LLR.md#llr-fcs-fms-049) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-050](SDD-LLR.md#llr-fcs-fms-050) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-051](SDD-LLR.md#llr-fcs-fms-051) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L670) |
+| [LLR-FCS-FMS-052](SDD-LLR.md#llr-fcs-fms-052) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+| [LLR-FCS-FMS-063](SDD-LLR.md#llr-fcs-fms-063) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_field_elev`](../../tests/unit/test_fms.c#L722) |
+| [LLR-FCS-FMS-070](SDD-LLR.md#llr-fcs-fms-070) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L810) |
+| [LLR-FCS-FMS-075](SDD-LLR.md#llr-fcs-fms-075) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L623) |
+| [LLR-FCS-FMS-258](SDD-LLR.md#llr-fcs-fms-258) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L293), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068) |
 | [LLR-FCS-FMS-260](SDD-LLR.md#llr-fcs-fms-260) | [`fcs_fms_route_msa`](../../apps/fcs/src/fcs_fms.c#L319) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
-| [LLR-FCS-FMS-261](SDD-LLR.md#llr-fcs-fms-261) | [`leg_msa`](../../apps/fcs/src/fcs_fms.c#L1106) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
-| [LLR-FCS-FMS-264](SDD-LLR.md#llr-fcs-fms-264) | [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L1752) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-265](SDD-LLR.md#llr-fcs-fms-265) | [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L1752) (fcs_fms.c) | [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
-| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1914) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-261](SDD-LLR.md#llr-fcs-fms-261) | [`leg_msa`](../../apps/fcs/src/fcs_fms.c#L1160) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L930) |
+| [LLR-FCS-FMS-264](SDD-LLR.md#llr-fcs-fms-264) | [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L1807) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-265](SDD-LLR.md#llr-fcs-fms-265) | [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L1807) (fcs_fms.c) | [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-266](SDD-LLR.md#llr-fcs-fms-266) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1068), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1142), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L989) |
+| [LLR-FCS-FMS-283](SDD-LLR.md#llr-fcs-fms-283) | [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1972) (fcs_fms.c) | *none* |
+
+### HLR-FCS-259 Climb at the climb speed
+
+Tests naming this HLR: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1198), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-FCS-FMS-027](SDD-LLR.md#llr-fcs-fms-027) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1023) (fcs_fms.c) | [`t_fms_oei`](../../tests/unit/test_fms.c#L647), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
+| [LLR-FCS-FMS-280](SDD-LLR.md#llr-fcs-fms-280) | [`climb_state`](../../apps/fcs/src/fcs_fms.c#L970) (fcs_fms.c) | [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1198), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
+| [LLR-FCS-FMS-281](SDD-LLR.md#llr-fcs-fms-281) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1023) (fcs_fms.c) | [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1198), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1123) |
+| [LLR-FCS-FMS-282](SDD-LLR.md#llr-fcs-fms-282) | [`speed_grant`](../../apps/fcs/src/fcs_fms.c#L993) (fcs_fms.c) | *none* |
 
 ### HLR-FCS-270 Lane supply monitoring
 

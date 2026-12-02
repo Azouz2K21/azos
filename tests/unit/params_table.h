@@ -564,6 +564,12 @@ static const prm_row_t k_param_rows[] = {
     { "FMS_ELEV_MS", (double)(FMS_ELEV_MS), 2000.0, 0.0, 4294967295.0, 0 },
     { "FMS_PATH_DEV_MAX", (double)(FMS_PATH_DEV_MAX), 60.0, -1.0e308, 1.0e308, 1 },
     { "FMS_SEQ_OVERSHOOT", (double)(FMS_SEQ_OVERSHOOT), 200.0, -1.0e308, 1.0e308, 1 },
+    { "FMS_V_CLIMB", (double)(FMS_V_CLIMB), 50.0, 20.0, 75.0, 1 },
+    { "FMS_CLIMB_BAND", (double)(FMS_CLIMB_BAND), 50.0, 5.0, 500.0, 1 },
+    { "FMS_CLIMB_BAND_OFF", (double)(FMS_CLIMB_BAND_OFF), 15.0, 1.0, 100.0, 1 },
+    { "FMS_ACCEL_CRZ", (double)(FMS_ACCEL_CRZ), 0.25, 0.02, 2.0, 1 },
+    { "FMS_ACCEL_UP_LO", (double)(FMS_ACCEL_UP_LO), 5.0, 0.5, 50.0, 1 },
+    { "FMS_ACCEL_UP_HI", (double)(FMS_ACCEL_UP_HI), 15.0, 1.0, 100.0, 1 },
     { "FMS_MSA_TOL", (double)(FMS_MSA_TOL), 30.0, 5.0, 150.0, 1 },
     { "FMS_MSA_MS", (double)(FMS_MSA_MS), 3000.0, 500.0, 20000.0, 0 },
     { "FMS_MSA_CLIMB_GRAD", (double)(FMS_MSA_CLIMB_GRAD), 0.032999999821186066, 0.01, 0.1, 1 },
@@ -3448,6 +3454,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3370u
+#define PRM_ROWS 3376u
 
 #endif /* PARAMS_TABLE_H */

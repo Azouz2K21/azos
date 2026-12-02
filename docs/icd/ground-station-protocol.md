@@ -265,15 +265,16 @@ The order of `signals` is the order of the values in every `frame` message. A si
   every en-route leg has a minimum (the grids hold its corridor of `corridor_km` either side);
   `safe`: covered and no leg below its minimum; `worst`: the leg farthest below (from 0, -1:
   none) and by how much (`short`, m); `msa_max`: the highest minimum (m above mean sea level);
-  `climb_grad`: the climb gradient planned on the first leg, `grad_min` the gradient of the
-  flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
+  `climb_grad`: the climb gradient planned on the first leg (the FMS's climb rate over its climb
+  speed `climb_spd`, m/s), `grad_min` the gradient of the flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
   performance was computed at; `perf_ok`: every condition trims with `margin_min` per cent of
-  power in hand, else `spd_ok` is the fastest ground speed at which the cruise and the climb do
-  (m/s, 0: none). `climb` and `descent` (or `null`: not covered): the least margin of the
+  power in hand; when a cruise does not, `spd_ok` is the fastest ground speed at which it does
+  (m/s, 0: none, or not needed). `climb` and `descent` (or `null`: not covered): the least margin of the
   climb-out and of the approach path over the terrain (`margin`, m, negative: terrain in the
   way), where (`at_km` from the departure or the landing point), the terrain and the path there
   (m above mean sea level) and the length checked. A performance condition (`hover_dep`,
-  `hover_dest`, `climb_top`, a leg's `cruise`; `null` when not computed): `trim` (the model holds
+  `hover_dest`, `climb_low` and `climb_top`: the climb at the climb speed leaving the departure
+  and arriving at the highest level, a leg's `cruise`; `null` when not computed): `trim` (the model holds
   it), altitude, true airspeed, vertical speed, torque of each engine (%), power required and
   available (kW, both engines), `margin` (% of the power available) and fuel flow (kg/h, both
   engines). A leg: length, course in the simulator's frame, speed, the altitude it is flown at

@@ -1189,6 +1189,52 @@ static void s_below_msa(void)
     UT_ASSERT(!W.heli.crashed);
 }
 
+/**
+ * A fast cruise does not take the climb away: with a 70 m/s leg at 1000 m above a field at sea
+ * level the FMS takes off, climbs at the climb speed (50 m/s) at its full rate, and accelerates
+ * to 70 m/s when the level is reached. The gradient over the first 10 km is well above the 3.3 %
+ * the climb-out is planned and monitored with (at 70 m/s from the start the same aircraft climbs
+ * at 1.5 %).
+ * @verifies HLR-FCS-259 LLR-FCS-FMS-280 LLR-FCS-FMS-281
+ */
+static void s_climb_speed(void)
+{
+    double t, alt10 = -1.0, t_level = -1.0, gs_climb = 0.0, vs_sum = 0.0, alt_min = 1e9;
+    int n_vs = 0;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env elev 0"));
+    UT_ASSERT(sim_command(&W, "start ground_run hdg=90"));
+    UT_ASSERT(sim_command(&W, "route load 0,60000,1000,70,flyby 0,63000,0,30,land"));
+    run(3.0);
+    engage();
+    for (t = 0.0; t < 600.0 && !W.heli.crashed; t += 0.5) {
+        double e = W.heli.pos[1], alt = -W.heli.pos[2];
+        run(0.5);
+        if (alt10 < 0.0 && e >= 10000.0) alt10 = alt;
+        if (alt > 300.0 && alt < 900.0) {
+            if (gs() > gs_climb) gs_climb = gs();
+            vs_sum += -W.heli.vel_ned[2];
+            n_vs++;
+        }
+        if (t_level < 0.0 && alt > 985.0) t_level = t;
+        if (t_level >= 0.0 && t > t_level + 15.0 && -W.heli.pos[2] < alt_min) alt_min = -W.heli.pos[2];
+        if (t_level >= 0.0 && t > t_level + 120.0) break;
+    }
+    printf("    70 m/s leg to 1000 m: %.0f m gained in the first 10 km (%.1f %%), %.1f m/s at %.0f m/s in the climb, "
+           "level after %.0f s, then %.1f m/s with the altitude never under %.0f m\n", alt10, alt10 / 100.0,
+           (n_vs > 0) ? vs_sum / n_vs : 0.0, gs_climb, t_level, gs(), alt_min);
+    UT_ASSERT(!W.heli.crashed);
+    UT_ASSERT(alt10 > 600.0);                 /* more than 6 % over the first 10 km, the take-off included */
+    UT_ASSERT(n_vs > 0 && vs_sum / n_vs > 3.5); /* the full climb rate */
+    UT_ASSERT(gs_climb < 53.0);               /* at the climb speed */
+    UT_ASSERT(t_level > 0.0 && t_level < 330.0);
+    UT_ASSERT(gs() > 68.0 && gs() < 72.0);    /* and then the cruise's, 80 s later */
+    UT_ASSERT(alt_min > 1000.0 - 15.0);       /* without giving up the level for it */
+    UT_ASSERT(fabs(-W.heli.pos[2] - 1000.0) < 10.0);
+    UT_EQ(fms(0)->phase, FMS_CRUISE);
+    UT_EQ(fms(0)->flt.active, 0);
+}
+
 void suite_missions(void)
 {
     static const ut_case_t cases[] = {
@@ -1199,6 +1245,7 @@ void suite_missions(void)
         { "mission 406 km from the route's reference point", s_mission_far },
         { "terrain: a route below its minimum is refused; at its minimum it is flown over the ridge", s_terrain_route },
         { "terrain: below the minimum safe altitude in flight, caution and recovery", s_below_msa },
+        { "mission: climb at the climb speed, then the 70 m/s cruise", s_climb_speed },
         { "mission in wind with fly-over and hover points", s_mission_wind },
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },
         { "mission: engine failure in cruise", s_mission_oei },

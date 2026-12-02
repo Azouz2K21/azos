@@ -739,12 +739,18 @@ export class MissionPanel {
     const worst = en.reduce((a, l) => (!a || l.cruise.margin < a.cruise.margin ? l : a), null);
     let t = `Performance at ${Math.round(pl.mass)} kg, ${fmt(pl.oat, 0)} °C at the field (power margin to the limits): ` +
       `hover ${pc(pl.hover_dep)} at the departure, ${pc(pl.hover_dest)} at the destination`;
-    if (pl.climb_top) t += `; climb ${fmt(pl.climb_grad * 100, 1)} % (${fmt(pl.grad_min * 100, 1)} % needed) ${pc(pl.climb_top)} arriving at ${Math.round(pl.climb_top.alt)} m`;
+    if (pl.climb_top) {
+      t += `; climb ${fmt(pl.climb_grad * 100, 1)} % at ${fmt(pl.climb_spd, 0)} m/s (${fmt(pl.grad_min * 100, 1)} % needed) ` +
+        `${pl.climb_low ? `${pc(pl.climb_low)} at the departure, ` : ''}${pc(pl.climb_top)} arriving at ${Math.round(pl.climb_top.alt)} m`;
+    }
     if (worst) t += `; cruise ${pc(worst.cruise)} at ${Math.round(worst.cruise.alt)} m, ${fmt(worst.cruise.tas, 0)} m/s`;
     t += '.';
     if (!pl.perf_ok) {
+      const cruiseShort = worst && !(worst.cruise.trim && worst.cruise.margin >= pl.margin_min);
       t += ` NOT ENOUGH POWER (less than ${fmt(pl.margin_min, 0)} % in hand): ` +
-        (pl.spd_ok > 0 ? `cruise at ${fmt(pl.spd_ok, 0)} m/s or slower.` : 'a lighter aircraft, a cooler day or a lower route is needed.');
+        (pl.spd_ok > 0 ? `cruise at ${fmt(pl.spd_ok, 0)} m/s or slower.`
+          : cruiseShort ? 'a lighter aircraft, a cooler day or a lower route is needed.'
+            : 'the hover or the climb: a lighter aircraft, a cooler day or a lower route is needed.');
       if (pl.spd_ok > 0) {
         setText(ui.spdOk, `SET SPEED ${fmt(pl.spd_ok, 0)} m/s`);
         ui.spdOk.hidden = false;

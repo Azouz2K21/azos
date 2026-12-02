@@ -709,6 +709,67 @@
  */
 #define FMS_SEQ_OVERSHOOT 200.0f
 
+/* ---- Climb speed ----------------------------------------------------------------------------- */
+
+/**
+ * Climb speed: the speed target is not above it while the mission climbs to its altitude target,
+ * m/s.
+ *
+ * At 50 m/s the helicopter model has the power for the largest climb rate (4 m/s, a gradient of 8
+ * %) within the engine limits from sea level to 4000 m at 2700 kg; at 70 m/s near sea level the
+ * cruise takes nearly all of it and the climb is 1 m/s (1.5 %), under the 3.3 % the climb-out is
+ * planned and monitored with. Valid range 20.0 .. 75.0 m/s. Source: analysis: mission-planning.md
+ * section 4.
+ */
+#define FMS_V_CLIMB 50.0f
+
+/**
+ * The mission is climbing when its altitude target is more than this above the aircraft, m.
+ *
+ * Above the altitude error of the cruise (a few metres) and of a turn; a step of the altitude
+ * target of less is flown at the cruise speed with what power is in hand. Valid range 5.0 .. 500.0
+ * m. Source: design: mission-planning.md section 6.
+ */
+#define FMS_CLIMB_BAND 50.0f
+
+/**
+ * The climb has ended when the altitude target is less than this above the aircraft, m.
+ *
+ * Hysteresis against FMS_CLIMB_BAND: the acceleration to the cruise speed starts when the level is
+ * nearly reached and does not stop for the height it costs. Valid range 1.0 .. 100.0 m. Source:
+ * design: mission-planning.md section 6.
+ */
+#define FMS_CLIMB_BAND_OFF 15.0f
+
+/**
+ * Rate at which the speed target above the climb speed is granted, and taken back, m/s2.
+ *
+ * 0.25 m/s2 at 60 m/s and 2700 kg takes 40 kW, within the power a fast cruise leaves (11 % of 674
+ * kW at 70 m/s and 1000 m); at the guidance's own acceleration the same aircraft lost 60 m in the
+ * level-off and cycled between the climb and the acceleration. Valid range 0.02 .. 2.0 m/s2.
+ * Source: analysis: mission-planning.md section 4.
+ */
+#define FMS_ACCEL_CRZ 0.25f
+
+/**
+ * The speed target above the climb speed rises while the altitude target is less than this above
+ * the aircraft, m.
+ *
+ * The altitude error of a cruise with power in hand is under 3 m. Valid range 0.5 .. 50.0 m.
+ * Source: design: mission-planning.md section 6.
+ */
+#define FMS_ACCEL_UP_LO 5.0f
+
+/**
+ * The speed target above the climb speed falls while the altitude target is more than this above
+ * the aircraft, m.
+ *
+ * Altitude before speed: an aircraft that cannot hold its level at the speed asked for is slowed
+ * until it can, well before the 30 m of the minimum safe altitude monitor and the 50 m of the climb
+ * state. Valid range 1.0 .. 100.0 m. Source: design: mission-planning.md section 6.
+ */
+#define FMS_ACCEL_UP_HI 15.0f
+
 /* ---- Minimum safe altitude ------------------------------------------------------------------- */
 
 /**

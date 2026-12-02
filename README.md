@@ -302,7 +302,8 @@ UPLOAD sends the minima with the route, and the flight computers enforce them: a
 leg below its minimum is refused in every lane (the Mission card says which leg, the terrain and
 the altitude needed), the vertical path never goes under the active leg's minimum, and in flight
 the BELOW MSA caution sounds when the aircraft is more than 30 m under it (the climb-out and the
-approach excepted). TERRAIN CHECK OFF uploads without minima, for low flights between obstacles.
+approach excepted). Whatever the cruise speed, the climb is flown at 50 m/s, where the full climb
+rate is available (8 %); the cruise speed is taken up when the level is held. TERRAIN CHECK OFF uploads without minima, for low flights between obstacles.
 When ENGAGE does nothing the page says why next to it (e.g. the collective out of its hold
 detent) and what to press with the input in use.
 

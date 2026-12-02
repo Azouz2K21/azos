@@ -764,7 +764,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 105 headers: every `typedef struct`, 220 structures with 2728 fields. Unit and meaning come from the comment of each field.
+Generated from 105 headers: every `typedef struct`, 220 structures with 2732 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1221,6 +1221,8 @@ Generated from 105 headers: every `typedef struct`, 220 structures with 2728 fie
 | `pl_s1` | `azos_f32` | m | Along-track distance on the active leg where it starts |
 | `dwell` | `azos_bool` |  | Hovering over a hover point |
 | `gates` | `azos_bool` |  | Stabilised-approach gates armed |
+| `climb_spd` | `azos_bool` |  | Climbing to the altitude target: the speed target is limited to FMS_V_CLIMB |
+| `spd_grant` | `azos_f32` | m/s | Speed target granted above FMS_V_CLIMB |
 | `unstable` | `azos_bool` |  | Outside a gate in this step |
 | `timer` | `azos_u16` |  | Steps in the dwell or in the landing hover |
 | `stable` | `azos_u16` |  | Consecutive steps stable in the landing hover |
@@ -4168,12 +4170,14 @@ Generated from 105 headers: every `typedef struct`, 220 structures with 2728 fie
 | `msa_max` | `double` | m above mean sea level | The highest minimum of the route |
 | `climb` | `plan_profile_t` |  | Climb-out from the departure |
 | `descent` | `plan_profile_t` |  | Descent and approach to the landing point |
-| `climb_grad` | `double` | m/m | Climb gradient planned on the first leg |
+| `climb_grad` | `double` |  | Climb gradient planned on the first leg, m/m: the FMS's climb rate over its climb speed (the leg's speed when that is lower) |
 | `mass_kg` | `double` | kg | Mass the performance was computed at |
 | `oat_c` | `double` | deg C | Air temperature at the field |
 | `hover_dep` | `plan_perf_t` |  | Hover out of ground effect at the departure |
 | `hover_dest` | `plan_perf_t` |  | The same at the landing point |
-| `climb_top` | `plan_perf_t` |  | Climb at the FMS's rate arriving at the highest level |
+| `climb_low` | `plan_perf_t` |  | Climb at the FMS's rate and climb speed leaving the departure |
+| `climb_top` | `plan_perf_t` |  | The same arriving at the highest level |
+| `climb_spd` | `double` | m/s | Ground speed of the climb on the first leg |
 | `perf_ok` | `bool` |  | Every condition trims with at least RPL_MARGIN_MIN of power margin |
 | `spd_ok` | `double` |  | When the cruise or the climb does not: the highest ground speed, in steps of RPL_SPD_STEP below the fastest leg's, at which the cruise at the lowest and at the highest level and the climb to the highest do, m/s (0: none, or not needed) |
 
@@ -4684,7 +4688,7 @@ Generated from 105 headers: every `typedef struct`, 220 structures with 2728 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 170 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2986 constants.
+Generated from 170 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2992 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5273,6 +5277,12 @@ Generated from 170 files: every `#define` at file level (include guards and macr
 | `FMS_ELEV_MS` | `2000u` |  | ms | Time the difference must persist to trip the monitor |
 | `FMS_PATH_DEV_MAX` | `60.0f` |  | m | Altitude off the vertical path in descent or approach that reports a guidance limit |
 | `FMS_SEQ_OVERSHOOT` | `200.0f` |  | m | Overshoot past a hover or landing point that reports a sequencing error |
+| `FMS_V_CLIMB` | `50.0f` |  | m/s | Climb speed: the speed target is not above it while the mission climbs to its altitude target |
+| `FMS_CLIMB_BAND` | `50.0f` |  | m | The mission is climbing when its altitude target is more than this above the aircraft |
+| `FMS_CLIMB_BAND_OFF` | `15.0f` |  | m | The climb has ended when the altitude target is less than this above the aircraft |
+| `FMS_ACCEL_CRZ` | `0.25f` |  | m/s2 | Rate at which the speed target above the climb speed is granted, and taken back |
+| `FMS_ACCEL_UP_LO` | `5.0f` |  | m | The speed target above the climb speed rises while the altitude target is less than this above the aircraft |
+| `FMS_ACCEL_UP_HI` | `15.0f` |  | m | The speed target above the climb speed falls while the altitude target is more than this above the aircraft |
 | `FMS_MSA_TOL` | `30.0f` |  | m | Height below the minimum safe altitude at which the aircraft is reported below it |
 | `FMS_MSA_MS` | `3000u` |  | ms | Time below the minimum safe altitude before it is reported |
 | `FMS_MSA_CLIMB_GRAD` | `0.033f` |  | m/m | Gradient of the climb-out line, from the place and altitude at which the mission started, below which the en-route minimum does not apply yet |

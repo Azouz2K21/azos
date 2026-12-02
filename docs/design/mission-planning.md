@@ -57,7 +57,8 @@ The two stretches the rule excepts are checked against the terrain within `RPL_T
 (1 km) of the track, in steps of `RPL_PROFILE_STEP_M` (250 m):
 
 - **Climb-out**: from `RPL_DEP_SKIP_M` (1 km) after the departure until the first leg's minimum
-  (or its level) is reached, at the flight management's climb (4 m/s at the leg's speed). The
+  (or its level) is reached, at the flight management's climb (4 m/s at its climb speed of
+  50 m/s, or the leg's speed when that is lower: 8 % at 50 m/s). The
   terrain must stay under the climb by 0.8 % of the distance flown (PANS-OPS departure: obstacle
   identification surface 2.5 % under a procedure design gradient of 3.3 %), at most 150 m.
 - **Descent**: from the landing point back along the route while the flight management's
@@ -80,18 +81,38 @@ forecast wind giving the true airspeed for the planned ground speed:
 |---|---|
 | Hover out of ground effect (`RPL_HOVER_HEIGHT_M`, 30 m) | departure, landing point |
 | Cruise at the leg's level and speed | every en-route leg |
-| Climb at the flight management's rate (4 m/s) at the cruise speed | arriving at the highest level |
+| Climb at the flight management's rate (4 m/s) and climb speed (50 m/s, `FMS_V_CLIMB`) | leaving the departure, and arriving at the highest level |
 
 Each gives the shaft power required, the power available at the engine limits the flight
 computers apply with all engines operating (the transmission's take-off torque, 2 x 78 %, or the
 N1 limit where the air is thin), the margin in per cent of the power available, and the fuel
 flow. A plan is "performance ok" when every condition trims with at least `RPL_MARGIN_MIN` (5 %)
-in hand. When the cruise or the climb does not, the plan also gives the fastest ground speed, in
-steps of `RPL_SPD_STEP` (5 m/s) down to `RPL_SPD_MIN` (30 m/s), at which the cruise at the lowest
-and at the highest level and the climb to the highest do (`spd_ok`).
+in hand. When a cruise does not, the plan also gives the fastest ground speed, in steps of
+`RPL_SPD_STEP` (5 m/s) down to `RPL_SPD_MIN` (30 m/s), at which the cruise at the lowest and at
+the highest level does (`spd_ok`).
 
-The climb gradient planned (4 m/s over the leg speed) is shown against the 3.3 % of the
+The climb gradient planned (4 m/s over the climb speed) is shown against the 3.3 % of the
 flight computers' climb-out line (section 6).
+
+**Why a climb speed.** The power a fast cruise takes leaves little for a climb, and the least
+where the air is densest. The model at 2700 kg, 15 deg C at sea level, against the 674 kW the
+transmission allows:
+
+| Ground speed | Level flight near sea level | Left for the climb | Climb |
+|---|---|---|---|
+| 50 m/s | 375 kW | 299 kW | 4 m/s (the FMS's limit), 8 % |
+| 60 m/s | 470 kW | 204 kW | 4 m/s, 6.7 % |
+| 70 m/s | 618 kW | 56 kW | 1 m/s, 1.5 % (measured) |
+| 75 m/s | 715 kW | none | cannot hold the level |
+
+The first trial of the flight from Los Angeles to San Francisco, planned at 70 m/s with the
+climb at the cruise speed, climbed at 1.5 % and flew into the Santa Monica mountains 21 km
+after the take-off, the BELOW MSA caution on: the plan had taken the climb's power at the top,
+where it is easy. Since then the flight management climbs at 50 m/s whatever the cruise speed
+(HLR-FCS-259), grants the speed above it at 0.25 m/s2 once the level is held and takes it back
+when the altitude sags, and the plan checks the climb at the departure as well as at the top.
+Measured (scenario "climb at the climb speed"): 841 m gained in the first 10 km (8.4 %,
+take-off included), 4.0 m/s at 50 m/s.
 
 ## 5 Terrain data without the command line
 
@@ -122,6 +143,14 @@ loaded again and the aircraft, if on the ground, is put back on its skids on the
   goes below the lower of the minimum and the approach path to the landing point, so an early
   descent toward a lower waypoint waits for the leg to end, and the descent for the landing is
   the one way below.
+- **Climb speed** (HLR-FCS-259): while the altitude target is more than `FMS_CLIMB_BAND` (50 m)
+  above the aircraft, until it is less than `FMS_CLIMB_BAND_OFF` (15 m) above, the speed target
+  is not above `FMS_V_CLIMB` (50 m/s): the climb rate commanded is then available at any cruise
+  speed (section 4). The speed above it is granted at `FMS_ACCEL_CRZ` (0.25 m/s2) while the
+  aircraft is within `FMS_ACCEL_UP_LO` (5 m) under its altitude target, and taken back at the
+  same rate while it is more than `FMS_ACCEL_UP_HI` (15 m) under: altitude before speed. An
+  aircraft asked for a cruise the power does not allow flies the fastest speed at which it holds
+  its level.
 - **Monitor** (HLR-FCS-257): in a mission, airborne, whoever flies, an altitude more than
   `FMS_MSA_TOL` (30 m: the altitude-keeping error of the flight management plus the altimetry
   error of the model) under the minimum that applies for `FMS_MSA_MS` (3 s) raises the BELOW MSA

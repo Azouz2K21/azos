@@ -340,6 +340,8 @@ typedef struct {
     azos_f32 pl_s1;              /**< Along-track distance on the active leg where it starts, m. */
     azos_bool dwell;             /**< Hovering over a hover point. */
     azos_bool gates;             /**< Stabilised-approach gates armed. */
+    azos_bool climb_spd;         /**< Climbing to the altitude target: the speed target is limited to FMS_V_CLIMB. */
+    azos_f32 spd_grant;          /**< Speed target granted above FMS_V_CLIMB, m/s. */
     azos_bool unstable;          /**< Outside a gate in this step. */
     azos_u16 timer;              /**< Steps in the dwell or in the landing hover. */
     azos_u16 stable;             /**< Consecutive steps stable in the landing hover. */

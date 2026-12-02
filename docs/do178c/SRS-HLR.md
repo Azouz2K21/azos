@@ -3166,6 +3166,27 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
 - **Allocation:** P0 (fcs_fms: monitor), P2 (fault, alert)
 - **DAL:** B
 
+### HLR-FCS-259 Climb at the climb speed
+
+- **Requirement:** While the altitude target of a mission is more than 50 m above the aircraft,
+  until it is less than 15 m above it, the FMS shall limit the speed target of the leg to the
+  climb speed (50 m/s). The speed target above the climb speed shall then be granted at
+  0.25 m/s2 while the aircraft is within 5 m under its altitude target or above it, and taken
+  back at the same rate while it is more than 15 m under.
+- **Rationale:** The climb rate the FMS commands (up to 4 m/s) must be available within the
+  engine limits whatever speed is planned for the cruise: the climb-out is planned against the
+  terrain, and monitored (HLR-FCS-257), with the gradient it gives. Near sea level a cruise at
+  70 m/s takes nearly all the power the transmission allows; climbing at that speed the aircraft
+  gained 1 m/s (1.5 %) and, in the first trial of a flight from Los Angeles to San Francisco,
+  flew into the Santa Monica mountains 21 km after the take-off with the BELOW MSA caution on.
+  At 50 m/s the same aircraft climbs at 4 m/s (8 %) from sea level to 4000 m. The acceleration
+  to a fast cruise takes power too: at the guidance's own acceleration the level-off at 1000 m
+  toward 70 m/s lost 60 m and fell back into the climb, again and again; granted at 0.25 m/s2,
+  and taken back when the altitude sags, the speed asked for is reached when the power allows it
+  and otherwise the fastest speed at which the level is held.
+- **Allocation:** P0 (fcs_fms)
+- **DAL:** A
+
 ## 21 FCS: electrical power and lane power supply
 
 Design, feed table and measured behaviour: [electrical-power.md](../design/electrical-power.md).
