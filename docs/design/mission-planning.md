@@ -241,6 +241,13 @@ the plan:
 approach and landing 15 to 31 kg, more for the faster cruise, whose descent is longer at the
 descent speed.)
 
+These are the route from the airport's reference point, as the tests fly it. The MISSION tab's
+START AT KLAX places the aircraft at the end of runway 7L, 1.5 km south-west of it (the start
+spots of the simulator), and the plan starts from there: that corridor passes 2422 m of terrain
+instead of 2608 m, the minimum is 3030 m, RAISE CRUISE gives 3038 m and 39 kg short at 75 m/s,
+and 3998 m at 70 m/s needs 553 kg, 2 kg spare after the minute of ground running before the
+upload.
+
 The air is thinner higher up, and at these speeds most of the power goes into drag: the
 kilometre costs less fuel at 4000 m than at 3200 m, and far less than at low level.
 

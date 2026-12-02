@@ -400,15 +400,16 @@ at 542 km).
 
 **Los Angeles to San Francisco.** On the MISSION tab:
 
-1. FROM `KLAX`, TO `KSFO`, **START AT KLAX**.
+1. FROM `KLAX`, TO `KSFO`, **START AT KLAX** (the aircraft is placed at the end of runway 7L,
+   1.5 km from the airport's reference point; the plan starts from there).
 2. The first time only: **BUILD TERRAIN** (the elevation along the route, about 105 MB of free
    tiles, a few minutes; kept for the next time).
-3. TERRAIN is red: the direct leg at 300 m is 2872 m under its minimum of 3210 m (2608 m of
-   terrain near Mount Pinos + 600 m); the power is short at 75 m/s that low, and the fuel by
-   205 kg. **RAISE CRUISE TO 3180 m** (above the field: 3218 m) makes terrain and performance
-   green; the fuel stays red, 30 kg short.
+3. TERRAIN is red: the direct leg at 300 m is 2692 m under its minimum of 3030 m (2422 m of
+   terrain west of Mount Pinos + 600 m); the power is short at 75 m/s that low, and the fuel by
+   204 kg. **RAISE CRUISE TO 3000 m** (above the field: 3038 m) makes terrain and performance
+   green; the fuel stays red, 39 kg short.
 4. Set the CRUISE to 3960 m (3998 m) and 70 m/s: all green, 553 kg needed with the 92 kg
-   reserve, landing with 94 kg after 2 h 25 min.
+   reserve, 2 kg spare, landing with 94 kg after 2 h 25 min.
 5. **UPLOAD** (every lane accepts it), the collective in its hold detent, **ENGAGE**. The tanks
    are full at START AT and the rotor turning on the ground burns about 3.5 kg a minute: after a
    long BUILD TERRAIN press START AT KLAX again (it fills them) before UPLOAD.
@@ -439,11 +440,11 @@ lane's position error ([mission-planning.md](docs/design/mission-planning.md) se
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
-![KLAX to KSFO at 300 m and 75 m/s: the leg is 2872 m below its minimum safe altitude (2608 m of terrain near Mount Pinos plus 600 m), the power and the fuel short, with RAISE CRUISE, STEP CLIMBS and SET SPEED](docs/images/mission-terrain-check.png)
+![KLAX to KSFO at 300 m and 75 m/s: the leg is 2692 m below its minimum safe altitude (2422 m of terrain west of Mount Pinos plus 600 m), the power and the fuel short, with RAISE CRUISE, STEP CLIMBS and SET SPEED](docs/images/mission-terrain-check.png)
 
-![The same route after RAISE CRUISE: terrain and performance green, the fuel 30 kg short of the route and the 30 minute reserve](docs/images/mission-fuel-short.png)
+![The same route after RAISE CRUISE: terrain and performance green, the fuel 39 kg short of the route and the 30 minute reserve](docs/images/mission-fuel-short.png)
 
-![At 3998 m and 70 m/s: terrain, performance and fuel green, uploaded and accepted by every lane, ready to engage](docs/images/mission-terrain-safe.png)
+![At 3998 m and 70 m/s: terrain, performance and fuel green (2 kg spare), uploaded and accepted by every lane, ready to engage](docs/images/mission-terrain-safe.png)
 
 ![BUILD TERRAIN for a route the grids do not hold yet: the simulator downloads the elevation along it, with the progress on the page](docs/images/mission-build-terrain.png)
 
