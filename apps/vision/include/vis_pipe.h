@@ -93,7 +93,7 @@ typedef struct {
     azos_u8 qpre[HAL_VIS_EYES][VIS_QPIX];  /**< Prefiltered, quarter size. */
     azos_s16 disp[VIS_PIX];                /**< Disparity of the left picture, 1/VIS_SUB px of the full size (VIS_DISP_NONE: none). */
     azos_s16 row[VIS_W];                   /**< One matched row. */
-    azos_f32 near[VIS_UW];                 /**< Per level column: forward distance of the nearest sighting, m (0: none). */
+    azos_f32 nearest[VIS_UW];              /**< Per level column: forward distance of the nearest sighting, m (0: none). */
     azos_f32 nsig[VIS_UW];                 /**< Per level column: sigma of that sighting's distance, m. */
     const azos_u8 *src[HAL_VIS_EYES];      /**< The pictures in work, as the cameras gave them. */
     vis_fix_t fix;                         /**< Where the aircraft was at the exposure. */

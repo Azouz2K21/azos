@@ -229,7 +229,7 @@ static void sight_cols(vis_pipe_t *p, azos_u32 u0, azos_u32 n)
         vis_hit_t hits[VIS_HITS_MAX];
         azos_u8 k = vis_cells_hits(&p->cells, &p->view, (azos_u16)u, hits, (azos_u8)VIS_HITS_MAX);
         azos_u8 i;
-        p->near[u] = (k > 0u) ? hits[0].fwd : 0.0f;
+        p->nearest[u] = (k > 0u) ? hits[0].fwd : 0.0f;
         p->nsig[u] = (k > 0u) ? hits[0].sigma : 0.0f;
         for (i = 0; i < k; i++) {
             azos_f32 dn = (hits[i].fwd * cpsi) - (hits[i].right * spsi);
@@ -263,7 +263,7 @@ static azos_bool map_rows(vis_pipe_t *p)
         look.cpsi = cosf(p->fix.psi);
         look.spsi = sinf(p->fix.psi);
         look.seen = p->cells.seen;
-        look.near = p->near;
+        look.nearest = p->nearest;
         look.sigma = p->nsig;
         vis_map_fade_rows(&p->map, r0, (azos_u16)VIS_Q_MAP, &look);
     } else if (p->stage == (azos_u8)VIS_ST_LABEL) {

@@ -87,7 +87,7 @@ typedef struct {
 typedef struct {
     azos_f32 cpsi, spsi;       /**< Cosine and sine of the true heading. */
     const azos_u8 *seen;       /**< Per level column: a matched pixel fell in it (VIS_UW entries). */
-    const azos_f32 *near;      /**< Per level column: forward distance of the nearest sighting, m (0: none). */
+    const azos_f32 *nearest;   /**< Per level column: forward distance of the nearest sighting, m (0: none). */
     const azos_f32 *sigma;     /**< Per level column: sigma of that sighting's distance, m. */
 } vis_look_t;
 

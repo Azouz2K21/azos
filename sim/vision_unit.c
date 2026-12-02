@@ -1,0 +1,563 @@
+/**
+ * @file vision_unit.c
+ * @brief The simulated vision computer (vision_unit.h): its AZOS instance and application, and
+ *        the hardware behind its HAL. Test-equipment requirements TE-VIS-*: docs/design/vision.md
+ *        section 10.
+ */
+#include "vision_unit.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "phys_params.h"
+#include "vis_icd.h"
+#include "world.h"
+
+/** Command words: `vision <verb> <arg> <mode> <value>`. */
+enum { SW_VERB = 1, SW_ARG, SW_MODE, SW_VALUE, SW_MAX };
+
+static const char *const k_link_fault[SVU_LINK_COUNT] = { "ok", "off", "corrupt" };
+static const char *const k_nav_fault[SVU_NAV_COUNT] = { "ok", "fail", "hdg" };
+static const char *const k_lane[HAL_LANES] = { "a", "b", "c" };
+static const char *const k_outcome[] = { "none", "mapped", "camera", "align", "nofix", "place" };
+
+/** Maintenance names of the vision faults, by code ("" for a code without a fault). */
+#define SVU_FAULT_NAME(name, code, text) [code] = text,
+static const char *const k_fault_name[AZOS_U32_BITS] = { VIS_FAULTS_MAINT(SVU_FAULT_NAME) };
+
+/** TE-VIS-L01: find shall return the index of a word in a table, -1 when it is not there. */
+static int find(const char *const *table, int n, const char *word)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        if (strcmp(table[i], word) == 0) return i;
+    }
+    return -1;
+}
+
+/* ---- HAL of the unit ------------------------------------------------------------------------ */
+
+/** TE-VIS-L02: calib_read shall give the calibration of a camera from its lens and mounting as
+    built (sim_camera_lens), the picture size and the nominal tilt; HAL_E_INVALID when a failure of
+    the calibration memory is injected or the camera does not exist. */
+static hal_status_t calib_read(void *ctx, azos_u8 eye, hal_vis_calib_t *out)
+{
+    const world_t *w = (const world_t *)ctx;
+    cam_lens_t L;
+    int i;
+    if (w->vis.calib_fail || eye >= (azos_u8)HAL_VIS_EYES) return HAL_E_INVALID;
+    sim_camera_lens((int)eye, &L);
+    memset(out, 0, sizeof(*out));
+    out->width = (azos_u16)CAM_W;
+    out->height = (azos_u16)CAM_H;
+    out->fx = (float)L.fx;
+    out->fy = (float)L.fy;
+    out->cx = (float)L.cx;
+    out->cy = (float)L.cy;
+    out->k1 = (float)L.k1;
+    out->k2 = (float)L.k2;
+    out->p1 = (float)L.p1;
+    out->p2 = (float)L.p2;
+    for (i = 0; i < AX_N; i++) {
+        out->pos[i] = (float)L.pos[i];
+        out->rot[i] = (float)L.rot[i];
+    }
+    out->tilt = (float)(CAM_TILT_DEG * PHYS_D2R);
+    return HAL_OK;
+}
+
+/** TE-VIS-L03: frame_read shall give the frame grabber's newest picture of a camera: when the
+    cameras delivered a frame with a picture of it that the grabber does not hold yet, copy it in
+    first. The exposure time shall be on the unit's clock (its AZOS time less the time since the
+    exposure). HAL_E_INVALID when the cameras are off, the camera gave no picture, or the picture
+    was exposed before the unit started. */
+static hal_status_t frame_read(void *ctx, azos_u8 eye, hal_vis_frame_t *out)
+{
+    world_t *w = (world_t *)ctx;
+    sim_vision_t *v = &w->vis;
+    const cam_frame_t *f = sim_camera_frame(w);
+    uint64_t now = azos_time_us(&v->os);
+    uint64_t ago;
+    memset(out, 0, sizeof(*out));
+    if (eye >= (azos_u8)HAL_VIS_EYES || !w->cam.on || f->seq == 0u || !f->valid[eye]) return HAL_E_INVALID;
+    if (f->seq != v->grab_seq[eye]) {
+        memcpy(v->px[eye], f->px[eye], sizeof(v->px[eye]));
+        v->grab_seq[eye] = f->seq;
+        v->grab_us[eye] = f->t_us;
+        v->grab_exp_ms = f->exp_ms;
+        v->grab_gain = f->gain;
+    }
+    ago = w->us - v->grab_us[eye];
+    if (ago > now) return HAL_E_INVALID;
+    out->px = v->px[eye];
+    out->seq = v->grab_seq[eye];
+    out->t_us = now - ago;
+    out->exp_ms = v->grab_exp_ms;
+    out->gain = v->grab_gain;
+    return HAL_OK;
+}
+
+/** TE-VIS-L04: nav_read shall give what the source's words carry now (nav_step). */
+static hal_status_t nav_read(void *ctx, azos_u8 src, hal_vis_nav_t *out)
+{
+    const world_t *w = (const world_t *)ctx;
+    if (src >= (azos_u8)HAL_VIS_NAV_SOURCES) return HAL_E_INVALID;
+    *out = w->vis.nav[src];
+    return HAL_OK;
+}
+
+/** TE-VIS-L05: link_send shall frame the message (hdlc_encode, address HAL_VIS_LINK_ADDR, channel
+    HAL_VIS_LINK_CH) and queue it in the lane's transmitter; HAL_E_HW when the lane does not exist,
+    the message does not frame or the transmitter has no room for it. */
+static hal_status_t link_send(void *ctx, azos_u8 lane, const azos_u8 *bytes, azos_u16 len)
+{
+    world_t *w = (world_t *)ctx;
+    uint8_t wire[BP_HDLC_WIRE_MAX];
+    svu_link_t *k;
+    azos_u16 n;
+    if (lane >= (azos_u8)HAL_LANES) return HAL_E_HW;
+    k = &w->vis.link[lane];
+    n = hdlc_encode((azos_u8)HAL_VIS_LINK_ADDR, (azos_u8)HAL_VIS_LINK_CH, bytes, len, wire, (azos_u16)sizeof(wire));
+    if (n == 0u || (size_t)k->tx_n + n > sizeof(k->tx)) return HAL_E_HW;
+    memcpy(&k->tx[k->tx_n], wire, n);
+    k->tx_n = (uint16_t)(k->tx_n + n);
+    return HAL_OK;
+}
+
+static const hal_vis_ops_t k_ops = { calib_read, frame_read, nav_read, link_send };
+
+/* ---- Navigation sources ------------------------------------------------------------------- */
+
+/** TE-VIS-L06: nav_step shall set what each source's words carry: roll, pitch and true heading of
+    the aircraft with the source's biases (SVU_ROLL_BIAS_DEG, SVU_PITCH_BIAS_DEG, SVU_HDG_BIAS_DEG,
+    and the injected heading bias); the position (with the source's error SVU_GNSS_ERR_*_M),
+    altitude above mean sea level and true velocities, sampled every SVU_GNSS_PERIOD_STEPS steps
+    (source 2 SVU_GNSS_PHASE_STEPS later); and the height of the aircraft's reference point above
+    the ground, valid up to SVU_RADALT_MAX_M. An injected failure leaves no validity bit. */
+static void nav_step(world_t *w)
+{
+    static const double roll[HAL_VIS_NAV_SOURCES] = SVU_ROLL_BIAS_DEG;
+    static const double pitch[HAL_VIS_NAV_SOURCES] = SVU_PITCH_BIAS_DEG;
+    static const double hdg[HAL_VIS_NAV_SOURCES] = SVU_HDG_BIAS_DEG;
+    static const double err_n[HAL_VIS_NAV_SOURCES] = SVU_GNSS_ERR_N_M;
+    static const double err_e[HAL_VIS_NAV_SOURCES] = SVU_GNSS_ERR_E_M;
+    sim_vision_t *v = &w->vis;
+    const heli_t *h = &w->heli;
+    double c = cos(w->geo_conv), s = sin(w->geo_conv);
+    int i;
+    for (i = 0; i < (int)HAL_VIS_NAV_SOURCES; i++) {
+        hal_vis_nav_t *o = &v->nav[i];
+        double psi = h->psi + w->geo_conv + (hdg[i] * PHYS_D2R);
+        double height = -h->pos[AX_Z] - world_ground(w, h->pos[AX_X], h->pos[AX_Y]);
+        if (v->nav_fault[i] == (uint8_t)SVU_NAV_HDG) psi += v->nav_bias_deg[i] * PHYS_D2R;
+        psi = fmod(fmod(psi, PHYS_TWO_PI) + PHYS_TWO_PI, PHYS_TWO_PI);
+        o->phi = (float)(h->phi + roll[i] * PHYS_D2R);
+        o->theta = (float)(h->theta + pitch[i] * PHYS_D2R);
+        o->psi = (float)psi;
+        if ((w->steps + (uint64_t)i * SVU_GNSS_PHASE_STEPS) % SVU_GNSS_PERIOD_STEPS == 0u || o->valid == 0u) {
+            o->pos = world_geo(w, h->pos[AX_X] + err_n[i], h->pos[AX_Y] + err_e[i]);
+            o->alt = (float)(w->geo_elev - h->pos[AX_Z]);
+            o->vel_n = (float)(h->vel_ned[AX_X] * c - h->vel_ned[AX_Y] * s);
+            o->vel_e = (float)(h->vel_ned[AX_X] * s + h->vel_ned[AX_Y] * c);
+            o->vel_d = (float)h->vel_ned[AX_Z];
+        }
+        o->height = (float)height;
+        o->valid = (uint8_t)(HAL_VIS_NAV_ATT | HAL_VIS_NAV_POS);
+        if (height <= SVU_RADALT_MAX_M) o->valid = (uint8_t)(o->valid | HAL_VIS_NAV_HGT);
+        if (v->nav_fault[i] == (uint8_t)SVU_NAV_FAIL) o->valid = 0u;
+    }
+}
+
+/* ---- Links -------------------------------------------------------------------------------- */
+
+/** TE-VIS-L07: wire_byte shall pass one byte of a link through the monitor: a frame that ends
+    with the unit's address and channel is decoded (vis_icd_decode) and, when accepted, kept as the
+    link's last report with the time; any other ending frame is counted as refused. */
+static void wire_byte(world_t *w, svu_link_t *k, uint8_t b)
+{
+    hdlc_event_t ev = hdlc_rx_byte(&k->mon, b);
+    if (ev == HDLC_FRAME) {
+        const hdlc_rx_t *m = &k->mon;
+        hal_vis_report_t r;
+        azos_u8 bad = 0u;
+        vis_icd_result_t res = VIS_ICD_E_LENGTH;
+        if (m->buf[BP_HDLC_IDX_ADDR] == (uint8_t)HAL_VIS_LINK_ADDR && m->buf[BP_HDLC_IDX_CH] == (uint8_t)HAL_VIS_LINK_CH) {
+            res = vis_icd_decode(&m->buf[BP_HDLC_HDR], (azos_u16)(m->len - BP_HDLC_HDR), &r, &bad);
+        }
+        if (res == VIS_ICD_OK) {
+            k->rpt = r;
+            k->rpt_us = w->us;
+            k->good++;
+        } else {
+            k->last_err = (uint8_t)res;
+            k->bad++;
+        }
+    } else if (ev != HDLC_NONE) {
+        k->last_err = 0u;
+        k->bad++;
+    } else {
+        /* frame in progress */
+    }
+}
+
+/** TE-VIS-L08: wire_step shall move at most SVU_LINK_BYTES_STEP bytes of each link's transmitter
+    onto its wire (1 Mbit/s, 8N1): none arrives on a cut wire, and on a corrupting one the lowest
+    bit of every SVU_CORRUPT_EVERY-th byte is flipped; each byte that arrives goes to the monitor. */
+static void wire_step(world_t *w)
+{
+    sim_vision_t *v = &w->vis;
+    int i;
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        svu_link_t *k = &v->link[i];
+        uint16_t n = (k->tx_n < SVU_LINK_BYTES_STEP) ? k->tx_n : (uint16_t)SVU_LINK_BYTES_STEP;
+        uint16_t j;
+        for (j = 0; j < n; j++) {
+            uint8_t b = k->tx[j];
+            k->bytes++;
+            if (k->fault == (uint8_t)SVU_LINK_OFF) continue;
+            if (k->fault == (uint8_t)SVU_LINK_CORRUPT && ++v->corrupt_count >= SVU_CORRUPT_EVERY) {
+                v->corrupt_count = 0u;
+                b ^= 1u;
+            }
+            wire_byte(w, k, b);
+        }
+        memmove(k->tx, &k->tx[n], (size_t)(k->tx_n - n));
+        k->tx_n = (uint16_t)(k->tx_n - n);
+    }
+}
+
+/* ---- The unit ------------------------------------------------------------------------------ */
+
+/** TE-VIS-L09: boot shall start the unit: the processor port, the HAL, the application's AZOS
+    configuration (vis_app_init) and AZOS; a unit that does not start is reported and stays off. */
+static void boot(world_t *w)
+{
+    sim_vision_t *v = &w->vis;
+    int i;
+    azos_port_host_init(&v->host, &v->port);
+    v->hal.ops = &k_ops;
+    v->hal.ctx = w;
+    memset(v->grab_seq, 0, sizeof(v->grab_seq));
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        v->link[i].tx_n = 0u;
+        hdlc_rx_reset(&v->link[i].mon);
+    }
+    if (vis_app_init(&v->app, &v->os, &v->port, &v->hal) != AZOS_OK || azos_start(&v->os) != AZOS_OK) {
+        world_event(w, "ALERT", "Vision computer failed to start AZOS");
+        v->on = false;
+        v->running = false;
+        return;
+    }
+    v->running = true;
+    v->boots++;
+    v->wdg_kicks_seen = v->host.wdg_kicks;
+    v->last_kick_us = w->us;
+    v->cpu_acc_ms = 0.0;
+    v->cpu_seq = 0u;
+    if (v->boots > 1u) world_event(w, "INFO", "Vision computer started (start %u)", (unsigned)v->boots);
+}
+
+/** TE-VIS-L10: reboot shall stop the unit and start it again SVU_REBOOT_DELAY_MS later. */
+static void reboot(world_t *w, const char *why)
+{
+    sim_vision_t *v = &w->vis;
+    world_event(w, "WARN", "Vision computer reset: %s", why);
+    v->running = false;
+    v->boot_at_us = w->us + (uint64_t)SVU_REBOOT_DELAY_MS * PHYS_US_PER_MS;
+}
+
+void sim_vision_init(sim_vision_t *v)
+{
+    memset(v, 0, sizeof(*v));
+}
+
+/** TE-VIS-L11: sim_vision_restart shall start a powered unit again at once (its map and its
+    pictures belong to the world before). */
+void sim_vision_restart(world_t *w)
+{
+    sim_vision_t *v = &w->vis;
+    v->running = false;
+    v->boot_at_us = w->us;
+}
+
+/** TE-VIS-L12: sim_vision_step shall set the navigation sources; and for a powered unit start it
+    when it is due, run one AZOS tick with the backplane's tick and release time, adding the
+    processor time to the picture in work, reset it when AZOS asks or its watchdog is not served
+    within WORLD_WDG_TIMEOUT_MS, and move the links' bytes. */
+void sim_vision_step(world_t *w)
+{
+    sim_vision_t *v = &w->vis;
+    nav_step(w);
+    if (!v->on) return;
+    if (!v->running && w->us >= v->boot_at_us) boot(w);
+    if (v->running) {
+        uint32_t t0 = azos_port_host_cpu_us();
+        v->host.now_tick = w->steps;
+        v->host.release_us = w->realtime ? azos_port_host_wall_us() : 0u;
+        azos_tick(&v->os);
+        v->cpu_acc_ms += (double)(uint32_t)(azos_port_host_cpu_us() - t0) / (double)PHYS_US_PER_MS;
+        if (v->app.sense.work_seq != v->cpu_seq) {
+            v->cpu_ms = v->cpu_acc_ms;
+            v->cpu_acc_ms = 0.0;
+            v->cpu_seq = v->app.sense.work_seq;
+        }
+        if (v->host.wdg_kicks != v->wdg_kicks_seen) {
+            v->wdg_kicks_seen = v->host.wdg_kicks;
+            v->last_kick_us = w->us;
+        }
+        if (v->host.reset_requested) {
+            reboot(w, "AZOS health monitor module reset");
+        } else if (w->us - v->last_kick_us > (uint64_t)WORLD_WDG_TIMEOUT_MS * PHYS_US_PER_MS) {
+            reboot(w, "watchdog timeout");
+        }
+    }
+    wire_step(w);
+}
+
+/** TE-VIS-L13: power shall switch the unit (and the cameras with it) on or off; a unit switched
+    on starts at once. */
+static void power(world_t *w, bool on)
+{
+    sim_vision_t *v = &w->vis;
+    char *cam[SW_ARG + 1];
+    char w0[] = "cam", w1[] = "on";
+    if (on == v->on) return;
+    v->on = on;
+    v->running = false;
+    v->boot_at_us = w->us;
+    if (on && !w->cam.on) {
+        cam[0] = w0;
+        cam[SW_VERB] = w1;
+        (void)sim_camera_command(w, cam, SW_ARG);
+    }
+    world_event(w, "INFO", "Vision computer %s", on ? "on" : "off");
+}
+
+/** TE-VIS-L14: sim_vision_command shall execute `vision on|off`, `vision reset`,
+    `vision calib fail|ok` (at the next start), `vision nav 1|2 ok|fail`, `vision nav 1|2 hdg <deg>`
+    and `vision link a|b|c|all ok|off|corrupt`, and refuse anything else. */
+bool sim_vision_command(world_t *w, char **tok, int n)
+{
+    sim_vision_t *v = &w->vis;
+    if (n == SW_ARG && (strcmp(tok[SW_VERB], "on") == 0 || strcmp(tok[SW_VERB], "off") == 0)) {
+        power(w, strcmp(tok[SW_VERB], "on") == 0);
+        return true;
+    }
+    if (n == SW_ARG && strcmp(tok[SW_VERB], "reset") == 0) {
+        if (!v->on) return false;
+        reboot(w, "commanded");
+        return true;
+    }
+    if (n == SW_MODE && strcmp(tok[SW_VERB], "calib") == 0) {
+        const int m = find(k_nav_fault, SVU_NAV_HDG, tok[SW_ARG]);
+        if (m < 0) return false;
+        v->calib_fail = m == SVU_NAV_FAIL;
+        world_event(w, v->calib_fail ? "WARN" : "INFO", "Vision calibration memory: %s (at the next start)",
+                    v->calib_fail ? "fails its check" : "good");
+        return true;
+    }
+    if ((n == SW_VALUE || n == SW_MAX) && strcmp(tok[SW_VERB], "nav") == 0) {
+        const int s = atoi(tok[SW_ARG]) - 1;
+        const int m = find(k_nav_fault, SVU_NAV_COUNT, tok[SW_MODE]);
+        double bias = 0.0;
+        if (s < 0 || s >= (int)HAL_VIS_NAV_SOURCES || m < 0) return false;
+        if (m == SVU_NAV_HDG) {
+            char *end = NULL;
+            if (n != SW_MAX) return false;
+            bias = strtod(tok[SW_VALUE], &end);
+            if (end == tok[SW_VALUE] || *end != '\0' || !(fabs(bias) <= SVU_NAV_BIAS_MAX_DEG)) return false;
+        } else if (n != SW_VALUE) {
+            return false;
+        }
+        v->nav_fault[s] = (uint8_t)m;
+        v->nav_bias_deg[s] = bias;
+        world_event(w, m == SVU_NAV_OK ? "INFO" : "WARN", "Vision navigation source %d: %s", s + 1,
+                    m == SVU_NAV_OK ? "failure removed" : (m == SVU_NAV_FAIL ? "failed" : "heading off"));
+        return true;
+    }
+    if (n == SW_VALUE && strcmp(tok[SW_VERB], "link") == 0) {
+        const int l = find(k_lane, HAL_LANES, tok[SW_ARG]);
+        const bool all = strcmp(tok[SW_ARG], "all") == 0;
+        const int m = find(k_link_fault, SVU_LINK_COUNT, tok[SW_MODE]);
+        int i;
+        if (m < 0 || (l < 0 && !all)) return false;
+        for (i = 0; i < (int)HAL_LANES; i++) {
+            if (all || i == l) v->link[i].fault = (uint8_t)m;
+        }
+        world_event(w, m == SVU_LINK_OK ? "INFO" : "WARN", "Vision link to lane %s: %s", tok[SW_ARG], k_link_fault[m]);
+        return true;
+    }
+    return false;
+}
+
+/** TE-VIS-L15: sim_vision_fault_clear shall remove every injected failure of the unit. */
+void sim_vision_fault_clear(world_t *w)
+{
+    sim_vision_t *v = &w->vis;
+    int i;
+    v->calib_fail = false;
+    for (i = 0; i < (int)HAL_VIS_NAV_SOURCES; i++) {
+        v->nav_fault[i] = (uint8_t)SVU_NAV_OK;
+        v->nav_bias_deg[i] = 0.0;
+    }
+    for (i = 0; i < (int)HAL_LANES; i++) v->link[i].fault = (uint8_t)SVU_LINK_OK;
+}
+
+/** TE-VIS-L16: sim_vision_fault_text shall write the command of injected failure item: 0 the
+    calibration, then each navigation source, then each link; false when it has none. */
+bool sim_vision_fault_text(const world_t *w, int item, char *out, size_t size)
+{
+    const sim_vision_t *v = &w->vis;
+    if (item == 0) {
+        if (!v->calib_fail) return false;
+        snprintf(out, size, "vision calib fail");
+        return true;
+    }
+    item--;
+    if (item < (int)HAL_VIS_NAV_SOURCES) {
+        if (v->nav_fault[item] == (uint8_t)SVU_NAV_OK) return false;
+        if (v->nav_fault[item] == (uint8_t)SVU_NAV_HDG) snprintf(out, size, "vision nav %d hdg %g", item + 1, v->nav_bias_deg[item]);
+        else snprintf(out, size, "vision nav %d fail", item + 1);
+        return true;
+    }
+    item -= (int)HAL_VIS_NAV_SOURCES;
+    if (item < (int)HAL_LANES && v->link[item].fault != (uint8_t)SVU_LINK_OK) {
+        snprintf(out, size, "vision link %s %s", k_lane[item], k_link_fault[v->link[item].fault]);
+        return true;
+    }
+    return false;
+}
+
+const hal_vis_report_t *sim_vision_report(const world_t *w, uint8_t lane)
+{
+    const svu_link_t *k;
+    if (lane >= HAL_LANES) return NULL;
+    k = &w->vis.link[lane];
+    return (k->rpt_us == 0u) ? NULL : &k->rpt;
+}
+
+/** TE-VIS-L17: sim_vision_box shall give the extent in a camera's picture of the eight corners of
+    a sensed obstacle's box (its footprint turned from true north to the simulator's north by the
+    grid convergence, from the ground under its centre up to its top) that are in front of the
+    camera, through the camera's lens; false when none is. */
+bool sim_vision_box(const world_t *w, const cam_view_t *view, const cam_lens_t *lens, double n, double e,
+                    const hal_vis_obst_t *o, double *x0, double *y0, double *x1, double *y1)
+{
+    double a = (double)o->hdg_deg * PHYS_D2R - w->geo_conv;
+    double ca = cos(a), sa = sin(a);
+    double bottom = -world_ground(w, n, e);
+    double top = -((double)o->top - w->geo_elev);
+    bool any = false;
+    int i, j, k;
+    for (i = -1; i <= 1; i += SVU_BOX_SIDES) {
+        for (j = -1; j <= 1; j += SVU_BOX_SIDES) {
+            for (k = 0; k <= 1; k++) {
+                double along = i * (double)o->half_len, across = j * (double)o->half_wid;
+                double ned[AX_N], pc[AX_N], px, py;
+                ned[AX_X] = n + along * ca - across * sa;
+                ned[AX_Y] = e + along * sa + across * ca;
+                ned[AX_Z] = k ? top : bottom;
+                cam_view_point(view, ned, pc);
+                if (!cam_lens_project(lens, pc, &px, &py)) continue;
+                if (!any || px < *x0) *x0 = px;
+                if (!any || px > *x1) *x1 = px;
+                if (!any || py < *y0) *y0 = py;
+                if (!any || py > *y1) *y1 = py;
+                any = true;
+            }
+        }
+    }
+    return any;
+}
+
+/** TE-VIS-L18: newest shall return the link whose last report is the newest (NULL when none). */
+static const svu_link_t *newest(const sim_vision_t *v)
+{
+    const svu_link_t *best = NULL;
+    int i;
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        const svu_link_t *k = &v->link[i];
+        if (k->rpt_us != 0u && (best == NULL || k->rpt_us > best->rpt_us)) best = k;
+    }
+    return best;
+}
+
+/** TE-VIS-L19: sim_vision_json shall write the vision object of the status message
+    (docs/icd/ground-station-protocol.md): the unit's state, the newest report a link carried with
+    each obstacle's place in the simulator's frame, range and bearing from the aircraft, and its
+    box in the left camera's newest picture; the sensing partition's counts; the processor time of
+    the last picture; the faults the application holds detected; and each link's counts. An empty
+    object when it does not fit. */
+size_t sim_vision_json(const world_t *w, char *out, size_t size)
+{
+    const sim_vision_t *v = &w->vis;
+    const svu_link_t *k = newest(v);
+    const hal_vis_report_t *r = (k != NULL) ? &k->rpt : NULL;
+    const vis_msg_sense_t *m = &v->app.sense.msg;
+    const cam_frame_t *f = sim_camera_frame(w);
+    cam_lens_t lens;
+    size_t at = 0u;
+    uint32_t flt = 0u;
+    int i, c, len;
+    sim_camera_lens(CAM_LEFT, &lens);
+#define PUT(...)                                                                     \
+    do {                                                                             \
+        len = snprintf(out + at, size - at, __VA_ARGS__);                            \
+        if (len < 0 || (size_t)len >= size - at) goto full;                          \
+        at += (size_t)len;                                                           \
+    } while (0)
+    PUT("{\"on\":%s,\"running\":%s,\"boots\":%u,\"report\":%s", v->on ? "true" : "false", v->running ? "true" : "false",
+        (unsigned)v->boots, r != NULL ? "true" : "false");
+    if (r != NULL) {
+        PUT(",\"status\":%u,\"valid\":%s,\"cam_l\":%s,\"cam_r\":%s,\"align\":%s,\"nav\":%s,\"pace\":%s,\"more\":%s,"
+            "\"count\":%u,\"seq\":%u,\"age_ms\":%u,\"rpt_age_ms\":%.0f,\"n\":%u",
+            (unsigned)r->status, (r->status & HAL_VIS_ST_VALID) ? "true" : "false", (r->status & HAL_VIS_ST_CAM_L) ? "true" : "false",
+            (r->status & HAL_VIS_ST_CAM_R) ? "true" : "false", (r->status & HAL_VIS_ST_ALIGN) ? "true" : "false",
+            (r->status & HAL_VIS_ST_NAV) ? "true" : "false", (r->status & HAL_VIS_ST_PACE) ? "true" : "false",
+            (r->status & HAL_VIS_ST_MORE) ? "true" : "false", (unsigned)r->count, (unsigned)r->seq, (unsigned)r->age_ms,
+            (double)(w->us - k->rpt_us) / (double)PHYS_US_PER_MS, (unsigned)r->n);
+    }
+    PUT(",\"frame\":%u,\"obst\":[", (unsigned)f->seq);
+    for (i = 0; r != NULL && i < r->n && i < (int)HAL_VIS_OBST_MAX; i++) {
+        const hal_vis_obst_t *o = &r->obst[i];
+        double lat = (double)o->pos.lat * SVU_DEG_PER_CODE, lon = (double)o->pos.lon * SVU_DEG_PER_CODE;
+        double n, e, dn, de, x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0;
+        bool box;
+        world_geo_local(w, lat, lon, &n, &e);
+        dn = n - w->heli.pos[AX_X];
+        de = e - w->heli.pos[AX_Y];
+        box = f->seq != 0u && sim_vision_box(w, &f->view[CAM_LEFT], &lens, n, e, o, &x0, &y0, &x1, &y1);
+        PUT("%s{\"id\":%u,\"conf\":%u,\"age\":%u,\"new\":%s,\"open\":%s,\"n\":%.1f,\"e\":%.1f,\"len\":%.1f,\"wid\":%.1f,"
+            "\"hdg\":%.1f,\"top\":%.1f,\"range\":%.1f,\"brg\":%.1f",
+            i ? "," : "", (unsigned)o->id, (unsigned)o->conf, (unsigned)o->age, (o->flags & HAL_VIS_OF_NEW) ? "true" : "false",
+            (o->flags & HAL_VIS_OF_OPEN) ? "true" : "false", n, e, (double)o->half_len * SVU_BOX_SIDES, (double)o->half_wid * SVU_BOX_SIDES,
+            (double)o->hdg_deg, (double)o->top, sqrt(dn * dn + de * de), fmod(atan2(de, dn) / PHYS_D2R + SVU_DEG_TURN, SVU_DEG_TURN));
+        if (box) PUT(",\"box\":[%.1f,%.1f,%.1f,%.1f]}", x0, y0, x1, y1);
+        else PUT(",\"box\":null}");
+    }
+    for (i = 0; i < (int)HAL_VIS_EYES; i++) flt |= v->app.sense.flt[i];
+    for (i = 0; i < (int)HAL_LANES; i++) flt |= v->app.out.flt[i];
+    PUT("],\"pictures\":%u,\"dropped\":%u,\"units\":%u,\"outcome\":\"%s\",\"cpu_ms\":%.2f,\"faults\":[",
+        (unsigned)m->pictures, (unsigned)m->dropped, (unsigned)m->units,
+        (m->outcome < sizeof(k_outcome) / sizeof(k_outcome[0])) ? k_outcome[m->outcome] : "?", v->cpu_ms);
+    for (c = 0, i = 0; v->running && i < (int)AZOS_U32_BITS; i++) {
+        if (((flt >> i) & 1u) != 0u && k_fault_name[i] != NULL) PUT("%s\"%s\"", c++ ? "," : "", k_fault_name[i]);
+    }
+    PUT("],\"links\":[");
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        const svu_link_t *l = &v->link[i];
+        PUT("%s{\"good\":%u,\"bad\":%u,\"err\":%u,\"fault\":\"%s\"}", i ? "," : "", (unsigned)l->good, (unsigned)l->bad,
+            (unsigned)l->last_err, k_link_fault[l->fault < SVU_LINK_COUNT ? l->fault : 0]);
+    }
+    PUT("]}");
+#undef PUT
+    return at;
+full:
+    if (size > 0u) {
+        snprintf(out, size, "{}");
+        return strlen(out);
+    }
+    return 0u;
+}

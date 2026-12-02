@@ -227,11 +227,11 @@ static azos_u32 fade_of(const vis_look_t *look, azos_f32 fwd, azos_f32 right)
         if ((uf >= 0.0f) && (uf < (azos_f32)VIS_UW)) {
             azos_u32 u = (azos_u32)uf;
             if (look->seen[u] != 0u) {
-                if (look->near[u] > 0.0f) {
+                if (look->nearest[u] > 0.0f) {
                     azos_f32 d = (VIS_FADE_K * look->sigma[u]) + VIS_FADE_MARGIN_M;
-                    if (fwd < (look->near[u] - d)) {
+                    if (fwd < (look->nearest[u] - d)) {
                         fade = VIS_EV_CLEAR;
-                    } else if (fwd > (look->near[u] + d)) {
+                    } else if (fwd > (look->nearest[u] + d)) {
                         fade = VIS_EV_SLOW;
                     } else {
                         /* at the sighting's own distance: no change */

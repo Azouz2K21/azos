@@ -62,6 +62,7 @@
 #include "server_params.h"
 #include "status_params.h"
 #include "terrain_params.h"
+#include "vision_unit_params.h"
 #include "wmm_params.h"
 #include "world_params.h"
 #include "vis_params.h"
@@ -3533,6 +3534,19 @@ static const prm_row_t k_param_rows[] = {
     { "TJ_POLL_S", (double)(TJ_POLL_S), 0.5, 0.05, 10.0, 2 },
     { "TJ_ROUTE_POINT_LEN", (double)(TJ_ROUTE_POINT_LEN), 40.0, 24.0, 100.0, 0 },
     { "TJ_START_OFF_M", (double)(TJ_START_OFF_M), 50.0, 1.0, 1000.0, 2 },
+    { "SVU_TX_BYTES", (double)(SVU_TX_BYTES), 1056.0, 512.0, 65536.0, 0 },
+    { "SVU_LINK_BYTES_STEP", (double)(SVU_LINK_BYTES_STEP), 62.0, 1.0, 1024.0, 0 },
+    { "SVU_CORRUPT_EVERY", (double)(SVU_CORRUPT_EVERY), 97.0, 2.0, 100000.0, 0 },
+    { "SVU_GNSS_PERIOD_STEPS", (double)(SVU_GNSS_PERIOD_STEPS), 160.0, 1.0, 16000.0, 0 },
+    { "SVU_GNSS_PHASE_STEPS", (double)(SVU_GNSS_PHASE_STEPS), 80.0, 0.0, 16000.0, 0 },
+    { "SVU_RADALT_MAX_M", (double)(SVU_RADALT_MAX_M), 760.0, 10.0, 10000.0, 2 },
+    { "SVU_NAV_BIAS_MAX_DEG", (double)(SVU_NAV_BIAS_MAX_DEG), 180.0, 1.0, 180.0, 2 },
+    { "SVU_REBOOT_DELAY_MS", (double)(SVU_REBOOT_DELAY_MS), 200.0, 0.0, 10000.0, 0 },
+    { "SVU_FAULT_ITEMS", (double)(SVU_FAULT_ITEMS), 6.0, 1.0, 64.0, 0 },
+    { "SVU_JSON_MAX", (double)(SVU_JSON_MAX), 4096.0, 1024.0, 65536.0, 0 },
+    { "SVU_DEG_PER_CODE", (double)(SVU_DEG_PER_CODE), 8.381903171539307e-08, 8.3819e-08, 8.382e-08, 2 },
+    { "SVU_BOX_SIDES", (double)(SVU_BOX_SIDES), 2.0, 2.0, 2.0, 0 },
+    { "SVU_DEG_TURN", (double)(SVU_DEG_TURN), 360.0, 360.0, 360.0, 2 },
     { "WMM_EPOCH", (double)(WMM_EPOCH), 2025.0, 2025.0, 2025.0, 2 },
     { "WMM_VALID_YEARS", (double)(WMM_VALID_YEARS), 5.0, 5.0, 5.0, 2 },
     { "WMM_N_MAX", (double)(WMM_N_MAX), 12.0, 12.0, 12.0, 0 },
@@ -3771,6 +3785,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3690u
+#define PRM_ROWS 3703u
 
 #endif /* PARAMS_TABLE_H */

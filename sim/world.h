@@ -25,6 +25,7 @@
 #include "route_plan_types.h"
 #include "sensors.h"
 #include "terrain_job.h"
+#include "vision_unit.h"
 #include "world_params.h"
 
 /** Sensor groups that can be faulted. */
@@ -249,6 +250,7 @@ typedef struct world_s {
     sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
     sim_obstacles_t obs;           /**< Obstacles, collisions and scenario checks (sim/obstacles.h). */
     sim_camera_t cam;              /**< Forward stereo camera pair and its renderer (sim/camera.h). */
+    sim_vision_t vis;              /**< Vision computer: obstacle detection with the cameras (sim/vision_unit.h). */
 } world_t;
 
 
