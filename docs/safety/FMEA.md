@@ -1,0 +1,106 @@
+# Failure modes and effects analysis: lanes, buses, power, sensors, actuators, backup unit
+
+| Document | Revision | Status |
+|---|---|---|
+| AZOS-SA-FMEA | Draft A | Demonstration project. Illustrative only: not reviewed by safety specialists or a certification authority. Functional FMEA at the level of the items the simulator models; not a piece-part FMEA. |
+
+One row per failure mode of one item, everything else healthy. "Class" is the class of the
+effect of that single failure (FHA scale: MIN, MAJ, HAZ, CAT). "Test" names the closed-loop
+scenario case (`tests/scenarios`, by its name in the test list) or the unit case that injects
+the failure and checks the effect; "-" means no test injects it (listed as a gap in
+[verification-matrix.md](verification-matrix.md)). The alert is the crew alert text; the fault
+code is in [fault-catalogue.md](../design/fault-catalogue.md).
+
+## 1 Flight computer lanes
+
+| ID | Item | Failure mode | Local effect | Effect on the system and the aircraft | Detection and alert | Compensation | Class | Test |
+|---|---|---|---|---|---|---|---|---|
+| L1 | Lane processor | Halts | No commands, watchdog not served | The lane's MCE channels stop driving after 25 ms without a command; its watchdog opens its relay at 250 ms. Two lanes fly on | Watchdog; CCDL silence; FCC LANE x | 2 of 3 lanes; lane restart by FCC RESET | MIN | lane halt: watchdog disengages it |
+| L2 | Lane processor | Wrong servo command (hardover) | Its channels are driven wrong | The other two channels of each actuator hold against it; the other two lanes open its relay (2-of-3 hardware disconnect) | Cross-lane command monitor, 2-of-3 hardware disconnect, MCE wrap-around; FCC LANE x | 2 of 3 lanes | MIN | lane hardover: 2oo3 disconnect, flight continues |
+| L3 | Lane processor | Timing: overrun, stall | Frame late or lost | As L1 when it lasts; a single late frame is ridden through | AZOS deadline and health monitor | Module restart | MIN | OS timing faults: processor overrun, real-time stall, processor check |
+| L4 | CCDL link of a lane | Babbling or silent | The lane's data are not received | The lane is not used in the votes of the others and is disconnected | CCDL checks (length, CRC, version, lane) | 2 of 3 lanes | MIN | CCDL babble: link rejected; buses: CCDL message checks (length, CRC, version, type, lane) end to end |
+| L5 | Lane CAN-A to its MCE | Bus-off, cut | Its channels get no commands | Its relay loop opens; two lanes fly on | CAN error counters; FCC LANE x | 2 of 3 lanes | MIN | buses: CAN bus-off disengages the lane, recovery after the fault |
+| L6 | Lane, health partition | Corrupt outputs of P2 | Wrong maintenance or BIT requests to P0 | None in flight: P0 refuses them without weight on wheels and a stopped rotor | - | Interlock in P0 | MIN | health partition fault cannot move servos or disengage lanes in flight |
+| L7 | **Lanes, common software** | The three halt (one error) | No lane drives any channel | **The backup control unit engages by itself after 70 ms**; direct law with rate damping; with halted lanes no flight displays, and the rotor governed only by the reversion governors of the fuel metering units | The unit's "engaged" discrete: MASTER WARNING, BACKUP FCS | Backup control unit | HAZ | backup: three lanes halt in the hover / on the approach, automatic engagement, landing |
+| L8 | **Lanes, common software** | The three send the same wrong command (frozen, runaway) | Every channel follows the wrong command | **Not detected on board.** The aircraft leaves controlled flight at the rate of the error until the pilot selects the backup | Pilot only; SERVO TRACKING caution after seconds | Guarded BACKUP FCS switch | HAZ at height if selected within about 2 s (28 deg upset); **CAT** near the ground or later | backup: frozen command of three lanes in the cruise, guarded switch, landing; backup: runaway command of three lanes in the cruise, recovery by reaction time |
+| L9 | Lanes, one lost and the two left both wrong | Each of the two finds itself wrong and opens its relay | No channel driven by a lane, lanes alive | As L7, with the lanes' displays and engine control still there (attitude within 1.3 deg while the backup takes the rams back) | BACKUP FCS from the lanes | Backup control unit | HAZ | backup: no lane engaged with two lanes alive |
+
+## 2 Electrical power
+
+| ID | Item | Failure mode | Local effect | Effect on the system and the aircraft | Detection and alert | Compensation | Class | Test |
+|---|---|---|---|---|---|---|---|---|
+| E1 | Generator 1 or 2 | Off line | Its bus fed through the ties | The other generator carries both buses (140 A of 160 A); shed buses stay; no lane notices | GEN x DISCON | Bus ties | MIN | elec: generator failure, the other carries both buses |
+| E2 | Both generators | Off line | Battery feeds every bus | 72 A, 28.5 min to the reserve; all lanes stop together when the battery is empty | BATT ONLY (warning), BATT LOW below 5 min | Battery; shed buses dropped; land | HAZ | elec: battery only, endurance counts down to the end |
+| E3 | DC BUS 1 | Short to ground | Bus dead; tie trips in 29 ms | Lane A, its sensors and MCE channels, the engine display lost; the other buses dip for 29 ms and their lanes ride through | DC BUS 1 OFF, FCC LANE A, FCC POWER | Selective protection; 200 ms hold-up | MIN | elec: DC BUS 1 short, lane A lost, the others ride through |
+| E4 | DC BUS 2 | Short to ground | As E3 | Lane B and the navigation display lost | DC BUS 2 OFF, FCC LANE B | As E3 | MIN | elec: DC BUS 2 short, lane B lost, the others ride through |
+| E5 | Essential bus | Short to ground | Bus dead; feeds trip | **Lane C, the backup control unit, the PFD and the CAS display lost together** | ESS BUS OFF, FCC LANE C, BACKUP FCS FAIL | Two lanes; the other displays | MAJ | elec: essential bus short, lane C lost, the others ride through; backup: power interrupts, essential bus lost, battery only |
+| E6 | Battery bus | Short to ground | Ties and battery contactor trip in 59 ms; every bus is low for that time and no MCE power stage drives its coil | Each generator keeps its own bus; the essential bus is fed through its diodes; no lane lost. **The backup must not take this for the loss of the lanes** (it did in the first build: the channels now report their lane as driving through a supply dip) | BATT DISCON, BUS TIE OPEN | Diode feeds of the essential bus; hold-up; "lane drives" flag independent of the power stage | MIN | elec: battery bus short, no lane lost; backup: power interrupts, essential bus lost, battery only |
+| E7 | DC BUS 1 and DC BUS 2 (two failures) | Both shorted | Both generators lost | Lane C and the backup unit on the battery: 26 A, 78 min | DC BUS 1 OFF, DC BUS 2 OFF, BATT ONLY | Essential bus on the battery | HAZ | elec: worst combination, both DC buses lost, one lane on the battery |
+| E8 | A bus | Interrupt up to 150 ms | Voltage below 16 V | None: lanes and the backup unit ride through | Fault record PWR INTERRUPT | Hold-up | MIN | elec: power interrupts, ride-through, shutdown, restart and rejoin |
+| E9 | A bus | Interrupt longer than 200 ms | Its lane shuts down in order and restarts | The lane is away, announced on the CCDL, and re-engages by itself 1.2 to 2.0 s after the cut; step of the voted command 0.002 | FCC POWER | Restart and resynchronisation over the CCDL; three rejoins, then voted failed | MIN | elec: power interrupts, ride-through, shutdown, restart and rejoin; elec: a lane that keeps losing its power is voted failed after three rejoins |
+| E10 | Battery | Failed or disconnected | No battery | None with a generator on line | BATT DISCON | Generators | MIN | elec model: unit cases (`test_elec.c`) |
+| E11 | Bus tie | Open | Buses not tied | None until a generator fails | BUS TIE OPEN | - | MIN | elec model: unit cases |
+| E12 | Lane power supply | Output low (supply below 22 V) | The lane measures its own input | Announced; the lane stays in | FCC POWER | - | MIN | elec: lane supply low on a nearly empty battery |
+| E13 | Electrical power monitor (CAN-B) | Data missing or wrong | Lanes have no electrical data | Electrical alerts hold their last state; lane supplies are measured separately | ELEC DATA fault record | - | MIN | electrical monitoring unit cases |
+
+## 3 Sensors
+
+| ID | Item | Failure mode | Local effect | Effect on the system and the aircraft | Detection and alert | Compensation | Class | Test |
+|---|---|---|---|---|---|---|---|---|
+| S1 | AHRS of one lane | Bias | One of three values off | Excluded by the vote | Vote miscompare; SENSOR DEGRADED | 2 of 3 | MIN | single AHRS bias excluded by the vote |
+| S2 | AHRS, all | Attitude lost | No attitude | Reversion to the DEGRADED law (rates only) | FCS DEGRADED | Law reversion | MAJ | loss of attitude: reversion to DEGRADED law |
+| S3 | IMU of one lane | Stuck, noisy, biased | Raw fault | Detected by the input conditioning before the vote | Raw-data monitors (fault record, sensor alert) | 2 of 3 | MIN | raw faults detected: IMU |
+| S4 | Pitot-static, air temperature, heaters | Blocked, iced | Wrong air data in a lane | Excluded; with all air data lost the forward-flight law works on ground speed | Raw-data monitors; FCS GND SPEED when all is lost | Vote; fall-back | MIN / MAJ | raw faults detected: pitot-static; raw faults detected: heaters and air temperature probe; law on airspeed: air data lost in a head wind, FCS GND SPEED |
+| S5 | Magnetometer | Disturbed | Wrong heading in a lane | Excluded | Raw-data monitors | Vote | MIN | raw faults detected: magnetometer and heading |
+| S6 | GNSS | Jump of position and altitude (all lanes) | Position wrong | The approach gates find the approach unstable; go-around and second approach | Unstable-approach monitor | Go-around | MAJ | mission: unstable approach, go-around and second approach |
+| S7 | Radar altimeter | Out of range, no return | No radar height | Height above ground from the other sources | Validity of the radar height; RADALT FAIL when all three have none, today also when the aircraft is only above the radar's range (gap G15) | - | MIN | height above ground at Seattle-Tacoma (132 m), above the radar range |
+| S8 | Inceptor sensors of one lane | Wrong | One of three values off | Excluded by the vote | Vote miscompare | 2 of 3 | MIN | vote unit cases (`test_fcs.c`); no scenario |
+| S9 | Supply voltage sensor of a lane | Wrong | The lane believes its supply low or lost | Reads low: announced only. Reads below 16 V for 150 ms: the lane shuts itself down in order and comes back | FCC POWER | 2 of 3; rejoin limit | MIN | elec unit cases (lane supply management) |
+| S10 | **One sensor type, all lanes** | The same wrong value in the three lanes | The vote passes it | The normal law follows wrong data within its authority; the pilot overrides with the inceptors, or selects the direct law | Reasonableness monitors where they exist | DIRECT LAW switch; backup | MAJ to HAZ | - |
+
+## 4 Actuators and motor control electronics
+
+| ID | Item | Failure mode | Local effect | Effect on the system and the aircraft | Detection and alert | Compensation | Class | Test |
+|---|---|---|---|---|---|---|---|---|
+| A1 | MCE channel | Coil open or short, current sensor, LVDT, over-temperature, processor halt, bus | The channel's monitors trip; it goes to FAILED and its coil is off | Two channels move the actuator; no effect on the position | ACT x DEGRADED | 2 of 3 channels | MIN | actuators: each MCE channel failure detected and isolated in flight |
+| A2 | MCE channel | Power stage stuck on | Uncommanded coil current | The other channels hold; the channel is isolated | Force-fight monitor; ACT x DEGRADED | 2 of 3 channels | MIN | actuators: each MCE channel failure detected and isolated in flight |
+| A3 | MCE channels | Second and third channel of one actuator | One channel left, then none | With one: full function at reduced force margin. With none: that servo is not driven | ACT x FAIL (warning) | - | MAJ, then **CAT** | actuators: second and third channel failures |
+| A4 | Swashplate servo | Main valve slide jam | Valve stuck | The jam-tolerant valve shears through or bypasses; the servo keeps moving | ACTUATOR | Second slide, bypass | MIN | actuators: main valve slide jam and bypass valve open |
+| A5 | Swashplate servo | Ram jam | The servo does not move | **Loss of control of one swashplate input** | ACT x FAIL | None in this design (single ram) | CAT | actuators: ram jam of a swashplate servo and of the tail EMA |
+| A6 | Tail actuator (EMA) | Jam | Fixed tail rotor pitch | Yaw control lost; run-on landing | ACT TAIL FAIL | - | HAZ | actuators: ram jam of a swashplate servo and of the tail EMA |
+| A7 | Hydraulic system 1 or 2 | Pressure lost | Half of each tandem ram | Servos at reduced rate and force | HYD x PRESS | Second system | MAJ | actuators: hydraulic system losses |
+| A8 | Both hydraulic systems | Pressure lost | Swashplate servos without power | Loss of control | HYD 1 PRESS, HYD 2 PRESS | None | CAT | actuators: hydraulic system losses |
+| A9 | LVDT of a channel | Offset | Channels of one actuator pull against each other | The channel that fights is disengaged | Force-fight monitor | 2 of 3 channels | MIN | actuators: force fight from an LVDT offset disengages the channel |
+| A10 | **MCE firmware, all channels** | Common error | Any | Any, on both the primary and the backup path | None | None | **CAT** | - |
+| A11 | Tail rotor drive shaft | Fails | No tail rotor thrust | Yaw to the right. At 36 m/s and above: flight on the fin under power at 52 to 65 m/s, then an automatic autorotative landing; below 36 m/s or in the hover: engines to idle and the automatic autorotative landing | Tail gearbox speed against rotor speed **and** yaw not answering the tail servo, latched 2 of 3 after 0.30 to 0.40 s (pull request #82); TAIL ROTOR warning, AUTOROT LAND, HOVER UNAVAIL | Yaw loop off in the three laws; speed band and sideslip limit; engines to idle; automatic autorotative landing | HAZ in the cruise, CAT in the hover between about 13 m and 280 m (gap G14) | tail rotor drive failure in cruise / in a 3 m and a 30 m hover / in the climb-out / during a mission |
+| A12 | Tail gearbox speed sensor | Reads low | One of the two conditions of the tail rotor detection is met | None alone: TAIL ROTOR without a response, and after 3 s the sensing is reported as suspect (`FLT_TR_SPD_UNCONFIRMED`). With a yaw disturbance at that moment: false detection, engines to idle in the hover (SFC-52) | TAIL ROTOR (`FLT_TR_SPEED_LOW`) | Two conditions, 2-of-3 latch | MIN alone; HAZ to CAT with a coincident yaw disturbance | tail rotor drive monitor: no trip in gusts, pedal steps, engine failures, slow tail servo (the yaw part) |
+
+## 5 Backup control unit
+
+| ID | Item | Failure mode | Local effect | Effect on the system and the aircraft | Detection and alert | Compensation | Class | Test |
+|---|---|---|---|---|---|---|---|---|
+| B1 | Unit processor | Halts | No command frames | None while the lanes fly; no backup | MCE channels: link not heard; BACKUP FCS FAIL after 1 s | Watchdog restart; lanes | MIN | backup: failures of the unit, no take-over from healthy lanes, BACKUP FCS FAIL |
+| B2 | Unit | **Sends engaged frames with wrong commands** | Every channel receives them | **None: no channel follows while a lane drives its actuator and the switch is open** | Channels report "not available"; BACKUP FCS FAIL | Arbitration in the MCE | MIN | the same; `t_mce_backup` (unit) |
+| B3 | Unit gyros | Stale, out of range, failed | Rates taken as zero | Standing by: announced. Engaged: no rate damping, the stick still flies the aircraft | Unit fault flag; BACKUP FCS FAIL | - | MIN standing by; HAZ engaged (the scripted pilot lands from the hover with three times the inceptor travel) | the same (landing from the hover without rate damping) |
+| B4 | Unit inceptor sensors | Converter stops or a value out of range | Last valid position held | Standing by: announced. Engaged: that axis no longer follows the pilot | Unit fault flag; BACKUP FCS FAIL | - | MIN standing by; **CAT engaged** | the same (standing by only) |
+| B5 | Unit power (essential bus) | Lost | Unit off | As B1, with lane C (E5) | BACKUP FCS FAIL, ESS BUS OFF | Two lanes | MAJ | backup: power interrupts, essential bus lost, battery only |
+| B6 | Unit power | Interrupt up to 200 ms / longer | Rides through / restarts | Armed again 1 s after the restart; its trim follows with a time constant of 2.6 s | BACKUP FCS FAIL while off | Hold-up | MIN | the same |
+| B7 | Guarded switch, pole to the unit | Shorted closed | The unit engages and sends engaged frames | None: the channels do not see their pole closed and their lanes drive them | BCU_FLT_SWITCH; BACKUP FCS FAIL | Two poles | MIN | `t_switch_monitor` (`test_bcu.c`), `t_mce_backup` (`test_act.c`) |
+| B8 | Guarded switch, pole to the MCE | Shorted closed | The channels would follow an engaged unit at once | None until the unit engages; then no delay protection | BCU_FLT_SWITCH; BACKUP FCS FAIL | Two poles | MIN (latent part of SFC-12) | `t_switch_monitor` |
+| B9 | Guarded switch | Open circuit (both poles) | Pilot cannot select the backup | None; the automatic engagement is not affected | **Not detected** | Pre-flight test | MAJ (latent) | - |
+| B10 | Unit weight-on-wheels discrete | Stuck at "ground" | The unit will not engage by itself in flight | None; the guarded switch still engages it | **Not detected** | Pre-flight test | MAJ (latent) | `t_engage_auto` (no automatic engagement with the discrete at "ground") |
+| B11 | Unit weight-on-wheels discrete | Stuck at "air" | The unit engages when the lanes are switched off on the ground; the reset is refused | Nuisance on the ground | BACKUP FCS on the ground | Maintenance | MIN | `t_engage_pilot_and_reset` (no reset in the air) |
+| B12 | Backup link, one channel | Open or corrupted | That channel is not heard, or refuses frames (CRC) | Standing by: none. Engaged: that channel stands by, two channels drive | BCU_FLT_LINK_CRC; channel not heard | 2 of 3 channels | MIN | `t_link_in`, `t_mce_backup` |
+| B13 | Backup link, all channels of one actuator | Open | The unit cannot see or drive that actuator | No automatic engagement (the unit does not know the state of the primary system) | BCU_FLT_LINK_NONE; BACKUP FCS FAIL | Lanes | MIN while the lanes fly | `t_link_in`, `t_engage_auto` |
+| B14 | Unit software | Error | Any | Standing by: at worst B2. Engaged: SFC-12 | Development assurance (level A), small size | - | CAT when engaged | all backup cases |
+
+## 6 Summary
+
+- 58 failure modes. Single failures with a catastrophic effect: **A5** (ram jam: mechanical,
+  outside this assessment), **A8** (both hydraulic systems: two failures, listed for
+  completeness), **A10** (common MCE firmware) and **L8 near the ground** (common wrong command).
+  B4 and B14 are catastrophic only once the backup is engaged, that is after the loss of the
+  three lanes.
+- Failures that stay hidden: **B9** and **B10** (the guarded switch open, the unit's
+  weight-on-wheels discrete stuck). Both need a pre-flight test, which is not built.
+- Every other row is detected, announced, and shown by a test.

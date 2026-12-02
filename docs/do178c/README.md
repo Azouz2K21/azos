@@ -11,6 +11,7 @@ are planned, not achieved. [SAS.md](SAS.md) gives the honest status.
 | Document | DO-178C data item | What it contains |
 |---|---|---|
 | [FHA.md](FHA.md) | input from the system safety process (not a DO-178C item) | functions, failure conditions, classifications and the resulting DAL of each partition |
+| [../safety/](../safety/README.md) | system safety assessment (not a DO-178C item) | the system as built: system FHA, fault trees, FMEA, common cause analysis, failure conditions against tests, an options note |
 | [PSAC.md](PSAC.md) | 11.1 Plan for Software Aspects of Certification | system and software overview, levels, life cycle, tools, partitioning, open issues |
 | [SDP.md](SDP.md) | 11.2 Software Development Plan | development processes, environment, transition criteria |
 | [SVP.md](SVP.md) | 11.3 Software Verification Plan | reviews, analyses, tests, coverage, independence |
