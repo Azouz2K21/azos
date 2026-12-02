@@ -94,6 +94,8 @@ typedef struct {
     azos_u16 baro_init_n;           /**< Frames with GNSS and air data valid before initialisation. */
     azos_f32 wind_n, wind_e;        /**< Wind estimate, m/s. */
     azos_bool wind_init;
+    azos_f32 slip_f;                /**< Filtered side-force balance of the sideslip measurement, N. */
+    azos_bool slip_init;            /**< slip_f holds a sample. */
     azos_u16 ias_n, alt_n, vs_n, hdg_n;    /**< Disagreement persistence counters. */
     azos_u16 ias_ok_n, alt_ok_n, vs_ok_n, hdg_ok_n; /**< Agreement persistence counters. */
     azos_bool ias_unrel, alt_unrel, vs_unrel, hdg_dis; /**< Declarations. */

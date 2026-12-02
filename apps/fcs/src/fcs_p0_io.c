@@ -512,8 +512,11 @@ static void check_wrap(fcs_lane_t *l)
  *      mode is not engaged.
  * @llr LLR-FCS-OUT-603 The FCS status shall carry the rejected-message indications of every
  *      CCDL link and channel.
+ * @llr LLR-FCS-OUT-240 The P0 telemetry shall carry the navigation solution with the lateral
+ *      specific force, the estimated sideslip with its validity and the sideslip measured from
+ *      the side-force balance (slip indication).
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
- *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216
+ *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245
  */
 static void publish(fcs_lane_t *l)
 {
