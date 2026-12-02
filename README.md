@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 258 high-level and
-1105 low-level requirements, 384 test cases, 285 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 274 high-level and
+1176 low-level requirements, 432 test cases, 319 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -196,7 +196,8 @@ that the triggers and LEDs need. The mapping, the feedback model and the setting
 Then break it: on the FAULTS tab inject a sensor fault in one lane, halt a lane, blow out or
 flame out an engine, give it a hot or hung start, fail a hydraulic system, starve an engine of
 fuel, fail a fuel pump, drain the main gearbox oil or put metal on a chip detector; on the
-ACTUATORS tab, fail one actuator's motor electronics channel or jam a servo; and watch the
+ACTUATORS tab, fail one actuator's motor electronics channel or jam a servo; on the ELEC tab,
+fail a generator, short a bus or cut its power for a moment; and watch the
 voting, the crew alerts, the lane panels on the FCS tab and the signal charts. New warnings and
 cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until you press the
 lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
@@ -205,7 +206,7 @@ need the aircraft on the ground with the engines off.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 35 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 41 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
 main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
 approach, departures in a 20 m/s head or tail wind, hot and high (a take-off, and a hover at the
@@ -285,9 +286,16 @@ Before UPLOAD the page checks the terrain 1 km either side of every cruise leg (
 the 3D view's elevation) and warns when a leg is less than 150 m above it, naming the highest
 terrain and the nearest airport; SAFE CRUISE raises the cruise height to clear it. When ENGAGE
 does nothing the page says why next to it (e.g. the collective out of its hold detent) and what
-to press with the input in use. The flight computers take waypoints within 200 km north and east
-of the departure (`FMS_POS_MAX`): the page says so before UPLOAD, and a longer flight (KLAX to
-KSFO, 542 km) is flown in stages.
+to press with the input in use.
+
+**Long flights.** The route goes up as WGS-84 latitude, longitude and altitude. The flight
+computers keep every position as an integer code (9 mm), navigate from an anchor that follows
+the aircraft and fly each leg as the great circle to its end, in a frame centred there. A
+mission is limited by the fuel, not by a distance from the departure: KLAX to KSFO (543 km) is
+one route. What is left are the limits of the numbers themselves: 89 deg of latitude, and
+4000 km from the departure to any waypoint
+([long-range-navigation.md](docs/design/long-range-navigation.md) has the error budget: 0.2 m
+at 542 km).
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 
@@ -384,7 +392,8 @@ on board, the three lanes on their own and in agreement:
 - **OBSTACLE.** If the aircraft comes closer than 15 m to an obstacle (beside it, below its top
   plus 10 m), whoever is flying, the caution **OBSTACLE** comes on and the stick shaker runs,
   stronger as the aircraft gets closer. With the FMS flying, it stops and hovers.
-- **Limits.** Only the obstacles uploaded are known: nothing is sensed in flight. At most 32
+- **Limits.** Only the obstacles uploaded are known: the flight computers do not yet use what
+  the [forward cameras](#forward-cameras) see. At most 32
   obstacles and 48 path points. On each leg the planner uses two altitudes: the leg's own and one
   climb over the obstacles; a path needing more is flown round or refused. Planning takes a
   fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
@@ -401,6 +410,45 @@ flight started on the ground at the DEP point: START AT DEP POINT, then UPLOAD, 
 The design, the numbers and their reasons are in
 [docs/design/obstacle-avoidance.md](docs/design/obstacle-avoidance.md); the requirements are
 HLR-FCS-140 to HLR-FCS-149.
+
+### Forward cameras
+
+The aircraft has two cameras under its nose that look ahead, so that it can come to see
+obstacles nobody told it about. The simulator draws their pictures itself, from what it already
+knows (the terrain grid, the obstacles, the weather, the time of day): no map or satellite
+imagery is used, no graphics card and no Unreal, and the same run gives the same pictures bit for
+bit, so the tests draw them too.
+
+- **The pair.** 2.0 m apart, 480 × 270 pixels each, 51° wide, 10 frames a second, delivered
+  60 ms after the exposure. A surface 570 m ahead, where a stop from 40 m/s must begin, stands
+  1.75 pixels apart in the two pictures.
+- **What the picture has.** Ground and terrain, the obstacles as textured concrete, sky and
+  cloud; fog (contrast falls as exp(−3.9 × distance / visibility)), rain, overcast, sunset, dusk
+  and night; sun glare; a lens with distortion and a sensor with automatic exposure and noise.
+  Obstacle edges are placed to a tenth of a pixel, the same in both pictures.
+- **See it.** **CAMERA** on the ground station's top bar opens a window with the left picture,
+  live, its frame counter, pictures per second, exposure and the time the simulator took to draw
+  the frame (9 to 12 ms of one processor per stereo frame over open ground). ↗ puts it in a
+  window of its own (`camera.html`).
+- **Hidden obstacles.** On the MISSION tab tick **HIDDEN** in the Obstacles card, then draw a
+  block, a tower, a wall or a channel. It is drawn with a dashed magenta edge. It stands in the
+  world, can be hit, and is in the cameras' picture, but UPLOAD does not send it to the flight
+  computers. (`obs add ... hidden=1` from a terminal.)
+- **Break it.** FAIL LEFT / RIGHT in the camera window: `fail` (no picture), `freeze` (the same
+  picture again and again), `blind` (flooded with light), `shift` (knocked 0.5° out of alignment).
+
+This is the first of three steps. The second is a vision computer (`apps/vision`) that turns the
+two pictures into obstacle reports; the third is the flight computers using those reports. Until
+then the aircraft flies into a hidden obstacle.
+
+![The camera window: the left camera's live picture. The tower and the block in front were hidden from the flight computers; the wall behind was uploaded](docs/images/camera-window.png)
+
+![The left camera 400 m from a block: clear noon, fog with 600 m visibility, overcast, the heaviest rain, sunset, and dusk half an hour later](docs/images/camera-weather.png)
+
+![MISSION tab with the camera window open: two hidden obstacles (magenta, dashed) on the route; the flight computers' path (cyan) goes round the wall they were told of, and straight through the hidden ones](docs/images/obstacle-hidden.png)
+
+How the picture is drawn, the numbers and their reasons, and the tests:
+[docs/design/camera.md](docs/design/camera.md).
 
 ### Real world
 
@@ -565,6 +613,22 @@ hover with under 0.5 % force fight. Design and measured detection times:
 [docs/design/actuators-mce.md](docs/design/actuators-mce.md).
 
 ![ACTUATORS tab: four actuator failures, each isolated](docs/images/actuators.png)
+
+**Electrical power.** Two engine-driven generators, a battery, DC BUS 1 and DC BUS 2 tied through
+the battery bus, an essential bus behind diodes and two shed buses, as on the H135. Lane A, its
+sensors and its actuator channels are fed from DC BUS 1, lane B from DC BUS 2 and lane C from the
+essential bus, so no single electrical failure removes more than one lane. Here DC BUS 1 has
+shorted to ground: its bus tie opened in 30 ms and its generator tripped, lanes B and C rode
+through the dip on the 200 ms of hold-up of their power supplies, and lane A, the engine display
+and generator 1 are lost. A lane that loses its bus shuts down in order and, when the bus comes
+back, restarts and re-engages by itself (2 s after a 1 s interrupt, with no step in the servo
+commands). On the battery alone the flight computers show the endurance (about 30 min) with
+the warning BATT ONLY. Design, feed table and measured numbers:
+[docs/design/electrical-power.md](docs/design/electrical-power.md).
+
+![ELEC tab: DC BUS 1 shorted to ground; lane A and the engine display are off, the others rode through](docs/images/elec.png)
+
+![ELEC tab on the battery alone with 17 % of charge: BATT ONLY and BATT LOW, 3 min of endurance, shed buses dropped](docs/images/elec-battery-only.png)
 
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
@@ -860,6 +924,11 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
   topping in the FADEC.
 - *Redundancy*: output voting, lane monitoring and 2-out-of-3 disconnect, integrator and
   guidance equalisation, re-engagement after an FCC reset.
+- *Electrical power*: each lane measures its own supply, rides through interrupts of up to
+  150 ms, shuts down in order when its bus is lost (the other lanes do not vote it failed) and
+  restarts and re-engages by itself when the bus is back; generator, bus and battery monitoring
+  with the battery endurance and the alerts GEN n DISCON, DC BUS n OFF, ESS BUS OFF, BATT ONLY,
+  BATT LOW, BATT DISCON, BATT DISCH, BUS TIE OPEN and FCC POWER.
 - *Actuators*: each lane commands its own MCE channel of each actuator over a checked actuator
   bus, and accepts its status. The lanes share the channel records over the CCDL. Each lane
   equalises its channel's current towards the median against force fight, and disengages a
@@ -876,10 +945,14 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 lanes on their own AZOS instances, the CCDL, relays, watchdogs, NVM files, wind and turbulence,
 the engine power turbines and freewheels, oil systems, main and tail gearboxes, the fuel
 system (main and supply tanks, transfer and boost pumps, filters, leaks) with the aircraft mass
-following the fuel burnt, and fault injection, stepped together once per AZOS tick (1.6 kHz). It
+following the fuel burnt, the electrical power system (generators, battery, buses, contactors
+with their protection, and the hold-up of every consumer), and fault injection, stepped together
+once per AZOS tick (1.6 kHz). It
 also models the actuators: three electro-hydraulic swashplate servos (dual tandem rams,
 jam-tolerant valve, three-coil direct-drive valve motor) and an electromechanical tail actuator.
 Each has three MCE channels running their own firmware: loops, monitors, self-test and watchdog.
+It carries the two [forward cameras](#forward-cameras) and draws their pictures with its own
+software renderer, ten stereo frames a second.
 `azos_sitl` runs it in real
 time and serves the
 ground station (`groundstation/`) over the WebSocket protocol in
@@ -897,8 +970,9 @@ messages:
   message definition and one encoder and decoder shared by the FCC and the MCE firmware. CAN-B
   (500 kbit/s) carries the engine interface units (N1, N2, TOT, torque, oil, fuel flow and
   pressure, chips, filters), the drive-train monitor (gearbox oil, chips, vibration, torque),
-  the fuel quantity unit and the mission data loader's flight-management route. Every payload
-  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 43.6 %; a unit
+  the fuel quantity unit, the electrical power monitor and the mission data loader's
+  flight-management route. Every payload
+  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 47.9 %; a unit
   test computes the worst case of every bus from the schedule tables and fails above 50 %.
 - *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422. The sensor and command
   messages inside are serialised byte by byte in a versioned layout with their own CRC-32; each
@@ -925,7 +999,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 273 unit test cases and 111 closed-loop scenarios (scenarios in parallel)
+make test       # 309 unit test cases and 123 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
@@ -966,7 +1040,9 @@ airports (calm, wind, go-around, engine failure, pilot override, bad uploads), f
 obstacles (the example scenarios, a route flown into a wall, the landing check) and the fault log
 across a power cycle, and every drive-train, oil and fuel failure from the sensor to the crew alert:
 fuel starvation, pumps and filter, low fuel and endurance, a fuel leak, engine and gearbox oil
-loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight.
+loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight;
+and every electrical failure: a generator, a short on each bus, the battery alone to the end of
+its charge, power interrupts with the restart of a lane in flight, and both DC buses lost.
 
 Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -Wpedantic
 -Wshadow -Wconversion -Wdouble-promotion -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual

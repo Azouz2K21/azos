@@ -369,7 +369,7 @@ the table `k_groups` and `fcs_vote.c:value_compared`. Why these thresholds hold 
 sensor-error level is in [noise-models.md](noise-models.md) section 3.
 
 Other inputs are voted one by one (`fcs_vote.c:vote_value_input`, `vote_discrete_input`):
-hydraulic pressures (threshold 20 bar), bus voltage (2 V), the selected heading (0.035 rad),
+hydraulic pressures (threshold 20 bar), the selected heading (0.035 rad),
 altitude (5 m), speed (1 m/s) and waypoint (5 m) use the median; weight on wheels and the
 switches use the majority (more than half of the used lanes); each button bit uses its own
 majority; the engine switches use the median rounded. Discretes must disagree for
@@ -1333,16 +1333,23 @@ a route uploaded from the mission data loader. It runs once per major frame (40 
 for the next 25 ms; guidance follows them only while the FMS mode is engaged (section 4.5). Its
 parameters are `FMS_*` of `params/fcs_fms.ini`.
 
-**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a position north and
-east of the origin, an altitude above the origin's elevation, a speed and a type: *fly-by*
+**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a WGS-84 position
+(latitude and longitude as position codes), an altitude above mean sea level, the minimum safe
+altitude of the leg to it (or none), a speed and a type: *fly-by*
 (turn before the waypoint), *fly-over*, *hover* (stop, hover 10 s, go on) or *landing point*
-(the last waypoint). It arrives over the engine and airframe bus in route segments
+(the last waypoint); and a reference point with its elevation (the departure). It arrives over
+the engine and airframe bus in route segments
 ([avionics-buses.md](../icd/avionics-buses.md) section 3) with an upload number and a CRC-32
 over its serialised fields (`fcs_fms_route_crc`). Each lane checks it (`fcs_fms_route_check`):
-the CRC, the waypoint count, every value finite and in range (positions within 200 km of the
-origin, altitudes with the origin elevation −500 to 6000 m, speeds 5 to 75 m/s), the waypoint types, the landing point last, legs of at
-least 50 m and a final leg of at least 500 m. Each failed check is its own fault
-(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136). A valid route is loaded only when every
+the CRC, the waypoint count, every value in range (latitudes within 89°, waypoints within
+4000 km of the reference point and legs no longer, altitudes −500 to 6000 m, speeds 5 to
+75 m/s), the waypoint types, the landing point last, legs of at
+least 50 m, a final leg of at least 500 m, and no leg flown or entered below the minimum safe
+altitude it declares. Each failed check is its own fault
+(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136, `FLT_FMS_ROUTE_TERRAIN` 260). The lanes
+keep the route as positions and fly each leg as the great circle to its end, in a frame centred
+there ([long-range-navigation.md](long-range-navigation.md)): no distance from the departure
+limits a route. A valid route is loaded only when every
 other fresh, operating lane reports the same upload number and CRC as valid (the sensor message
 carries them, section 2.5); after 1 s of disagreement the status is MISMATCH
 (`FLT_FMS_ROUTE_MISMATCH`, 137).
@@ -1700,7 +1707,7 @@ its other channels (HLR-FCS-182).
 | Own wrap-around, own miscompare | from P0 | |
 | Actuator tracking, per servo | servo position differs from the vote by more than 0.15, while positions are valid, a lane is engaged, hydraulics above 100 bar, and no rigging or IBIT | 0.5 s |
 | Hydraulic system low | rotor above 60 % and pressure below 100 bar | 0.2 s |
-| Bus power low | bus below 24 V | 0.2 s |
+| Lane supply low | a lane's own supply below 22 V (each lane has its own bus: [electrical-power.md](electrical-power.md)) | 0.2 s |
 | Rotor low | airborne and NR below 97 % with an engine delivering power, below 85 % with none (type certificate III.9) | 0.5 s |
 | Rotor high | NR above 106 % | 0.2 s |
 | Law DEGRADED, law DIRECT | latched law | |
@@ -1805,7 +1812,7 @@ The *crew alerting system* lists messages in three levels: **warnings** (red, ac
 | ACTUATOR | caution | any actuator tracking fault |
 | AHRS FAIL, IMU FAIL | caution | no valid AHRS (IMU) in any lane |
 | ENG 1 START ABORT, ENG 2 START ABORT | caution | engine in ABORT or MOTOR |
-| FCC POWER | caution | bus power fault |
+| FCC POWER | caution | a lane's supply low, a lane shut down for loss of supply, or a lane away after announcing its power-down ([electrical-power.md](electrical-power.md)) |
 | GNSS FAIL, RADALT FAIL, AIR DATA FAIL | advisory | no valid GNSS (radar altimeter, air data) in any lane |
 | SENSOR DEGRADED | advisory | a valid group has a failed or invalid lane, or any input has a failed lane |
 | MAINT MODE | advisory | maintenance mode |

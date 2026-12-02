@@ -16,7 +16,8 @@ station (`groundstation/`). The ground station is test equipment, not airborne s
   either family, also when its bind does not exclude others (it could share the port, and
   `localhost` may resolve to `::1` first).
 - Live data uses one WebSocket on `ws://<host>/ws`.
-- Server to client: JSON text frames.
+- Server to client: JSON text frames, and, only to a client that asked for it with
+  `cam watch on`, the camera picture as binary frames ([Camera](#camera)).
 - Client to server: plain-text command frames, one command per frame, fields separated by
   single spaces.
 
@@ -72,7 +73,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
  "os":[{"id":"A","state":"RUNNING"}],
  "bit":{"t":12.3,"lanes":[],"mce":[]},
  "pad":{"backend":"sdl","enabled":true,"connected":true,"active":true,
-        "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""}}
+        "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""},
+ "camera":{"on":true,"w":480,"h":270,"hz":10.00,"latency_ms":60.0,"baseline_m":2.00,"f_px":500.0,
+           "seq":123,"t":12.300,"exp_ms":0.427,"gain":1.00,"mean":[94.0,93.8],"valid":[true,true],
+           "fault":["none","none"],"noise":1.00,"frame_ms":9.50,"slice_ms":0.180}}
 ```
 
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
@@ -153,6 +157,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `conn`: `usb` or `bluetooth`; `count`: controllers found; `error`: why there is none.
 - `obstacles`: the obstacles of the simulated world, the collision and the scenario checks; see
   [Obstacles](#obstacles).
+- `camera`: the forward stereo cameras (sim/camera.h); see [Camera](#camera).
 - `ig`: the image generator link over CIGI 3.3 (`enabled`, `connected`, `addr`, `fps`, `hot`,
   `origin`, ...); fields in `docs/icd/cigi-ig.md`, "Simulator commands and status".
 - `app`: the AZOS app host (monitors, app settings, the IG process it started); see
@@ -209,8 +214,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "unstable":false,"hold":false,"fix":false,"go_arounds":0,"dtg":10272,"eta":270,
            "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
            "tod":4980,"draft":3,
-           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
-                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}],
+           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","ref":{"lat":45.5887000,"lon":-122.5975000},
+                       "obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
+                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby",
+                                "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
                        "terrain":{"km":10.3,"off_km":0.0}}}
 ```
 
@@ -219,8 +226,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `route`: `NONE`, `OK` (loaded in every lane), `PENDING` (waiting for the other lanes to agree),
   or a rejection: `CRC`, `COUNT`, `VALUE`, `TYPE`, `LAND` (the landing point must be the last
   waypoint, and only the last), `LEG` (two waypoints closer than 50 m), `FINAL` (final leg
-  shorter than 500 m), `MISMATCH` (the lanes hold different routes). `reason` says it in words,
-  with the waypoint (from 1).
+  shorter than 500 m), `MISMATCH` (the lanes hold different routes), `TERRAIN` (a leg is flown,
+  or entered, below the minimum safe altitude it declares, HLR-FCS-255). `reason` says it in
+  words, with the waypoint (from 1). `VALUE` includes a position beyond 89 deg of latitude, a
+  waypoint more than 4000 km from the route's reference point and a leg longer than that.
 - `why`: why the FMS is not engaged: the reason the last press of the FMS button was refused, or
   the FMS dropped out (HLR-FCS-216); empty while engaged or before any press. `route` (no route
   loaded in every lane; `why_text` gives the route state), `law` (not the NORMAL law), `nav` (no
@@ -237,8 +246,14 @@ The order of `signals` is the order of the values in every `frame` message. A si
   altitude minus target (m), `spd_tgt` ground speed target (m/s), `wpt_dist` distance to the
   active waypoint (m), `crs` course of the leg (deg true), `tod` distance to the top of descent
   (m, 0 once descending).
-- `draft`: waypoints entered with `route add` and not uploaded yet. `uploaded`: the last route
-  sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`. Its `obst` is
+- `draft`: waypoints entered with `route add` or `route addgeo` and not uploaded yet.
+  `uploaded`: the last route sent to the lanes or `null`: upload number, reference elevation
+  (`elev`, m above mean sea level) and reference point (`ref`, deg WGS-84: the simulator's
+  origin), CRC, and the waypoints. The route goes up as WGS-84 position codes
+  ([avionics-buses.md](avionics-buses.md) section 3, route segments); each waypoint is given as
+  uploaded (`lat`, `lon` in deg, `alt_msl` in m, `msa`: the minimum safe altitude of the leg to
+  it in m above mean sea level, or `null` when none is declared) and in the simulator's frame
+  (`n`, `e` in m from the origin, `alt` in m above the reference elevation). Its `obst` is
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
   section 3, obstacle segments). Its `terrain`: the route's length from the aircraft (`km`) and
@@ -511,12 +526,13 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
-| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power |
+| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power switch. It acts behind the lane's hold-up reservoir: OFF stops the lane at once, without the orderly shutdown of a lost bus (`fault elec ...`) |
 | `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
 | `route clear` | Empty the route being entered (the draft) |
 | `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`). `alt` may be `gnd`: the ground under the point (terrain, or the origin's elevation), for a landing point picked on the map |
-| `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
+| `route addgeo <lat_deg> <lon_deg> <alt_msl_m> <speed_mps> [type] [msa_m\|none]` | The same by WGS-84 latitude and longitude (within 89 deg of latitude), with the altitude above mean sea level (or `gnd`) and, after the type, the minimum safe altitude of the leg to the waypoint in m above mean sea level (`none`, or left out: none declared). The MISSION tab uploads with it: the route does not depend on the simulator's frame |
+| `route activate` (or `route upload`) | Upload the draft to the three lanes as WGS-84 positions (scaled integers), with a new upload number, the simulator's origin as the route's reference point, the field elevation (`env elev`) as its elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
 | `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
 | `route engage` | Press the FMS button (same as `btn fms`). With the simulator's game controller in use and its lever out of the hold detent, the lever goes to the detent first (as triangle [Y]) and the button is pressed 0.5 s later (`SIM_MISSION_ENGAGE_DELAY_S`), so one ENGAGE is enough |
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
@@ -528,6 +544,14 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow\|spool\|bypass1\|bypass2>` | Actuator fault. `jam`: the ram seizes where it is; `slow`: ram rate limited to 0.15 of full stroke per second; `spool`: the primary valve slide jams (main-rotor servos only; the secondary slide takes over); `bypass1`, `bypass2`: that half's bypass valve sticks open (main-rotor servos only). `none` removes them all |
 | `fault mce <fwd\|left\|right\|tail> <A\|B\|C> <failure\|none> [value]` | Failure of one Motor Control Electronics channel (lane A, B or C drives channel A, B or C). `failure`: `coil_open` (coil or winding set open), `coil_short` (short across the coil terminals), `stuck_on` (power stage stuck on at full supply), `halt` (MCE processor stops), `bus` (MCE loses its actuator bus), `lvdt` (one secondary winding of the channel's ram LVDT opens), `isense` (bias on the control current sensor; `value` in A, default 0.5 A on the main-rotor servos and 5 A on the tail), `overtemp` (cooling lost; `value` is the heating rate in K/s, default 20). `none` removes the channel's failures; a halted MCE then restarts. A channel that has failed stays failed until `btn fcc_reset`. See docs/design/actuators-mce.md |
+| `fault elec gen <1\|2\|both> <fail\|none>` | Generator failure: no output, its contactor opens (GEN n DISCON); the other generator carries both buses ([electrical-power.md](../design/electrical-power.md)) |
+| `fault elec bus <1\|2\|batt\|ess> <short\|none>` | DC BUS 1, DC BUS 2, the battery bus or the essential bus shorted to ground: the protection isolates it in 30 to 70 ms and the lane, displays and generator on it are lost. `none` repairs it and resets the protection |
+| `fault elec batt <fail\|none>` | Battery open circuit (BATT DISCON) |
+| `fault elec tie <1\|2> <open\|none>` | Bus tie contactor stuck open (BUS TIE OPEN): its DC bus depends on its own generator |
+| `fault elec interrupt <1\|2\|batt\|ess> <ms>` | Power interrupt: the bus is cut off for 1 to 60000 ms and comes back by itself. A lane rides through 150 ms, then shuts down in order and rejoins by itself when the bus is back |
+| `fault elec battonly` / `fault elec none` | Both generators fail (BATT ONLY, the endurance counts down) / remove every electrical failure and reset the protection |
+| `elec sw <bat\|gen1\|gen2\|tie1\|tie2\|epu> <on\|off>` / `elec sw shed <norm\|emer>` | Cockpit switches: BAT MSTR, GEN 1, GEN 2 (`on` also resets a tripped generator), BUS TIE 1 and 2 (`norm` is accepted for `on`), external power (on the ground only), SHED BUS |
+| `elec reset` / `elec soc <percent>` | Reset the tripped contactors / set the battery's state of charge (0 to 100) |
 | `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
 | `fault fuel <1\|2> <pump\|xfer\|filter\|starve\|none>` | Fuel system of engine 1 or 2. `pump`: the supply-tank boost pump fails (suction feed only: FUEL n PRESS and FUEL n PUMP; flame-out above about 3000 m pressure altitude). `xfer`: the transfer pump from the main tank fails (XFER PUMP; the supply tank drains and its low-level switch closes after about 5 min in cruise). `filter`: the filter clogs (FUEL n FILTER when the impending-bypass switch closes after 30 s, bypass at 40 s). `starve`: the feed line is blocked (FUEL n PRESS, flame-out 3 s later). `none` removes all four and clears the clog |
 | `fault fuel main leak [kg_per_h]` / `fault fuel main none` | Main tank leak, 150 kg/h by default, 2000 at most (FUEL LEAK after three 15 s windows of unexplained loss) |
@@ -557,7 +581,8 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `env fuel <kg>` | Fuel on board, 0 to 560 kg (main tank 500, two supply tanks 30 each; the supply tanks take half each, up to 30 kg, the rest goes in the main tank). Applies now and at every later start or reset until changed. The aircraft mass follows the fuel |
 | `at <s> <command>` / `at <s1>..<s2> <command>` / `at clear` | Run a command after a delay, or at a random time in a window (the event log does not show which command) |
 | `start <air\|ground_run\|ground> [n=] [e=] [height=] [hdg=] [speed=] [vs=]` | Start anywhere, trimmed in the present weather. `speed` is airspeed along the heading above 10 m/s, ground speed up to 10 m/s; `vs` is up positive. Without `n=` and `e=` the place is the origin, or the airport's [start spot](#start-spot) when the origin is an airport's reference point (then also its heading, unless `hdg=` is given) |
-| `obs ...` | Obstacles of the simulated world: add, move, delete, clear, list, save, load, tell the planner or not; see [Obstacles](#obstacles) |
+| `obs ...` | Obstacles of the simulated world: add, move, delete, clear, list, save, load, tell the planner or not, hide one from the lanes; see [Obstacles](#obstacles) |
+| `cam on\|off` / `cam fault ...` / `cam noise <0..10>` / `cam watch on\|off` | The forward cameras: switch them, inject a failure, scale the noise, receive the live picture; see [Camera](#camera) |
 | `scn run <id>` / `scn stop` / `scn list` | Run a scenario from `scenarios/`; cancel its timed commands; resend the list |
 | `sim reset <ground\|hover\|cruise>` | Restart in a given condition, at the origin or on the airport's [start spot](#start-spot) |
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
@@ -841,6 +866,12 @@ Positions are `n= e=` (m north and east of the origin) or `lat= lon=` (deg); hei
 ground under it, m; default 0), or `bottom_msl= top_msl=` (m above mean sea level). Lengths in m,
 headings in deg true. A refused command changes nothing and is logged (`Rejected command`).
 
+`hidden=1` on any shape, when it is added or with `obs move`, makes it a **hidden obstacle**
+(`hidden=0` an ordinary one again): it stands in the world, is drawn, can be hit and is seen by
+the forward cameras ([Camera](#camera)), but the route upload leaves it out, so the lanes know of
+it only when they see it. A channel's walls and roof are hidden together. A saved set keeps the
+key.
+
 | Command | Effect |
 |---|---|
 | `obs add block n= e= len= wid= [hdg=] [height=] [base=]` (or `box`) | A box: length along the heading, width across it |
@@ -850,7 +881,7 @@ headings in deg true. A refused command changes nothing and is logged (`Rejected
 | `obs move <id>\|g<k> key=value ...` | Change an obstacle or a channel: the keys of its shape, `dn= de=` to shift it; a wall also takes `n= e= len= hdg=` (about its middle), a channel `n= e=` (its middle). A channel's wall or roof number moves the whole channel |
 | `obs del <id>\|g<k>` / `obs clear` | Delete one (a channel's part deletes the channel) / every obstacle |
 | `obs list` | One event per obstacle and channel |
-| `obs know on\|off` | Whether the lanes are told: `off` sends an empty obstacle list with the next upload (the route is flown as drawn). Default `on` |
+| `obs know on\|off` | Whether the lanes are told: `off` sends an empty obstacle list with the next upload (the route is flown as drawn). Default `on`. A hidden obstacle is never sent |
 | `obs save <name>` / `obs load <name>` / `obs sets` | Save the set as `<name>.obs` in the obstacle folder (`obstacles/`, or `--obstacles DIR`) / replace the set with a saved one / list the saved sets. Names: letters, digits, `-`, `_` |
 
 In a scenario file, `obs` lines run before the start on an emptied set, and
@@ -861,11 +892,11 @@ In a scenario file, `obs` lines run before the start on an emptied set, and
 ```json
 "obstacles":{"rev":12,"up_rev":12,"know":true,"max":32,"margin":25.0,
   "list":[{"id":1,"shape":"block","g":0,"n":610.00,"e":750.00,"lat":45.5941780,"lon":-122.5883722,
-           "hl":90.00,"hw":100.00,"hdg":90.00,"bot":0.00,"top":140.00,"gnd":0.00},
+           "hl":90.00,"hw":100.00,"hdg":90.00,"bot":0.00,"top":140.00,"gnd":0.00,"hid":false},
           {"id":5,"shape":"wall","g":1,"n":47.50,"e":2450.00,"lat":45.5891264,"lon":-122.5665000,
-           "hl":450.00,"hw":2.50,"hdg":90.00,"bot":0.00,"top":150.00,"gnd":0.00}],
+           "hl":450.00,"hw":2.50,"hdg":90.00,"bot":0.00,"top":150.00,"gnd":0.00,"hid":false}],
   "ch":[{"g":1,"roof":false,"n1":0.00,"e1":2000.00,"n2":0.00,"e2":2900.00,"gap":90.00,"thick":5.00,
-         "bot":0.00,"top":150.00,"gnd":0.00}],
+         "bot":0.00,"top":150.00,"gnd":0.00,"hid":false}],
   "up_ids":[1,5,6],"sets":["demo_course"],"dir":"obstacles",
   "closest":412.3,"closest_id":1,"collided":false,"crashed":false,"hit_id":0,"hit":"",
   "dest":{"n":0.00,"e":3600.00},
@@ -881,10 +912,13 @@ In a scenario file, `obs` lines run before the start on an emptied set, and
   channel group, 0 for none. `n`, `e`: centre (m from the origin); `lat`, `lon`: the same, deg.
   `hl`, `hw`: half length (along `hdg`) and half width, m; a cylinder's radius is `hl`. `hdg`:
   deg true. `bot`, `top`: bottom and top, m above the origin elevation; `gnd`: the lowest ground
-  under it, same reference (height above the ground = `top - gnd`).
-- `ch[]`: every channel: the ends of its centreline, `gap`, wall `thick`ness, `roof`, heights.
-- `up_ids`: the obstacle numbers in the order of the last upload; the lanes' `mission.fms.prox`
-  (index + 1 in that list) names the obstacle the aircraft is too close to.
+  under it, same reference (height above the ground = `top - gnd`). `hid`: a hidden obstacle,
+  not sent to the lanes.
+- `ch[]`: every channel: the ends of its centreline, `gap`, wall `thick`ness, `roof`, heights,
+  `hid`.
+- `up_ids`: the obstacle numbers in the order of the last upload (the hidden ones are not in
+  it); the lanes' `mission.fms.prox` (index + 1 in that list) names the obstacle the aircraft is
+  too close to.
 - `sets`: saved sets in `dir`.
 - `closest`: clearance of the closest part of the helicopter to the closest obstacle, m (`null`
   without obstacles; 0 in contact); `closest_id` that obstacle.
@@ -896,6 +930,71 @@ In a scenario file, `obs` lines run before the start on an emptied set, and
   does not have to pass). `text`: why it passed or failed.
 
 The crash banner is titled COLLISION when `collided` is true.
+
+## Camera
+
+The aircraft's forward stereo cameras, drawn by the simulator's own software renderer from its
+terrain grid, obstacles and weather (no map imagery; design and requirements:
+[camera.md](../design/camera.md)). `azos_sitl` starts with the cameras on (`--no-camera`: off).
+
+### Commands
+
+| Command | Effect |
+|---|---|
+| `cam on` / `cam off` | Switch the cameras. The frame counter starts again |
+| `cam fault <left\|right\|both> <none\|fail\|freeze\|blind\|shift>` | Inject or remove a camera failure. `fail`: no picture; `freeze`: the last picture again and again, the frame counter running; `blind`: flooded with stray light, next to no contrast; `shift`: turned 0.5° about two axes, so that the calibration no longer fits. `fault clear` removes them too |
+| `cam noise <0..10>` | Scale of the sensor noise (1 nominal, 0 none) |
+| `cam watch on` / `cam watch off` | Send this client the picture messages below, or stop. Up to 8 clients watch at a time; the command is refused for a ninth |
+
+A refused command changes nothing and is logged (`Rejected command`). In a scenario file a `cam`
+line runs when the aircraft is released, like any command without a time.
+
+### `camera` in `status`
+
+```json
+"camera":{"on":true,"w":480,"h":270,"hz":10.00,"latency_ms":60.0,"baseline_m":2.00,"f_px":500.0,
+          "seq":123,"t":12.300,"exp_ms":0.427,"gain":1.00,"mean":[94.0,93.8],"valid":[true,true],
+          "fault":["none","none"],"noise":1.00,"frame_ms":9.50,"slice_ms":0.180}
+```
+
+- `on`: the cameras are switched on. `w`, `h`: the picture, pixels. `hz`: frames a second of
+  simulation time. `latency_ms`: from the exposure to the delivery of a frame. `baseline_m`,
+  `f_px`: distance between the cameras and nominal focal length.
+- `seq`: counter of the latest delivered frame (0: none since the cameras were switched on or
+  the simulation started); `t`: simulation time of its exposure, s. `exp_ms`, `gain`: its
+  exposure time and analogue gain. `mean`: mean grey level of the left and of the right
+  picture. `valid`: each camera delivered a picture.
+- `fault`: the injected failure of the left and of the right camera (`none`, `fail`, `freeze`,
+  `blind`, `shift`). `noise`: the noise scale.
+- `frame_ms`: processor time the simulator spent drawing that stereo frame; `slice_ms`: the
+  longest piece of it done in one simulation step.
+
+### Picture message (binary, 10 a second, only to clients that sent `cam watch on`)
+
+One binary WebSocket frame per delivered camera frame: the **left** picture. 32 bytes, then
+`width` × `height` grey levels (0 black to 255 white), row by row from the top. Multi-byte fields
+are little-endian.
+
+| Offset | Size | Field |
+|---:|---:|---|
+| 0 | 4 | `AZCM` |
+| 4 | 1 | Layout version, 1 |
+| 5 | 1 | Camera: 0 left, 1 right |
+| 6 | 1 | Flags: bit 0 the camera delivered a picture, bit 1 the cameras are on |
+| 7 | 1 | Injected failure of that camera: 0 none, 1 fail, 2 freeze, 3 blind, 4 shift |
+| 8 | 4 | Frame counter |
+| 12 | 4 | Simulation time of the exposure, ms |
+| 16 | 2 | Width, pixels |
+| 18 | 2 | Height, pixels |
+| 20 | 4 | Exposure time, µs |
+| 24 | 2 | Analogue gain × 100 |
+| 26 | 1 | Mean grey level |
+| 27 | 5 | 0 |
+
+A message is left out for a client that has more than 2 MB unsent: a page that draws slower than
+the cameras skips pictures instead of falling behind. A client that did not ask gets none, so the
+other pages carry no extra load. `camera.html` on the simulator's port shows the picture in a
+window of its own; the ground station's CAMERA button shows it over the page.
 
 ## Signals
 
@@ -997,3 +1096,30 @@ Flight management, group `FMS` (from the first engaged lane):
 
 `fms.phase` (enum), `fms.leg`, `fms.engaged` (0/1), `fms.dtg` m, `fms.eta` s, `fms.xte` m,
 `fms.alt_tgt` m, `fms.alt_dev` m, `fms.spd_tgt` m/s, `fms.wpt_dist` m, `fms.go_arounds`.
+
+Electrical power, group `Electrical power` ([electrical-power.md](../design/electrical-power.md)).
+The simulator's truth: `elec.bus1_v` `elec.bus2_v` `elec.batt_v` `elec.ess_v` V (DC BUS 1, DC BUS 2,
+battery bus, essential bus), `elec.<bus>_load` A, `elec.<bus>_fault` (NONE, SHORT, INTERRUPT);
+`elec.gen1` `elec.gen2` (OFF, ON LINE, FAILED, TRIPPED), `elec.gen1_a` `elec.gen2_a` A,
+`elec.tie1_a` `elec.tie2_a` A (from the DC bus to the battery bus), `elec.feed1_a` `elec.feed2_a`
+`elec.feed3_a` A (essential bus feeders from DC BUS 1, DC BUS 2, battery bus), `elec.batt_a` A
+(positive: discharging), `elec.batt_soc` %, `elec.batt_fail` (0/1), `elec.epu_a` A,
+`elec.endurance` min (no value unless the battery is the only source); the switches `elec.sw_bat`
+`elec.sw_gen1` `elec.sw_gen2` `elec.sw_tie1` `elec.sw_tie2` `elec.sw_shed` (1: EMERG) `elec.sw_epu`
+(0/1); the contactors `elec.k_gc1` `elec.k_gc2` `elec.k_btc1` `elec.k_btc2` `elec.k_bc` `elec.k_ef1`
+`elec.k_ef2` `elec.k_ebc` `elec.k_sbc1` `elec.k_sbc2` `elec.k_epu` (OPEN, CLOSED, TRIPPED); and
+the power of each consumer `elec.c_lane_a` `elec.c_lane_b` `elec.c_lane_c` `elec.c_pfd` `elec.c_nd`
+`elec.c_eng` `elec.c_cas` `elec.c_stby` `elec.c_ess` `elec.c_main1` `elec.c_main2` `elec.c_shed1`
+`elec.c_shed2` (0/1). A display page shows NO POWER while its `elec.c_<display>` is 0.
+
+What the source lane reads from the electrical power monitor: `fcs.elec_ok` (0/1),
+`fcs.elec_bus1_v` `fcs.elec_bus2_v` `fcs.elec_ess_v` `fcs.elec_batt_v` V, `fcs.elec_gen1_a`
+`fcs.elec_gen2_a` `fcs.elec_batt_a` A, `fcs.elec_batt_soc` %, `fcs.elec_status` (`HAL_ELEC_ST_*`
+bits), `fcs.elec_det` (bit m: monitor m of `fcs_elec_mon_t` confirmed: 0 data, 1 and 2 generators,
+3 to 5 DC BUS 1, DC BUS 2, ESS BUS off, 6 battery only, 7 battery low, 8 battery off line, 9 battery
+discharging, 10 and 11 bus ties), `fcs.elec_endurance` min (no value unless on battery only).
+
+Per lane, in group `Lane A` (B, C): `laneA.powered` (0/1, truth), `laneA.supply_v` V (the voltage
+the lane measures at its supply input), `laneA.pwr` (OK, INTERRUPT, DOWN), `laneA.pwr_interrupts`
+(supply interrupts ridden through), `laneA.away` (0/1: the source lane holds this lane as away
+after its announced power-down).

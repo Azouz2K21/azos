@@ -11,6 +11,7 @@
 #include "fcs_ccdl.h"
 #include "fcs_internal.h"
 #include "buses.h"
+#include "ig_geo.h"
 #include "mission.h"
 #include "wmm.h"
 #include "world.h"
@@ -424,10 +425,12 @@ static void lane_reboot(world_t *w, uint8_t i, const char *why)
     L->relay = false;
 }
 
-void world_lane_power(world_t *w, uint8_t i, bool on)
+/** Power a lane up or down when its power switch or its power supply (sim/elec.c) changes. */
+static void lane_apply_power(world_t *w, uint8_t i)
 {
     sim_lane_t *L = &w->lane[i];
-    if (i >= HAL_LANES || L->powered == on) {
+    bool on = L->sw && elec_powered(&w->elec, i);
+    if (L->powered == on) {
         return;
     }
     L->powered = on;
@@ -439,7 +442,31 @@ void world_lane_power(world_t *w, uint8_t i, bool on)
     } else {
         L->run = LP_OFF;
         L->relay = false;
-        world_event(w, "WARN", "Lane %c power off", 'A' + i);
+        world_event(w, "WARN", "Lane %c power off%s", 'A' + i, L->sw ? " (supply lost)" : "");
+    }
+}
+
+void world_lane_power(world_t *w, uint8_t i, bool on)
+{
+    if (i >= HAL_LANES) {
+        return;
+    }
+    w->lane[i].sw = on;
+    lane_apply_power(w, i);
+}
+
+/** Electrical power system: one step, then the power of the lanes and of their MCE channels. */
+static void elec_world_step(world_t *w)
+{
+    double n1[EL_GENS];
+    uint8_t i;
+    for (i = 0; i < EL_GENS; i++) {
+        n1[i] = w->heli.eng[i].n1;
+    }
+    elec_step(&w->elec, n1, w->heli.wow, (double)WORLD_STEP_US * PHYS_S_PER_US);
+    for (i = 0; i < HAL_LANES; i++) {
+        lane_apply_power(w, i);
+        act_sys_supply(&w->acts, i, elec_volts(&w->elec, i));
     }
 }
 
@@ -471,12 +498,63 @@ void world_maint(world_t *w, uint8_t i, const char *text)
     L->io.maint_in_len = (uint16_t)n;
 }
 
+int32_t world_geo_code(double deg)
+{
+    /* modulo 2^32: 180 deg east is the code of 180 deg west */
+    return (int32_t)(uint32_t)(int64_t)llround(deg / WORLD_GEO_HALF_TURN_DEG * WORLD_GEO_CODES_HALF_TURN);
+}
+
+void world_geo_deg(const world_t *w, double n, double e, double *lat, double *lon)
+{
+    ig_geo_origin_t g;
+    ig_geo_set_origin(&g, w->geo_lat, w->geo_lon, w->geo_elev);
+    ig_geo_to_geo(&g, n, e, lat, lon);
+}
+
+hal_geo_t world_geo(const world_t *w, double n, double e)
+{
+    hal_geo_t p;
+    double lat, lon;
+    world_geo_deg(w, n, e, &lat, &lon);
+    p.lat = world_geo_code(lat);
+    p.lon = world_geo_code(lon);
+    return p;
+}
+
+void world_geo_local(const world_t *w, double lat, double lon, double *n, double *e)
+{
+    ig_geo_origin_t g;
+    ig_geo_set_origin(&g, w->geo_lat, w->geo_lon, w->geo_elev);
+    ig_geo_to_local(&g, lat, lon, n, e);
+}
+
+hal_geo_t world_geo_shift(hal_geo_t p, double dn, double de)
+{
+    double lat = (double)p.lat / WORLD_GEO_CODES_HALF_TURN * WORLD_GEO_HALF_TURN_DEG;
+    double m_per_code = ig_geo_gaussian_radius(lat) * PHYS_PI / WORLD_GEO_CODES_HALF_TURN;
+    double c = cos(lat * PHYS_D2R);
+    hal_geo_t q;
+    if (c < WORLD_GEO_COS_MIN) c = WORLD_GEO_COS_MIN;
+    q.lat = (int32_t)((uint32_t)p.lat + (uint32_t)(int64_t)llround(dn / m_per_code));
+    q.lon = (int32_t)((uint32_t)p.lon + (uint32_t)(int64_t)llround(de / (m_per_code * c)));
+    return q;
+}
+
 void world_mag_update(world_t *w)
 {
     wmm_field_t f;
-    wmm_field(w->geo_lat, w->geo_lon, w->geo_elev, wmm_year_of(time(NULL)), &f);
-    w->mag_ned[AX_X] = f.x;
-    w->mag_ned[AX_Y] = f.y;
+    ig_geo_origin_t g;
+    double lat, lon, cg, sg;
+    double n = w->heli.pos[AX_X], e = w->heli.pos[AX_Y];
+    ig_geo_set_origin(&g, w->geo_lat, w->geo_lon, w->geo_elev);
+    ig_geo_to_geo(&g, n, e, &lat, &lon);
+    w->geo_conv = ig_geo_grid_convergence(&g, n, e) * PHYS_D2R;
+    wmm_field(lat, lon, w->geo_elev, wmm_year_of(time(NULL)), &f);
+    /* the field along the simulator's axes: its north axis points at the true bearing geo_conv */
+    cg = cos(w->geo_conv);
+    sg = sin(w->geo_conv);
+    w->mag_ned[AX_X] = f.x * cg + f.y * sg;
+    w->mag_ned[AX_Y] = f.y * cg - f.x * sg;
     w->mag_ned[AX_Z] = f.z;
     w->mag_var = f.decl;
 }
@@ -494,8 +572,10 @@ void world_init(world_t *w, const char *nvm_dir)
     terrain_init(&w->terrain);
     w->rng = WORLD_RNG_SEED;
     buses_init(&w->bus, w);
+    elec_init(&w->elec);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
+        w->lane[i].sw = true;
         for (k = 0; k < WORLD_BIAS_SEEDS; k++) {
             w->lane[i].bias_seed[k] = gauss(&w->rng);
         }
@@ -508,6 +588,7 @@ void world_init(world_t *w, const char *nvm_dir)
     act_sys_init(&w->acts, w->rng);
     drivetrain_init(&w->dt);
     sim_obstacles_init(&w->obs, NULL);
+    sim_camera_init(&w->cam);
     world_env_defaults(w);
     sensors_init(w);
     world_reset(w, HELI_RESET_GROUND);
@@ -605,11 +686,18 @@ bool world_start(world_t *w, const heli_start_t *s)
     w->gnss_hold_t = -1.0;
     w->crash_reported = false;
     sim_obstacles_restart(w);
+    sim_camera_restart(w);
     w->resets++;
     sensors_flight(w, air || s->rotor);
     buses_restart(&w->bus);
+    elec_start(&w->elec, air || s->rotor);
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
+        if (L->sw && !L->powered) {
+            /* a lane left without supply by the last run: its supply is back */
+            L->powered = true;
+            sensors_power(w, i, true);
+        }
         L->lane_fault = LF_NONE;
         memset(L->sf, 0, sizeof(L->sf));
         memset(&L->io.cockpit, 0, sizeof(L->io.cockpit));
@@ -659,7 +747,8 @@ static void offset_group(hal_sitl_io_t *io, uint8_t g, double d)
     case SF_AIR: sensors_air_offset(&io->air, d); break;
     case SF_RADALT: io->radalt.height += df; break;
     case SF_GNSS:
-        io->gnss.pos_n += df; io->gnss.pos_e += df; io->gnss.alt += df;
+        io->gnss.pos = world_geo_shift(io->gnss.pos, d, d);
+        io->gnss.alt += df;
         io->gnss.vel_n += WORLD_GNSS_VEL_FAULT_H * df;
         io->gnss.vel_e += WORLD_GNSS_VEL_FAULT_H * df;
         io->gnss.vel_d += WORLD_GNSS_VEL_FAULT_V * df;
@@ -712,7 +801,7 @@ static void hardover_group(hal_sitl_io_t *io, uint8_t g)
     case SF_AIR: sensors_air_hardover(&io->air); break;
     case SF_RADALT: io->radalt.height = 0.0f; break;
     case SF_GNSS:
-        io->gnss.pos_n += WORLD_HO_GNSS_N;
+        io->gnss.pos = world_geo_shift(io->gnss.pos, WORLD_HO_GNSS_N, 0.0);
         io->gnss.alt += WORLD_HO_GNSS_ALT;
         io->gnss.vel_n = WORLD_HO_GNSS_VN;
         break;
@@ -744,6 +833,8 @@ static void lane_sensors(world_t *w, uint8_t i)
     drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
     io->drivetrain_ok = true;
     io->fuel_ok = true;
+    elec_monitor(&w->elec, &io->elec);
+    io->elec_ok = true;
     io->act_fb.engaged = L->relay;
     io->act_fb_ok = true;
     io->cockpit.wow = h->wow;
@@ -755,8 +846,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->cockpit.sel_hdg = (float)(fmod(w->ck.sel_hdg_deg + PHYS_DEG_REV, PHYS_DEG_REV) * PHYS_D2R);
     io->cockpit.sel_alt = (float)w->ck.sel_alt;
     io->cockpit.sel_spd = (float)w->ck.sel_spd;
-    io->cockpit.wp_n = (float)w->ck.wp_n;
-    io->cockpit.wp_e = (float)w->ck.wp_e;
+    io->cockpit.wp = world_geo(w, w->ck.wp_n, w->ck.wp_e);
     sensors_cockpit(w, i);
     io->route_ok = w->mis.uploaded;
     if (w->mis.uploaded) {
@@ -1008,6 +1098,7 @@ void world_step(world_t *w)
     w->us += WORLD_STEP_US;
     w->ms = w->us / PHYS_US_PER_MS;
 
+    elec_world_step(w); /* bus voltages and the power of every consumer for this step */
     sensors_common(w); /* before a lane boots: its first sensor samples prime the sensor lags */
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
@@ -1093,6 +1184,7 @@ void world_step(world_t *w)
         heli_step(&w->heli, &w->hin, (double)WORLD_STEP_US * PHYS_S_PER_US);
     }
     sim_obstacles_step(w); /* collisions with the obstacles, closest obstacle, scenario checks */
+    sim_camera_step(w);    /* the forward cameras: expose, draw a piece of the frame in work, deliver */
 
     if (w->ms - w->lane[0].nvm_saved_ms > WORLD_NVM_SAVE_MS) {
         world_save_nvm(w);

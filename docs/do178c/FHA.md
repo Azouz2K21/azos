@@ -17,8 +17,11 @@ Assumptions:
   replaced by full-authority fly-by-wire, and its hydro-mechanical engine fuel controls replaced
   by engine control in the same computer. There is **no mechanical reversion**.
 - The flight control computer has three lanes; each lane drives the servos through its own
-  engage relay. Servos, hydraulics, sensors and power have their own redundancy, outside the
-  scope of this software.
+  engage relay. Servos, hydraulics and sensors have their own redundancy, outside the scope of
+  this software. The lanes are fed from three electrical buses, so that no single electrical
+  failure removes more than one lane; the software's part is to ride through short supply
+  interrupts and to leave and rejoin the vote in order when a lane loses its power
+  ([electrical-power.md](../design/electrical-power.md)).
 - All three lanes run the same software, so a software error can affect all lanes at once.
   The dissimilar control laws reduce this risk for the control-law code only and are not used
   to lower any level.

@@ -20,6 +20,7 @@
 #include "bit_json.h"
 #include "buses.h"
 #include "busmon.h"
+#include "cam_stream.h"
 #include "commands.h"
 #include "commands_params.h"
 #include "fcs_internal.h"
@@ -279,6 +280,83 @@ static void act_signals(sigctx_t *s, bool ok, const msg_tlm_fcs_t *f)
     }
 }
 
+static const char *const k_el_contactor[] = { "OPEN", "CLOSED", "TRIPPED" };
+static const char *const k_el_gen[] = { "OFF", "ON LINE", "FAILED", "TRIPPED" };
+static const char *const k_el_fault[] = { "NONE", "SHORT", "INTERRUPT" };
+static const char *const k_pwr_state[] = { "OK", "INTERRUPT", "DOWN" };
+/** States of k_el_contactor, k_el_gen and k_el_fault. */
+enum { EL_VIEW_OPEN = 0, EL_VIEW_CLOSED, EL_VIEW_TRIPPED };
+enum { EL_VIEW_GEN_OFF = 0, EL_VIEW_GEN_ON, EL_VIEW_GEN_FAILED, EL_VIEW_GEN_TRIPPED };
+enum { EL_VIEW_FAULT_NONE = 0, EL_VIEW_FAULT_SHORT, EL_VIEW_FAULT_INTERRUPT };
+
+/** Electrical power system: the simulator's truth (elec.*) and what the flight computers read from
+    the electrical power monitor (fcs.elec_*), for the ELEC page. */
+static void elec_signals(sigctx_t *s, bool ok, const msg_tlm_health_t *hl)
+{
+    const elec_t *e = &W.elec;
+    const fcs_elec_tlm_t *fe = &hl->elec;
+    const char *grp = "Electrical power";
+    const double X = NAN;
+    char nm[ST_SIGNAL_NAME_TEXT];
+    double end = elec_endurance_min(e);
+    bool fok = ok && fe->ok != 0u;
+    int i;
+    for (i = 0; i < EL_BUS_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.%s_v", elec_bus_keys[i]);
+        S(nm, "V", e->v[i]);
+        snprintf(nm, sizeof(nm), "elec.%s_load", elec_bus_keys[i]);
+        S(nm, "A", e->load_a[i]);
+        snprintf(nm, sizeof(nm), "elec.%s_fault", elec_bus_keys[i]);
+        SE(nm, k_el_fault, e->f_short[i] ? EL_VIEW_FAULT_SHORT : (e->intr_s[i] > 0.0 ? EL_VIEW_FAULT_INTERRUPT : EL_VIEW_FAULT_NONE));
+    }
+    for (i = 0; i < EL_GENS; i++) {
+        snprintf(nm, sizeof(nm), "elec.gen%d", i + 1);
+        SE(nm, k_el_gen, e->f_gen[i] ? EL_VIEW_GEN_FAILED
+                             : (e->k_trip[EL_K_GC1 + i] ? EL_VIEW_GEN_TRIPPED
+                                                        : (elec_gen_online(e, (uint8_t)i) ? EL_VIEW_GEN_ON : EL_VIEW_GEN_OFF)));
+        snprintf(nm, sizeof(nm), "elec.gen%d_a", i + 1);
+        S(nm, "A", e->gen_a[i]);
+        snprintf(nm, sizeof(nm), "elec.tie%d_a", i + 1);
+        S(nm, "A", e->tie_a[i]);
+        snprintf(nm, sizeof(nm), "elec.sw_gen%d", i + 1);
+        S(nm, "", e->sw_gen[i] ? 1.0 : 0.0);
+        snprintf(nm, sizeof(nm), "elec.sw_tie%d", i + 1);
+        S(nm, "", e->sw_tie[i] ? 1.0 : 0.0);
+    }
+    for (i = 0; i < EL_FEEDS; i++) {
+        snprintf(nm, sizeof(nm), "elec.feed%d_a", i + 1);
+        S(nm, "A", e->feed_a[i]);
+    }
+    S("elec.batt_a", "A", e->bat_a);
+    S("elec.batt_soc", "%", e->soc * ELEC_PCT);
+    S("elec.batt_fail", "", e->f_bat ? 1.0 : 0.0);
+    S("elec.epu_a", "A", e->epu_a);
+    S("elec.endurance", "min", end >= 0.0 ? end : X);
+    S("elec.sw_bat", "", e->sw_bat ? 1.0 : 0.0);
+    S("elec.sw_shed", "", e->sw_shed_emer ? 1.0 : 0.0);
+    S("elec.sw_epu", "", e->sw_epu ? 1.0 : 0.0);
+    for (i = 0; i < EL_K_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.k_%s", elec_contactor_names[i]);
+        SE(nm, k_el_contactor, e->k_trip[i] ? EL_VIEW_TRIPPED : (e->k_on[i] ? EL_VIEW_CLOSED : EL_VIEW_OPEN));
+    }
+    for (i = 0; i < EL_C_COUNT; i++) {
+        snprintf(nm, sizeof(nm), "elec.c_%s", elec_consumers[i].key);
+        S(nm, "", elec_powered(e, (uint8_t)i) ? 1.0 : 0.0);
+    }
+    S("fcs.elec_ok", "", ok ? (double)fe->ok : X);
+    S("fcs.elec_bus1_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_BUS1] : X);
+    S("fcs.elec_bus2_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_BUS2] : X);
+    S("fcs.elec_ess_v", "V", fok ? fe->d.bus_volts[HAL_ELEC_ESS] : X);
+    S("fcs.elec_gen1_a", "A", fok ? fe->d.gen_amps[0] : X);
+    S("fcs.elec_gen2_a", "A", fok ? fe->d.gen_amps[1] : X);
+    S("fcs.elec_batt_a", "A", fok ? fe->d.bat_amps : X);
+    S("fcs.elec_batt_v", "V", fok ? fe->d.bat_volts : X);
+    S("fcs.elec_batt_soc", "%", fok ? fe->d.bat_soc : X);
+    S("fcs.elec_status", "", fok ? (double)fe->d.status : X);
+    S("fcs.elec_det", "", ok ? (double)fe->det : X);
+    S("fcs.elec_endurance", "min", (fok && fe->endurance_min >= 0.0f) ? fe->endurance_min : X);
+}
+
 static void signals(sigctx_t *s)
 {
     const heli_t *h = &W.heli;
@@ -530,6 +608,8 @@ static void signals(sigctx_t *s)
         }
     }
 
+    elec_signals(s, ok, hl);
+
     grp = "FMS";
     SE("fms.phase", sim_fms_phase_names, ok ? f->fms.phase : X);
     S("fms.leg", "", ok ? f->fms.leg : X);
@@ -560,6 +640,11 @@ static void signals(sigctx_t *s)
         S(LN("cpu"), "%", lok ? L->tlm.cpu_pct10 / ST_PCT10_PER_PCT : X);
         S(LN("claw_us"), "us", lok ? L->tlm.claw_us : X);
         S(LN("overruns"), "", lok ? L->tlm.overruns : X);
+        S(LN("powered"), "", L->powered ? 1.0 : 0.0);
+        S(LN("supply_v"), "V", lok ? L->tlm.fcs.bus_lane[i] : X);
+        SE(LN("pwr"), k_pwr_state, lok ? L->tlm.fcs.pwr_state : X);
+        S(LN("pwr_interrupts"), "", lok ? L->tlm.fcs.pwr_interrupts : X);
+        S(LN("away"), "", ok ? (((f->pwr_away >> i) & 1u) ? 1.0 : 0.0) : X);
 #undef LN
     }
 }
@@ -631,6 +716,9 @@ static void injected(jbuf_t *b)
             if (sensors_fault_text(&W, (uint8_t)i, g, t, sizeof(t))) ADD();
         }
     }
+    for (i = 0; i < CAM_EYES; i++) {
+        if (sim_camera_fault_text(&W, i, t, sizeof(t))) ADD();
+    }
     for (i = 0; i < (int)HAL_ENGINES; i++) { /* engine i + 1 and hydraulic system i + 1 */
         if (W.eng_flameout[i]) { snprintf(t, sizeof(t), "eng %d flameout", i + 1); ADD(); }
         if (W.eng_hotstart[i]) { snprintf(t, sizeof(t), "eng %d hotstart", i + 1); ADD(); }
@@ -662,6 +750,10 @@ static void injected(jbuf_t *b)
         ADD();
     }
     for (i = 0; buses_fault_text(&W.bus, (uint32_t)i, t, sizeof(t)); i++) {
+        ADD();
+    }
+    for (i = 0; i < elec_injected(&W.elec, -1, NULL, 0u); i++) {
+        (void)elec_injected(&W.elec, i, t, sizeof(t));
         ADD();
     }
     {
@@ -863,6 +955,11 @@ static void send_status(void)
         jb_add(b, ",\"obstacles\":%s", obs);
     }
     {
+        char cam[CAM_JSON_MAX];
+        (void)sim_camera_json(&W, cam, sizeof(cam));
+        jb_add(b, ",\"camera\":%s", cam);
+    }
+    {
         char igj[IG_STATUS_JSON_MAX];
         ig_host_status_json(&g_ig, &W, now_s(), igj, sizeof(igj));
         jb_add(b, ",\"ig\":%s", igj);
@@ -1056,6 +1153,8 @@ static void command(int client, const char *text)
         ok = true;
     } else if (strcmp(tok[0], "pad") == 0) {
         ok = pad_sim_command(&W, line);
+    } else if (strcmp(tok[0], "cam") == 0 && n == CMD_WORDS_1ARG && strcmp(tok[1], "watch") == 0) {
+        ok = cam_stream_watch(client, tok[CMD_ARG1]); /* the live picture, for this client only */
     } else if (app_host_is_command(line)) {
         ok = app_host_command(&g_app, &W, &g_ig, line, now_s());
     } else if (ig_host_is_command(line)) {
@@ -1125,7 +1224,7 @@ static void usage(void)
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
            "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--obstacles DIR]\n"
            "                 [--ig HOST:PORT] [--open] [--no-pad] [--app] [--ui PAGE]\n"
-           "                 [--pad-list] [--pad-probe] [--tile-usage FILE]\n"
+           "                 [--pad-list] [--pad-probe] [--tile-usage FILE] [--no-camera]\n"
            "  --nvm        folder of the lanes' NVM images (default build/nvm); the last geo origin set\n"
            "               from the ground station is kept next to it in geo_origin.cfg and is the\n"
            "               start location (KSEA when none is kept)\n"
@@ -1143,6 +1242,7 @@ static void usage(void)
            "  --app        started by the AZOS app (tools/app): app quit stops the simulator; refuses to\n"
            "               start when another simulator runs with the same NVM folder\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
+           "  --no-camera  start with the forward cameras off (cam on switches them on; sim/camera.h)\n"
            "  --pad-list   list the game controllers and exit\n"
            "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n"
            "  --tile-usage Google 3D Tiles usage file to use instead of the one shared with the Unreal IG\n"
@@ -1218,6 +1318,7 @@ int main(int argc, char **argv)
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     bool pad = true;
+    bool camera = true;
     int pad_probe = -1; /* -1 none, 0 list, 1 list and pulse */
     server_cb_t cb = { on_open, on_text, NULL, on_app };
     double last, next_frame, next_status, next_bus, budget = 0.0;
@@ -1252,6 +1353,8 @@ int main(int argc, char **argv)
             open = true;
         } else if (strcmp(argv[i], "--no-pad") == 0) {
             pad = false;
+        } else if (strcmp(argv[i], "--no-camera") == 0) {
+            camera = false;
         } else if (strcmp(argv[i], "--pad-list") == 0) {
             pad_probe = 0;
         } else if (strcmp(argv[i], "--pad-probe") == 0) {
@@ -1291,6 +1394,7 @@ int main(int argc, char **argv)
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
     W.realtime = true; /* the lanes' frame deadline is watched (AZOS_PORT_HOST_DEADLINE_US) */
+    W.cam.on = camera; /* the forward cameras are on unless --no-camera (sim/camera.h) */
     bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     if (obs_dir != NULL) sim_obstacles_set_dir(&W.obs, obs_dir);
@@ -1402,6 +1506,7 @@ int main(int argc, char **argv)
             if (pn > 0 && server_clients() > 0) server_send(-1, pm, (size_t)pn);
         }
         drain_events();
+        cam_stream_poll(&W); /* the camera picture, to the clients that watch it */
         if (t >= next_frame) {
             if (server_clients() > 0) send_frame();
             next_frame += 1.0 / ST_FRAME_HZ;

@@ -1,6 +1,6 @@
 // Engine and rotor display (canvas) and the crew alerting (CAS) list.
 
-import { CanvasBox, clamp, isNum, D2R, fmt, MONO, COL, h, setText } from './util.js';
+import { CanvasBox, clamp, isNum, D2R, fmt, MONO, COL, h, setText, displayOff } from './util.js';
 import { AuralPlayer } from './aural.js';
 
 // Display limits (ground-station presentation only; not defined by the ICD).
@@ -44,6 +44,7 @@ export class EngineDisplay {
     const S = this.s;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
+    if (displayOff(ctx, W, H, S, 'eng', 'ENGINE DISPLAY')) return; // DC BUS 1 is off
 
     let nr = S.get('fcs.nr');
     if (!isNum(nr)) nr = S.get('sim.nr');

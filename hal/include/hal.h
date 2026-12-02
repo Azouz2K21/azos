@@ -80,13 +80,25 @@ enum {
     HAL_WPT_COUNT      /**< Number of waypoint types. */
 };
 
-/** One flight-management waypoint (local north-east frame of the GNSS). */
+/**
+ * A WGS-84 position as two position codes of pi / 2^31 rad (9.3 mm of latitude): the 32-bit
+ * two's-complement code of the GNSS position labels (docs/icd/avionics-buses.md section 2).
+ * North and east positive; the longitude wraps at +-180 deg by itself.
+ */
 typedef struct {
-    azos_f32 n, e;    /**< Position, m. */
-    azos_f32 alt;     /**< Altitude above the route's origin elevation, m. */
-    azos_f32 spd;     /**< Ground speed on the leg to this waypoint, m/s. */
+    azos_s32 lat; /**< Latitude code. */
+    azos_s32 lon; /**< Longitude code. */
+} hal_geo_t;
+
+/** One flight-management waypoint: scaled integers, as they are sent (route segments). */
+typedef struct {
+    hal_geo_t pos;    /**< Position, WGS-84. */
+    azos_s32 alt_cm;  /**< Altitude above mean sea level, cm. */
+    azos_s32 msa_cm;  /**< Minimum safe altitude of the leg to this waypoint above mean sea level,
+                           cm; HAL_ROUTE_MSA_NONE when the loader declares none. */
+    azos_u16 spd_cms; /**< Ground speed on the leg to this waypoint, cm/s. */
     azos_u8 type;     /**< HAL_WPT_*. */
-    azos_u8 pad[HAL_WORD_PAD_BYTES]; /**< Alignment (zero): the waypoint is 20 bytes. */
+    azos_u8 pad;      /**< Alignment (zero): the waypoint is 20 bytes. */
 } hal_wpt_t;
 
 /** A flight-management route as uploaded by the mission data loader. */
@@ -94,7 +106,10 @@ typedef struct {
     azos_u32 id;                    /**< Upload number; changes with every upload, 0 = none. */
     azos_u8 n;                      /**< Waypoints used. */
     azos_u8 pad[HAL_WORD_PAD_BYTES]; /**< Alignment (zero). */
-    azos_f32 elev;                  /**< Origin elevation above mean sea level, m. */
+    hal_geo_t ref;                  /**< Reference point: the centre of the frame of the route's
+                                         obstacle list (the departure). */
+    azos_s32 ref_elev_cm;           /**< Its elevation above mean sea level, cm: the departure
+                                         aerodrome's, and the datum of the obstacle heights. */
     hal_wpt_t wpt[HAL_ROUTE_MAX];   /**< Waypoints in flying order. */
     azos_u32 crc;                   /**< CRC-32 of the serialised fields (fcs_fms_route_crc). */
 } hal_route_t;
@@ -107,21 +122,21 @@ enum {
 };
 
 /**
- * One obstacle: a vertical prism from bottom to top, in the local north-east frame and above the
- * origin elevation of the route it was uploaded with (docs/icd/avionics-buses.md section 3,
- * obstacle segments). A bottom above 0 leaves a gap under it (a bridge, an overhang or the roof
+ * One obstacle: a vertical prism from bottom to top, in the frame of the reference point of the
+ * route it was uploaded with (north and east of it, m: the azimuthal-equidistant projection about
+ * it) and above that point's elevation (docs/icd/avionics-buses.md section 3, obstacle segments). A bottom above 0 leaves a gap under it (a bridge, an overhang or the roof
  * of a tunnel).
  */
 typedef struct {
     azos_u8 kind;                    /**< HAL_OBST_*. */
     azos_u8 group;                   /**< Editor group (0 = none): the walls and roof of one channel share it. The flight software does not use it. */
     azos_u8 pad[HAL_OBST_PAD_BYTES]; /**< Alignment (zero): the obstacle is 32 bytes. */
-    azos_f32 n, e;                   /**< Centre, m (frame and origin of the route waypoints). */
+    azos_f32 n, e;                   /**< Centre, m north and east of the route's reference point. */
     azos_f32 half_len;               /**< Half length along the heading (cylinder: the radius), m. */
     azos_f32 half_wid;               /**< Half width across the heading (cylinder: equal to half_len, which alone sets the shape), m. */
     azos_f32 hdg_deg;                /**< Heading of the length axis from true north (0 to below 360), deg. */
-    azos_f32 bottom;                 /**< Bottom above the route's origin elevation, m. */
-    azos_f32 top;                    /**< Top above the route's origin elevation, m (above the bottom). */
+    azos_f32 bottom;                 /**< Bottom above the route's reference elevation, m. */
+    azos_f32 top;                    /**< Top above the route's reference elevation, m (above the bottom). */
 } hal_obst_t;
 
 /** The obstacle list uploaded by the mission data loader with a route. */
@@ -189,10 +204,11 @@ typedef struct {
     azos_f32 height; /**< Height above ground, m. */
 } hal_radalt_t;
 
-/** Satellite navigation receiver (local north-east frame). */
+/** Satellite navigation receiver. */
 typedef struct {
-    azos_f32 pos_n, pos_e, alt;   /**< Position, m. */
-    azos_f32 vel_n, vel_e, vel_d; /**< Velocity, m/s (down positive). */
+    hal_geo_t pos;                /**< Position, WGS-84 (labels 110/120 and 111/121). */
+    azos_f32 alt;                 /**< Altitude above mean sea level, m. */
+    azos_f32 vel_n, vel_e, vel_d; /**< Velocity along true north, east and down at the position, m/s. */
     azos_f32 mag_var;             /**< Magnetic variation at the position, rad (east positive). */
 } hal_gnss_t;
 
@@ -346,10 +362,46 @@ typedef struct {
     hal_mce_status_t mce[HAL_ACTS]; /**< Latest status of this lane's MCE channel of each actuator. */
 } hal_act_fb_t;
 
-/** Electrical power monitor. */
+/** Electrical power monitor of the lane: the voltage at the input of its own power supply. */
 typedef struct {
-    azos_f32 bus_volts; /**< Lane power bus, V. */
+    azos_f32 bus_volts; /**< Lane power input (the bus that feeds this lane), V. */
 } hal_power_t;
+
+/** Buses reported by the aircraft's electrical power monitor (hal_elec_t::bus_volts). */
+enum {
+    HAL_ELEC_BUS1 = 0,  /**< DC BUS 1 (generator 1). */
+    HAL_ELEC_BUS2,      /**< DC BUS 2 (generator 2). */
+    HAL_ELEC_ESS,       /**< Essential bus. */
+    HAL_ELEC_BUS_COUNT  /**< Number of buses reported. */
+};
+
+/** Electrical power status bits (hal_elec_t::status): each the next bit up from the one before,
+    in the order of the electrical status message (docs/icd/avionics-buses.md). */
+enum {
+    HAL_ELEC_ST_GEN1 = 1u,                           /**< Generator 1 on line. */
+    HAL_ELEC_ST_GEN2 = HAL_ELEC_ST_GEN1 << 1u,       /**< Generator 2 on line. */
+    HAL_ELEC_ST_BAT = HAL_ELEC_ST_GEN2 << 1u,        /**< Battery connected to the battery bus. */
+    HAL_ELEC_ST_TIE1 = HAL_ELEC_ST_BAT << 1u,        /**< Bus tie 1 closed (DC BUS 1 to the battery bus). */
+    HAL_ELEC_ST_TIE2 = HAL_ELEC_ST_TIE1 << 1u,       /**< Bus tie 2 closed (DC BUS 2 to the battery bus). */
+    HAL_ELEC_ST_SHED1 = HAL_ELEC_ST_TIE2 << 1u,      /**< Shed bus 1 connected. */
+    HAL_ELEC_ST_SHED2 = HAL_ELEC_ST_SHED1 << 1u,     /**< Shed bus 2 connected. */
+    HAL_ELEC_ST_EPU = HAL_ELEC_ST_SHED2 << 1u,       /**< External power connected. */
+    HAL_ELEC_ST_TRIP = HAL_ELEC_ST_EPU << 1u         /**< A contactor is held open by its protection. */
+};
+
+/**
+ * Aircraft electrical power system as its monitor reports it (electrical voltage, current, battery
+ * charge and status messages on CAN-B, docs/icd/avionics-buses.md). Read by each lane for monitoring and crew alerting only; not
+ * exchanged on the cross-channel data link.
+ */
+typedef struct {
+    azos_f32 bus_volts[HAL_ELEC_BUS_COUNT]; /**< Bus voltages (HAL_ELEC_BUS*), V. */
+    azos_f32 gen_amps[HAL_ENGINES];         /**< Generator load currents, A. */
+    azos_f32 bat_amps;                      /**< Battery current, A (positive: discharging). */
+    azos_f32 bat_volts;                     /**< Battery bus voltage, V. */
+    azos_f32 bat_soc;                       /**< Battery state of charge, percent. */
+    azos_u16 status;                        /**< HAL_ELEC_ST_* bits. */
+} hal_elec_t;
 
 /** Cockpit discretes and autopilot panel. */
 typedef struct {
@@ -361,7 +413,7 @@ typedef struct {
     azos_f32 sel_hdg;                     /**< Selected heading, rad. */
     azos_f32 sel_alt;                     /**< Selected altitude, m. */
     azos_f32 sel_spd;                     /**< Selected ground speed, m/s. */
-    azos_f32 wp_n, wp_e;                  /**< Waypoint, m. */
+    hal_geo_t wp;                         /**< Selected waypoint, WGS-84. */
 } hal_cockpit_t;
 
 /** Servo commands of this lane. */
@@ -464,6 +516,8 @@ typedef struct {
     /** Latest obstacle list from the mission data loader, checked (HAL_E_INVALID: none uploaded,
         or the last upload was refused). */
     hal_status_t (*obstacles_read)(void *ctx, hal_obstacles_t *out);
+    /** Read the aircraft's electrical power system (may be NULL on a platform without a monitor). */
+    hal_status_t (*elec_read)(void *ctx, hal_elec_t *out);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */

@@ -35,6 +35,11 @@ editor), `groundstation/js/obstacles3d.js` (3D view); every constant of the simu
   (frozen, red banner titled COLLISION) until a reset.
 - **Scenarios.** Scenario files set up obstacles and check that the aircraft landed near the
   destination without a collision (section 6).
+- **Hidden obstacles.** An obstacle or a channel marked *hidden* (`hidden=1`, the HIDDEN tick of
+  the editor) is in the world like any other: it is drawn, the helicopter can hit it and the
+  forward cameras see it ([camera.md](camera.md)). But no route upload sends it: the flight
+  computers know of it only when they see it. It is how something is put in the aircraft's way
+  that nobody told it about.
 
 ## 2 Requirements (test equipment)
 
@@ -56,6 +61,8 @@ editor), `groundstation/js/obstacles3d.js` (3D view); every constant of the simu
 | TE-OBS-014 | The map shall draw the obstacles under the routes with their heights, a channel's verdict against the planner's margin, the planner's path over them, the danger margin when switched on, and the obstacle the aircraft is too close to. | browser check |
 | TE-OBS-015 | The 3D view shall draw the obstacles as solid concrete with visible edges and a height label readable in every camera, the cockpit included, and the danger margin as a translucent shell when switched on; the crash banner shall be titled COLLISION after an obstacle hit. | browser check |
 | TE-OBS-016 | A contact of the helicopter with scenery the image generator reports (a building, the terrain it draws: `docs/icd/cigi-ig.md`, "Solid scenery") shall end the flight as an obstacle hit does: an ALERT event `COLLISION: <part> hit a building`, the crash reason `Collision: <part> with a building`, the crash banner titled COLLISION, the scenario checks failed; a new start shall clear it. Without an image generator nothing changes. | unit `solid scenery` (test_cigi.c), IG check |
+
+| TE-OBS-016 | An obstacle or a channel shall take the key `hidden=0\|1` when it is added and with `obs move` (any other value refused); a hidden one shall be left out of every route upload and of `up_ids`, and be kept in every other respect: the collision check, the status (`hid`), the saved sets (`hidden=1` on its line) and the pictures of the forward cameras; a channel's walls and roof shall be hidden together. The MISSION map shall have a HIDDEN tick for new shapes and for the selected one, and draw a hidden obstacle with a dashed edge and the word HIDDEN. | unit `hidden from the flight computers, seen by the cameras` (`tests/unit/test_camera.c`), browser check of the camera window ([camera.md](camera.md)) |
 
 The browser check drives headless Chrome with real mouse events: draw a block, a wall, a channel
 and a cylinder; select, move 50 m, turn to 90°, edit a height; delete with the Delete key and with
@@ -117,7 +124,8 @@ starts again.
 `obs save <name>` writes `<name>.obs` in the obstacle folder (`obstacles/` beside the simulator,
 `--obstacles DIR` to change it). One obstacle per line, the words of `obs add` in latitude,
 longitude and heights above mean sea level, so a set is independent of the origin; `#` starts a
-comment. A channel is one line (its walls and roof are rebuilt).
+comment. A channel is one line (its walls and roof are rebuilt). A hidden obstacle's line ends
+with `hidden=1`.
 
 ```
 # AZOS obstacle set "demo_course": one obstacle per line, the words of "obs add" in latitude,
@@ -182,7 +190,9 @@ margin, from `status.mission.fms.plan_cfg.margin_m`, else 25 m), the heights and
 shapes, the selected obstacle's fields (each change is an `obs move`), a channel's verdict (flown
 through when the gap is wider than twice the margin, around otherwise, solid when roofed), the
 sets (SAVE, LOAD, CLEAR), the planner's state and why it failed, the closest obstacle, and the
-scenario checks.
+scenario checks. HIDDEN beside NEW makes the shapes drawn next hidden obstacles; HIDDEN among the
+selected obstacle's fields hides or shows it (`obs move <id> hidden=0|1`). The card's title counts
+them (`3 / 32 (2 hidden)`), and the map draws them with a dashed magenta edge and the word HIDDEN.
 
 **Map points.** A destination point ends the route with a landing waypoint at `gnd` (the ground
 under it, worked out by the simulator) without a final approach fix: the FMS's own approach
@@ -232,16 +242,16 @@ its comment. The ground station's code (`obstacle_editor.js`, `obstacles3d.js`, 
 | TE-OBS-L17 | `free_group` | free_group shall return the smallest group number not in use (0 when none is free). | TE-OBS-005 |
 | TE-OBS-L18 | `find_channel` | find_channel shall return the index of a group's channel, or -1. | TE-OBS-005 |
 | TE-OBS-L19 | `channel_parts` | channel_parts shall return the obstacles a channel is made of: two walls, and one roof when roofed. | TE-OBS-005 |
-| TE-OBS-L20 | `build_channel` | build_channel shall make a channel's walls, their middles (gap + thickness) / 2 either side of the centreline, and its roof over the gap and the walls, `OBS_ROOF_THICK_M` thick under the top, as new obstacles of its group. | TE-OBS-005 |
-| TE-OBS-L21 | `obst_apply` | obst_apply shall apply `key=value` arguments to a block, cylinder or wall, all or nothing: false, the obstacle unchanged, when a key is not one its shape takes, a size or position is out of range or a needed key is missing. | TE-OBS-004 |
-| TE-OBS-L22 | `channel_apply` | channel_apply shall apply `key=value` arguments to a channel, all or nothing: false, the channel unchanged, when a key is not one a channel takes, the gap is below `OBS_CHANNEL_GAP_MIN_M` or a size or height is out of range. | TE-OBS-004, TE-OBS-005 |
+| TE-OBS-L20 | `build_channel` | build_channel shall make a channel's walls, their middles (gap + thickness) / 2 either side of the centreline, and its roof over the gap and the walls, `OBS_ROOF_THICK_M` thick under the top, as new obstacles of its group, hidden when the channel is. | TE-OBS-005, TE-OBS-016 |
+| TE-OBS-L21 | `obst_apply` | obst_apply shall apply `key=value` arguments to a block, cylinder or wall, all or nothing: false, the obstacle unchanged, when a key is not one its shape takes, a size or position is out of range, `hidden=` is neither 0 nor 1 or a needed key is missing. | TE-OBS-004, TE-OBS-016 |
+| TE-OBS-L22 | `channel_apply` | channel_apply shall apply `key=value` arguments to a channel, all or nothing: false, the channel unchanged, when a key is not one a channel takes, the gap is below `OBS_CHANNEL_GAP_MIN_M`, `hidden=` is neither 0 nor 1 or a size or height is out of range. | TE-OBS-004, TE-OBS-005, TE-OBS-016 |
 | TE-OBS-L23 | `shape_of` | shape_of shall return the shape of a word of `obs add` (block or box, cyl or cylinder, wall), or -1. | TE-OBS-004 |
 | TE-OBS-L24 | `add` | add shall add an obstacle or a channel (`obs add`, a line of a saved set) when its arguments are valid and the set has room, with an event unless quiet, and return false otherwise. | TE-OBS-001, TE-OBS-004 |
 | TE-OBS-L25 | `target` | target shall find the obstacle of a number or the channel of `g<group>`, a channel's wall or roof giving its channel, and return false when there is none. | TE-OBS-004, TE-OBS-005 |
 | TE-OBS-L26 | `name_ok` | name_ok shall accept a set name of 1 to `OBS_NAME_TEXT` - 1 letters, digits, `-` and `_` only. | TE-OBS-006 |
 | TE-OBS-L27 | `cmp_names` | cmp_names shall order two set names as strcmp does. | TE-OBS-006 |
 | TE-OBS-L28 | `scan_sets` | scan_sets shall list the `.obs` files of the obstacle folder, sorted, at most `OBS_SETS_MAX`. | TE-OBS-006 |
-| TE-OBS-L29 | `def_line` | def_line shall write the `obs add` arguments of an obstacle or a channel in latitude, longitude and heights above mean sea level. | TE-OBS-006 |
+| TE-OBS-L29 | `def_line` | def_line shall write the `obs add` arguments of an obstacle or a channel in latitude, longitude and heights above mean sea level, with `hidden=1` at the end for a hidden one. | TE-OBS-006, TE-OBS-016 |
 | TE-OBS-L30 | `make_dir` | make_dir shall create the obstacle folder when it does not exist. | TE-OBS-006 |
 | TE-OBS-L31 | `save_set` | save_set shall write a set file (a comment header, one line per obstacle not in a channel and per channel), list the sets again and report it in an event, and return false on a bad name or a failed write. | TE-OBS-006 |
 | TE-OBS-L32 | `load_set` | load_set shall empty the set and add every line of a set file, `#` starting a comment, report the obstacles added and the lines refused, and return false when the file cannot be read or the name is bad. | TE-OBS-006 |
@@ -249,7 +259,7 @@ its comment. The ground station's code (`obstacle_editor.js`, `obstacles3d.js`, 
 | TE-OBS-L34 | `sim_obstacles_init` | sim_obstacles_init shall start with an empty set, the planner told, the default folder and no closest obstacle. | TE-OBS-001 |
 | TE-OBS-L35 | `list` | list shall report every obstacle and channel in an event. | TE-OBS-004 |
 | TE-OBS-L36 | `sim_obstacles_command` | sim_obstacles_command shall run the `obs` commands add, move, del, clear, list, sets, save, load and know, and return false for a refused or unknown one. | TE-OBS-004 |
-| TE-OBS-L37 | `sim_obstacles_upload` | sim_obstacles_upload shall fill the obstacle list of a route upload with the route's number, every obstacle (none when the planner is not told) with its heights above the route origin's elevation, leave out with a warning those the uplink cannot carry, record their order (`up_ids`) and compute the CRC-32. | TE-OBS-007 |
+| TE-OBS-L37 | `sim_obstacles_upload` | sim_obstacles_upload shall fill the obstacle list of a route upload with the route's number, every obstacle that is not hidden (none when the planner is not told) with its heights above the route origin's elevation, leave out with a warning those the uplink cannot carry, record their order (`up_ids`) and compute the CRC-32. | TE-OBS-007, TE-OBS-016 |
 | TE-OBS-L38 | `norm3` | norm3 shall return the length of a 3-vector. | TE-OBS-008 |
 | TE-OBS-L39 | `reach` | reach shall return the largest distance of any part of the helicopter from its reference point. | TE-OBS-008 |
 | TE-OBS-L40 | `prism_dist` | prism_dist shall return the distance from a point to an obstacle's prism (0 inside): the horizontal distance outside its footprint combined with the vertical distance outside its height band. | TE-OBS-008 |

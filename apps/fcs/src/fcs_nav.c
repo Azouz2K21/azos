@@ -7,6 +7,7 @@
  */
 #include <math.h>
 
+#include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 #include "fcs_util_params.h"
@@ -89,17 +90,18 @@ static azos_bool declare(azos_u16 *bad_n, azos_u16 *ok_n, azos_bool checked, azo
  * @brief Set the horizontal filter to the GNSS solution and fill its history.
  *
  * @llr LLR-FCS-NAV-103 A horizontal filter reset shall set the velocity and position estimates
- *      and every delayed estimate to the voted GNSS velocity and position, and restart the
- *      settling count.
+ *      and every delayed estimate to the voted GNSS velocity and position (metres north and east
+ *      of the navigation anchor), and restart the settling count.
  * @trace HLR-FCS-114, HLR-FCS-118
  */
-static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
+static void horiz_reset(fcs_navf_t *f, const fcs_voted_t *v)
 {
+    const hal_gnss_t *g = &v->gnss;
     azos_u8 i;
     f->vn = g->vel_n;
     f->ve = g->vel_e;
-    f->pn = g->pos_n;
-    f->pe = g->pos_e;
+    f->pn = v->gnss_n;
+    f->pe = v->gnss_e;
     for (i = 0u; i < FNP_DELAY; i++) {
         f->h_vn[i] = f->vn;
         f->h_ve[i] = f->ve;
@@ -110,6 +112,78 @@ static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
     f->reject_n = 0u;
     f->coast_n = 0u;
     f->settle_n = 0u;
+}
+
+/**
+ * @brief Give the navigation anchor its first position.
+ *
+ * @llr LLR-FCS-NAV-250 Without an anchor, fcs_nav_anchor shall take the GNSS position of the
+ *      first lane whose message is fresh with the GNSS valid as the anchor, and compute the
+ *      metres of a latitude and of a longitude code there (fcs_geo_scale); without such a lane
+ *      the anchor shall stay unset with the scales of its present position.
+ * @trace HLR-FCS-250
+ */
+void fcs_nav_anchor(fcs_p0_t *p0)
+{
+    fcs_navf_t *f = &p0->navf;
+    azos_u8 l;
+    if (!f->anchor_ok) {
+        for (l = 0u; (l < HAL_LANES) && !f->anchor_ok; l++) {
+            if (p0->sens_fresh[l] && ((p0->rx_sens[l].valid & (azos_u16)(1u << (azos_u8)SG_GNSS)) != 0u) &&
+                fcs_geo_valid(p0->rx_sens[l].gnss.pos)) {
+                f->anchor = p0->rx_sens[l].gnss.pos;
+                f->anchor_ok = true;
+            }
+        }
+        fcs_geo_scale(f->anchor.lat, &f->kn, &f->ke);
+    }
+}
+
+/**
+ * @brief North and east distance from the estimated position to a position near it.
+ *
+ * @llr LLR-FCS-NAV-253 fcs_nav_delta shall give the differences of the position's codes from the
+ *      navigation anchor's, times the metres of a code there, less the position estimate (north
+ *      and east of the anchor): the distance to the position with the part of the estimate
+ *      finer than a code.
+ * @trace HLR-FCS-250
+ */
+void fcs_nav_delta(const fcs_p0_t *p0, hal_geo_t to, azos_f32 *dn, azos_f32 *de)
+{
+    const fcs_navf_t *f = &p0->navf;
+    *dn = ((azos_f32)fcs_geo_diff(to.lat, f->anchor.lat) * f->kn) - f->pn;
+    *de = ((azos_f32)fcs_geo_diff(to.lon, f->anchor.lon) * f->ke) - f->pe;
+}
+
+/**
+ * @brief Keep the navigation anchor near the aircraft.
+ *
+ * @llr LLR-FCS-NAV-251 When the position estimate is more than FNP_ANCHOR_D north, south, east
+ *      or west of the anchor, anchor_follow shall move the anchor by the whole number of codes
+ *      nearest to the estimate, subtract the metres of that move from the position estimate and
+ *      from every delayed position estimate, and compute the metres of a code at the new anchor.
+ * @trace HLR-FCS-250
+ */
+static void anchor_follow(fcs_navf_t *f)
+{
+    if ((fcs_absf(f->pn) > FNP_ANCHOR_D) || (fcs_absf(f->pe) > FNP_ANCHOR_D)) {
+        hal_geo_t to;
+        azos_f32 sn;
+        azos_f32 se;
+        azos_u8 i;
+        to.lat = fcs_geo_code(f->anchor.lat, f->pn / f->kn);
+        to.lon = fcs_geo_code(f->anchor.lon, f->pe / f->ke);
+        sn = (azos_f32)fcs_geo_diff(to.lat, f->anchor.lat) * f->kn;
+        se = (azos_f32)fcs_geo_diff(to.lon, f->anchor.lon) * f->ke;
+        f->pn -= sn;
+        f->pe -= se;
+        for (i = 0u; i < FNP_DELAY; i++) {
+            f->h_pn[i] -= sn;
+            f->h_pe[i] -= se;
+        }
+        f->anchor = to;
+        fcs_geo_scale(f->anchor.lat, &f->kn, &f->ke);
+    }
 }
 
 /**
@@ -134,7 +208,11 @@ static void horiz_reset(fcs_navf_t *f, const hal_gnss_t *g)
  * @llr LLR-FCS-NAV-117 A reset of a running filter to the GNSS shall add the step it makes in the
  *      position estimate to the position-hold reference, so that position hold does not fly the
  *      step.
- * @trace HLR-FCS-114, HLR-FCS-118
+ * @llr LLR-FCS-NAV-252 The position estimate is in metres north and east of the navigation
+ *      anchor. While the filter runs the anchor shall follow the aircraft (anchor_follow), and
+ *      the position shall be given as the anchor moved by the estimate divided by the metres of
+ *      a code there (WGS-84 position codes), and in metres from the anchor.
+ * @trace HLR-FCS-114, HLR-FCS-118, HLR-FCS-250
  */
 static void horiz_filter(fcs_p0_t *p0)
 {
@@ -148,7 +226,7 @@ static void horiz_filter(fcs_p0_t *p0)
 
     if (!f->h_init) {
         if (gnss) {
-            horiz_reset(f, &v->gnss);
+            horiz_reset(f, v);
         }
     } else {
         azos_f32 an = 0.0f;
@@ -164,8 +242,8 @@ static void horiz_filter(fcs_p0_t *p0)
         if (gnss) {
             dvn = v->gnss.vel_n - f->h_vn[f->head];
             dve = v->gnss.vel_e - f->h_ve[f->head];
-            dpn = v->gnss.pos_n - f->h_pn[f->head];
-            dpe = v->gnss.pos_e - f->h_pe[f->head];
+            dpn = v->gnss_n - f->h_pn[f->head];
+            dpe = v->gnss_e - f->h_pe[f->head];
             used = (sqrtf((dpn * dpn) + (dpe * dpe)) <= FNP_GATE_POS) &&
                    (sqrtf((dvn * dvn) + (dve * dve)) <= FNP_GATE_VEL);
         }
@@ -176,7 +254,7 @@ static void horiz_filter(fcs_p0_t *p0)
                 f->settle_n++;
             }
         } else if (gnss && ((azos_u32)f->settle_n < FNP_SETTLE)) {
-            horiz_reset(f, &v->gnss); /* still aligning: take the GNSS */
+            horiz_reset(f, v); /* still aligning: take the GNSS */
             shifted = true;
             dvn = 0.0f;
             dve = 0.0f;
@@ -210,7 +288,7 @@ static void horiz_filter(fcs_p0_t *p0)
             ((azos_u32)f->reject_n >= FNP_REJECT_RESET)) {
             f->reset_hold = (azos_u16)FCP_EVENT_HOLD;
             if (gnss) {
-                horiz_reset(f, &v->gnss);
+                horiz_reset(f, v);
                 shifted = fcs_finite(pn_old) && fcs_finite(pe_old);
             } else {
                 f->h_init = false;
@@ -218,8 +296,11 @@ static void horiz_filter(fcs_p0_t *p0)
         }
     }
     if (shifted) {
-        p0->pos_ref_n += f->pn - pn_old;
-        p0->pos_ref_e += f->pe - pe_old;
+        p0->pos_ref.lat = fcs_geo_code(p0->pos_ref.lat, (f->pn - pn_old) / f->kn);
+        p0->pos_ref.lon = fcs_geo_code(p0->pos_ref.lon, (f->pe - pe_old) / f->ke);
+    }
+    if (f->h_init) {
+        anchor_follow(f);
     }
     if (f->reset_hold > 0u) {
         f->faults |= NF_RESET;
@@ -234,6 +315,8 @@ static void horiz_filter(fcs_p0_t *p0)
         n->vd = gnss ? v->gnss.vel_d : -p0->hdot_f;
         n->pos_n = f->pn;
         n->pos_e = f->pe;
+        n->pos.lat = fcs_geo_code(f->anchor.lat, f->pn / f->kn);
+        n->pos.lon = fcs_geo_code(f->anchor.lon, f->pe / f->ke);
         n->vx = (n->vn * cps) + (n->ve * sps);
         n->vy = (-n->vn * sps) + (n->ve * cps);
         n->gs = sqrtf((n->vn * n->vn) + (n->ve * n->ve));
