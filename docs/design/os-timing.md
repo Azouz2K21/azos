@@ -48,7 +48,7 @@ differences).
 | Host | Source | Resolution | Notes |
 |---|---|---|---|
 | Windows | `QueryThreadCycleTime` | one cycle of the time-stamp counter | Cycles of the time-stamp counter (TSC) while the thread runs, divided by the TSC's rate. The rate is measured once, at port initialisation: the TSC cycles between two readings of the TSC and the performance counter 10 ms apart (`AZOS_PORT_HOST_CAL_US`), each TSC reading taken between two performance-counter readings at most 1 µs apart (`host_tsc_reading`, `host_cycles_per_ms`, LLR-PORT-HOST-709, -702). The TSC runs in real time whether the thread runs or not, so a preemption during the measurement does not bias it; the rate is known to within 0.02 %. Measured here: 3 800 000 cycles per ms (3.8 GHz). |
-| Linux, other POSIX | `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` | 1 ns | Kernel accounting, no conversion. |
+| Linux, other POSIX | `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` | 1 ns | Kernel accounting, no conversion. The kernel counts it in its scheduler clock, the raw time-stamp counter, so the port's real time on Linux is `CLOCK_MONOTONIC_RAW`, not `CLOCK_MONOTONIC` (LLR-PORT-HOST-701; section 6, the time synchronisation of WSL 2). |
 
 `GetThreadTimes` was not used: it advances only at the scheduler's clock interrupt (15.6 ms by
 default), coarser than any budget. Microsoft documents that the cycle count should not be
@@ -103,7 +103,7 @@ real time:
 
 | Release | Measured | Error against its processor time |
 |---|---|---|
-| Lasts `AZOS_PORT_HOST_CPU_READ_US` (100 µs) of real time or more | Processor time from its start (read) to its end (read), limited to the real time between them | Short or long by less than 1 µs (whole-microsecond readings) plus the rate error over the release: Windows 0.02 % (`AZOS_PORT_HOST_CAL_US`), POSIX the slew of `CLOCK_MONOTONIC` (at most 0.05 % under the kernel's NTP frequency limit) |
+| Lasts `AZOS_PORT_HOST_CPU_READ_US` (100 µs) of real time or more | Processor time from its start (read) to its end (read), limited to the real time between them | Short or long by less than 1 µs (whole-microsecond readings) plus the rate error over the release: Windows 0.02 % (`AZOS_PORT_HOST_CAL_US`); POSIX none beyond the conversions (real time is `CLOCK_MONOTONIC_RAW`, the same counter), 0.05 % allowed |
 | Shorter | Its real time | Never short (less 1 µs); long by the preemptions inside it, and then still below 100 µs |
 
 So a release of up to 10 ms of processor time is never measured more than 6 µs short, and
@@ -271,6 +271,37 @@ used meanwhile, instead of below 5 ms. Both cases then ran 40 times in WSL 2 und
 and the scenario suite on Windows: no failure; one wait was charged 621 µs and correctly raised
 an overrun.
 
+**Processor time faster than real time in WSL 2.** After that change the host-port cases still
+failed now and then in WSL 2, right after a build: a 20 ms burn showed more processor time than
+real time (+0.1 % allowed), and an injected 3 ms burn was measured below 2990 µs, in
+`host port: execution clock` and in the budget fault of `host port: budget ...`. The load harness
+(a WSL build, 16 to 24 busy loops in WSL, the scenario suite on Windows; the three cases run 60
+times) reproduced it once in 60 runs, and a sampler of the kernel's clock discipline
+(`adjtimex`) running beside it showed why: WSL 2 keeps its clock in step with the host by
+slewing `CLOCK_MONOTONIC`, normally by about 50 to 110 ppm, but during that run with the tick
+set to 9850 instead of 10000, 1.5 % slow; over 50 ms windows `CLOCK_MONOTONIC_RAW` ran up to
+1.52 % ahead of it. The thread's processor time is counted in the kernel's scheduler clock, the
+raw time-stamp counter, which is never slewed. So the port's real time, then `CLOCK_MONOTONIC`,
+ran slower than the processor time, and the execution clock, which never counts more than the
+real time of a stretch, cut the 3 ms burn to its slewed real time. The port was wrong there: it
+compared two clocks of different rates. Its real time on Linux is now `CLOCK_MONOTONIC_RAW`
+(LLR-PORT-HOST-701; `CLOCK_MONOTONIC` where a POSIX host has no raw clock), the same counter
+as the processor time; the Windows performance counter is not slewed. The simulator's real-time
+loop (`sim/sitl_main.c`) keeps `CLOCK_MONOTONIC`: it paces the simulation against the host's
+clock, and a slew of 1.5 % there only stretches the simulation for a moment.
+
+The cases themselves were checked for the same kind of fault. `host port: processor time and
+real time` read the burn's processor time after its real time, so a host stall between the two
+readings counted in the processor time only; the processor-time readings are now taken inside
+the real-time readings. Its 30 ms wait must still use below 5 ms of processor time, now in the
+best of up to five waits (a wake-up can be charged the milliseconds the host took; a clock that
+counted real time would fail all five). A new check reads `CLOCK_MONOTONIC_RAW` on either side
+of the port's real time. The three cases then ran 120 times under the harness: no failure. In one run the first 30 ms wait
+was charged 5 ms or more and the second passed (the check before would have failed that run); the
+20 ms burn never showed more processor time than real time. No slew as large as 1.5 % came up in
+those runs (the largest seen, 0.36 % over 50 ms), so they show the cases hold under load; that
+the port is no longer exposed to the slew follows from the clock it reads.
+
 ## 7 Limits
 
 - No worst-case execution time analysis: the budgets are measured, not proven
@@ -285,6 +316,10 @@ an overrun.
   services, or a kernel that read a release's start time before painting, would leave the
   shortfall of up to 100 µs in the release; the unit test `host port: execution clock` checks the
   mark.
+- On Linux the port's real time is the raw counter (`CLOCK_MONOTONIC_RAW`). Over hours it drifts
+  from the synchronised clock by the counter's frequency error (about 100 ppm in WSL 2 here); no
+  check of the port depends on that, and the simulator's real-time loop keeps the synchronised
+  clock.
 - In a virtual machine the thread's processor time includes the time the host takes the virtual
   processor away, unless the guest is told that time (steal time). WSL 2 is not told (the steal
   column of `/proc/stat` stays 0). With the scenario suite running beside it on the same 16
