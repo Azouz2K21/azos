@@ -18,9 +18,9 @@ This note says what each choice buys, what it does not, and what it costs in thi
 
 ## Where the project stands
 
-- Of the 28 720 lines of airborne software of a lane (kernel, port, HAL drivers and flight
+- Of the 29 464 lines of airborne software of a lane (kernel, port, HAL drivers and flight
   software, without the generated headers), only the control laws differ between the lanes:
-  978 lines, 3.4 %. The other 96.6 % is the same in all three.
+  978 lines, 3.3 %. The other 96.7 % is the same in all three.
 - The backup control unit ([backup-fcs.md](../design/backup-fcs.md): 985 lines of its own,
   its own sensors, its own path to the actuators) covers one of the two ways a shared mistake
   can show, not the other:
@@ -67,7 +67,7 @@ This note says what each choice buys, what it does not, and what it costs in thi
   Experiments found that versions written apart fail together more often than chance would say
   (Knight and Leveson, 1986), so no number can be claimed for the protection. Different
   algorithms also need wider vote thresholds, which let larger errors through.
-- Costs: about 57 000 lines written and verified again, with their 1 570 requirements and
+- Costs: about 59 000 lines written and verified again, with their 1 700 requirements and
   527 tests; every later change made three times. The dissimilar control laws already show
   the price at a small scale: an equalisation function was needed to keep three different
   integrators together.

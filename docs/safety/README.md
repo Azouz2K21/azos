@@ -9,9 +9,11 @@ dissimilar control laws, the electrical power system that feeds them
 ([electrical-power.md](../design/electrical-power.md)) and the independent backup control unit
 ([backup-fcs.md](../design/backup-fcs.md)). They follow the method of ARP4761 at the depth a
 demonstration allows: qualitative, with every claim of behaviour tied to a test that can be run.
-State: `develop` on 2026-12-02 (2860a21), with the tail rotor drive failure response (pull
+State: `develop` on 2026-12-02 (4588cc0), with the tail rotor drive failure response (pull
 request #82, merge commit 6546fbf), the backup control unit (pull request #81, f4886e2) and the
-crew advice of the alerts (pull request #77).
+crew advice of the alerts (pull request #77). The vision computer (pull request #90) commands
+nothing and has its own entries in the software FHA (F12, FC23, FC24, level C); it is not
+assessed here and does not change these findings.
 
 | Document | What it holds |
 |---|---|
@@ -47,6 +49,9 @@ crew advice of the alerts (pull request #77).
    or to a stuck tail rotor control, and a false detection in the hover is a hazard of its own.
 8. Found on the way and corrected: a short on the battery bus, which takes every actuator power
    stage off for 59 ms, made the first build of the backup engage with three healthy lanes.
+9. Found on the way, to be corrected next: RADALT FAIL is on for the whole of any cruise more
+   than 762 m above the ground, because the radar's "no computed data" above its range is taken
+   as a failure (gap G15).
 
 The gaps are listed with what is proposed for each in
 [verification-matrix.md](verification-matrix.md) section 2.

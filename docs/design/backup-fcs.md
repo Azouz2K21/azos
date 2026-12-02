@@ -24,7 +24,7 @@ a dissimilar backup, but no part of it has been reviewed by an authority.
 ## 1 Why, and what "dissimilar" means here
 
 The three lanes vote, so one wrong lane is outvoted. They cannot outvote an error they share.
-The lanes' control laws are three different implementations, but that is 978 of the 28 720 lines
+The lanes' control laws are three different implementations, but that is 978 of the 29 464 lines
 each lane runs; the kernel, the HAL drivers, the voting, the modes, the mission functions and the
 health monitoring are the same code three times.
 
@@ -40,7 +40,7 @@ The backup control unit (BCU) shares none of it:
 | Data from other computers | CCDL, votes | none; from the MCE only "is a lane driving you" and the ram position |
 | Path to the actuators | CAN-A to its own MCE channel | the backup link to all twelve MCE channels |
 | Power | DC BUS 1, DC BUS 2, essential bus | essential bus (with lane C) |
-| Size | 28 720 lines (without the generated headers) | 985 lines in four files |
+| Size | 29 464 lines (without the generated headers) | 985 lines in four files |
 
 The check that the unit shares no source is in the build: `apps/backup` includes only its own
 headers and `azos/azos_types.h` (which brings the port's basic type names with it), and a unit
