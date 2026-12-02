@@ -3075,7 +3075,6 @@ static const prm_row_t k_param_rows[] = {
     { "RPL_MARGIN_MIN", (double)(RPL_MARGIN_MIN), 5.0, 0.0, 50.0, 2 },
     { "RPL_M_PER_KM", (double)(RPL_M_PER_KM), 1000.0, 1000.0, 1000.0, 2 },
     { "RPL_W_PER_KW", (double)(RPL_W_PER_KW), 1000.0, 1000.0, 1000.0, 2 },
-    { "RPL_JSON_LEG_MAX", (double)(RPL_JSON_LEG_MAX), 512.0, 128.0, 4096.0, 0 },
     { "RPL_SPD_STEP", (double)(RPL_SPD_STEP), 5.0, 1.0, 20.0, 2 },
     { "RPL_SPD_MIN", (double)(RPL_SPD_MIN), 30.0, 10.0, 75.0, 2 },
     { "SCN_MAX", (double)(SCN_MAX), 64.0, 1.0, 1024.0, 0 },
@@ -3349,6 +3348,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3274u
+#define PRM_ROWS 3273u
 
 #endif /* PARAMS_TABLE_H */

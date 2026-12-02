@@ -4,10 +4,12 @@
  *        fall-back (fcs_modes.c), the speeds of the turn coordination, the vortex-ring cue and
  *        the low-speed speed range (fcs_guidance.c, fcs_cue.c), their fault and crew alert; the
  *        sideslip estimate from the side-force balance and the wind (fcs_nav.c) and the
- *        coordinated-flight yaw and track laws (fcs_guidance.c).
+ *        coordinated-flight yaw and track laws (fcs_guidance.c); the heave law of the three
+ *        lanes coming off the collective limit (apps/fcs/lanes).
  */
 #include <string.h>
 
+#include "fcs_claw_params.h"
 #include "fcs_cue_params.h"
 #include "fcs_fault_log.h"
 #include "fcs_filter_params.h"
@@ -583,6 +585,114 @@ static void t_nav_holds_track(void)
     UT_NEAR(fcs_wrap_pi(L.p0.psi_ref), 0.0, 1e-6);
 }
 
+/* ---- Heave law at the collective limit (HLR-FCS-246) ------------------------------------------- */
+
+static uint64_t g_claw_state[3][FCS_CLAW_STATE_BYTES / 8u];
+static const fcs_claw_ops_t *const k_lanes[3] = { &fcs_claw_a, &fcs_claw_b, &fcs_claw_c };
+
+/** Control-law input of a flight in NORMAL law with the vertical-speed law. */
+static void heave_input(fcs_claw_in_t *in, float hdot_cmd, float hdot, float coll_max)
+{
+    memset(in, 0, sizeof(*in));
+    in->law = LAW_NORMAL;
+    in->heave_mode = HV_VSPEED;
+    in->rates_ok = true;
+    in->nr = 100.0f;
+    in->lever = 0.5f;
+    in->hdot_cmd = hdot_cmd;
+    in->hdot = hdot;
+    in->coll_max = coll_max;
+}
+
+/* @verifies LLR-FCS-CLA-240 LLR-FCS-CLB-240 LLR-FCS-CLC-240 LLR-FCS-CLA-004 HLR-FCS-246 HLR-FCS-200 HLR-FCS-047 */
+static void t_heave_limit_gives_back(void)
+{
+    const float integ[4] = { 0.0f, 0.0f, 0.0f, 0.65f };
+    const double lim = 0.74;                              /* collective limit of a power-limited climb */
+    const double kp = (double)CLAW_KH * (double)CLAW_HV_ERR_MAX; /* the proportional term at its limit: 0.24 */
+    fcs_claw_in_t in;
+    fcs_claw_out_t out;
+    double first[3];
+    unsigned i, k;
+    for (i = 0; i < 3u; i++) {
+        /* a climb the limit does not allow: asking 7.5 m/s, getting 3 m/s, for 8 s */
+        k_lanes[i]->init(g_claw_state[i]);
+        k_lanes[i]->equalize(g_claw_state[i], integ);
+        for (k = 0; k < FCS_FRAMES(8000u); k++) {
+            heave_input(&in, 7.5f, 3.0f, (float)lim);
+            k_lanes[i]->step(g_claw_state[i], &in, &out);
+        }
+        UT_NEAR(out.axis[AXIS_COLL], lim, 1e-3);
+        /* back-calculation: the integrator sits below the limit by the proportional term */
+        UT_NEAR(out.integ[INT_HEAVE], lim - kp, 3e-3);
+
+        /* the lever goes back to the detent in one frame (asking 0, still climbing at 3 m/s): the
+           collective comes off the limit by the new proportional term only (0.74 - 0.18), not
+           from the lowered integrator (0.50 - 0.18 = 0.32, 0.33 below the hover collective) */
+        heave_input(&in, 0.0f, 3.0f, (float)lim);
+        k_lanes[i]->step(g_claw_state[i], &in, &out);
+        first[i] = (double)out.axis[AXIS_COLL];
+        UT_NEAR(out.axis[AXIS_COLL], lim - (double)CLAW_KH * 3.0, 4e-3);
+        UT_NEAR(out.integ[INT_HEAVE], lim, 4e-3); /* the integrator is back at the limit */
+        /* and nothing more is given on the next frames: the law is the plain PI again */
+        heave_input(&in, 0.0f, 3.0f, 1.0f);
+        k_lanes[i]->step(g_claw_state[i], &in, &out);
+        UT_NEAR(out.axis[AXIS_COLL], first[i], 2e-3);
+
+        /* the same climb, the lever coming back through the filter over ten frames: the collective
+           stays at the limit while the proportional term falls to 0, then follows it down */
+        k_lanes[i]->init(g_claw_state[i]);
+        k_lanes[i]->equalize(g_claw_state[i], integ);
+        for (k = 0; k < FCS_FRAMES(8000u); k++) {
+            heave_input(&in, 7.5f, 3.0f, (float)lim);
+            k_lanes[i]->step(g_claw_state[i], &in, &out);
+        }
+        for (k = 1; k <= 10u; k++) {
+            float cmd = 7.5f * (1.0f - ((float)k / 10.0f));
+            heave_input(&in, cmd, 3.0f, (float)lim + 0.004f); /* the limit follows the collective */
+            k_lanes[i]->step(g_claw_state[i], &in, &out);
+            if (cmd >= 3.0f) {
+                UT_NEAR(out.axis[AXIS_COLL], lim, 3e-3);
+            }
+        }
+        UT_NEAR(out.axis[AXIS_COLL], lim - (double)CLAW_KH * 3.0, 6e-3);
+        UT_NEAR(out.integ[INT_HEAVE], lim, 6e-3);
+
+        /* the limit lets go while the climb is still asked: no step up (the integrator keeps
+           what the limit took, as before) */
+        k_lanes[i]->init(g_claw_state[i]);
+        k_lanes[i]->equalize(g_claw_state[i], integ);
+        for (k = 0; k < FCS_FRAMES(8000u); k++) {
+            heave_input(&in, 7.5f, 3.0f, (float)lim);
+            k_lanes[i]->step(g_claw_state[i], &in, &out);
+        }
+        heave_input(&in, 7.5f, 3.0f, 1.0f);
+        k_lanes[i]->step(g_claw_state[i], &in, &out);
+        UT_NEAR(out.axis[AXIS_COLL], lim, 3e-3);
+        UT_NEAR(out.integ[INT_HEAVE], lim - kp, 4e-3);
+
+        /* another heave mode forgets what was lent: back in the vertical-speed law with no
+           error the collective is the integrator */
+        k_lanes[i]->init(g_claw_state[i]);
+        k_lanes[i]->equalize(g_claw_state[i], integ);
+        for (k = 0; k < FCS_FRAMES(2000u); k++) {
+            heave_input(&in, 7.5f, 3.0f, (float)lim);
+            k_lanes[i]->step(g_claw_state[i], &in, &out);
+        }
+        heave_input(&in, 0.0f, 0.0f, 1.0f);
+        in.heave_mode = HV_DIRECT;
+        k_lanes[i]->step(g_claw_state[i], &in, &out);
+        UT_NEAR(out.axis[AXIS_COLL], 0.5, 1e-3); /* the lever */
+        heave_input(&in, 0.0f, 0.0f, 1.0f);
+        k_lanes[i]->step(g_claw_state[i], &in, &out);
+        UT_NEAR(out.axis[AXIS_COLL], 0.5, 2e-3);
+        UT_NEAR(out.integ[INT_HEAVE], 0.5, 2e-3);
+    }
+    /* the three implementations agree (HLR-FCS-047) */
+    UT_NEAR(first[1], first[0], 0.02);
+    UT_NEAR(first[2], first[0], 0.02);
+}
+
 void suite_safety(void);
 void suite_safety(void)
 {
@@ -597,6 +707,7 @@ void suite_safety(void)
         { "wind estimate across the heading and the sideslip estimate", t_slip_wind_estimate },
         { "yaw law: sideslip feedback, ground track only without air data", t_yaw_sideslip_feedback },
         { "NAV holds the ground track on the bearing (crab angle)", t_nav_holds_track },
+        { "heave law: the collective limit gives the proportional term back", t_heave_limit_gives_back },
     };
     (void)ut_run("Flight safety", cases, UT_COUNT(cases));
 }

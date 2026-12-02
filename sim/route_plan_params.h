@@ -14,8 +14,6 @@
 #ifndef SIM_ROUTE_PLAN_PARAMS_H
 #define SIM_ROUTE_PLAN_PARAMS_H
 
-#include "azos/azos_types.h"
-
 /* ---- Minimum safe altitude of a leg ---------------------------------------------------------- */
 
 /**
@@ -199,13 +197,6 @@
 #define RPL_W_PER_KW 1000.0
 
 /**
- * Room for one leg in the plan's JSON object, bytes.
- *
- * Valid range 128 .. 4096 bytes. Source: definition.
- */
-#define RPL_JSON_LEG_MAX 512u
-
-/**
  * Step in which a slower cruise speed is tried when the power does not allow the planned one, m/s.
  *
  * Valid range 1.0 .. 20.0 m/s. Source: design: mission-planning.md section 4.
@@ -219,9 +210,5 @@
  * 10.0 .. 75.0 m/s. Source: design: mission-planning.md section 4.
  */
 #define RPL_SPD_MIN 30.0
-
-/* ---- Range checks (generated from min and max) ----------------------------------------------- */
-
-AZOS_STATIC_ASSERT(((RPL_JSON_LEG_MAX) >= 128u) && ((RPL_JSON_LEG_MAX) <= 4096u), prm_RPL_JSON_LEG_MAX);
 
 #endif /* SIM_ROUTE_PLAN_PARAMS_H */
