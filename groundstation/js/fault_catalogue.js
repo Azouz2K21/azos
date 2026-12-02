@@ -149,6 +149,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       315: { name: 'FLT_FMS_NO_PATH', sev: 'CAUTION', text: 'No path round or over the obstacles', detail: 'waypoint', alert: '', maint: 'FMS NO PATH' },
       316: { name: 'FLT_FMS_PROXIMITY', sev: 'CAUTION', text: 'Aircraft closer to an obstacle than the proximity limit', detail: 'obstacle', alert: '', maint: 'FMS OBST PROXIMITY' },
       317: { name: 'FLT_FMS_GA_BLOCKED', sev: 'CAUTION', text: 'Go-around blocked by an obstacle: hover', detail: 'obstacle', alert: '', maint: 'FMS GA BLOCKED' },
+      240: { name: 'FLT_LAW_GND_SPEED', sev: 'ADVISORY', text: 'Forward-flight mode selected on ground speed less the last wind: no usable airspeed', detail: '0', alert: 'FCS GND SPEED', maint: 'LAW ON GND SPEED' },
       260: { name: 'FLT_FMS_ROUTE_TERRAIN', sev: 'CAUTION', text: 'Route upload: a leg below its minimum safe altitude', detail: 'waypoint', alert: '', maint: 'FMS ROUTE TERRAIN' },
     }),
   }),

@@ -211,6 +211,13 @@ typedef enum {
     /** Aircraft closer to an obstacle than the proximity limit. Detail: obstacle. */
     FLT_FMS_PROXIMITY = 316,
     FLT_FMS_GA_BLOCKED = 317,     /**< Go-around blocked by an obstacle: hover. Detail: obstacle. */
+    /* Flight safety: law selection, tail rotor, coordinated flight (codes 240-259) */
+    /**
+     * Forward-flight mode selected on ground speed less the last wind: no usable airspeed. Detail:
+     * 0.
+     */
+    FLT_LAW_GND_SPEED = 240,
+    /* Long-range missions: terrain and fuel (codes 260-279) */
     /** Route upload: a leg below its minimum safe altitude. Detail: waypoint. */
     FLT_FMS_ROUTE_TERRAIN = 260
 } fcs_fault_t;
@@ -412,6 +419,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_PROXIMITY, 316u, AZOS_SEV_CAUTION,                                                   \
       "Aircraft closer to an obstacle than the proximity limit")                                   \
     X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")       \
+    X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY,                                                  \
+      "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")       \
     X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION,                                               \
       "Route upload: a leg below its minimum safe altitude")
 
@@ -559,6 +568,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_NO_PATH, 315u, "FMS NO PATH")                                                        \
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
     X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
+    X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")                                                 \
     X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")
 
 #endif /* FCS_FAULTS_H */

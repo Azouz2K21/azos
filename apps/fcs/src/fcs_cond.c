@@ -664,10 +664,11 @@ azos_bool fcs_cond_invalid(fcs_p0_t *p0, azos_u8 g, azos_u8 lane, azos_bool inva
  *      (CF_IMU_STATUS, CF_IMU_TEMP, CF_IMU_STUCK, CF_IMU_SELFTEST, CF_PRESS_RANGE, CF_PITOT_HEAT,
  *      CF_TAT_HEAT, CF_TAT_RANGE, CF_MAG_RANGE, CF_MAG_STUCK, CF_FILTER, CF_NOTCH_SCHED,
  *      CF_INCEPT_SPIKE) as its own fault code with this lane as detail, each navigation detection
- *      (NF_AIRSPEED, NF_BARO_ALT, NF_BARO_VS, NF_HDG, NF_GNSS_REJECT, NF_RESET, NF_BTN_STUCK) as
- *      its own fault code with detail 0, and each lane's air temperature probe miscompare as
- *      FLT_TAT_MISCOMPARE with the lane as detail; a fault is active while its detection is.
- * @trace HLR-FCS-112
+ *      (NF_AIRSPEED, NF_BARO_ALT, NF_BARO_VS, NF_HDG, NF_GNSS_REJECT, NF_RESET, NF_BTN_STUCK,
+ *      NF_LAW_GS) as its own fault code with detail 0, and each lane's air temperature probe
+ *      miscompare as FLT_TAT_MISCOMPARE with the lane as detail; a fault is active while its
+ *      detection is.
+ * @trace HLR-FCS-112, HLR-FCS-241
  */
 void fcs_cond_cbit(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
 {
@@ -694,6 +695,7 @@ void fcs_cond_cbit(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
     FCS_FAULT_IF(p2, FLT_NAV_GNSS_REJECT, 0u, (nf & NF_GNSS_REJECT) != 0u);
     FCS_FAULT_IF(p2, FLT_NAV_RESET, 0u, (nf & NF_RESET) != 0u);
     FCS_FAULT_IF(p2, FLT_BTN_STUCK, 0u, (nf & NF_BTN_STUCK) != 0u);
+    FCS_FAULT_IF(p2, FLT_LAW_GND_SPEED, 0u, (nf & NF_LAW_GS) != 0u);
     for (j = 0u; j < HAL_LANES; j++) {
         FCS_FAULT_IF(p2, FLT_TAT_MISCOMPARE, j, (s->tat_miscompare & (azos_u8)(1u << j)) != 0u);
     }
