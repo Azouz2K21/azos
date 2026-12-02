@@ -156,6 +156,14 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_CCDL_TYPE", (unsigned long)(FLT_CCDL_TYPE), 303ul, 2, "CCDL message type not that of its channel", "CCDL MSG TYPE" },
     { "fcs", "FLT_CCDL_LANE", (unsigned long)(FLT_CCDL_LANE), 304ul, 2, "CCDL message lane field not the sending lane", "CCDL MSG LANE" },
     { "fcs", "FLT_FMS_DISAGREE", (unsigned long)(FLT_FMS_DISAGREE), 305ul, 2, "Lanes' FMS state (active route, leg, phase) disagree", "FMS LANE DISAGREE" },
+    { "fcs", "FLT_FMS_OBST_CRC", (unsigned long)(FLT_FMS_OBST_CRC), 310ul, 2, "Obstacle list refused by the FMS: CRC mismatch", "FMS OBST CRC" },
+    { "fcs", "FLT_FMS_OBST_VALUE", (unsigned long)(FLT_FMS_OBST_VALUE), 311ul, 2, "Obstacle list refused by the FMS: count, shape, position, size, heading or height", "FMS OBST VALUE" },
+    { "fcs", "FLT_FMS_OBST_MISMATCH", (unsigned long)(FLT_FMS_OBST_MISMATCH), 312ul, 2, "Lanes disagree on the obstacle list", "FMS OBST MISMATCH" },
+    { "fcs", "FLT_FMS_OBST_MISSING", (unsigned long)(FLT_FMS_OBST_MISSING), 313ul, 2, "No agreed obstacle list for the loaded route", "FMS OBST MISSING" },
+    { "fcs", "FLT_FMS_PLAN_GOAL", (unsigned long)(FLT_FMS_PLAN_GOAL), 314ul, 2, "No path: a waypoint or the landing column is inside an obstacle's margin", "FMS PLAN WPT BLOCKED" },
+    { "fcs", "FLT_FMS_NO_PATH", (unsigned long)(FLT_FMS_NO_PATH), 315ul, 2, "No path round or over the obstacles", "FMS NO PATH" },
+    { "fcs", "FLT_FMS_PROXIMITY", (unsigned long)(FLT_FMS_PROXIMITY), 316ul, 2, "Aircraft closer to an obstacle than the proximity limit", "FMS OBST PROXIMITY" },
+    { "fcs", "FLT_FMS_GA_BLOCKED", (unsigned long)(FLT_FMS_GA_BLOCKED), 317ul, 2, "Go-around blocked by an obstacle: hover", "FMS GA BLOCKED" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -347,6 +355,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 319u
+#define FAULT_ROWS 327u
 
 #endif /* FAULTS_TABLE_H */

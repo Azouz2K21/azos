@@ -1,10 +1,11 @@
 # Obstacle avoidance of the flight management
 
 This note explains how the flight computers plan a path round the obstacles placed on the
-MISSION map and why the numbers are what they are. The requirements are HLR-FCS-141 to
-HLR-FCS-145 in [SRS-HLR.md](../do178c/SRS-HLR.md); the code is `apps/fcs/src/fcs_obst.c`
-(geometry) and `apps/fcs/src/fcs_plan.c` (planner); every constant is in
-`params/fcs_plan.ini` ([parameters.md](parameters.md)).
+MISSION map, how they fly it, and why the numbers are what they are. The requirements are
+HLR-FCS-140 to HLR-FCS-149 in [SRS-HLR.md](../do178c/SRS-HLR.md); the code is
+`apps/fcs/src/fcs_obst.c` (geometry), `apps/fcs/src/fcs_plan.c` (planner) and
+`apps/fcs/src/fcs_fms_path.c` (the obstacle list, the path flown, the holds, the proximity
+monitor); every constant is in `params/fcs_plan.ini` ([parameters.md](parameters.md)).
 
 ## 1 What the planner does
 
@@ -164,6 +165,97 @@ way.
   found; the planner goes round instead or refuses.
 - Never under a bridge or a roof.
 - The octagon is up to 8 % larger than the exact margin shape near corners.
-- The outside of a fly-over turn (overshoot) and the go-around climb-out are not part of the
-  planned path.
+- The outside of a fly-over turn (overshoot) is not part of the planned path; the go-around
+  climb-out is checked only when the go-around starts (section 8).
 - At most 32 obstacles and 48 path points.
+- When the FMS stops in a hover (no path, an obstacle too close), the aircraft decelerates in the
+  hover mode at 1.5 m/s²: from 30 m/s it stops about 300 m on.
+
+## 8 Flying the path
+
+**The obstacle list.** The mission data loader sends the obstacle list with every route, under
+the route's upload number, on CAN-B; it arrives up to 1.94 s after the route
+([avionics-buses.md](../icd/avionics-buses.md) section 3). Each lane checks the list it reads
+(count, CRC-32 with `obst_icd_crc`, then shape, position, size, heading and height with
+`obst_icd_check`). A refused list is a fault (FMS OBST CRC 310, FMS OBST VALUE 311) and changes
+nothing: the list in use stays. A list is used only when it carries the loaded route's number and
+every other operating lane reports the same number and CRC with a valid check (else, after 1 s,
+FMS OBST MISMATCH 312). The list is then inflated into the map (section 2).
+
+**Path states.** From the route's loading the FMS is `PLANNING`: it cannot be engaged until the
+route's list is in use and its path is planned. No agreed list within `PLN_OBST_WAIT_MS` (3 s)
+is FMS OBST MISSING (313) and the state `FAILED`. With an empty list the path is the route
+itself, flown exactly as without obstacle support; otherwise the planner job runs
+`PLN_OPS_STEP` operations per FMS step (section 6) and its path becomes the path flown
+(`READY`). A failed plan is `FAILED` with FMS PLAN WPT BLOCKED (314, a waypoint or the landing
+column inside a margin) or FMS NO PATH (315); the caution FMS NO PATH is shown.
+
+**Same path in every lane.** The planner is deterministic; its inputs are rounded before it runs:
+the start position and altitude to `PLN_START_Q` (1 m), the wind to `PLN_WIND_Q` (1 m/s); the
+climb rate is that of the engine state. The lanes exchange the path's CRC on the CCDL with
+their route, path point and phase (CCDL layout 2), and the FMS disagreement monitor (HLR-FCS-213)
+reports a lane flying another path.
+
+**What the FMS flies.** The path replaces the route in the FMS: legs, turns, speeds, the
+vertical path and the approach are computed over the path points as they were over the
+waypoints. Two additions:
+
+- a point flagged `PLN_F_HOLD` (the end of a climb over obstacles) stops the descent ceilings and
+  the top of descent: no descent toward later points before the obstacles flown over are passed;
+- on the vertical descent of a steep approach the sink rate is limited to `PLN_STEEP_VS`
+  (1.5 m/s, 300 ft/min) instead of 4 m/s: at no airspeed the vortex-ring risk grows from about a
+  third of the hover induced velocity (about 4 m/s here).
+
+**New plans.**
+
+| Event | Plan from | Meanwhile |
+|---|---|---|
+| Route uploaded on the ground | the departure, waypoint 0 | FMS not available |
+| Route uploaded in flight | the present position, waypoint 0 | the path flown is kept |
+| New list for the loaded route during a mission | the present position, the active waypoint | the path flown is kept |
+| One engine becomes inoperative en route (climb rate 1 m/s) | the present position, the active waypoint | the path flown is kept |
+| First engagement more than `PLN_JOIN_D` (10 m) from the path's start | the present position, waypoint 0 | hover |
+| Engagement after the crew ended a hold of the FMS | the present position, the active waypoint | hover |
+
+A new plan that fails in flight stops the FMS in a hover (no-path hold).
+
+**Holds.** The FMS's own hold engages the hover mode (the aircraft decelerates and holds where it
+stops), keeps the altitude where the hold began, and gives no lateral command. Three kinds, the
+more severe kept: planning (ends with the new path), no path, and proximity (both kept until the
+crew takes the FMS off; engaging it again plans again from the present position).
+
+**Proximity monitor.** In flight with navigation valid, an obstacle is too close when the
+aircraft is less than `PLN_PROX_D` (15 m) from it horizontally (inside the octagon by more than
+the margin less 15 m) and below its top plus `PLN_PROX_V` (10 m). 15 m is the margin less its
+10 m path-tracking allowance: closer, the tracking error has used up its share. While an
+obstacle is too close: the caution OBSTACLE, the fault FMS OBST PROXIMITY (316, detail the
+obstacle), and a shaker cue rising from `PLN_PROX_CUE` (half) at 15 m to full at the obstacle
+(source `HAL_CUE_SRC_OBST`). When it starts with the FMS engaged in a mission, the FMS stops in a
+proximity hold. The telemetry gives the obstacle as its index in the uploaded list plus 1.
+
+**Go-around.** When a go-around starts, the FMS checks its climb-out (`PLN_GA_LEN`, 1200 m along
+the final track) and the way from there to the re-entry fix (3 km before the landing point on
+the final track) against the obstacles above the aircraft, and the final from the fix against
+the obstacles above the approach path. When one is in the way it hovers instead, climbing to the
+missed-approach altitude, with the fault FMS GA BLOCKED (317) and the caution FMS NO PATH.
+
+**Telemetry.** The FMS status gives the path state (`OFF`, `PLANNING`, `READY`, `FAILED`, `HOLD`),
+the last plan's failure, the obstacles in use, the obstacle too close, the active path point, the
+path's point count and CRC, and one page of `PLN_TLM_PAGE` (8) points, each page shown for
+`PLN_TLM_HOLD_MS` (500 ms) so that the simulator's 4 Hz status sees every page. The simulator
+gathers the pages (`sim/fms_path.c`) and sends the whole path to the ground station's MISSION map
+([ground-station-protocol.md](../icd/ground-station-protocol.md), `mission.fms`).
+
+| Parameter | Value | Why |
+|---|---|---|
+| `PLN_START_Q` | 1 m | Rounding of the plan's start: the lanes' navigation differs by centimetres |
+| `PLN_WIND_Q` | 1 m/s | Rounding of the wind used for the final approach direction |
+| `PLN_OBST_WAIT_MS` | 3000 ms | The list follows the route by up to 1.94 s on CAN-B, plus margin |
+| `PLN_JOIN_D` | 10 m | A first leg from farther than this off the planned start may cut a margin |
+| `PLN_PROX_D` | 15 m | Margin less the path-tracking allowance |
+| `PLN_PROX_V` | 10 m | Vertical clearance less 5 m of altitude-hold error over the obstacle |
+| `PLN_PROX_CUE` | 0.5 | Shaker level at the proximity limit, rising to 1 at the obstacle |
+| `PLN_STEEP_VS` | 1.5 m/s | Well below the vortex-ring onset of about 4 m/s in a vertical descent |
+| `PLN_GA_LEN` | 1200 m | The 150 m missed-approach climb at 4 m/s and 30 m/s takes 1125 m |
+| `PLN_TLM_PAGE` | 8 | Path points per telemetry frame |
+| `PLN_TLM_HOLD_MS` | 500 ms | Two samples of the 4 Hz simulator status per page |

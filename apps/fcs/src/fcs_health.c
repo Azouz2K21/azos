@@ -401,6 +401,14 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
     FCS_FAULT_IF(p2, FLT_FMS_NAV_RANGE, d[FMS_FLT_NAV_RANGE], (a & (1u << FMS_FLT_NAV_RANGE)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_ELEV, d[FMS_FLT_ELEV], (a & (1u << FMS_FLT_ELEV)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_DISAGREE, d[FMS_FLT_DISAGREE], (a & (1u << FMS_FLT_DISAGREE)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_OBST_CRC, d[FMS_FLT_OBST_CRC], (a & (1u << FMS_FLT_OBST_CRC)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_OBST_VALUE, d[FMS_FLT_OBST_VALUE], (a & (1u << FMS_FLT_OBST_VALUE)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_OBST_MISMATCH, d[FMS_FLT_OBST_MISMATCH], (a & (1u << FMS_FLT_OBST_MISMATCH)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_OBST_MISSING, d[FMS_FLT_OBST_MISSING], (a & (1u << FMS_FLT_OBST_MISSING)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_PLAN_GOAL, d[FMS_FLT_PLAN_GOAL], (a & (1u << FMS_FLT_PLAN_GOAL)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_NO_PATH, d[FMS_FLT_NO_PATH], (a & (1u << FMS_FLT_NO_PATH)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_PROXIMITY, d[FMS_FLT_PROXIMITY], (a & (1u << FMS_FLT_PROXIMITY)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_GA_BLOCKED, d[FMS_FLT_GA_BLOCKED], (a & (1u << FMS_FLT_GA_BLOCKED)) != 0u);
 }
 
 /**
@@ -586,7 +594,10 @@ static azos_bool eng_starting(azos_u8 st)
  * @llr LLR-FCS-CAS-503 The drive-train, engine oil and fuel alerts shall be evaluated last
  *      (LLR-FCS-CAS-501, 502) from the engine status.
  * @llr LLR-FCS-CAS-603 FMS DISAGREE shall be on while FLT_FMS_DISAGREE is active.
- * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213
+ * @llr LLR-FCS-CAS-604 OBSTACLE shall be on while FLT_FMS_PROXIMITY is active, and FMS NO PATH
+ *      while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
+ * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
+ *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -654,6 +665,11 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_FCC_FAULT_LOGGED] = p2->fcs_ok && s->on_ground && !p2->maint && (p2->log_count > 0u) &&
                                  (p2->n_faults > 0u);
     cond[CAS_FMS_DISAGREE] = fault_active(p2, FLT_FMS_DISAGREE, FCS_DETAIL_ANY);
+    cond[CAS_OBSTACLE] = fault_active(p2, FLT_FMS_PROXIMITY, FCS_DETAIL_ANY);
+    cond[CAS_FMS_NO_PATH] = fault_active(p2, FLT_FMS_OBST_MISSING, FCS_DETAIL_ANY) ||
+                            fault_active(p2, FLT_FMS_PLAN_GOAL, FCS_DETAIL_ANY) ||
+                            fault_active(p2, FLT_FMS_NO_PATH, FCS_DETAIL_ANY) ||
+                            fault_active(p2, FLT_FMS_GA_BLOCKED, FCS_DETAIL_ANY);
     fcs_act_cas(l, cond);
     fcs_dt_cas(&e->dt, p2->eng_ok, cond);
 }

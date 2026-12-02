@@ -26,7 +26,8 @@ void suite_act_scenarios(void); /* test_act_scenarios.c */
 static uint32_t g_rep_seen;
 
 void suite_missions(void); /* test_missions.c */
-void suite_obstacle_flights(void); /* test_obstacle_flights.c */
+void suite_obstacle_missions(void); /* test_obstacle_missions.c */
+void suite_obstacle_flights(void);  /* test_obstacle_flights.c */
 
 static void replies_mark(void);
 void suite_noise_scenarios(void);
@@ -1529,6 +1530,7 @@ int main(int argc, char **argv)
     suite_act_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
     suite_missions();
+    suite_obstacle_missions();
     suite_obstacle_flights();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;

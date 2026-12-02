@@ -217,6 +217,44 @@ The order of `signals` is the order of the values in every `frame` message. A si
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
   section 3, obstacle segments).
+- `fms`: the path the flight computers fly round the obstacles (written by `sim/fms_path.c` from
+  the FMS telemetry of the same lane; design in
+  [obstacle-avoidance.md](../design/obstacle-avoidance.md) section 8):
+
+```json
+"fms":{"plan":"READY","plan_err":"NONE","path_leg":2,"path_n":6,"path_crc":"9e04c1d2","obst_n":1,
+       "prox":0,
+       "path":[{"n":0.0,"e":1471.0,"alt":100.0,"spd":20.0,"type":"flyby","wpt":0,"flags":["avoid"]},
+               {"n":0.0,"e":4500.0,"alt":0.0,"spd":20.0,"type":"land","wpt":1,"flags":[]}],
+       "plan_cfg":{"margin_m":25.0,"vclear_m":15.0,"climb_max_m":300.0,"avoid_spd":20.0,
+                   "land_clear_m":25.0,"prox_m":15.0,"roof_solid":true}}
+```
+
+  - `plan`: `OFF` (no route), `PLANNING` (waiting for the route's obstacle list, then planning;
+    the FMS cannot be engaged), `READY`, `FAILED` (no path: see `plan_err`), `HOLD` (the FMS
+    stopped in a hover: no path in flight, or an obstacle too close).
+  - `plan_err`: why the last plan failed: `NONE`, `GOAL` (a waypoint, or the landing point's
+    descent column, inside an obstacle's margin), `NO_PATH` (no way round or over), `FULL` (the
+    path needs more than 48 points), `WORK` (planning limit reached). `FAILED` with `NONE` means
+    the obstacle list of the route never came (fault FMS OBST MISSING).
+  - `path_leg`: index in `path` of the point flown to; `path_n`: points in the path; `path_crc`:
+    its CRC-32 (the lanes compare it); `obst_n`: obstacles in use.
+  - `prox`: the obstacle too close (closer than `prox_m` beside it and below its top plus 10 m),
+    as its index in the uploaded list plus 1; 0 for none. It shows the caution OBSTACLE.
+  - `path`: the points flown to, after the start (the present position or the departure), each
+    with its position (m from the route origin), altitude (m above the origin elevation), ground
+    speed on the leg to it (m/s), type, the route waypoint it is or leads to, and its flags:
+    `avoid` (added round an obstacle), `climb` (at a raised altitude over obstacles), `hold`
+    (end of a climb: no descent before it), `final` (start of the final approach chosen),
+    `steep` (hover above the landing point, then a vertical descent), `slow` (speed reduced to
+    `avoid_spd` before an avoidance point). The flight computers send the path 8 points every
+    0.5 s; `path` is `null` until every page of the present path has been seen (at most 3 s).
+    Without obstacles the path is the route itself.
+  - `plan_cfg`: the planner's settings: lateral margin round every obstacle, vertical clearance
+    over a top, highest altitude a path may climb to (m above the origin), speed near
+    obstacles, the clear radius needed round the landing point's descent column, the proximity
+    distance, and `roof_solid` (an obstacle with a gap under it is treated as solid down to the
+    ground: the FMS never flies under it).
 
 ### OS view: `os_config` (sent on connect and when a lane boots, halts or is switched off)
 

@@ -279,10 +279,11 @@ edit is an `obs` command to the simulator, so a terminal can do the same
    latitude and longitude, so they come back in place wherever the origin is.
    `obstacles/demo_course.obs` is the course below, at KPDX.
 
-![MISSION tab: a tower, a block, a wall and a channel on the map with their heights, a departure and a destination point and the route; the channel selected, its gap wide enough to fly through](docs/images/obstacle-editor.png)
+![MISSION tab: a tower, a block, a wall and a channel on the map with their heights, a departure and a destination point; the route (magenta) and the flight computers' path round the tower and the wall's end and through the channel (cyan, avoidance points amber); the channel selected, its gap wide enough to fly through](docs/images/obstacle-editor.png)
 
-The picture shows the route as drawn: the planner's path (cyan, with its avoidance points and
-climbs) is drawn over it once the flight management reports one.
+The route (magenta) runs straight through the tower and the wall; the path the flight computers
+plan (cyan, avoidance points as amber diamonds, climbs labelled with their altitude) goes round
+the tower and the wall's end and through the channel.
 
 **Collision.** Each part of the helicopter (fuselage, boom, fin, skids, both rotors) is checked
 against every obstacle 200 times a second when one is near. A contact raises the alert
@@ -296,13 +297,51 @@ the PLANNER switch off and fly a route through an obstacle.
 landing point 2 km east: a wall across the route, a tall block (go round), a long low block
 (climb over), a channel wide enough to fly through, and a narrow one (go round). Each checks that
 the aircraft lands within 30 m of the destination without a collision (`check no_collision` and
-`check landed 30` in the file). The checks are marked `pending` until the planner flies these
-routes: they are reported but do not have to pass. Scenario files set up their own obstacles
+`check landed 30` in the file). The checks are marked `pending` (reported, not required to
+pass) until these flights are verified with the planner. Scenario files set up their own obstacles
 with `obs add ...` lines ([obstacles.md](docs/design/obstacles.md)).
 
 Nothing new is needed to run it. The saved sets are in the repository's `obstacles/` folder
-(`run.bat` and `run.sh` start the simulator there); `azos_sitl --obstacles <dir>` uses another. The Unreal IG does not draw
-obstacles yet ([cigi-ig.md](docs/icd/cigi-ig.md#obstacles-planned)).
+(`run.bat` and `run.sh` start the simulator there); `azos_sitl --obstacles <dir>` uses another.
+The Unreal IG does not draw obstacles yet ([cigi-ig.md](docs/icd/cigi-ig.md#obstacles-planned)).
+
+#### How the helicopter avoids obstacles
+
+The obstacles placed on the MISSION map go up with the route. The flight computers do the rest
+on board, the three lanes on their own and in agreement:
+
+- **A safety margin of 25 m** is kept round every obstacle: the rotor radius (5.1 m), the
+  satellite position error (5 m), the path-tracking error in wind (10 m) and 5 m spare. Over an
+  obstacle the aircraft stays at least 15 m above its top.
+- **Round, over or through.** Each leg of the route is checked. When an obstacle is in the way,
+  the flight computers plan the shortest way: **round** it, **over** it when climbing is shorter
+  (never above 300 m over the route's origin; a taller obstacle is always flown round), or
+  **through a channel** between two obstacles when the gap is wider than twice the margin (50 m).
+  Near obstacles the speed falls to 20 m/s. The route's waypoints stay in the path; the planner
+  only adds points. The MISSION map shows the planned path.
+- **Never under.** A bridge, an overhang or a tunnel roof counts as solid down to the ground: the
+  aircraft goes round or over it, never under it.
+- **The landing point** needs a clear column 25 m round it down to the ground. The final approach
+  is flown along the last leg if it is clear, else into the wind, else from another direction.
+  When no straight approach is clear (a courtyard), the aircraft hovers above the point, higher
+  than the obstacles round it, and descends vertically at 1.5 m/s at most.
+- **No path.** If the destination or a waypoint is inside a margin, or there is no way round or
+  over, the FMS cannot be engaged and the caution **FMS NO PATH** says why (in the fault log). In
+  flight, a new route or a new plan without a path makes the FMS stop and hover where it is; the
+  pilot takes over. A go-around that would hit an obstacle becomes a hover too.
+- **OBSTACLE.** If the aircraft comes closer than 15 m to an obstacle (beside it, below its top
+  plus 10 m), whoever is flying, the caution **OBSTACLE** comes on and the stick shaker runs,
+  stronger as the aircraft gets closer. With the FMS flying, it stops and hovers.
+- **Limits.** Only the obstacles uploaded are known: nothing is sensed in flight. At most 32
+  obstacles and 48 path points. On each leg the planner uses two altitudes: the leg's own and one
+  climb over the obstacles; a path needing more is flown round or refused. Planning takes a
+  fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
+  path. When the FMS stops in a hover it decelerates like the hover mode: about 300 m from
+  30 m/s.
+
+The design, the numbers and their reasons are in
+[docs/design/obstacle-avoidance.md](docs/design/obstacle-avoidance.md); the requirements are
+HLR-FCS-140 to HLR-FCS-149.
 
 ### Real world
 
@@ -768,7 +807,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 204 unit test cases and 84 closed-loop scenarios (scenarios in parallel)
+make test       # 239 unit test cases and 95 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation

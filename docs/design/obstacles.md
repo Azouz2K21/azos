@@ -274,3 +274,4 @@ its comment. The ground station's code (`obstacle_editor.js`, `obstacles3d.js`, 
 | TE-OBS-L60 | `jo_num` | jo_num shall append a number, or null when it is not finite. | TE-OBS-010 |
 | TE-OBS-L61 | `sim_obstacles_json` | sim_obstacles_json shall write the `obstacles` object of the status (ground-station protocol), and a short object with the overflow when it does not fit. | TE-OBS-010 |
 | TE-OBS-L62 | `heli_crash` | heli_crash shall crash the model as a ground impact does (frozen, crashed, the reason kept), for a crash found outside the model such as an obstacle hit. | TE-OBS-009 |
+| TE-OBS-L63 | `set_path` | set_path shall write the file of a set, `<folder>/<name>.obs`, and return false, with a warning event, when it does not fit. | TE-OBS-006 |

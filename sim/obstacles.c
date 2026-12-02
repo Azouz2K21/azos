@@ -657,6 +657,18 @@ static void def_line(const world_t *w, int i, int ci, char *buf, size_t size)
     }
 }
 
+/**
+ * set_path shall write the file of a set, <folder>/<name>.obs, and return false, with a warning
+ * event, when it does not fit. (TE-OBS-L63)
+ */
+static bool set_path(world_t *w, const char *name, char *path, size_t size)
+{
+    int k = snprintf(path, size, "%s/%s%s", w->obs.dir, name, OBS_EXT);
+    if ((k > 0) && ((size_t)k < size)) return true;
+    world_event(w, "WARN", "Obstacle set %s: the folder's path is too long", name);
+    return false;
+}
+
 /** make_dir shall create the obstacle folder when it does not exist. (TE-OBS-L30) */
 static void make_dir(const char *dir)
 {
@@ -679,9 +691,8 @@ static bool save_set(world_t *w, const char *name)
     FILE *f;
     int i;
     bool ok;
-    if (!name_ok(name)) return false;
+    if (!name_ok(name) || !set_path(w, name, path, sizeof(path))) return false;
     make_dir(ob->dir);
-    snprintf(path, sizeof(path), "%s/%s%s", ob->dir, name, OBS_EXT);
     f = fopen(path, "w");
     if (f == NULL) {
         world_event(w, "WARN", "Obstacle set not saved: cannot write %s", path);
@@ -718,8 +729,7 @@ static bool load_set(world_t *w, const char *name)
     size_t got;
     char *p, *next;
     unsigned bad = 0u;
-    if (!name_ok(name)) return false;
-    snprintf(path, sizeof(path), "%s/%s%s", ob->dir, name, OBS_EXT);
+    if (!name_ok(name) || !set_path(w, name, path, sizeof(path))) return false;
     f = fopen(path, "rb");
     if (f == NULL) {
         world_event(w, "WARN", "Obstacle set %s not found in %s", name, ob->dir);

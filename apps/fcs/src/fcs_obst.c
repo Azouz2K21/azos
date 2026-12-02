@@ -279,3 +279,30 @@ azos_f32 fcs_obst_dist(const fcs_obst_poly_t *p, fcs_pt_t q)
     }
     return best;
 }
+
+/**
+ * @brief How far a point is inside a polygon.
+ *
+ * @llr LLR-FCS-OBS-011 fcs_obst_depth shall return, for a point within the bounding radius, the
+ *      smallest of off[i] - nrm[i] . q over the edges (the distance to the nearest edge, positive
+ *      inside and negative outside), one operation per edge; for a point outside the bounding
+ *      circle it shall return the bounding radius less the distance to the centre (negative)
+ *      after one operation.
+ * @trace HLR-FCS-148
+ */
+azos_f32 fcs_obst_depth(const fcs_obst_poly_t *p, fcs_pt_t q, azos_u32 *ops)
+{
+    azos_f32 dc = fcs_pt_dist(q, p->c);
+    azos_f32 depth = p->r - dc;
+    azos_u32 i;
+    count(ops, 1u);
+    if (dc < p->r) {
+        depth = PLN_INF;
+        for (i = 0u; i < (azos_u32)p->nv; i++) {
+            azos_f32 d = p->off[i] - dot(p->nrm[i], q);
+            count(ops, 1u);
+            depth = (d < depth) ? d : depth;
+        }
+    }
+    return depth;
+}
