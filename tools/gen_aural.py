@@ -48,6 +48,7 @@ SPOKEN = {
     'TGB': 'tail gearbox', 'FCC': 'F C C', 'FCS': 'F C S', 'OEI': 'O E I', 'XFER': 'transfer',
     'ACT': 'actuator', 'FWD': 'forward', 'AHRS': 'A H R S', 'IMU': 'I M U', 'FMS': 'F M S',
     'TEMP': 'temperature', 'NO': 'no', 'A': 'A', 'B': 'B', 'C': 'C', '1': 'one', '2': 'two',
+    'MSA': 'minimum safe altitude', 'DEST': 'destination',
 }
 
 

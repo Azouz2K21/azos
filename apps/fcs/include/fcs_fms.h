@@ -67,6 +67,7 @@ typedef enum {
     FMS_FLT_PROXIMITY,      /**< Closer to an obstacle than PLN_PROX_D. detail: obstacle. */
     FMS_FLT_GA_BLOCKED,     /**< Go-around climb-out blocked by an obstacle: hover. detail: obstacle. */
     FMS_FLT_ROUTE_TERRAIN,  /**< Upload rejected: a leg below its minimum safe altitude. detail: waypoint. */
+    FMS_FLT_BELOW_MSA,      /**< In a mission, below the minimum safe altitude of the active leg. detail: waypoint. */
     FMS_FLT_COUNT
 } fcs_fms_flt_t;
 
@@ -163,6 +164,12 @@ enum {
     FMS_F_FIX = FMS_F_HOLD << 1u           /**< Flying to the go-around re-entry fix. */
 };
 
+/** Flag bits of fcs_fms_tlm_t::flags2. */
+enum {
+    FMS_F2_MSA = 1u << 0,                /**< The active leg has a minimum safe altitude (msa). */
+    FMS_F2_BELOW_MSA = FMS_F2_MSA << 1u  /**< Below the minimum that applies now (min_alt), tolerance and time passed. */
+};
+
 /** Flight-management telemetry (part of the P0 telemetry). */
 typedef struct {
     azos_u8 phase;       /**< fcs_fms_phase_t. */
@@ -191,7 +198,10 @@ typedef struct {
     azos_u8 plan_err;    /**< fcs_plan_err_t of the last plan. */
     azos_u8 obst_n;      /**< Obstacles in the map. */
     azos_u8 prox;        /**< Obstacle closer than PLN_PROX_D, plus 1 (0: none). */
-    azos_u8 pad2;        /**< Alignment. */
+    azos_u8 flags2;      /**< FMS_F2_* bits. */
+    azos_f32 msa;        /**< Minimum safe altitude of the active leg, m above mean sea level (0: none). */
+    azos_f32 min_alt;    /**< The minimum that applies now: the lowest of msa, the climb-out line
+                              and the approach path, m above mean sea level (0: none). */
     fcs_plan_pt_t pg[PLN_TLM_PAGE]; /**< Points of the page (beyond path_n: zero). */
 } fcs_fms_tlm_t;
 
@@ -287,6 +297,14 @@ typedef struct {
     azos_bool lf_ok;             /**< lf, pt[] and the leg start are those of the active point. */
     fcs_fix_t fx;                /**< The aircraft in the flight frame in this step. */
     hal_geo_t gpt[PLN_PATH_MAX]; /**< Path points, WGS-84. */
+    azos_f32 msa[HAL_ROUTE_MAX]; /**< Minimum safe altitude of the leg to each route waypoint, m
+                                      above mean sea level. */
+    azos_bool msa_ok[HAL_ROUTE_MAX]; /**< The leg declares one (and is not the landing leg). */
+    azos_bool dep_ok;            /**< dep_g and dep_alt are those of this mission's start. */
+    hal_geo_t dep_g;             /**< Where the mission started (the first engagement), WGS-84. */
+    azos_f32 dep_alt;            /**< Altitude there then, m above mean sea level. */
+    azos_u16 msa_timer;          /**< Consecutive steps below the minimum that applies. */
+    azos_f32 min_alt;            /**< The minimum that applies now, m (0: none). */
     hal_geo_t from_g;            /**< Start of the active leg, WGS-84. */
     azos_f32 alt_msl[PLN_PATH_MAX];/**< Path point altitudes above mean sea level, m. */
     azos_f32 len[PLN_PATH_MAX];  /**< Length of the leg from path point k - 1 to k (k >= 1), m. */
@@ -383,6 +401,7 @@ typedef struct {
 azos_u32 fcs_fms_route_crc(const hal_route_t *r);
 fcs_route_stat_t fcs_fms_route_check(const hal_route_t *r, azos_u8 *bad);
 void fcs_fms_route_local(const hal_route_t *g, fcs_route_t *r, fcs_frame_t *uf);
+void fcs_fms_route_msa(fcs_fms_t *f);
 void fcs_fms_load(fcs_fms_t *f, const hal_route_t *r);
 void fcs_fms_from_here(fcs_fms_t *f, const fcs_fms_in_t *in);
 void fcs_fms_path_geometry(fcs_fms_t *f);

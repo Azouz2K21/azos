@@ -134,5 +134,7 @@ double heli_nr(const heli_t *h);
 double heli_height(const heli_t *h);
 void heli_decode_swash(const double act[HELI_ACTS], double *coll, double *lon, double *lat);
 double heli_trim_wf(double n1, const heli_in_t *in);
+/** Shaft power of one engine at a gas-generator speed (%) in the ambient air of in, W. */
+double heli_engine_power(double n1, const heli_in_t *in);
 
 #endif /* HELI_H */

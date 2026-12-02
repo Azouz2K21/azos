@@ -142,6 +142,7 @@ typedef enum {
     CAS_OBSTACLE,      /**< Closer to an obstacle than PLN_PROX_D (FLT_FMS_PROXIMITY). */
     CAS_FMS_NO_PATH,   /**< No path round the obstacles for the loaded route. */
     CAS_FCS_GND_SPEED, /**< Forward-flight mode selected without air data (FLT_LAW_GND_SPEED). */
+    CAS_BELOW_MSA,     /**< In a mission, below the minimum safe altitude of the leg (FLT_FMS_BELOW_MSA). */
     CAS_COUNT
 } fcs_cas_t;
 

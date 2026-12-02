@@ -11,9 +11,18 @@
 // elev, geo origin, start, obs ...). The route is uploaded as WGS-84 positions (route addgeo), so
 // its length is limited by the fuel, not by a local frame.
 //
-// Terrain check (before UPLOAD): the highest terrain within TERRAIN_CORRIDOR_M either side of each
-// cruise leg, from the elevation tiles the 3D view uses (world/elevation.js); a leg flown lower
-// than that plus TERRAIN_CLEARANCE_M is a warning, with a one-click SAFE CRUISE.
+// Terrain check (before UPLOAD, docs/design/mission-planning.md): the simulator plans the route
+// being entered from its own terrain grids (`route plan`): the minimum safe altitude of every
+// en-route leg (the highest terrain within 8 km either side plus 300 m, 600 m over mountains), the
+// climb-out and the descent against the terrain, and the performance from its helicopter model.
+// A leg below its minimum is shown with the terrain and the altitude needed, with two one-click
+// fixes: RAISE CRUISE (the whole route at the highest minimum) and STEP CLIMBS (waypoints added
+// along the route, each leg at its own minimum). UPLOAD sends the minima with the route (`route
+// terrain on`), and the flight computers refuse a route with a leg below its minimum. Where the
+// grids do not hold the route's corridor, BUILD TERRAIN makes them (`terrain build`: the
+// simulator runs tools/build_terrain.py in the background; free AWS Terrain Tiles, kept in the
+// terrain folder, no network afterwards). TERRAIN CHECK OFF uploads without minima (low flights
+// between obstacles).
 // ENGAGE: why the FMS did not engage, or dropped out (status.mission.why, from the flight
 // computers), with the remedy for the input in use; with the game controller read by the
 // simulator, "route engage" puts its lever in the detent first, so one click is enough.
@@ -22,7 +31,6 @@ import { h, setText, setClass, isNum, storageGet, storageSet, CanvasBox, fmt } f
 import * as geo from './geo.js';
 import * as airports from './airports.js';
 import { ObstacleEditor } from './obstacle_editor.js';
-import { sharedElevation } from './world/elevation.js';
 
 // ---- Mission constants (one block) ----------------------------------------------------------------
 const MIS = Object.freeze({
@@ -42,7 +50,7 @@ const MIS = Object.freeze({
   FINAL_MIN_M: 500, // shortest leg to the landing point after a waypoint (FMS_FINAL_MIN), m
   LAT_MAX: 89, // positions are used within this latitude (GEO_LAT_MAX), deg
   ALT_MIN: 60, // cruise height above the departure, m
-  ALT_MAX: 3000,
+  ALT_MAX: 5000, // (the flight computers take altitudes up to 6000 m above mean sea level, FMS_ALT_MAX)
   ALT_DEFAULT: 300,
   SPD_MIN: 10, // cruise ground speed, m/s (FMS range 5..75)
   SPD_MAX: 75,
@@ -58,17 +66,11 @@ const MIS = Object.freeze({
   TRAIL_STEP_M: 20, // spacing of the track points, m
   REDRAW_MS: 200, // map refresh with the aircraft moving, ms
   STORE_KEY: 'azos.gs.mission',
-  TERRAIN_CLEARANCE_M: 150, // a cruise leg this much above the highest terrain near it, m
-  TERRAIN_CORRIDOR_M: 1000, // terrain looked at either side of a leg, m
-  TERRAIN_ACROSS_M: 250, // spacing of the samples across a leg, m
-  TERRAIN_ALONG_M: 150, // and along it, m
-  TERRAIN_SKIP_DEP_M: 1000, // the take-off and climb-out from the departure are not cruise, m
-  TERRAIN_ZOOM: 11, // elevation tiles (about 60 m a sample at mid latitudes) ...
-  TERRAIN_ZOOM_LONG: 10, // ... and for routes longer than TERRAIN_LONG_M (fewer tiles)
-  TERRAIN_LONG_M: 300000,
-  TERRAIN_DELAY_MS: 400, // the check starts this long after the plan stops changing
+  TERRAIN_DELAY_MS: 400, // the simulator is asked for a plan this long after the plan stops changing
   TERRAIN_PLACE_M: 50000, // the nearest airport is named when it is this close, m
-  TERRAIN_ROUND_M: 10, // SAFE CRUISE rounds up to this, m
+  TERRAIN_ROUND_M: 10, // RAISE CRUISE and STEP CLIMBS round up to this, m
+  STEP_LEG_M: 40000, // STEP CLIMBS: a leg longer than this is split (the corridor is 16 km wide), m
+  STEP_FIT: 0.8, // STEP CLIMBS: a climb takes at most this part of its leg at the planned gradient
 });
 
 /** Why the FMS is not engaged (status.mission.why) and what to do, by input in use. */
@@ -183,12 +185,16 @@ export class MissionPanel {
     this.trail = [];
     this.follow = this.viewOnly;
     this.mis = null; // status.mission
-    this.terrain = null; // the last terrain check: { state, high, worst, safeAlt, ... }
-    this.terrainToken = 0;
+    this.simPlan = null; // the simulator's plan of the route being entered (status.mission.plan)
+    this.planState = ''; // '', 'start' (not at the departure), 'checking', 'done'
+    this.planToken = Math.floor(Math.random() * 1e9); // numbers of this page's plan requests
+    this.planFix = ''; // 'steps': levels are set from the next plan
+    this.jobKey = null; // the simulator's terrain build as last seen (run and state)
     this.terrainTimer = null;
     this.tool = 'wpt';
     this.ed = new ObstacleEditor(this);
     const saved = storageGet(MIS.STORE_KEY, {}) || {};
+    this.terrainOn = saved.tc !== false; // UPLOAD sends the minimum safe altitudes
     this.plan = {
       dep: null,
       dest: null,
@@ -197,6 +203,7 @@ export class MissionPanel {
       spd: isNum(saved.spd) ? saved.spd : MIS.SPD_DEFAULT,
       type: 'flyby',
       wpts: Array.isArray(saved.wpts) ? saved.wpts.filter((w) => w && isNum(w.lat) && isNum(w.lon)).slice(0, MIS.USER_MAX) : [],
+      fafAlt: isNum(saved.fafAlt) ? saved.fafAlt : null, // STEP CLIMBS: level of the final approach fix
     };
     this.view = { lat: geo.getOrigin().lat, lon: geo.getOrigin().lon, z: MIS.ZOOM_START };
     this._build(pane);
@@ -259,7 +266,10 @@ export class MissionPanel {
     const num = (v, min, max, step, title) => h('input', { type: 'number', value: v, min, max, step, title });
     this.ui.alt = num(this.plan.alt, MIS.ALT_MIN, MIS.ALT_MAX, 10, 'Cruise height above the departure, m');
     this.ui.spd = num(this.plan.spd, MIS.SPD_MIN, MIS.SPD_MAX, 5, 'Cruise ground speed, m/s');
-    this.ui.alt.addEventListener('input', () => this._updatePlan());
+    this.ui.alt.addEventListener('input', () => {
+      this._clearSteps(false); // a cruise set by hand: the step levels are made again from it
+      this._updatePlan();
+    });
     this.ui.spd.addEventListener('input', () => this._updatePlan());
     this.ui.type = h('div', { class: 'seg' });
     this.ui.typeBtns = {};
@@ -278,8 +288,14 @@ export class MissionPanel {
     this.ui.why = h('div', { class: 'hint mis-why' });
     this.ui.simTerrain = h('div', { class: 'hint mis-simterrain' });
     this.ui.terrain = h('div', { class: 'hint mis-terrain' });
-    this.ui.safe = h('button', { class: 'btn sm warn', onclick: () => this.safeCruise(), title: 'Set the cruise to the highest terrain plus the clearance' }, 'SAFE CRUISE');
-    this.ui.safe.hidden = true;
+    this.ui.raise = h('button', { class: 'btn sm warn', onclick: () => this.raiseCruise(), title: 'The whole route at the highest minimum safe altitude' }, 'RAISE CRUISE');
+    this.ui.steps = h('button', { class: 'btn sm warn', onclick: () => this.stepClimbs(), title: 'Waypoints are added along the route and each leg is flown at its own minimum safe altitude: high only where the ground is' }, 'STEP CLIMBS');
+    this.ui.build = h('button', { class: 'btn sm warn', onclick: () => this.buildTerrain(), title: 'The simulator downloads the elevation of the route corridor (free AWS Terrain Tiles) into its terrain folder and makes its grids; no network is needed afterwards' }, 'BUILD TERRAIN');
+    this.ui.tcheck = h('button', { class: 'btn sm', onclick: () => this._setTerrainOn(!this.terrainOn), title: 'ON: the route is uploaded with the minimum safe altitude of every leg and the flight computers refuse a leg below its minimum. OFF: no minima (low flights between obstacles)' }, 'TERRAIN CHECK');
+    this.ui.perf = h('div', { class: 'hint mis-terrain mis-perf' });
+    this.ui.spdOk = h('button', { class: 'btn sm warn', onclick: () => this.setSpeedOk(), title: 'The fastest cruise the power allows on this route' }, 'SET SPEED');
+    this.ui.job = h('div', { class: 'hint mis-terrain mis-job' });
+    for (const b of [this.ui.raise, this.ui.steps, this.ui.build, this.ui.spdOk]) b.hidden = true;
     const row = (label, ...els) => h('div', { class: 'row' }, h('label', null, label), ...els);
     grid.append(card('Mission plan',
       row('FROM', dep.inp, dep.dl, this.ui.depName),
@@ -288,9 +304,11 @@ export class MissionPanel {
       row('CLICK', this.ui.type, h('button', { class: 'btn sm', onclick: () => this.clearWaypoints() }, 'CLEAR')),
       this.ui.wlist,
       this.ui.preview,
-      h('div', { class: 'row mis-terrain-row' }, this.ui.terrain, this.ui.safe),
       h('div', { class: 'row' }, this.ui.start, this.ui.upload, this.ui.engage),
       this.ui.why,
+      h('div', { class: 'row mis-terrain-row' }, this.ui.terrain, h('div', { class: 'mis-fix' }, this.ui.raise, this.ui.steps, this.ui.build, this.ui.tcheck)),
+      this.ui.job,
+      h('div', { class: 'row mis-terrain-row' }, this.ui.perf, this.ui.spdOk),
       this.ui.simTerrain,
       this.ui.planMsg));
 
@@ -330,6 +348,7 @@ export class MissionPanel {
       xte: field(kv, 'CROSS-TRACK'),
       alt: field(kv, 'ALT TARGET'),
       spd: field(kv, 'SPEED TARGET'),
+      msa: field(kv, 'MIN SAFE ALT'),
       flags: field(kv, 'STATE'),
     };
     this.ui.reason = h('div', { class: 'hint mis-reason' });
@@ -341,6 +360,7 @@ export class MissionPanel {
       this._setFollow(true);
     } else {
       this.setTool('wpt');
+      this._setTerrainOn(this.terrainOn, true);
     }
   }
 
@@ -422,7 +442,17 @@ export class MissionPanel {
 
   clearWaypoints() {
     this.plan.wpts = [];
+    this.plan.fafAlt = null;
     this._updatePlan();
+  }
+
+  /** Forget the levels STEP CLIMBS gave (and, with points, the waypoints it added). */
+  _clearSteps(points) {
+    const P = this.plan;
+    if (points) P.wpts = P.wpts.filter((w) => !w.auto);
+    for (const w of P.wpts) delete w.alt;
+    P.fafAlt = null;
+    this.planFix = '';
   }
 
   /** Approach options of an airport: landing point and course for each runway end whose thresholds are known. */
@@ -458,7 +488,8 @@ export class MissionPanel {
     P.alt = alt;
     P.spd = spd;
     const last = P.wpts.length ? P.wpts[P.wpts.length - 1] : P.dep;
-    const w = P.wpts.map((p, i) => ({ lat: p.lat, lon: p.lon, alt, spd, type: p.type || 'flyby', label: String(i + 1) }));
+    // a waypoint is flown at the cruise, or higher at its own level (STEP CLIMBS)
+    const w = P.wpts.map((p, i) => ({ lat: p.lat, lon: p.lon, alt: Math.max(alt, isNum(p.alt) ? p.alt : 0), spd, type: p.type || 'flyby', label: String(i + 1) }));
     if (isPoint(P.dest)) {
       // landed on directly: the FMS's approach profile from the last waypoint
       w.push({ lat: P.dest.lat, lon: P.dest.lon, alt: 'gnd', spd: Math.min(spd, MIS.FINAL_SPD), type: 'land', label: 'DEST' });
@@ -491,7 +522,7 @@ export class MissionPanel {
     }
     const faf = destPoint(td.lat, td.lon, crs, -MIS.FAF_DIST_M);
     const landAlt = elevOf(P.dest) - this._baseElev();
-    w.push({ lat: faf.lat, lon: faf.lon, alt: Math.max(alt, landAlt + MIS.ALT_MIN), spd, type: 'flyby', label: 'FAF' });
+    w.push({ lat: faf.lat, lon: faf.lon, alt: Math.max(alt, landAlt + MIS.ALT_MIN, isNum(P.fafAlt) ? P.fafAlt : 0), spd, type: 'flyby', label: 'FAF' });
     w.push({ lat: td.lat, lon: td.lon, alt: landAlt, spd: Math.min(spd, MIS.FINAL_SPD), type: 'land', label: P.dest.ident });
     return { wpts: w, rwy: rwyId, crs, msg: this._legCheck(w) };
   }
@@ -523,15 +554,16 @@ export class MissionPanel {
     const ptOf = (ap) => (isPoint(ap) ? { lat: +ap.lat.toFixed(6), lon: +ap.lon.toFixed(6) } : undefined);
     if (!this.viewOnly) storageSet(MIS.STORE_KEY, {
       dep: P.dep && !isPoint(P.dep) ? P.dep.ident : undefined, dest: P.dest && !isPoint(P.dest) ? P.dest.ident : undefined,
-      depPt: ptOf(P.dep), destPt: ptOf(P.dest), rwy: P.rwy, alt: P.alt, spd: P.spd,
-      wpts: P.wpts.map((p) => ({ lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), type: p.type })),
+      depPt: ptOf(P.dep), destPt: ptOf(P.dest), rwy: P.rwy, alt: P.alt, spd: P.spd, tc: this.terrainOn,
+      fafAlt: isNum(P.fafAlt) ? P.fafAlt : undefined,
+      wpts: P.wpts.map((p) => ({ lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), type: p.type, alt: isNum(p.alt) ? p.alt : undefined, auto: p.auto ? true : undefined })),
     });
     // waypoint list
     const wl = this.ui.wlist;
     wl.textContent = '';
     P.wpts.forEach((p, i) => {
       wl.append(h('span', { class: 'mis-wchip', title: `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}` },
-        `${i + 1} ${(TYPES.find((t) => t[0] === p.type) || TYPES[0])[1]}`,
+        `${i + 1} ${p.auto ? 'STEP' : (TYPES.find((t) => t[0] === p.type) || TYPES[0])[1]}${isNum(p.alt) && p.alt > P.alt ? ` ${Math.round(p.alt)} m` : ''}`,
         h('button', { class: 'btn sm', onclick: () => { P.wpts.splice(i, 1); this._updatePlan(); }, title: 'Delete' }, '×')));
     });
     if (!P.wpts.length) wl.append(h('span', { class: 'hint' }, isPoint(P.dest) ? 'No waypoints: direct to the landing point.' : 'No waypoints: direct to the final approach fix.'));
@@ -560,79 +592,38 @@ export class MissionPanel {
     this._planState(r.msg);
     this.needDraw = true;
     clearTimeout(this.terrainTimer);
-    this.terrainTimer = setTimeout(() => this._terrainCheck(), MIS.TERRAIN_DELAY_MS);
+    this.terrainTimer = setTimeout(() => this._planRequest(), MIS.TERRAIN_DELAY_MS);
   }
 
-  // ------------------------------------------------------------------ terrain check
+  // ------------------------------------------------------------------ terrain check and performance
 
-  /** The cruise legs of the planned route: [{ from, to, msl, label }] (the landing leg is the approach). */
-  _cruiseLegs() {
-    const r = this.planned;
-    if (!r || !r.wpts.length) return []; // also for a plan the FMS would refuse: it may be flown by hand
+  /** The route as `route addgeo` commands (altitudes above mean sea level). */
+  _routeCmds(r) {
     const base = this._baseElev();
-    const legs = [];
-    let prev = this.plan.dep;
+    const cmds = ['route clear'];
     for (const p of r.wpts) {
-      if (p.type !== 'land' && isNum(p.alt)) legs.push({ from: prev, to: p, msl: base + p.alt, label: p.label });
-      prev = p;
+      const alt = p.alt === 'gnd' ? 'gnd' : (base + p.alt).toFixed(1);
+      cmds.push(`route addgeo ${p.lat.toFixed(7)} ${p.lon.toFixed(7)} ${alt} ${p.spd.toFixed(1)} ${p.type}`);
     }
-    return legs;
+    return cmds;
   }
 
-  /** The highest terrain within the corridor of each cruise leg, from the elevation tiles. */
-  async _terrainCheck() {
-    const token = ++this.terrainToken;
-    const legs = this._cruiseLegs();
-    if (!legs.length) {
-      this.terrain = null;
-      this._terrainText();
-      return;
+  /** Ask the simulator to plan the route being entered: it becomes the simulator's draft (what
+      UPLOAD sends anyway), and the plan comes back in the status with this request's number. */
+  _planRequest() {
+    if (this.viewOnly) return;
+    const r = this.planned;
+    this.simPlan = null;
+    if (!r || !r.wpts.length || r.msg) {
+      this.planState = '';
+    } else if (!this._atDeparture()) {
+      this.planState = 'start'; // the simulator plans in its own frame, from where the aircraft stands
+    } else {
+      this.planState = 'checking';
+      this.planToken = (this.planToken + 1) % 4000000000;
+      for (const c of this._routeCmds(r)) this.send(c);
+      this.send(`route plan ${this.planToken}`);
     }
-    const total = legs.reduce((a, l) => a + geo.distanceBearing(l.from.lat, l.from.lon, l.to.lat, l.to.lon).dist, 0);
-    const z = total > MIS.TERRAIN_LONG_M ? MIS.TERRAIN_ZOOM_LONG : MIS.TERRAIN_ZOOM;
-    const elev = sharedElevation();
-    const across = [];
-    for (let o = -MIS.TERRAIN_CORRIDOR_M; o <= MIS.TERRAIN_CORRIDOR_M + 1e-6; o += MIS.TERRAIN_ACROSS_M) across.push(o);
-    // every sample point; the tiles are asked for at once (they load in parallel)
-    const pts = legs.map((l, i) => {
-      const db = geo.distanceBearing(l.from.lat, l.from.lon, l.to.lat, l.to.lon);
-      const n = Math.max(1, Math.ceil(db.dist / MIS.TERRAIN_ALONG_M));
-      const out = [];
-      for (let k = 0; k <= n; k++) {
-        const d = (db.dist * k) / n;
-        if (i === 0 && d < MIS.TERRAIN_SKIP_DEP_M) continue;
-        const c = destPoint(l.from.lat, l.from.lon, db.brg, d);
-        for (const o of across) out.push(o ? destPoint(c.lat, c.lon, db.brg + 90, o) : c);
-      }
-      return out;
-    });
-    for (const list of pts) for (const q of list) elev.want(q.lat, q.lon, z);
-    this.terrain = { state: 'checking' };
-    this._terrainText();
-    let high = null;
-    let worst = null;
-    let missing = 0;
-    for (let i = 0; i < legs.length; i++) {
-      let legHigh = null;
-      for (const q of pts[i]) {
-        const hm = await elev.height(q.lat, q.lon, z);
-        if (token !== this.terrainToken) return; // the plan changed meanwhile
-        if (!isNum(hm)) {
-          missing++;
-          continue;
-        }
-        if (!legHigh || hm > legHigh.h) legHigh = { h: hm, lat: q.lat, lon: q.lon };
-      }
-      if (!legHigh) continue;
-      if (!high || legHigh.h > high.h) high = { ...legHigh, leg: legs[i] };
-      const short = legHigh.h + MIS.TERRAIN_CLEARANCE_M - legs[i].msl;
-      if (short > 0 && (!worst || short > worst.short)) worst = { ...legHigh, leg: legs[i], short };
-    }
-    const base = this._baseElev();
-    this.terrain = {
-      state: high ? 'done' : 'none', high, worst, missing, z,
-      safeAlt: high ? Math.ceil((high.h + MIS.TERRAIN_CLEARANCE_M - base) / MIS.TERRAIN_ROUND_M) * MIS.TERRAIN_ROUND_M : null,
-    };
     this._terrainText();
   }
 
@@ -643,74 +634,238 @@ export class MissionPanel {
     return a && a.dist_m < MIS.TERRAIN_PLACE_M ? `${ll} (${Math.round(a.dist_m / 1000)} km from ${a.ident} ${a.municipality || a.name})` : ll;
   }
 
-  /** The simulator's own ground along the uploaded route: how much of it its terrain grids miss,
-      and the command that makes grids along it (tools/build_terrain.py --route). */
+  /** The simulator's own ground along the uploaded route: how much of it its terrain grids miss. */
   _simTerrainText(m) {
     const t = m.uploaded && m.uploaded.terrain;
     if (!t || !(t.off_km >= 0.5)) return '';
     return `Simulator ground: ${fmt(t.off_km, 0)} of ${fmt(t.km, 0)} km of this route are beyond its terrain grids ` +
       "(there it holds the nearest grid's edge height, or the IG's ground while the IG is connected). " +
-      `For the real ground all the way: python tools/build_terrain.py --route=${this._routeSpec(m)} , then START AT again.`;
+      'BUILD TERRAIN makes the grids along the route.';
   }
 
-  /** The uploaded route as build_terrain.py's --route: the origin first (the departure airport's
-      code when the origin is there), then the waypoints, the destination by its code. */
-  _routeSpec(m) {
-    const o = geo.getOrigin();
-    const ll = (p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
-    const P = this.plan;
-    const near = (a, b) => Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lon - b.lon) < 1e-4;
-    const first = P.dep && !isPoint(P.dep) && near(P.dep, o) ? P.dep.ident : `${o.lat.toFixed(6)},${o.lon.toFixed(6)}`;
-    const up = (m.uploaded && m.uploaded.wpts) || [];
-    const last = up.length ? wptGeo(up[up.length - 1]) : null;
-    const plannedLast = this.planned && this.planned.wpts.length ? this.planned.wpts[this.planned.wpts.length - 1] : null;
-    if (P.dep && near(P.dep, o) && P.dest && last && plannedLast &&
-        geo.distanceBearing(last.lat, last.lon, plannedLast.lat, plannedLast.lon).dist < MIS.LEG_MIN_M) {
-      return [first, ...P.wpts.map(ll), isPoint(P.dest) ? ll(P.dest) : P.dest.ident].join('/'); // this page's plan
-    }
-    // another route (from elsewhere, or planned since): its waypoints as uploaded
-    return [first, ...up.map((w) => ll(wptGeo(w)))].join('/');
+  _setTerrainOn(on, quiet = false) {
+    this.terrainOn = on;
+    setText(this.ui.tcheck, on ? 'TERRAIN CHECK ON' : 'TERRAIN CHECK OFF');
+    this.ui.tcheck.classList.toggle('on', on);
+    if (!quiet) this._updatePlan();
   }
 
+  /** The terrain check of the plan, its fixes, and the performance. */
   _terrainText() {
-    const T = this.terrain;
-    this.ui.safe.hidden = true;
-    setClass(this.ui.terrain, 'hint mis-terrain');
-    if (!T) {
-      setText(this.ui.terrain, '');
+    const pl = this.simPlan;
+    const ui = this.ui;
+    const show = (el, on) => { el.hidden = !on; };
+    for (const b of [ui.raise, ui.steps, ui.build, ui.spdOk]) show(b, false);
+    setClass(ui.terrain, 'hint mis-terrain');
+    setClass(ui.perf, 'hint mis-terrain mis-perf');
+    setText(ui.perf, '');
+    this.needDraw = true;
+    if (this.planState === '') {
+      setText(ui.terrain, '');
       return;
     }
-    if (T.state === 'checking') {
-      setText(this.ui.terrain, 'Terrain: checking the route corridor ...');
+    if (this.planState === 'start') {
+      setText(ui.terrain, `Terrain: START AT ${isPoint(this.plan.dep) ? 'the departure' : this.plan.dep.ident} first: the simulator checks the route against its terrain from where the aircraft stands.`);
       return;
     }
-    if (T.state === 'none') {
-      setText(this.ui.terrain, 'Terrain: no elevation data for the route (not checked)');
-      setClass(this.ui.terrain, 'hint mis-terrain c-amber');
+    if (!pl) {
+      setText(ui.terrain, 'Terrain: the simulator is checking the route ...');
       return;
     }
-    const hi = `highest terrain ${Math.round(T.high.h)} m MSL near ${this._place(T.high.lat, T.high.lon)}`;
-    if (T.worst) {
-      const w = T.worst;
-      setText(this.ui.terrain, `TERRAIN: ${hi}. Leg to ${w.leg.label} at ${Math.round(w.leg.msl)} m MSL is ` +
-        `${Math.round(w.short)} m too low for ${MIS.TERRAIN_CLEARANCE_M} m clearance (${MIS.TERRAIN_CORRIDOR_M / 1000} km either side): ` +
-        `cruise ${T.safeAlt} m or more.`);
-      setClass(this.ui.terrain, 'hint mis-terrain c-red');
-      this.ui.safe.hidden = false;
-      setText(this.ui.safe, `SAFE CRUISE ${T.safeAlt} m`);
+    const legs = pl.legs || [];
+    const r = this.planned || { wpts: [] };
+    const label = (k) => (r.wpts[k] ? r.wpts[k].label : String(k + 1));
+    const off = this.terrainOn ? '' : ' TERRAIN CHECK is OFF: the route is uploaded without minima and the flight computers do not check it.';
+    if (!pl.covered) {
+      const k = legs.findIndex((l) => !l.land && !isNum(l.msa));
+      const pc = k >= 0 ? Math.floor(legs[k].cover * 100) : 0;
+      setText(ui.terrain, `TERRAIN: not checked. The simulator's terrain grids hold ${pc} % of the corridor of leg ${k + 1} to ${label(k)} ` +
+        `(${fmt(pl.corridor_km, 0)} km either side). BUILD TERRAIN downloads the elevation along the ${fmt(pl.km, 0)} km of the route (free, once) ` +
+        `and the route is checked.${this.terrainOn ? ' Until then the route is not uploaded.' : off}`);
+      setClass(ui.terrain, 'hint mis-terrain c-amber');
+      show(ui.build, true);
+      this._perfText(pl);
+      return;
+    }
+    const en = legs.filter((l) => !l.land && isNum(l.msa));
+    const top = en.reduce((a, l) => (!a || l.msa > a.msa ? l : a), null);
+    const what = (l) => `terrain ${Math.round(l.terrain)} m near ${this._place(l.t_lat, l.t_lon)} + ${Math.round(l.clr)} m${l.mtn ? ' (mountainous)' : ''}`;
+    if (pl.worst >= 0 && legs[pl.worst]) {
+      const l = legs[pl.worst];
+      const lows = legs.filter((x) => x.low).length;
+      const base = this._baseElev();
+      const need = Math.ceil((pl.msa_max - base) / MIS.TERRAIN_ROUND_M) * MIS.TERRAIN_ROUND_M;
+      setText(ui.terrain, `TERRAIN: leg ${pl.worst + 1} to ${label(pl.worst)} at ${Math.round(Math.min(l.level, pl.worst > 0 ? l.entry : l.level))} m MSL is ` +
+        `${Math.round(pl.short)} m below its minimum safe altitude ${Math.round(l.msa)} m MSL (${what(l)}, ${fmt(pl.corridor_km, 0)} km either side)` +
+        `${lows > 1 ? `; ${lows} legs are below their minimum` : ''}. ` +
+        (this.terrainOn ? 'The flight computers refuse this route.' : off));
+      setClass(ui.terrain, 'hint mis-terrain c-red');
+      setText(ui.raise, `RAISE CRUISE TO ${need} m`);
+      show(ui.raise, true);
+      show(ui.steps, true);
+    } else if (top) {
+      let t = `Terrain: every leg is at or above its minimum safe altitude (highest ${Math.round(top.msa)} m MSL: ${what(top)}).`;
+      let cls = 'c-green';
+      const prof = (p, name, from) => {
+        if (!p) return;
+        if (p.margin < 0) {
+          t += ` ${name.toUpperCase()}: ${Math.round(-p.margin)} m too low ${fmt(p.at_km, 1)} km from ${from} (terrain ${Math.round(p.terrain)} m, the path at ${Math.round(p.alt)} m).`;
+          cls = 'c-red';
+        } else {
+          t += ` The ${name} clears the terrain by ${Math.round(p.margin)} m.`;
+        }
+      };
+      prof(pl.climb, 'climb-out', 'the departure');
+      prof(pl.descent, 'descent', 'the landing point');
+      const short = legs.findIndex((x) => x.climb_short);
+      if (short >= 0) {
+        t += ` Leg ${short + 1} to ${label(short)} is too short for its climb (${fmt(legs[short].climb_km, 0)} km needed, ${fmt(legs[short].km, 0)} km long).`;
+        if (cls === 'c-green') cls = 'c-amber';
+      }
+      setText(ui.terrain, t + off);
+      setClass(ui.terrain, `hint mis-terrain ${this.terrainOn ? cls : 'c-amber'}`);
     } else {
-      const clear = Math.round(Math.min(...this._cruiseLegs().map((l) => l.msl)) - T.high.h);
-      setText(this.ui.terrain, `Terrain: ${hi}; the cruise is ${clear} m above it${T.missing ? ' (some tiles missing)' : ''}.`);
-      setClass(this.ui.terrain, 'hint mis-terrain c-green');
+      setText(ui.terrain, `Terrain: the route has no en-route leg (the leg to the landing point is the approach).${off}`);
     }
+    this._perfText(pl);
   }
 
-  /** One click: the cruise at the highest terrain plus the clearance (above the departure). */
-  safeCruise() {
-    const T = this.terrain;
-    if (!T || !isNum(T.safeAlt)) return;
-    this.ui.alt.value = String(Math.min(MIS.ALT_MAX, Math.max(MIS.ALT_MIN, T.safeAlt)));
+  /** Performance from the simulator's helicopter model, at the mass on board and its atmosphere. */
+  _perfText(pl) {
+    const ui = this.ui;
+    if (!pl.hover_dep) return;
+    const pc = (f) => (f ? `${f.margin >= 0 ? '+' : ''}${fmt(f.margin, 0)} %` : '---');
+    const en = (pl.legs || []).filter((l) => l.cruise);
+    const worst = en.reduce((a, l) => (!a || l.cruise.margin < a.cruise.margin ? l : a), null);
+    let t = `Performance at ${Math.round(pl.mass)} kg, ${fmt(pl.oat, 0)} °C at the field (power margin to the limits): ` +
+      `hover ${pc(pl.hover_dep)} at the departure, ${pc(pl.hover_dest)} at the destination`;
+    if (pl.climb_top) t += `; climb ${fmt(pl.climb_grad * 100, 1)} % (${fmt(pl.grad_min * 100, 1)} % needed) ${pc(pl.climb_top)} arriving at ${Math.round(pl.climb_top.alt)} m`;
+    if (worst) t += `; cruise ${pc(worst.cruise)} at ${Math.round(worst.cruise.alt)} m, ${fmt(worst.cruise.tas, 0)} m/s`;
+    t += '.';
+    if (!pl.perf_ok) {
+      t += ` NOT ENOUGH POWER (less than ${fmt(pl.margin_min, 0)} % in hand): ` +
+        (pl.spd_ok > 0 ? `cruise at ${fmt(pl.spd_ok, 0)} m/s or slower.` : 'a lighter aircraft, a cooler day or a lower route is needed.');
+      if (pl.spd_ok > 0) {
+        setText(ui.spdOk, `SET SPEED ${fmt(pl.spd_ok, 0)} m/s`);
+        ui.spdOk.hidden = false;
+      }
+    }
+    setText(ui.perf, t);
+    setClass(ui.perf, `hint mis-terrain mis-perf ${pl.perf_ok ? 'c-green' : 'c-red'}`);
+  }
+
+  /** One click: the whole route at the highest minimum safe altitude. */
+  raiseCruise() {
+    const pl = this.simPlan;
+    if (!pl || !(pl.msa_max > 0)) return;
+    const need = Math.ceil((pl.msa_max - this._baseElev()) / MIS.TERRAIN_ROUND_M) * MIS.TERRAIN_ROUND_M;
+    this._clearSteps(true);
+    this.ui.alt.value = String(Math.min(MIS.ALT_MAX, Math.max(MIS.ALT_MIN, need, this.plan.alt)));
     this._updatePlan();
+  }
+
+  /** One click: the fastest cruise the power allows (the simulator's plan says which). */
+  setSpeedOk() {
+    const pl = this.simPlan;
+    if (!pl || !(pl.spd_ok > 0)) return;
+    this.ui.spd.value = String(Math.max(MIS.SPD_MIN, Math.min(MIS.SPD_MAX, pl.spd_ok)));
+    this._updatePlan();
+  }
+
+  /** One click: waypoints are added so that no leg is longer than STEP_LEG_M (as far as the
+      route's waypoints go), and when the simulator has planned that route each waypoint gets the
+      level its legs need (_applySteps): the route is high only where the ground is. */
+  stepClimbs() {
+    const P = this.plan;
+    const r0 = this.planned;
+    if (!P.dep || !P.dest || !r0 || !r0.wpts.length) return;
+    this._clearSteps(true);
+    const r = this._route();
+    const en = r.wpts.filter((p) => p.type !== 'land');
+    const end = isPoint(P.dest) ? P.dest : en[en.length - 1]; // the fix of an airport, the point landed on
+    const anchors = [P.dep, ...P.wpts, end];
+    const segs = [];
+    for (let i = 1; i < anchors.length; i++) {
+      const db = geo.distanceBearing(anchors[i - 1].lat, anchors[i - 1].lon, anchors[i].lat, anchors[i].lon);
+      segs.push({ a: anchors[i - 1], d: db.dist, brg: db.brg, n: 0 });
+    }
+    let free = MIS.USER_MAX - P.wpts.length;
+    while (free > 0) {
+      const s = segs.reduce((a, x) => (x.d / (x.n + 1) > a.d / (a.n + 1) ? x : a), segs[0]);
+      if (s.d / (s.n + 1) <= MIS.STEP_LEG_M) break;
+      s.n++;
+      free--;
+    }
+    const out = [];
+    segs.forEach((s, i) => {
+      for (let k = 1; k <= s.n; k++) {
+        const q = destPoint(s.a.lat, s.a.lon, s.brg, (s.d * k) / (s.n + 1));
+        out.push({ lat: q.lat, lon: q.lon, type: 'flyby', auto: true });
+      }
+      if (i < P.wpts.length) out.push(P.wpts[i]);
+    });
+    P.wpts = out;
+    this.planFix = 'steps';
+    this._updatePlan();
+  }
+
+  /** The levels of STEP CLIMBS from the simulator's plan of the route: every waypoint at the
+      higher of its leg's minimum and the next leg's (a leg is entered at or above its minimum, so
+      the climb is made before the high ground), never under the cruise, and a climb fits in its
+      leg at the planned gradient (the level before is raised until it does). */
+  _applySteps(pl) {
+    const P = this.plan;
+    const r = this.planned;
+    const legs = pl.legs || [];
+    if (!pl.covered || !r || legs.length !== r.wpts.length) return;
+    const base = this._baseElev();
+    const up = (x) => Math.ceil(x / MIS.TERRAIN_ROUND_M) * MIS.TERRAIN_ROUND_M;
+    const lvl = legs.map((l, k) => {
+      if (l.land || !isNum(l.msa)) return null;
+      const nx = legs[k + 1];
+      return Math.max(P.alt, up(Math.max(l.msa, nx && !nx.land && isNum(nx.msa) ? nx.msa : 0) - base));
+    });
+    for (let k = lvl.length - 1; k > 0; k--) {
+      if (lvl[k] === null || lvl[k - 1] === null) continue;
+      const can = legs[k].km * 1000 * pl.climb_grad * MIS.STEP_FIT;
+      if (lvl[k] - lvl[k - 1] > can) lvl[k - 1] = up(lvl[k] - can);
+    }
+    P.wpts.forEach((w, k) => {
+      if (lvl[k] !== null && lvl[k] > P.alt) w.alt = Math.min(MIS.ALT_MAX, lvl[k]);
+      else delete w.alt;
+    });
+    const faf = P.wpts.length; // the fix of an airport follows the waypoints
+    P.fafAlt = !isPoint(P.dest) && isNum(lvl[faf]) && lvl[faf] > P.alt ? Math.min(MIS.ALT_MAX, lvl[faf]) : null;
+    this._updatePlan();
+  }
+
+  /** One click: the simulator builds its terrain grids along the route (or stops building). */
+  buildTerrain() {
+    const j = this.mis && this.mis.terrain_job;
+    this.send(j && j.state === 'running' ? 'terrain cancel' : 'terrain build');
+  }
+
+  /** The simulator's terrain build: progress, result; a finished build has the route checked again. */
+  _jobText(m) {
+    const j = m.terrain_job;
+    const ui = this.ui;
+    const key = j ? `${j.runs}:${j.state}` : '';
+    const changed = key !== this.jobKey;
+    const first = this.jobKey === null;
+    this.jobKey = key;
+    if (!j || j.state === 'idle') {
+      setText(ui.job, '');
+      setText(ui.build, 'BUILD TERRAIN');
+      return;
+    }
+    const running = j.state === 'running';
+    setText(ui.build, running ? 'STOP BUILDING' : 'BUILD TERRAIN');
+    if (running) ui.build.hidden = false;
+    setText(ui.job, running ? `Building terrain: ${j.total ? `${j.done} of ${j.total} grids` : 'starting'}${j.text ? ` (${j.text})` : ''}`
+      : j.state === 'done' ? `Terrain built: ${j.text}. It is kept in the simulator's terrain folder: no network is needed for this route again.`
+        : `Terrain not built: ${j.text}`);
+    setClass(ui.job, `hint mis-terrain mis-job ${running ? 'c-cyan' : j.state === 'done' ? 'c-green' : 'c-amber'}`);
+    if (changed && !first && j.state === 'done') this._updatePlan(); // the new grids: check again
   }
 
   /** Whether the simulator origin is at the departure (always, for a map point: it keeps the origin). */
@@ -768,14 +923,10 @@ export class MissionPanel {
     const r = this._route();
     if (!r.wpts.length || r.msg || !this._atDeparture()) return;
     // waypoints go up as WGS-84 latitude and longitude with their altitude above mean sea level
-    // (route addgeo): nothing of the route depends on the simulator's local frame
-    const base = this._baseElev();
-    const cmds = ['route clear'];
-    for (const p of r.wpts) {
-      const alt = p.alt === 'gnd' ? 'gnd' : (base + p.alt).toFixed(1);
-      cmds.push(`route addgeo ${p.lat.toFixed(7)} ${p.lon.toFixed(7)} ${alt} ${p.spd.toFixed(1)} ${p.type}`);
-    }
-    cmds.push('route activate');
+    // (route addgeo): nothing of the route depends on the simulator's local frame. With the
+    // terrain check on, the simulator adds the minimum safe altitude of every leg from its
+    // terrain grids, and does not upload a route whose corridor the grids do not hold.
+    const cmds = [`route terrain ${this.terrainOn ? 'on' : 'off'}`, ...this._routeCmds(r), 'route activate'];
     for (const c of cmds) this.send(c);
   }
 
@@ -834,6 +985,24 @@ export class MissionPanel {
     setText(P.xte, flying ? `${fmt(m.xte, 0)} m` : '---');
     setText(P.alt, flying ? `${fmt(m.alt_tgt, 0)} m MSL (${m.alt_dev >= 0 ? '+' : ''}${fmt(m.alt_dev, 0)})` : '---');
     setText(P.spd, flying ? `${fmt(m.spd_tgt, 0)} m/s` : '---');
+    // the active leg's minimum safe altitude, and the one that applies now (the climb-out and the
+    // approach go below the leg's)
+    const sa = flying && m.msa ? m.msa : null;
+    setText(P.msa, sa ? `${fmt(sa.leg, 0)} m MSL${sa.min > 0 && sa.min < sa.leg - 0.5 ? ` (now ${fmt(sa.min, 0)})` : ''}${sa.below ? '  BELOW' : ''}` : '---');
+    setClass(P.msa, 'fv ' + (sa && sa.below ? 'c-amber' : ''));
+    if (!this.viewOnly) {
+      if (m.plan && m.plan.token === this.planToken && this.planState === 'checking') {
+        this.simPlan = m.plan;
+        this.planState = 'done';
+        if (this.planFix === 'steps') {
+          this.planFix = '';
+          this._applySteps(m.plan);
+        } else {
+          this._terrainText();
+        }
+      }
+      this._jobText(m);
+    }
     const fl = [];
     if (m.engaged) fl.push('FMS');
     else if (m.avail) fl.push('AVAILABLE');
@@ -1117,6 +1286,27 @@ export class MissionPanel {
       for (const p of plan) ctx.lineTo(...this._toScreen(p.lat, p.lon));
       ctx.stroke();
       ctx.setLineDash([]);
+      // legs below their minimum safe altitude (red), and the terrain that sets it
+      const legs = this.simPlan && this.planState === 'done' && Array.isArray(this.simPlan.legs) && this.simPlan.legs.length === plan.length ? this.simPlan.legs : [];
+      legs.forEach((l, k) => {
+        if (!l.low) return;
+        const a = k ? plan[k - 1] : this.plan.dep;
+        ctx.strokeStyle = '#ff5a4f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(...this._toScreen(a.lat, a.lon));
+        ctx.lineTo(...this._toScreen(plan[k].lat, plan[k].lon));
+        ctx.stroke();
+        const [tx, ty] = this._toScreen(l.t_lat, l.t_lon);
+        ctx.fillStyle = '#ff5a4f';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - 8);
+        ctx.lineTo(tx + 7, ty + 5);
+        ctx.lineTo(tx - 7, ty + 5);
+        ctx.closePath();
+        ctx.fill();
+        this._label(ctx, `${Math.round(l.terrain)} m`, tx + 9, ty + 4, '#ff5a4f');
+      });
       for (const p of plan) {
         const [x, y] = this._toScreen(p.lat, p.lon);
         this._wptSymbol(ctx, x, y, p.type, '#ff63e6');

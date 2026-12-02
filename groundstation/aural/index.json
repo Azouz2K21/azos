@@ -346,6 +346,12 @@
    "text": "FMS NO PATH",
    "level": "caution",
    "words": "F M S no path"
+  },
+  {
+   "clip": "below-msa",
+   "text": "BELOW MSA",
+   "level": "caution",
+   "words": "below minimum safe altitude"
   }
  ]
 }

@@ -709,6 +709,39 @@
  */
 #define FMS_SEQ_OVERSHOOT 200.0f
 
+/* ---- Minimum safe altitude ------------------------------------------------------------------- */
+
+/**
+ * Height below the minimum safe altitude at which the aircraft is reported below it, m.
+ *
+ * 100 ft: the altitude-keeping tolerance of instrument flight, three times the largest altitude
+ * error of the FMS in cruise and on its descent path in the mission tests (10 m), so the monitor is
+ * silent on a mission flown as planned. Valid range 5.0 .. 150.0 m. Source: design:
+ * mission-planning.md section 6.
+ */
+#define FMS_MSA_TOL 30.0f
+
+/**
+ * Time below the minimum safe altitude before it is reported, ms.
+ *
+ * Longer than a gust or a transient of the altitude estimate, short against the 30 m of margin at
+ * the largest descent rate (4 m/s). Valid range 500 .. 20000 ms. Source: design:
+ * mission-planning.md section 6.
+ */
+#define FMS_MSA_MS 3000u
+
+/**
+ * Gradient of the climb-out line, from the place and altitude at which the mission started, below
+ * which the en-route minimum does not apply yet, m/m.
+ *
+ * The procedure design gradient of an instrument departure, 3.3 %: an aircraft above that line is
+ * climbing out as a departure is designed to be flown. The FMS climbs at 4 m/s, 4.4 % at 90 m/s of
+ * ground speed and more when slower, so it stays above the line; with one engine out (1 m/s) it
+ * does not, and the caution is due. Valid range 0.01 .. 0.1 m/m. Source: standard: ICAO Doc 8168
+ * (PANS-OPS) Volume II, departure procedures, procedure design gradient 3.3 %.
+ */
+#define FMS_MSA_CLIMB_GRAD 0.033f
+
 /* ---- Telemetry ------------------------------------------------------------------------------- */
 
 /**
@@ -718,5 +751,9 @@
  * assumed.
  */
 #define FMS_EPS_D 0.1f
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((FMS_MSA_MS) >= 500u) && ((FMS_MSA_MS) <= 20000u), prm_FMS_MSA_MS);
 
 #endif /* FCS_FMS_PARAMS_H */

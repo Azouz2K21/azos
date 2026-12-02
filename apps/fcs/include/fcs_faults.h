@@ -219,7 +219,9 @@ typedef enum {
     FLT_LAW_GND_SPEED = 240,
     /* Long-range missions: terrain and fuel (codes 260-279) */
     /** Route upload: a leg below its minimum safe altitude. Detail: waypoint. */
-    FLT_FMS_ROUTE_TERRAIN = 260
+    FLT_FMS_ROUTE_TERRAIN = 260,
+    /** Below the minimum safe altitude of the active leg. Detail: waypoint. */
+    FLT_FMS_BELOW_MSA = 261
 } fcs_fault_t;
 
 /**
@@ -422,7 +424,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY,                                                  \
       "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")       \
     X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION,                                               \
-      "Route upload: a leg below its minimum safe altitude")
+      "Route upload: a leg below its minimum safe altitude")                                       \
+    X(FLT_FMS_BELOW_MSA, 261u, AZOS_SEV_CAUTION,                                                   \
+      "Below the minimum safe altitude of the active leg")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -569,6 +573,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
     X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
     X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")                                                 \
-    X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")
+    X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")                                            \
+    X(FLT_FMS_BELOW_MSA, 261u, "FMS BELOW MSA")
 
 #endif /* FCS_FAULTS_H */
