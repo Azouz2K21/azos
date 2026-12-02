@@ -6,6 +6,9 @@
 #include "Components/MeshComponent.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Framework/Application/SlateApplication.h"
+#include "HttpModule.h"
+#include "Interfaces/IHttpRequest.h"
+#include "Interfaces/IHttpResponse.h"
 #include "IWebBrowserSingleton.h"
 #include "IWebBrowserWindow.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -16,14 +19,28 @@
 #include "WebBrowserModule.h"
 #include "Widgets/SVirtualWindow.h"
 
+const TCHAR* const UAzosCockpitDisplays::PageTitle = TEXT("AZOS display");
+
+bool UAzosCockpitDisplays::IsPageTitle(const FString& Title, const FString& Page)
+{
+	// groundstation/js/display_page.js names the page after its display once it runs
+	return Title.Equals(PageTitle, ESearchCase::CaseSensitive) || Title.Equals(TEXT("AZOS ") + Page.ToUpper(), ESearchCase::CaseSensitive);
+}
+
 namespace
 {
-	constexpr double RetryS = 5.0;           // a missing page is asked for again this often
+	constexpr double RetryS = 5.0;           // a missing or foreign page is asked for again this often
+	constexpr double MaxStepS = 0.25;        // the most one frame advances the pages' clock
+	constexpr float CheckTimeoutS = 4.0f;    // the page check (HTTP) gives up after this
 	constexpr double LoadTimeoutS = 15.0;    // a page still loading after this counts as missing
-	constexpr int32 ReportEvery = 12;        // failures logged: the first, then every 12th (a minute)
+	constexpr double TitleWaitS = 3.0;       // a loaded page has this long to show the AZOS title
+	constexpr double NoPortWarnS = 5.0;      // host up this long without a web server port: say so
+	constexpr int32 ReportEvery = 12;        // the same failure logged: the first, then every 12th (a minute)
+	constexpr int32 MaxTitleChars = 40;      // of a foreign page's title, in the log
 	constexpr int32 MinRateHz = 1;
 	constexpr int32 MaxRateHz = 60;
 	const TCHAR* const ScreenMaterial = TEXT("M_AzosScreen");
+	const TCHAR* const BlankPage = TEXT("about:blank");
 	const FName DisplayParam(TEXT("Display"));
 	const FName BrightnessParam(TEXT("Brightness"));
 }
@@ -86,11 +103,11 @@ FIntPoint UAzosCockpitDisplays::PageSize(const FString& Page) const
 	return Page == TEXT("pfd") ? FIntPoint(640, 480) : FIntPoint(512, 384);
 }
 
-FString UAzosCockpitDisplays::MakeUrl(const FPage& P, const FString& HostIp) const
+FString UAzosCockpitDisplays::MakeUrl(const FPage& P, const FString& HostIp, int32 Port) const
 {
 	FString Url = Settings.UrlPattern;
 	Url.ReplaceInline(TEXT("{host}"), *HostIp);
-	Url.ReplaceInline(TEXT("{port}"), *FString::FromInt(Settings.Port));
+	Url.ReplaceInline(TEXT("{port}"), *FString::FromInt(Port));
 	Url.ReplaceInline(TEXT("{page}"), *P.Page);
 	Url.ReplaceInline(TEXT("{w}"), *FString::FromInt(P.Size.X));
 	Url.ReplaceInline(TEXT("{h}"), *FString::FromInt(P.Size.Y));
@@ -139,9 +156,81 @@ bool UAzosCockpitDisplays::CreateBrowser(FPage& S, const FString& Url)
 	S.Window->SetContent(S.View.ToSharedRef());
 	S.Window->Resize(Size);
 	S.Renderer = new FWidgetRenderer(false, true);
-	S.Url = Url;
 	S.bPaused = false;
 	return true;
+}
+
+void UAzosCockpitDisplays::StartCheck(FPage& S, double Now)
+{
+	// Ask for the page over HTTP first: the browser only opens what is the AZOS display page, not
+	// whatever else answers on that port (another local web server, a WSL port forward)
+	CancelCheck(S);
+	S.Check = MakeShared<FCheck>();
+	const TSharedRef<IHttpRequest> R = FHttpModule::Get().CreateRequest();
+	R->SetURL(S.Url);
+	R->SetVerb(TEXT("GET"));
+	R->SetTimeout(CheckTimeoutS);
+	R->OnProcessRequestComplete().BindLambda(
+		[Check = S.Check](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnected)
+		{
+			Check->bDone = true;
+			Check->bAnswered = bConnected && Response.IsValid();
+			if (Check->bAnswered)
+			{
+				Check->Code = Response->GetResponseCode();
+				Check->bAzosPage = EHttpResponseCodes::IsOk(Check->Code) &&
+					Response->GetContentAsString().Contains(FString::Printf(TEXT("<title>%s</title>"), PageTitle), ESearchCase::CaseSensitive);
+			}
+		});
+	S.Request = R;
+	SetState(S, EState::Checking, Now);
+	R->ProcessRequest();
+}
+
+void UAzosCockpitDisplays::CancelCheck(FPage& S)
+{
+	if (S.Request.IsValid())
+	{
+		S.Request->OnProcessRequestComplete().Unbind();
+		S.Request->CancelRequest();
+		S.Request.Reset();
+	}
+}
+
+void UAzosCockpitDisplays::Open(FPage& S, double Now)
+{
+	*S.LoadError = 0;
+	S.LoadedAt = -1.0;
+	if (S.Browser.IsValid())
+	{
+		S.Browser->LoadURL(S.Url);
+	}
+	else if (!CreateBrowser(S, S.Url))
+	{
+		Fail(S, TEXT("no browser"), Now);
+		if (bWarnedNoBrowser)
+		{
+			S.RetryAt = TNumericLimits<double>::Max();
+		}
+		return;
+	}
+	SetState(S, EState::Loading, Now);
+}
+
+void UAzosCockpitDisplays::Fail(FPage& S, const FString& Why, double Now)
+{
+	if (S.Browser.IsValid() && (S.State == EState::Loading || S.State == EState::Live))
+	{
+		S.Browser->LoadURL(BlankPage); // nothing foreign keeps running behind a dark screen
+	}
+	SetState(S, EState::Failed, Now);
+	S.RetryAt = Now + RetryS;
+	if (Why != S.LastWhy || S.Failures % ReportEvery == 0)
+	{
+		UE_LOG(LogAzosIG, Warning, TEXT("Cockpit display %s: %s at %s: dark, asking again every %.0f s"), *S.Page, *Why, *S.Url, RetryS);
+	}
+	S.LastWhy = Why;
+	++S.Failures;
 }
 
 void UAzosCockpitDisplays::SetState(FPage& S, EState State, double Now)
@@ -157,15 +246,7 @@ void UAzosCockpitDisplays::SetState(FPage& S, EState State, double Now)
 	{
 		UE_LOG(LogAzosIG, Display, TEXT("Cockpit display %s: showing %s (%d x %d, %d Hz)"), *S.Page, *S.Url, S.Size.X, S.Size.Y, Settings.RateHz);
 		S.Failures = 0;
-	}
-	else if (State == EState::Failed)
-	{
-		S.RetryAt = Now + RetryS;
-		if (S.Failures++ % ReportEvery == 0)
-		{
-			UE_LOG(LogAzosIG, Warning, TEXT("Cockpit display %s: no page at %s (error %d): dark, asking again every %.0f s (simulator running? web server on port %d?)"),
-				*S.Page, *S.Url, *S.LoadError, RetryS, Settings.Port);
-		}
+		S.LastWhy.Reset();
 	}
 }
 
@@ -178,78 +259,135 @@ void UAzosCockpitDisplays::SetPaused(FPage& S, bool bPaused)
 	}
 }
 
-void UAzosCockpitDisplays::Update(double Now, const FString& HostIp, bool bHostUp, bool bVisible)
+void UAzosCockpitDisplays::Update(double WallNow, const FString& HostIp, int32 Port, bool bHostUp, bool bVisible)
 {
-	const bool bWanted = Settings.bEnabled && bHostUp && !HostIp.IsEmpty();
+	// the pages' clock: wall time, but a frame that hangs (shader compiles, the browser starting up)
+	// counts at most MaxStepS, so a slow start is not taken for a page that never loads
+	Clock += LastUpdate > 0.0 ? FMath::Clamp(WallNow - LastUpdate, 0.0, MaxStepS) : 0.0;
+	LastUpdate = WallNow;
+	const double Now = Clock;
+	const bool bHost = Settings.bEnabled && bHostUp && !HostIp.IsEmpty();
+	if (bHost && Port <= 0)
+	{
+		// a simulator older than the System web server component gives no port
+		if (NoPortSince < 0.0)
+		{
+			NoPortSince = Now;
+		}
+		else if (!bWarnedNoPort && Now - NoPortSince > NoPortWarnS)
+		{
+			UE_LOG(LogAzosIG, Warning, TEXT("Cockpit displays: the simulator gives no web server port (System web server component, docs/icd/cigi-ig.md): dark; -AzosDisplayPort=<n> sets one"));
+			bWarnedNoPort = true;
+		}
+	}
+	else
+	{
+		NoPortSince = -1.0;
+	}
+	if (Port > 0 && Port != LastPort)
+	{
+		UE_LOG(LogAzosIG, Display, TEXT("Cockpit displays: pages from port %d (%s)"), Port, Settings.Port > 0 ? TEXT("set") : TEXT("given by the simulator"));
+		LastPort = Port;
+	}
+	const bool bWanted = bHost && Port > 0;
 	for (FPage& S : Pages)
 	{
 		if (!bWanted)
 		{
 			if (S.State != EState::Off)
 			{
+				CancelCheck(S);
 				SetState(S, EState::Off, Now);
 			}
 			SetPaused(S, true);
 			continue;
 		}
-		const FString Url = MakeUrl(S, HostIp);
-		if (!S.Browser.IsValid())
+		const FString Url = MakeUrl(S, HostIp, Port);
+		if (S.State == EState::Off || Url != S.Url)
 		{
-			if (Now >= S.RetryAt)
+			// first time, the host is back, or the page has moved: check it, then load it
+			S.Url = Url;
+			StartCheck(S, Now);
+		}
+		if (S.Browser.IsValid())
+		{
+			SetPaused(S, !bVisible);
+			if (bVisible)
 			{
-				if (CreateBrowser(S, Url))
+				// A browser whose widget missed a tick counts as hidden (FCEFWebBrowserWindow::CheckTickActivity)
+				// and stops and restarts painting: with the picture drawn at RateHz, not every frame, say every
+				// frame that it is still shown (the size is unchanged, so nothing else happens)
+				S.Browser->SetViewportSize(S.Size);
+			}
+		}
+		switch (S.State)
+		{
+		case EState::Checking:
+			if (S.Check->bDone)
+			{
+				S.Request.Reset();
+				if (S.Check->bAzosPage)
 				{
-					SetState(S, EState::Loading, Now);
+					Open(S, Now);
+				}
+				else if (!S.Check->bAnswered)
+				{
+					Fail(S, TEXT("no answer"), Now);
+				}
+				else if (!EHttpResponseCodes::IsOk(S.Check->Code))
+				{
+					Fail(S, FString::Printf(TEXT("HTTP %d"), S.Check->Code), Now);
 				}
 				else
 				{
-					S.RetryAt = bWarnedNoBrowser ? TNumericLimits<double>::Max() : Now + RetryS;
+					Fail(S, TEXT("not the AZOS display page (another web server on this port?)"), Now);
 				}
 			}
-			continue;
-		}
-		if (S.State == EState::Off || Url != S.Url)
-		{
-			// the host is back (or moved): ask for the page again
-			S.Url = Url;
-			*S.LoadError = 0;
-			S.Browser->LoadURL(Url);
-			SetState(S, EState::Loading, Now);
-		}
-		SetPaused(S, !bVisible);
-		if (bVisible)
-		{
-			// A browser whose widget missed a tick counts as hidden (FCEFWebBrowserWindow::CheckTickActivity)
-			// and stops and restarts painting: with the picture drawn at RateHz, not every frame, say every
-			// frame that it is still shown (the size is unchanged, so nothing else happens)
-			S.Browser->SetViewportSize(S.Size);
-		}
-		const EWebBrowserDocumentState Doc = S.Browser->GetDocumentLoadingState();
-		const bool bError = Doc == EWebBrowserDocumentState::Error || *S.LoadError != 0;
-		switch (S.State)
-		{
+			else if (Now - S.Since > CheckTimeoutS + RetryS)
+			{
+				CancelCheck(S);
+				Fail(S, TEXT("no answer"), Now);
+			}
+			break;
 		case EState::Loading:
-			if (bError || Now - S.Since > LoadTimeoutS)
-			{
-				SetState(S, EState::Failed, Now);
-			}
-			else if (Doc == EWebBrowserDocumentState::Completed)
-			{
-				SetState(S, EState::Live, Now);
-			}
-			break;
 		case EState::Live:
-			if (bError)
+		{
+			const EWebBrowserDocumentState Doc = S.Browser->GetDocumentLoadingState();
+			const bool bAzosTitle = IsPageTitle(S.Browser->GetTitle(), S.Page);
+			if (Doc == EWebBrowserDocumentState::Error || *S.LoadError != 0)
 			{
-				SetState(S, EState::Failed, Now);
+				Fail(S, FString::Printf(TEXT("load error %d"), *S.LoadError), Now);
+			}
+			else if (S.State == EState::Live)
+			{
+				if (!bAzosTitle)
+				{
+					Fail(S, TEXT("the page is no longer the AZOS display page"), Now);
+				}
+			}
+			else if (Doc == EWebBrowserDocumentState::Completed && !S.Browser->GetUrl().StartsWith(TEXT("about:")))
+			{
+				// (a new browser, or one sent to about:blank after a failure, shows that until the page commits)
+				S.LoadedAt = S.LoadedAt < 0.0 ? Now : S.LoadedAt;
+				if (bAzosTitle)
+				{
+					SetState(S, EState::Live, Now);
+				}
+				else if (Now - S.LoadedAt > TitleWaitS)
+				{
+					Fail(S, FString::Printf(TEXT("not the AZOS display page (title \"%s\")"), *S.Browser->GetTitle().Left(MaxTitleChars)), Now);
+				}
+			}
+			else if (Now - S.Since > LoadTimeoutS)
+			{
+				Fail(S, FString::Printf(TEXT("no page after %.0f s"), LoadTimeoutS), Now);
 			}
 			break;
+		}
 		case EState::Failed:
 			if (Now >= S.RetryAt)
 			{
-				*S.LoadError = 0;
-				S.Browser->LoadURL(Url);
-				SetState(S, EState::Loading, Now);
+				StartCheck(S, Now);
 			}
 			break;
 		default:
@@ -277,6 +415,7 @@ void UAzosCockpitDisplays::Shutdown()
 {
 	for (FPage& S : Pages)
 	{
+		CancelCheck(S);
 		if (S.Renderer != nullptr)
 		{
 			BeginCleanup(S.Renderer); // freed after the render thread is done with it

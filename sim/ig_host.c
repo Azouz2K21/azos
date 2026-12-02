@@ -743,10 +743,26 @@ static void put_weather(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr
     (void)cigi_put_weather_ctrl(wr, &c);
 }
 
-static void put_view(const ig_host_t *ig, cigi_writer_t *wr)
+/** Where the IG finds the display pages: the simulator's web server port (1 Hz). */
+static void put_web(const ig_host_t *ig, cigi_writer_t *wr)
+{
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_WEB, 1u);
+    c.data[IG_WORD_A] = ig->http_port;
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** Glance presses (controller D-pad left and "ig glance"): each one turns the IG's cockpit view to
+    the panel or back. */
+static unsigned glance_count(const ig_host_t *ig)
+{
+    return ig->glance_pad + ig->glance_cmd;
+}
+
+static void put_view(ig_host_t *ig, cigi_writer_t *wr)
 {
     cigi_view_def_t d;
     cigi_view_ctrl_t v;
+    cigi_component_ctrl_t g;
     memset(&d, 0, sizeof(d));
     d.view_id = IG_VIEW_ID;
     d.group_id = IG_VIEW_GROUP;
@@ -764,7 +780,18 @@ static void put_view(const ig_host_t *ig, cigi_writer_t *wr)
     v.x = (float)IG_EYE_X_M;
     v.y = (float)IG_EYE_Y_M;
     v.z = (float)IG_EYE_Z_M;
+    v.pitch = (float)IG_VIEW_PITCH_DEG; /* the resting look (the ground station's cockpit camera) */
+    v.yaw = (float)IG_VIEW_YAW_DEG;
     (void)cigi_put_view_ctrl(wr, &v);
+    g = component(CIGI_CLASS_VIEW, IG_VIEW_ID, IG_COMP_VIEW_GLANCE, 1u);
+    ig->glance_sent = glance_count(ig);
+    g.data[IG_WORD_A] = ig->glance_sent;
+    g.data[IG_WORD_B] = cigi_word_from_float((float)IG_GLANCE_YAW_DEG);
+    g.data[IG_WORD_C] = cigi_word_from_float((float)IG_GLANCE_PITCH_DEG);
+    g.data[IG_WORD_D] = cigi_word_from_float((float)IG_GLANCE_FOV_DEG);
+    g.data[IG_WORD_E] = cigi_word_from_float((float)IG_GLANCE_TIME_S);
+    g.data[IG_WORD_F] = cigi_word_from_float((float)IG_GLANCE_HOLD_S);
+    (void)cigi_put_component_ctrl(wr, &g);
 }
 
 static void put_hot(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
@@ -827,12 +854,15 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
         put_weather(ig, w, &wr);
         ig->env_dirty = false;
     }
-    if (ig->view_dirty || ((f % IG_VIEW_EVERY) == IG_VIEW_PHASE)) {
+    if (ig->view_dirty || (glance_count(ig) != ig->glance_sent) || ((f % IG_VIEW_EVERY) == IG_VIEW_PHASE)) {
         put_view(ig, &wr);
         ig->view_dirty = false;
     }
     if ((f % IG_HOT_EVERY) == IG_HOT_PHASE) {
         put_hot(ig, w, &wr);
+    }
+    if ((ig->http_port != 0u) && ((f % IG_WEB_EVERY) == IG_WEB_PHASE)) {
+        put_web(ig, &wr);
     }
     ig->frame_overflow = wr.overflow;
     ig->tx_time[f % IG_TX_HISTORY] = now_s;
@@ -1171,6 +1201,10 @@ bool ig_host_command(ig_host_t *ig, world_t *w, const char *line)
         }
         ig->view = (ig_view_mode_t)v;
         ig->view_dirty = true;
+        return true;
+    }
+    if ((strcmp(tok[1], "glance") == 0) && (n == IG_ARGS_SUB)) {
+        ig->glance_cmd++; /* sent at once (ig_host_build_frame) */
         return true;
     }
     if ((strcmp(tok[1], "fov") == 0) && (n == IG_ARGS_SUB1) && parse_num(tok[IG_TOK_A], &a)) {
