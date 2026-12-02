@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "mission.h"
 #include "obst_icd.h"
@@ -281,6 +282,106 @@ static void s_mission_calm(void)
     UT_ASSERT(all_engaged());
     UT_EQ(fms(0)->flt.active, 0);
     UT_EQ(ap(0) & AP_FMS, 0);
+}
+
+/**
+ * The same 16 km mission flown 406 km from the route's reference point (the simulator's origin,
+ * 52 N), where the meridians have converged by 4 deg: the receivers give WGS-84 positions and
+ * true velocities, the AHRS a true heading; the lanes navigate from an anchor near the aircraft
+ * and fly each leg in the frame of its end. Tracking, the approach and the touchdown are as at
+ * the origin, and the lanes compute the same commands.
+ * @verifies HLR-FCS-250 HLR-FCS-251 HLR-FCS-252 HLR-FCS-253 LLR-FCS-FMS-254 LLR-FCS-FMS-255
+ *           LLR-FCS-FMS-256 LLR-FCS-FMS-257 LLR-FCS-FMS-258 LLR-FCS-FMS-250 LLR-FCS-FMS-251
+ *           LLR-FCS-FMS-253 LLR-FCS-GUI-250 LLR-FCS-SER-250 LLR-FCS-SER-251 LLR-HAL-BUS-250
+ *           LLR-HAL-BUS-172 LLR-HAL-BUS-173
+ */
+static void s_mission_far(void)
+{
+    static const uint8_t k_seq[] = { FMS_TAKEOFF, FMS_CLIMB, FMS_CRUISE, FMS_DESCENT,
+                                     FMS_APPROACH, FMS_LANDING, FMS_LANDED };
+    const double n0 = 250000.0, e0 = -320000.0;
+    const fcs_p0_t *p0 = &W.lane[0].fcs.p0;
+    mis_t m;
+    char cmd[160];
+    double conv, lat, lon, dn, de;
+    hal_geo_t anchor0;
+    int i;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "env elev 9"));
+    (void)snprintf(cmd, sizeof(cmd), "start ground_run n=%.0f e=%.0f hdg=90", n0, e0);
+    UT_ASSERT(sim_command(&W, cmd));
+    UT_ASSERT(sim_command(&W, "route clear"));
+    (void)snprintf(cmd, sizeof(cmd), "route add %.0f %.0f 300 50 flyby", n0 - 1500.0, e0 + 6000.0);
+    UT_ASSERT(sim_command(&W, cmd));
+    (void)snprintf(cmd, sizeof(cmd), "route add %.0f %.0f 300 50 flyby", n0 - 5045.0, e0 + 12364.0);
+    UT_ASSERT(sim_command(&W, cmd));
+    (void)snprintf(cmd, sizeof(cmd), "route add %.0f %.0f 3 30 land", n0 - 4370.0, e0 + 15287.0);
+    UT_ASSERT(sim_command(&W, cmd));
+    UT_ASSERT(sim_command(&W, "route activate"));
+    run(3.0);
+    /* where the aircraft is: 4 deg of grid convergence; the lanes read a true heading */
+    conv = W.geo_conv * 57.29577951;
+    printf("    406 km from the origin: grid convergence %.2f deg, lane heading %.2f deg true (simulator 90.00)\n",
+           conv, (double)p0->nav.psi * 57.29577951);
+    UT_ASSERT(fabs(conv) > 3.5 && fabs(conv) < 4.5);
+    UT_NEAR((double)p0->nav.psi * 57.29577951, 90.0 + conv, 0.3);
+    /* the navigation position is the aircraft's WGS-84 position, to the receivers' error */
+    world_geo_deg(&W, W.heli.pos[0], W.heli.pos[1], &lat, &lon);
+    UT_ASSERT(p0->nav.vel_ok);
+    UT_NEAR((double)p0->nav.pos.lat / 2147483648.0 * 180.0, lat, 5.0 / 111000.0);
+    UT_NEAR((double)p0->nav.pos.lon / 2147483648.0 * 180.0, lon, 5.0 / 65000.0);
+    /* the anchor is at the aircraft, not at the origin 406 km away */
+    UT_ASSERT(fabsf(p0->navf.pn) <= FNP_ANCHOR_D && fabsf(p0->navf.pe) <= FNP_ANCHOR_D);
+    anchor0 = p0->navf.anchor;
+    /* the route is the one uploaded: waypoints in the coordinates of the route, 406 km out */
+    UT_EQ(fms(0)->stat, ROUTE_OK);
+    UT_NEAR(fms(0)->route.wpt[2].n, n0 - 4370.0, 0.5);
+    UT_NEAR(fms(0)->route.wpt[2].e, e0 + 15287.0, 0.5);
+    /* the leg on the Earth: the simulator's plane (the sphere of its origin's radius, 0.07 %
+       stretched across the line from the origin here) and the lanes' sphere of the local
+       radius differ by 0.02 % */
+    UT_NEAR(fms(0)->len[1], hypot(3545.0, 6364.0), 4.0);
+    UT_ASSERT(fms(0)->avail && fms(1)->avail && fms(2)->avail);
+    engage();
+    run(0.1);
+    UT_ASSERT((ap(0) & AP_FMS) != 0u && (ap(0) & AP_AUTO_TO) != 0u);
+    mis_reset(&m);
+    fly(&m, 700.0, -1.0, NULL);
+    print_order(&m);
+    printf("    mission 406 km out: %.0f s, max xte %.1f m, alt error cruise %.1f m approach %.1f m, "
+           "touchdown %.2f m from the point at %.2f m/s, lane difference %.1e\n",
+           m.t, m.max_xte, m.max_dev_crz, m.max_dev_app, m.td_dist, m.td_vs, m.max_lane_diff);
+    UT_ASSERT(!m.crashed);
+    UT_ASSERT(phases_in_order(&m, k_seq, (int)UT_COUNT(k_seq)));
+    UT_EQ(m.order[m.n_order - 1], FMS_LANDED);
+    UT_ASSERT(m.max_xte < 15.0);
+    UT_ASSERT(m.max_dev_crz < 3.0);
+    UT_ASSERT(m.max_dev_app < 5.0);
+    UT_ASSERT(m.touched && m.td_dist >= 0.0 && m.td_dist < 3.0);
+    UT_ASSERT(m.td_vs < 1.0);
+    UT_ASSERT(m.max_lane_diff < 1e-6);
+    UT_ASSERT(!m.lane_mismatch);
+    UT_ASSERT(all_engaged());
+    UT_EQ(fms(0)->flt.active, 0);
+    /* the anchor followed the aircraft over the 16 km, the same in every lane to a few metres */
+    UT_ASSERT(!fcs_geo_same(anchor0, p0->navf.anchor));
+    for (i = 1; i < (int)HAL_LANES; i++) {
+        float an, ae;
+        fcs_geo_delta(p0->navf.anchor, W.lane[i].fcs.p0.navf.anchor, &an, &ae);
+        UT_ASSERT(hypotf(an, ae) < 2.0f * FNP_ANCHOR_D);
+        fcs_geo_delta(p0->nav.pos, W.lane[i].fcs.p0.nav.pos, &an, &ae);
+        UT_ASSERT(hypotf(an, ae) < 0.05f); /* the lanes' positions agree to centimetres */
+    }
+    /* the touchdown in WGS-84: the landing point as it was uploaded */
+    world_geo_local(&W, (double)fms(0)->up.wpt[2].pos.lat / 2147483648.0 * 180.0,
+                    (double)fms(0)->up.wpt[2].pos.lon / 2147483648.0 * 180.0, &dn, &de);
+    UT_NEAR(hypot(W.heli.pos[0] - dn, W.heli.pos[1] - de), m.td_dist, 0.5);
+    /* the no-fault record: no navigation, sensor or FMS fault in any lane */
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        UT_ASSERT(!fault_seen(i, FLT_SENSOR));
+        UT_ASSERT(!fault_seen(i, FLT_FMS_DISAGREE));
+        UT_ASSERT(!fault_seen(i, FLT_INPUT));
+    }
 }
 
 /**
@@ -927,6 +1028,7 @@ void suite_missions(void)
         { "obstacle list uplink with the route, CRC refused in one lane", s_obstacle_uplink },
         { "FMS equalisation across lanes and the disagreement monitor", s_fms_equalisation },
         { "mission KPDX to KTTD in calm air", s_mission_calm },
+        { "mission 406 km from the route's reference point", s_mission_far },
         { "mission in wind with fly-over and hover points", s_mission_wind },
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },
         { "mission: engine failure in cruise", s_mission_oei },

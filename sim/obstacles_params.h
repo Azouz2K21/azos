@@ -124,9 +124,9 @@
  * Largest distance of an obstacle centre from the origin, north or east, uploaded, m.
  *
  * Obstacles farther from the origin are kept in the world but not uploaded. Valid range 1000.0 ..
- * 1000000.0 m. Source: icd: the range of hal_obst_t (BP_OBST_POS_MAX).
+ * 8000000.0 m. Source: icd: the range of hal_obst_t (BP_OBST_POS_MAX).
  */
-#define OBS_POS_MAX_M 200000.0
+#define OBS_POS_MAX_M 4000000.0
 
 /**
  * Largest top of an obstacle above the ground at its centre, m.

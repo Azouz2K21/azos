@@ -7083,7 +7083,7 @@ Generated from 155 files: every `#define` at file level (include guards and macr
 | `OBS_HALF` | `0.5` |  |  | Ratio of a half length to a length (and of a midpoint to the sum of two points) |
 | `OBS_HALF_MIN_M` | `0.5` |  | m | Smallest half length, half width or radius of an obstacle |
 | `OBS_HALF_MAX_M` | `5000.0` |  | m | Largest half length, half width or radius of an obstacle |
-| `OBS_POS_MAX_M` | `200000.0` |  | m | Largest distance of an obstacle centre from the origin, north or east, uploaded |
+| `OBS_POS_MAX_M` | `4000000.0` |  | m | Largest distance of an obstacle centre from the origin, north or east, uploaded |
 | `OBS_HEIGHT_MAX_M` | `3000.0` |  | m | Largest top of an obstacle above the ground at its centre |
 | `OBS_HEIGHT_DEFAULT_M` | `60.0` |  | m | Height of a block, cylinder or wall when none is given |
 | `OBS_WALL_THICK_M` | `3.0` |  | m | Thickness of a wall when none is given |

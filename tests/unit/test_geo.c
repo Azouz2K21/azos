@@ -16,11 +16,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
+#include "commands.h"
 #include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "geo_ut.h"
 #include "ut.h"
+#include "wmm.h"
+#include "world.h"
 
 void suite_geo(void);
 
@@ -532,6 +536,95 @@ static void t_geo_vote_waypoint(void)
     UT_ASSERT(fcs_geo_same(p0->v.wp, ut_geo_deg(-17.5, -179.99999)));
 }
 
+/* ---- The simulator far from its origin --------------------------------------------------------- */
+
+static world_t W;
+
+/* The simulator's flat world is the azimuthal-equidistant plane about its origin. 543 km out
+   (KSFO from an origin at KLAX) its north axis is 2.3 deg from true north: the receivers must
+   give WGS-84 positions and true velocities, the AHRS and the magnetometers a true heading, and
+   the image generator the geodetic position.
+   @verifies HLR-FCS-250 LLR-HAL-BUS-147 LLR-FCS-NAV-113 */
+static void t_geo_simulator_far(void)
+{
+    const fcs_p0_t *p0 = &W.lane[0].fcs.p0;
+    fcs_frame_t u;
+    fcs_fix_t x;
+    wmm_field_t fa, fb;
+    char cmd[160];
+    double n, e, lat, lon, conv, year, tn, te;
+    hal_geo_t truth;
+    int k;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "geo origin 33.942501 -118.407997 38 KLAX"));
+    UT_ASSERT(sim_command(&W, "noise off"));
+    world_geo_local(&W, KSFO_LAT, KSFO_LON, &n, &e);
+    UT_NEAR(hypot(n, e), 543108.0, 50.0);
+    (void)snprintf(cmd, sizeof(cmd), "start air n=%.3f e=%.3f height=300 speed=50 hdg=320", n, e);
+    UT_ASSERT(sim_command(&W, cmd));
+    for (k = 0; k < 2 * 1600; k++) world_step(&W);
+    /* the grid convergence at the aircraft against the flight software's own geodesy: true north
+       at KSFO in the frame of KLAX */
+    fcs_frame_set(&u, ut_geo_deg(33.942501, -118.407997));
+    fcs_frame_fix(&u, ut_geo_deg(KSFO_LAT, KSFO_LON), &x);
+    conv = -atan2((double)x.jen, (double)x.jnn);
+    printf("    simulator at KSFO from an origin at KLAX: north axis %.3f deg from true north (flight software: %.3f)\n",
+           W.geo_conv / D2R_D, conv / D2R_D);
+    UT_NEAR(W.geo_conv, conv, 2e-4);
+    UT_NEAR(fabs(W.geo_conv) / D2R_D, 2.3, 0.1);
+    /* the receiver: the aircraft's WGS-84 position to a code, its velocity along true north and east */
+    world_geo_deg(&W, W.heli.pos[0], W.heli.pos[1], &lat, &lon);
+    truth = ut_geo_deg(lat, lon);
+    UT_ASSERT(W.lane[0].io.gnss_ok);
+    /* a fix is up to 0.1 s old: 5 m at 50 m/s */
+    {
+        float dn, de;
+        fcs_geo_delta(W.lane[0].io.gnss.pos, truth, &dn, &de);
+        UT_ASSERT(hypotf(dn, de) < 12.0f);
+    }
+    tn = W.heli.vel_ned[0] * cos(W.geo_conv) - W.heli.vel_ned[1] * sin(W.geo_conv);
+    te = W.heli.vel_ned[0] * sin(W.geo_conv) + W.heli.vel_ned[1] * cos(W.geo_conv);
+    UT_NEAR(W.lane[0].io.gnss.vel_n, tn, 0.5);
+    UT_NEAR(W.lane[0].io.gnss.vel_e, te, 0.5);
+    UT_ASSERT(fabs(tn - W.heli.vel_ned[0]) > 1.0); /* 2.3 deg of 50 m/s is 2 m/s: not the simulator's axes */
+    /* the AHRS heading is true: the simulator's heading plus the convergence */
+    UT_NEAR(remainder((double)W.lane[0].io.ahrs.psi - (W.heli.psi + W.geo_conv), 2.0 * PI_D), 0.0, 1e-3);
+    /* the navigation solution of the lane: at the aircraft, true velocity, true heading from the
+       AHRS and from the magnetometers with the magnetic variation of the place */
+    UT_ASSERT(p0->nav.vel_ok && p0->nav.mag_ok);
+    {
+        float dn, de;
+        fcs_geo_delta(p0->nav.pos, truth, &dn, &de);
+        UT_ASSERT(hypotf(dn, de) < 3.0f);
+    }
+    UT_NEAR(p0->nav.vn, tn, 0.5);
+    UT_NEAR(p0->nav.ve, te, 0.5);
+    UT_NEAR(remainder((double)p0->nav.mag_hdg - (double)p0->nav.psi, 2.0 * PI_D), 0.0, 0.02);
+    /* the variation is that of where the aircraft is, not of the origin */
+    year = wmm_year_of(time(NULL));
+    wmm_field(33.942501, -118.407997, 38.0, year, &fa);
+    wmm_field(lat, lon, 38.0, year, &fb);
+    printf("    magnetic variation: %.2f deg E at KLAX, %.2f deg E at KSFO; the receiver gives %.2f\n",
+           fa.decl / D2R_D, fb.decl / D2R_D, (double)W.lane[0].io.gnss.mag_var / D2R_D);
+    UT_ASSERT(fabs(fb.decl - fa.decl) > 0.5 * D2R_D);
+    UT_NEAR(W.lane[0].io.gnss.mag_var, fb.decl, 1e-3);
+    /* the image generator is sent this latitude and longitude (sim/ig_geo.c): KSFO to a millimetre */
+    {
+        ig_geo_origin_t o = ut_origin_at(33.942501, -118.407997);
+        double la, lo, bn, be;
+        ig_geo_to_geo(&o, n, e, &la, &lo);
+        UT_NEAR(la, KSFO_LAT, 2e-8);
+        UT_NEAR(lo, KSFO_LON, 2e-8);
+        ig_geo_to_local(&o, la, lo, &bn, &be);
+        UT_NEAR(bn, n, 1e-3);
+        UT_NEAR(be, e, 1e-3);
+        /* and the same plane as the reference of these tests */
+        ref_project(33.942501, -118.407997, KSFO_LAT, KSFO_LON, &bn, &be);
+        UT_NEAR(bn, n, 1e-3);
+        UT_NEAR(be, e, 1e-3);
+    }
+}
+
 void suite_geo(void)
 {
     static const ut_case_t cases[] = {
@@ -543,6 +636,7 @@ void suite_geo(void)
         { "vote of a position", t_geo_vote },
         { "navigation far from the start: anchor follows, no jumps", t_geo_nav_anchor },
         { "vote of the selected waypoint", t_geo_vote_waypoint },
+        { "simulator 543 km from its origin: receivers, headings, variation, image generator", t_geo_simulator_far },
     };
     (void)ut_run("Geodesy and long-range navigation", cases, UT_COUNT(cases));
 }

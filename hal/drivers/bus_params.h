@@ -2223,12 +2223,14 @@
 #define BP_OBST_SEGS_MAX 194u
 
 /**
- * Largest distance of an obstacle centre from the origin, north or east, m.
+ * Largest distance of an obstacle centre from the route's reference point, north or east, m.
  *
- * The range the flight management accepts for a waypoint (FMS_POS_MAX). Valid range 1000.0 ..
- * 1000000.0 m. Source: design: same limit as the route waypoints (HLR-FCS-121).
+ * The range the flight management accepts for a waypoint (FMS_POS_MAX, 4000 km: what
+ * single-precision metres resolve to 0.25 m), so that obstacles can stand at the destination of a
+ * long route. Valid range 1000.0 .. 8.0e6 m. Source: design: same limit as the route waypoints
+ * (HLR-FCS-252).
  */
-#define BP_OBST_POS_MAX 200000.0f
+#define BP_OBST_POS_MAX 4.0e6f
 
 /**
  * Largest half length or half width (radius) of an obstacle, m.

@@ -328,8 +328,8 @@ static void t_upload_and_json(void)
     UT_EQ(W.mis.obst_up.n, 0);
     UT_EQ(W.mis.obst_up.crc, obst_icd_crc(&W.mis.obst_up));
     UT_ASSERT(sim_command(&W, "obs know on"));
-    /* an obstacle beyond the uplink's range from the origin is not sent */
-    W.obs.o[0].lat += 3.0;
+    /* an obstacle beyond the uplink's range from the origin (4000 km) is not sent */
+    W.obs.o[0].lat -= 45.0;
     W.obs.org_ok = false;
     UT_ASSERT(sim_command(&W, "route activate"));
     UT_EQ(W.mis.obst_up.n, 2);

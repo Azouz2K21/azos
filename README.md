@@ -283,9 +283,16 @@ Before UPLOAD the page checks the terrain 1 km either side of every cruise leg (
 the 3D view's elevation) and warns when a leg is less than 150 m above it, naming the highest
 terrain and the nearest airport; SAFE CRUISE raises the cruise height to clear it. When ENGAGE
 does nothing the page says why next to it (e.g. the collective out of its hold detent) and what
-to press with the input in use. The flight computers take waypoints within 200 km north and east
-of the departure (`FMS_POS_MAX`): the page says so before UPLOAD, and a longer flight (KLAX to
-KSFO, 542 km) is flown in stages.
+to press with the input in use.
+
+**Long flights.** The route goes up as WGS-84 latitude, longitude and altitude. The flight
+computers keep every position as an integer code (9 mm), navigate from an anchor that follows
+the aircraft and fly each leg as the great circle to its end, in a frame centred there. A
+mission is limited by the fuel, not by a distance from the departure: KLAX to KSFO (543 km) is
+one route. What is left are the limits of the numbers themselves: 89 deg of latitude, and
+4000 km from the departure to any waypoint
+([long-range-navigation.md](docs/design/long-range-navigation.md) has the error budget: 0.2 m
+at 542 km).
 
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
 

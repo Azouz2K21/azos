@@ -1458,7 +1458,7 @@ Header `hal/drivers/bus_params.h`; domain airborne, DAL A; 530 parameters. Param
 | `BP_OBST_CRC_BYTES` | `4u` |  | azos_u32 | bytes | 4 .. 4 | icd: docs/icd/avionics-buses.md section 3, obstacle segments | reviewed | Serialised CRC-32 of the obstacle list |
 | `BP_OBST_BYTES_MAX` | `969u` |  | azos_u32 | bytes | 969 .. 969 | icd: docs/icd/avionics-buses.md section 3, obstacle segments (32 obstacles, 969 bytes) | reviewed | Longest serialised obstacle list |
 | `BP_OBST_SEGS_MAX` | `194u` |  | azos_u32 | count | 1 .. 255 | icd: docs/icd/avionics-buses.md section 3, obstacle segments (194 segments) | reviewed | Segments of the longest obstacle list (five bytes each); the segment index is one byte |
-| `BP_OBST_POS_MAX` | `200000.0f` |  | azos_f32 | m | 1000.0 .. 1000000.0 | design: same limit as the route waypoints (HLR-FCS-121) | reviewed | Largest distance of an obstacle centre from the origin, north or east |
+| `BP_OBST_POS_MAX` | `4.0e6f` | 4000000.0 | azos_f32 | m | 1000.0 .. 8.0e6 | design: same limit as the route waypoints (HLR-FCS-252) | reviewed | Largest distance of an obstacle centre from the route's reference point, north or east |
 | `BP_OBST_SIZE_MAX` | `5000.0f` |  | azos_f32 | m | 1.0 .. 100000.0 | design: obstacle model, docs/icd/avionics-buses.md section 3 | reviewed | Largest half length or half width (radius) of an obstacle |
 | `BP_OBST_ALT_MIN` | `(-1000.0f)` | -1000.0 | azos_f32 | m | -10000.0 .. 0.0 | design: obstacle model, docs/icd/avionics-buses.md section 3 | reviewed | Lowest bottom of an obstacle above the route's origin elevation |
 | `BP_OBST_ALT_MAX` | `10000.0f` |  | azos_f32 | m | 100.0 .. 20000.0 | design: obstacle model, docs/icd/avionics-buses.md section 3 | reviewed | Highest top of an obstacle above the route's origin elevation |
@@ -3280,7 +3280,7 @@ Header `sim/obstacles_params.h`; domain simulator; 40 parameters. Constants of t
 | `OBS_HALF` | `0.5` |  | double | - | 0.5 .. 0.5 | definition | reviewed | Ratio of a half length to a length (and of a midpoint to the sum of two points) |
 | `OBS_HALF_MIN_M` | `0.5` |  | double | m | 0.1 .. 10.0 | design | reviewed | Smallest half length, half width or radius of an obstacle |
 | `OBS_HALF_MAX_M` | `5000.0` |  | double | m | 10.0 .. 100000.0 | icd: the range of hal_obst_t (BP_OBST_SIZE_MAX) | reviewed | Largest half length, half width or radius of an obstacle |
-| `OBS_POS_MAX_M` | `200000.0` |  | double | m | 1000.0 .. 1000000.0 | icd: the range of hal_obst_t (BP_OBST_POS_MAX) | reviewed | Largest distance of an obstacle centre from the origin, north or east, uploaded |
+| `OBS_POS_MAX_M` | `4000000.0` |  | double | m | 1000.0 .. 8000000.0 | icd: the range of hal_obst_t (BP_OBST_POS_MAX) | reviewed | Largest distance of an obstacle centre from the origin, north or east, uploaded |
 | `OBS_HEIGHT_MAX_M` | `3000.0` |  | double | m | 10.0 .. 10000.0 | design | reviewed | Largest top of an obstacle above the ground at its centre |
 | `OBS_HEIGHT_DEFAULT_M` | `60.0` |  | double | m | 1.0 .. 3000.0 | design | reviewed | Height of a block, cylinder or wall when none is given |
 | `OBS_WALL_THICK_M` | `3.0` |  | double | m | 1.0 .. 100.0 | design | reviewed | Thickness of a wall when none is given |
