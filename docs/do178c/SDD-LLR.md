@@ -5056,7 +5056,7 @@ The command message shall carry this lane's flight-management state for equalisa
 
 - Function: [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L32)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-173](SRS-HLR.md#hlr-fcs-173-channel-data-exchange), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues), [HLR-FCS-210](SRS-HLR.md#hlr-fcs-210-ccdl-message-layout), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map)
-- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L764), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L260)
+- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L764), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275)
 
 ## apps/fcs/src/fcs_cue.c
 
@@ -5220,7 +5220,7 @@ Airborne, the obstacle proximity condition shall be the FMS's proximity shaker l
 
 - Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L277)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L413), [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-020
 
@@ -5952,7 +5952,7 @@ path_alt shall return the lowest of the leg level and, for every later path poin
 
 - Function: [`path_alt`](../../apps/fcs/src/fcs_fms.c#L580)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L313), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L740)
+- Verified by: [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L740)
 
 ### LLR-FCS-FMS-018
 
@@ -5960,7 +5960,7 @@ tod_dist shall return the shortest distance ahead at which a descent ceiling of 
 
 - Function: [`tod_dist`](../../apps/fcs/src/fcs_fms.c#L608)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L313), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L740)
+- Verified by: [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L740)
 
 ### LLR-FCS-FMS-019
 
@@ -6104,7 +6104,7 @@ On the vertical descent of a steep approach (fcs_fms_t::steep) the descent rate 
 
 - Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L980)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L377), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L740)
+- Verified by: [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L740)
 
 ### LLR-FCS-FMS-033
 
@@ -6184,7 +6184,7 @@ The active leg shall be the vertical descent of a steep approach when it leads t
 
 - Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1138)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L377), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L740)
+- Verified by: [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L740)
 
 ### LLR-FCS-FMS-042
 
@@ -6344,7 +6344,7 @@ After the route upload each step shall run the path planning (fcs_fms_path_step)
 
 - Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L1558)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L260), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L196), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L442), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L522), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L613)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L196), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L442), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L522), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L613)
 
 ### LLR-FCS-FMS-053
 
@@ -6368,7 +6368,7 @@ The FMS process shall take, for equalisation, the active route upload number and
 
 - Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L1666)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map)
-- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L764), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L260)
+- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L764), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275)
 
 ### LLR-FCS-FMS-076
 
@@ -6376,7 +6376,7 @@ The FMS process shall read the obstacle list through the HAL when the HAL has th
 
 - Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L1666)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L260)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275)
 
 ## apps/fcs/src/fcs_fms_path.c
 
@@ -6460,7 +6460,7 @@ When this lane's latest list is valid and carries the loaded route's upload numb
 
 - Function: [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L236)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L260), [`t_fmp_crc_vectors`](../../tests/unit/test_fms_path.c#L169), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L196), [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L338), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L576)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_crc_vectors`](../../tests/unit/test_fms_path.c#L169), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L196), [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L338), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L576)
 
 ### LLR-FCS-FMP-011
 
@@ -6484,7 +6484,7 @@ While the planner job is busy, each step shall give it PLN_OPS_STEP operations; 
 
 - Function: [`plan_run`](../../apps/fcs/src/fcs_fms_path.c#L298)
 - Parent HLRs: [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L260), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L378)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L378)
 
 ### LLR-FCS-FMP-014
 
@@ -6492,7 +6492,7 @@ While the path state is FAILED because of a failed plan, the FMS shall report FM
 
 - Function: [`plan_run`](../../apps/fcs/src/fcs_fms_path.c#L298)
 - Parent HLRs: [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
-- Verified by: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L465), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L442)
+- Verified by: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L442)
 
 ### LLR-FCS-FMP-015
 
@@ -6532,7 +6532,7 @@ With the path FAILED in a mission, the FMS engaged, airborne and out of TAKEOFF,
 
 - Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L367)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
-- Verified by: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L465), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L442)
+- Verified by: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L442)
 
 ### LLR-FCS-FMP-020
 
@@ -6556,7 +6556,7 @@ Airborne with valid navigation and an obstacle map, the FMS shall find the obsta
 
 - Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L453)
 - Parent HLRs: [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L413), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L613)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L613)
 
 ### LLR-FCS-FMP-023
 
@@ -6564,7 +6564,7 @@ It shall report FMS_FLT_PROXIMITY with that obstacle and give a shaker level fro
 
 - Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L453)
 - Parent HLRs: [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L413), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L613)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L613)
 
 ### LLR-FCS-FMP-024
 
@@ -6572,7 +6572,7 @@ When the proximity starts with the FMS engaged in a mission, the FMS shall hold 
 
 - Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L453)
 - Parent HLRs: [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L413), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L613)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L613)
 
 ### LLR-FCS-FMP-025
 
@@ -6588,7 +6588,7 @@ The FMS telemetry shall give the path state (HOLD while a no-path or proximity h
 
 - Function: [`fcs_fms_path_tlm`](../../apps/fcs/src/fcs_fms_path.c#L544)
 - Parent HLRs: [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L260), [`t_fmp_wait`](../../tests/unit/test_fms_path.c#L262), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L378), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L442)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_wait`](../../tests/unit/test_fms_path.c#L262), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L378), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L442)
 
 ## apps/fcs/src/fcs_guidance.c
 
@@ -7004,7 +7004,7 @@ fms_faults shall set or clear each flight-management fault (FLT_FMS_*) from the 
 
 - Function: [`fms_faults`](../../apps/fcs/src/fcs_health.c#L382)
 - Parent HLRs: [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L413), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L465)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480)
 
 ### LLR-FCS-HLT-602
 
@@ -7164,7 +7164,7 @@ OBSTACLE shall be on while FLT_FMS_PROXIMITY is active, and FMS NO PATH while FL
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L602)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L413), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L465)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480)
 
 ### LLR-FCS-CAS-005
 
