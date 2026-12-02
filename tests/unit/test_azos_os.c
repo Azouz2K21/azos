@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "azos/azos.h"
 #include "azos_port_host.h"
@@ -1486,8 +1487,9 @@ static void host_port_services(void)
 }
 
 /** Processor time against real time: waiting uses next to none, busy work counts in full and
-    never faster than real time, and the Windows rate (of the time-stamp counter) is neither
-    more than 0.1 % too low (processor time faster than real time) nor 10 % too high. */
+    never faster than real time (real time not slewed by the time synchronisation), and the
+    Windows rate (of the time-stamp counter) is neither more than 0.1 % too low (processor time
+    faster than real time) nor 10 % too high. */
 /* @verifies LLR-PORT-HOST-701 LLR-PORT-HOST-702 LLR-PORT-HOST-703 LLR-PORT-HOST-705 LLR-PORT-HOST-706 LLR-PORT-HOST-709 HLR-AZOS-071 HLR-AZOS-073 */
 static void host_port_cpu_clock(void)
 {
@@ -1497,25 +1499,51 @@ static void host_port_cpu_clock(void)
     azos_u32 c1;
     unsigned k;
     azos_bool rate_ok = AZOS_FALSE;
-    w0 = azos_port_host_wall_us();
-    c0 = azos_port_host_cpu_us();
-    azos_port_host_wait(30000u);
-    w1 = azos_port_host_wall_us();
-    c1 = azos_port_host_cpu_us();
-    printf("    wait 30 ms: %u us real time, %u us processor time\n", (unsigned)(w1 - w0),
-           (unsigned)(c1 - c0));
-    UT_ASSERT(w1 - w0 >= 30000u);
-    UT_ASSERT((azos_u32)(c1 - c0) < 5000u);
+    azos_bool idle_ok = AZOS_FALSE;
+    /* a 30 ms wait uses next to no processor time: below 5 ms in the best of up to 5 waits (a
+       loaded virtual machine charges a wake-up with the time the host took the processor away,
+       os-timing.md section 7; a processor-time clock that counted real time would show 30 ms
+       every time) */
+    for (k = 0; (k < 5u) && !idle_ok; k++) {
+        w0 = azos_port_host_wall_us();
+        c0 = azos_port_host_cpu_us();
+        azos_port_host_wait(30000u);
+        c1 = azos_port_host_cpu_us();
+        w1 = azos_port_host_wall_us();
+        UT_ASSERT(w1 - w0 >= 30000u);
+        idle_ok = (azos_u32)(c1 - c0) < 5000u;
+    }
+    printf("    wait 30 ms: %u us real time, %u us processor time after %u tries\n",
+           (unsigned)(w1 - w0), (unsigned)(c1 - c0), k);
+    UT_ASSERT(idle_ok);
+#if defined(__linux__) && defined(CLOCK_MONOTONIC_RAW)
+    {
+        /* real time is CLOCK_MONOTONIC_RAW, which the time synchronisation does not slew */
+        struct timespec r0;
+        struct timespec r1;
+        azos_u64 w;
+        (void)clock_gettime(CLOCK_MONOTONIC_RAW, &r0);
+        w = azos_port_host_wall_us();
+        (void)clock_gettime(CLOCK_MONOTONIC_RAW, &r1);
+        UT_ASSERT(w >= ((azos_u64)r0.tv_sec * AZOS_PORT_HOST_US_PER_S) +
+                           ((azos_u64)r0.tv_nsec / AZOS_PORT_HOST_NS_PER_US));
+        UT_ASSERT(w <= ((azos_u64)r1.tv_sec * AZOS_PORT_HOST_US_PER_S) +
+                           ((azos_u64)r1.tv_nsec / AZOS_PORT_HOST_NS_PER_US));
+    }
+#endif
+    /* the processor-time readings are taken inside the real-time readings, so whatever the
+       host does between them counts in both */
     w0 = azos_port_host_wall_us();
     c0 = azos_port_host_cpu_us();
     azos_port_host_burn(20000u);
-    w1 = azos_port_host_wall_us();
     c1 = azos_port_host_cpu_us();
+    w1 = azos_port_host_wall_us();
     printf("    burn 20 ms: %u us real time, %u us processor time\n", (unsigned)(w1 - w0),
            (unsigned)(c1 - c0));
     UT_ASSERT((azos_u32)(c1 - c0) >= 20000u);
-    /* never faster than real time, beyond the rate's precision (0.02 % on Windows, the
-       monotonic clock's slew on POSIX) and the readings' truncation */
+    /* never faster than real time, beyond the rate's precision (0.02 % on Windows; on POSIX
+       both count the time-stamp counter, real time unslewed, LLR-PORT-HOST-701) and the
+       readings' truncation */
     UT_ASSERT((azos_u64)(c1 - c0) <= (w1 - w0) + (w1 - w0) / 1000u + 2u);
     /* spinning on the real-time clock is all processor time when the host lets the thread run:
        2 ms spins, the best of up to 50 (a loaded host takes the processor away from some) */

@@ -84,12 +84,13 @@
  * start to its end, limited to the real time between them; a shorter one as its real time, which is
  * never less than its processor time. The measurement is short by at most 1 us (the readings are
  * whole microseconds) plus the error of the processor-time clock's rate against real time over the
- * release: Windows 0.02 % (AZOS_PORT_HOST_CAL_US), POSIX the slew of CLOCK_MONOTONIC, at most 0.05
- * % under the kernel's NTP frequency limit: 5 us over 10 ms. 6 us, rounded up. The unit and
- * scenario tests check an injected 3 ms burn against it. The other way, a release is measured long
- * by at most the same, or by the preemptions in a release shorter than AZOS_PORT_HOST_CPU_READ_US
- * (it then measures less than that). Valid range 0 .. 250 us. Source: analysis:
- * docs/design/os-timing.md section 3. Status: imported.
+ * release: Windows 0.02 % (AZOS_PORT_HOST_CAL_US); POSIX none beyond the conversions, since real
+ * time is CLOCK_MONOTONIC_RAW (LLR-PORT-HOST-701, not slewed by the time synchronisation) and the
+ * processor time counts the same time-stamp counter; 0.05 % is allowed for both: 5 us over 10 ms. 6
+ * us, rounded up. The unit and scenario tests check an injected 3 ms burn against it. The other
+ * way, a release is measured long by at most the same, or by the preemptions in a release shorter
+ * than AZOS_PORT_HOST_CPU_READ_US (it then measures less than that). Valid range 0 .. 250 us.
+ * Source: analysis: docs/design/os-timing.md section 3. Status: imported.
  */
 #define AZOS_PORT_HOST_EXEC_ERR_US 10u
 
