@@ -51,7 +51,8 @@ REQUIRED = [
     "door_front_left", "door_front_right", "door_slide_left", "door_slide_right",
     "ck_cyclic_left", "ck_cyclic_right", "ck_collective_left", "ck_collective_right",
     "ck_pedal_left_l", "ck_pedal_left_r", "ck_pedal_right_l", "ck_pedal_right_r",
-    "ck_panel", "ck_lamp_master_warning", "ck_lamp_master_caution", "ck_seat_left", "ck_seat_right", "pilot",
+    "ck_panel", "ck_lamp_master_warning", "ck_lamp_master_caution", "ck_eng_switch_1", "ck_eng_switch_2",
+    "ck_seat_left", "ck_seat_right", "pilot",
     "light_nav_left", "light_nav_right", "light_nav_tail", "light_beacon_top", "light_beacon_bottom",
     "light_strobe_left", "light_strobe_right", "light_landing",
 ]

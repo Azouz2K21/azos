@@ -853,8 +853,8 @@ Photorealistic 3D Tiles (billed per tile). The simulator drives it over CIGI 3.3
 (`docs/icd/cigi-ig.md`): position and attitude at 60 Hz with rates for extrapolation, the
 articulated rotor (hub, blade flap, lead-lag and feathering, swashplate, servos), cockpit
 controls, lights, engines, sun, visibility, wind, cloud and rain. The IG answers each frame and
-reports the terrain height under the aircraft; the simulator shows it but never uses it for
-ground contact. The IG has a cockpit view with mouse head look, chase, orbit, tower and free
+reports the terrain height under the aircraft, which is the simulator's ground: what is seen is
+what is hit, and nothing that is drawn can be flown through (below). The IG has a cockpit view with mouse head look, chase, orbit, tower and free
 views, sky atmosphere, volumetric clouds and fog, rain with wet surfaces, downwash dust, heat
 haze, landing light and searchlight, a rotor disc instead of strobing blades and a procedural
 rotor sound. Without a Cesium ion token or a Google key it shows a flat ground.
@@ -939,7 +939,8 @@ powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: stand
 ```
 
 In the IG: Esc (or the controller's OPTIONS) opens the menu and pauses the simulation: Resume,
-View, Open telemetry window, Open ground station, Sound and volume, Show status text, Quit
+View, Engines, Autopilot, Controls and help, Advice of the alerts, Open telemetry window, Open
+ground station, Sound and volume, Show status text, Quit
 (mouse, arrows and Enter, or the controller's D-pad, cross and circle). Keys: 1 cockpit, 2 chase,
 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse to look, wheel to zoom, P glance
 at the panel (cockpit), C back to the resting look, WASD/QE to fly the free camera, M acknowledge
@@ -956,6 +957,55 @@ tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` contro
 simulator's command line. The IG's origin follows `geo origin`; `ig origin` overrides it until
 the geo origin changes again. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
 the link without the engine.
+
+**Nothing you can see can be flown through** (`docs/icd/cigi-ig.md`, "Solid scenery"). The
+buildings of the Cesium world are solid: when any part of the helicopter (fuselage, tail boom,
+fin, skids, main or tail rotor) touches one, the flight ends as a collision, with the same
+COLLISION banner and resets as an obstacle hit (`Collision: main rotor with a building`). A roof
+is no landing place. The main rotor against a slope the IG draws is a collision too, and an
+aircraft that gets under the drawn terrain in the air ends as `Ground impact`; the IG never draws
+the helicopter under its terrain, not even for the frames this takes against a cliff. Where the
+scenery has not loaded (a network fault leaves a hole), the IG draws a flat ground at the
+simulator's height and says so for as long as it lasts. The simulator decides; the IG only reports
+(`ig collide off` turns it off). `ig/unreal/tests/solid_trials.py` tries to break all of this with
+the real IG and prints what happened.
+
+**The start is always in the clear.** Starting at an airport never puts the aircraft on the
+airport's reference point (at KLAX that is among the terminals): it stands on a helipad, or on the
+low end of the longest runway, facing along it. After every start, reset or change of location the
+IG shows "Loading scenery" until the terrain and the buildings there are loaded and it has checked
+the spot (no roof overhead, nothing within the rotor disc and 3 m, even ground); a start in or
+against a building is moved to the nearest clear spot, with a note that says how far. The
+simulation waits meanwhile: a second or two at a place seen before, up to 25 s at a new one
+(`ig spot off` turns the check off).
+
+**A crash is unmistakable.** An impact sound, a jolt and a flash, then the crash screen over the
+frozen view: CRASHED or COLLISION, the simulator's reason in words, and four choices for the
+controller, the keyboard or the mouse: Fly again from here, Fly again from the start location,
+Change location, Menu. A reset from the ground station closes it as well.
+
+![The IG's crash screen after a collision with a building](docs/images/ig-crash-screen.png)
+
+**The menu flies the aircraft too** (`docs/icd/cigi-ig.md`, "Pilot aids"). At the first picture
+a note says where to look: "OPTIONS / Esc: menu and help" (8 s). The menu has, besides the view,
+sound and windows: **Engines** (right or Enter: both engine control switches a step up, OFF, IDLE,
+FLY; left: a step down, on the ground only; the row shows the engines' state in the same words as
+the notes, OFF, STARTING, IDLE, FLY), **Autopilot** (a page with HOVER, ALT, HDG, SPD, AUTO T/O,
+AUTO LAND, the loaded mission and All off: each turns on or off as its panel button does, the
+engaged ones say ON, and the flight resumes), **Controls and help** (the help card over the
+picture, as F1 in a window) and **Advice of the alerts** on or off. The cockpit's engine control
+switches turn to where they are (OFF, IDLE, FLY), whoever moved them, and the MASTER WARNING
+(flashing) and MASTER CAUTION lamps above the PFD light as the annunciators do. The simulator's overlay
+page (`overlay.html?ig=1`: the advice of the newest alert, the state notes, the help card) is
+drawn over the picture in every view; `-AzosOverlay=0` turns it off.
+
+![The IG's menu with the pilot aids rows](docs/images/ig-menu-aids.png)
+
+![The autopilot page of the IG's menu](docs/images/ig-menu-autopilot.png)
+
+![Cockpit view after a flight computer lane stopped: the MASTER CAUTION lamp lit above the PFD and the overlay's advice card (why, what to do) over the picture](docs/images/ig-cockpit-caution-advice.png)
+
+![Scenery that failed to load: flat ground at the simulator's height, and a note while it lasts](docs/images/ig-scenery-not-loaded.png)
 
 ![The IG's menu over the chase view: the simulation paused](docs/images/ig-menu.png)
 

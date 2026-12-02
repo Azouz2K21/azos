@@ -830,7 +830,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fields. Unit and meaning come from the comment of each field.
+Generated from 129 headers: every `typedef struct`, 278 structures with 3400 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4279,6 +4279,32 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fie
 | `normal_az` | `float` |  | deg |
 | `normal_el` | `float` |  | deg |
 
+**`cigi_coll_seg_def_t`**: Collision Detection Segment Definition (host to IG): a line on an entity the IG tests against its scenery. Body axes of the entity: x forward, y right, z down, m.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `entity_id` | `uint16_t` |  |  |
+| `segment_id` | `uint8_t` |  |  |
+| `enable` | `bool` |  | Segment Enable |
+| `x1` | `float` | m | Start of the segment |
+| `y1` | `float` | m | Start of the segment |
+| `z1` | `float` | m | Start of the segment |
+| `x2` | `float` | m | End of the segment |
+| `y2` | `float` | m | End of the segment |
+| `z2` | `float` | m | End of the segment |
+| `material_mask` | `uint32_t` |  | Materials the segment is tested against (bit mask) |
+
+**`cigi_coll_seg_notif_t`**: Collision Detection Segment Notification (IG to host): a segment touches something.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `entity_id` | `uint16_t` |  |  |
+| `segment_id` | `uint8_t` |  |  |
+| `entity_hit` | `bool` |  | Collision Type: false = non-entity (the scenery), true = an entity |
+| `contacted_id` | `uint16_t` |  | Contacted Entity ID (when entity_hit) |
+| `material` | `uint32_t` |  | Material Code of the surface touched |
+| `distance` | `float` | m | Intersection Distance from the segment's start |
+
 **`cigi_event_t`**: Event Notification (IG to host): an event of the IG with three data words.
 
 | Field | Type | Unit | Meaning |
@@ -4426,6 +4452,18 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fie
 | `c_start` | `double[EL_C_COUNT]` | s | Time the input has been good while off |
 | `t` | `double` | s | Model time |
 
+#### `sim/geo_start.h`
+
+**`geo_spot_t`**: The start spot of a geo origin.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `found` | `bool` |  | The origin is the reference point of an airport that has a spot |
+| `n` | `double` | m | The spot from the origin (the simulator's north and east) |
+| `e` | `double` | m | The spot from the origin (the simulator's north and east) |
+| `hdg` | `double` | deg from the simulator's north | Heading there (along the runway) |
+| `name` | `char[GEO_SPOT_TEXT]` |  | "KLAX RWY 7L" |
+
 #### `sim/gtiles.h`
 
 **`gtiles_entry_t`**: One day or month of the usage file.
@@ -4561,15 +4599,26 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fie
 
 #### `sim/ig_host.h`
 
+**`ig_hull_seg_t`**: One collision detection segment of the hull: body axes x forward, y right, z down, m.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `a` | `float[AX_N]` |  | Start and end |
+| `b` | `float[AX_N]` |  | Start and end |
+| `part` | `uint8_t` |  | ig_hull_part_t |
+| `mask` | `uint32_t` |  | Scenery it is tested against (IG_MAT_\*) |
+
 **`ig_hot_ask_t`**: One ownship terrain request, kept to match its answer (frame number's 4 low bits).
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `used` | `bool` |  | Sent and not answered |
 | `frame` | `uint32_t` |  | Host frame it went in |
-| `n` | `double` | m about the origin | Point |
-| `e` | `double` | m about the origin | Point |
+| `n` | `double` | m about the origin | Point (ahead of the aircraft by its lead) |
+| `e` | `double` | m about the origin | Point (ahead of the aircraft by its lead) |
 | `start` | `uint32_t` |  | world_t start_serial when it was asked |
+| `skids` | `double` | m above the origin's elevation | Bottom of the skids there |
+| `air` | `bool` |  | The aircraft was in the air (skids not loaded) |
 
 **`ig_aural_t`**: One aural alert for the image generator (sim/aural.c chooses it).
 
@@ -4664,9 +4713,13 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fie
 | `look_sent` | `bool` |  | The last Look component sent was not at rest |
 | `menu_count` | `uint32_t[IG_MENU_KEYS]` |  | Controller menu presses (pad_sim_menu_counts), set by the loop |
 | `menu_toggle` | `uint32_t` |  | Menu open or close requests of the host (OPTIONS, "ig menu") |
+| `menu_cmd` | `uint32_t[IG_MENU_KEYS]` |  | Menu presses of the "ig menu &lt;key>" command, added to the controller's |
 | `menu_sent` | `uint32_t[IG_MENU_KEYS]` |  | Counters in the last Menu Input component sent |
 | `aural` | `ig_aural_t` |  | Aural alert to play (set by the simulator loop) |
 | `aural_sent` | `uint32_t` |  | seq in the last Aural component sent |
+| `guide` | `bool` |  | The simulator has the pilot guidance (overlay page, ui help, ui advice): set by its loop |
+| `advice_on` | `bool` |  | Alert advice is shown on the overlay (set by the simulator loop) |
+| `help_on` | `bool` |  | The controls and help card is shown (set by the simulator loop) |
 | `ig_state_seen` | `bool` |  | An IG state event arrived since connect |
 | `ig_menu_open` | `bool` |  | The IG's menu is open (kept when the link is lost) |
 | `ig_menu_avail` | `bool` |  | The IG has a menu |
@@ -4675,7 +4728,7 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fie
 | `ig_view` | `int` |  | Its view, -1 unknown |
 | `ig_req_serial` | `uint32_t` |  | Serial of the last IG request seen |
 | `menu_was_open` | `bool` |  | ig_menu_open at the last poll |
-| `menu_paused` | `bool` |  | The menu paused the simulation (resume on close) |
+| `menu_paused` | `bool` |  | The link paused the simulation, for the menu or a start check (it resumes it when neither is left) |
 | `cmd` | `char[IG_CMD_QUEUE][IG_CMD_MAX]` |  | Commands for the simulator (ig_host_pop_command) |
 | `cmd_head` | `uint32_t` |  | (the IG's own state (IG state event)) |
 | `cmd_count` | `uint32_t` |  | (the IG's own state (IG state event)) |
@@ -4692,8 +4745,43 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fie
 | `hot_invalid_reported` | `bool` |  | "No terrain" reported (once until a valid answer) |
 | `query` | `ig_hot_query_t[IG_HOT_QUERIES]` |  | (terrain answers) |
 | `next_query` | `uint32_t` |  | Slot of the next query |
+| `hull` | `ig_hull_seg_t[IG_HULL_SEG_MAX]` |  | Collision detection segments (ig_host_init) |
+| `hull_n` | `uint8_t` |  | Segments used |
+| `hull_next` | `uint8_t` |  | Next segment definition to send |
+| `hull_burst` | `uint8_t` |  | Definitions still to send at once (an IG connected) |
+| `collide_off` | `bool` |  | "ig collide off": contacts and the terrain check do nothing |
+| `ig_solid` | `bool` |  | The IG reports contacts and checks start spots (IG state) |
+| `ig_no_scenery` | `bool` |  | The IG's scenery did not load where the aircraft is (IG state) |
+| `coll_armed` | `bool` |  | The hull has been clear since the start: a contact counts |
+| `coll_clear_t` | `double` |  | Wall time since which the hull is clear (or the start) |
+| `coll_start` | `uint32_t` |  | world_t start_serial coll_clear_t belongs to |
+| `coll_told` | `bool` |  | "touches the scenery at the start" reported for this start |
+| `coll_checked` | `bool` |  | The start check found this start's spot clear and nothing was touched since |
+| `coll_p0` | `double[AX_N]` |  | Position at which the start check found the spot clear, m (north, east; the third is the height above the ground there) |
+| `coll_frame0` | `uint32_t` |  | Host frame of the start: the IG's reports of older frames are of the place before |
+| `ig_echo` | `uint32_t` |  | Last host frame the IG had read when it sent its last message |
+| `terrain_t0` | `double` |  | Wall time the present rotor contact with the terrain began |
+| `terrain_t` | `double` |  | Wall time of its last report (-1: none) |
+| `contacts` | `uint32_t` |  | Contact reports received |
+| `below` | `uint32_t` |  | Terrain answers in a row with the skids under the terrain |
+| `scenery_crashes` | `uint32_t` |  | Flights ended by the scenery (contact or under the terrain) |
+| `spot_off` | `bool` |  | "ig spot off": starts are not checked |
+| `spot_need` | `bool` |  | The present start (or IG) has not been checked |
+| `spot_pending` | `bool` |  | The simulation waits for the IG's answer |
+| `spot_own` | `bool` |  | The present start is a move of the check itself |
+| `spot_serial` | `uint32_t` |  | Check asked of the IG (Simulation state, Data 2) |
+| `spot_start` | `uint32_t` |  | world_t start_serial last looked at |
+| `spot_start_seen` | `bool` |  | spot_start is valid |
+| `spot_t0` | `double` |  | Wall time the check was asked |
+| `spot_moves` | `uint8_t` |  | Moves made for this start |
+| `spot_moved` | `bool` |  | This start was moved (Simulation state flag, until the next) |
+| `spot_dist` | `double` | m | By how far |
+| `spot_result` | `uint8_t` |  | Last answer taken (ig_spot_result_t) |
+| `home_valid` | `bool` |  | home_hdg holds the heading of a ground start at this origin |
+| `home_hdg` | `double` | deg | Heading of the last ground start at the origin |
 | `paused` | `bool` |  | (simulation state given to ig_host_poll) |
 | `speed` | `double` |  | (simulation state given to ig_host_poll) |
+| `now_s` | `double` |  | Wall time of the present poll or message |
 
 #### `sim/noise.h`
 
@@ -5652,7 +5740,7 @@ Generated from 129 headers: every `typedef struct`, 274 structures with 3334 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 210 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3477 constants.
+Generated from 210 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3533 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -7837,6 +7925,8 @@ Generated from 210 files: every `#define` at file level (include guards and macr
 | `CIGI_ID_SOF` | `101u` |  |  | Packet ID of Start of Frame |
 | `CIGI_ID_HOT_RESP` | `102u` |  |  | Packet ID of HAT/HOT Response |
 | `CIGI_ID_HOT_XRESP` | `103u` |  |  | Packet ID of HAT/HOT Extended Response |
+| `CIGI_ID_COLL_SEG_DEF` | `22u` |  |  | Packet ID of Collision Detection Segment Definition (host to IG) |
+| `CIGI_ID_COLL_SEG_NOTIF` | `113u` |  |  | Packet ID of Collision Detection Segment Notification (IG to host) |
 | `CIGI_ID_EVENT` | `116u` |  |  | Packet ID of Event Notification (IG to host) |
 | `CIGI_SIZE_IG_CTRL` | `24u` |  | bytes | Size of the IG Control packet |
 | `CIGI_SIZE_ENTITY_CTRL` | `48u` |  | bytes | Size of the Entity Control packet |
@@ -7852,6 +7942,8 @@ Generated from 210 files: every `#define` at file level (include guards and macr
 | `CIGI_SIZE_SOF` | `24u` |  | bytes | Size of the Start of Frame packet |
 | `CIGI_SIZE_HOT_RESP` | `16u` |  | bytes | Size of the HAT/HOT Response packet |
 | `CIGI_SIZE_HOT_XRESP` | `40u` |  | bytes | Size of the HAT/HOT Extended Response packet |
+| `CIGI_SIZE_COLL_SEG_DEF` | `40u` |  | bytes | Size of the Collision Detection Segment Definition packet |
+| `CIGI_SIZE_COLL_SEG_NOTIF` | `16u` |  | bytes | Size of the Collision Detection Segment Notification packet |
 | `CIGI_SIZE_EVENT` | `16u` |  | bytes | Size of the Event Notification packet |
 | `CIGI_EVENT_WORDS` | `3u` |  |  | Event Data words of an Event Notification, words |
 | `CIGI_BITS_PER_BYTE` | `8u` |  | bits | Bits per byte |
@@ -8516,8 +8608,8 @@ Generated from 210 files: every `#define` at file level (include guards and macr
 | `IG_FRAME_HZ` | `60.0` |  | Hz | Entity, rates and articulated parts every frame |
 | `IG_COMPONENT_EVERY` | `6u` |  | frames | Components (lights, engines, rotor, system, view mode): 10 Hz |
 | `IG_COMPONENT_PHASE` | `1u` |  | frames | (Rates) |
-| `IG_HOT_EVERY` | `6u` |  | frames | HOT requests: 10 Hz |
-| `IG_HOT_PHASE` | `4u` |  | frames | (Rates) |
+| `IG_HOT_EVERY` | `2u` |  | frames | HOT requests: 30 Hz |
+| `IG_HOT_PHASE` | `0u` |  | frames | (Rates) |
 | `IG_ENV_EVERY` | `60u` |  | frames | Celestial, atmosphere, weather: 1 Hz |
 | `IG_ENV_PHASE` | `2u` |  | frames | (Rates) |
 | `IG_VIEW_EVERY` | `60u` |  | frames | View definition and control: 1 Hz |
@@ -8640,7 +8732,7 @@ Generated from 210 files: every `#define` at file level (include guards and macr
 | `IG_DATE_FIELDS` | `3` |  |  | yyyy-mm-dd, count |
 | `IG_CMD_MAX` | `256u` |  |  | Command line copy |
 | `IG_CMD_TOKENS` | `8u` |  |  | (Text) |
-| `IG_STATUS_JSON_MAX` | `768u` |  |  | Status object for the ground station |
+| `IG_STATUS_JSON_MAX` | `1280u` |  |  | Status object for the ground station |
 | `IG_ARGS_SUB` | `2` |  |  | "ig &lt;sub>", "hot" + 1 |
 | `IG_ARGS_SUB1` | `3` |  |  | "ig &lt;sub> &lt;a>" |
 | `IG_ARGS_SUB2` | `4` |  |  | "ig &lt;sub> &lt;a> &lt;b>", "hot &lt;n> &lt;e>" is IG_ARGS_SUB1 |
@@ -8684,6 +8776,52 @@ Generated from 210 files: every `#define` at file level (include guards and macr
 | `IG_LOOK_RATE_DEG_S` | `90.0` |  | deg/s | Camera turn rate of the controller's look at full right-stick deflection |
 | `IG_GROUND_MSL_MIN_M` | `(-500.0)` |  | m | Lowest IG terrain answer used as the ground (below: no terrain, the last answer holds) |
 | `IG_GROUND_MSL_MAX_M` | `9000.0` |  | m | Highest IG terrain answer used as the ground |
+| `IG_HOT_LEAD_MAX_S` | `0.2` |  | s | Longest lead of the terrain request ahead of the aircraft (its velocity times the round trip and half the request period) |
+| `IG_HULL_SEG_MAX` | `40u` |  |  | Collision detection segments of the hull at most (Segment ID is 8 bits), count |
+| `IG_HULL_SIDES_CABIN` | `6u` |  |  | Lines along the fuselage capsule, on its surface, count |
+| `IG_HULL_SIDES_BOOM` | `4u` |  |  | Lines along the tail boom capsule, on its surface, count |
+| `IG_HULL_SPOKES_MR` | `4u` |  |  | Diameters of the main rotor disc, count |
+| `IG_HULL_RIM_MR` | `12u` |  |  | Chords round the edge of the main rotor disc, count |
+| `IG_HULL_SPOKES_TR` | `2u` |  |  | Diameters of the tail rotor disc, count |
+| `IG_MAT_TERRAIN` | `1u` |  |  | Material Mask bit and Material Code of the terrain |
+| `IG_MAT_BUILDING` | `2u` |  |  | Material Mask bit and Material Code of a building |
+| `IG_COLL_ARM_S` | `2.0` |  | s | After a start, and after an IG connects, a contact with the scenery counts once the hull has been clear of it for this long |
+| `IG_COLL_ARM_MOVE_M` | `3.0` |  | m | After a start check that found the spot clear, a contact with the scenery counts as soon as the aircraft has moved this far from the checked spot |
+| `IG_COLL_TERRAIN_S` | `0.3` |  | s | A rotor contact with the terrain counts when it lasts this long |
+| `IG_COLL_GAP_S` | `0.2` |  | s | A terrain contact that stops for this long starts afresh |
+| `IG_BELOW_TOL_M` | `3.0` |  | m | Skids this far under the terrain the IG draws, in the air: the aircraft is in the picture's ground |
+| `IG_BELOW_COUNT` | `3u` |  |  | Terrain answers in a row with the skids under the drawn terrain before the flight ends as a crash (0.1 s at 30 Hz), count |
+| `IG_SPOT_WAIT_S` | `45.0` |  | s | The simulator waits this long for the IG to check a start spot, then starts where it is |
+| `IG_SPOT_MOVES_MAX` | `3u` |  |  | Moves to a clear spot for one start at most, count |
+| `IG_SPOT_NEW_MS` | `2000u` |  | ms | A start counts as new for the start check for this long (simulation time); later only an aircraft on the ground is checked when an IG connects |
+| `IG_SPOT_ORIGIN_M` | `1.0` |  | m | A ground start this near the origin is at the start location: its heading is kept for "fly again from the start location" |
+| `IG_EVENT_SPOT` | `2u` |  |  | Event Notification identifier of the start check answer (IG to host) |
+| `IG_SPOT_RESULT_SHIFT` | `16u` |  |  | Start check answer, Event Data 1: the result above the 16-bit serial, bit |
+| `IG_SPOT_REASON_SHIFT` | `24u` |  |  | Start check answer, Event Data 1: the reason above the result, bit |
+| `IG_COMP_SYS_CRASH_TEXT` | `7u` |  |  | System component: why the aircraft crashed (State 1 = it hit something, 2 = another crash; Instance ID = part 0 to 2 of the text; Data 1 to 6 = 24 ASCII characters, 4 a word, first character in the high byte) |
+| `IG_CRASH_HIT` | `1u` |  |  | Crash text State: the aircraft hit an obstacle, a building or the terrain (COLLISION) |
+| `IG_CRASH_OTHER` | `2u` |  |  | Crash text State: any other crash (CRASHED) |
+| `IG_CRASH_TEXT_PARTS` | `3u` |  |  | Crash text components sent together (24 characters each), count |
+| `IG_TEXT_CHARS` | `24u` |  | bytes | Characters in the six data words of a text component |
+| `IG_SCENE_PHASE` | `3u` |  | frames | Frame phase of the 10 Hz crash text: f % IG_COMPONENT_EVERY == IG_SCENE_PHASE |
+| `IG_STATE_FLAG_GROUND` | `1u` |  |  | Simulation state component, Data 3 bit 0: the aircraft is on the ground (skids loaded) |
+| `IG_STATE_FLAG_CHECK` | `2u` |  |  | Simulation state component, Data 3 bit 1: the simulator waits for the start check (the IG hides the picture) |
+| `IG_STATE_FLAG_MOVED` | `4u` |  |  | Simulation state component, Data 3 bit 2: this start was moved to a clear spot (Data 5: how far) |
+| `IG_STATE_FLAG_SIM_GROUND` | `8u` |  |  | Simulation state component, Data 3 bit 3: Data 4 holds the simulator's ground under the aircraft (the IG draws it where it has no terrain) |
+| `IG_EVT_SOLID` | `32u` |  |  | IG state flags, bit 5: the IG reports contacts of the hull with its scenery and checks start spots |
+| `IG_EVT_NO_SCENERY` | `64u` |  |  | IG state flags, bit 6: the IG's scenery did not load where the aircraft is (network): it draws flat ground at the simulator's height (status ig.no_scenery, the overlay page's note) |
+| `IG_SPOT_AIR_M` | `1.0` |  | m | Skids higher than this above the ground: the aircraft is in the air for the start check |
+| `IG_COMP_SYS_AIDS` | `8u` |  |  | System component: pilot aids (State 1; Data 1 = engaged autopilot modes, the flight computers' AP_\* bits; Data 2 = IG_AIDS_FLAG_\* bits) |
+| `IG_AIDS_PHASE` | `5u` |  | frames | Frame phase of the 10 Hz pilot aids component: f % IG_COMPONENT_EVERY == IG_AIDS_PHASE |
+| `IG_AIDS_FLAG_REQUESTS` | `1u` |  |  | Pilot aids, Data 2 bit 0: the simulator takes the engine switch and autopilot requests of the IG's menu (an older one does not: the IG leaves those rows out) |
+| `IG_AIDS_FLAG_FCS` | `2u` |  |  | Pilot aids, Data 2 bit 1: Data 1 holds the autopilot modes of the flight computers (their telemetry is coming) |
+| `IG_AIDS_FLAG_GUIDE` | `4u` |  |  | Pilot aids, Data 2 bit 2: the simulator has the pilot guidance (overlay page, ui help and ui advice): the IG offers its help and advice rows |
+| `IG_AIDS_FLAG_ADVICE` | `8u` |  |  | Pilot aids, Data 2 bit 3: alert advice is shown on the overlay (ui advice on) |
+| `IG_AIDS_FLAG_HELP` | `16u` |  |  | Pilot aids, Data 2 bit 4: the controls and help card is shown on the overlay (ui help on) |
+| `IG_AIDS_FLAG_MASTER_WARNING` | `32u` |  |  | Pilot aids, Data 2 bit 5: the cockpit's MASTER WARNING lamp is lit (the IG flashes it) |
+| `IG_AIDS_FLAG_MASTER_CAUTION` | `64u` |  |  | Pilot aids, Data 2 bit 6: the cockpit's MASTER CAUTION lamp is lit |
+| `IG_ENG_SW_GIVEN` | `1u` |  |  | Engine components, Data 4 = the engine control switch position (HAL_ENG_SW_\*: 0 OFF, 1 IDLE, 2 FLY) + this; 0: not given (an older simulator) |
+| `IG_ENG_STATE_GIVEN` | `1u` |  |  | Engine components, Data 5 = the engine control state of the flight computers (fcs_eng_state_t: 0 OFF, 1 CRANK, 2 LIGHTOFF, 3 ACCEL, 4 IDLE, 5 FLY, 6 OEI, 7 RELIGHT, 8 SHUTDOWN, 9 MOTOR, 10 ABORT, 11 FAILED) + this; 0: not known (no flight computer telemetry, or an older simulator) |
 
 #### `sim/mission_params.h`
 
@@ -9509,6 +9647,12 @@ Generated from 210 files: every `#define` at file level (include guards and macr
 | `GEO_START_ELEV_M` | `132.0` |  | m | Field elevation of the start location when no origin was saved |
 | `GEO_START_NAME` | `"KSEA"` |  |  | Name of the start location when no origin was saved |
 | `GEO_SAVE_FILE` | `"geo_origin.cfg"` |  |  | File, next to the NVM folder, that keeps the last geo origin the user set, as a "geo origin" command line; read at the next start |
+| `GEO_SPOT_FILE` | `"data/airport_spots.txt"` |  |  | Table of airport start spots in the ground station folder (tools/gen_airport_spots.py): a helipad, or the low end of the longest runway, of each airport that has one with coordinates |
+| `GEO_SPOT_ARP_M` | `30.0` |  | m | A geo origin this near an airport's reference point is that airport: a start at the origin is a start on the airport's spot (sim/geo_start.c) |
+| `GEO_SPOT_TEXT` | `32u` |  | bytes | Name of a start spot with its terminating zero ("KLAX RWY 7L") |
+| `GEO_SPOT_LINE_MAX` | `160u` |  | bytes | Longest line of the start spot table |
+| `GEO_SPOT_FIELDS` | `8` |  |  | Fields of a line of the start spot table, count |
+| `GEO_SPOT_DIRS` | `8u` |  |  | Compass points used to say where a start spot is from the reference point, count |
 | `GEO_MAX_LAT_DEG` | `89.0` |  | deg | Largest origin latitude accepted |
 | `GEO_MAX_LON_DEG` | `180.0` |  | deg | Largest origin longitude magnitude accepted |
 | `GEO_MIN_ELEV_M` | `(-500.0)` |  | m above MSL | Lowest origin elevation accepted |
@@ -9685,7 +9829,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 129 headers: 172 enumerations with 1280 members. A member without a value in the source has the previous value plus one.
+Generated from 129 headers: 175 enumerations with 1315 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -11476,7 +11620,7 @@ Generated from 129 headers: 172 enumerations with 1280 members. A member without
 | `IG_FAIL_OVERFLOW` | `9` |  |
 | `IG_FAIL_COUNT` | `10` | Number of members (not a value) |
 
-**`ig_req_t`**: Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md).
+**`ig_req_t`**: Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md). From IG_REQ_ENG_UP on: the pilot aids of the IG's menu (engine switches, autopilot, help and advice on the overlay).
 
 | Member | Value | Meaning |
 |---|---|---|
@@ -11487,7 +11631,57 @@ Generated from 129 headers: 172 enumerations with 1280 members. A member without
 | `IG_REQ_OPEN_LAUNCHER` | `4` |  |
 | `IG_REQ_ACK` | `5` |  |
 | `IG_REQ_QUIT` | `6` |  |
-| `IG_REQ_COUNT` | `7` | Number of members (not a value) |
+| `IG_REQ_FLY_HERE` | `7` |  |
+| `IG_REQ_FLY_START` | `8` |  |
+| `IG_REQ_ENG_UP` | `9` |  |
+| `IG_REQ_ENG_DOWN` | `10` |  |
+| `IG_REQ_AP_HOVER` | `11` |  |
+| `IG_REQ_AP_ALT` | `12` |  |
+| `IG_REQ_AP_HDG` | `13` |  |
+| `IG_REQ_AP_SPD` | `14` |  |
+| `IG_REQ_AUTO_TO` | `15` |  |
+| `IG_REQ_AUTO_LAND` | `16` |  |
+| `IG_REQ_AP_OFF` | `17` |  |
+| `IG_REQ_MISSION` | `18` |  |
+| `IG_REQ_HELP` | `19` |  |
+| `IG_REQ_ADVICE_ON` | `20` |  |
+| `IG_REQ_ADVICE_OFF` | `21` |  |
+| `IG_REQ_COUNT` | `22` | Number of members (not a value) |
+
+**`ig_hull_part_t`**: Parts of the hull, as the collision model names them (sim/obstacles.c).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_HULL_FUSELAGE` | `0` |  |
+| `IG_HULL_BOOM` | `1` |  |
+| `IG_HULL_FIN` | `2` |  |
+| `IG_HULL_SKID_LEFT` | `3` |  |
+| `IG_HULL_SKID_RIGHT` | `4` |  |
+| `IG_HULL_TAIL_ROTOR` | `5` |  |
+| `IG_HULL_MAIN_ROTOR` | `6` |  |
+| `IG_HULL_PARTS` | `7` |  |
+
+**`ig_spot_result_t`**: Answers of the IG's start check (Event IG_EVENT_SPOT, result field).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_SPOT_CHECKING` | `0` |  |
+| `IG_SPOT_CLEAR` | `1` |  |
+| `IG_SPOT_MOVE` | `2` |  |
+| `IG_SPOT_NONE_FOUND` | `3` |  |
+| `IG_SPOT_NOT_CHECKED` | `4` |  |
+| `IG_SPOT_RESULTS` | `5` |  |
+
+**`ig_spot_why_t`**: Why a start spot is not clear (start check answer, reason field).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_SPOT_WHY_NONE` | `0` |  |
+| `IG_SPOT_WHY_INSIDE` | `1` |  |
+| `IG_SPOT_WHY_NEAR` | `2` |  |
+| `IG_SPOT_WHY_UNEVEN` | `3` |  |
+| `IG_SPOT_WHY_BELOW` | `4` |  |
+| `IG_SPOT_WHYS` | `5` |  |
 
 #### `sim/obstacles.h`
 

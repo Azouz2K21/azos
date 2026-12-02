@@ -1,11 +1,13 @@
 # AZOS image generator: package a standalone Windows build (no editor needed to run it).
 # Usage:  powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1 [-EngineDir <dir>] [-Out D:\AzosIG\package]
+#             [-MaxParallelActions <n>]   (compilers at once; 0: as many as the engine likes)
 # Run setup.ps1 first (Cesium plugin and materials). Output: <Out>\Windows\AzosIG.exe
 param(
     [string]$EngineDir = "",
     [string]$Out = "D:\AzosIG\package",
     [ValidateSet("Development", "Shipping")]
-    [string]$Configuration = "Development"
+    [string]$Configuration = "Development",
+    [int]$MaxParallelActions = 0
 )
 $ErrorActionPreference = "Stop"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -36,7 +38,9 @@ $ZenDir = Join-Path $WorkDir "Zen"
 New-Item -ItemType Directory -Force $DdcDir, $ZenDir | Out-Null
 Set-Item -Path "Env:UE-LocalDataCachePath" -Value $DdcDir
 Set-Item -Path "Env:UE-ZenDataPath" -Value $ZenDir
-& $Uat BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$Configuration" -build -cook -stage -pak -iostore -prereqs -archive "-archivedirectory=$Out" -utf8output "-ubtargs=-DisableAdaptiveUnity"
+$UbtArgs = "-DisableAdaptiveUnity"
+if ($MaxParallelActions -gt 0) { $UbtArgs += " -MaxParallelActions=$MaxParallelActions" }
+& $Uat BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$Configuration" -build -cook -stage -pak -iostore -prereqs -archive "-archivedirectory=$Out" -utf8output "-ubtargs=$UbtArgs"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Packaging failed (exit $LASTEXITCODE): see the log above." -ForegroundColor Red
     exit $LASTEXITCODE

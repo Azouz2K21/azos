@@ -1161,6 +1161,23 @@ static void collision(world_t *w, const sim_obst_t *o, const char *part)
     heli_crash(&w->heli, why);
 }
 
+/**
+ * sim_obstacles_scenery_hit shall record a contact with scenery that is no obstacle of the set (a building or
+ * the terrain the image generator draws), raise the ALERT event `COLLISION: <part> hit <what>` and crash the
+ * aircraft with the reason `Collision: <part> with <what>`. (TE-OBS-L64)
+ */
+void sim_obstacles_scenery_hit(world_t *w, const char *part, const char *what)
+{
+    sim_obstacles_t *ob = &w->obs;
+    char why[HELI_CRASH_TEXT];
+    ob->collided = true;
+    ob->hit_id = 0u;
+    snprintf(ob->hit, sizeof(ob->hit), "%s hit %s", part, what);
+    world_event(w, "ALERT", "COLLISION: %s", ob->hit);
+    snprintf(why, sizeof(why), "Collision: %s with %s", part, what);
+    heli_crash(&w->heli, why);
+}
+
 /** One collision check: clearance to every obstacle near enough to be the closest. (TE-OBS-L49) */
 static void check(world_t *w)
 {

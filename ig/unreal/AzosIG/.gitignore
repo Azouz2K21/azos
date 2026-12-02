@@ -1,5 +1,7 @@
 # Unreal Engine build output and caches
 Binaries/
+# written when a package is built (ig/unreal/build.ps1): file open order of the cook
+Build/
 Intermediate/
 Saved/
 DerivedDataCache/
