@@ -129,13 +129,15 @@ of the route as before.
 
 Measured by `tests/unit/test_geo.c` against a double-precision reference written from the
 textbook formulas (8 frame centres from 55° S to 78° N, including the equator at Greenwich and
-the date line; 72 bearings each).
+the date line; 72 bearings each). The values are the larger of the two hosts of the tests
+(MinGW gcc 11 on Windows, gcc 13 with glibc on Linux): their single-precision sine and cosine
+differ in the last bit.
 
 | Source | Size | Where it shows |
 |---|---|---|
 | Position code | 9.3 mm (rounding ±4.7 mm) | every stored position |
-| Frame point (`fcs_frame_fix`), single precision | 0.8 mm at 3 km, 1.5 cm at 50 km, 6 cm at 250 km, **0.12 m at 542 km**, 0.26 m at 1000 km, 0.49 m at 2000 km, 1.03 m at 4000 km | the aircraft and the path points in a frame |
-| Position of a frame point (`fcs_frame_geo`) | 6 mm within 3 km, 1.6 cm at 50 km, 0.18 m at 542 km, 0.63 m at 2000 km, 1.9 m at 4000 km | avoidance points, a re-entry fix carried to a new frame |
+| Frame point (`fcs_frame_fix`), single precision | 0.8 mm at 3 km, 1.5 cm at 50 km, 8 cm at 250 km, **0.12 m at 542 km**, 0.30 m at 1000 km, 0.49 m at 2000 km, 1.4 m at 4000 km | the aircraft and the path points in a frame |
+| Position of a frame point (`fcs_frame_geo`) | 6 mm within 3 km, 1.6 cm at 50 km, 0.18 m at 542 km, 0.63 m at 2000 km, 2.6 m at 4000 km | avoidance points, a re-entry fix carried to a new frame |
 | Single-precision coordinate | 0.06 m at 542 km, 0.25 m from 2097 km to 4194 km | coordinates of the route far from its reference point |
 | Navigation anchor plane | 3 cm at 35°, 11 cm at 70° of latitude | the filter's metres; cancels between the receiver and the estimate |
 | Velocity map | 2 × 10⁻⁵ of the speed (1.5 mm/s at 75 m/s) | velocity in the flight frame |
