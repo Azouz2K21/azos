@@ -642,6 +642,83 @@ static bool cmd_geo(world_t *w, char **tok, int n)
     return false;
 }
 
+/** Load every grid of the present origin from the terrain folder again (after a build). On the
+    ground the aircraft is put back where it is, on the new ground. */
+static bool terrain_reload(world_t *w)
+{
+    terrain_dir_report_t rep;
+    bool on_ground = w->heli.wow && !w->heli.crashed;
+    terrain_find_t found = terrain_load_dir(&w->terrain, w->terrain_dir, w->geo_lat, w->geo_lon, w->geo_elev, &rep);
+    w->off_grid = false;
+    if (found != TERRAIN_FOUND) {
+        world_event(w, "WARN", "No terrain grid for this origin in %s", w->terrain_dir[0] ? w->terrain_dir : "(none set)");
+        return false;
+    }
+    terrain_event(w);
+    if (on_ground) {
+        char cmd[CMD_LINE_MAX];
+        snprintf(cmd, sizeof(cmd), "start %s n=%.2f e=%.2f hdg=%.1f", (heli_nr(&w->heli) > CMD_ROTOR_RUN_NR) ? "ground_run" : "ground",
+                 w->heli.pos[AX_X], w->heli.pos[AX_Y], fmod(w->heli.psi / PHYS_D2R + PHYS_DEG_REV, PHYS_DEG_REV));
+        (void)sim_command(w, cmd);
+    }
+    return true;
+}
+
+/** `terrain build`: grids along the route being entered (the uploaded one when none is), from
+    the origin; `terrain cancel`: stop the build; `terrain reload`: load the origin's grids again. */
+static bool cmd_terrain(world_t *w, char **tok, int n)
+{
+    if (n != CMD_WORDS_NOARG) return false;
+    if (strcmp(tok[1], "build") == 0) {
+        const sim_route_t *r = (w->mis.draft.n > 0u) ? &w->mis.draft : &w->mis.loc;
+        char route[(HAL_ROUTE_MAX + 1 + 1) * TJ_ROUTE_POINT_LEN]; /* the origin, the aircraft, the waypoints */
+        size_t k;
+        uint8_t i;
+        if (r->n == 0u) {
+            world_event(w, "WARN", "Terrain not built: no route (enter one first)");
+            return false;
+        }
+        k = (size_t)snprintf(route, sizeof(route), "%.6f,%.6f", w->geo_lat, w->geo_lon);
+        if (hypot(w->heli.pos[AX_X], w->heli.pos[AX_Y]) > TJ_START_OFF_M) {
+            /* the first leg starts where the aircraft stands (a helipad, a runway end), not at the origin */
+            double lat, lon;
+            world_geo_deg(w, w->heli.pos[AX_X], w->heli.pos[AX_Y], &lat, &lon);
+            k += (size_t)snprintf(route + k, sizeof(route) - k, "/%.6f,%.6f", lat, lon);
+        }
+        for (i = 0; i < r->n && i < HAL_ROUTE_MAX && k < sizeof(route); i++) {
+            k += (size_t)snprintf(route + k, sizeof(route) - k, "/%.6f,%.6f", r->wpt[i].lat, r->wpt[i].lon);
+        }
+        if (!terrain_job_start(&w->tj, w->www_root, w->terrain_dir, route, w->geo_lat, w->geo_lon)) {
+            world_event(w, "WARN", "Terrain not built: %s", (w->tj.state == TJ_RUNNING) ? "a build is running" : w->tj.text);
+            return false;
+        }
+        world_event(w, "INFO", "Building the terrain along the route (%u points) in %s", (unsigned)r->n + 1u, w->terrain_dir);
+        return true;
+    }
+    if (strcmp(tok[1], "cancel") == 0) {
+        terrain_job_cancel(&w->tj);
+        return true;
+    }
+    if (strcmp(tok[1], "reload") == 0) {
+        return terrain_reload(w);
+    }
+    return false;
+}
+
+void sim_terrain_poll(world_t *w, double now)
+{
+    if (w->tj.state != TJ_RUNNING || now < w->tj_next) return;
+    w->tj_next = now + TJ_POLL_S;
+    if (terrain_job_poll(&w->tj)) {
+        world_event(w, "INFO", "Terrain built: %s", w->tj.text);
+        if (fabs(w->tj.lat - w->geo_lat) < TERRAIN_ORIGIN_TOL_DEG && fabs(w->tj.lon - w->geo_lon) < TERRAIN_ORIGIN_TOL_DEG) {
+            (void)terrain_reload(w);
+        }
+    } else if (w->tj.state == TJ_FAILED) {
+        world_event(w, "WARN", "Terrain not built: %s", w->tj.text);
+    }
+}
+
 /* ---- Timed commands, start and scenarios ------------------------------------------------------ */
 
 static bool cmd_at(world_t *w, char **tok, int n)
@@ -823,6 +900,9 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "route") == 0) {
         return sim_mission_command(w, tok, n);
+    }
+    if (strcmp(tok[0], "terrain") == 0) {
+        return cmd_terrain(w, tok, n);
     }
     if (strcmp(tok[0], "obs") == 0) {
         return sim_obstacles_command(w, tok, n);

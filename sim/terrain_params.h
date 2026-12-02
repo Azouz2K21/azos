@@ -370,6 +370,124 @@
  */
 #define TERRAIN_ROTOR_CHECK_POINTS 8
 
+/* ---- Terrain built by the simulator (sim/terrain_job.c) -------------------------------------- */
+
+/**
+ * The terrain tool, relative to the folder that holds the ground-station folder.
+ *
+ * Source: design: mission-planning.md section 5.
+ */
+#define TJ_TOOL "tools/build_terrain.py"
+
+/**
+ * Python 3 interpreter started on Windows when AZOS_PYTHON is not set.
+ *
+ * Source: design: mission-planning.md section 5.
+ */
+#define TJ_PYTHON_WIN "python"
+
+/**
+ * Python 3 interpreter started on other systems when AZOS_PYTHON is not set.
+ *
+ * Source: design: mission-planning.md section 5.
+ */
+#define TJ_PYTHON_POSIX "python3"
+
+/**
+ * Environment variable that names the Python 3 interpreter.
+ *
+ * Source: design: mission-planning.md section 5.
+ */
+#define TJ_ENV_PYTHON "AZOS_PYTHON"
+
+/**
+ * Environment variable that names the terrain tool (a test puts a stand-in there).
+ *
+ * Source: design: mission-planning.md section 5.
+ */
+#define TJ_ENV_TOOL "AZOS_TERRAIN_TOOL"
+
+/**
+ * The tool's progress file in the terrain folder.
+ *
+ * Source: design: mission-planning.md section 5.
+ */
+#define TJ_LOG_NAME "build_terrain.log"
+
+/**
+ * Room for a line of progress or the reason of a failure, bytes.
+ *
+ * Valid range 40 .. 1000 bytes. Source: definition.
+ */
+#define TJ_TEXT_LEN 200
+
+/**
+ * Room for the path of the tool and of its log, bytes.
+ *
+ * Valid range 64 .. 4096 bytes. Source: definition.
+ */
+#define TJ_PATH_LEN 512
+
+/**
+ * Room for the command that starts the tool, bytes.
+ *
+ * A route of 17 points of 24 characters, three paths and the options. Valid range 512 .. 32000
+ * bytes. Source: definition.
+ */
+#define TJ_CMD_LEN 4096
+
+/**
+ * Room for one line of the tool's log, bytes.
+ *
+ * Valid range 64 .. 4096 bytes. Source: definition.
+ */
+#define TJ_LINE_LEN 512
+
+/**
+ * Numbers of a PROGRESS line: steps done and in all, count.
+ *
+ * Valid range 2 .. 2 count. Source: definition.
+ */
+#define TJ_PROGRESS_FIELDS 2
+
+/**
+ * Exit status of a shell that did not find the program.
+ *
+ * Valid range 127 .. 127. Source: standard: POSIX sh.
+ */
+#define TJ_EXIT_NO_EXEC 127
+
+/**
+ * Exit status of the Windows command processor that did not find the program.
+ *
+ * Valid range 9009 .. 9009. Source: definition.
+ */
+#define TJ_EXIT_NO_PYTHON 9009
+
+/**
+ * Time between two looks at the tool's progress, s.
+ *
+ * Valid range 0.05 .. 10.0 s. Source: design: mission-planning.md section 5.
+ */
+#define TJ_POLL_S 0.5
+
+/**
+ * Room for one point "lat,lon/" of the route given to the tool, bytes.
+ *
+ * Valid range 24 .. 100 bytes. Source: definition.
+ */
+#define TJ_ROUTE_POINT_LEN 40
+
+/**
+ * The aircraft farther than this from the origin is a point of the route given to the terrain tool,
+ * m.
+ *
+ * After a start at an airport the aircraft stands on a helipad or a runway end up to 3 km from the
+ * origin: the first leg, and its corridor, start there. Valid range 1.0 .. 1000.0 m. Source:
+ * design: mission-planning.md section 5.
+ */
+#define TJ_START_OFF_M 50.0
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((TERRAIN_MAGIC_LEN) >= 8) && ((TERRAIN_MAGIC_LEN) <= 8), prm_TERRAIN_MAGIC_LEN);
@@ -390,5 +508,13 @@ AZOS_STATIC_ASSERT(((TERRAIN_FIND_PATH_LEN) >= 260) && ((TERRAIN_FIND_PATH_LEN) 
 AZOS_STATIC_ASSERT(((TERRAIN_CELL_POINTS) >= 2) && ((TERRAIN_CELL_POINTS) <= 2), prm_TERRAIN_CELL_POINTS);
 AZOS_STATIC_ASSERT(((TERRAIN_MAX_GRIDS) >= 1) && ((TERRAIN_MAX_GRIDS) <= 4096), prm_TERRAIN_MAX_GRIDS);
 AZOS_STATIC_ASSERT(((TERRAIN_MAX_TOTAL_POINTS) >= 16) && ((TERRAIN_MAX_TOTAL_POINTS) <= 200000000), prm_TERRAIN_MAX_TOTAL_POINTS);
+AZOS_STATIC_ASSERT(((TJ_TEXT_LEN) >= 40) && ((TJ_TEXT_LEN) <= 1000), prm_TJ_TEXT_LEN);
+AZOS_STATIC_ASSERT(((TJ_PATH_LEN) >= 64) && ((TJ_PATH_LEN) <= 4096), prm_TJ_PATH_LEN);
+AZOS_STATIC_ASSERT(((TJ_CMD_LEN) >= 512) && ((TJ_CMD_LEN) <= 32000), prm_TJ_CMD_LEN);
+AZOS_STATIC_ASSERT(((TJ_LINE_LEN) >= 64) && ((TJ_LINE_LEN) <= 4096), prm_TJ_LINE_LEN);
+AZOS_STATIC_ASSERT(((TJ_PROGRESS_FIELDS) >= 2) && ((TJ_PROGRESS_FIELDS) <= 2), prm_TJ_PROGRESS_FIELDS);
+AZOS_STATIC_ASSERT(((TJ_EXIT_NO_EXEC) >= 127) && ((TJ_EXIT_NO_EXEC) <= 127), prm_TJ_EXIT_NO_EXEC);
+AZOS_STATIC_ASSERT(((TJ_EXIT_NO_PYTHON) >= 9009) && ((TJ_EXIT_NO_PYTHON) <= 9009), prm_TJ_EXIT_NO_PYTHON);
+AZOS_STATIC_ASSERT(((TJ_ROUTE_POINT_LEN) >= 24) && ((TJ_ROUTE_POINT_LEN) <= 100), prm_TJ_ROUTE_POINT_LEN);
 
 #endif /* SIM_TERRAIN_PARAMS_H */

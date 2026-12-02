@@ -84,6 +84,16 @@ typedef struct {
     size_t points;       /**< Heights held in all the grids. */
 } terrain_t;
 
+/** The ground in a corridor round a line (terrain_corridor). */
+typedef struct {
+    double h_max;        /**< Highest ground found, m above the origin's elevation (without the
+                              image generator's correction); 0 when nothing is covered. */
+    double h_min;        /**< Lowest ground found, m. */
+    double n_max, e_max; /**< Where the highest ground is, m north and east of the origin. */
+    long samples;        /**< Points of the corridor looked at. */
+    long covered;        /**< Of them inside a grid: only these have a height. */
+} terrain_corridor_t;
+
 /** Flat ground (no grid). Does not free: use on zeroed or freed storage. */
 void terrain_init(terrain_t *t);
 
@@ -142,6 +152,17 @@ double terrain_height_raw(const terrain_t *t, double n, double e);
 
 /** true when (north, east) is inside one of the grids (false when no grid is loaded). */
 bool terrain_inside(const terrain_t *t, double n, double e);
+
+/**
+ * The highest and lowest ground of the grids within half_width m of the line from (n0, e0) to
+ * (n1, e1): every point of a lattice of step m along and across the line, and round its two
+ * ends with caps (a point farther than half_width from the line is left out). Points outside
+ * every grid have no height: they are counted in samples and not in covered, so the caller knows
+ * how much of the corridor the grids hold. For the minimum safe altitudes of a route
+ * (sim/route_plan.h).
+ */
+void terrain_corridor(const terrain_t *t, double n0, double e0, double n1, double e1, double half_width, double step,
+                      bool caps, terrain_corridor_t *out);
 
 /** Ground height above the origin's elevation at (north, east), m, with corr; corr alone when no
     grid is loaded. */

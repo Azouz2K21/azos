@@ -657,7 +657,7 @@ static void t_fms_oei(void)
     steps(1);
     g_in.engaged = true;
     steps(2);
-    UT_NEAR(g_f.cmd.spd_cmd, 60.0f, 1e-4);
+    UT_NEAR(g_f.cmd.spd_cmd, FMS_V_CLIMB, 1e-4); /* 100 m under its level: the climb speed (LLR-FCS-FMS-281) */
     UT_NEAR(g_f.cmd.hdot_cmd, FMS_CLIMB_MAX, 1e-4);
     g_in.oei = true;
     steps(1);
@@ -897,6 +897,326 @@ static void t_fms_equalise(void)
     UT_EQ(g_f.flt.active & bit, 0);
 }
 
+/* ---- Minimum safe altitude in flight ----------------------------------------------------------- */
+
+/** A route over high ground then down to an aerodrome at the reference elevation (0 m):
+    40 km at 1500 m (minimum 1300 m), a short 3 km leg at 600 m (minimum 500 m), a 12 km leg at
+    600 m without a minimum, and the landing point. */
+static void msa_route(uint32_t id)
+{
+    r_begin(id, 0.0f);
+    r_add(0.0f, 40000.0f, 1500.0f, 50.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 43000.0f, 600.0f, 50.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 55000.0f, 600.0f, 50.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 58000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    g_r.wpt[0].msa_cm = 130000;
+    g_r.wpt[1].msa_cm = 50000;
+    g_r.wpt[3].msa_cm = 90000; /* on the landing leg: never used */
+    r_seal();
+}
+
+/** Engage the mission in flight at an altitude on the first leg, e m east of the reference point. */
+static void msa_join(float e, float alt)
+{
+    fms_reset();
+    put(0.0f, e, 0.0f, 50.0f);
+    g_in.alt = alt;
+    g_in.agl = alt;
+    steps(1);
+    g_in.engaged = true;
+    steps(2);
+}
+
+/* @verifies LLR-FCS-FMS-260 LLR-FCS-FMS-261 LLR-FCS-FMS-262 LLR-FCS-FMS-263 HLR-FCS-256 */
+static void t_fms_msa_floor(void)
+{
+    msa_route(31u);
+    msa_join(30000.0f, 1500.0f);
+    UT_EQ(g_f.stat, ROUTE_OK);
+    UT_ASSERT(g_f.msa_ok[0] && g_f.msa_ok[1] && !g_f.msa_ok[2] && !g_f.msa_ok[3]); /* none on the landing leg */
+    UT_NEAR(g_f.msa[0], 1300.0, 1e-3);
+    UT_NEAR(g_f.msa[1], 500.0, 1e-3);
+    UT_EQ(g_f.to, 0);
+    UT_NEAR(g_f.cmd.alt_tgt, 1500.0, 0.5); /* level */
+    UT_NEAR(g_f.tlm.msa, 1300.0, 1e-3);
+    UT_ASSERT((g_f.tlm.flags2 & FMS_F2_MSA) != 0u);
+    /* 1 km before the waypoint: the 4 deg path down to the next waypoint (600 m, 3 km on) is at
+       600 + 4000 x tan(4 deg) = 880 m, far below the leg's minimum: the target stays at 1300 m */
+    put(0.0f, 39000.0f, 0.0f, 50.0f);
+    steps(1);
+    UT_EQ(g_f.to, 0);
+    UT_NEAR(g_f.cmd.alt_tgt, 1300.0, 0.5);
+    UT_ASSERT(g_f.cmd.alt_tgt > 600.0f + 4000.0f * FMS_TAN_DESC + 300.0f);
+    /* past the waypoint the leg allows the descent: down to its own minimum's leg level */
+    put(0.0f, 41500.0f, 0.0f, 50.0f);
+    steps(1);
+    UT_EQ(g_f.to, 1);
+    UT_NEAR(g_f.tlm.msa, 500.0, 1e-3);
+    UT_ASSERT(g_f.cmd.alt_tgt <= 600.5f && g_f.cmd.alt_tgt >= 500.0f);
+    /* the third leg declares none: the vertical path is the profile alone, and the telemetry says so */
+    put(0.0f, 45000.0f, 0.0f, 50.0f);
+    g_in.alt = 600.0f;
+    g_in.agl = 600.0f;
+    steps(1);
+    UT_EQ(g_f.to, 2);
+    UT_NEAR(g_f.tlm.msa, 0.0, 0.0);
+    UT_ASSERT((g_f.tlm.flags2 & FMS_F2_MSA) == 0u);
+    /* the same route without minima: the early descent as before (the floor is the only change) */
+    msa_route(32u);
+    g_r.wpt[0].msa_cm = HAL_ROUTE_MSA_NONE;
+    g_r.wpt[1].msa_cm = HAL_ROUTE_MSA_NONE;
+    r_seal();
+    msa_join(30000.0f, 1500.0f);
+    put(0.0f, 39000.0f, 0.0f, 50.0f);
+    steps(1);
+    UT_NEAR(g_f.cmd.alt_tgt, 600.0f + 4000.0f * FMS_TAN_DESC, 2.0);
+    /* a minimum above the approach path: the descent to land is the way below it. A route whose
+       last en-route leg (to the fix 3 km out) has a minimum of 500 m */
+    r_begin(33u, 0.0f);
+    r_add(0.0f, 20000.0f, 600.0f, 50.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 23000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    g_r.wpt[0].msa_cm = 50000;
+    r_seal();
+    msa_join(10000.0f, 600.0f);
+    UT_NEAR(g_f.cmd.alt_tgt, 600.0, 0.5);
+    put(0.0f, 19000.0f, 0.0f, 50.0f); /* 4 km from the landing point: the path is at 15 + 245.6 + 139.9 */
+    steps(1);
+    UT_EQ(g_f.to, 0);
+    UT_NEAR(g_f.cmd.alt_tgt, fcs_fms_app_height(4000.0f), 1.0);
+    UT_ASSERT(g_f.cmd.alt_tgt < 500.0f);
+}
+
+/* @verifies LLR-FCS-FMS-264 LLR-FCS-FMS-265 LLR-FCS-FMS-266 LLR-FCS-FMS-046 LLR-FCS-FMS-050 HLR-FCS-257 */
+static void t_fms_msa_monitor(void)
+{
+    const uint32_t bit = 1u << FMS_FLT_BELOW_MSA;
+    const float grad = 0.033f;
+    int n = (int)FMS_STEPS(FMS_MSA_MS);
+    float line;
+    /* The mission starts on the ground where the aircraft stands, which is not the route's
+       reference point: a spot 2 km north and 1.5 km west of it, 12 m above its elevation (a
+       helipad or a runway end after START AT an airport). The climb-out line starts there. */
+    msa_route(34u);
+    fms_reset();
+    put(2000.0f, -1500.0f, 0.0f, 0.0f);
+    g_in.on_ground = true;
+    g_in.alt = 12.0f;
+    g_in.agl = 0.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(2);
+    UT_ASSERT(g_f.started && g_f.dep_ok);
+    UT_EQ(g_f.phase, FMS_TAKEOFF);
+    UT_NEAR(g_f.dep_alt, 12.0, 1e-4);
+    UT_NEAR(g_f.min_alt, 0.0, 0.0); /* on the ground: none applies */
+    /* 30 km east of the reference point: 31.56 km from the start, the line is at 12 + 1041.6 m */
+    line = 12.0f + grad * hypotf(2000.0f, 31500.0f);
+    g_in.on_ground = false;
+    put(0.0f, 30000.0f, 0.0f, 50.0f);
+    g_in.alt = 1500.0f;
+    g_in.agl = 1500.0f;
+    steps(n + 5);
+    UT_EQ(g_f.to, 0);
+    UT_NEAR(g_f.min_alt, line, 2.0);
+    UT_ASSERT(fabsf(g_f.min_alt - grad * 30000.0f) > 60.0f); /* not the line from the reference point */
+    UT_EQ(g_f.flt.active & bit, 0); /* in cruise at 1500 m: nothing */
+    /* the crew takes over and descends: 20 m under the minimum that applies is inside the tolerance */
+    g_in.engaged = false;
+    g_in.alt = line - 20.0f;
+    steps(n + 5);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_ASSERT(g_f.started); /* the mission is under way: the monitor works whoever flies */
+    /* 40 m under: reported after FMS_MSA_MS, with the leg, and in the telemetry */
+    g_in.alt = line - 40.0f;
+    steps(n - 1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    steps(2);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    UT_EQ(g_f.flt.detail[FMS_FLT_BELOW_MSA], 0);
+    UT_ASSERT((g_f.tlm.flags2 & FMS_F2_BELOW_MSA) != 0u);
+    UT_NEAR(g_f.tlm.min_alt, line, 2.0);
+    /* back above: cleared at once, and the time starts again */
+    g_in.alt = line + 10.0f;
+    steps(1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    g_in.alt = line - 100.0f;
+    steps(n - 1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    /* a lane that took the mission from the other lanes has no start of its own: the line from
+       the route's reference point and elevation (0.033 x 30 km) */
+    g_f.dep_ok = false;
+    g_in.alt = 1500.0f;
+    steps(1);
+    UT_NEAR(g_f.min_alt, grad * 30000.0f, 2.0);
+    g_f.dep_ok = true;
+    /* 39.8 km out the line is above the leg's minimum: the minimum itself applies (1300 m) */
+    put(0.0f, 39800.0f, 0.0f, 50.0f);
+    g_in.alt = 1280.0f;
+    steps(n + 5);
+    UT_NEAR(g_f.min_alt, 1300.0, 1e-3);
+    UT_EQ(g_f.flt.active & bit, 0);
+    g_in.alt = 1260.0f;
+    steps(n + 5);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    /* on the ground the mission has ended: not below, and no start is kept */
+    g_in.on_ground = true;
+    steps(1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_ASSERT(!g_f.started && !g_f.dep_ok);
+    /* a mission joined in flight under the minimum: the line starts at the altitude it is joined
+       at, so it is not below at once, and is when it does not climb (165 m under 5 km on) */
+    msa_route(35u);
+    msa_join(30000.0f, 800.0f);
+    steps(n + 5);
+    UT_NEAR(g_f.dep_alt, 800.0, 1e-4);
+    UT_NEAR(g_f.min_alt, 800.0, 1.0);
+    UT_EQ(g_f.flt.active & bit, 0);
+    put(0.0f, 35000.0f, 0.0f, 50.0f);
+    steps(n - 1);
+    UT_NEAR(g_f.min_alt, 800.0f + grad * 5000.0f, 2.0);
+    UT_EQ(g_f.flt.active & bit, 0);
+    steps(2);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    /* navigation data that is not finite: not below, none applies */
+    g_in.ve = NAN;
+    steps(1);
+    UT_EQ(g_f.flt.active & bit, 0);
+    UT_NEAR(g_f.min_alt, 0.0, 0.0);
+    /* a leg without a minimum: no monitor */
+    msa_route(36u);
+    msa_join(39800.0f, 1500.0f);
+    put(0.0f, 45000.0f, 0.0f, 50.0f);
+    steps(2); /* sequences to the second and third legs */
+    put(0.0f, 46000.0f, 0.0f, 50.0f);
+    g_in.alt = 100.0f;
+    steps(n + 5);
+    UT_EQ(g_f.to, 2);
+    UT_EQ(g_f.flt.active & bit, 0);
+    /* the approach path is the way below the minimum: on the leg to the fix at 500 m minimum,
+       4 km from the landing point the path is at 400 m and the aircraft on it is not below */
+    r_begin(37u, 0.0f);
+    r_add(0.0f, 20000.0f, 600.0f, 50.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 23000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    g_r.wpt[0].msa_cm = 50000;
+    r_seal();
+    msa_join(10000.0f, 600.0f);
+    put(0.0f, 19000.0f, 0.0f, 40.0f);
+    g_in.alt = fcs_fms_app_height(4000.0f);
+    g_in.agl = g_in.alt;
+    steps(n + 5);
+    UT_NEAR(g_f.min_alt, fcs_fms_app_height(4000.0f), 1.0);
+    UT_EQ(g_f.flt.active & bit, 0);
+    g_in.alt -= 45.0f; /* 45 m under the path */
+    steps(n + 5);
+    UT_ASSERT((g_f.flt.active & bit) != 0u);
+    /* before the mission starts: nothing, whatever the altitude */
+    fms_reset();
+    put(0.0f, 19000.0f, 0.0f, 40.0f);
+    g_in.alt = 50.0f;
+    steps(n + 5);
+    UT_ASSERT(!g_f.started);
+    UT_EQ(g_f.flt.active & bit, 0);
+}
+
+/* ---- Climb speed ------------------------------------------------------------------------------ */
+
+/* @verifies LLR-FCS-FMS-280 LLR-FCS-FMS-281 LLR-FCS-FMS-027 HLR-FCS-259 */
+static void t_fms_climb_speed(void)
+{
+    const int k4s = (int)lroundf(4.0f / FMS_DT); /* steps in 4 s: 1 m/s of grant at 0.25 m/s2 */
+    /* a 70 m/s leg at 1500 m, joined at 300 m: the mission climbs at the climb speed */
+    r_begin(51u, 0.0f);
+    r_add(0.0f, 100000.0f, 1500.0f, 70.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 103000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 5000.0f, 0.0f, 40.0f);
+    g_in.alt = 300.0f;
+    g_in.agl = 300.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(3);
+    UT_EQ(g_f.phase, FMS_CLIMB);
+    UT_ASSERT(g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
+    /* still 20 m under the target: between the two bands the state is kept */
+    g_in.alt = 1480.0f;
+    g_in.agl = 1480.0f;
+    steps(3);
+    UT_ASSERT(g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
+    /* 10 m under: the climb has ended; the speed above the climb speed waits for the level */
+    g_in.alt = 1490.0f;
+    steps(3);
+    UT_ASSERT(!g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
+    UT_NEAR(g_f.spd_grant, 0.0, 0.0);
+    /* 3 m under: granted at 0.25 m/s2 */
+    g_in.alt = 1497.0f;
+    steps(1);
+    steps(k4s);
+    UT_NEAR(g_f.spd_grant, 1.0, 0.02);
+    UT_NEAR(g_f.cmd.spd_cmd, 51.0, 0.02);
+    /* 10 m under: kept; 20 m under (the power does not hold the level): taken back */
+    g_in.alt = 1490.0f;
+    steps(k4s);
+    UT_NEAR(g_f.spd_grant, 1.0, 0.03);
+    g_in.alt = 1480.0f;
+    steps(1);
+    steps(k4s / 2);
+    UT_NEAR(g_f.spd_grant, 0.5, 0.03);
+    UT_ASSERT(!g_f.climb_spd);
+    /* back at the level: up to the leg's speed, and no further */
+    g_in.alt = 1500.0f;
+    steps(1);
+    steps(20 * k4s);
+    UT_NEAR(g_f.spd_grant, 20.0, 1e-3);
+    UT_NEAR(g_f.cmd.spd_cmd, 70.0, 1e-3);
+    /* 30 m low in the cruise (a gust, a turn) is not a climb, but takes speed back */
+    g_in.alt = 1470.0f;
+    steps(1);
+    steps(k4s);
+    UT_ASSERT(!g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 69.0, 0.03);
+    /* 60 m low is a climb: the climb speed at once, until 15 m under */
+    g_in.alt = 1440.0f;
+    steps(3);
+    UT_ASSERT(g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 50.0, 1e-3);
+    UT_NEAR(g_f.spd_grant, 0.0, 0.0);
+    /* above the target (a descent) the speed is granted as in the cruise */
+    g_in.alt = 1800.0f;
+    steps(1);
+    steps(k4s);
+    UT_ASSERT(!g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 51.0, 0.03);
+    /* a mission joined at speed keeps it: the grant starts at the ground speed's excess */
+    g_in.engaged = false;
+    steps(2);
+    put(0.0f, 6000.0f, 0.0f, 66.0f);
+    g_in.alt = 1500.0f;
+    g_in.engaged = true;
+    steps(2);
+    UT_NEAR(g_f.cmd.spd_cmd, 66.0, 0.1);
+    /* a leg slower than the climb speed climbs at its own speed */
+    r_begin(52u, 0.0f);
+    r_add(0.0f, 100000.0f, 1500.0f, 40.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 103000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 5000.0f, 0.0f, 40.0f);
+    g_in.alt = 300.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(3);
+    UT_ASSERT(g_f.climb_spd);
+    UT_NEAR(g_f.cmd.spd_cmd, 40.0, 1e-3);
+    /* one engine inoperative: its own, lower, limit */
+    g_in.oei = true;
+    steps(2);
+    UT_NEAR(g_f.cmd.spd_cmd, FMS_V_OEI, 1e-3);
+}
+
 void suite_fms(void)
 {
     static const ut_case_t cases[] = {
@@ -916,6 +1236,9 @@ void suite_fms(void)
         { "one engine inoperative: speed and climb limits", t_fms_oei },
         { "navigation monitoring and touchdown", t_fms_nav_monitor },
         { "aerodrome elevation for the height above ground, and its monitor", t_fms_field_elev },
+        { "minimum safe altitude: the vertical path does not go below it", t_fms_msa_floor },
+        { "minimum safe altitude: below it in a mission, climb-out and approach excepted", t_fms_msa_monitor },
+        { "climb speed: the leg's speed waits for the climb to end", t_fms_climb_speed },
     };
     (void)ut_run("Flight management", cases, UT_COUNT(cases));
 }

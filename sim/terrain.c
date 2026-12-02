@@ -494,6 +494,72 @@ double terrain_sample(const terrain_t *t, double n, double e, double *dh_dn, dou
     return grid_sample(best, n, e, dh_dn, dh_de) + t->corr;
 }
 
+/** The grid holding (n, e): the one that held the last point when it still does, else the first
+    that does (the origin's grid, then the patches); NULL when none does. *hint: -1 the origin's
+    grid, k >= 0 patch k; kept for the next point (a corridor is searched point by point). */
+static const terrain_patch_t *grid_holding(const terrain_t *t, const terrain_patch_t *g0, double n, double e, int *hint)
+{
+    const terrain_patch_t *g = NULL;
+    int k;
+    if (*hint >= 0 && *hint < t->n_patch && grid_inside(&t->patch[*hint], n, e)) {
+        g = &t->patch[*hint];
+    } else if (grid_inside(g0, n, e)) {
+        g = g0;
+        *hint = -1;
+    } else {
+        for (k = 0; k < t->n_patch && g == NULL; k++) {
+            if (grid_inside(&t->patch[k], n, e)) {
+                g = &t->patch[k];
+                *hint = k;
+            }
+        }
+    }
+    return g;
+}
+
+void terrain_corridor(const terrain_t *t, double n0, double e0, double n1, double e1, double half_width, double step,
+                      bool caps, terrain_corridor_t *out)
+{
+    double len = hypot(n1 - n0, e1 - e0);
+    double un = (len > 0.0) ? (n1 - n0) / len : 1.0;
+    double ue = (len > 0.0) ? (e1 - e0) / len : 0.0;
+    double a0 = caps ? -half_width : 0.0;
+    double a1 = caps ? len + half_width : len;
+    long na, nc, i, j;
+    terrain_patch_t g0;
+    int hint = -1;
+    memset(out, 0, sizeof(*out));
+    memset(&g0, 0, sizeof(g0));
+    if (!(step > 0.0) || !(half_width >= 0.0)) return;
+    na = (long)ceil((a1 - a0) / step);
+    nc = (long)ceil(half_width / step);
+    if (t != NULL && t->loaded) g0 = first_grid(t);
+    for (i = 0; i <= na; i++) {
+        double a = (na > 0) ? a0 + (a1 - a0) * (double)i / (double)na : a0;
+        double over = (a < 0.0) ? -a : ((a > len) ? a - len : 0.0); /* beyond an end of the line */
+        for (j = -nc; j <= nc; j++) {
+            double x = (nc > 0) ? half_width * (double)j / (double)nc : 0.0;
+            double n, e;
+            const terrain_patch_t *g;
+            if (over > 0.0 && hypot(over, x) > half_width) continue; /* outside the round cap */
+            n = n0 + un * a - ue * x;
+            e = e0 + ue * a + un * x;
+            out->samples++;
+            g = (t != NULL && t->loaded) ? grid_holding(t, &g0, n, e, &hint) : NULL;
+            if (g != NULL) {
+                double hgt = grid_sample(g, n, e, NULL, NULL);
+                if (out->covered == 0 || hgt > out->h_max) {
+                    out->h_max = hgt;
+                    out->n_max = n;
+                    out->e_max = e;
+                }
+                if (out->covered == 0 || hgt < out->h_min) out->h_min = hgt;
+                out->covered++;
+            }
+        }
+    }
+}
+
 double terrain_height_raw(const terrain_t *t, double n, double e)
 {
     return (t == NULL) ? 0.0 : terrain_sample(t, n, e, NULL, NULL) - t->corr;

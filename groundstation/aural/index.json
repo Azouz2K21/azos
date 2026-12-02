@@ -400,6 +400,12 @@
    "text": "BATT DISCH",
    "level": "caution",
    "words": "battery discharging"
+  },
+  {
+   "clip": "below-msa",
+   "text": "BELOW MSA",
+   "level": "caution",
+   "words": "below minimum safe altitude"
   }
  ]
 }

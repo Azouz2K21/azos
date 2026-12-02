@@ -337,7 +337,8 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "DC BUS 1 OFF", CAS_CAUTION },      { "DC BUS 2 OFF", CAS_CAUTION },
     { "ESS BUS OFF", CAS_CAUTION },       { "BATT ONLY", CAS_WARNING },
     { "BATT LOW", CAS_WARNING },          { "BATT DISCON", CAS_CAUTION },
-    { "BATT DISCH", CAS_CAUTION },        { "BUS TIE OPEN", CAS_ADVISORY }
+    { "BATT DISCH", CAS_CAUTION },        { "BUS TIE OPEN", CAS_ADVISORY },
+    { "BELOW MSA", CAS_CAUTION }
 };
 
 /**
