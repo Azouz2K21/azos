@@ -20,6 +20,7 @@
 #include "bit_json.h"
 #include "buses.h"
 #include "busmon.h"
+#include "cam_stream.h"
 #include "commands.h"
 #include "commands_params.h"
 #include "fcs_internal.h"
@@ -714,6 +715,9 @@ static void injected(jbuf_t *b)
             if (sensors_fault_text(&W, (uint8_t)i, g, t, sizeof(t))) ADD();
         }
     }
+    for (i = 0; i < CAM_EYES; i++) {
+        if (sim_camera_fault_text(&W, i, t, sizeof(t))) ADD();
+    }
     for (i = 0; i < (int)HAL_ENGINES; i++) { /* engine i + 1 and hydraulic system i + 1 */
         if (W.eng_flameout[i]) { snprintf(t, sizeof(t), "eng %d flameout", i + 1); ADD(); }
         if (W.eng_hotstart[i]) { snprintf(t, sizeof(t), "eng %d hotstart", i + 1); ADD(); }
@@ -950,6 +954,11 @@ static void send_status(void)
         jb_add(b, ",\"obstacles\":%s", obs);
     }
     {
+        char cam[CAM_JSON_MAX];
+        (void)sim_camera_json(&W, cam, sizeof(cam));
+        jb_add(b, ",\"camera\":%s", cam);
+    }
+    {
         char igj[IG_STATUS_JSON_MAX];
         ig_host_status_json(&g_ig, &W, now_s(), igj, sizeof(igj));
         jb_add(b, ",\"ig\":%s", igj);
@@ -1143,6 +1152,8 @@ static void command(int client, const char *text)
         ok = true;
     } else if (strcmp(tok[0], "pad") == 0) {
         ok = pad_sim_command(&W, line);
+    } else if (strcmp(tok[0], "cam") == 0 && n == CMD_WORDS_1ARG && strcmp(tok[1], "watch") == 0) {
+        ok = cam_stream_watch(client, tok[CMD_ARG1]); /* the live picture, for this client only */
     } else if (app_host_is_command(line)) {
         ok = app_host_command(&g_app, &W, &g_ig, line, now_s());
     } else if (ig_host_is_command(line)) {
@@ -1203,7 +1214,7 @@ static void usage(void)
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
            "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--obstacles DIR]\n"
            "                 [--ig HOST:PORT] [--open] [--no-pad] [--app] [--ui PAGE]\n"
-           "                 [--pad-list] [--pad-probe] [--tile-usage FILE]\n"
+           "                 [--pad-list] [--pad-probe] [--tile-usage FILE] [--no-camera]\n"
            "  --nvm        folder of the lanes' NVM images (default build/nvm); the last geo origin set\n"
            "               from the ground station is kept next to it in geo_origin.cfg and is the\n"
            "               start location (KSEA when none is kept)\n"
@@ -1221,6 +1232,7 @@ static void usage(void)
            "  --app        started by the AZOS app (tools/app): app quit stops the simulator; refuses to\n"
            "               start when another simulator runs with the same NVM folder\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
+           "  --no-camera  start with the forward cameras off (cam on switches them on; sim/camera.h)\n"
            "  --pad-list   list the game controllers and exit\n"
            "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n"
            "  --tile-usage Google 3D Tiles usage file to use instead of the one shared with the Unreal IG\n"
@@ -1296,6 +1308,7 @@ int main(int argc, char **argv)
     heli_reset_t start = HELI_RESET_GROUND;
     bool open = false;
     bool pad = true;
+    bool camera = true;
     int pad_probe = -1; /* -1 none, 0 list, 1 list and pulse */
     server_cb_t cb = { on_open, on_text, NULL, on_app };
     double last, next_frame, next_status, next_bus, budget = 0.0;
@@ -1330,6 +1343,8 @@ int main(int argc, char **argv)
             open = true;
         } else if (strcmp(argv[i], "--no-pad") == 0) {
             pad = false;
+        } else if (strcmp(argv[i], "--no-camera") == 0) {
+            camera = false;
         } else if (strcmp(argv[i], "--pad-list") == 0) {
             pad_probe = 0;
         } else if (strcmp(argv[i], "--pad-probe") == 0) {
@@ -1369,6 +1384,7 @@ int main(int argc, char **argv)
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
     W.realtime = true; /* the lanes' frame deadline is watched (AZOS_PORT_HOST_DEADLINE_US) */
+    W.cam.on = camera; /* the forward cameras are on unless --no-camera (sim/camera.h) */
     bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     if (obs_dir != NULL) sim_obstacles_set_dir(&W.obs, obs_dir);
@@ -1473,6 +1489,7 @@ int main(int argc, char **argv)
             if (pn > 0 && server_clients() > 0) server_send(-1, pm, (size_t)pn);
         }
         drain_events();
+        cam_stream_poll(&W); /* the camera picture, to the clients that watch it */
         if (t >= next_frame) {
             if (server_clients() > 0) send_frame();
             next_frame += 1.0 / ST_FRAME_HZ;
