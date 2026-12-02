@@ -3169,9 +3169,10 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
 
 ### HLR-FCS-258 Fuel at the destination
 
-- **Requirement:** In a mission, airborne in cruise, descent or approach, the FMS shall predict
-  the usable fuel at the destination from the fuel on board, the present fuel flow of both
-  engines and its time estimate to touchdown, and shall report the prediction, with the final
+- **Requirement:** In a mission, airborne in cruise, descent or approach, and neither climbing
+  nor accelerating to the cruise speed, the FMS shall predict the usable fuel at the destination
+  from the fuel on board, the present fuel flow of both engines and its time estimate to
+  touchdown, and shall report the prediction, with the final
   reserve (30 minutes at the present fuel flow), in its telemetry. When the prediction is below
   the final reserve for 30 s, P2 shall raise the fault and the caution DEST FUEL LOW with its
   aural alert; both shall clear when the prediction is 5 kg or more above the reserve, and when
@@ -3181,7 +3182,9 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
   (land short, change the speed or the level). The reserve is that of an IFR flight in a
   helicopter: 30 minutes at normal cruising speed after the first point of intended landing
   (14 CFR 91.167(a)(3); ICAO Annex 6 Part III). The prediction is not made in the climb, whose
-  fuel flow would understate the range.
+  fuel flow would understate the range, nor in the acceleration that follows it, when the time
+  to go at the present speed is too long (at the level-off of a flight from Los Angeles to San
+  Francisco: 9 kg short of empty predicted at 50 m/s, 112 kg a minute later at 70 m/s).
 - **Allocation:** P1 (fuel on board, fuel flow), P0 (fcs_fms: prediction), P2 (fault, alert)
 - **DAL:** C
 

@@ -355,6 +355,7 @@ typedef struct {
     azos_bool gates;             /**< Stabilised-approach gates armed. */
     azos_bool climb_spd;         /**< Climbing to the altitude target: the speed target is limited to FMS_V_CLIMB. */
     azos_f32 spd_grant;          /**< Speed target granted above FMS_V_CLIMB, m/s. */
+    azos_bool spd_rising;        /**< The grant is rising toward the leg's speed: the aircraft accelerates. */
     azos_bool unstable;          /**< Outside a gate in this step. */
     azos_u16 timer;              /**< Steps in the dwell or in the landing hover. */
     azos_u16 stable;             /**< Consecutive steps stable in the landing hover. */

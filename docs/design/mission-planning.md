@@ -212,8 +212,9 @@ flight management predicts the usable fuel at the destination as the fuel on boa
 present fuel flow of both engines (filtered, 10 s) over its time estimate to touchdown, and
 takes the final reserve as 30 minutes of the present fuel flow. Below the reserve for
 `FMS_FUEL_MS` (30 s) every lane raises the DEST FUEL LOW caution with its voice alert; it clears
-`FMS_FUEL_HYST` (5 kg) above. In the climb the last prediction stands: the fuel flow of a climb
-over the whole distance would understate the range. The mission goes on: what to do is the
+`FMS_FUEL_HYST` (5 kg) above. In the climb, and in the acceleration to the cruise speed after
+it, the last prediction stands: the fuel flow of a climb, or the time to go at a speed still
+rising, over the whole distance would understate the range. The mission goes on: what to do is the
 crew's decision.
 
 **Los Angeles to San Francisco** (542 km, 2700 kg, 15 deg C, calm, 557 kg usable on board), from

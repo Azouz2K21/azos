@@ -988,7 +988,9 @@ static void climb_state(fcs_fms_t *f, const fcs_fms_in_t *in)
  *      altitude target of the step before is less than FMS_ACCEL_UP_LO above the altitude, falls
  *      at the same rate while it is more than FMS_ACCEL_UP_HI above it, and stays between the
  *      two; it shall not be below 0 nor above the leg's speed target less FMS_V_CLIMB. The speed
- *      target returned shall be the lower of the one given and FMS_V_CLIMB plus the grant.
+ *      target returned shall be the lower of the one given and FMS_V_CLIMB plus the grant. While
+ *      the grant rises and has not reached the leg's speed target the mission is accelerating
+ *      (spd_rising).
  * @trace HLR-FCS-259
  */
 static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
@@ -1004,6 +1006,7 @@ static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
     } else {
         /* between the two: kept */
     }
+    f->spd_rising = (!f->climb_spd) && (up < FMS_ACCEL_UP_LO) && (f->spd_grant < want);
     f->spd_grant = fcs_clamp(f->spd_grant, 0.0f, want);
     return (spd < (FMS_V_CLIMB + f->spd_grant)) ? spd : (FMS_V_CLIMB + f->spd_grant);
 }
@@ -1845,11 +1848,13 @@ static void msa_monitor(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g
  * @brief Fuel at the destination.
  *
  * @llr LLR-FCS-FMS-270 In a mission (started), airborne, with finite navigation data, in CRUISE,
- *      DESCENT or APPROACH and with valid fuel data, the fuel predicted at the destination shall
- *      be the usable fuel on board less the present burn over the time estimate to touchdown
- *      (LLR-FCS-FMS-045), and the final reserve the present burn over FMS_FUEL_RESERVE_S. In the
- *      other phases of a mission in flight, or without valid fuel data, the last prediction
- *      shall stand (the burn of a climb is not the cruise's). On the ground, before the mission
+ *      DESCENT or APPROACH, neither climbing (LLR-FCS-FMS-280) nor accelerating to the leg's
+ *      speed (LLR-FCS-FMS-282), and with valid fuel data, the fuel predicted at the destination
+ *      shall be the usable fuel on board less the present burn over the time estimate to
+ *      touchdown (LLR-FCS-FMS-045), and the final reserve the present burn over
+ *      FMS_FUEL_RESERVE_S. In the other phases of a mission in flight, in a climb or an
+ *      acceleration, or without valid fuel data, the last prediction shall stand (the burn of a
+ *      climb is not the cruise's, and the time to go at a speed still rising is too long). On the ground, before the mission
  *      starts and after it ends there shall be no prediction and no fault.
  * @llr LLR-FCS-FMS-271 A prediction below the final reserve for FMS_FUEL_MS shall report
  *      FMS_FLT_FUEL_DEST; the fault shall clear when a prediction is at or above the reserve
@@ -1859,8 +1864,9 @@ static void msa_monitor(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g
 static void fuel_monitor(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_bool finite)
 {
     azos_bool flying = finite && f->started && !in->on_ground && (f->np > 0u);
-    azos_bool steady = (f->phase == (azos_u8)FMS_CRUISE) || (f->phase == (azos_u8)FMS_DESCENT) ||
-                       (f->phase == (azos_u8)FMS_APPROACH);
+    azos_bool steady = ((f->phase == (azos_u8)FMS_CRUISE) || (f->phase == (azos_u8)FMS_DESCENT) ||
+                        (f->phase == (azos_u8)FMS_APPROACH)) &&
+                       !f->climb_spd && !f->spd_rising;
     if (!flying) {
         f->fuel_pred = false;
         f->fuel_low = false;

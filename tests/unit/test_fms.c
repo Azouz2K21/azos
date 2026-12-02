@@ -1342,6 +1342,45 @@ static void t_fms_fuel(void)
     UT_NEAR(g_f.tlm.fuel_dest, 0.0, 0.0);
 }
 
+/* @verifies LLR-FCS-FMS-270 LLR-FCS-FMS-282 HLR-FCS-258 */
+static void t_fms_fuel_accel(void)
+{
+    /* a 70 m/s leg joined level at 50 m/s: the speed is granted at 0.25 m/s2, and while it
+       rises there is no prediction (the time to go at the present speed is too long) */
+    r_begin(44u, 0.0f);
+    r_add(0.0f, 100000.0f, 300.0f, 70.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 103000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    r_seal();
+    fms_reset();
+    put(0.0f, 20000.0f, 0.0f, 50.0f);
+    g_in.fuel_ok = true;
+    g_in.fuel_kg = 300.0f;
+    g_in.burn_kgh = 200.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(2);
+    g_f.phase = (uint8_t)FMS_CRUISE;
+    steps(5);
+    UT_ASSERT(!g_f.climb_spd && g_f.spd_rising);
+    UT_ASSERT(g_f.cmd.spd_cmd > 50.0f && g_f.cmd.spd_cmd < 51.0f);
+    UT_ASSERT(!g_f.fuel_pred);
+    UT_EQ(g_f.tlm.flags2 & FMS_F2_FUEL, 0);
+    /* at the leg's speed 81 s later: predicted */
+    put(0.0f, 20000.0f, 0.0f, 70.0f);
+    steps((int)lroundf(81.0f / FMS_DT));
+    UT_ASSERT(!g_f.spd_rising);
+    UT_NEAR(g_f.cmd.spd_cmd, 70.0, 1e-3);
+    UT_ASSERT(g_f.fuel_pred);
+    UT_NEAR(g_f.fuel_dest, 300.0f - 200.0f * g_f.tlm.eta / 3600.0f, 0.05);
+    /* an aircraft that cannot hold its level at that speed is slowed (the grant falls): that is
+       not an acceleration, and the prediction follows the speed it flies */
+    g_in.alt = 300.0f - 20.0f;
+    steps(40);
+    UT_ASSERT(!g_f.spd_rising);
+    UT_ASSERT(g_f.cmd.spd_cmd < 70.0f);
+    UT_ASSERT(g_f.fuel_pred);
+}
+
 void suite_fms(void)
 {
     static const ut_case_t cases[] = {
@@ -1365,6 +1404,7 @@ void suite_fms(void)
         { "minimum safe altitude: below it in a mission, climb-out and approach excepted", t_fms_msa_monitor },
         { "climb speed: the leg's speed waits for the climb to end", t_fms_climb_speed },
         { "fuel at the destination: prediction, final reserve, caution with time and hysteresis", t_fms_fuel },
+        { "fuel at the destination: no prediction while accelerating to the cruise speed", t_fms_fuel_accel },
     };
     (void)ut_run("Flight management", cases, UT_COUNT(cases));
 }
