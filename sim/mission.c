@@ -413,6 +413,13 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
     } else {
         PUT("null");
     }
+    PUT(",\"fuel\":");
+    if (ok && (t->flags2 & FMS_F2_FUEL) != 0u) {
+        PUT("{\"dest\":%.1f,\"reserve\":%.1f,\"low\":%s}", t->fuel_dest, t->fuel_res,
+            (t->flags2 & FMS_F2_FUEL_LOW) != 0u ? "true" : "false");
+    } else {
+        PUT("null");
+    }
     PUT(",\"plan\":");
     if (k < size) k += route_plan_json(&m->plan, out + k, size - k);
     PUT(",\"terrain_job\":");

@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "fcs_drivetrain_params.h"
 #include "fcs_fms.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
@@ -987,7 +988,9 @@ static void climb_state(fcs_fms_t *f, const fcs_fms_in_t *in)
  *      altitude target of the step before is less than FMS_ACCEL_UP_LO above the altitude, falls
  *      at the same rate while it is more than FMS_ACCEL_UP_HI above it, and stays between the
  *      two; it shall not be below 0 nor above the leg's speed target less FMS_V_CLIMB. The speed
- *      target returned shall be the lower of the one given and FMS_V_CLIMB plus the grant.
+ *      target returned shall be the lower of the one given and FMS_V_CLIMB plus the grant. While
+ *      the grant rises and has not reached the leg's speed target the mission is accelerating
+ *      (spd_rising).
  * @trace HLR-FCS-259
  */
 static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
@@ -1003,6 +1006,7 @@ static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
     } else {
         /* between the two: kept */
     }
+    f->spd_rising = (!f->climb_spd) && (up < FMS_ACCEL_UP_LO) && (f->spd_grant < want);
     f->spd_grant = fcs_clamp(f->spd_grant, 0.0f, want);
     return (spd < (FMS_V_CLIMB + f->spd_grant)) ? spd : (FMS_V_CLIMB + f->spd_grant);
 }
@@ -1018,6 +1022,8 @@ static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
  * @llr LLR-FCS-FMS-281 While the mission climbs to its altitude target (LLR-FCS-FMS-280) the
  *      speed target of a leg shall not exceed FMS_V_CLIMB; the re-entry fix, the climb-out of a
  *      go-around and a hover point keep their own speeds.
+ * @llr LLR-FCS-FMS-284 In DESCENT and APPROACH the speed target of a leg shall not exceed
+ *      FMS_V_DESC.
  * @trace HLR-FCS-127, HLR-FCS-128, HLR-FCS-130, HLR-FCS-259
  */
 static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
@@ -1037,6 +1043,9 @@ static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const f
         }
         if (f->climb_spd && (spd > FMS_V_CLIMB)) {
             spd = FMS_V_CLIMB;
+        }
+        if (((f->phase == (azos_u8)FMS_DESCENT) || (f->phase == (azos_u8)FMS_APPROACH)) && (spd > FMS_V_DESC)) {
+            spd = FMS_V_DESC;
         }
     }
     if (in->oei && (spd > FMS_V_OEI)) {
@@ -1196,6 +1205,10 @@ static azos_f32 msa_floor(const fcs_fms_t *f, const fms_geo_t *g, azos_f32 ahead
 /**
  * @brief Vertical commands.
  *
+ * @llr LLR-FCS-FMS-285 When the active leg changes, the altitude target of the step before
+ *      shall be kept as the top of a descent ramp; on the new leg the altitude target shall not
+ *      be below that altitude less FMS_TAN_DESC times the distance flown on the leg, until the
+ *      leg's own vertical path (with its minimum safe altitude) is at or above the ramp.
  * @llr LLR-FCS-FMS-031 The altitude target shall be the missed-approach altitude in GO_AROUND,
  *      the hover height above the landing point in LANDING and path_alt otherwise, and never
  *      below FMS_FLOOR_HGT above the ground under the aircraft (when the height is valid).
@@ -1241,6 +1254,18 @@ static azos_f32 vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *
         h2 = path_alt(f, g, level, ahead);
         h = (h > m) ? h : m;
         h2 = (h2 > m2) ? h2 : m2;
+        if (f->ramp_on && (f->to > 0u)) {
+            /* the leg began above its own path: down the descent gradient from there */
+            azos_f32 s = f->len[f->to] - g->togo;
+            azos_f32 r = f->ramp_alt - (FMS_TAN_DESC * ((s > 0.0f) ? s : 0.0f));
+            if (r > h) {
+                azos_f32 r2 = r - (FMS_TAN_DESC * ahead);
+                h = r;
+                h2 = (r2 > h2) ? r2 : h2;
+            } else {
+                f->ramp_on = false;
+            }
+        }
     }
     h = (h > floor_alt) ? h : floor_alt;
     h2 = (h2 > floor_alt) ? h2 : floor_alt;
@@ -1262,7 +1287,8 @@ static azos_f32 vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *
  *
  * @llr LLR-FCS-FMS-033 On the leg to the landing point within FMS_D_FAF the phase shall be
  *      APPROACH; otherwise DESCENT while the altitude target is more than FMS_DESC_MARGIN below
- *      the leg level or the aircraft more than FMS_CRZ_LEAVE above the target; CLIMB while more
+ *      the leg level, on the descent ramp of LLR-FCS-FMS-285, or the aircraft more than
+ *      FMS_CRZ_LEAVE above the target; CLIMB while more
  *      than FMS_CRZ_LEAVE below it (or, already climbing, more than FMS_CRZ_CAPTURE below it); and
  *      CRUISE otherwise.
  * @trace HLR-FCS-120, HLR-FCS-126
@@ -1273,7 +1299,7 @@ static void en_route_phase(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t
     azos_bool last = ((azos_u32)f->to + 1u) == (azos_u32)f->np;
     if (last && (g->d_land <= FMS_D_FAF)) {
         f->phase = (azos_u8)FMS_APPROACH;
-    } else if ((h_ref < (level - FMS_DESC_MARGIN)) || (in->alt > (h_ref + FMS_CRZ_LEAVE))) {
+    } else if (f->ramp_on || (h_ref < (level - FMS_DESC_MARGIN)) || (in->alt > (h_ref + FMS_CRZ_LEAVE))) {
         f->phase = (azos_u8)FMS_DESCENT;
     } else if ((in->alt < (h_ref - FMS_CRZ_LEAVE)) ||
                ((f->phase == (azos_u8)FMS_CLIMB) && (in->alt < (h_ref - FMS_CRZ_CAPTURE)))) {
@@ -1397,7 +1423,12 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
         if (f->phase == (azos_u8)FMS_GO_AROUND) {
             missed_approach(f, in, g);
         } else if (f->phase != (azos_u8)FMS_LANDING) {
+            azos_u8 was = f->to;
             sequencing(f, g);
+            if (f->to != was) {
+                f->ramp_on = true;
+                f->ramp_alt = f->cmd.alt_tgt;
+            }
         } else {
             /* landing hover */
         }
@@ -1618,9 +1649,17 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
         if ((f->flt.active & ((azos_u32)1u << (azos_u32)FMS_FLT_BELOW_MSA)) != 0u) {
             f2 = (azos_u8)(f2 | FMS_F2_BELOW_MSA);
         }
+        if (f->fuel_pred) {
+            f2 = (azos_u8)(f2 | FMS_F2_FUEL);
+        }
+        if (f->fuel_low) {
+            f2 = (azos_u8)(f2 | FMS_F2_FUEL_LOW);
+        }
         t->flags2 = f2;
         t->msa = m;
         t->min_alt = f->min_alt;
+        t->fuel_dest = f->fuel_pred ? f->fuel_dest : 0.0f;
+        t->fuel_res = f->fuel_pred ? f->fuel_res : 0.0f;
     }
     if (f->loaded && (f->np > 0u)) {
         azos_f32 level = leg_level(f, f->to);
@@ -1726,6 +1765,7 @@ static void adopt(fcs_fms_t *f, azos_u8 leg, azos_u8 phase)
         f->phase = phase;
     }
     f->started = (f->phase != (azos_u8)FMS_PREFLIGHT) && (f->phase != (azos_u8)FMS_LANDED);
+    f->ramp_on = false;
     if (!f->started) {
         f->dep_ok = false;
     }
@@ -1830,6 +1870,59 @@ static void msa_monitor(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g
     }
     fms_fault(f, FMS_FLT_BELOW_MSA, (f->np > 0u) ? f->pt[(f->to < f->np) ? f->to : 0u].wpt : 0u,
               below && (f->msa_timer >= FMS_STEPS(FMS_MSA_MS)));
+}
+
+/**
+ * @brief Fuel at the destination.
+ *
+ * @llr LLR-FCS-FMS-270 In a mission (started), airborne, with finite navigation data, in CRUISE,
+ *      DESCENT or APPROACH, neither climbing (LLR-FCS-FMS-280) nor accelerating to the leg's
+ *      speed (LLR-FCS-FMS-282), and with valid fuel data, the fuel predicted at the destination
+ *      shall be the usable fuel on board less the present burn over the time estimate to
+ *      touchdown (LLR-FCS-FMS-045), and the final reserve the cruise's burn over
+ *      FMS_FUEL_RESERVE_S: the present burn in CRUISE, kept in DESCENT and APPROACH (the present
+ *      one when the mission has no prediction yet). In the other phases of a mission in flight, in a climb or an
+ *      acceleration, or without valid fuel data, the last prediction shall stand (the burn of a
+ *      climb is not the cruise's, and the time to go at a speed still rising is too long). On the ground, before the mission
+ *      starts and after it ends there shall be no prediction and no fault.
+ * @llr LLR-FCS-FMS-271 A prediction below the final reserve for FMS_FUEL_MS shall report
+ *      FMS_FLT_FUEL_DEST; the fault shall clear when a prediction is at or above the reserve
+ *      plus FMS_FUEL_HYST.
+ * @trace HLR-FCS-258
+ */
+static void fuel_monitor(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_bool finite)
+{
+    azos_bool flying = finite && f->started && !in->on_ground && (f->np > 0u);
+    azos_bool steady = ((f->phase == (azos_u8)FMS_CRUISE) || (f->phase == (azos_u8)FMS_DESCENT) ||
+                        (f->phase == (azos_u8)FMS_APPROACH)) &&
+                       !f->climb_spd && !f->spd_rising;
+    if (!flying) {
+        f->fuel_pred = false;
+        f->fuel_low = false;
+        f->fuel_timer = 0u;
+    } else if (steady && in->fuel_ok) {
+        if ((f->phase == (azos_u8)FMS_CRUISE) || !f->fuel_pred) {
+            f->burn_crz = in->burn_kgh; /* the reserve is flown at cruising speed, not in the hover */
+        }
+        f->fuel_dest = in->fuel_kg - (in->burn_kgh * (eta(f, in, g) / FMS_S_PER_H));
+        f->fuel_res = f->burn_crz * (FMS_FUEL_RESERVE_S / FMS_S_PER_H);
+        f->fuel_pred = true;
+        if (f->fuel_dest < f->fuel_res) {
+            if (f->fuel_timer < FMS_STEPS(FMS_FUEL_MS)) {
+                f->fuel_timer++;
+            } else {
+                f->fuel_low = true;
+            }
+        } else {
+            f->fuel_timer = 0u;
+            if (f->fuel_dest >= (f->fuel_res + FMS_FUEL_HYST)) {
+                f->fuel_low = false;
+            }
+        }
+    } else {
+        /* climbing, landing, going around, or no fuel data: the last prediction stands */
+    }
+    fms_fault(f, FMS_FLT_FUEL_DEST, 0u, f->fuel_low);
 }
 
 /**
@@ -1958,6 +2051,9 @@ static void flight_frame(fcs_fms_t *f, fcs_fms_in_t *w)
  *      engaged.
  * @llr LLR-FCS-FMS-063 Each step shall run the elevation monitor with finite navigation data
  *      and end by giving the navigation the flight-plan aerodrome elevation and its validity.
+ * @llr LLR-FCS-FMS-272 Each step shall run the fuel monitor (fuel_monitor) after the mission
+ *      logic, with finite navigation data or without, and the telemetry shall carry the
+ *      prediction, the reserve and their flags (FMS_F2_FUEL, FMS_F2_FUEL_LOW).
  * @llr LLR-FCS-FMS-266 Each step shall run the minimum safe altitude monitor (msa_monitor),
  *      with navigation data that is not finite as not below.
  * @llr LLR-FCS-FMS-070 Each step shall begin with the cross-lane equalisation (equalise).
@@ -2024,6 +2120,7 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
             f->to = 0u;
             fcs_fms_from_here(f, in);
             f->climb_spd = false;
+            f->ramp_on = false;
             f->dep_ok = true;
             f->dep_g = in->pos;
             f->dep_alt = in->alt;
@@ -2078,10 +2175,12 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
         f->was_engaged = engaged;
         elev_monitor(f, in);
         msa_monitor(f, in, &g, true);
+        fuel_monitor(f, in, &g, true);
         telemetry(f, in, &g, engaged);
     }
     if (!finite) {
         msa_monitor(f, in, &g, false);
+        fuel_monitor(f, in, &g, false);
     }
     f->elev_ok = fcs_fms_field_elev(f, &f->elev);
 }
@@ -2161,6 +2260,9 @@ void fcs_proc_fms(void *arg)
     in.gnd_elev = n->gnd_elev;
     in.pos = n->pos;
     in.pos_ok = n->vel_ok;
+    in.fuel_ok = p0->eng.fuel.valid && p0->eng.fuel.endurance_ok;
+    in.fuel_kg = (p0->eng.fuel.qty_kg > FCS_DRV_UNUSABLE_KG) ? (p0->eng.fuel.qty_kg - FCS_DRV_UNUSABLE_KG) : 0.0f;
+    in.burn_kgh = p0->eng.fuel.burn_kgh;
     in.alt = n->alt;
     in.agl = n->agl;
     in.vn = n->vn;

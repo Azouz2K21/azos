@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "drivetrain.h"
 #include "mission.h"
 #include "route_plan.h"
 #include "terrain.h"
@@ -354,6 +355,59 @@ static void t_plan_profiles(void)
     }
 }
 
+/* ---- Fuel -------------------------------------------------------------------------------------- */
+
+static void t_plan_fuel(void)
+{
+    const route_plan_t *p = &W.mis.plan;
+    const plan_fuel_t *f = &p->fuel;
+    char js[8192];
+    double calm, onboard;
+    ground_flat();
+    profile_route(); /* 40 km and 20 km at 50 m/s and 700 m, 3 km at 30 m/s to the landing */
+    UT_ASSERT(f->done);
+    /* the take-off: 3 minutes at the hover's fuel flow; the landing: the leg and 2 minutes of hover */
+    UT_NEAR(f->taxi_kg, p->hover_dep.ff_kgh * 180.0 / 3600.0, 1e-6);
+    UT_NEAR(f->app_kg, p->leg[1].cruise.ff_kgh * 100.0 / 3600.0 + p->hover_dest.ff_kgh * 120.0 / 3600.0, 1e-6);
+    /* a level leg: its cruise's fuel flow for its length over its speed */
+    UT_NEAR(p->leg[1].fuel_kg, p->leg[1].cruise.ff_kgh * 400.0 / 3600.0, 1e-6);
+    /* the first leg climbs 600 m in 150 s: more than its cruise alone, by less than 5 kg */
+    UT_ASSERT(p->leg[0].fuel_kg > p->leg[0].cruise.ff_kgh * 800.0 / 3600.0 + 0.1);
+    UT_ASSERT(p->leg[0].fuel_kg < p->leg[0].cruise.ff_kgh * 800.0 / 3600.0 + 5.0);
+    UT_NEAR(f->trip_kg, p->leg[0].fuel_kg + p->leg[1].fuel_kg, 1e-9);
+    /* the final reserve: 30 minutes at the last cruise's fuel flow (14 CFR 91.167, helicopters) */
+    UT_NEAR(f->reserve_min, 30.0, 1e-9);
+    UT_NEAR(f->reserve_kg, p->leg[1].cruise.ff_kgh * 0.5, 1e-6);
+    UT_NEAR(f->required_kg, f->taxi_kg + f->trip_kg + f->app_kg + f->reserve_kg, 1e-9);
+    /* on board: the simulator's tanks less the unusable fuel */
+    onboard = drivetrain_fuel(&W.dt) - 3.0;
+    UT_NEAR(f->onboard_kg, onboard, 1e-6);
+    UT_ASSERT(onboard > 500.0);
+    UT_NEAR(f->margin_kg, onboard - f->required_kg, 1e-9);
+    UT_NEAR(f->landing_kg, onboard - f->taxi_kg - f->trip_kg - f->app_kg, 1e-9);
+    UT_NEAR(f->time_s, 180.0 + 800.0 + 400.0 + 100.0 + 120.0, 1e-6);
+    UT_ASSERT(f->ok);
+    UT_ASSERT(f->required_kg > 150.0 && f->required_kg < 260.0); /* 63 km and the reserve */
+    UT_ASSERT(route_plan_json(p, js, sizeof(js)) > 100u);
+    UT_ASSERT(strstr(js, "\"fuel\":{\"taxi\":") != NULL && strstr(js, "\"reserve_min\":30,\"ok\":true}") != NULL);
+    calm = f->trip_kg;
+    /* a headwind: the same ground speed takes more airspeed, and more fuel */
+    UT_ASSERT(sim_command(&W, "env wind 90 12 0"));
+    UT_ASSERT(sim_command(&W, "route plan"));
+    UT_ASSERT(p->leg[1].cruise.tas > 61.0);
+    UT_ASSERT(f->trip_kg > calm + 2.0);
+    UT_ASSERT(sim_command(&W, "env wind 90 0 0"));
+    /* 150 kg on board: short, and the plan says by how much */
+    UT_ASSERT(sim_command(&W, "env fuel 150"));
+    UT_ASSERT(sim_command(&W, "route plan"));
+    UT_NEAR(f->onboard_kg, 147.0, 0.5);
+    UT_ASSERT(!f->ok && f->margin_kg < 0.0);
+    UT_NEAR(f->margin_kg, 147.0 - f->required_kg, 0.5);
+    UT_ASSERT(f->landing_kg > 0.0 && f->landing_kg < f->reserve_kg); /* it gets there, into the reserve */
+    UT_ASSERT(route_plan_json(p, js, sizeof(js)) > 100u);
+    UT_ASSERT(strstr(js, "\"ok\":false}") != NULL);
+}
+
 /* ---- Upload with minimum safe altitudes -------------------------------------------------------- */
 
 static void t_upload_msa(void)
@@ -566,6 +620,7 @@ void suite_route_plan(void)
         { "plan: minimum safe altitudes, mountainous ground, legs below, uncovered corridors", t_plan_msa },
         { "plan: the first leg starts where the aircraft stands", t_plan_from_aircraft },
         { "plan: climb-out and descent against the terrain, performance from the model", t_plan_profiles },
+        { "plan: fuel required against the fuel on board, the reserve, the wind", t_plan_fuel },
         { "upload with minimum safe altitudes, refused without terrain data", t_upload_msa },
         { "terrain built by the simulator: progress, result, failure, stop (stand-in tool)", t_terrain_job },
     };

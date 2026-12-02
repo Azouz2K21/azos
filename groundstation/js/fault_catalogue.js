@@ -175,6 +175,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       245: { name: 'FLT_TR_SPD_UNCONFIRMED', sev: 'ADVISORY', text: 'Tail gearbox speed low for 3 s without a yaw disturbance: speed sensing suspected', detail: '0', alert: '', maint: 'TR SPEED UNCONFIRMED' },
       260: { name: 'FLT_FMS_ROUTE_TERRAIN', sev: 'CAUTION', text: 'Route upload: a leg below its minimum safe altitude', detail: 'waypoint', alert: '', maint: 'FMS ROUTE TERRAIN' },
       261: { name: 'FLT_FMS_BELOW_MSA', sev: 'CAUTION', text: 'Below the minimum safe altitude of the active leg', detail: 'waypoint', alert: 'BELOW MSA', maint: 'FMS BELOW MSA' },
+      262: { name: 'FLT_FMS_FUEL_DEST', sev: 'CAUTION', text: 'Fuel predicted at the destination below the final reserve', detail: 'none', alert: 'DEST FUEL LOW', maint: 'FMS FUEL DEST' },
       340: { name: 'FLT_ELEC_DATA', sev: 'CAUTION', text: 'Electrical power monitor data missing or invalid for 1 s', detail: '0', alert: '', maint: 'ELEC DATA' },
       341: { name: 'FLT_ELEC_GEN_OFF', sev: 'CAUTION', text: 'Generator off line with its engine running for 1 s', detail: 'generator (0, 1)', alert: 'GEN 1 DISCON, GEN 2 DISCON', maint: 'ELEC GEN OFF' },
       342: { name: 'FLT_ELEC_BUS_OFF', sev: 'CAUTION', text: 'Bus voltage below 16 V for 0.5 s', detail: 'bus (0 DC BUS 1, 1 DC BUS 2, 2 ESS BUS)', alert: 'DC BUS 1 OFF, DC BUS 2 OFF, ESS BUS OFF', maint: 'ELEC BUS OFF' },

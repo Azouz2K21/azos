@@ -152,6 +152,7 @@ typedef enum {
     /* Backup control unit (docs/design/backup-fcs.md) */
     CAS_BACKUP_FCS,    /**< The backup control unit flies the aircraft (FLT_BACKUP_ACTIVE). */
     CAS_BACKUP_FAIL,   /**< The backup control unit is not heard: no backup (FLT_BACKUP_UNAVAIL). */
+    CAS_DEST_FUEL,     /**< Fuel predicted at the destination below the final reserve (FLT_FMS_FUEL_DEST). */
     CAS_COUNT
 } fcs_cas_t;
 
