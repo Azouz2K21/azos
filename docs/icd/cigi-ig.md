@@ -310,7 +310,7 @@ Event ID 1. Three data words (unsigned integers unless noted):
 
 | Word | Content |
 |---|---|
-| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bits 8-11 the view it shows (0 cockpit .. 4 free) |
+| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bit 6 its scenery has not loaded where the aircraft is (it draws flat ground at the simulator's height there and shows a note; `status.ig.no_scenery`), bits 8-11 the view it shows (0 cockpit .. 4 free) |
 | 2 | sound volume 0..1 (float) |
 | 3 | request: serial (low 16 bits; a new serial is a new request) and code (bits 16-23): 1 open the telemetry window, 2 open the ground station, 3 open the mission page, 4 open the launcher (`ui open telemetry\|groundstation\|mission\|launcher`), 5 acknowledge MASTER WARNING and MASTER CAUTION (`btn mw_ack`, `btn mc_ack`), 6 the IG quits from its menu, 7 fly again from here (`start ground_run n=.. e=.. hdg=..` where the aircraft is), 8 fly again from the start location (`start ground_run hdg=..` at the origin, with the heading of the last ground start there); the pilot aids (below): 9 engines one step up, 10 one step down, 11 HOVER, 12 ALT, 13 HDG, 14 SPD, 15 AUTO T/O, 16 AUTO LAND, 17 autopilot off, 18 the mission (FMS) engaged or disengaged, 19 the help card shown or hidden, 20 advice on, 21 advice off |
 
@@ -578,11 +578,13 @@ The status message to the ground station carries an `ig` object:
       "hot":{"valid":true,"msl":12.99,"local":15.99,"agl":14.15,"age":0.05},
       "origin":{"lat":52.3105000,"lon":4.7683000,"elev":-3.00},
       "ground":{"source":"ig","corr":-18.40,"target":-18.40,"answers":312},
-      "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase",
+      "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase","no_scenery":false,
       "solid":{"ig":true,"collide":true,"armed":true,"segments":33,"contacts":0,"crashes":0,
                "spot":{"check":true,"pending":false,"result":"clear","moved":0.0}}}
 ```
 
+`no_scenery`: the IG's scenery has not loaded where the aircraft is (IG state bit 6): it draws
+flat ground at the simulator's height there; the overlay page without `ig=1` then shows a note.
 `solid.ig`: the IG has solid scenery; `armed`: the hull has been clear since the start, a contact
 counts; `contacts`: reports received; `crashes`: flights ended by the scenery; `spot.result`:
 `checking`, `clear`, `moved`, `none found` or `not checked`; `spot.moved`: m.

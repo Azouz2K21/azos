@@ -403,6 +403,7 @@ static void forget_ig(ig_host_t *ig, world_t *w)
     memset(ig->ask, 0, sizeof(ig->ask));
     w->ground_ig = false;
     ig->ig_solid = false;
+    ig->ig_no_scenery = false;
     ig->coll_armed = false;
     ig->coll_clear_t = ig->now_s;
     ig->terrain_t = -1.0;

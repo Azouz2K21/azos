@@ -766,6 +766,11 @@ http://<simulator host:port>/overlay.html[?ig=1][&ws=<host:port>][&bg=<sky|groun
   while `ig.solid.spot.pending` in the status is true the page draws nothing (no card, no note, no
   help card), and the notes of that time are dropped. A status without the field counts as not
   loading.
+- Without `ig=1` it shows a lasting note, in the style of the state notes, while the image
+  generator's scenery has not loaded where the aircraft is (`ig.no_scenery` in the status is true;
+  `docs/icd/cigi-ig.md`, "Simulator commands and status"): "SCENERY NOT LOADED here (network): flat
+  ground at the simulator's height". The image generator draws that note itself, so with `ig=1`
+  the page leaves it out. A status without the field counts as loaded.
 
 ## Pilot guidance
 

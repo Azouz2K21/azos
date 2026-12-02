@@ -59,6 +59,7 @@ LAYOUT = {
 # AZOS identifiers of docs/icd/cigi-ig.md
 MAT_TERRAIN, MAT_BUILDING = 1, 2          # Material Mask bits and Material Codes
 STATE_SOLID = 32                          # IG state flags, bit 5: contacts reported, start spots checked
+STATE_NO_SCENERY = 64                     # bit 6: the scenery has not loaded where the aircraft is
 EVENT_STATE, EVENT_SPOT = 1, 2
 SPOT_CHECKING, SPOT_CLEAR, SPOT_MOVE, SPOT_NONE, SPOT_NOT_CHECKED = range(5)
 REQ_FLY_HERE, REQ_FLY_START = 7, 8
@@ -315,6 +316,7 @@ class MockIG:
         self.spot_answer = None   # the answer chosen for it
         self.spot_seen = 0        # checks asked by the simulator
         self.request = (0, 0)     # (serial, code) of the IG state event
+        self.state_flags = 0      # more IG state flags (STATE_NO_SCENERY)
         self.contact_t = None     # when the first report of the present contact went out
 
     def poll(self, timeout=0.0):
@@ -412,7 +414,7 @@ class MockIG:
         """What an IG with solid scenery adds to its message: its state, the start check answer and
         a contact of the hull."""
         view = self.components.get((1, 1), {}).get('state', 1)  # the host's view, shown
-        out = event_packet(EVENT_STATE, STATE_SOLID | (view << 8), float_word(0.0),
+        out = event_packet(EVENT_STATE, STATE_SOLID | self.state_flags | (view << 8), float_word(0.0),
                            self.request[0] | (self.request[1] << 16))
         st = self.sim_state
         if st is not None:
@@ -1066,6 +1068,14 @@ def _aids_checks(self):
                         and ig_modes() == (ws.status or {}).get('modes', {}).get('ap', []), 3.0)
     self.ok('menu "Autopilot": HOVER toggled, the engaged modes reach the IG', same0 and flipped,
             'before %s (IG %s), after %s (IG %s)' % (modes0, same0, (ws.status or {}).get('modes', {}).get('ap'), ig_modes()))
+    no_scenery = lambda: (ws.status or {}).get('ig', {}).get('no_scenery')
+    was = no_scenery()
+    ig.state_flags = STATE_NO_SCENERY
+    on = self.wait(lambda: no_scenery() is True, 2.0)
+    ig.state_flags = 0
+    off = self.wait(lambda: no_scenery() is False, 2.0)
+    self.ok('IG state bit 6: the scenery not loaded reaches the status (ig.no_scenery) and goes again',
+            was is False and on and off, 'before %s, set %s, cleared %s' % (was, on, off))
     self.cmd('ig collide on', 0.05)
     self.cmd('ig spot on', 0.05)
     ig.solid = False
