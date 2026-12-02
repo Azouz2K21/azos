@@ -1544,6 +1544,8 @@ static void host_port_exec_clock(void)
     azos_port_t p;
     azos_u32 a;
     azos_u32 b;
+    azos_u32 c0;
+    azos_u32 c1;
     azos_u64 w0;
     azos_u64 cpu_at;
     azos_port_host_init(&h, &p);
@@ -1560,13 +1562,17 @@ static void host_port_exec_clock(void)
         UT_EQ(b - a, h.exec_wall_us - cpu_at);
     }
     UT_ASSERT((azos_u64)(b - a) <= azos_port_host_wall_us() - cpu_at);
-    /* a 20 ms wait: processor time read, next to nothing added */
+    /* a 20 ms wait: processor time read, next to nothing added: no more than the processor time
+       the thread used meanwhile (on a loaded virtual machine that can be a millisecond) */
+    c0 = azos_port_host_cpu_us();
     a = p.exec_clock_us(p.ctx);
     azos_port_host_wait(20000u);
     b = p.exec_clock_us(p.ctx);
+    c1 = azos_port_host_cpu_us();
     UT_ASSERT(h.exec_cpu_wall_us > w0);
-    printf("    20 ms wait: %u us of execution time\n", (unsigned)(b - a));
-    UT_ASSERT(b - a < 5000u);
+    printf("    20 ms wait: %u us of execution time, %u us of processor time\n", (unsigned)(b - a),
+           (unsigned)(c1 - c0));
+    UT_ASSERT(b - a <= (c1 - c0) + AZOS_PORT_HOST_EXEC_ERR_US);
     /* a release start, marked by the stack paint as the kernel does before reading the start
        time, reads the processor time at once, without waiting for 100 us to pass */
     p.stack_paint(p.ctx, 0u);
@@ -1604,6 +1610,13 @@ static void h_hog(void)
     }
 }
 
+/* The most processor time the test's thread used in one tick of the last h_minor, measured by
+   the test around each tick: a release is part of a tick, so its execution time cannot be more.
+   On a virtual machine (WSL 2) that processor time includes the time the host took the virtual
+   processor away; under load it charged a release that slept 20 or 60 ms with 400 to 1000 us
+   (os-timing.md sections 6 and 7). */
+static azos_u32 h_tick_cpu_us;
+
 /* Run one minor frame on the host port; in real time each tick is released just before it.
    Returns the ticks that ended, in real time, later than the frame deadline after their release
    (a loaded host can hold the thread that long): only those can have missed the deadline. */
@@ -1611,15 +1624,44 @@ static unsigned h_minor(azos_bool realtime)
 {
     unsigned i;
     unsigned late = 0;
+    h_tick_cpu_us = 0u;
     for (i = 0; i < AZOS_TICKS_PER_MINOR; i++) {
+        azos_u32 c0;
+        azos_u32 used;
         h_rt.now_tick++;
         h_rt.release_us = realtime ? azos_port_host_wall_us() : 0u;
+        c0 = azos_port_host_cpu_us();
         azos_tick(&o_os);
+        used = azos_port_host_cpu_us() - c0;
+        if (used > h_tick_cpu_us) {
+            h_tick_cpu_us = used;
+        }
         if (realtime && (azos_port_host_wall_us() - h_rt.release_us > AZOS_PORT_HOST_DEADLINE_US)) {
             late++;
         }
     }
     return late;
+}
+
+/* Process a's release in the last h_minor (one per minor frame): its execution time is
+   processor time, never more than the tick's (to within the clock's error bound), so a wait in
+   real time is not counted; and it is a budget overrun exactly when it is above the budget. On a
+   quiet host a wait is charged some 10 to 100 us, far below the 300 us budget, so no overrun
+   follows; when the host took the processor for longer inside the tick, the overrun is correct
+   and the test says so instead of failing. Returns the overruns the release added. */
+static azos_u32 h_release_checked(const char *what, azos_u32 overruns_before)
+{
+    azos_u32 last = o_os.proc[0].last_us;
+    azos_u32 budget = o_procs[0].budget_us;
+    azos_u32 added = o_os.proc[0].overruns - overruns_before;
+    printf("    process a %s: execution time %u us (budget %u us), %u us of processor time in the tick\n",
+           what, (unsigned)last, (unsigned)budget, (unsigned)h_tick_cpu_us);
+    UT_ASSERT(last <= h_tick_cpu_us + AZOS_PORT_HOST_EXEC_ERR_US);
+    UT_EQ(added, (last > budget) ? 1u : 0u);
+    if ((last > budget) && (h_burn_us == 0u)) {
+        printf("    (the host held the thread inside the tick: a correct budget overrun)\n");
+    }
+    return added;
 }
 
 /* Whether the event log holds a missed deadline with at least this tick age. */
@@ -1635,10 +1677,11 @@ static azos_bool h_deadline_logged(azos_u32 age_us)
     return found;
 }
 
-/** The kernel on the host port: a process that waits for real time is within its budget; the
-    frame deadline catches a wait longer than 50 ms, but only when the backplane runs in real
-    time; a process that keeps the processor busy beyond its budget is still an overrun, measured
-    to within the clock's error bound. The port's stack services are used too: the stack paint
+/** The kernel on the host port: a process that waits for real time is charged its processor
+    time, not the wait, and so stays within its budget (unless the host holds the thread inside
+    the tick, which the test measures); the frame deadline catches a wait longer than 50 ms, but
+    only when the backplane runs in real time; a process that keeps the processor busy beyond its
+    budget is still an overrun, measured to within the clock's error bound. The port's stack services are used too: the stack paint
     marks each release start for the execution clock. */
 /* @verifies LLR-PORT-HOST-002 LLR-PORT-HOST-704 LLR-PORT-HOST-705 LLR-PORT-HOST-706 LLR-PORT-HOST-707 LLR-PORT-HOST-710 LLR-AZOS-SCH-006 LLR-AZOS-TIM-701 HLR-AZOS-070 HLR-AZOS-071 HLR-AZOS-072 HLR-AZOS-073 */
 static void host_port_budget_and_deadline(void)
@@ -1647,6 +1690,7 @@ static void host_port_budget_and_deadline(void)
     azos_port_t hp;
     unsigned late;
     azos_u32 misses;
+    azos_u32 ov;
     fixture();
     /* the host port's clocks and stack services in the test port (the test services ignore the
        context) */
@@ -1659,42 +1703,41 @@ static void host_port_budget_and_deadline(void)
     o_port.deadline_us = hp.deadline_us;
     start();
     o_hook[0] = h_hog;
-    /* 20 ms of real time in process a, not in real time: no budget overrun, no deadline */
+    /* 20 ms of real time in process a, not in real time: not execution time, no deadline */
     h_burn_us = 0u;
     h_wait_us = 20000u;
     (void)h_minor(AZOS_FALSE);
-    printf("    process a waited 20 ms: execution time %u us (budget 300 us)\n",
-           (unsigned)o_os.proc[0].last_us);
-    UT_EQ(o_os.proc[0].overruns, 0);
+    ov = h_release_checked("waited 20 ms", 0u);
     UT_EQ(o_os.deadline_misses, 0);
     /* the same in real time: within the 50 ms frame deadline (unless the host held the thread
        past it: a tick that ended within the deadline cannot have missed it) */
     late = h_minor(AZOS_TRUE);
     printf("    process a waited 20 ms in real time: %u missed deadline(s), %u tick(s) late\n",
            (unsigned)o_os.deadline_misses, late);
-    UT_EQ(o_os.proc[0].overruns, 0);
+    ov += h_release_checked("waited 20 ms in real time", ov);
     UT_ASSERT(o_os.deadline_misses <= late);
     misses = o_os.deadline_misses;
-    /* 60 ms in real time: deadline missed, still no budget overrun */
+    /* 60 ms in real time: deadline missed, still not execution time */
     h_wait_us = 60000u;
     late = h_minor(AZOS_TRUE);
     printf("    process a waited 60 ms in real time: %u missed deadline(s), %u tick(s) late\n",
            (unsigned)(o_os.deadline_misses - misses), late);
-    UT_EQ(o_os.proc[0].overruns, 0);
+    ov += h_release_checked("waited 60 ms in real time", ov);
     UT_ASSERT(o_os.deadline_misses >= misses + 1u);
     UT_ASSERT(o_os.deadline_misses <= misses + late);
     UT_ASSERT(h_deadline_logged(60000u));
     misses = o_os.deadline_misses;
-    /* 3 ms of processor time against a 300 us budget: an overrun, real time or not */
+    /* 3 ms of processor time against a 300 us budget: an overrun, real time or not, measured to
+       within the clock's error bound */
     h_wait_us = 0u;
     h_burn_us = 3000u;
     (void)h_minor(AZOS_FALSE);
-    printf("    process a burned 3 ms: execution time %u us\n", (unsigned)o_os.proc[0].last_us);
-    UT_EQ(o_os.proc[0].overruns, 1);
+    UT_EQ(h_release_checked("burned 3 ms", ov), 1);
     UT_EQ(azos_log_read(&o_os, 0, &e), AZOS_OK);
     UT_EQ(e.code, AZOS_FLT_BUDGET);
     UT_EQ(e.error, AZOS_ERR_BUDGET);
     UT_EQ(e.process, 0);
+    UT_EQ(e.detail, o_os.proc[0].last_us);
     UT_ASSERT(e.detail >= 3000u - AZOS_PORT_HOST_EXEC_ERR_US);  /* less the clock's error bound */
     UT_EQ(o_os.deadline_misses, misses);
     o_hook[0] = NULL;
