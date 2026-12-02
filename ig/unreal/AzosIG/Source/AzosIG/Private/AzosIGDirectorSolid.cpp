@@ -596,7 +596,6 @@ void AAzosIGDirector::UpdateFallbackGround(double Now)
 		EnableFlatGround();
 		UE_LOG(LogAzosIG, Warning, TEXT("Ground: no terrain loaded under the ownship for %.1f s (tiles %.0f %% loaded): flat ground at the simulator's height, %.1f m MSL"),
 			NoGroundS, TilesLoadedPct(), Host.Sim.SimGroundMslM);
-		ShowNote(TEXT("The scenery here has not loaded (network): flat ground at the simulator's height"), Now, MovedNoteS);
 	}
 }
 
@@ -642,7 +641,9 @@ void AAzosIGDirector::UpdateCrash(double Now)
 		bCrashScreen = true;
 		if (!Menu.IsOpen())
 		{
-			Menu.OpenCrash();
+			// (a simulator older than this IG does not know the "fly again" requests, and says so by
+			// not sending its ground height)
+			Menu.OpenCrash(Host.bHaveSim && Host.Sim.bHaveSimGround);
 			MenuInputMode(true);
 		}
 		const FAzosMenuModel M = MenuModel();
@@ -761,15 +762,17 @@ void AAzosIGDirector::DrawOverlay(UCanvas* Canvas)
 		Flash.BlendMode = SE_BLEND_Translucent;
 		Canvas->DrawItem(Flash);
 	}
-	if (Font != nullptr && Now < NoteUntil && !Note.IsEmpty())
+	// while the scenery under the aircraft is missing the picture says so, for as long as it lasts
+	const FString Shown = bFallbackGround ? FString(TEXT("SCENERY NOT LOADED here (network): flat ground at the simulator's height")) : Note;
+	if (Font != nullptr && (bFallbackGround || Now < NoteUntil) && !Shown.IsEmpty())
 	{
-		const float W = TextWidth(Canvas, Font, Note, NotePx * S) + NotePx * S * 2.0f;
+		const float W = TextWidth(Canvas, Font, Shown, NotePx * S) + NotePx * S * 2.0f;
 		const float H = NotePx * S * 2.0f;
 		const float X = Canvas->ClipX * 0.5f;
 		const float Y = Canvas->ClipY * 0.80f;
 		FCanvasTileItem Back(FVector2D(X - W * 0.5f, Y), FVector2D(W, H), NoteBack);
 		Back.BlendMode = SE_BLEND_Translucent;
 		Canvas->DrawItem(Back);
-		CentredText(Canvas, Font, Note, X, Y + NotePx * S * 0.45f, NotePx * S, NoteText);
+		CentredText(Canvas, Font, Shown, X, Y + NotePx * S * 0.45f, NotePx * S, NoteText);
 	}
 }

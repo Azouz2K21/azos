@@ -1680,7 +1680,7 @@ void AAzosIGDirector::HandleMenu(APlayerController* PC)
 	{
 		if (bCrashed && bCrashScreen)
 		{
-			Menu.OpenCrash(); // while the aircraft is crashed the crash screen is what a closed menu leaves
+			Menu.OpenCrash(Host.bHaveSim && Host.Sim.bHaveSimGround); // while the aircraft is crashed the crash screen is what a closed menu leaves
 			MenuInputMode(true);
 		}
 		return;

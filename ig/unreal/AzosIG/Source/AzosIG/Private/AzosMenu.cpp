@@ -89,13 +89,14 @@ void FAzosMenu::Close()
 	bConfirmQuit = false;
 }
 
-void FAzosMenu::OpenCrash()
+void FAzosMenu::OpenCrash(bool bFlyAgain)
 {
 	bOpen = true;
 	bCrashPage = true;
+	bCrashFlyAgain = bFlyAgain;
 	bFromCrash = false;
 	bConfirmQuit = false;
-	Current = CrashFlyHere;
+	Current = 0;
 	LastMouse = FVector2D(-1.0, -1.0);
 }
 
@@ -175,7 +176,7 @@ EAzosMenuAction FAzosMenu::Select(FAzosMenuModel& M)
 	}
 	if (bCrashPage)
 	{
-		switch (Current)
+		switch (Current + CrashFirst())
 		{
 		case CrashFlyHere:
 			return EAzosMenuAction::FlyHere;
@@ -199,7 +200,7 @@ EAzosMenuAction FAzosMenu::Select(FAzosMenuModel& M)
 			// nothing to resume after a crash: back to the crash screen
 			bCrashPage = true;
 			bFromCrash = false;
-			Current = CrashFlyHere;
+			Current = 0;
 			return EAzosMenuAction::None;
 		}
 		Close();
@@ -248,7 +249,7 @@ EAzosMenuAction FAzosMenu::Back()
 	{
 		bCrashPage = true;
 		bFromCrash = false;
-		Current = CrashFlyHere;
+		Current = 0;
 		return EAzosMenuAction::None;
 	}
 	Close();
@@ -346,7 +347,7 @@ void FAzosMenu::DrawCrash(UCanvas* C, const FAzosMenuModel& M)
 	const float W = CrashPanelWidthPx * S;
 	const float HeaderH = CrashTitlePx * S * 1.3f + Lines.Num() * CrashReasonPx * S * 1.3f + Pad * 1.4f;
 	const float FooterH = HintPx * S * 2.6f + Pad;
-	const float H = Pad + HeaderH + CrashItemCount * RowH + FooterH;
+	const float H = Pad + HeaderH + RowCount() * RowH + FooterH;
 	const float X0 = (C->ClipX - W) * 0.5f;
 	const float Y0 = (C->ClipY - H) * 0.5f;
 	Tile(C, 0.0f, 0.0f, C->ClipX, C->ClipY, ColCrashShade);
@@ -362,8 +363,9 @@ void FAzosMenu::DrawCrash(UCanvas* C, const FAzosMenuModel& M)
 	}
 	Y += Pad * 0.8f;
 	Rows.Reset();
-	for (int32 I = 0; I < CrashItemCount; ++I)
+	for (int32 I = 0; I < RowCount(); ++I)
 	{
+		const int32 Item = I + CrashFirst();
 		const FBox2D Row(FVector2D(X0 + Pad * 0.5f, Y), FVector2D(X0 + W - Pad * 0.5f, Y + RowH));
 		Rows.Add(Row);
 		if (I == Current)
@@ -371,8 +373,8 @@ void FAzosMenu::DrawCrash(UCanvas* C, const FAzosMenuModel& M)
 			Tile(C, Row.Min.X, Row.Min.Y, Row.Max.X - Row.Min.X, RowH, ColHighlight);
 		}
 		const float TextY = Y + (RowH - TextPx * S) * 0.5f;
-		Label(C, Font, RowNames[I], X0 + Pad, TextY, TextPx * S, ColText);
-		Label(C, Font, RowHints[I], 0.0f, TextY + (TextPx - HintPx) * S * 0.6f, HintPx * S, I == Current ? ColText : ColDim, X0 + W - Pad);
+		Label(C, Font, RowNames[Item], X0 + Pad, TextY, TextPx * S, ColText);
+		Label(C, Font, RowHints[Item], 0.0f, TextY + (TextPx - HintPx) * S * 0.6f, HintPx * S, I == Current ? ColText : ColDim, X0 + W - Pad);
 		Y += RowH;
 	}
 	Y += Pad * 0.6f;
