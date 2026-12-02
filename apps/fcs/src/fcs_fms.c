@@ -2101,8 +2101,11 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
  *      CRC and check) and path CRC of every other operating lane whose command message is fresh.
  * @llr LLR-FCS-FMS-076 The FMS process shall read the obstacle list through the HAL when the HAL
  *      has the service (marking it supported) and give the step the estimated wind.
+ * @llr LLR-FCS-FMS-077 Before the step the FMS process shall run the vision use (fcs_vis_lane_in)
+ *      and give the step the sensed obstacles kept; after it, send this lane's vision message
+ *      (fcs_vis_lane_out).
  * @trace HLR-FCS-120, HLR-FCS-121, HLR-FCS-122, HLR-FCS-123, HLR-FCS-133, HLR-FCS-212,
- *        HLR-FCS-140, HLR-FCS-141
+ *        HLR-FCS-140, HLR-FCS-141, HLR-FCS-300, HLR-FCS-304
  */
 void fcs_proc_fms(void *arg)
 {
@@ -2123,6 +2126,8 @@ void fcs_proc_fms(void *arg)
     in.obst_sup = l->hal->ops->obstacles_read != NULL;
     in.obst_rd = in.obst_sup && (l->hal->ops->obstacles_read(l->hal->ctx, &ob) == HAL_OK);
     in.obst = &ob;
+    fcs_vis_lane_in(l);
+    in.sensed = &p0->vis.set;
     for (j = 0u; j < HAL_LANES; j++) {
         if (!l->simplex && (j != l->lane) && p0->sens_fresh[j] &&
             (p0->rx_sens[j].state == (azos_u8)LS_OPERATE) && (in.n_peer < FMS_PEERS)) {
@@ -2169,6 +2174,7 @@ void fcs_proc_fms(void *arg)
     in.wind_e = n->wind_e;
 
     fcs_fms_step(&p0->fms, &in, &out);
+    fcs_vis_lane_out(l);
 
     p0->ap = (azos_u16)((p0->ap | out.ap_set) & (azos_u16)~out.ap_clr);
     if (out.disc) {

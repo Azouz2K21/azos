@@ -152,6 +152,8 @@ typedef enum {
     /* Backup control unit (docs/design/backup-fcs.md) */
     CAS_BACKUP_FCS,    /**< The backup control unit flies the aircraft (FLT_BACKUP_ACTIVE). */
     CAS_BACKUP_FAIL,   /**< The backup control unit is not heard: no backup (FLT_BACKUP_UNAVAIL). */
+    CAS_OBST_AHEAD,    /**< A sensed obstacle ahead, or the FMS avoiding one (FLT_VIS_AHEAD, FLT_VIS_FULL). */
+    CAS_VISION_FAIL,   /**< No valid sensed-obstacle report (FLT_VIS_FAIL). */
     CAS_COUNT
 } fcs_cas_t;
 
@@ -199,7 +201,7 @@ enum { RAW_TAT_OK = 1u << 0 };
 /* ---- Cross-channel data link messages -------------------------------------------------- */
 
 /** CCDL channels. */
-enum { CCDL_CH_SENSORS = 0, CCDL_CH_COMMANDS = 1, CCDL_CHANNELS = CCDL_CH_COMMANDS + 1 };
+enum { CCDL_CH_SENSORS = 0, CCDL_CH_COMMANDS = 1, CCDL_CH_VISION = CCDL_CH_COMMANDS + 1, CCDL_CHANNELS = CCDL_CH_VISION + 1 };
 
 /** Axis indices of fcs_claw_out_t::axis. */
 enum { AXIS_COLL = 0, AXIS_LON, AXIS_LAT, AXIS_PED, AXIS_COUNT };
@@ -538,6 +540,7 @@ typedef struct {
     fcs_fms_faults_t fms;             /**< Flight-management faults. */
     azos_u8 ccdl_rej[HAL_LANES][CCDL_CHANNELS]; /**< CCDL messages rejected recently, bit (1 << fcs_ccdl_result_t) per check, by sending lane and channel. */
     azos_u8 tail;                     /**< Tail rotor drive monitor and response (TLB_*). */
+    fcs_vis_faults_t vis;             /**< Faults of the vision use (fcs_vis.c). */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */
@@ -600,6 +603,7 @@ typedef struct {
     azos_u16 pwr_interrupts;           /**< Supply interrupts this lane rode through since start. */
     azos_u8 arl_stage;                 /**< Automatic autorotative landing stage (fcs_arl_stage_t). */
     azos_u8 backup;                    /**< Bit 0: backup mode seen on an own MCE channel; bit 1: backup link heard. */
+    fcs_vis_tlm_t vis;                 /**< Sensed obstacles kept: summary and one of them per frame (fcs_vis_tlm). */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */

@@ -143,6 +143,7 @@ typedef struct {
     fcs_cue_state_t cue;                         /**< Tactile cues of the active inceptors. */
     fcs_act_p0_t act;                            /**< Actuator management (fcs_act.c). */
     fcs_pwr_t pwr;                               /**< Lane power supply management (fcs_power.c). */
+    fcs_vis_t vis;                               /**< The vision computer's reports and the sensed obstacles kept (fcs_vis.c). */
 } fcs_p0_t;
 
 /** Exceedance monitors of an engine (fcs_engine_t::exc_n). */

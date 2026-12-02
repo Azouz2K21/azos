@@ -86,10 +86,10 @@
 /**
  * Number of cross-channel data link channels, count.
  *
- * Valid range 2 .. 2 count. Source: icd: channel byte of the CCDL HDLC frame, 0 sensors and 1
- * commands (docs/icd/avionics-buses.md section 4), HLR-HAL-006. Status: imported.
+ * Valid range 3 .. 3 count. Source: icd: channel byte of the CCDL HDLC frame, 0 sensors, 1 commands
+ * and 2 vision (docs/icd/avionics-buses.md section 4), HLR-HAL-006, HLR-FCS-301. Status: imported.
  */
-#define HAL_CCDL_CHANNELS 2u
+#define HAL_CCDL_CHANNELS 3u
 
 /**
  * Largest data-bus (telemetry) message, bytes.
@@ -163,7 +163,7 @@ AZOS_STATIC_ASSERT(((HAL_HYD) >= 2u) && ((HAL_HYD) <= 2u), prm_HAL_HYD);
 AZOS_STATIC_ASSERT(((HAL_FUEL_TANKS) >= 3u) && ((HAL_FUEL_TANKS) <= 3u), prm_HAL_FUEL_TANKS);
 AZOS_STATIC_ASSERT(((HAL_NVM_SIZE) >= 1024u) && ((HAL_NVM_SIZE) <= 65536u), prm_HAL_NVM_SIZE);
 AZOS_STATIC_ASSERT(((HAL_CCDL_MAX) >= 1u) && ((HAL_CCDL_MAX) <= 1024u), prm_HAL_CCDL_MAX);
-AZOS_STATIC_ASSERT(((HAL_CCDL_CHANNELS) >= 2u) && ((HAL_CCDL_CHANNELS) <= 2u), prm_HAL_CCDL_CHANNELS);
+AZOS_STATIC_ASSERT(((HAL_CCDL_CHANNELS) >= 3u) && ((HAL_CCDL_CHANNELS) <= 3u), prm_HAL_CCDL_CHANNELS);
 AZOS_STATIC_ASSERT(((HAL_BUS_MAX) >= 1u) && ((HAL_BUS_MAX) <= 65535u), prm_HAL_BUS_MAX);
 AZOS_STATIC_ASSERT(((HAL_MAINT_MAX) >= 2u) && ((HAL_MAINT_MAX) <= 255u), prm_HAL_MAINT_MAX);
 AZOS_STATIC_ASSERT(((HAL_ROUTE_MAX) >= 2u) && ((HAL_ROUTE_MAX) <= 255u), prm_HAL_ROUTE_MAX);

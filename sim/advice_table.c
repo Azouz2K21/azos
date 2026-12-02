@@ -846,6 +846,13 @@ static const advice_cause_t k_cause_85[] = { /* BACKUP FCS FAIL */
 static const advice_fault_ref_t k_fault_85[] = { /* BACKUP FCS FAIL */
     { (uint16_t)FLT_BACKUP_UNAVAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
+static const advice_fault_ref_t k_fault_86[] = { /* OBSTACLE AHEAD */
+    { (uint16_t)FLT_VIS_AHEAD, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+    { (uint16_t)FLT_VIS_FULL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_87[] = { /* VISION FAIL */
+    { (uint16_t)FLT_VIS_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1278,4 +1285,14 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Carry on: the flight computers fly the aircraft.", "Land as soon as practicable: there is no backup if the computers fail." }, 2u,
       "AZOS design: HLR-FCS-280, FLT_BACKUP_UNAVAIL after HLT_PERSIST_BACKUP (1 s); docs/design/backup-fcs.md; EHEST leaflet HE 11: land as soon as practicable",
       k_cause_85, 1u, k_fault_85, 1u, NULL, 0u, NULL, 0u },
+    { "OBSTACLE AHEAD", /* 86, caution */
+      "The cameras have found an obstacle on the track within 15 s, or the FMS is going round one they found.",
+      { "In a mission: check that the FMS turns away, or stops in a hover.", "Flying by hand: turn or climb away from it now.", "Look for it on the MAP and in the CAMERA window." }, 3u,
+      "AZOS design: HLR-FCS-305, HLR-FCS-306, HLR-FCS-307, FVS_AHEAD_S; docs/design/sensed-obstacles.md",
+      NULL, 0u, k_fault_86, 2u, NULL, 0u, NULL, 0u },
+    { "VISION FAIL", /* 87, caution */
+      "The cameras have given no usable obstacle report for 1 s: a camera, the vision computer or its links failed.",
+      { "Carry on: uploaded obstacles and those already found stay in the map.", "Keep clear of anything not on the map by eye; in a mission, watch the path ahead.", "Land as soon as practicable if you must fly low among unknown obstacles." }, 3u,
+      "AZOS design: HLR-FCS-308, FVS_FAIL_MS; docs/design/sensed-obstacles.md; EHEST leaflet HE 11: land as soon as practicable",
+      NULL, 0u, k_fault_87, 1u, NULL, 0u, NULL, 0u },
 };

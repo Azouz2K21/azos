@@ -1244,8 +1244,9 @@ export class MissionPanel {
     ctx.fillStyle = 'rgba(4, 7, 10, 0.35)'; // darken the map under the symbols
     ctx.fillRect(0, 0, W, H);
 
-    // obstacles, under the routes
+    // obstacles, under the routes; then those the flight computers sensed
     this.ed.draw(ctx);
+    this.ed.drawSensed(ctx);
 
     // airports and runways; map points
     for (const ap of [this.plan.dep, this.plan.dest]) {

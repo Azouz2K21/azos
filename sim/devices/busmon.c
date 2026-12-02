@@ -208,8 +208,10 @@ static void decode(const busmon_rec_t *r, char *s, size_t n)
         if (r->err) {
             snprintf(s, n, "bad frame (FCS, abort or short)");
         } else {
+            static const char *const ch_name[] = { "sensors", "commands", "vision" };
+            uint32_t ch = r->id & BP_BYTE_MASK;
             snprintf(s, n, "lane %c %s, %u bytes", 'A' + (int)((r->id >> BP_BITS_PER_BYTE) & BP_NIBBLE_MASK),
-                     (r->id & BP_BYTE_MASK) == 0u ? "sensors" : "commands", (unsigned)r->len);
+                     ch < sizeof(ch_name) / sizeof(ch_name[0]) ? ch_name[ch] : "channel ?", (unsigned)r->len);
         }
     } else if (r->bus == BUS_IMU) {
         snprintf(s, n, "diag %04X gyro %.2f %.2f %.2f deg/s", (unsigned)spi_get_u16(&d[0]),

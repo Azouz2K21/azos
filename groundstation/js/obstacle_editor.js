@@ -46,6 +46,8 @@ export const OBSED = Object.freeze({
   PROX: '#ff4a3a', // the obstacle the aircraft is too close to
   OK: '#3ee45e',
   WARN: '#ffb526',
+  SENSED: '#ff9d2e', // a sensed obstacle kept by the flight computers (the vision computer found it)
+  SENSED_FILL: 'rgba(255, 157, 46, 0.18)',
 });
 
 const D2R = Math.PI / 180;
@@ -177,6 +179,7 @@ export class ObstacleEditor {
     this.ob = (s && s.obstacles) || null;
     const mf = (s && s.mission && s.mission.fms) || null;
     this.fms = mf;
+    this.sensed = (s && s.mission && s.mission.sensed) || null; // kept by the flight computers
     this.cfg = (mf && mf.plan_cfg) || null;
     // a new path's pages take up to 3 s to arrive (path null): the previous one stays drawn
     if (!mf || mf.plan === 'OFF') this.path = null;
@@ -800,6 +803,34 @@ export class ObstacleEditor {
   /** The planner's path (status.mission.fms.path; the last complete one while a new one
       arrives): avoidance points marked, climb-over legs labelled, the leg to the active point
       white, a line from the aircraft to that point. */
+  /** The sensed obstacles the flight computers keep (status.mission.sensed): dashed orange boxes
+      with their identity and top; a top that was never seen is marked "OPEN". */
+  drawSensed(ctx) {
+    const sn = this.sensed;
+    if (!sn || !Array.isArray(sn.boxes)) return;
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    for (const b of sn.boxes) {
+      if (![b.n, b.e, b.hl, b.hw, b.hdg].every(isNum)) continue;
+      const h = b.hdg * D2R;
+      const c = Math.cos(h);
+      const s = Math.sin(h);
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, w]) =>
+        this._screen(b.n + a * b.hl * c - w * b.hw * s, b.e + a * b.hl * s + w * b.hw * c));
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fillStyle = OBSED.SENSED_FILL;
+      ctx.fill();
+      ctx.strokeStyle = OBSED.SENSED;
+      ctx.stroke();
+      const [x, y] = this._screen(b.n, b.e);
+      this.p._label(ctx, `SENSED ${b.id} ${b.open ? 'OPEN' : `▲${Math.round(b.top)} m`}`, x + 8, y - 8, OBSED.SENSED);
+    }
+    ctx.restore();
+  }
+
   drawPath(ctx) {
     const f = this.fms;
     const path = this.path || [];

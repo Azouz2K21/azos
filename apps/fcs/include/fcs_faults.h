@@ -287,7 +287,45 @@ typedef enum {
     /**
      * The backup control unit is not heard by the MCE channels of the lane for 1 s. Detail: lane.
      */
-    FLT_BACKUP_UNAVAIL = 361
+    FLT_BACKUP_UNAVAIL = 361,
+    /* Sensed obstacles: the vision computer's reports in the lanes (fcs_vis.c, fcs_health.c) */
+    /**
+     * No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen: the
+     * vision computer, its cameras or its links have failed. Detail: status bits of the last report
+     * voted (HAL_VIS_ST_*).
+     */
+    FLT_VIS_FAIL = 280,
+    /**
+     * This lane's link from the vision computer has carried no accepted report for 0.5 s, once one
+     * has been heard. Detail: none.
+     */
+    FLT_VIS_LINK = 281,
+    /**
+     * A report on this lane's link from the vision computer was refused (held 2 s). Detail: reason:
+     * 1-10 the report check (vis_icd_result_t), 16 counter not advancing, 17 pictures too old, 18
+     * too long.
+     */
+    FLT_VIS_REPORT = 282,
+    /**
+     * The lanes have offered different sensed-obstacle reports with the same counter, or kept
+     * different sensed obstacles, for 1 s. Detail: disagreeing lanes, bit per lane.
+     */
+    FLT_VIS_VOTE = 283,
+    /**
+     * A sensed obstacle was refused as implausible: too far from the aircraft, too small or too
+     * large, or its top too far from the ground (held 2 s). Detail: its identity.
+     */
+    FLT_VIS_IMPLAUSIBLE = 284,
+    /**
+     * A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and
+     * for 3 s after). Detail: kept sensed obstacle.
+     */
+    FLT_VIS_AHEAD = 285,
+    /**
+     * A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover.
+     * Detail: sensed obstacles left out.
+     */
+    FLT_VIS_FULL = 286
 } fcs_fault_t;
 
 /**
@@ -532,7 +570,27 @@ typedef azos_u16 fcs_fault_code_t;
       "The backup control unit flies the aircraft: an MCE channel of the lane is in backup "       \
       "mode")                                                                                      \
     X(FLT_BACKUP_UNAVAIL, 361u, AZOS_SEV_CAUTION,                                                  \
-      "The backup control unit is not heard by the MCE channels of the lane for 1 s")
+      "The backup control unit is not heard by the MCE channels of the lane for 1 s")              \
+    X(FLT_VIS_FAIL, 280u, AZOS_SEV_CAUTION,                                                        \
+      "No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen: "      \
+      "the vision computer, its cameras or its links have failed")                                 \
+    X(FLT_VIS_LINK, 281u, AZOS_SEV_ADVISORY,                                                       \
+      "This lane's link from the vision computer has carried no accepted report for 0.5 s, "       \
+      "once one has been heard")                                                                   \
+    X(FLT_VIS_REPORT, 282u, AZOS_SEV_ADVISORY,                                                     \
+      "A report on this lane's link from the vision computer was refused (held 2 s)")              \
+    X(FLT_VIS_VOTE, 283u, AZOS_SEV_ADVISORY,                                                       \
+      "The lanes have offered different sensed-obstacle reports with the same counter, or kept "   \
+      "different sensed obstacles, for 1 s")                                                       \
+    X(FLT_VIS_IMPLAUSIBLE, 284u, AZOS_SEV_ADVISORY,                                                \
+      "A sensed obstacle was refused as implausible: too far from the aircraft, too small or "     \
+      "too large, or its top too far from the ground (held 2 s)")                                  \
+    X(FLT_VIS_AHEAD, 285u, AZOS_SEV_CAUTION,                                                       \
+      "A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one "    \
+      "(and for 3 s after)")                                                                       \
+    X(FLT_VIS_FULL, 286u, AZOS_SEV_CAUTION,                                                        \
+      "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a "      \
+      "hover")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -700,6 +758,13 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_PWR_REJOIN, 353u, "PWR REJOIN")                                                          \
     X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")                                              \
     X(FLT_BACKUP_ACTIVE, 360u, "BACKUP ACTIVE")                                                    \
-    X(FLT_BACKUP_UNAVAIL, 361u, "BACKUP UNAVAILABLE")
+    X(FLT_BACKUP_UNAVAIL, 361u, "BACKUP UNAVAILABLE")                                              \
+    X(FLT_VIS_FAIL, 280u, "VISION FAIL")                                                           \
+    X(FLT_VIS_LINK, 281u, "VISION LINK")                                                           \
+    X(FLT_VIS_REPORT, 282u, "VISION REPORT")                                                       \
+    X(FLT_VIS_VOTE, 283u, "VISION VOTE")                                                           \
+    X(FLT_VIS_IMPLAUSIBLE, 284u, "VISION IMPLAUSIBLE")                                             \
+    X(FLT_VIS_AHEAD, 285u, "OBSTACLE AHEAD")                                                       \
+    X(FLT_VIS_FULL, 286u, "VISION MAP FULL")
 
 #endif /* FCS_FAULTS_H */

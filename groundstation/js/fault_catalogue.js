@@ -190,6 +190,13 @@ export const FAULT_CATALOGUES = Object.freeze({
       354: { name: 'FLT_PWR_REJOIN_LIMIT', sev: 'CAUTION', text: 'A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure', detail: 'lane', alert: '', maint: 'PWR REJOIN LIMIT' },
       360: { name: 'FLT_BACKUP_ACTIVE', sev: 'WARNING', text: 'The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode', detail: 'lane', alert: 'BACKUP FCS', maint: 'BACKUP ACTIVE' },
       361: { name: 'FLT_BACKUP_UNAVAIL', sev: 'CAUTION', text: 'The backup control unit is not heard by the MCE channels of the lane for 1 s', detail: 'lane', alert: 'BACKUP FCS FAIL', maint: 'BACKUP UNAVAILABLE' },
+      280: { name: 'FLT_VIS_FAIL', sev: 'CAUTION', text: 'No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen: the vision computer, its cameras or its links have failed', detail: 'status bits of the last report voted (HAL_VIS_ST_*)', alert: 'VISION FAIL', maint: 'VISION FAIL' },
+      281: { name: 'FLT_VIS_LINK', sev: 'ADVISORY', text: 'This lane\'s link from the vision computer has carried no accepted report for 0.5 s, once one has been heard', detail: 'none', alert: '', maint: 'VISION LINK' },
+      282: { name: 'FLT_VIS_REPORT', sev: 'ADVISORY', text: 'A report on this lane\'s link from the vision computer was refused (held 2 s)', detail: 'reason: 1-10 the report check (vis_icd_result_t), 16 counter not advancing, 17 pictures too old, 18 too long', alert: '', maint: 'VISION REPORT' },
+      283: { name: 'FLT_VIS_VOTE', sev: 'ADVISORY', text: 'The lanes have offered different sensed-obstacle reports with the same counter, or kept different sensed obstacles, for 1 s', detail: 'disagreeing lanes, bit per lane', alert: '', maint: 'VISION VOTE' },
+      284: { name: 'FLT_VIS_IMPLAUSIBLE', sev: 'ADVISORY', text: 'A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)', detail: 'its identity', alert: '', maint: 'VISION IMPLAUSIBLE' },
+      285: { name: 'FLT_VIS_AHEAD', sev: 'CAUTION', text: 'A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)', detail: 'kept sensed obstacle', alert: 'OBSTACLE AHEAD', maint: 'OBSTACLE AHEAD' },
+      286: { name: 'FLT_VIS_FULL', sev: 'CAUTION', text: 'A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover', detail: 'sensed obstacles left out', alert: 'OBSTACLE AHEAD', maint: 'VISION MAP FULL' },
     }),
   }),
   hal_bus: Object.freeze({

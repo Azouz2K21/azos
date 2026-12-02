@@ -1,0 +1,370 @@
+/* GENERATED from params/fcs_vis.ini by tools/gen_params.py - do not edit. */
+/**
+ * @file fcs_vis_params.h
+ * @brief Sensed obstacles in the lanes: checks of the vision computer's reports, their vote across
+ *        the lanes, the persistence and plausibility a sensed obstacle needs before the flight
+ *        management acts on it (fcs_vis.c).
+ *
+ * Times in ms (counted in FMS steps of 25 ms, FMS_STEPS), distances and heights in m. The
+ * reasons and the measurements are in docs/design/sensed-obstacles.md.
+ *
+ * Domain: airborne, DAL A. Every value, its unit, range and source is defined in params/fcs_vis.ini;
+ * change it there and run python tools/gen_params.py (docs/design/parameters.md).
+ *
+ * @llr LLR-PRM-FCS-FVS-001 fcs_vis_params.h shall define each parameter of params/fcs_vis.ini with
+ *      the value and type written there, and the compilation shall stop when an integer parameter
+ *      is outside its min .. max range.
+ * @trace HLR-AZOS-060
+ */
+#ifndef FCS_VIS_PARAMS_H
+#define FCS_VIS_PARAMS_H
+
+#include "fcs_ccdl_params.h"
+#include "hal_vision_params.h"
+#include "azos/azos_types.h"
+
+/* ---- Sizes ----------------------------------------------------------------------------------- */
+
+/**
+ * Vision identities followed at once, count.
+ *
+ * Twice the obstacles of one report (HAL_VIS_OBST_MAX, 8): the nearest eight change as the aircraft
+ * flies, and an identity must keep its persistence count while it is out of the report. Valid range
+ * 8 .. 64 count. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_TRK_MAX 16u
+
+/**
+ * Sensed obstacles the lanes keep and put in the obstacle map, count.
+ *
+ * As many as one report holds. The planner's map holds PLN_OBST_MAX (32) obstacles; the uploaded
+ * ones always go in first, the sensed ones take the room left. Valid range 1 .. 32 count. Source:
+ * design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_BOX_MAX 8u
+
+/* ---- Reports and vote ------------------------------------------------------------------------ */
+
+/**
+ * Time a lane offers its last accepted report to the vote after it arrived, ms.
+ *
+ * Reports come at 40 Hz: six FMS steps ride over a few lost or refused reports without offering one
+ * older than the vision computer's own pace check allows. Valid range 25 .. 1000 ms. Source:
+ * design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_FRESH_MS 150u
+
+/**
+ * Report refused when its pictures were exposed longer ago than this when it was sent, ms.
+ *
+ * The vision computer clears its PACE bit at the same age (HLR-VIS-033); the lanes check it
+ * themselves rather than trust the bit. Valid range 100 .. 2000 ms. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AGE_MAX_MS 400u
+
+/**
+ * Own link without an accepted new report this long, once the vision computer has been heard: VIS
+ * LINK, ms.
+ *
+ * Twenty reports: longer than any gap of a healthy link; the other lanes' copies keep the function
+ * meanwhile (the vote). Valid range 50 .. 5000 ms. Source: design: sensed-obstacles.md. Status:
+ * assumed.
+ */
+#define FVS_LINK_MS 500u
+
+/**
+ * No valid voted report this long, once one has been seen: VISION FAIL, ms.
+ *
+ * Ten pictures. Shorter would flash the caution on a single bad picture; longer leaves the crew
+ * unaware while the aircraft covers 50 m a second. Valid range 100 .. 10000 ms. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_FAIL_MS 1000u
+
+/**
+ * Lanes offering reports without a majority this long: VIS VOTE, ms.
+ *
+ * A lane a report behind the others makes a step without a majority now and then; a second of it is
+ * a fault. Valid range 100 .. 10000 ms. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_VOTE_MS 1000u
+
+/* ---- Persistence and plausibility ------------------------------------------------------------ */
+
+/**
+ * An identity must have been in the voted reports for this long before the lanes act on it, ms.
+ *
+ * With FVS_CONFIRM_N, three pictures: the vision computer already needs three before it reports
+ * (HLR-VIS-032); 0.3 s more costs 15 m at 50 m/s and drops the identities that flicker for a
+ * picture or two (the false detection scenario). Valid range 0 .. 5000 ms. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_CONFIRM_MS 300u
+
+/**
+ * and in at least this many of its pictures, count.
+ *
+ * See FVS_CONFIRM_MS. Valid range 1 .. 255 count. Source: design: sensed-obstacles.md. Status:
+ * assumed.
+ */
+#define FVS_CONFIRM_N 3u
+
+/**
+ * An identity not yet acted on is forgotten when not seen for this long, ms.
+ *
+ * Ten pictures: an identity that comes back after that starts its persistence again. Valid range
+ * 100 .. 10000 ms. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_DROP_MS 1000u
+
+/**
+ * A refused report or obstacle keeps its maintenance fault this long, ms.
+ *
+ * Long enough for the fault log and the maintenance page to show a single refusal. Valid range 0 ..
+ * 60000 ms. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_HOLD_MS 2000u
+
+/**
+ * A sensed obstacle whose centre is farther from the aircraft is refused as implausible, m.
+ *
+ * The vision computer reports obstacles whose near side is within 400 m (HLR-VIS-032); the largest
+ * box it builds reaches 300 m beyond. More is a wrong position. Valid range 100 .. 5000 m. Source:
+ * design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_PLACE_MAX_M 700.0f
+
+/**
+ * Smallest half length or half width of a plausible sensed obstacle, m.
+ *
+ * The map's cells are 4 m: the smallest box it builds has half sizes of 2 m. Valid range 0 .. 10 m.
+ * Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_HALF_MIN_M 0.5f
+
+/**
+ * Largest half length or half width of a plausible sensed obstacle, m.
+ *
+ * A wall 1 km long seen whole gives 500 m; the map window (2 km) bounds any box. Valid range 10 ..
+ * 1500 m. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_HALF_MAX_M 600.0f
+
+/**
+ * A sensed obstacle whose top is more than this below the ground under the aircraft is refused as
+ * implausible, m.
+ *
+ * The ground ahead may fall below the ground under the aircraft; 50 m within 700 m is steeper than
+ * the terrain the aircraft follows. Valid range 0 .. 1000 m. Source: design: sensed-obstacles.md.
+ * Status: assumed.
+ */
+#define FVS_TOP_LOW_M 50.0f
+
+/**
+ * and whose top is more than this above it, m.
+ *
+ * Higher than any structure; an open top is reported as what was seen, not as this. Valid range 100
+ * .. 10000 m. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_TOP_HIGH_M 1500.0f
+
+/* ---- Sensed obstacles kept ------------------------------------------------------------------- */
+
+/**
+ * A kept obstacle's box grows to hold the newly reported box when that passes it by more than this,
+ * m.
+ *
+ * The box only grows (the careful side): it never shrinks, so a later, smaller estimate cannot let
+ * a path closer. The tolerance keeps the map (and the plan) from changing at every picture for the
+ * box's metre-scale wander. Valid range 0 .. 50 m. Source: design: sensed-obstacles.md. Status:
+ * assumed.
+ */
+#define FVS_GROW_TOL_M 3.0f
+
+/**
+ * Added to the top of an obstacle whose top was not seen (above the picture), m.
+ *
+ * Its top is at least what was seen; 300 m makes the planner go round it, never over it. Valid
+ * range 0 .. 2000 m. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_OPEN_TOP_M 300.0f
+
+/**
+ * A kept sensed obstacle is forgotten once its centre is this far from the aircraft, m.
+ *
+ * Behind the aircraft or far beside the route: no longer in the way. Until then it stays, whether
+ * or not the vision computer still reports it (it may have failed). Valid range 500 .. 20000 m.
+ * Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_KEEP_M 2000.0f
+
+/* ---- Obstacle ahead and the stop ------------------------------------------------------------- */
+
+/**
+ * OBSTACLE AHEAD: a kept obstacle within this time along the ground track, s.
+ *
+ * At 30 m/s, 450 m: the range at which the vision computer reports (400 m) is within it, so the
+ * caution comes with the first kept obstacle on the track; at 50 m/s (750 m) it still leaves the
+ * crew 15 s. Valid range 1 .. 120 s. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_S 15.0f
+
+/**
+ * and passing closer than this beside its footprint, m.
+ *
+ * The proximity distance (PLN_PROX_D): a path planned round the obstacle passes at the planner's
+ * margin (25 m) and does not raise it. Valid range 0 .. 200 m. Source: design: sensed-obstacles.md.
+ * Status: assumed.
+ */
+#define FVS_AHEAD_D_M 15.0f
+
+/**
+ * and with the aircraft lower than this above its top, m.
+ *
+ * The planner's vertical clearance (PLN_V_CLR). Valid range 0 .. 200 m. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_H_M 15.0f
+
+/**
+ * Ground speed below which no obstacle counts as ahead, m/s.
+ *
+ * In the hover the track has no direction worth projecting. Valid range 0 .. 20 m/s. Source:
+ * design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_V 3.0f
+
+/**
+ * OBSTACLE AHEAD stays this long after its condition ends, ms.
+ *
+ * A caution that comes and goes within a turn is noise to the crew. Valid range 0 .. 30000 ms.
+ * Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_AHEAD_HOLD_MS 3000u
+
+/**
+ * Deceleration counted on to stop: that of the automatic hover the hold engages, m/s^2.
+ *
+ * The FMS hold engages HOVER, which winds the speed down at GUI_AH_DECEL (1.5 m/s^2; the unit tests
+ * check that the two are equal). Valid range 0.1 .. 5 m/s^2. Source: design: sensed-obstacles.md.
+ * Status: assumed.
+ */
+#define FVS_STOP_DECEL 1.5f
+
+/**
+ * Time from the hold to the deceleration counted on to stop, s.
+ *
+ * The speed reference starts to wind down at once; the aircraft follows it within about a second
+ * (control-law-design.md 5.3). Valid range 0 .. 10 s. Source: design: sensed-obstacles.md. Status:
+ * assumed.
+ */
+#define FVS_STOP_REACT_S 1.0f
+
+/**
+ * Added to the stopping distance: the hold starts while the obstacle's margin is farther than the
+ * stop plus this, m.
+ *
+ * The planner's margin (25 m) is the edge counted; 30 m more covers the error of the box's near
+ * side at 300 m (median -5 to -33 m, on the near side: docs/design/vision.md section 9). Valid
+ * range 0 .. 500 m. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_STOP_BUF_M 30.0f
+
+/**
+ * Distance along the path flown checked against the kept obstacles, m.
+ *
+ * Beyond any stopping distance (833 m at 50 m/s) and the farthest reported obstacle. Valid range
+ * 100 .. 20000 m. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_LOOK_M 3000.0f
+
+/**
+ * A path leg crosses an obstacle's margin when more than this of it lies inside, m.
+ *
+ * The planner's paths touch the margins at their corners; a touch is not a crossing. Valid range 0
+ * .. 20 m. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_CLIP_MIN_M 1.0f
+
+/* ---- Message on CCDL channel 2 (docs/icd/avionics-buses.md section 4) ------------------------ */
+
+/**
+ * Message type in byte 1: lane vision message (channel 2), ASCII 'V'.
+ *
+ * ICD. Valid range 0 .. 255. Source: icd. Status: assumed.
+ */
+#define FVS_MSG_TYPE 0x56u
+
+/**
+ * One obstacle in the message: identity, confidence, flags, age (one byte each), latitude and
+ * longitude codes, half length, half width, heading and top, bytes.
+ *
+ * The record of the report (docs/icd/vision-report.md section 3). Valid range 28 .. 28 bytes.
+ * Source: icd. Status: assumed.
+ */
+#define FVS_MSG_OBST_BYTES 28u
+
+/**
+ * Payload before and after the obstacles: offered (1), message counter (4), frame counter (4),
+ * exposure (4), status (1), obstacle count (1), kept set CRC (4), bytes.
+ *
+ * ICD. Valid range 19 .. 19 bytes. Source: icd. Status: assumed.
+ */
+#define FVS_MSG_FIXED 19u
+
+/**
+ * Payload of the vision message, bytes.
+ *
+ * ICD. Source: icd. Status: assumed.
+ */
+#define FVS_MSG_PAYLOAD (FVS_MSG_FIXED + (HAL_VIS_OBST_MAX * FVS_MSG_OBST_BYTES))
+
+/**
+ * Whole vision message, bytes.
+ *
+ * HAL_CCDL_MAX at most. ICD. Source: icd. Status: assumed.
+ */
+#define FVS_MSG_BYTES (FCS_CCDL_HDR_BYTES + FVS_MSG_PAYLOAD + FCS_CCDL_CRC_BYTES)
+
+/**
+ * One kept obstacle serialised for the set CRC: latitude and longitude codes, half length, half
+ * width, heading, top, identity, open, bytes.
+ *
+ * Byte by byte, so the CRC is the same in every lane whatever the memory layout. Valid range 26 ..
+ * 26 bytes. Source: design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_BOX_BYTES 26u
+
+/* ---- Telemetry ------------------------------------------------------------------------------- */
+
+/**
+ * Each kept obstacle is given in the telemetry for this long, in turn, ms.
+ *
+ * The ground station reads the status a few times a second (PLN_TLM_HOLD_MS for the path's pages);
+ * eight obstacles come round in 4 s. Valid range 25 .. 5000 ms. Source: design:
+ * sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_TLM_HOLD_MS 500u
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT(((FVS_TRK_MAX) >= 8u) && ((FVS_TRK_MAX) <= 64u), prm_FVS_TRK_MAX);
+AZOS_STATIC_ASSERT(((FVS_BOX_MAX) >= 1u) && ((FVS_BOX_MAX) <= 32u), prm_FVS_BOX_MAX);
+AZOS_STATIC_ASSERT(((FVS_FRESH_MS) >= 25u) && ((FVS_FRESH_MS) <= 1000u), prm_FVS_FRESH_MS);
+AZOS_STATIC_ASSERT(((FVS_AGE_MAX_MS) >= 100u) && ((FVS_AGE_MAX_MS) <= 2000u), prm_FVS_AGE_MAX_MS);
+AZOS_STATIC_ASSERT(((FVS_LINK_MS) >= 50u) && ((FVS_LINK_MS) <= 5000u), prm_FVS_LINK_MS);
+AZOS_STATIC_ASSERT(((FVS_FAIL_MS) >= 100u) && ((FVS_FAIL_MS) <= 10000u), prm_FVS_FAIL_MS);
+AZOS_STATIC_ASSERT(((FVS_VOTE_MS) >= 100u) && ((FVS_VOTE_MS) <= 10000u), prm_FVS_VOTE_MS);
+AZOS_STATIC_ASSERT((FVS_CONFIRM_MS) <= 5000u, prm_FVS_CONFIRM_MS);
+AZOS_STATIC_ASSERT(((FVS_CONFIRM_N) >= 1u) && ((FVS_CONFIRM_N) <= 255u), prm_FVS_CONFIRM_N);
+AZOS_STATIC_ASSERT(((FVS_DROP_MS) >= 100u) && ((FVS_DROP_MS) <= 10000u), prm_FVS_DROP_MS);
+AZOS_STATIC_ASSERT((FVS_HOLD_MS) <= 60000u, prm_FVS_HOLD_MS);
+AZOS_STATIC_ASSERT((FVS_AHEAD_HOLD_MS) <= 30000u, prm_FVS_AHEAD_HOLD_MS);
+AZOS_STATIC_ASSERT((FVS_MSG_TYPE) <= 255u, prm_FVS_MSG_TYPE);
+AZOS_STATIC_ASSERT(((FVS_MSG_OBST_BYTES) >= 28u) && ((FVS_MSG_OBST_BYTES) <= 28u), prm_FVS_MSG_OBST_BYTES);
+AZOS_STATIC_ASSERT(((FVS_MSG_FIXED) >= 19u) && ((FVS_MSG_FIXED) <= 19u), prm_FVS_MSG_FIXED);
+AZOS_STATIC_ASSERT(((FVS_BOX_BYTES) >= 26u) && ((FVS_BOX_BYTES) <= 26u), prm_FVS_BOX_BYTES);
+AZOS_STATIC_ASSERT(((FVS_TLM_HOLD_MS) >= 25u) && ((FVS_TLM_HOLD_MS) <= 5000u), prm_FVS_TLM_HOLD_MS);
+
+#endif /* FCS_VIS_PARAMS_H */

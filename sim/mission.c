@@ -419,6 +419,8 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
     if (k < size) k += terrain_job_json(&w->tj, out + k, size - k);
     PUT(",\"fms\":");
     if (k < size) k += sim_fms_path_json(w, src, out + k, size - k); /* the planned path (fms_path.c) */
+    PUT(",\"sensed\":");
+    if (k < size) k += sim_vision_sensed_json(w, src, out + k, size - k); /* kept by the lanes (vision_unit.c) */
     PUT("}");
 #undef PUT
     if (k >= size) {
