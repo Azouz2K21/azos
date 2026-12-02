@@ -73,6 +73,7 @@ typedef struct {
     bool tgt_close;      /**< A box kept over the target came from one. */
     unsigned tgt_need;   /**< The pictures that identity had to be counted in. */
     unsigned ahead_n;    /**< Times OBSTACLE AHEAD came on (lane A). */
+    double ahead_last;   /**< When it last came on, s (-1: never). */
     unsigned fail_n;     /**< Times VISION FAIL came on. */
     unsigned voice_n;    /**< Voice messages of those two cautions (sim/aural.c, as the cockpit sounds them). */
     unsigned plan_n;     /**< Planner jobs started by lane A's FMS. */
@@ -188,6 +189,7 @@ static void vrun_reset(vrun_t *r)
     r->ready_t = -1.0;
     r->held_gs = 1e9;
     r->ahead_t = -1.0;
+    r->ahead_last = -1.0;
     r->fail_t = -1.0;
     r->ghost_d = 1e9;
     r->stop_t = -1.0;
@@ -257,7 +259,10 @@ static void watch(vrun_t *r, double *set_bad_s)
     }
     if (has_cas(0, CAS_OBST_AHEAD) && r->ahead_t < 0.0) r->ahead_t = r->t;
     if (has_cas(0, CAS_VISION_FAIL) && r->fail_t < 0.0) r->fail_t = r->t;
-    if (has_cas(0, CAS_OBST_AHEAD) && !r->was_ahead) r->ahead_n++;
+    if (has_cas(0, CAS_OBST_AHEAD) && !r->was_ahead) {
+        r->ahead_n++;
+        r->ahead_last = r->t;
+    }
     if (has_cas(0, CAS_VISION_FAIL) && !r->was_fail) r->fail_n++;
     if (f->plan.state == (uint8_t)PLN_BUSY && !r->was_busy) r->plan_n++;
     r->was_ahead = has_cas(0, CAS_OBST_AHEAD);
@@ -407,8 +412,9 @@ static void report(const char *name, const vrun_t *r)
     printf("    false obstacles kept: %u in the flight, at most %u at once; FMS proximity hover: %s; first sightings much "
            "nearer than expected: %u\n",
            r->off_n, (unsigned)r->other_max, r->prox ? "yes" : "no", r->close_n);
-    printf("    OBSTACLE AHEAD came %u times, VISION FAIL %u times, their voice messages %u; planner jobs %u\n", r->ahead_n,
-           r->fail_n, r->voice_n, r->plan_n);
+    printf("    OBSTACLE AHEAD came %u times (the last at %.1f s), VISION FAIL %u times, their voice messages %u; planner "
+           "jobs %u\n",
+           r->ahead_n, r->ahead_last, r->fail_n, r->voice_n, r->plan_n);
 }
 
 /** The checks every mission that should reach its landing point passes. */
