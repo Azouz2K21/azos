@@ -1199,7 +1199,17 @@ void AAzosIGDirector::ServiceHot(const TArray<FAzosHotAsk>& Requests)
 			const double Now = FPlatformTime::Seconds();
 			const double DN = (R.Lat - OwnAskLat) * MetresPerDegree;
 			const double DE = (R.Lon - OwnAskLon) * MetresPerDegree * FMath::Cos(FMath::DegreesToRadians(R.Lat));
-			if (bHaveOwnAsk && FMath::Sqrt(DN * DN + DE * DE) > HotJumpM)
+			if (!bHaveOwnAsk)
+			{
+				// the first place asked (an IG that comes to an aircraft already flying gets no start
+				// check): the tiles there are coarse at first, a coarse tile can stand hundreds of
+				// metres above the ground, and an answer from it ends the flight
+				bHotHold = true;
+				HotHoldSince = Now;
+				Slot.bTracedSince = Slot.bInFlight;
+				UE_LOG(LogAzosIG, Display, TEXT("Ground: terrain answers wait for the tiles where the aircraft is"));
+			}
+			else if (FMath::Sqrt(DN * DN + DE * DE) > HotJumpM)
 			{
 				bHotHold = true; // a jump: the tiles there are coarse for a while
 				HotHoldSince = Now;

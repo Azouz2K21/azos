@@ -365,9 +365,11 @@ What is seen is what is hit. The Unreal IG answers HOT with a line trace against
 draws (Cesium World Terrain with its physics meshes; the OSM buildings and the ownship are left
 out); where a tile has no physics mesh yet, with the most detailed tile height (later, with its
 request's frame, and dropped if the host has used that frame number again meanwhile). The IG
-answers only once its datum is known (below), and after the ownship jumps more than 1 km (a start
+answers only once its datum is known (below), and for the first place it is asked about (an IG
+that comes to an aircraft already flying) and after the ownship jumps more than 1 km (a start
 elsewhere) only once the tiles there are loaded (at least 1 s, at most 25 s): a coarse tile can be
-hundreds of metres off in the mountains. The host keeps the point of each ownship request (16, by
+hundreds of metres off near mountains (an IG that came to an aircraft hovering at 66 m MSL at KPDX
+answered 527 m from its first tiles). Hull contacts are not reported meanwhile either. The host keeps the point of each ownship request (16, by
 the frame's 4 low bits) and the start it belongs to, and, with an answer for the frame that asked,
 takes
 
