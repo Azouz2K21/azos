@@ -1918,7 +1918,8 @@ hal_status_t hal_sitl_air_read(void *ctx, hal_air_t *out)
  *
  * @llr LLR-HAL-BUS-146 hal_sitl_radalt_read shall report BP_FLT_NULL_RADALT and return HAL_E_PARAM
  *      for a NULL output; otherwise give the radio height (164) in m and return HAL_OK when the
- *      label is valid (no computed data when out of track) and HAL_E_INVALID otherwise.
+ *      label is valid, HAL_E_NCD when it is fresh with SSM no computed data (the altimeter out of
+ *      track: above its range), and HAL_E_INVALID otherwise (failure warning, test, stale).
  * @trace HLR-HAL-002, HLR-HAL-020, HLR-HAL-021
  */
 hal_status_t hal_sitl_radalt_read(void *ctx, hal_radalt_t *out)
@@ -1929,11 +1930,19 @@ hal_status_t hal_sitl_radalt_read(void *ctx, hal_radalt_t *out)
         HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_RADALT, BP_SEV_WARNING, BP_SRC_HAL, 0u);
         st = HAL_E_PARAM;
     } else {
-        azos_bool v;
+        azos_bool fresh;
+        azos_u8 ssm;
         hal_sitl_bus_service(r);
-        v = label_valid(r, (azos_u8)BA_RALT);
+        fresh = label_fresh(r, (azos_u8)BA_RALT);
+        ssm = a429_ssm(r->drv.a429[BA_RALT].word);
         out->height = label_value(r, (azos_u8)BA_RALT) * BP_FT_TO_M;
-        st = v ? HAL_OK : HAL_E_INVALID;
+        if (fresh && ssm_ok(bus_a429_defs[BA_RALT].fmt, ssm)) {
+            st = HAL_OK;
+        } else if (fresh && (ssm == BP_A429_SSM_NCD)) {
+            st = HAL_E_NCD; /* rules: allow FAULT -- out of track, not a failure (HLR-FCS-136) */
+        } else {
+            st = HAL_E_INVALID; /* rules: allow FAULT -- the receiver recorded BP_FLT_A429_TIMEOUT or _SSM */
+        }
     }
     return st;
 }

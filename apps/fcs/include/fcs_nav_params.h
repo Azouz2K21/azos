@@ -152,6 +152,21 @@
 #define FNP_RADALT_MAX 400.0f
 
 /**
+ * Least height above ground at which a radar altimeter's no computed data is taken as out of range,
+ * not as a failure, m.
+ *
+ * The radar altimeter tracks to 2500 ft (762 m) and sends no computed data above it
+ * (docs/icd/avionics-buses.md, label 164). The height compared is the voted radar height while one
+ * radar tracks, else the height above ground without the radar (altitude above the flight plan's
+ * aerodrome or the ground last learned, LLR-FCS-NAV-202). 162 m below the range: the returns weaken
+ * near the top of the range, and ground up to 162 m lower than the reference still gives no false
+ * failure in a climb through the range. Below it, a radar without data is failed, well above
+ * FNP_RADALT_MAX (400 m), the highest radar height used. Valid range 0 .. 762 m. Source: design.
+ * Status: assumed.
+ */
+#define FNP_RA_OOR_MIN 600.0f
+
+/**
  * Frames before a vertical filter started on an unbiased pressure altitude is valid, frames.
  *
  * 1 s: two FCP_RATE_TAU. Source: design: noise-models.md section 4 (valid only after 1 s).

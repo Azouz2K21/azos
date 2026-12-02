@@ -815,7 +815,7 @@ that lane (for the CCDL, on that lane's transmitter, so the partners detect it).
 
 | Bus | Faults (default value) | Detected by |
 |---|---|---|
-| ahrs, adc, ra, gnss | `ber` (1e-3 per bit), `drop` (0.5), `babble`, `label` (XOR 0200), `ssm` (failure), `sdi` (wrong installation), `off` | parity, label, SDI, SSM, timeout; CBIT 0-2 |
+| ahrs, adc, ra, gnss | `ber` (1e-3 per bit), `drop` (0.5), `babble`, `label` (XOR 0200), `ssm` (failure), `ncd` (no computed data, BNR words), `sdi` (wrong installation), `off` | parity, label, SDI, SSM, timeout; CBIT 0-2; `ncd`: the label is invalid without a bus fault (the radar altimeter's below FNP_RA_OOR_MIN: HLR-FCS-136) |
 | wrap | `ber`, `drop`, `off` | CBIT 3 |
 | can (CAN-A) | `ber`, `drop`, `babble` (a high-priority node, 50 % of arbitrations), `stuck` (frozen counters), `crc`, `rci`, `dlc`, `off` (cut stub), `busoff`, `echo` | E2E, ID, RCI, DLC, timeout, bus errors, passive, bus-off; CBIT 4-8 |
 | canb (CAN-B) | as for `can` | as for `can`, on CAN-B |

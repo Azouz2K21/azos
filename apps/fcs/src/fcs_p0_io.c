@@ -64,6 +64,9 @@ static void ccdl_reject_age(fcs_p0_t *p0)
  * @llr LLR-FCS-INP-002 The input process shall read every sensor, the cockpit discretes and
  *      the actuator feedback through the HAL and set the valid bit of each group whose read
  *      returned HAL_OK (an engine group needs its engine read, the LVDT group the feedback).
+ * @llr LLR-FCS-INP-136 When the radar altimeter read returns HAL_E_NCD (no computed data), the
+ *      input process shall set FCS_CCDL_RA_NCD in the validity word; the radar's valid bit
+ *      stays clear.
  * @llr LLR-FCS-INP-101 The input process shall read the magnetometer when the HAL provides it
  *      (group SG_MAG), and condition the message with fcs_cond_input before completing it.
  * @llr LLR-FCS-INP-003 The input process shall complete the sensor message with the counter,
@@ -77,7 +80,8 @@ static void ccdl_reject_age(fcs_p0_t *p0)
  *      statuses), the received CCDL command messages and their freshness to fcs_act_input.
  * @llr LLR-FCS-INP-801 The input process shall read this lane's supply voltage through the HAL
  *      every frame and give it, with the validity of the read, to fcs_pwr_step.
- * @trace HLR-FCS-010, HLR-FCS-100, HLR-FCS-122, HLR-FCS-171, HLR-FCS-172, HLR-FCS-270, HLR-FCS-271
+ * @trace HLR-FCS-010, HLR-FCS-100, HLR-FCS-122, HLR-FCS-136, HLR-FCS-171, HLR-FCS-172, HLR-FCS-270,
+ *        HLR-FCS-271
  */
 void fcs_proc_input(void *arg)
 {
@@ -91,6 +95,7 @@ void fcs_proc_input(void *arg)
     hal_power_t pw;
     azos_u8 wire[FCS_CCDL_SENS_BYTES];
     azos_u16 valid = 0u;
+    hal_status_t st;
     azos_u8 i;
 
     ccdl_reject_age(p0);
@@ -99,7 +104,14 @@ void fcs_proc_input(void *arg)
     if (h->imu_read(c, &m->imu) == HAL_OK) { valid |= (azos_u16)(1u << SG_IMU); }
     if (h->ahrs_read(c, &m->ahrs) == HAL_OK) { valid |= (azos_u16)(1u << SG_AHRS); }
     if (h->air_read(c, &m->air) == HAL_OK) { valid |= (azos_u16)(1u << SG_AIR); }
-    if (h->radalt_read(c, &m->radalt) == HAL_OK) { valid |= (azos_u16)(1u << SG_RADALT); }
+    st = h->radalt_read(c, &m->radalt);
+    if (st == HAL_OK) {
+        valid |= (azos_u16)(1u << SG_RADALT);
+    } else if (st == HAL_E_NCD) {
+        valid |= (azos_u16)FCS_CCDL_RA_NCD;
+    } else {
+        /* failed, stale or absent: neither bit */
+    }
     if (h->gnss_read(c, &m->gnss) == HAL_OK) { valid |= (azos_u16)(1u << SG_GNSS); }
     if (h->inceptors_read(c, &m->inc) == HAL_OK) { valid |= (azos_u16)(1u << SG_INCEPT); }
     if (h->rotor_read(c, &m->rotor) == HAL_OK) { valid |= (azos_u16)(1u << SG_NR); }
@@ -527,6 +539,21 @@ static void check_wrap(fcs_lane_t *l)
 }
 
 /**
+ * @brief Whether a lane's radar altimeter is out of range, not failed.
+ *
+ * @llr LLR-FCS-OUT-136 ra_out_of_range shall return true when the lane's sensor message is fresh
+ *      with FCS_CCDL_RA_NCD set (no computed data) and the navigation solution allows the radar to
+ *      be out of range (ra_oor, LLR-FCS-NAV-136); a radar that reports a failure, a stale one, or
+ *      one without data below FNP_RA_OOR_MIN is not out of range.
+ * @trace HLR-FCS-136
+ */
+static azos_bool ra_out_of_range(const fcs_p0_t *p0, azos_u8 lane)
+{
+    return p0->sens_fresh[lane] && ((p0->rx_sens[lane].valid & (azos_u16)FCS_CCDL_RA_NCD) != 0u) &&
+           p0->nav.ra_oor;
+}
+
+/**
  * @brief Publish P0 data to the other partitions.
  *
  * @llr LLR-FCS-OUT-005 The output process shall write the engine-control input, the FCS status
@@ -536,6 +563,9 @@ static void check_wrap(fcs_lane_t *l)
  *      message has the valid bit clear, and invalid (for fault reporting) once that has persisted
  *      for the group's time (fcs_cond_invalid); it shall carry this lane's conditioning
  *      detections, the navigation detections and the air temperature probe miscompares.
+ * @llr LLR-FCS-OUT-137 The FCS status shall report a lane's radar altimeter that is out of range
+ *      (ra_out_of_range) neither invalid now nor invalid, and the radar altimeter group usable
+ *      while the voted group is valid or at least one lane's radar altimeter is out of range.
  * @llr LLR-FCS-OUT-601 The FCS status and the P0 telemetry shall carry the actuator view of
  *      fcs_act_pack_view.
  * @llr LLR-FCS-OUT-201 The FCS status shall carry the flight-management faults and the P0
@@ -558,7 +588,7 @@ static void check_wrap(fcs_lane_t *l)
  *      specific force, the estimated sideslip with its validity and the sideslip measured from
  *      the side-force balance (slip indication).
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
- *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278,
+ *        HLR-FCS-136, HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278,
  *        HLR-FCS-232, HLR-FCS-239, HLR-FCS-279, HLR-FCS-280
  */
 static void publish(fcs_lane_t *l)
@@ -599,6 +629,10 @@ static void publish(fcs_lane_t *l)
         s.group_ok[i] = p0->v.ok[i];
         for (j = 0u; j < HAL_LANES; j++) {
             azos_bool invalid = p0->sens_fresh[j] && ((p0->rx_sens[j].valid & (azos_u16)(1u << i)) == 0u);
+            if ((i == (azos_u8)SG_RADALT) && invalid && ra_out_of_range(p0, j)) {
+                invalid = false;
+                s.group_ok[i] = true;
+            }
             if (invalid) {
                 s.sens_invalid_now[i] = (azos_u8)(s.sens_invalid_now[i] | (1u << j));
             }

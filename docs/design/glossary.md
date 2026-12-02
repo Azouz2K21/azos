@@ -817,7 +817,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fields. Unit and meaning come from the comment of each field.
+Generated from 114 headers: every `typedef struct`, 249 structures with 3123 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1963,6 +1963,7 @@ Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fie
 | `agl_ok` | `azos_bool` |  | Height valid |
 | `ra_ok` | `azos_bool` |  | Radar height valid and within the radar's range |
 | `gnd_ok` | `azos_bool` |  | Ground elevation learned since power-up |
+| `ra_oor` | `azos_bool` |  | High enough for a radar altimeter to be out of range (LLR-FCS-NAV-136): its no computed data is not a failure |
 
 **`fcs_guid_t`**: Outer-loop commands to the control law.
 
@@ -5284,7 +5285,7 @@ Generated from 114 headers: every `typedef struct`, 249 structures with 3122 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 186 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3320 constants.
+Generated from 186 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3322 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5387,7 +5388,8 @@ Generated from 186 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `FCS_CCDL_VERSION` | `5u` |  |  | Layout version in byte 0 of every message |
+| `FCS_CCDL_VERSION` | `6u` |  |  | Layout version in byte 0 of every message |
+| `FCS_CCDL_RA_NCD` | `0x8000u` | `32768` |  | Bit of the sensor message's validity word: this lane's radar altimeter sends no computed data (HAL_E_NCD); its valid bit (SG_RADALT) is then clear |
 | `FCS_CCDL_TYPE_SENSORS` | `0x53u` | `83` |  | Message type in byte 1: lane sensor message (channel 0), ASCII 'S' |
 | `FCS_CCDL_TYPE_COMMANDS` | `0x43u` | `67` |  | Message type in byte 1: lane command message (channel 1), ASCII 'C' |
 | `FCS_CCDL_HDR_BYTES` | `8u` |  | bytes | Header: version, type, lane, lane state (one byte each), sequence number |
@@ -6157,6 +6159,7 @@ Generated from 186 files: every `#define` at file level (include guards and macr
 | `FNP_BARO_TAU` | `60.0f` |  | s | Barometric-minus-GNSS altitude bias estimator time constant |
 | `FNP_BARO_INIT` | `FCS_FRAMES(1000u)` |  | frames | Frames with GNSS and air data valid before the barometric bias is initialised (1 s) |
 | `FNP_RADALT_MAX` | `400.0f` |  | m | Largest radar-altimeter height used |
+| `FNP_RA_OOR_MIN` | `600.0f` |  | m | Least height above ground at which a radar altimeter's no computed data is taken as out of range, not as a failure |
 | `FNP_V_ALIGN` | `FCS_FRAMES(1000u)` |  | frames | Frames before a vertical filter started on an unbiased pressure altitude is valid |
 | `FNP_RA_AID_MAX` | `50.0f` |  | m | Radar-aided altitude below this radar height |
 | `FNP_GROUND_TAU` | `30.0f` |  | s | Ground elevation estimator time constant at and above FNP_GROUND_SPEED |
@@ -9125,7 +9128,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 114 headers: 156 enumerations with 1231 members. A member without a value in the source has the previous value plus one.
+Generated from 114 headers: 156 enumerations with 1232 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -10212,6 +10215,7 @@ Generated from 114 headers: 156 enumerations with 1231 members. A member without
 | `HAL_E_INVALID` | `1` | Device reports invalid data or is not present. |
 | `HAL_E_PARAM` | `2` | Bad argument. |
 | `HAL_E_HW` | `3` | Hardware failure. |
+| `HAL_E_NCD` | `4` | The device works but has no measurement: no computed data (a radar altimeter out of track, above its range). |
 
 **(unnamed `enum`)**: IMU status word bits (hal_imu_t.status): each the next bit up from the one before.
 

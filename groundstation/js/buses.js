@@ -15,7 +15,7 @@ const SHOW_MAX = 250; // rows drawn
 const DRAW_MS = 200; // redraw at most this often
 
 // faults each bus accepts (sim/devices/buses.c k_allowed) and their default values
-const A429_FAULTS = ['ber', 'drop', 'babble', 'label', 'ssm', 'sdi', 'off'];
+const A429_FAULTS = ['ber', 'drop', 'babble', 'label', 'ssm', 'ncd', 'sdi', 'off'];
 const BUS_FAULTS = {
   ahrs: A429_FAULTS, adc: A429_FAULTS, ra: A429_FAULTS, gnss: A429_FAULTS, wrap: ['ber', 'drop', 'off'],
   can: ['ber', 'drop', 'babble', 'stuck', 'crc', 'rci', 'dlc', 'echo', 'off', 'busoff'],
@@ -31,6 +31,7 @@ const FAULT_VALUE = {
 const FAULT_HINT = {
   ber: 'random bit errors on the wire', drop: 'frames lost', babble: 'a node transmits garbage',
   stuck: 'repeats its last frame (frozen counter)', label: 'wrong label', ssm: 'SSM failure warning',
+  ncd: 'SSM no computed data (a sensor without a measurement)',
   sdi: 'SDI of another installation', off: 'wire open', busoff: 'controller driven bus-off',
   crc: 'wrong E2E CRC', rci: 'wrong RCI', dlc: 'wrong length', echo: 'no self-reception',
   nack: 'devices do not acknowledge', temp: 'board temperature', volt: 'rail voltage',

@@ -33,6 +33,7 @@ static uint32_t g_rep_seen;
 
 void suite_missions(void); /* test_missions.c */
 void suite_long_flights(void); /* test_long_flights.c */
+void suite_radalt_scenarios(void); /* test_radalt_scn.c */
 void suite_obstacle_missions(void); /* test_obstacle_missions.c */
 void suite_obstacle_flights(void);  /* test_obstacle_flights.c */
 
@@ -1604,6 +1605,7 @@ int main(int argc, char **argv)
     suite_obstacle_missions();
     suite_obstacle_flights();
     suite_safety_scenarios();
+    suite_radalt_scenarios();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

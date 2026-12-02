@@ -16,15 +16,19 @@ const char *const buses_bus_names[BUS_N] = { "ahrs", "adc", "ra", "gnss", "wrap"
                                              "imu", "ain", "mag", "i2c", "board", "din" };
 const char *const buses_fault_names[BF_N] = { "none", "ber", "drop", "babble", "stuck", "label", "ssm",
                                               "sdi", "off", "busoff", "crc", "rci", "dlc", "echo",
-                                              "nack", "temp", "volt", "current", "fram", "switch" };
+                                              "nack", "temp", "volt", "current", "fram", "switch", "ncd" };
 
 #define FB(k) (1u << (k))
 /** Faults each bus accepts. */
 static const uint32_t k_allowed[BUS_N] = {
-    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF), /* ahrs */
-    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF), /* adc */
-    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF), /* ra */
-    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF), /* gnss */
+    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF) |
+        FB(BF_NCD),                                                                                 /* ahrs */
+    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF) |
+        FB(BF_NCD),                                                                                 /* adc */
+    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF) |
+        FB(BF_NCD),                                                                                 /* ra */
+    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_LABEL) | FB(BF_SSM) | FB(BF_SDI) | FB(BF_OFF) |
+        FB(BF_NCD),                                                                                 /* gnss */
     FB(BF_BER) | FB(BF_DROP) | FB(BF_OFF),                                                          /* wrap */
     FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_STUCK) | FB(BF_CRC) | FB(BF_RCI) | FB(BF_DLC) |
         FB(BF_OFF) | FB(BF_BUSOFF) | FB(BF_ECHO),                                                   /* can (CAN-A) */

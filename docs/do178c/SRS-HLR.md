@@ -677,9 +677,11 @@ rotor (one servo).
   receiver's catalogue, its own installation's SDI and BCD digits not above 9; it shall declare
   a label's data invalid while its SSM is failure warning, no computed data or functional test,
   or when the label has not been refreshed within three transmit intervals; each rejected word,
-  SSM onset and timeout onset shall be reported with its own fault code.
+  SSM onset and timeout onset shall be reported with its own fault code. For the radar
+  altimeter it shall report a fresh label with no computed data apart from the other causes.
 - **Rationale:** Corrupt, misrouted, failed or stale sensor data must not reach the voters, and
-  the maintenance crew must see which check found it.
+  the maintenance crew must see which check found it. A radar altimeter sends no computed data
+  when it has no track, above its range, which is not a failure (HLR-FCS-136).
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
 - **DAL:** A
 
@@ -2717,6 +2719,26 @@ described in `docs/design/noise-models.md`.
   cruise the aircraft built 15 deg of sideslip. The ground track is the sideslip reference only
   without air data: in a cross wind it makes the nose follow the track (sideslip equals the
   drift), which HLR-FCS-243 and HLR-FCS-244 removed.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-136 Radar altimeter out of range
+
+- **Requirement:** A lane's radar altimeter that sends no computed data shall be taken as out of
+  range, not failed, while the height above ground is at least FNP_RA_OOR_MIN (600 m): the
+  voted radar height while a radar tracks, otherwise the height above ground of HLR-FCS-134.
+  Every lane shall know which radars send no computed data (FCS_CCDL_RA_NCD in the sensor
+  message), so that the lanes decide alike. An out-of-range radar shall not count as invalid
+  and shall keep the radar group usable (no RADALT FAIL); a radar that reports a failure, goes
+  stale, sends no computed data below that height, or disagrees with the others shall still be
+  reported as before (HLR-FCS-103, HLR-FCS-012).
+- **Rationale:** The radar altimeter tracks to 2500 ft (762 m) above the ground and sends no
+  computed data above it, which is not a failure. Before this, a cruise more than 762 m above
+  the ground showed RADALT FAIL and logged three sensor faults for the whole cruise (the KLAX to
+  KSFO flight). The height below which no data is a failure is known without the radar from
+  the altitude above the flight plan's aerodrome or the last ground the radar saw, and is well
+  above 400 m, the highest radar height the FCS uses. Without any height above ground (no plan,
+  no ground learned since power-up), no computed data stays a failure.
 - **Allocation:** P0
 - **DAL:** A
 
