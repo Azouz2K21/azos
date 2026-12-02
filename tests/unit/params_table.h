@@ -3536,7 +3536,7 @@ static const prm_row_t k_param_rows[] = {
     { "TJ_START_OFF_M", (double)(TJ_START_OFF_M), 50.0, 1.0, 1000.0, 2 },
     { "SVU_TX_BYTES", (double)(SVU_TX_BYTES), 1056.0, 512.0, 65536.0, 0 },
     { "SVU_LINK_BYTES_STEP", (double)(SVU_LINK_BYTES_STEP), 62.0, 1.0, 1024.0, 0 },
-    { "SVU_CORRUPT_EVERY", (double)(SVU_CORRUPT_EVERY), 97.0, 2.0, 100000.0, 0 },
+    { "SVU_CORRUPT_EVERY", (double)(SVU_CORRUPT_EVERY), 13.0, 2.0, 100000.0, 0 },
     { "SVU_GNSS_PERIOD_STEPS", (double)(SVU_GNSS_PERIOD_STEPS), 160.0, 1.0, 16000.0, 0 },
     { "SVU_GNSS_PHASE_STEPS", (double)(SVU_GNSS_PHASE_STEPS), 80.0, 0.0, 16000.0, 0 },
     { "SVU_RADALT_MAX_M", (double)(SVU_RADALT_MAX_M), 760.0, 10.0, 10000.0, 2 },

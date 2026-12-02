@@ -38,10 +38,11 @@
 /**
  * Bytes between two flipped bits on a corrupting link, count.
  *
- * About one error in every report: every frame is then refused by its CRC. Valid range 2 .. 100000
- * count. Source: design: docs/design/vision.md section 10.
+ * Fewer than the shortest frame on the wire (a report without obstacles, about 27 bytes): every
+ * frame gets an error and is refused by its frame check. Valid range 2 .. 100000 count. Source:
+ * design: docs/design/vision.md section 10.
  */
-#define SVU_CORRUPT_EVERY 97u
+#define SVU_CORRUPT_EVERY 13u
 
 /* ---- Navigation sources (installations 1 and 2) ---------------------------------------------- */
 

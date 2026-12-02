@@ -4137,7 +4137,7 @@ Header `sim/vision_unit_params.h`; domain simulator; 18 parameters. Constants of
 |---|---|---|---|---|---|---|---|---|
 | `SVU_TX_BYTES` | `(2u * BP_HDLC_WIRE_MAX)` | 1056 | unsigned | bytes | 512 .. 65536 | design: docs/design/vision.md section 10 | reviewed | Bytes a link's transmitter queue holds |
 | `SVU_LINK_BYTES_STEP` | `62u` |  | unsigned | bytes | 1 .. 1024 | icd: avionics-buses.md section 12 | reviewed | Bytes a link puts on its wire in one simulation step |
-| `SVU_CORRUPT_EVERY` | `97u` |  | unsigned | count | 2 .. 100000 | design: docs/design/vision.md section 10 | reviewed | Bytes between two flipped bits on a corrupting link |
+| `SVU_CORRUPT_EVERY` | `13u` |  | unsigned | count | 2 .. 100000 | design: docs/design/vision.md section 10 | reviewed | Bytes between two flipped bits on a corrupting link |
 | `SVU_ROLL_BIAS_DEG` | `{ 0.10, -0.08 }` |  | double[] | deg | -5.0 .. 5.0 | assumed: AHRS class | assumed | Roll error of each source |
 | `SVU_PITCH_BIAS_DEG` | `{ -0.06, 0.09 }` |  | double[] | deg | -5.0 .. 5.0 | assumed: AHRS class | assumed | Pitch error of each source |
 | `SVU_HDG_BIAS_DEG` | `{ 0.25, -0.30 }` |  | double[] | deg | -10.0 .. 10.0 | assumed: AHRS class | assumed | True heading error of each source |
