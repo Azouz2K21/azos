@@ -46,5 +46,17 @@ void pad_sim_inputs(const world_t *w, pad_hin_t *in);
 unsigned pad_sim_camera_count(void);
 /** Glance-at-the-panel presses (D-pad left) since start (the ground station follows the count). */
 unsigned pad_sim_glance_count(void);
+/** The image generator's menu is open (or closed): the controller's buttons go to the menu and it
+    does not fly. */
+void pad_sim_set_menu(bool open);
+/** Menu button presses since start (PAD_MENU_*), for the image generator. */
+void pad_sim_menu_counts(uint32_t count[PAD_MENU_KEYS]);
+/** R1 held with the right stick: the image generator's camera turn, -1..1 (x right, y up). */
+void pad_sim_look(double *x, double *y);
+/** The controller (native or virtual) has the cockpit's inceptors. */
+bool pad_sim_active(void);
+/** Put the controller's collective lever at coll (0..1) when it has the inceptors, as triangle does;
+    the lever stays there. */
+void pad_sim_lever(world_t *w, double coll);
 
 #endif /* SIM_PAD_SIM_H */

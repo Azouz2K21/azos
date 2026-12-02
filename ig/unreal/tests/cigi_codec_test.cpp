@@ -178,6 +178,16 @@ static void EncodeIgPackets()
 		CHECK(W.Length() == sizeof(g_hot_xresp) && std::memcmp(Buf, g_hot_xresp, sizeof(g_hot_xresp)) == 0);
 	}
 	{
+		FWriter W(Buf, sizeof(Buf));
+		FEvent E {};
+		E.Id = 1;
+		E.Data[0] = 0x00000307u;
+		E.Data[1] = 0x3F000000u;
+		E.Data[2] = 0x00050002u;
+		CHECK(W.PutEvent(E) == EStatus::Ok);
+		CHECK(W.Length() == sizeof(g_event) && std::memcmp(Buf, g_event, sizeof(g_event)) == 0);
+	}
+	{
 		FWriter W(Buf, SizeSof + SizeHotResp - 1);
 		FSof S {};
 		FHotResp H {};
@@ -189,7 +199,7 @@ static void EncodeIgPackets()
 
 static void DecodeIgMessage()
 {
-	const std::vector<uint8_t> M = Cat({ PART(g_sof), PART(g_hot_resp), PART(g_hot_xresp) });
+	const std::vector<uint8_t> M = Cat({ PART(g_sof), PART(g_hot_resp), PART(g_hot_xresp), PART(g_event) });
 	FReader R;
 	FPacket P;
 	CHECK(R.Begin(M.data(), M.size(), IdSof) == EStatus::Ok);
@@ -200,6 +210,8 @@ static void DecodeIgMessage()
 	CHECK(R.Next(P) == EStatus::Ok && P.HotXResp.Id == 5 && P.HotXResp.Material == 7u);
 	NEAR(P.HotXResp.Hot, -1.5, 0.0);
 	NEAR(P.HotXResp.NormalEl, 80.0, 0.0);
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdEvent && P.Event.Id == 1 && P.Event.Data[0] == 0x00000307u);
+	CHECK(P.Event.Data[1] == 0x3F000000u && P.Event.Data[2] == 0x00050002u);
 	CHECK(R.Next(P) == EStatus::End);
 }
 
@@ -222,6 +234,9 @@ static void DecodeLittleEndian()
 	CHECK(R.Next(P) == EStatus::Ok && P.Sof.IgFrame == 0x00ABCDEFu);
 	CHECK(R.Next(P) == EStatus::Ok);
 	NEAR(P.HotResp.Height, -3.25, 0.0);
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdHotXResp);
+	CHECK(R.Next(P) == EStatus::Ok && P.Event.Id == 1 && P.Event.Data[2] == 0x00050002u);
+	CHECK(R.Next(P) == EStatus::End);
 }
 
 static void Malformed()

@@ -48,6 +48,48 @@ namespace AzosIG
 	constexpr uint16 CompSysWeb = 3; // the host's web server: Component Data 1 = its HTTP port
 	constexpr uint16 CompViewMode = 1;
 	constexpr uint16 CompViewGlance = 2; // the cockpit view's glance at the panel: Data 1 = presses, 2-6 = the look
+	constexpr uint16 CompViewLook = 3;   // the controller's look (R1 + right stick): Data 1 x, 2 y (-1..1), 3 rate deg/s
+	constexpr uint16 CompSysAural = 4;   // the aural alert: state = kind, Data 1 serial, 2 message, 3 warning on, 4 IG plays
+	constexpr uint16 CompSysMenu = 5;    // the controller's menu presses (counters, Data 1..5 and 6 low/high half)
+	constexpr uint16 CompSysAuralText = 6; // the alert's text, 4 ASCII characters a word, first in the high byte
+
+	// Aural alert kinds (System component Aural, state)
+	enum class EAural : uint8
+	{
+		None,
+		Warning,
+		Caution
+	};
+
+	// Menu Input counters (System component Menu)
+	enum EMenuKey : int32
+	{
+		MenuToggle,
+		MenuUp,
+		MenuDown,
+		MenuSelect,
+		MenuBack,
+		MenuLeft,
+		MenuRight,
+		MenuKeys
+	};
+
+	// Event Notification from the IG: the IG state (docs/icd/cigi-ig.md)
+	constexpr uint16 EventState = 1;
+	constexpr uint32 StateMenuOpen = 1u;
+	constexpr uint32 StateSoundOn = 2u;
+	constexpr uint32 StateMenuAvailable = 4u;
+	constexpr uint32 StateViewShift = 8u;
+	enum class ERequest : uint8
+	{
+		None,
+		OpenTelemetry,
+		OpenGroundStation,
+		OpenMission,
+		OpenLauncher,
+		Acknowledge,
+		Quit
+	};
 
 	// Weather layers
 	constexpr uint8 LayerCloud1 = 1;

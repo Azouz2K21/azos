@@ -85,7 +85,7 @@ void FAzosCigiLink::Report(EFail Kind, const FString& Text)
 	}
 }
 
-int32 FAzosCigiLink::Poll(FAzosHostState& State, TArray<AzosCigi::FHotReq>& HotRequests)
+int32 FAzosCigiLink::Poll(FAzosHostState& State, TArray<FAzosHotAsk>& HotRequests)
 {
 	if (Socket == nullptr)
 	{
@@ -136,7 +136,7 @@ int32 FAzosCigiLink::Poll(FAzosHostState& State, TArray<AzosCigi::FHotReq>& HotR
 }
 
 void FAzosCigiLink::Handle(const uint8* Data, int32 Length, const FInternetAddr& From, FAzosHostState& State,
-	TArray<AzosCigi::FHotReq>& HotRequests)
+	TArray<FAzosHotAsk>& HotRequests)
 {
 	AzosCigi::FReader Reader;
 	const AzosCigi::EStatus Begin = Reader.Begin(Data, static_cast<size_t>(Length), AzosCigi::IdIgCtrl);
@@ -184,7 +184,7 @@ void FAzosCigiLink::Handle(const uint8* Data, int32 Length, const FInternetAddr&
 	State.FrameTime = Now;
 }
 
-void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<AzosCigi::FHotReq>& HotRequests, double Now)
+void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<FAzosHotAsk>& HotRequests, double Now)
 {
 	using namespace AzosIG;
 	switch (P.Id)
@@ -250,6 +250,7 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 				S.RotorThrustN = AzosCigi::FloatFromWord(C.Data[1]);
 				S.RotorPowerW = AzosCigi::FloatFromWord(C.Data[2]);
 				S.RotorConingDeg = AzosCigi::FloatFromWord(C.Data[4]);
+				S.RotorRatedW = AzosCigi::FloatFromWord(C.Data[5]);
 			}
 		}
 		else if (C.Class == ClassSystem && C.Id == CompSysOrigin)
@@ -274,12 +275,14 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 		{
 			if (C.State < static_cast<uint8>(EView::Count))
 			{
+				// a new view, or the same view commanded again (the host's serial, Data 6)
 				const EView V = static_cast<EView>(C.State);
-				if (!S.bHaveViewMode || V != S.View)
+				if (!S.bHaveViewMode || V != S.View || C.Data[5] != S.HostViewSerial)
 				{
 					S.View = V;
 					++S.ViewModeSerial;
 				}
+				S.HostViewSerial = C.Data[5];
 				S.bHaveViewMode = true;
 			}
 			S.TowerLat = AzosCigi::DoubleFromWords(C.Data[0], C.Data[1]);
@@ -295,6 +298,49 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			S.GlanceFovDeg = AzosCigi::FloatFromWord(C.Data[3]);
 			S.GlanceTimeS = AzosCigi::FloatFromWord(C.Data[4]);
 			S.GlanceHoldS = AzosCigi::FloatFromWord(C.Data[5]);
+		}
+		else if (C.Class == ClassView && C.Id == CompViewLook)
+		{
+			S.bLook = C.State != 0;
+			S.LookX = FMath::Clamp(AzosCigi::FloatFromWord(C.Data[0]), -1.0f, 1.0f);
+			S.LookY = FMath::Clamp(AzosCigi::FloatFromWord(C.Data[1]), -1.0f, 1.0f);
+			S.LookRateDegS = AzosCigi::FloatFromWord(C.Data[2]);
+		}
+		else if (C.Class == ClassSystem && C.Id == CompSysMenu)
+		{
+			for (int32 K = 0; K < MenuLeft; ++K)
+			{
+				S.MenuCount[K] = C.Data[K];
+			}
+			S.MenuCount[MenuLeft] = C.Data[5] & 0xFFFFu;
+			S.MenuCount[MenuRight] = C.Data[5] >> 16;
+			S.bHaveMenuInput = true;
+		}
+		else if (C.Class == ClassSystem && C.Id == CompSysAural)
+		{
+			S.AuralKind = C.State <= static_cast<uint8>(EAural::Caution) ? static_cast<EAural>(C.State) : EAural::None;
+			S.AuralSerial = C.Data[0];
+			S.AuralMessage = C.Data[1];
+			S.bAuralWarningOn = C.Data[2] != 0;
+			S.bAuralIgPlays = C.Data[3] != 0;
+			S.bHaveAural = true;
+		}
+		else if (C.Class == ClassSystem && C.Id == CompSysAuralText)
+		{
+			// 4 ASCII characters a word, the first in the high byte; ends at the first zero
+			constexpr int32 Chars = 6 * 4;
+			ANSICHAR Text[Chars + 1] = {};
+			int32 N = 0;
+			for (int32 I = 0; I < Chars; ++I)
+			{
+				const ANSICHAR Ch = static_cast<ANSICHAR>((C.Data[I / 4] >> (8 * (3 - I % 4))) & 0xFFu);
+				if (Ch == 0)
+				{
+					break;
+				}
+				Text[N++] = (Ch >= 32 && Ch < 127) ? Ch : '?';
+			}
+			S.AuralText = ANSI_TO_TCHAR(Text);
 		}
 		break;
 	}
@@ -330,14 +376,14 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 		S.bHaveViewCtrl = true;
 		break;
 	case AzosCigi::IdHotReq:
-		HotRequests.Add(P.HotReq);
+		HotRequests.Add({ P.HotReq, LastHostFrame });
 		break;
 	default:
 		break; // IG-to-host packets from the host are ignored
 	}
 }
 
-void FAzosCigiLink::SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& Responses)
+void FAzosCigiLink::SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& Responses, const AzosCigi::FEvent& State)
 {
 	if (Socket == nullptr || !HostAddr.IsValid())
 	{
@@ -355,10 +401,11 @@ void FAzosCigiLink::SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& 
 	Sof.Timestamp = static_cast<uint32>(FPlatformTime::Seconds() / AzosCigi::SecondsPerTick);
 	Sof.LastHostFrame = LastHostFrame;
 	(void)W.PutSof(Sof);
+	(void)W.PutEvent(State); // before the answers: it always fits
 	for (const AzosCigi::FHotResp& R : Responses)
 	{
 		AzosCigi::FHotResp Out = R;
-		Out.HostFrameLsn = static_cast<uint8>(LastHostFrame & HostFrameLsnMask);
+		Out.HostFrameLsn = static_cast<uint8>(R.HostFrameLsn & HostFrameLsnMask);
 		if (W.PutHotResp(Out) != AzosCigi::EStatus::Ok)
 		{
 			break; // the rest go in the next frame's answers

@@ -32,7 +32,43 @@ const char *world_mode_name(uint8_t m)
 
 double world_ground(const world_t *w, double n, double e)
 {
-    return w->terrain.loaded ? terrain_height(&w->terrain, n, e) : 0.0;
+    return terrain_active(&w->terrain) ? terrain_height(&w->terrain, n, e) : 0.0;
+}
+
+/**
+ * The image generator's ground: terrain.corr follows ground_ig_corr (the IG's terrain minus the
+ * simulator's under the aircraft) while the IG sets the ground, and goes back to 0 when it stops.
+ * Slow with weight on the skids, so that a new answer lifts a landed aircraft gently; fast in the
+ * air, so that a ridge under the aircraft is there at once. Without an image generator nothing
+ * changes (the simulator stays deterministic).
+ */
+void world_ground_corr_step(world_t *w, double dt)
+{
+    terrain_t *t = &w->terrain;
+    double want = w->ground_ig ? w->ground_ig_corr : 0.0;
+    double rate = w->heli.wow ? WORLD_GROUND_CORR_RATE_WOW_MPS : WORLD_GROUND_CORR_RATE_AIR_MPS;
+    double step = rate * dt;
+    double d = want - t->corr;
+    if (!w->ground_ig && !t->corr_on) {
+        return;
+    }
+    t->corr += (d > step) ? step : ((d < -step) ? -step : d);
+    t->corr_on = w->ground_ig || (t->corr != 0.0);
+}
+
+void world_ground_snap(world_t *w)
+{
+    double d;
+    if (!w->ground_snap || (double)(w->ms - w->start_ms) > WORLD_GROUND_SNAP_S * PHYS_MS_PER_S) {
+        w->ground_snap = false;
+        return;
+    }
+    d = w->ground_ig_corr - w->terrain.corr;
+    w->terrain.corr = w->ground_ig_corr;
+    w->terrain.corr_on = true;
+    w->heli.pos[AX_Z] -= d; /* z down: the aircraft keeps its height above the ground */
+    w->ck.sel_alt += d;
+    w->ground_snap = false;
 }
 
 double world_agl(const world_t *w)
@@ -194,7 +230,8 @@ static void env_step(world_t *w)
     double dt = (double)WORLD_STEP_US * PHYS_S_PER_US;
     double now = world_time(w);
     double prof = 1.0;
-    in->terrain = w->terrain.loaded ? &w->terrain : NULL;
+    world_ground_corr_step(w, dt);
+    in->terrain = terrain_active(&w->terrain) ? &w->terrain : NULL;
     if (in->terrain != NULL) {
         agl -= terrain_height(&w->terrain, w->heli.pos[AX_X], w->heli.pos[AX_Y]);
     }
@@ -496,10 +533,17 @@ bool world_start(world_t *w, const heli_start_t *s)
     bool ok;
     memset(&w->hin, 0, sizeof(w->hin));
     memset(&w->heli, 0, sizeof(w->heli));
+    w->start_serial++;
+    w->start_ms = w->ms;
+    w->ground_snap = true;
+    /* the image generator's ground of the last place is not this one's: the simulator's own until
+       the IG answers here (world_ground_snap) */
+    w->terrain.corr = 0.0;
+    w->terrain.corr_on = false;
     w->heli.pos[AX_Z] = -(air ? s->height : 0.0);
     w->heli.pos[AX_X] = s->n;
     w->heli.pos[AX_Y] = s->e;
-    if (w->terrain.loaded) {
+    if (terrain_active(&w->terrain)) {
         w->heli.pos[AX_Z] -= terrain_height(&w->terrain, s->n, s->e);
     }
     env_step(w); /* atmosphere and mean wind at the start point (no gust yet) */

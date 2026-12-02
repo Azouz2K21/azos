@@ -34,6 +34,7 @@ struct FAzosHostState
 	float RotorThrustN = 0.0f;
 	float RotorPowerW = 0.0f;
 	float RotorConingDeg = 0.0f;
+	float RotorRatedW = 0.0f; // the engine rating the simulator scales power with (Data 6), 0 = not given
 
 	// System components
 	bool bHaveOrigin = false;
@@ -49,7 +50,8 @@ struct FAzosHostState
 	// View mode component
 	bool bHaveViewMode = false;
 	AzosIG::EView View = AzosIG::EView::Chase;
-	uint32 ViewModeSerial = 0; // counts changes of View
+	uint32 ViewModeSerial = 0; // counts changes of View and of the host's view serial (each command)
+	uint32 HostViewSerial = 0; // the host's view serial (Data 6): a new one is a new command
 	double TowerLat = 0.0;
 	double TowerLon = 0.0;
 	double TowerMslM = 0.0;
@@ -79,4 +81,23 @@ struct FAzosHostState
 	float GlanceFovDeg = 0.0f;   // horizontal
 	float GlanceTimeS = 0.0f;    // eased in and out over this time
 	float GlanceHoldS = 0.0f;    // the P key held this long ends the glance on release
+
+	// The controller's look in the chase and orbit views (View component Look)
+	bool bLook = false;
+	float LookX = 0.0f; // -1..1, right
+	float LookY = 0.0f; // -1..1, up
+	float LookRateDegS = 0.0f;
+
+	// The controller's menu presses (System component Menu): counters, compared with the last seen
+	bool bHaveMenuInput = false;
+	uint32 MenuCount[AzosIG::MenuKeys] = {};
+
+	// The aural alert (System components Aural and Aural Text)
+	bool bHaveAural = false;
+	AzosIG::EAural AuralKind = AzosIG::EAural::None;
+	uint32 AuralSerial = 0;   // a new serial is a new alert to play
+	uint32 AuralMessage = 0;  // CAS message number
+	bool bAuralWarningOn = false; // a warning is still unacknowledged (the tone may go on)
+	bool bAuralIgPlays = false;   // the host chose the IG to play the alerts
+	FString AuralText;        // e.g. "ENG 1 FAIL"
 };

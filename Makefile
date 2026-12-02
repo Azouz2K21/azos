@@ -182,6 +182,7 @@ params-check:
 	$(PYTHON) tools/gen_faults.py --check
 	$(PYTHON) tools/gen_params.py --check
 	$(PYTHON) tools/gen_func_names.py --check
+	$(PYTHON) tools/gen_aural.py --check
 	$(PYTHON) tests/tools/test_data_tools.py
 
 # The simulator and the unit tests with SDL3 switched off, as CI and the WSL build see them.

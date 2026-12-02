@@ -19,6 +19,27 @@ static bool pressed(uint32_t buttons, int b)
     return (buttons & (1u << (unsigned)b)) != 0u;
 }
 
+static int find_name(const char *const *t, int n, const char *name)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        if (t[i] != NULL && strcmp(t[i], name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int pad_button_index(const char *name)
+{
+    return find_name(pad_button_names, PAD_BTN_COUNT, name);
+}
+
+int pad_axis_index(const char *name)
+{
+    return find_name(pad_axis_names, PAD_AX_COUNT, name);
+}
+
 double pad_deadzone(double x)
 {
     double a = fabs(x);
@@ -105,6 +126,7 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         m->active = true;
         m->coll = clampd(coll_now, 0.0, 1.0); /* start from the lever the cockpit has */
         m->in_detent = false;
+        m->r1_look = pressed(b, PAD_BTN_R1); /* R1 already held: no tap on its release */
         out->took_control = true;
     }
     if (m->active) {
@@ -113,6 +135,24 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         double ly = pad_deadzone(r->ax[PAD_AX_LY]);
         double rx = pad_deadzone(r->ax[PAD_AX_RX]);
         double ry = pad_deadzone(r->ax[PAD_AX_RY]);
+        if (pressed(b, PAD_BTN_R1)) {
+            /* R1 held: the right stick turns the image generator's camera; the pedals hold the
+               value they had when R1 went down and the lever stays where it is */
+            if (pressed(newb, PAD_BTN_R1)) {
+                m->r1_look = false;
+                m->rx_hold = rx;
+            }
+            if (fabs(rx) > 0.0 || fabs(ry) > 0.0) {
+                m->r1_look = true;
+            }
+            out->look_x = rx;
+            out->look_y = -ry;
+            rx = m->rx_hold;
+            ry = 0.0;
+        } else if (pressed(m->prev, PAD_BTN_R1)) {
+            out->act[PAD_ACT_CAMERA] = !m->r1_look; /* a tap: next camera */
+            m->r1_look = false;
+        }
         m->lon = -ly * g; /* stick forward (up) = +lon */
         m->lat = lx * g;
         if (coll_mode == PAD_COLL_R2) {
@@ -133,7 +173,6 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         out->act[PAD_ACT_HOVER] = pressed(newb, PAD_BTN_CROSS);
         out->act[PAD_ACT_AP_OFF] = pressed(newb, PAD_BTN_CIRCLE);
         out->act[PAD_ACT_ACK] = pressed(newb, PAD_BTN_SQUARE);
-        out->act[PAD_ACT_CAMERA] = pressed(newb, PAD_BTN_R1);
         out->act[PAD_ACT_PAUSE] = pressed(newb, PAD_BTN_OPTIONS);
         out->act[PAD_ACT_ENG_UP] = pressed(newb, PAD_BTN_UP);
         out->act[PAD_ACT_GLANCE] = pressed(newb, PAD_BTN_LEFT);
@@ -150,4 +189,23 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         }
     }
     m->prev = b;
+}
+
+void pad_map_menu_step(pad_map_t *m, const pad_raw_t *r, uint32_t count[PAD_MENU_KEYS])
+{
+    static const int k_btn[PAD_MENU_KEYS] = { PAD_BTN_OPTIONS, PAD_BTN_UP,     PAD_BTN_DOWN, PAD_BTN_CROSS,
+                                              PAD_BTN_CIRCLE,  PAD_BTN_LEFT, PAD_BTN_RIGHT };
+    uint32_t newb = m->fresh ? 0u : (r->buttons & ~m->prev);
+    int i;
+    for (i = 0; i < (int)PAD_MENU_KEYS; i++) {
+        if (pressed(newb, k_btn[i])) {
+            count[i]++;
+        }
+    }
+    /* back to flying: buttons held now are not presses then (prev), D-pad down held in the menu
+       does not run the engines down, R1 held in the menu is no camera tap */
+    m->fresh = false;
+    m->prev = r->buttons;
+    m->down_done = true;
+    m->r1_look = true;
 }

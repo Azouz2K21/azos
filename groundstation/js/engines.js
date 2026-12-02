@@ -1,7 +1,7 @@
 // Engine and rotor display (canvas) and the crew alerting (CAS) list.
 
 import { CanvasBox, clamp, isNum, D2R, fmt, MONO, COL, h, setText } from './util.js';
-import { AuralAlerts } from './audio.js';
+import { AuralPlayer } from './aural.js';
 
 // Display limits (ground-station presentation only; not defined by the ICD).
 const NR_GREEN = [97, 103];
@@ -279,9 +279,11 @@ export class CasList {
       h('div', { class: 'cas-head' }, h('span', { class: 'cas-title' }, 'CAS'), this.cnt, this.audioBtn),
       h('div', { class: 'lamps' }, this.mw, this.mc),
       this.list);
+    // the aural alerts, when the simulator gives them to the ground station (aural.js); none from
+    // a page that only shows (the telemetry window)
     this.aural = opts.aural === false
-      ? { toggle() {}, set() {} }
-      : new AuralAlerts((on) => setText(this.audioBtn, on ? 'AURAL ON' : 'AURAL OFF'));
+      ? { toggle() {} }
+      : new AuralPlayer(store, (on) => setText(this.audioBtn, on ? 'AURAL ON' : 'AURAL OFF'));
     if (opts.aural === false) this.audioBtn.hidden = true;
     this.readOnly = opts.readOnly === true; // shows the lamps; pressing them acknowledges nothing
     store.on('status', (s) => {
@@ -289,7 +291,6 @@ export class CasList {
       const a = s.annunc || {};
       this.mw.classList.toggle('on', !!a.master_warning);
       this.mc.classList.toggle('on', !!a.master_caution);
-      this.aural.set(typeof a.aural === 'string' ? a.aural : null, !!a.master_caution);
     });
   }
 

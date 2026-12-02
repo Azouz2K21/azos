@@ -6,8 +6,19 @@
  *        docs/icd/cigi-ig.md.
  *
  * The link runs from the simulator's main loop at IG_FRAME_HZ (wall clock), decoupled from the
- * 1.6 kHz model step. The IG's terrain height is only reported (status, "hot" command); it does
- * not change the simulator's ground contact.
+ * 1.6 kHz model step.
+ *
+ * Ground: while the IG answers, its terrain under the aircraft is the simulator's ground (what is
+ * seen is what is hit): each answer is compared with the simulator's own terrain at the point
+ * asked, and world_t::ground_ig_corr carries the difference (terrain.corr follows it in
+ * world_step). Without an IG the correction goes back to 0 and the simulator keeps its own terrain
+ * ("ig ground off" keeps it with an IG too).
+ *
+ * The IG reports its state in an Event Notification (menu open, sound, its view) and asks for
+ * things (open a window, acknowledge the alerts, quit): ig_host_pop_command gives the simulator
+ * commands to run. The menu pauses the simulation while it is open. The controller's camera button
+ * (R1), its look (R1 + right stick), its menu buttons and the aural alerts go the other way, in
+ * components (docs/icd/cigi-ig.md).
  *
  * The IG's origin follows the simulator's geo origin ("geo origin", also from a scenario or the
  * ground station's WORLD card): each new geo origin is adopted, with the geoid back to automatic.
@@ -18,7 +29,7 @@
  *   ig view cockpit|chase|orbit|tower|free | ig fov <deg>
  *   ig light nav|strobe|landing|search on|off|auto | ig search <pan deg> <tilt deg>
  *   ig origin <lat> <lon> <elev m> | ig geoid <m>|auto | ig tower <n> <e> <height m>
- *   ig date <yyyy-mm-dd>|today
+ *   ig date <yyyy-mm-dd>|today | ig menu (open or close the IG's menu) | ig ground on|off
  *   hot                 terrain under the aircraft from the IG (event)
  *   hot <n> <e>         ask the IG for the terrain height at a point (answer as an event)
  *
@@ -52,6 +63,29 @@ typedef enum {
     IG_FAIL_BAD_MSG, IG_FAIL_NOT_SOF, IG_FAIL_BAD_PACKET, IG_FAIL_UNKNOWN_HOT, IG_FAIL_REFUSED, IG_FAIL_TOO_BIG,
     IG_FAIL_RECV, IG_FAIL_FOREIGN, IG_FAIL_SEND, IG_FAIL_OVERFLOW, IG_FAIL_COUNT
 } ig_fail_t;
+
+/** Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md). */
+typedef enum {
+    IG_REQ_NONE, IG_REQ_OPEN_TELEMETRY, IG_REQ_OPEN_GROUNDSTATION, IG_REQ_OPEN_MISSION, IG_REQ_OPEN_LAUNCHER,
+    IG_REQ_ACK, IG_REQ_QUIT, IG_REQ_COUNT
+} ig_req_t;
+
+/** One ownship terrain request, kept to match its answer (frame number's 4 low bits). */
+typedef struct {
+    bool used;        /**< Sent and not answered. */
+    uint32_t frame;   /**< Host frame it went in. */
+    double n, e;      /**< Point, m about the origin. */
+    uint32_t start;   /**< world_t start_serial when it was asked. */
+} ig_hot_ask_t;
+
+/** One aural alert for the image generator (sim/aural.c chooses it). */
+typedef struct {
+    uint32_t seq;     /**< Alerts so far (a new number: play it). */
+    uint8_t kind;     /**< 0 none, 1 warning, 2 caution. */
+    uint8_t msg;      /**< Crew-alert message number. */
+    char text[IG_AURAL_TEXT_MAX]; /**< Its text (the clip's name comes from it). */
+    bool warning_on;  /**< An unacknowledged warning repeats. */
+} ig_aural_t;
 
 /** One terrain query ("hot <n> <e>"). */
 typedef struct {
@@ -117,6 +151,36 @@ typedef struct {
     unsigned glance_sent;               /**< Glance count in the last Glance component sent. */
     uint16_t http_port;                 /**< The simulator's web server (display pages), 0 = none: sent
                                              to the IG in the System web server component. */
+    uint32_t view_serial;               /**< Views chosen by the host (View Mode word F): the IG takes each. */
+    unsigned view_pad;                  /**< Camera taps on the controller (R1), set by the simulator loop. */
+    unsigned view_pad_seen;             /**< Taps already turned into a view. */
+    uint32_t view_wait;                 /**< IG states still to ignore after a host view command (IG_VIEW_ACK_MSGS). */
+    double look_x, look_y;              /**< R1 + right stick, -1..1, set by the simulator loop. */
+    bool look_sent;                     /**< The last Look component sent was not at rest. */
+    uint32_t menu_count[IG_MENU_KEYS]; /**< Controller menu presses (pad_sim_menu_counts), set by the loop. */
+    uint32_t menu_toggle;               /**< Menu open or close requests of the host (OPTIONS, "ig menu"). */
+    uint32_t menu_sent[IG_MENU_KEYS]; /**< Counters in the last Menu Input component sent. */
+    ig_aural_t aural;                   /**< Aural alert to play (set by the simulator loop). */
+    uint32_t aural_sent;                /**< seq in the last Aural component sent. */
+    /* the IG's own state (IG state event) */
+    bool ig_state_seen;                 /**< An IG state event arrived since connect. */
+    bool ig_menu_open;                  /**< The IG's menu is open (kept when the link is lost). */
+    bool ig_menu_avail;                 /**< The IG has a menu. */
+    bool ig_sound_on;                   /**< The IG plays sound: it plays the aural alerts. */
+    double ig_volume;                   /**< Its volume, 0..1. */
+    int ig_view;                        /**< Its view, -1 unknown. */
+    uint32_t ig_req_serial;             /**< Serial of the last IG request seen. */
+    bool menu_was_open;                 /**< ig_menu_open at the last poll. */
+    bool menu_paused;                   /**< The menu paused the simulation (resume on close). */
+    char cmd[IG_CMD_QUEUE][IG_CMD_MAX]; /**< Commands for the simulator (ig_host_pop_command). */
+    uint32_t cmd_head, cmd_count;
+    /* ground from the IG */
+    bool ground_off;                    /**< "ig ground off": the simulator keeps its own terrain. */
+    ig_hot_ask_t ask[IG_HOT_ASKS];      /**< Ownship requests by frame number (4 low bits). */
+    bool ground_valid;                  /**< ground_corr holds an answer of this connection and start. */
+    uint32_t ground_start;              /**< world_t start_serial ground_valid belongs to. */
+    double ground_corr;                 /**< IG terrain minus the simulator's at the last answer, m. */
+    uint32_t ground_answers;            /**< Answers used for the ground. */
     /* terrain answers */
     bool hot_valid;                     /**< hot_msl holds a recent answer. */
     double hot_msl;                     /**< Terrain under the aircraft, m above mean sea level. */
@@ -144,7 +208,10 @@ void ig_host_poll(ig_host_t *ig, world_t *w, double now_s, bool paused, double s
  * when packets were left out for lack of room. Advances the frame number and rotor azimuths.
  */
 size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_t *buf, size_t cap);
-/** Handle one message from the IG (Start of Frame, HAT/HOT responses). */
+/** After the IG's messages were read (ig_host_poll calls it): the menu's pause and resume, the
+    controller's camera taps and the ground from the IG's answers. */
+void ig_host_service(ig_host_t *ig, world_t *w);
+/** Handle one message from the IG (Start of Frame, HAT/HOT responses, IG state event). */
 void ig_host_receive(ig_host_t *ig, world_t *w, const uint8_t *msg, size_t len, double now_s);
 /** True when the line is an "ig" or "hot" command. */
 bool ig_host_is_command(const char *line);
@@ -156,5 +223,13 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
 const char *ig_host_view_name(ig_view_mode_t v);
 /** Light on now (automatic rules or the switch). */
 bool ig_host_light_on(const ig_host_t *ig, const world_t *w, ig_light_t l);
+/** Next command the IG asks the simulator to run (pause, resume, ui open, btn ...); false when none. */
+bool ig_host_pop_command(ig_host_t *ig, char *out, size_t size);
+/** The IG answers and has a menu: OPTIONS opens it (ig_host_menu_toggle) instead of pausing. */
+bool ig_host_menu_available(const ig_host_t *ig);
+/** Open or close the IG's menu. */
+void ig_host_menu_toggle(ig_host_t *ig);
+/** The IG plays the aural alerts now (it answers with its sound on); otherwise the ground station. */
+bool ig_host_plays_aural(const ig_host_t *ig);
 
 #endif /* SIM_IG_HOST_H */

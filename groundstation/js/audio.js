@@ -14,10 +14,9 @@
 //                  Outside views: inverse-distance level, air absorption (low-pass with distance)
 //                  and Doppler shift from the rate of change of distance. Cockpit view: outside
 //                  sounds through a cabin low-pass, gearbox and rain on the canopy louder.
-//   AuralAlerts  the crew alerting aural alerts: warning tones with the CAS message spoken
-//                (speechSynthesis), a chime for a new caution (status.annunc.aural / master_caution).
 //
-// Failures (no Web Audio, context refused, no speech synthesis) are reported on the page.
+// The CAS aural alerts are aural.js (recorded clips, played through this engine's output).
+// Failures (no Web Audio, context refused) are reported on the page.
 // Constants: visual_config.js (AUDIO).
 
 import { clamp, isNum, storageGet, storageSet, reportError } from './util.js';
@@ -25,7 +24,6 @@ import { AUDIO as AU, AIRCRAFT } from './visual_config.js';
 
 const KEY_VOL = 'azos.gs.volume';
 const KEY_MUTE = 'azos.gs.mute';
-const KEY_AURAL = 'azos.gs.aural';
 
 // ------------------------------------------------------------------ engine (shared context)
 
@@ -392,91 +390,5 @@ export class HeliSound {
       wind: v(this.windG.gain), rain: v(this.rainG.gain),
       ext: v(this.extOut.gain), absorbHz: v(this.absorb.frequency), cabinHz: v(this.cabin.frequency), doppler: Math.round(this.doppler * 1000) / 1000,
     };
-  }
-}
-
-// ------------------------------------------------------------------ aural alerts
-
-/** Aural alert generator: repeated warning tones with the message spoken, a chime for a new caution. */
-export class AuralAlerts {
-  constructor(onState) {
-    this.audio = getAudio();
-    this.onState = onState;
-    this.enabled = storageGet(KEY_AURAL, true) !== false;
-    this.warning = null;
-    this.timer = null;
-    this.cautionWas = false;
-    this.speechMissingReported = false;
-    this.onState(this.enabled);
-  }
-
-  toggle() {
-    this.enabled = !this.enabled;
-    storageSet(KEY_AURAL, this.enabled);
-    if (!this.enabled && window.speechSynthesis) window.speechSynthesis.cancel();
-    this.onState(this.enabled);
-  }
-
-  set(warning, caution) {
-    if (caution && !this.cautionWas) this.chime();
-    this.cautionWas = caution;
-    if (warning === this.warning) return;
-    this.warning = warning;
-    clearInterval(this.timer);
-    this.timer = null;
-    if (warning) {
-      this.sound();
-      this.timer = setInterval(() => this.sound(), AU.ALERT.REPEAT_MS);
-    } else if (window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-  }
-
-  get audible() {
-    return this.enabled && this.audio.level > 0;
-  }
-
-  tone(freqs, dur) {
-    const A = this.audio;
-    if (!this.audible || !A.ctx) return;
-    const ctx = A.ctx;
-    const t0 = ctx.currentTime;
-    freqs.forEach((f, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'square';
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0 + i * dur);
-      g.gain.exponentialRampToValueAtTime(AU.ALERT.GAIN, t0 + i * dur + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i + 1) * dur - 0.01);
-      o.connect(g).connect(A.master);
-      o.start(t0 + i * dur);
-      o.stop(t0 + (i + 1) * dur);
-    });
-  }
-
-  chime() {
-    this.tone(AU.ALERT.CHIME_HZ, AU.ALERT.CHIME_NOTE_S);
-  }
-
-  sound() {
-    if (!this.audible || !this.warning) return;
-    const [hi, lo] = AU.ALERT.WARN_HZ;
-    this.tone([hi, lo, hi, lo], AU.ALERT.WARN_NOTE_S);
-    if (!(window.speechSynthesis && window.SpeechSynthesisUtterance)) {
-      if (!this.speechMissingReported) {
-        this.speechMissingReported = true;
-        reportError('Sound', 'speech synthesis is not available: warnings are tones only');
-      }
-      return;
-    }
-    const words = this.warning.replace(/\bENG\b/g, 'engine').replace(/\bFCS\b/g, 'F C S')
-      .replace(/\bOEI\b/g, 'one engine inoperative').toLowerCase();
-    const u = new SpeechSynthesisUtterance(words);
-    u.rate = AU.ALERT.SPEECH_RATE;
-    u.volume = this.audio.level;
-    setTimeout(() => {
-      if (this.audible && this.warning) window.speechSynthesis.speak(u);
-    }, AU.ALERT.SPEAK_DELAY_MS);
   }
 }

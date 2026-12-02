@@ -120,11 +120,14 @@ static void t_pad_map_buttons(void)
     UT_EQ(o.act[PAD_ACT_GLANCE], true);
     UT_EQ(o.act[PAD_ACT_AP_OFF], true);
     UT_EQ(o.act[PAD_ACT_ACK], true);
-    UT_EQ(o.act[PAD_ACT_CAMERA], true);
+    UT_EQ(o.act[PAD_ACT_CAMERA], false); /* R1 acts when released (a tap) */
     UT_EQ(o.act[PAD_ACT_PAUSE], true);
     UT_EQ(o.act[PAD_ACT_ENG_UP], true);
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_GLANCE], false); /* held: once (each press toggles the glance) */
+    r = raw_rest();
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
+    UT_EQ(o.act[PAD_ACT_CAMERA], true); /* R1 released without looking: next camera */
     /* D-pad down: engines down only after a 1 s hold, once, and only on the ground */
     r = raw_rest();
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
@@ -561,6 +564,93 @@ static void t_pad_backend_without_sdl(void)
     pad_native_shutdown();
 }
 
+/* R1 held with the right stick turns the IG's camera: no camera change on release, the pedals hold
+   the value they had, the lever does not move; a tap still changes the camera. */
+static void t_pad_r1_look(void)
+{
+    pad_map_t m;
+    pad_map_out_t o;
+    pad_raw_t r = raw_rest();
+    double ped0, coll0;
+    pad_map_reset(&m, 0.5);
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.5, &o);
+    r.ax[PAD_AX_RX] = 0.6; /* pedals right */
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.5, &o);
+    UT_ASSERT(m.active);
+    ped0 = m.ped;
+    coll0 = m.coll;
+    UT_ASSERT(ped0 > 0.0);
+    press(&r, PAD_BTN_R1);
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.5, &o);
+    r.ax[PAD_AX_RX] = -1.0; /* full left: looks left, the pedals stay */
+    r.ax[PAD_AX_RY] = -1.0; /* full up: looks up, the lever stays */
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.1, false, 0.5, &o);
+    UT_NEAR(o.look_x, -1.0, 1e-12);
+    UT_NEAR(o.look_y, 1.0, 1e-12);
+    UT_NEAR(m.ped, ped0, 1e-12);
+    UT_NEAR(m.coll, coll0, 1e-12);
+    r = raw_rest();
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.5, &o);
+    UT_EQ(o.act[PAD_ACT_CAMERA], false); /* a look, not a tap */
+    UT_NEAR(o.look_x, 0.0, 1e-12);
+    press(&r, PAD_BTN_R1);
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.5, &o);
+    r = raw_rest();
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.5, &o);
+    UT_EQ(o.act[PAD_ACT_CAMERA], true); /* a tap */
+}
+
+/* The IG's menu: new presses of the menu buttons are counted; held buttons are no presses
+   afterwards. */
+static void t_pad_menu_step(void)
+{
+    pad_map_t m;
+    pad_map_out_t o;
+    pad_raw_t r = raw_rest();
+    uint32_t c[PAD_MENU_KEYS];
+    memset(c, 0, sizeof(c));
+    pad_map_reset(&m, 0.5);
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, false, 0.5, &o);
+    press(&r, PAD_BTN_DOWN);
+    pad_map_menu_step(&m, &r, c);
+    pad_map_menu_step(&m, &r, c); /* held: once */
+    r = raw_rest();
+    pad_map_menu_step(&m, &r, c);
+    press(&r, PAD_BTN_DOWN);
+    pad_map_menu_step(&m, &r, c);
+    press(&r, PAD_BTN_CROSS);
+    pad_map_menu_step(&m, &r, c);
+    press(&r, PAD_BTN_OPTIONS);
+    press(&r, PAD_BTN_CIRCLE);
+    press(&r, PAD_BTN_UP);
+    press(&r, PAD_BTN_LEFT);
+    press(&r, PAD_BTN_RIGHT);
+    pad_map_menu_step(&m, &r, c);
+    UT_EQ(c[PAD_MENU_DOWN], 2u);
+    UT_EQ(c[PAD_MENU_SELECT], 1u);
+    UT_EQ(c[PAD_MENU_TOGGLE], 1u);
+    UT_EQ(c[PAD_MENU_BACK], 1u);
+    UT_EQ(c[PAD_MENU_UP], 1u);
+    UT_EQ(c[PAD_MENU_LEFT], 1u);
+    UT_EQ(c[PAD_MENU_RIGHT], 1u);
+    /* back to flying with cross and D-pad down still held: no hover, no engines down */
+    pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.5, &o);
+    UT_EQ(o.act[PAD_ACT_HOVER], false);
+    UT_EQ(o.act[PAD_ACT_PAUSE], false);
+    {
+        int i, downs = 0;
+        for (i = 0; i < 150; i++) {
+            pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.5, &o);
+            downs += o.act[PAD_ACT_ENG_DOWN] ? 1 : 0;
+        }
+        UT_EQ(downs, 0);
+    }
+    UT_EQ(pad_button_index("r1"), PAD_BTN_R1);
+    UT_EQ(pad_button_index("options"), PAD_BTN_OPTIONS);
+    UT_EQ(pad_button_index("nope"), -1);
+    UT_EQ(pad_axis_index("ry"), PAD_AX_RY);
+}
+
 /** Value of `const NAME = <number>` in input.js; NAN when absent. */
 static double js_const(const char *src, const char *name)
 {
@@ -609,6 +699,8 @@ void suite_pad(void)
         { "pad: dead zones", t_pad_deadzones },
         { "pad: axes, take-over, fine stick, lever", t_pad_map_axes_and_takeover },
         { "pad: buttons and actions", t_pad_map_buttons },
+        { "pad: R1 tap and look", t_pad_r1_look },
+        { "pad: image generator menu", t_pad_menu_step },
         { "pad: lever detent notch and soft stop", t_pad_lever_feel },
         { "pad: rumble from the aircraft", t_haptics_rumble },
         { "pad: failure and event patterns", t_haptics_events },

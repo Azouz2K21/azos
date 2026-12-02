@@ -123,6 +123,8 @@ uint8_t cigi_packet_size(uint8_t id)
         return CIGI_SIZE_HOT_RESP;
     case CIGI_ID_HOT_XRESP:
         return CIGI_SIZE_HOT_XRESP;
+    case CIGI_ID_EVENT:
+        return CIGI_SIZE_EVENT;
     default:
         return 0u;
     }
@@ -512,6 +514,21 @@ cigi_status_t cigi_put_hot_xresp(cigi_writer_t *w, const cigi_hot_xresp_t *p)
     return finish(w, s, CIGI_SIZE_HOT_XRESP);
 }
 
+cigi_status_t cigi_put_event(cigi_writer_t *w, const cigi_event_t *p)
+{
+    size_t s = w->len;
+    uint32_t i;
+    if (!room(w, CIGI_SIZE_EVENT)) {
+        return CIGI_E_OVERFLOW;
+    }
+    w_header(w, CIGI_ID_EVENT, CIGI_SIZE_EVENT);
+    w_u16(w, p->event_id);
+    for (i = 0u; i < CIGI_EVENT_WORDS; i++) {
+        w_u32(w, p->data[i]);
+    }
+    return finish(w, s, CIGI_SIZE_EVENT);
+}
+
 /* ---- Reader --------------------------------------------------------------------------------- */
 
 /** Read an n-byte unsigned field in the sender's byte order. */
@@ -885,6 +902,16 @@ static void d_hot_xresp(cigi_reader_t *r, cigi_hot_xresp_t *p)
     r_skip(r, CIGI_U32_BYTES);
 }
 
+static void d_event(cigi_reader_t *r, cigi_event_t *p)
+{
+    uint32_t i;
+    r_skip(r, CIGI_HEADER_BYTES);
+    p->event_id = r_u16(r);
+    for (i = 0u; i < CIGI_EVENT_WORDS; i++) {
+        p->data[i] = r_u32(r);
+    }
+}
+
 cigi_status_t cigi_reader_next(cigi_reader_t *r, cigi_packet_t *p)
 {
     size_t start = r->pos;
@@ -951,6 +978,9 @@ cigi_status_t cigi_reader_next(cigi_reader_t *r, cigi_packet_t *p)
         break;
     case CIGI_ID_HOT_XRESP:
         d_hot_xresp(r, &p->u.hot_xresp);
+        break;
+    case CIGI_ID_EVENT:
+        d_event(r, &p->u.event);
         break;
     default:
         p->known = false;

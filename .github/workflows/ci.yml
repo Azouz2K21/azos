@@ -40,6 +40,8 @@ jobs:
         run: python tools/check_rules.py --check
       - name: Glossary up to date with the sources
         run: python tools/gen_glossary.py --check
+      - name: Aural alert clips for every warning and caution
+        run: python tools/gen_aural.py --check
 
   linux:
     name: build and test (Ubuntu on WSL, gcc 13)
@@ -70,4 +72,5 @@ jobs:
             python3 tools/trace.py --check
             python3 tools/check_rules.py --check
             python3 tools/gen_glossary.py --check
+            python3 tools/gen_aural.py --check
           "

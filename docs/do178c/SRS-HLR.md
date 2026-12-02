@@ -2519,6 +2519,19 @@ described in `docs/design/noise-models.md`.
 - **Allocation:** P0
 - **DAL:** A
 
+### HLR-FCS-216 Flight-management engagement feedback
+
+- **Requirement:** When the crew tries to engage the FMS mode and it does not engage, or it engages
+  and is then dropped by the law or a pilot override, the telemetry shall give the reason: no
+  route available, law not NORMAL, no valid velocity or attitude, collective lever out of its
+  detent, cyclic out of its dead band, or pedals out of their dead band. An engagement, or a
+  disengagement chosen by the crew (FMS, AP OFF or another mode button), shall clear it.
+- **Rationale:** The FMS refused for a reason the crew cannot see (for example a collective lever
+  left out of the hold detent) leaves the crew guessing; the ground station shows the reason with
+  its remedy.
+- **Allocation:** P0
+- **DAL:** A
+
 ### HLR-FCS-124 Leg sequencing
 
 - **Requirement:** The FMS shall sequence a fly-by waypoint with a turn anticipated by the lead

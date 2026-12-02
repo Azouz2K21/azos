@@ -14,11 +14,21 @@
 // "googleTilesDailyCap"): at a cap the IG falls back to the flat ground. The Google world loads with
 // a low-tile profile (no preloading, a coarser screen-space error, a maximum load distance; keys
 // Google* in Config/DefaultGame.ini), and -AzosFrozenView loads tiles only for requested pictures.
+//
+// Ground: the HAT/HOT answers are line traces against the terrain drawn (Cesium World Terrain with
+// physics meshes; the OSM buildings and the ownship are left out), so that the simulator, which
+// takes its ground contact from them, touches the ground that is seen (docs/icd/cigi-ig.md). The
+// cameras keep clear of the terrain and of the buildings; the ownship is never drawn into the ground.
+//
+// The menu (Esc, the controller's OPTIONS) pauses the simulation; the IG state goes to the host in
+// every IG message (Event Notification). -AzosMonitor=<n> (or Monitor=<n>) puts the window
+// borderless full screen on monitor n: 1 the primary, then the others from left to right.
 #pragma once
 
 #include "AzosCigiLink.h"
 #include "AzosCockpitDisplays.h"
 #include "AzosHostState.h"
+#include "AzosMenu.h"
 #include "AzosTileBudget.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
@@ -37,6 +47,9 @@ struct FCesium3DTilesetLoadFailureDetails;
 struct FCesiumRasterOverlayLoadFailureDetails;
 class UCesiumIonRasterOverlay;
 class UAzosTileExcluder;
+class UAzosAuralPlayer;
+class UCanvas;
+class APlayerController;
 
 UCLASS()
 class AAzosIGDirector : public AActor
@@ -54,6 +67,8 @@ public:
 	FString GetWorldLine() const;
 	/** True when that line is a warning (cap reached). */
 	bool IsTileBudgetWarning() const { return bGoogleCapped; }
+	/** The menu over the picture (when open). */
+	void DrawMenu(UCanvas* Canvas);
 
 protected:
 	virtual void BeginPlay() override;
@@ -70,6 +85,10 @@ private:
 		bool bReady = false;
 		bool bValid = false;
 		double HeightEllipsoidM = 0.0;
+		uint32 HostFrame = 0;      // of the request answered (its answer names it)
+		uint32 AsyncHostFrame = 0; // of the request the tiles are sampled for
+		bool bTracedSince = false; // a trace answered after that sampling started: its answer is old
+		uint16 LsnSince = 0;       // host frame LSNs asked since: the answer's own reused means it is too old to name
 	};
 
 	void LoadSettings();
@@ -104,7 +123,27 @@ private:
 	void UpdateTileBudget(double Now);
 	void ApplyOrigin();
 	void UpdateDatum(double Now);
-	void ServiceHot(const TArray<AzosCigi::FHotReq>& Requests);
+	void ServiceHot(const TArray<FAzosHotAsk>& Requests);
+	/** Height of the drawn terrain (no buildings) above the ellipsoid at a point: a line trace. */
+	bool TraceGround(double Lat, double Lon, double& OutEllipsoidM) const;
+	/** A camera position kept clear of the terrain and the buildings: the line from Pivot to Want
+	 *  (if Pivot is given) and a least height above the ground under it. */
+	FVector GuardCamera(const FVector* Pivot, const FVector& Want, const FVector& Up) const;
+	/** The ownship drawn on the ground, never into it (residual height errors while the simulator's
+	 *  ground follows the IG's). */
+	void GuardOwnship();
+	/** Menu: the controller's presses (through the host), the keyboard and the mouse. */
+	void HandleMenu(APlayerController* PC);
+	void ApplyMenuAction(EAzosMenuAction Action, const FAzosMenuModel& Model);
+	FAzosMenuModel MenuModel() const;
+	void SetMenuOpen(bool bOpen);
+	void SetSound(bool bOn, float NewVolume);
+	/** A request to the host (open a window, acknowledge, quit), sent with the IG state. */
+	void Request(AzosIG::ERequest What);
+	AzosCigi::FEvent IgState() const;
+	void UpdateAural(double Now);
+	/** -AzosMonitor: borderless full screen on that monitor, a few frames after start. */
+	void UpdateMonitor();
 	void CollectHotResponses(TArray<AzosCigi::FHotResp>& Out);
 	void OnHotSampled(ACesium3DTileset* Tiles, const TArray<FCesiumSampleHeightResult>& Results, const TArray<FString>& Warnings, uint16 HotId);
 	void OnDatumSampled(ACesium3DTileset* Tiles, const TArray<FCesiumSampleHeightResult>& Results, const TArray<FString>& Warnings);
@@ -154,6 +193,10 @@ private:
 	bool bTilesFrozen = false;
 	bool bKeyInUrl = false;
 	bool bAudio = true;
+	float Volume = 0.8f;
+	bool bBuildingCollision = true; // cameras keep clear of the OSM buildings (physics meshes)
+	int32 Monitor = 0;              // -AzosMonitor=<n>, 0 = leave the window as it is
+	int32 MonitorStep = 0;
 	FAzosDisplaySettings DisplaySettings;
 	FString KeySource;
 	bool bHaveKey = false; // the Google world with a key: the tile budget applies
@@ -193,6 +236,32 @@ private:
 	AAzosHelicopter* Ownship = nullptr;
 	UPROPERTY()
 	AAzosCameraPawn* CameraPawn = nullptr;
+	UPROPERTY()
+	UAzosAuralPlayer* Aural = nullptr;
+
+	// menu, requests and aural alerts
+	FAzosMenu Menu;
+	uint32 SeenMenu[AzosIG::MenuKeys] = {};
+	bool bMenuSeen = false;           // the host's counters are known (their first values are not presses)
+	FString MenuHost;                 // the simulator whose counters those are
+	uint16 RequestSerial = 0;
+	AzosIG::ERequest RequestCode = AzosIG::ERequest::None;
+	double QuitAt = -1.0;             // quit once the host has had the request
+	uint32 SeenAuralSerial = 0;
+	bool bAuralSeen = false;
+
+	// ground and camera guards
+	double OwnRaiseM = 0.0;           // the ownship drawn this much higher than the host says
+	int64 HotTraced = 0;
+	int64 HotSampled = 0;
+	// after the ownship jumps (a start somewhere else) its terrain answers wait for the detailed tiles
+	bool bHaveOwnAsk = false;
+	double OwnAskLat = 0.0;
+	double OwnAskLon = 0.0;
+	bool bHotHold = false;
+	double HotHoldSince = 0.0;
+	float ChaseLookYaw = 0.0f;        // the controller's look in the chase view, back to 0 when released
+	float ChaseLookPitch = 0.0f;
 
 	// HOT and datum
 	TMap<uint16, FHotSlot> HotSlots;
@@ -233,7 +302,7 @@ private:
 	AzosIG::EView View = AzosIG::EView::Chase;
 	uint32 SeenViewSerial = 0;
 	bool bLocalView = false;
-	bool bHud = true;
+	bool bHud = false; // the status text: H or the menu
 	float HeadYaw = 0.0f;
 	float HeadPitch = 0.0f;
 	float CockpitZoom = 1.0f;

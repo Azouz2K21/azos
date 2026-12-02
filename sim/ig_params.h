@@ -13,6 +13,7 @@
 #define SIM_IG_PARAMS_H
 
 #include "heli_params.h"
+#include "azos/azos_types.h"
 
 /* ---- Units and mathematics ------------------------------------------------------------------- */
 
@@ -1290,5 +1291,289 @@
  * Source: definition: index of the down component of a north-east-down vector.
  */
 #define IG_NED_DOWN 2u
+
+/* ---- IG state, menu, look, aural alerts and ground (docs/icd/cigi-ig.md) --------------------- */
+
+/**
+ * System component: the aural alert to play (State: 0 none, 1 warning, 2 caution; Data 1 = alerts
+ * so far, 2 = message number, 3 = 1 while an unacknowledged warning repeats, 4 = 1 when the IG
+ * plays the alerts).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host). Status: assumed.
+ */
+#define IG_COMP_SYS_AURAL 4u
+
+/**
+ * System component: the controller's presses for the IG menu (Data 1 = open or close, 2 = up, 3 =
+ * down, 4 = select, 5 = back, 6 = left in the low 16 bits and right in the high 16 bits).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host). Status: assumed.
+ */
+#define IG_COMP_SYS_MENU 5u
+
+/**
+ * System component: the text of the aural alert (Data 1 to 6: up to 24 ASCII characters, 4 a word,
+ * first character in the high byte).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host). Status: assumed.
+ */
+#define IG_COMP_SYS_AURAL_TEXT 6u
+
+/**
+ * View component: the controller's look (State 1 while turning; Data 1 = right stick x, 2 = right
+ * stick y, -1..1, 3 = full-deflection rate deg/s).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host). Status: assumed.
+ */
+#define IG_COMP_VIEW_LOOK 3u
+
+/**
+ * Event Notification identifier of the IG state event (IG to host, in every IG message).
+ *
+ * Valid range 0 .. 65535. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the
+ * host). Status: assumed.
+ */
+#define IG_EVENT_STATE 1u
+
+/**
+ * IG state event: Event Data 1 holds the flags and the view.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_EVT_WORD_FLAGS 0u
+
+/**
+ * IG state event: Event Data 2 holds the volume (float 0..1).
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_EVT_WORD_VOLUME 1u
+
+/**
+ * IG state event: Event Data 3 holds the latest request (serial in the low 16 bits, code in bits
+ * 16..23).
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_EVT_WORD_REQUEST 2u
+
+/**
+ * IG state flag: the menu is open.
+ *
+ * Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host). Status: assumed.
+ */
+#define IG_EVT_MENU_OPEN 1u
+
+/**
+ * IG state flag: the IG plays sound (and the aural alerts).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host). Status: assumed.
+ */
+#define IG_EVT_SOUND_ON 2u
+
+/**
+ * IG state flag: the IG has a menu (OPTIONS opens it).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host). Status: assumed.
+ */
+#define IG_EVT_MENU_AVAIL 4u
+
+/**
+ * IG state flags: the IG's view (0..4) in bits 8..11, bits.
+ *
+ * Valid range 0 .. 31 bits. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the
+ * host). Status: assumed.
+ */
+#define IG_EVT_VIEW_SHIFT 8u
+
+/**
+ * IG state flags: mask of the view after the shift.
+ *
+ * Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host). Status: assumed.
+ */
+#define IG_EVT_VIEW_MASK 15u
+
+/**
+ * Menu counters: open or close, up, down, select, back, left, right (the order of PAD_MENU_*),
+ * count.
+ *
+ * Valid range 7 .. 7 count. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the
+ * host). Status: assumed.
+ */
+#define IG_MENU_KEYS 7u
+
+/**
+ * Menu counter of open or close (OPTIONS).
+ *
+ * Valid range 0 .. 6. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_MENU_KEY_TOGGLE 0u
+
+/**
+ * Menu counter of up (D-pad up).
+ *
+ * Valid range 0 .. 6. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_MENU_KEY_UP 1u
+
+/**
+ * Menu counter of down (D-pad down).
+ *
+ * Valid range 0 .. 6. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_MENU_KEY_DOWN 2u
+
+/**
+ * Menu counter of select (cross).
+ *
+ * Valid range 0 .. 6. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_MENU_KEY_SELECT 3u
+
+/**
+ * Menu counter of back (circle).
+ *
+ * Valid range 0 .. 6. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_MENU_KEY_BACK 4u
+
+/**
+ * Menu counter of left (D-pad left).
+ *
+ * Valid range 0 .. 6. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_MENU_KEY_LEFT 5u
+
+/**
+ * Menu counter of right (D-pad right).
+ *
+ * Valid range 0 .. 6. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the host).
+ * Status: assumed.
+ */
+#define IG_MENU_KEY_RIGHT 6u
+
+/**
+ * Low 16 bits of a data word.
+ *
+ * Source: definition.
+ */
+#define IG_U16_MASK 65535u
+
+/**
+ * Bits of a half word, bits.
+ *
+ * Valid range 0 .. 32 bits. Source: definition.
+ */
+#define IG_U16_BITS 16u
+
+/**
+ * Low 8 bits.
+ *
+ * Source: definition.
+ */
+#define IG_U8_MASK 255u
+
+/**
+ * ASCII characters in a component data word, count.
+ *
+ * Valid range 4 .. 4 count. Source: definition.
+ */
+#define IG_CHARS_PER_WORD 4u
+
+/**
+ * Bits of a character, bits.
+ *
+ * Valid range 8 .. 8 bits. Source: definition.
+ */
+#define IG_BITS_PER_CHAR 8u
+
+/**
+ * Aural alert text with its terminating zero (24 characters fit the six data words), bytes.
+ *
+ * Valid range 1 .. 25 bytes. Source: icd: docs/icd/cigi-ig.md (IG state event, components of the
+ * host). Status: assumed.
+ */
+#define IG_AURAL_TEXT_MAX 25u
+
+/**
+ * Commands the IG can have waiting for the simulator (ig_host_pop_command), count.
+ *
+ * An acknowledgement queues two; the loop takes them every pass. Valid range 1 .. 64 count. Source:
+ * design. Status: assumed.
+ */
+#define IG_CMD_QUEUE 8u
+
+/**
+ * Ownship terrain requests kept to match their answers: one per value of the 4-bit Host Frame
+ * Number LSN of the HOT response, count.
+ *
+ * Valid range 16 .. 16 count. Source: standard: CIGI ICD version 3.3, HAT/HOT Response (Host Frame
+ * Number LSN, 4 bits).
+ */
+#define IG_HOT_ASKS 16u
+
+/**
+ * IG messages after a view command of the host in which an older view of the IG's is not followed
+ * (about 0.5 s at 60 Hz), count.
+ *
+ * The IG reports its view in every message; those sent before it had the host's command would
+ * otherwise turn the host back to the old view. Valid range 1 .. 600 count. Source: design. Status:
+ * assumed.
+ */
+#define IG_VIEW_ACK_MSGS 30u
+
+/**
+ * Camera turn rate of the controller's look at full right-stick deflection, deg/s.
+ *
+ * A quarter turn in a second, as the orbit keys of the IG. Valid range 10.0 .. 360.0 deg/s. Source:
+ * design. Status: assumed.
+ */
+#define IG_LOOK_RATE_DEG_S 90.0
+
+/**
+ * Lowest IG terrain answer used as the ground (below: no terrain, the last answer holds), m.
+ *
+ * The Dead Sea shore is at -430 m. Valid range -1000.0 .. 0.0 m. Source: design. Status: assumed.
+ */
+#define IG_GROUND_MSL_MIN_M (-500.0)
+
+/**
+ * Highest IG terrain answer used as the ground, m.
+ *
+ * Above Mount Everest (8849 m). Valid range 1000.0 .. 10000.0 m. Source: design. Status: assumed.
+ */
+#define IG_GROUND_MSL_MAX_M 9000.0
+
+/* ---- Range checks (generated from min and max) ----------------------------------------------- */
+
+AZOS_STATIC_ASSERT((IG_EVENT_STATE) <= 65535u, prm_IG_EVENT_STATE);
+AZOS_STATIC_ASSERT((IG_EVT_WORD_FLAGS) <= 2u, prm_IG_EVT_WORD_FLAGS);
+AZOS_STATIC_ASSERT((IG_EVT_WORD_VOLUME) <= 2u, prm_IG_EVT_WORD_VOLUME);
+AZOS_STATIC_ASSERT((IG_EVT_WORD_REQUEST) <= 2u, prm_IG_EVT_WORD_REQUEST);
+AZOS_STATIC_ASSERT((IG_EVT_VIEW_SHIFT) <= 31u, prm_IG_EVT_VIEW_SHIFT);
+AZOS_STATIC_ASSERT(((IG_MENU_KEYS) >= 7u) && ((IG_MENU_KEYS) <= 7u), prm_IG_MENU_KEYS);
+AZOS_STATIC_ASSERT((IG_MENU_KEY_TOGGLE) <= 6u, prm_IG_MENU_KEY_TOGGLE);
+AZOS_STATIC_ASSERT((IG_MENU_KEY_UP) <= 6u, prm_IG_MENU_KEY_UP);
+AZOS_STATIC_ASSERT((IG_MENU_KEY_DOWN) <= 6u, prm_IG_MENU_KEY_DOWN);
+AZOS_STATIC_ASSERT((IG_MENU_KEY_SELECT) <= 6u, prm_IG_MENU_KEY_SELECT);
+AZOS_STATIC_ASSERT((IG_MENU_KEY_BACK) <= 6u, prm_IG_MENU_KEY_BACK);
+AZOS_STATIC_ASSERT((IG_MENU_KEY_LEFT) <= 6u, prm_IG_MENU_KEY_LEFT);
+AZOS_STATIC_ASSERT((IG_MENU_KEY_RIGHT) <= 6u, prm_IG_MENU_KEY_RIGHT);
+AZOS_STATIC_ASSERT((IG_U16_BITS) <= 32u, prm_IG_U16_BITS);
+AZOS_STATIC_ASSERT(((IG_CHARS_PER_WORD) >= 4u) && ((IG_CHARS_PER_WORD) <= 4u), prm_IG_CHARS_PER_WORD);
+AZOS_STATIC_ASSERT(((IG_BITS_PER_CHAR) >= 8u) && ((IG_BITS_PER_CHAR) <= 8u), prm_IG_BITS_PER_CHAR);
+AZOS_STATIC_ASSERT(((IG_AURAL_TEXT_MAX) >= 1u) && ((IG_AURAL_TEXT_MAX) <= 25u), prm_IG_AURAL_TEXT_MAX);
+AZOS_STATIC_ASSERT(((IG_CMD_QUEUE) >= 1u) && ((IG_CMD_QUEUE) <= 64u), prm_IG_CMD_QUEUE);
+AZOS_STATIC_ASSERT(((IG_HOT_ASKS) >= 16u) && ((IG_HOT_ASKS) <= 16u), prm_IG_HOT_ASKS);
+AZOS_STATIC_ASSERT(((IG_VIEW_ACK_MSGS) >= 1u) && ((IG_VIEW_ACK_MSGS) <= 600u), prm_IG_VIEW_ACK_MSGS);
 
 #endif /* SIM_IG_PARAMS_H */

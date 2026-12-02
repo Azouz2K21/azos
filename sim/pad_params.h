@@ -1157,6 +1157,23 @@
  */
 #define PAD_PATH_LEN 260
 
+/* ---- Virtual controller (pad press, pad axis) ------------------------------------------------ */
+
+/**
+ * How long "pad press <button>" holds the button when no time is given, s.
+ *
+ * Longer than one controller poll (PAD_POLL_HZ), so that the press is seen once. Valid range 0.02
+ * .. 1.0 s. Source: design. Status: assumed.
+ */
+#define PAD_VIRT_PRESS_S 0.1
+
+/**
+ * Longest press of "pad press <button> <s>", s.
+ *
+ * Valid range 1.0 .. 3600.0 s. Source: design. Status: assumed.
+ */
+#define PAD_VIRT_HOLD_MAX_S 60.0
+
 #include "pad_tables.h"
 
 #endif /* SIM_PAD_PARAMS_H */

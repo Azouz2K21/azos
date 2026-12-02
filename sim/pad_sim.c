@@ -11,6 +11,11 @@
  *   output) and the annunciators; sent to the controller only when a level changes.
  * - Safety: on disconnect the stick and pedals are centred and the lever is held; on exit and on
  *   `pad off` the rumble stops, the trigger effects are switched off and the lights reset.
+ * - Image generator: R1 tapped is the next camera, R1 held with the right stick turns the camera
+ *   (pad_sim_look); while the image generator's menu is open (pad_sim_set_menu) the controller
+ *   does not fly and its menu buttons are counted for the menu (pad_sim_menu_counts).
+ * - Virtual controller for tests without a controller (--no-pad): `pad press <button> [s]` and
+ *   `pad axis <axis> <value>` drive the same mapping as a native controller.
  */
 #include <math.h>
 #include <stdio.h>
@@ -53,6 +58,12 @@ typedef struct {
     double test_until;               /**< `pad test` running until, s. */
     unsigned cam;                    /**< Camera presses. */
     unsigned glance;                 /**< Glance-at-the-panel presses. */
+    bool menu;                       /**< The image generator's menu is open: menu buttons, no flying. */
+    uint32_t menu_count[PAD_MENU_KEYS]; /**< Menu button presses (PAD_MENU_*). */
+    double look_x, look_y;           /**< R1 + right stick, -1..1. */
+    bool virt;                       /**< The virtual controller is in use (pad press, pad axis). */
+    pad_raw_t vraw;                  /**< Its state. */
+    double vrelease[PAD_BTN_COUNT];  /**< When each pressed virtual button is released, s. */
     uint32_t cue_rejects[HAL_LANES]; /**< Cue rejections already reported. */
     bool started;                    /**< pad_sim_init called. */
 } pad_sim_t;
@@ -184,6 +195,36 @@ unsigned pad_sim_camera_count(void)
 unsigned pad_sim_glance_count(void)
 {
     return P.glance;
+}
+
+void pad_sim_set_menu(bool open)
+{
+    P.menu = open;
+}
+
+void pad_sim_menu_counts(uint32_t count[PAD_MENU_KEYS])
+{
+    memcpy(count, P.menu_count, sizeof(P.menu_count));
+}
+
+void pad_sim_look(double *x, double *y)
+{
+    *x = P.look_x;
+    *y = P.look_y;
+}
+
+bool pad_sim_active(void)
+{
+    return (P.open.open || P.virt) && P.map.active && !P.browser;
+}
+
+void pad_sim_lever(world_t *w, double coll)
+{
+    if (pad_sim_active()) {
+        P.map.coll = clampd(coll, 0.0, 1.0);
+        w->ck.coll = P.map.coll;
+        P.ck_coll = w->ck.coll;
+    }
 }
 
 /* ---- Controller selection ------------------------------------------------------------------- */
@@ -318,6 +359,8 @@ static void actions(world_t *w, const pad_map_out_t *o, pad_req_t *req)
     if (o->act[PAD_ACT_ENG_DOWN]) engine_step(w, -1);
 }
 
+static void apply_raw(world_t *w, double dt, pad_req_t *req);
+
 static void read_controller(world_t *w, double dt, pad_req_t *req)
 {
     int ev = pad_native_poll(&P.raw);
@@ -339,7 +382,17 @@ static void read_controller(world_t *w, double dt, pad_req_t *req)
             world_event(w, "INFO", "Controllers: %d connected (pad list, pad select <n>)", P.ndev);
         }
     }
-    if (!P.open.open) {
+    if (P.open.open) {
+        apply_raw(w, dt, req);
+    }
+}
+
+/** The controller's state (native or virtual) into the cockpit, the actions and the menu. */
+static void apply_raw(world_t *w, double dt, pad_req_t *req)
+{
+    P.look_x = P.look_y = 0.0;
+    if (P.menu && P.map.active && !P.browser) {
+        pad_map_menu_step(&P.map, &P.raw, P.menu_count); /* the cockpit keeps what it has */
         return;
     }
     if (P.map.active && !P.browser && P.ck_coll >= 0.0 && w->ck.coll != P.ck_coll) {
@@ -357,10 +410,31 @@ static void read_controller(world_t *w, double dt, pad_req_t *req)
         w->ck.coll = clampd(P.map.coll, 0.0, 1.0);
         w->ck.ped = clampd(P.map.ped, -1.0, 1.0);
         P.ck_coll = w->ck.coll;
+        P.look_x = P.mout.look_x;
+        P.look_y = P.mout.look_y;
         actions(w, &P.mout, req);
     } else {
         P.ck_coll = -1.0;
     }
+}
+
+/** The virtual controller: buttons released when their time is up, then the same mapping. */
+static void read_virtual(world_t *w, double dt, pad_req_t *req)
+{
+    int i;
+    P.raw = P.vraw;
+    for (i = 0; i < (int)PAD_BTN_COUNT; i++) {
+        if ((P.vraw.buttons & (1u << (unsigned)i)) == 0u) {
+            continue;
+        }
+        if (P.vrelease[i] < 0.0) {
+            P.vrelease[i] = P.now - P.vrelease[i];
+        } else if (P.now >= P.vrelease[i]) {
+            P.vraw.buttons &= ~(1u << (unsigned)i);
+            P.raw.buttons = P.vraw.buttons;
+        }
+    }
+    apply_raw(w, dt, req);
 }
 
 static void rejected(world_t *w, int kind, bool ok)
@@ -456,8 +530,13 @@ void pad_sim_poll(world_t *w, double now, bool paused, pad_req_t *req)
     if (P.t_poll <= 0.0) {
         P.t_poll = P.t_fb = P.t_out = now;
     }
-    if (P.backend && (now - P.t_poll) * PAD_POLL_HZ >= 1.0) {
-        read_controller(w, clampd(now - P.t_poll, 0.0, PAD_DT_MAX), req);
+    if ((P.backend || P.virt) && (now - P.t_poll) * PAD_POLL_HZ >= 1.0) {
+        double dt = clampd(now - P.t_poll, 0.0, PAD_DT_MAX);
+        if (P.open.open || !P.virt) {
+            read_controller(w, dt, req);
+        } else {
+            read_virtual(w, dt, req);
+        }
         P.t_poll = now;
     }
     if ((now - P.t_fb) * PAD_FEEDBACK_HZ >= 1.0) {
@@ -484,6 +563,18 @@ void pad_sim_poll(world_t *w, double now, bool paused, pad_req_t *req)
 }
 
 /* ---- Command -------------------------------------------------------------------------------- */
+
+/** Start the virtual controller (scripted input for tests): it starts with the controls at rest. */
+static void virtual_on(world_t *w)
+{
+    if (!P.virt) {
+        P.virt = true;
+        memset(&P.vraw, 0, sizeof(P.vraw));
+        pad_map_reset(&P.map, w->ck.coll);
+        P.map.fresh = false;
+        world_event(w, "INFO", "Controller: virtual controller (pad press, pad axis; pad virtual off)");
+    }
+}
 
 bool pad_sim_command(world_t *w, const char *line)
 {
@@ -557,6 +648,39 @@ bool pad_sim_command(world_t *w, const char *line)
         save(w);
         return true;
     }
+    if (strcmp(sub, "press") == 0 && (n == PAD_CMD_WORDS_1 || n == PAD_CMD_WORDS_2)) {
+        double hold = PAD_VIRT_PRESS_S;
+        char tail;
+        int b = pad_button_index(a1);
+        if (b < 0 || (n == PAD_CMD_WORDS_2 && (sscanf(a2, "%lf%c", &hold, &tail) != 1 || !(hold > 0.0) ||
+                                                hold > PAD_VIRT_HOLD_MAX_S))) {
+            return false;
+        }
+        virtual_on(w);
+        P.vraw.buttons |= 1u << (unsigned)b;
+        P.vrelease[b] = -hold; /* counted from the first poll that sees it */
+        return true;
+    }
+    if (strcmp(sub, "axis") == 0 && n == PAD_CMD_WORDS_2) {
+        double v;
+        char tail;
+        int a = pad_axis_index(a1);
+        if (a < 0 || sscanf(a2, "%lf%c", &v, &tail) != 1 || !(v >= -1.0 && v <= 1.0)) {
+            return false;
+        }
+        virtual_on(w);
+        P.vraw.ax[a] = v;
+        return true;
+    }
+    if (strcmp(sub, "virtual") == 0 && n == PAD_CMD_WORDS_1 && strcmp(a1, "off") == 0) {
+        if (P.virt && P.map.active && !P.browser) {
+            w->ck.lon = w->ck.lat = w->ck.ped = 0.0; /* as a controller lost */
+        }
+        P.virt = false;
+        memset(&P.vraw, 0, sizeof(P.vraw));
+        P.map.active = false;
+        return true;
+    }
     return false;
 }
 
@@ -565,9 +689,9 @@ bool pad_sim_command(world_t *w, const char *line)
 static void status_fields(char *out, size_t n, int *len)
 {
     pad_put(out, n, len, "\"backend\":\"%s\",\"enabled\":%s,\"connected\":%s,\"active\":%s,\"name\":", pad_native_backend(),
-            (P.allowed && P.set.native) ? "true" : "false", P.open.open ? "true" : "false",
-            (P.open.open && P.map.active && !P.browser) ? "true" : "false");
-    pad_put_str(out, n, len, P.open.open ? P.open.dev.name : "");
+            (P.allowed && P.set.native) ? "true" : "false", (P.open.open || P.virt) ? "true" : "false",
+            pad_sim_active() ? "true" : "false");
+    pad_put_str(out, n, len, P.open.open ? P.open.dev.name : (P.virt ? "virtual" : ""));
     pad_put(out, n, len, ",\"kind\":\"%s\",\"conn\":\"%s\",\"count\":%d,\"error\":", P.open.open ? P.open.dev.type : "",
             P.open.open ? P.open.conn : "", P.ndev);
     pad_put_str(out, n, len, P.err);
@@ -627,7 +751,7 @@ int pad_sim_message(char *out, size_t n, double now)
     } else {
         pad_put(out, n, &len, "null");
     }
-    pad_put(out, n, &len, ",\"cam\":%u,\"glance\":%u,\"list\":[", P.cam, P.glance);
+    pad_put(out, n, &len, ",\"cam\":%u,\"glance\":%u,\"menu\":%s,\"list\":[", P.cam, P.glance, P.menu ? "true" : "false");
     for (i = 0; i < P.ndev; i++) {
         pad_put(out, n, &len, "%s{\"name\":", i ? "," : "");
         pad_put_str(out, n, &len, P.devs[i].name);

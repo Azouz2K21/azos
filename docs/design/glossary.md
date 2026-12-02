@@ -756,7 +756,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fields. Unit and meaning come from the comment of each field.
+Generated from 93 headers: every `typedef struct`, 199 structures with 2467 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1029,7 +1029,7 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `flags` | `azos_u8` |  | FMS_F_\* bits |
 | `go_arounds` | `azos_u8` |  | Go-arounds flown in this mission |
 | `bad` | `azos_u8` |  | Failing waypoint (or count) of a rejected upload |
-| `pad` | `azos_u8` |  | Alignment |
+| `why` | `azos_u8` |  | fcs_fms_why_t: why the last FMS engagement was refused or dropped |
 | `route_id` | `azos_u32` |  | Upload number of the loaded route, 0 for none |
 | `dtg` | `azos_f32` | m | Distance to go along the route |
 | `eta` | `azos_f32` | s | Estimated time to touchdown |
@@ -1279,6 +1279,7 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `ground_timer` | `azos_u16` |  | Frames on ground |
 | `degraded_timer` | `azos_u16` |  | Frames with attitude invalid |
 | `ap_disc_timer` | `azos_u16` |  | Frames to show AP disconnect |
+| `fms_why` | `azos_u8` |  | fcs_fms_why_t: why the FMS mode is not engaged after the crew tried |
 | `guid` | `fcs_guid_t` |  | Outer-loop commands |
 | `vx_int` | `azos_f32` |  | Velocity-loop integrators |
 | `vy_int` | `azos_f32` |  | Velocity-loop integrators |
@@ -2904,6 +2905,28 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `d3` | `unsigned short` |  |  |
 | `d4` | `unsigned char[8]` |  | The last eight bytes (RFC 4122) |
 
+#### `sim/aural.h`
+
+**`aural_cas_t`**: One active crew-alert message as the sequencer sees it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `msg` | `uint8_t` |  | Message number (fcs_cas_t) |
+| `level` | `uint8_t` |  | 0 warning, 1 caution, 2 advisory (fcs CAS levels) |
+| `unack` | `bool` |  | Not yet acknowledged |
+
+**`aural_t`**: Sequencer state.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `seq` | `uint32_t` |  | Alerts so far; the last one is kind, msg |
+| `kind` | `aural_kind_t` |  | Kind of the last alert |
+| `msg` | `uint8_t` |  | Its message number |
+| `last_t` | `double` | s | When it was sounded (negative: never) |
+| `warn_t` | `double` | s | When the repeating warning was last sounded |
+| `warn_msg` | `int` |  | The repeating warning's message number, -1 none |
+| `said` | `uint32_t[AURAL_MSG_WORDS]` |  | Cautions sounded while they stay active and unacknowledged |
+
 #### `sim/bit_json.h`
 
 **`bit_run_t`**: Results of one kind of BIT (power-up or initiated) of one lane.
@@ -3187,6 +3210,13 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `normal_az` | `float` |  | deg |
 | `normal_el` | `float` |  | deg |
 
+**`cigi_event_t`**: Event Notification (IG to host): an event of the IG with three data words.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `event_id` | `uint16_t` |  |  |
+| `data` | `uint32_t[CIGI_EVENT_WORDS]` |  |  |
+
 **`cigi_packet_t`**: One decoded packet. known is false for packets outside the subset (skipped by size).
 
 | Field | Type | Unit | Meaning |
@@ -3410,6 +3440,26 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 
 #### `sim/ig_host.h`
 
+**`ig_hot_ask_t`**: One ownship terrain request, kept to match its answer (frame number's 4 low bits).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `used` | `bool` |  | Sent and not answered |
+| `frame` | `uint32_t` |  | Host frame it went in |
+| `n` | `double` | m about the origin | Point |
+| `e` | `double` | m about the origin | Point |
+| `start` | `uint32_t` |  | world_t start_serial when it was asked |
+
+**`ig_aural_t`**: One aural alert for the image generator (sim/aural.c chooses it).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `seq` | `uint32_t` |  | Alerts so far (a new number: play it) |
+| `kind` | `uint8_t` |  | 0 none, 1 warning, 2 caution |
+| `msg` | `uint8_t` |  | Crew-alert message number |
+| `text` | `char[IG_AURAL_TEXT_MAX]` |  | Its text (the clip's name comes from it) |
+| `warning_on` | `bool` |  | An unacknowledged warning repeats |
+
 **`ig_hot_query_t`**: One terrain query ("hot &lt;n> &lt;e>").
 
 | Field | Type | Unit | Meaning |
@@ -3484,6 +3534,36 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `glance_cmd` | `unsigned` |  | "ig glance" commands |
 | `glance_sent` | `unsigned` |  | Glance count in the last Glance component sent |
 | `http_port` | `uint16_t` |  | The simulator's web server (display pages), 0 = none: sent to the IG in the System web server component |
+| `view_serial` | `uint32_t` |  | Views chosen by the host (View Mode word F): the IG takes each |
+| `view_pad` | `unsigned` |  | Camera taps on the controller (R1), set by the simulator loop |
+| `view_pad_seen` | `unsigned` |  | Taps already turned into a view |
+| `view_wait` | `uint32_t` |  | IG states still to ignore after a host view command (IG_VIEW_ACK_MSGS) |
+| `look_x` | `double` |  | R1 + right stick, -1..1, set by the simulator loop |
+| `look_y` | `double` |  | R1 + right stick, -1..1, set by the simulator loop |
+| `look_sent` | `bool` |  | The last Look component sent was not at rest |
+| `menu_count` | `uint32_t[IG_MENU_KEYS]` |  | Controller menu presses (pad_sim_menu_counts), set by the loop |
+| `menu_toggle` | `uint32_t` |  | Menu open or close requests of the host (OPTIONS, "ig menu") |
+| `menu_sent` | `uint32_t[IG_MENU_KEYS]` |  | Counters in the last Menu Input component sent |
+| `aural` | `ig_aural_t` |  | Aural alert to play (set by the simulator loop) |
+| `aural_sent` | `uint32_t` |  | seq in the last Aural component sent |
+| `ig_state_seen` | `bool` |  | An IG state event arrived since connect |
+| `ig_menu_open` | `bool` |  | The IG's menu is open (kept when the link is lost) |
+| `ig_menu_avail` | `bool` |  | The IG has a menu |
+| `ig_sound_on` | `bool` |  | The IG plays sound: it plays the aural alerts |
+| `ig_volume` | `double` | 0..1 | Its volume |
+| `ig_view` | `int` |  | Its view, -1 unknown |
+| `ig_req_serial` | `uint32_t` |  | Serial of the last IG request seen |
+| `menu_was_open` | `bool` |  | ig_menu_open at the last poll |
+| `menu_paused` | `bool` |  | The menu paused the simulation (resume on close) |
+| `cmd` | `char[IG_CMD_QUEUE][IG_CMD_MAX]` |  | Commands for the simulator (ig_host_pop_command) |
+| `cmd_head` | `uint32_t` |  | (the IG's own state (IG state event)) |
+| `cmd_count` | `uint32_t` |  | (the IG's own state (IG state event)) |
+| `ground_off` | `bool` |  | "ig ground off": the simulator keeps its own terrain |
+| `ask` | `ig_hot_ask_t[IG_HOT_ASKS]` |  | Ownship requests by frame number (4 low bits) |
+| `ground_valid` | `bool` |  | ground_corr holds an answer of this connection and start |
+| `ground_start` | `uint32_t` |  | world_t start_serial ground_valid belongs to |
+| `ground_corr` | `double` | m | IG terrain minus the simulator's at the last answer |
+| `ground_answers` | `uint32_t` |  | Answers used for the ground |
 | `hot_valid` | `bool` |  | hot_msl holds a recent answer |
 | `hot_msl` | `double` | m above mean sea level | Terrain under the aircraft |
 | `hot_t` | `double` |  | Wall time of the answer |
@@ -3638,6 +3718,8 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `down_t` | `double` | s | Time D-pad down has been held |
 | `down_done` | `bool` |  | The hold acted (or the button was held at connect) |
 | `in_detent` | `bool` |  | Lever in the detent band in the last step |
+| `r1_look` | `bool` |  | R1 is held and the right stick has moved: a look, not a tap |
+| `rx_hold` | `double` |  | Right stick x when R1 went down (held for the pedals) |
 
 **`pad_map_out_t`**: Mapping result of one step.
 
@@ -3647,6 +3729,8 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `took_control` | `bool` |  | The controller took control in this step |
 | `detent_click` | `bool` |  | The lever entered the detent band |
 | `stop_push` | `double` | 0..1 | How far the lever is pushed into the soft stop |
+| `look_x` | `double` |  | R1 held: right stick after the dead zone, -1..1 (y up positive): the image generator's camera turns; 0 otherwise |
+| `look_y` | `double` |  | R1 held: right stick after the dead zone, -1..1 (y up positive): the image generator's camera turns; 0 otherwise |
 
 **`pad_hin_t`**: Inputs of the feedback model (from the simulation).
 
@@ -3999,6 +4083,8 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `h_min` | `double` | m | Lowest and highest height in the grid (with offset) |
 | `h_max` | `double` | m | Lowest and highest height in the grid (with offset) |
 | `path` | `char[TERRAIN_PATH_LEN]` |  | File it came from ("" when made in memory) |
+| `corr` | `double` | m; 0 without an image generator | Added to every height: the image generator's ground minus this grid's under the aircraft (sim/ig_host.c, slewed in world_step) |
+| `corr_on` | `bool` |  | corr is in use: the ground is the terrain path even without a grid |
 
 #### `sim/wmm.h`
 
@@ -4197,6 +4283,11 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 | `terrain` | `terrain_t` |  | Terrain about the origin; flat ground at height 0 when not loaded |
 | `terrain_dir` | `char[WORLD_DIR_LEN]` |  | Folder searched for a grid after "geo origin" ("" for none) |
 | `off_grid` | `bool` |  | The aircraft is outside the terrain grid (reported once) |
+| `ground_ig` | `bool` |  | The image generator's terrain sets the ground (sim/ig_host.c): terrain.corr is slewed to ground_ig_corr; otherwise to 0 |
+| `ground_ig_corr` | `double` | m | IG terrain minus the simulator's terrain under the aircraft |
+| `start_serial` | `uint32_t` |  | Counts world_start: a ground answer names the start it belongs to |
+| `start_ms` | `uint64_t` | ms | Backplane time of the last start |
+| `ground_snap` | `bool` |  | No ground answer since the start yet: the first is taken at once |
 | `bus` | `sim_buses_t` |  | Avionics buses and their devices (sim/devices) |
 | `sens` | `sens_world_t` |  | Sensor error models and their settings (sim/sensors.h) |
 | `obs` | `sim_obstacles_t` |  | Obstacles, collisions and scenario checks (sim/obstacles.h) |
@@ -4207,7 +4298,7 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 149 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2760 constants.
+Generated from 152 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2808 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5722,6 +5813,16 @@ Generated from 149 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `APP_WORLD_NAMES` | `3` |  |  | Worlds the IG may be started with |
 
+#### `sim/aural_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `AURAL_REPEAT_S` | `5.0` |  | s | A warning not yet acknowledged sounds again after this time |
+| `AURAL_GAP_S` | `2.5` |  | s | Shortest time from one alert to the next, so that they do not talk over each other |
+| `AURAL_MSG_MAX` | `128u` |  |  | Message numbers the sequencer tracks (the flight computers' CAS_COUNT must be below), count |
+| `AURAL_BITS_PER_WORD` | `32u` |  | bits | Bits in one word of the sounded-caution set |
+| `AURAL_MSG_WORDS` | `(AURAL_MSG_MAX / AURAL_BITS_PER_WORD)` | `4` |  | Words of the sounded-caution set, count |
+
 #### `sim/bit_json.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -5765,6 +5866,7 @@ Generated from 149 files: every `#define` at file level (include guards and macr
 | `CIGI_ID_SOF` | `101u` |  |  | Packet ID of Start of Frame |
 | `CIGI_ID_HOT_RESP` | `102u` |  |  | Packet ID of HAT/HOT Response |
 | `CIGI_ID_HOT_XRESP` | `103u` |  |  | Packet ID of HAT/HOT Extended Response |
+| `CIGI_ID_EVENT` | `116u` |  |  | Packet ID of Event Notification (IG to host) |
 | `CIGI_SIZE_IG_CTRL` | `24u` |  | bytes | Size of the IG Control packet |
 | `CIGI_SIZE_ENTITY_CTRL` | `48u` |  | bytes | Size of the Entity Control packet |
 | `CIGI_SIZE_COMPONENT_CTRL` | `32u` |  | bytes | Size of the Component Control packet |
@@ -5779,6 +5881,8 @@ Generated from 149 files: every `#define` at file level (include guards and macr
 | `CIGI_SIZE_SOF` | `24u` |  | bytes | Size of the Start of Frame packet |
 | `CIGI_SIZE_HOT_RESP` | `16u` |  | bytes | Size of the HAT/HOT Response packet |
 | `CIGI_SIZE_HOT_XRESP` | `40u` |  | bytes | Size of the HAT/HOT Extended Response packet |
+| `CIGI_SIZE_EVENT` | `16u` |  | bytes | Size of the Event Notification packet |
+| `CIGI_EVENT_WORDS` | `3u` |  |  | Event Data words of an Event Notification, words |
 | `CIGI_BITS_PER_BYTE` | `8u` |  | bits | Bits per byte |
 | `CIGI_BYTE_MASK` | `0xFFu` | `255` |  | Mask of one byte, mask |
 | `CIGI_U16_BYTES` | `2u` |  | bytes | Bytes of a 16-bit field |
@@ -6496,6 +6600,39 @@ Generated from 149 files: every `#define` at file level (include guards and macr
 | `IG_TOK_HOT_N` | `1` |  |  | "hot &lt;n> &lt;e>" |
 | `IG_TOK_HOT_E` | `2` |  |  | (Text) |
 | `IG_NED_DOWN` | `2u` |  |  | Down component of a north-east-down vector |
+| `IG_COMP_SYS_AURAL` | `4u` |  |  | System component: the aural alert to play (State: 0 none, 1 warning, 2 caution; Data 1 = alerts so far, 2 = message number, 3 = 1 while an unacknowledged warning repeats, 4 = 1 when the IG plays the alerts) |
+| `IG_COMP_SYS_MENU` | `5u` |  |  | System component: the controller's presses for the IG menu (Data 1 = open or close, 2 = up, 3 = down, 4 = select, 5 = back, 6 = left in the low 16 bits and right in the high 16 bits) |
+| `IG_COMP_SYS_AURAL_TEXT` | `6u` |  |  | System component: the text of the aural alert (Data 1 to 6: up to 24 ASCII characters, 4 a word, first character in the high byte) |
+| `IG_COMP_VIEW_LOOK` | `3u` |  |  | View component: the controller's look (State 1 while turning; Data 1 = right stick x, 2 = right stick y, -1..1, 3 = full-deflection rate deg/s) |
+| `IG_EVENT_STATE` | `1u` |  |  | Event Notification identifier of the IG state event (IG to host, in every IG message) |
+| `IG_EVT_WORD_FLAGS` | `0u` |  |  | IG state event: Event Data 1 holds the flags and the view |
+| `IG_EVT_WORD_VOLUME` | `1u` |  |  | IG state event: Event Data 2 holds the volume (float 0..1) |
+| `IG_EVT_WORD_REQUEST` | `2u` |  |  | IG state event: Event Data 3 holds the latest request (serial in the low 16 bits, code in bits 16..23) |
+| `IG_EVT_MENU_OPEN` | `1u` |  |  | IG state flag: the menu is open |
+| `IG_EVT_SOUND_ON` | `2u` |  |  | IG state flag: the IG plays sound (and the aural alerts) |
+| `IG_EVT_MENU_AVAIL` | `4u` |  |  | IG state flag: the IG has a menu (OPTIONS opens it) |
+| `IG_EVT_VIEW_SHIFT` | `8u` |  | bits | IG state flags: the IG's view (0..4) in bits 8..11 |
+| `IG_EVT_VIEW_MASK` | `15u` |  |  | IG state flags: mask of the view after the shift |
+| `IG_MENU_KEYS` | `7u` |  |  | Menu counters: open or close, up, down, select, back, left, right (the order of PAD_MENU_\*), count |
+| `IG_MENU_KEY_TOGGLE` | `0u` |  |  | Menu counter of open or close (OPTIONS) |
+| `IG_MENU_KEY_UP` | `1u` |  |  | Menu counter of up (D-pad up) |
+| `IG_MENU_KEY_DOWN` | `2u` |  |  | Menu counter of down (D-pad down) |
+| `IG_MENU_KEY_SELECT` | `3u` |  |  | Menu counter of select (cross) |
+| `IG_MENU_KEY_BACK` | `4u` |  |  | Menu counter of back (circle) |
+| `IG_MENU_KEY_LEFT` | `5u` |  |  | Menu counter of left (D-pad left) |
+| `IG_MENU_KEY_RIGHT` | `6u` |  |  | Menu counter of right (D-pad right) |
+| `IG_U16_MASK` | `65535u` |  |  | Low 16 bits of a data word |
+| `IG_U16_BITS` | `16u` |  | bits | Bits of a half word |
+| `IG_U8_MASK` | `255u` |  |  | Low 8 bits |
+| `IG_CHARS_PER_WORD` | `4u` |  |  | ASCII characters in a component data word, count |
+| `IG_BITS_PER_CHAR` | `8u` |  | bits | Bits of a character |
+| `IG_AURAL_TEXT_MAX` | `25u` |  | bytes | Aural alert text with its terminating zero (24 characters fit the six data words) |
+| `IG_CMD_QUEUE` | `8u` |  |  | Commands the IG can have waiting for the simulator (ig_host_pop_command), count |
+| `IG_HOT_ASKS` | `16u` |  |  | Ownship terrain requests kept to match their answers: one per value of the 4-bit Host Frame Number LSN of the HOT response, count |
+| `IG_VIEW_ACK_MSGS` | `30u` |  |  | IG messages after a view command of the host in which an older view of the IG's is not followed (about 0.5 s at 60 Hz), count |
+| `IG_LOOK_RATE_DEG_S` | `90.0` |  | deg/s | Camera turn rate of the controller's look at full right-stick deflection |
+| `IG_GROUND_MSL_MIN_M` | `(-500.0)` |  | m | Lowest IG terrain answer used as the ground (below: no terrain, the last answer holds) |
+| `IG_GROUND_MSL_MAX_M` | `9000.0` |  | m | Highest IG terrain answer used as the ground |
 
 #### `sim/mission_params.h`
 
@@ -6508,6 +6645,8 @@ Generated from 149 files: every `#define` at file level (include guards and macr
 | `SIM_MISSION_R2D` | `(180.0 / 3.14159265358979)` | `57.2958` | deg/rad | Degrees per radian |
 | `SIM_MISSION_DEG_TURN` | `360.0` |  | deg | Degrees in a full turn |
 | `SIM_MISSION_ARG` | `2` |  |  | Position of the first argument in a `route` command |
+| `SIM_MISSION_ENGAGE_DELAY_S` | `0.5` |  | s | "route engage" with the game controller: from putting its lever in the detent to the FMS button |
+| `SIM_MISSION_DETENT_TOL` | `0.01` |  |  | "route engage" leaves the game controller's lever alone when it is this close to the detent |
 
 #### `sim/noise_params.h`
 
@@ -6979,6 +7118,8 @@ Generated from 149 files: every `#define` at file level (include guards and macr
 | `PAD_SETTINGS_FILE` | `"controller.cfg"` |  |  | Settings file name in the NVM folder |
 | `PAD_LINE_LEN` | `160` |  |  | Longest settings line |
 | `PAD_PATH_LEN` | `260` |  |  | Longest path |
+| `PAD_VIRT_PRESS_S` | `0.1` |  | s | How long "pad press &lt;button>" holds the button when no time is given |
+| `PAD_VIRT_HOLD_MAX_S` | `60.0` |  | s | Longest press of "pad press &lt;button> &lt;s>" |
 
 #### `sim/pad_settings.c`
 
@@ -7373,6 +7514,9 @@ Generated from 149 files: every `#define` at file level (include guards and macr
 | `WORLD_HO_GNSS_ALT` | `3000.0f` |  | m | Altitude jump of the GNSS hard-over fault |
 | `WORLD_HO_GNSS_VN` | `90.0f` |  | m/s | North velocity of the GNSS hard-over fault |
 | `WORLD_HO_NR` | `130.0f` |  | % | Rotor speed of the NR sensor hard-over fault |
+| `WORLD_GROUND_CORR_RATE_WOW_MPS` | `0.5` |  | m/s | Slew of the image generator's ground correction with weight on the skids |
+| `WORLD_GROUND_SNAP_S` | `30.0` |  | s | After a start, the image generator's first ground answer within this time is taken at once, the aircraft moving with the ground |
+| `WORLD_GROUND_CORR_RATE_AIR_MPS` | `60.0` |  | m/s | Slew of the image generator's ground correction in the air |
 
 #### Same name, different values
 
@@ -7388,7 +7532,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 91 headers: 128 enumerations with 1002 members. A member without a value in the source has the previous value plus one.
+Generated from 93 headers: 132 enumerations with 1029 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -7758,6 +7902,19 @@ Generated from 91 headers: 128 enumerations with 1002 members. A member without 
 | `ROUTE_E_FINAL` | `9` | The final approach leg is shorter than FMS_FINAL_MIN. |
 | `ROUTE_E_MISMATCH` | `10` | The healthy lanes hold different routes. |
 | `ROUTE_STAT_COUNT` | `11` | Number of members (not a value) |
+
+**`fcs_fms_why_t`**: Why the FMS mode is not engaged after the crew tried (fcs_fms_tlm_t::why).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `FMS_WHY_NONE` | `0` | Engaged, disengaged by the crew, or never tried. |
+| `FMS_WHY_ROUTE` | `1` | The FMS button was refused: no route available (route_stat says why). |
+| `FMS_WHY_LAW` | `2` | Refused or dropped: the control law is not NORMAL. |
+| `FMS_WHY_NAV` | `3` | Refused: no valid velocity or attitude. |
+| `FMS_WHY_COLL` | `4` | Dropped: the collective lever is out of its detent. |
+| `FMS_WHY_CYCLIC` | `5` | Dropped: the cyclic is out of its dead band. |
+| `FMS_WHY_PEDALS` | `6` | Dropped: the pedals are out of their dead band. |
+| `FMS_WHY_COUNT` | `7` | Number of members (not a value) |
 
 **`fcs_path_state_t`**: State of the path flown (fcs_fms_tlm_t::path_state).
 
@@ -8599,6 +8756,16 @@ Generated from 91 headers: 128 enumerations with 1002 members. A member without 
 | `APP_WORLD_GOOGLE` | `1` |  |
 | `APP_WORLD_FLAT` | `2` |  |
 
+#### `sim/aural.h`
+
+**`aural_kind_t`**: Kinds of alert (wire values of the IG Aural component state).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `AURAL_NONE` | `0` |  |
+| `AURAL_WARNING` | `1` |  |
+| `AURAL_CAUTION` | `2` |  |
+
 #### `sim/cigi.h`
 
 **`cigi_status_t`**: Result of an encoder or decoder call. Each failure has its own code and text.
@@ -8716,6 +8883,19 @@ Generated from 91 headers: 128 enumerations with 1002 members. A member without 
 | `IG_FAIL_OVERFLOW` | `9` |  |
 | `IG_FAIL_COUNT` | `10` | Number of members (not a value) |
 
+**`ig_req_t`**: Requests of the IG (IG request in the IG state event, docs/icd/cigi-ig.md).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `IG_REQ_NONE` | `0` |  |
+| `IG_REQ_OPEN_TELEMETRY` | `1` |  |
+| `IG_REQ_OPEN_GROUNDSTATION` | `2` |  |
+| `IG_REQ_OPEN_MISSION` | `3` |  |
+| `IG_REQ_OPEN_LAUNCHER` | `4` |  |
+| `IG_REQ_ACK` | `5` |  |
+| `IG_REQ_QUIT` | `6` |  |
+| `IG_REQ_COUNT` | `7` | Number of members (not a value) |
+
 #### `sim/obstacles.h`
 
 **`obs_shape_t`**: What the user drew (the editor and the saved sets keep it; the HAL list has boxes and cylinders).
@@ -8791,8 +8971,8 @@ Generated from 91 headers: 128 enumerations with 1002 members. A member without 
 | `PAD_ACT_HOVER` | `0` | cross: btn hover. |
 | `PAD_ACT_AP_OFF` | `1` | circle: btn ap_off. |
 | `PAD_ACT_ACK` | `2` | square: btn mw_ack and mc_ack. |
-| `PAD_ACT_CAMERA` | `3` | R1: next camera (ground station and image generator). |
-| `PAD_ACT_PAUSE` | `4` | OPTIONS: pause or resume. |
+| `PAD_ACT_CAMERA` | `3` | R1 tapped (released without looking): next camera (ground station and image generator). |
+| `PAD_ACT_PAUSE` | `4` | OPTIONS: the image generator's menu (it pauses), or pause or resume. |
 | `PAD_ACT_ENG_UP` | `5` | D-pad up: each engine switch one step up. |
 | `PAD_ACT_ENG_DOWN` | `6` | D-pad down held on the ground: each engine switch one step down. |
 | `PAD_ACT_GLANCE` | `7` | D-pad left: glance at the panel and back (ground station cockpit view). |
@@ -8805,6 +8985,19 @@ Generated from 91 headers: 128 enumerations with 1002 members. A member without 
 | `PAD_COLL_STICK` | `0` | Right stick Y = lever rate (input.js); triggers = pedals. |
 | `PAD_COLL_R2` | `1` | R2 = lever position; right stick X = pedals. |
 | `PAD_COLL_COUNT` | `2` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Menu keys of the image generator's menu, in the order of the counters sent to it.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `PAD_MENU_TOGGLE` | `0` | OPTIONS: open or close the menu. |
+| `PAD_MENU_UP` | `1` | D-pad up. |
+| `PAD_MENU_DOWN` | `2` | D-pad down. |
+| `PAD_MENU_SELECT` | `3` | Cross. |
+| `PAD_MENU_BACK` | `4` | Circle. |
+| `PAD_MENU_LEFT` | `5` | D-pad left. |
+| `PAD_MENU_RIGHT` | `6` | D-pad right. |
+| `PAD_MENU_KEYS` | `7` |  |
 
 **(unnamed `enum`)**: Feedback effects with their own switch (settings key in pad_fx_names).
 

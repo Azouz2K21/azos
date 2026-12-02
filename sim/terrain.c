@@ -22,8 +22,17 @@ void terrain_init(terrain_t *t)
 
 void terrain_free(terrain_t *t)
 {
+    double corr = t->corr;
+    bool on = t->corr_on;
     free(t->h);
     terrain_init(t);
+    t->corr = corr; /* the image generator's correction outlives a grid change (world_step slews it) */
+    t->corr_on = on;
+}
+
+bool terrain_active(const terrain_t *t)
+{
+    return (t != NULL) && (t->loaded || t->corr_on);
 }
 
 static void min_max(terrain_t *t)
@@ -232,7 +241,8 @@ double terrain_sample(const terrain_t *t, double n, double e, double *dh_dn, dou
     const float *r0, *r1;
     if (dh_dn != NULL) *dh_dn = 0.0;
     if (dh_de != NULL) *dh_de = 0.0;
-    if (t == NULL || !t->loaded) return 0.0;
+    if (t == NULL) return 0.0;
+    if (!t->loaded) return t->corr;
     i = axis((e - t->e0) / t->spacing, t->nx, &fx, &in_x);
     j = axis((n - t->n0) / t->spacing, t->ny, &fy, &in_y);
     r0 = t->h + (size_t)j * (size_t)t->nx;
@@ -243,7 +253,12 @@ double terrain_sample(const terrain_t *t, double n, double e, double *dh_dn, dou
     h11 = (double)r1[i + 1];
     if (dh_de != NULL && in_x) *dh_de = ((1.0 - fy) * (h10 - h00) + fy * (h11 - h01)) / t->spacing;
     if (dh_dn != NULL && in_y) *dh_dn = ((1.0 - fx) * (h01 - h00) + fx * (h11 - h10)) / t->spacing;
-    return (1.0 - fy) * ((1.0 - fx) * h00 + fx * h10) + fy * ((1.0 - fx) * h01 + fx * h11) + t->offset;
+    return (1.0 - fy) * ((1.0 - fx) * h00 + fx * h10) + fy * ((1.0 - fx) * h01 + fx * h11) + t->offset + t->corr;
+}
+
+double terrain_height_raw(const terrain_t *t, double n, double e)
+{
+    return (t == NULL) ? 0.0 : terrain_sample(t, n, e, NULL, NULL) - t->corr;
 }
 
 double terrain_height(const terrain_t *t, double n, double e)

@@ -72,3 +72,15 @@ const char *const pad_out_names[PAD_OUT_COUNT] = {
 };
 
 const char *const pad_coll_names[PAD_COLL_COUNT] = { [PAD_COLL_STICK] = "stick", [PAD_COLL_R2] = "r2" };
+
+const char *const pad_button_names[PAD_BTN_COUNT] = {
+    [PAD_BTN_CROSS] = "cross", [PAD_BTN_CIRCLE] = "circle", [PAD_BTN_SQUARE] = "square",
+    [PAD_BTN_TRIANGLE] = "triangle", [PAD_BTN_L1] = "l1", [PAD_BTN_R1] = "r1", [PAD_BTN_L2] = "l2",
+    [PAD_BTN_R2] = "r2", [PAD_BTN_SHARE] = "share", [PAD_BTN_OPTIONS] = "options", [PAD_BTN_L3] = "l3",
+    [PAD_BTN_R3] = "r3", [PAD_BTN_UP] = "up", [PAD_BTN_DOWN] = "down", [PAD_BTN_LEFT] = "left",
+    [PAD_BTN_RIGHT] = "right", [PAD_BTN_PS] = "ps", [PAD_BTN_TOUCHPAD] = "touchpad",
+};
+
+const char *const pad_axis_names[PAD_AX_COUNT] = {
+    [PAD_AX_LX] = "lx", [PAD_AX_LY] = "ly", [PAD_AX_RX] = "rx", [PAD_AX_RY] = "ry", [PAD_AX_L2] = "l2", [PAD_AX_R2] = "r2",
+};

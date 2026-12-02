@@ -125,6 +125,49 @@ static void t_bilinear_lookup(void)
     UT_NEAR(terrain_height(&t, 0.0, 0.0), 0.0, 0.0);
 }
 
+/** The image generator's ground: corr added to every height (also with no grid, where the ground
+    becomes the plane at corr), slewed slowly on the skids and fast in the air, back to 0 without
+    the IG; nothing changes without an IG. */
+static void t_ig_correction(void)
+{
+    static const float h[4] = { 0.0f, 10.0f, 0.0f, 10.0f };
+    world_t *w = &W;
+    int i;
+    memset(w, 0, sizeof(*w));
+    terrain_init(&w->terrain);
+    UT_ASSERT(!terrain_active(&w->terrain));
+    for (i = 0; i < 100; i++) world_ground_corr_step(w, 0.01); /* no IG: nothing */
+    UT_ASSERT(!terrain_active(&w->terrain));
+    UT_NEAR(world_ground(w, 5.0, 5.0), 0.0, 0.0);
+    /* the IG says the ground is 12 m higher: in the air it follows within one HOT period */
+    w->ground_ig = true;
+    w->ground_ig_corr = 12.0;
+    w->heli.wow = false;
+    world_ground_corr_step(w, 0.1);
+    UT_ASSERT(terrain_active(&w->terrain));
+    UT_NEAR(w->terrain.corr, 6.0, 1e-9); /* 60 m/s x 0.1 s */
+    world_ground_corr_step(w, 0.1);
+    UT_NEAR(world_ground(w, 100.0, -50.0), 12.0, 1e-9); /* flat plane at the IG's height */
+    UT_NEAR(terrain_height_raw(&w->terrain, 100.0, -50.0), 0.0, 0.0);
+    /* with a grid: the correction is added to it; the raw height leaves it out */
+    UT_ASSERT(terrain_set(&w->terrain, 2, 2, 10.0, 0.0, 0.0, h));
+    UT_NEAR(w->terrain.corr, 12.0, 1e-9); /* kept across a grid change */
+    UT_NEAR(world_ground(w, 5.0, 5.0), 5.0 + 12.0, 1e-9);
+    UT_NEAR(terrain_height_raw(&w->terrain, 5.0, 5.0), 5.0, 1e-9);
+    /* on the skids: 0.5 m/s */
+    w->heli.wow = true;
+    w->ground_ig_corr = 11.0;
+    world_ground_corr_step(w, 1.0);
+    UT_NEAR(w->terrain.corr, 11.5, 1e-9);
+    /* the IG goes away: back to the simulator's own terrain */
+    w->ground_ig = false;
+    for (i = 0; i < 300; i++) world_ground_corr_step(w, 0.1); /* 11.5 m at 0.5 m/s */
+    UT_NEAR(w->terrain.corr, 0.0, 0.0);
+    UT_ASSERT(!w->terrain.corr_on);
+    terrain_free(&w->terrain);
+    UT_ASSERT(!terrain_active(&w->terrain));
+}
+
 /** A grid file loads with its heights moved to the origin elevation in use; a bad file leaves the
     previous grid in place; the search finds a grid by its origin. */
 static void t_file_and_search(void)
@@ -274,6 +317,7 @@ void suite_terrain(void)
     static const ut_case_t cases[] = {
         { "no grid: flat ground at 0", t_flat_without_grid },
         { "bilinear heights, slopes and edges", t_bilinear_lookup },
+        { "image generator ground correction", t_ig_correction },
         { "grid file, origin elevation and search", t_file_and_search },
         { "start location: kept origin, else KSEA", t_geo_start },
     };

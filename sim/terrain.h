@@ -51,6 +51,10 @@ typedef struct {
     float *h;            /**< Heights, row-major, row 0 south (owned, malloc). */
     double h_min, h_max; /**< Lowest and highest height in the grid (with offset), m. */
     char path[TERRAIN_PATH_LEN]; /**< File it came from ("" when made in memory). */
+    double corr;         /**< Added to every height: the image generator's ground minus this grid's
+                              under the aircraft (sim/ig_host.c, slewed in world_step), m; 0
+                              without an image generator. */
+    bool corr_on;        /**< corr is in use: the ground is the terrain path even without a grid. */
 } terrain_t;
 
 /** Flat ground (no grid). Does not free: use on zeroed or freed storage. */
@@ -80,10 +84,20 @@ bool terrain_set(terrain_t *t, int nx, int ny, double spacing, double n0, double
  */
 terrain_find_t terrain_find(const char *dir, double lat, double lon, char *path, size_t path_size, int *skipped);
 
+/**
+ * true when the ground is not the plain flat ground at height 0: a grid is loaded, or the image
+ * generator's correction is in use. Without either the simulator keeps its flat-ground model.
+ */
+bool terrain_active(const terrain_t *t);
+
+/** Ground height without the image generator's correction (corr), m. */
+double terrain_height_raw(const terrain_t *t, double n, double e);
+
 /** true when (north, east) is inside the grid (false when no grid is loaded). */
 bool terrain_inside(const terrain_t *t, double n, double e);
 
-/** Ground height above the origin's elevation at (north, east), m; 0 when no grid is loaded. */
+/** Ground height above the origin's elevation at (north, east), m, with corr; corr alone when no
+    grid is loaded. */
 double terrain_height(const terrain_t *t, double n, double e);
 
 /**

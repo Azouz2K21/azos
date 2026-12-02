@@ -95,6 +95,14 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `annunc`: the cockpit annunciators as the lanes drive them through the HAL (not the P3 display
   path): `master_warning`, `master_caution` (lamps), `aural` (the alert text the aural generator
   sounds, or `null`). Press the lamps with `btn mw_ack` and `btn mc_ack`.
+- `aural` (top level): the alert to say out loud, from the simulator's sequencer (`sim/aural.c`,
+  H135 Helionix style: a warning is the attention tone and the voice, again every 5 s until
+  acknowledged; a caution the chime and the voice, once; advisories are silent):
+  `{"seq":7,"kind":"warning","text":"ENG 1 FAIL","clip":"eng-1-fail","warning":true,"player":"gs"}`.
+  A new `seq` is a new sounding. `kind`: `warning`, `caution`, or empty before the first. `clip`: the voice file
+  `aural/<clip>.wav` (`tools/gen_aural.py`). `warning`: a warning is unacknowledged. `player`:
+  who plays it, `ig` (the image generator, connected with its sound on) or `gs` (this page,
+  `js/aural.js`, one page only), so each alert is heard once.
 - `engines[].state`: `OFF`, `CRANK`, `LIGHTOFF`, `ACCEL`, `IDLE`, `FLY`, `OEI`, `RELIGHT`,
   `SHUTDOWN`, `MOTOR`, `ABORT`, `FAILED`.
 - `engines[].abort`: reason of the last start abort: `NONE`, `SWITCH`, `CRANK`, `NO LIGHT`, `HOT`,
@@ -197,7 +205,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
 
 ```json
 "mission":{"phase":"CRUISE","route":"OK","reason":"route loaded in every lane","route_id":3,
-           "leg":1,"n":3,"engaged":true,"avail":true,"oei":false,"turn":false,"gates":false,
+           "why":"","why_text":"","leg":1,"n":3,"engaged":true,"avail":true,"oei":false,"turn":false,"gates":false,
            "unstable":false,"hold":false,"fix":false,"go_arounds":0,"dtg":10272,"eta":270,
            "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
            "tod":4980,"draft":3,
@@ -212,6 +220,12 @@ The order of `signals` is the order of the values in every `frame` message. A si
   waypoint, and only the last), `LEG` (two waypoints closer than 50 m), `FINAL` (final leg
   shorter than 500 m), `MISMATCH` (the lanes hold different routes). `reason` says it in words,
   with the waypoint (from 1).
+- `why`: why the FMS is not engaged: the reason the last press of the FMS button was refused, or
+  the FMS dropped out (HLR-FCS-216); empty while engaged or before any press. `route` (no route
+  loaded in every lane; `why_text` gives the route state), `law` (not the NORMAL law), `nav` (no
+  valid velocity or attitude), `coll` (the collective is not in the hold detent), `cyclic` (the
+  stick is out of centre), `pedals` (the pedals are pushed). `why_text` says it in words. The
+  MISSION tab shows it next to ENGAGE with the remedy for the input in use.
 - `leg`: index of the active waypoint (0 = first); `n`: waypoints in the loaded route.
 - Flags: `engaged` (FMS mode on), `avail` (it can be engaged), `oei` (one engine inoperative:
   speed limited to 35 m/s), `turn` (flying a fly-by turn), `gates` (stabilised-approach gates
@@ -500,7 +514,7 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`). `alt` may be `gnd`: the ground under the point (terrain, or the origin's elevation), for a landing point picked on the map |
 | `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
 | `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
-| `route engage` | Press the FMS button (same as `btn fms`) |
+| `route engage` | Press the FMS button (same as `btn fms`). With the simulator's game controller in use and its lever out of the hold detent, the lever goes to the detent first (as triangle [Y]) and the button is pressed 0.5 s later (`SIM_MISSION_ENGAGE_DELAY_S`), so one ENGAGE is enough |
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
 | `fault <sensor> <lane> <mode> [value]` | Sensor fault. `sensor`: `imu`, `ahrs`, `air`, `radalt`, `gnss`, `incept`, `lvdt`, `nr`. `lane`: `A`, `B`, `C`. `mode`: `none`, `freeze`, `bias`, `noise`, `hardover`, `invalid`, `drift`. |
 | `fault lane <A\|B\|C> <none\|halt\|hardover\|babble>` | Lane processor fault |
@@ -545,6 +559,10 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `sim pause` / `sim resume` / `sim speed <0.25..4>` | Time control |
 | `geo origin <lat_deg> <lon_deg> <elev_m> [name ...]` | Move the origin of the flat world to a point on the Earth (see [Real world](#real-world-geo-reference)). The simulator resets on the ground at the origin, sets the field elevation (`env elev`) to `elev_m`, and loads a terrain grid made for this origin from its terrain folder, if there is one. The IG's origin follows (`docs/icd/cigi-ig.md`). In a scenario file a `geo origin` line is applied before the start, in order with the `env` lines. Refused outside lat -89..89, lon -180..180, elev -500..9000 m |
 | `ig connect <host:port> [local port]` / `ig off` / `ig status` / `ig view\|fov\|light\|search\|origin\|geoid\|tower\|date ...` / `hot [<n> <e>]` | Image generator link (Unreal Engine IG over CIGI 3.3) and the IG's terrain height; see `docs/icd/cigi-ig.md` |
+| `ig view next` | The next of cockpit, chase, orbit, tower after the view the IG shows (the controller's R1) |
+| `ig menu` | Open or close the IG's menu (the controller's OPTIONS when the IG has one: `status.ig.menu.avail`); the simulation pauses while it is open |
+| `ig glance` | The IG's cockpit view: glance at the panel, or back (the ground station's P key sends it while the IG shows the cockpit) |
+| `ig ground on\|off` | Ground contact on the terrain the IG draws (default) or on the simulator's own terrain |
 | `geo terrain <file>` / `geo terrain off` | Load a terrain grid file made for the present origin (refused when it was made for another origin), or go back to flat ground. On the ground, the aircraft is reset onto the new ground |
 | `maint <A\|B\|C> <command>` | Maintenance port command: `status`, `faultlog`, `clearlog`, `ibit`, `rig <fwd\|left\|right\|tail> <-1..1>`, `rig off`, `params` |
 | `pad list` | List the game controllers in the event log |

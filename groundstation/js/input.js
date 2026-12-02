@@ -10,7 +10,9 @@
 //   Y = collective RATE (push up to raise, up to 50 %/s; centred = lever stays), L2 / R2 [LT / RT]
 //   = left / right pedal (added to the right stick), L1 [LB] held = fine stick (35 %),
 //   cross [A] = HOVER, circle [B] = AP OFF, square [X] = acknowledge MASTER WARNING and MASTER
-//   CAUTION, triangle [Y] = collective to 0.5, R1 [RB] = camera, OPTIONS [Menu] = pause/resume,
+//   CAUTION, triangle [Y] = collective to 0.5, R1 [RB] = next camera (this page's and the image
+//   generator's: "ig view next"), OPTIONS [Menu] = the image generator's menu, which pauses (when
+//   one is connected: "ig menu"), else pause/resume,
 //   D-pad up = each engine switch one step up (OFF, IDLE, FLY), D-pad down held 1 s on the
 //   ground = each engine switch one step down, D-pad left = glance at the panel and back
 //   (cockpit view). 12 % dead zone on the sticks, 5 % on the
@@ -166,11 +168,16 @@ export class Input {
       this.net.send('btn mw_ack');
       this.net.send('btn mc_ack');
     }
-    if (edge(PAD.R1) && this.onCamera) this.onCamera();
+    const ig = (this.store.status && this.store.status.ig) || {};
+    if (edge(PAD.R1)) {
+      if (this.onCamera) this.onCamera();
+      if (ig.connected) this.net.send('ig view next');
+    }
     if (edge(PAD.LEFT) && this.onGlance) this.onGlance();
     if (edge(PAD.OPTIONS)) {
       const paused = this.store.status && this.store.status.paused;
-      this.net.send(paused ? 'sim resume' : 'sim pause');
+      if (ig.connected && ig.menu && ig.menu.avail) this.net.send('ig menu');
+      else this.net.send(paused ? 'sim resume' : 'sim pause');
     }
     if (edge(PAD.UP)) this._engineStep(+1);
     if (pressed(PAD.DOWN)) {

@@ -38,7 +38,6 @@ namespace
 	constexpr double BeaconOnS = 0.08;
 	constexpr double StrobeOnS = 0.05;
 	constexpr double SoundFullM = 30.0;
-	constexpr float McpW = 450000.0f;              // maximum continuous power: sound level of the blade slap
 
 	// Light colours and intensities (candela) and reach (m)
 	const FLinearColor Red(1.0f, 0.05f, 0.03f);
@@ -901,11 +900,14 @@ void AAzosHelicopter::ApplyHostState(const FAzosHostState& S, double Now, double
 	if (Sound != nullptr && bSound)
 	{
 		const double DistM = (Viewer - GetActorLocation()).Size() / CmPerM;
-		const float Gain = static_cast<float>(SoundFullM / FMath::Max(DistM, SoundFullM));
+		const float Gain = Volume * static_cast<float>(SoundFullM / FMath::Max(DistM, SoundFullM));
 		const bool bEngine = S.bEngineRunning[0] || S.bEngineRunning[1];
 		const float N1 = FMath::Max(S.EngineN1[0], S.EngineN1[1]);
 		const bool bPaused = S.SimState != ESimState::Running;
-		Sound->SetState(bPaused ? 0.0f : S.RotorNrPct, S.RotorPowerW / McpW, bPaused ? 0.0f : N1, bEngine && !bPaused, Gain);
+		// the blade slap grows with the power drawn, as a fraction of the engine rating the simulator
+		// gives (rotor component, Data 6: HELI_P_MCP); none given, no slap modulation
+		const float PowerFraction = S.RotorRatedW > 0.0f ? S.RotorPowerW / S.RotorRatedW : 0.0f;
+		Sound->SetState(bPaused ? 0.0f : S.RotorNrPct, PowerFraction, bPaused ? 0.0f : N1, bEngine && !bPaused, Gain);
 	}
 }
 

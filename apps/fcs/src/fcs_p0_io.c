@@ -508,11 +508,12 @@ static void check_wrap(fcs_lane_t *l)
  * @llr LLR-FCS-OUT-601 The FCS status and the P0 telemetry shall carry the actuator view of
  *      fcs_act_pack_view.
  * @llr LLR-FCS-OUT-201 The FCS status shall carry the flight-management faults and the P0
- *      telemetry the flight-management telemetry.
+ *      telemetry the flight-management telemetry, with the reason of LLR-FCS-MOD-203 why the FMS
+ *      mode is not engaged.
  * @llr LLR-FCS-OUT-603 The FCS status shall carry the rejected-message indications of every
  *      CCDL link and channel.
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
- *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211
+ *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216
  */
 static void publish(fcs_lane_t *l)
 {
@@ -634,6 +635,7 @@ static void publish(fcs_lane_t *l)
     }
     fcs_act_pack_view(&p0->act, t.act);
     t.fms = p0->fms.tlm;
+    t.fms.why = p0->fms_why;
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (azos_u16)sizeof(t));
 }
 

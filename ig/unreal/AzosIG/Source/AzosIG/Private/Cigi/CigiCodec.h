@@ -41,6 +41,8 @@ namespace AzosCigi
 	constexpr uint8_t IdSof = 101, SizeSof = 24;
 	constexpr uint8_t IdHotResp = 102, SizeHotResp = 16;
 	constexpr uint8_t IdHotXResp = 103, SizeHotXResp = 40;
+	constexpr uint8_t IdEvent = 116, SizeEvent = 16;
+	constexpr size_t EventWords = 3;
 
 	constexpr uint8_t MajorVersion = 3;
 	constexpr uint8_t MinorVersion = 3;
@@ -166,6 +168,13 @@ namespace AzosCigi
 		float NormalAz, NormalEl;
 	};
 
+	/** Event Notification (IG to host): the AZOS IG state, event 1 (docs/icd/cigi-ig.md). */
+	struct FEvent
+	{
+		uint16_t Id;
+		uint32_t Data[EventWords];
+	};
+
 	struct FPacket
 	{
 		uint8_t Id;
@@ -187,6 +196,7 @@ namespace AzosCigi
 			FSof Sof;
 			FHotResp HotResp;
 			FHotXResp HotXResp;
+			FEvent Event;
 		};
 	};
 
@@ -222,6 +232,7 @@ namespace AzosCigi
 		EStatus PutSof(const FSof& P);
 		EStatus PutHotResp(const FHotResp& P);
 		EStatus PutHotXResp(const FHotXResp& P);
+		EStatus PutEvent(const FEvent& P);
 		size_t Length() const { return Len; }
 		bool Overflowed() const { return bOverflow; }
 

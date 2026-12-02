@@ -279,7 +279,15 @@ map, the 3D world, the terrain and the IG open at Portland; the MISSION map move
 origin and fits a route uploaded from elsewhere. From a terminal, `route load` and
 `route engage` do the same (`docs/icd/ground-station-protocol.md`).
 
+Before UPLOAD the page checks the terrain 1 km either side of every cruise leg (Terrain Tiles,
+the 3D view's elevation) and warns when a leg is less than 150 m above it, naming the highest
+terrain and the nearest airport; SAFE CRUISE raises the cruise height to clear it. When ENGAGE
+does nothing the page says why next to it (e.g. the collective out of its hold detent) and what
+to press with the input in use.
+
 ![KPDX to Troutdale mission at its start: the route on the map, the aircraft on the ground at Portland](docs/images/mission-kpdx.png)
+
+![KLAX to KSFO at 538 m MSL: the terrain check names the 1882 m ridge near Santa Paula and offers SAFE CRUISE 2000 m](docs/images/mission-terrain-check.png)
 
 ### Obstacles and point destinations
 
@@ -693,14 +701,28 @@ azos_sitl --ig 127.0.0.1:47100                                 # or "ig connect 
 powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: standalone build in D:\AzosIG\package
 ```
 
-In the IG: 1 cockpit, 2 chase, 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse
-to look, wheel to zoom, P glance at the panel (cockpit), C back to the resting look, WASD/QE to fly
-the free camera, M sound, H status text. The ground
-station shows the link on its top bar and an IG card with view buttons on the WEATHER / SIM
+In the IG: Esc (or the controller's OPTIONS) opens the menu and pauses the simulation: Resume,
+View, Open telemetry window, Open ground station, Sound and volume, Show status text, Quit
+(mouse, arrows and Enter, or the controller's D-pad, cross and circle). Keys: 1 cockpit, 2 chase,
+3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse to look, wheel to zoom, P glance
+at the panel (cockpit), C back to the resting look, WASD/QE to fly the free camera, M acknowledge
+the warning or caution, H status text (hidden by default). The controller's R1 steps through
+cockpit, chase, orbit and tower; R1 held with the right stick looks round
+([docs/controller.md](docs/controller.md)). Warnings and cautions are spoken in the IG while it is
+connected with its sound on, else in the ground station. The simulator's ground contact follows
+the terrain the IG draws (`docs/icd/cigi-ig.md`, "Ground contact"). `-AzosMonitor=<n>` (or
+`Monitor` in `DefaultGame.ini`) puts the IG borderless full screen on monitor n (numbered as the
+AZOS app numbers them, by their Windows device names; the IG log lists them); without `-log` the
+IG has no console window and logs to `Saved\Logs\AzosIG.log`. The ground station shows the link on its
+top bar and an IG card with view buttons on the WEATHER / SIM
 tab; `ig view`, `ig light`, `ig search`, `ig origin`, `ig date` and `hot` control it from the
 simulator's command line. The IG's origin follows `geo origin`; `ig origin` overrides it until
 the geo origin changes again. `python tools/mock_cigi_ig.py --check` tests the simulator's side of
 the link without the engine.
+
+![The IG's menu over the chase view: the simulation paused](docs/images/ig-menu.png)
+
+![The IG's cockpit view glancing at the panel: ENG 1 FAIL on the CAS display, spoken until acknowledged](docs/images/ig-cockpit-cas.png)
 
 ## What is inside
 

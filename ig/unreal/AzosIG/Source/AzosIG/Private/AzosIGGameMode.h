@@ -25,7 +25,7 @@ private:
 	AAzosIGDirector* Director = nullptr;
 };
 
-/** Status text (link, ownship, world, weather, keys) over the picture. */
+/** Status text (link, ownship, world, weather, keys; hidden until H) and the menu over the picture. */
 UCLASS()
 class AAzosHUD : public AHUD
 {

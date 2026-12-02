@@ -112,6 +112,18 @@ typedef enum {
     ROUTE_STAT_COUNT
 } fcs_route_stat_t;
 
+/** Why the FMS mode is not engaged after the crew tried (fcs_fms_tlm_t::why). */
+typedef enum {
+    FMS_WHY_NONE = 0,  /**< Engaged, disengaged by the crew, or never tried. */
+    FMS_WHY_ROUTE,     /**< The FMS button was refused: no route available (route_stat says why). */
+    FMS_WHY_LAW,       /**< Refused or dropped: the control law is not NORMAL. */
+    FMS_WHY_NAV,       /**< Refused: no valid velocity or attitude. */
+    FMS_WHY_COLL,      /**< Dropped: the collective lever is out of its detent. */
+    FMS_WHY_CYCLIC,    /**< Dropped: the cyclic is out of its dead band. */
+    FMS_WHY_PEDALS,    /**< Dropped: the pedals are out of their dead band. */
+    FMS_WHY_COUNT
+} fcs_fms_why_t;
+
 /** State of the path flown (fcs_fms_tlm_t::path_state). */
 typedef enum {
     PATH_OFF = 0,  /**< No route loaded. */
@@ -151,7 +163,7 @@ typedef struct {
     azos_u8 flags;       /**< FMS_F_* bits. */
     azos_u8 go_arounds;  /**< Go-arounds flown in this mission. */
     azos_u8 bad;         /**< Failing waypoint (or count) of a rejected upload. */
-    azos_u8 pad;         /**< Alignment. */
+    azos_u8 why;         /**< fcs_fms_why_t: why the last FMS engagement was refused or dropped. */
     azos_u32 route_id;   /**< Upload number of the loaded route, 0 for none. */
     azos_f32 dtg;        /**< Distance to go along the route, m. */
     azos_f32 eta;        /**< Estimated time to touchdown, s. */
