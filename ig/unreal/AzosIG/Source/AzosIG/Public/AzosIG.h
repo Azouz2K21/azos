@@ -45,7 +45,9 @@ namespace AzosIG
 	};
 	constexpr uint16 CompSysOrigin = 1;
 	constexpr uint16 CompSysState = 2;
+	constexpr uint16 CompSysWeb = 3; // the host's web server: Component Data 1 = its HTTP port
 	constexpr uint16 CompViewMode = 1;
+	constexpr uint16 CompViewGlance = 2; // the cockpit view's glance at the panel: Data 1 = presses, 2-6 = the look
 
 	// Weather layers
 	constexpr uint8 LayerCloud1 = 1;

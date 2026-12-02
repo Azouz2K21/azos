@@ -113,6 +113,7 @@ private:
 	/** Load failures are handled here, outside Cesium's callbacks. */
 	void UpdateWorldFailures();
 	void HandleInput(float Dt);
+	void SetGlance(bool bOn, const TCHAR* Why);
 	void UpdateCamera(float Dt);
 	/** Verification: -AzosShotDir=<dir> [-AzosShotEvery=<s>] saves a picture of each view in turn;
 	 *  -AzosShotEvery=0 saves one when <dir>/request.txt appears (its text names the picture),
@@ -236,6 +237,17 @@ private:
 	float HeadYaw = 0.0f;
 	float HeadPitch = 0.0f;
 	float CockpitZoom = 1.0f;
+	// glance at the panel (cockpit view, the ground station's P key): wanted; progress 0 (resting
+	// look) .. 1 (the panel); the look last drawn; the P key press; the host's presses seen (-1 none)
+	bool bGlance = false;
+	float GlanceK = 0.0f;
+	float LookYaw = 0.0f;
+	float LookPitch = 0.0f;
+	float LookFov = 0.0f;
+	double GlanceKeyAt = -1.0;
+	bool bGlanceKeyOn = false;
+	int64 SeenGlanceCount = -1;
+	FString GlanceHost; // the simulator whose count that is
 	double ChaseHeading = 0.0;
 	bool bChaseInit = false;
 	double ChaseDistanceM = 22.0;

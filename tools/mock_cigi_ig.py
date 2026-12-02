@@ -317,6 +317,7 @@ class MockIG:
 class WsClient:
     def __init__(self, hostport):
         host, port = hostport.rsplit(':', 1)
+        self.port = int(port)  # the simulator's web server
         self.s = socket.create_connection((host, int(port)), timeout=5)
         key = base64.b64encode(os.urandom(16)).decode()
         req = ('GET /ws HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
@@ -626,6 +627,17 @@ class Check:
             olat = olon = oel = float('nan')
         self.ok('System Origin component carries the geodetic origin', abs(olat - origin[0]) < 1e-9 and abs(olon - origin[1]) < 1e-9
                 and abs(oel - origin[2]) < 1e-3, '%.6f %.6f %.2f' % (olat, olon, oel))
+        got = self.wait(lambda: comp(13, 3).get('state') == 1, 1.5)
+        web = comp(13, 3)
+        self.ok('System web server component carries the simulator HTTP port', got and web['data'][0] == ws.port,
+                'port %s' % (web['data'][0] if web else 'none'))
+        before = comp(1, 2).get('data', [None])[0]
+        self.cmd('ig glance', 0.1)
+        got = self.wait(lambda: before is not None and comp(1, 2).get('data', [before])[0] == before + 1, 0.5)
+        vc = ig.last.get('view_ctrl', {})
+        self.ok('"ig glance" -> Glance component count + 1 at once; View Control has the resting look', got
+                and abs(vc.get('pitch', 0.0) + 12.0) < 1e-4, 'count %s -> %s, pitch %s'
+                % (before, comp(1, 2).get('data', [None])[0], vc.get('pitch')))
         wx = ig.last.get('weather')
         self.ok('weather and celestial packets arrive', wx is not None and 'celestial' in ig.last and 'atmos' in ig.last,
                 'celestial %02d:%02d UTC date %s' % (ig.last['celestial']['hour'], ig.last['celestial']['minute'],

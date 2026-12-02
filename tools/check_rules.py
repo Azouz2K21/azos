@@ -21,7 +21,9 @@ Three project rules are checked in the C sources:
 
 --check also compares the pilot's eye point the image generator is sent (sim/ig_params.h IG_EYE_*)
 with the one the ground station's 3D view and glTF model use (AIRCRAFT.EYE in
-groundstation/js/visual_config.js), so the two cockpit views stay the same.
+groundstation/js/visual_config.js), and the cockpit view's resting look and glance at the panel
+(IG_VIEW_*, IG_FOV_DEFAULT_DEG, IG_GLANCE_*) with CAMERA.COCKPIT and CAMERA.FOV.COCKPIT there, so
+the two cockpit views stay the same.
 
 A finding can be waived on its own line with a comment naming the rule and the reason:
     x = buf[2];  /* rules: allow MAGIC -- byte 2 of the ARINC 429 word, ICD table 4 */
@@ -37,6 +39,7 @@ Usage:
     python tools/check_rules.py --list MAGIC [path-prefix]   every finding with its line
 """
 import json
+import math
 import os
 import re
 import sys
@@ -277,7 +280,59 @@ def check_eye():
               % (", ".join("%s %s" % (k, ig[k].group(1)) for k in "XYZ"), [X, Y, Z], want["X"], want["Y"], want["Z"]))
         return 1
     print("check_rules: EYE OK (IG_EYE_* = AIRCRAFT.EYE)")
-    return 0
+    return check_view(js, h)
+
+
+VIEW_TOL = 0.01      # deg, s
+VIEW_ASPECT = 16.0 / 9.0  # the IG's FOV is horizontal: the ground station's vertical FOV at 16:9
+
+
+def hfov(vfov_deg):
+    """Horizontal FOV (deg) of a vertical one at VIEW_ASPECT."""
+    return 2.0 * math.degrees(math.atan(VIEW_ASPECT * math.tan(math.radians(vfov_deg) / 2.0)))
+
+
+def check_view(js, h):
+    """The IG's cockpit view (sim/ig_params.h, sent over CIGI) = the ground station's CAMERA.COCKPIT:
+    yaw is to the right there and to the left in the ground station, the FOV horizontal at 16:9."""
+    num = r"([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)"
+    cam = re.search(r"export const CAMERA\s*=\s*\{(.*?)\n\};", js, re.S)
+    cam = cam.group(1) if cam else ""
+    fov = re.search(r"\bFOV:\s*\{[^}]*\bCOCKPIT:\s*" + num, cam)
+    ck = re.search(r"\bCOCKPIT:\s*\{(.*?)\bGLANCE:\s*\{([^}]*)\}", cam, re.S)
+    gs = {}
+    if fov and ck:
+        gs["FOV"] = float(fov.group(1))
+        for k in ("BASE_YAW", "BASE_PITCH"):
+            m = re.search(r"\b%s:\s*%s" % (k, num), ck.group(1))
+            if m:
+                gs[k] = float(m.group(1))
+        for k in ("YAW", "PITCH", "FOV", "TIME_S", "HOLD_S"):
+            m = re.search(r"\b%s:\s*%s" % (k, num), ck.group(2))
+            if m:
+                gs["GLANCE." + k] = float(m.group(1))
+    pairs = (("IG_FOV_DEFAULT_DEG", "FOV", hfov, "CAMERA.FOV.COCKPIT at 16:9"),
+             ("IG_VIEW_YAW_DEG", "BASE_YAW", lambda v: -v, "-CAMERA.COCKPIT.BASE_YAW"),
+             ("IG_VIEW_PITCH_DEG", "BASE_PITCH", float, "CAMERA.COCKPIT.BASE_PITCH"),
+             ("IG_GLANCE_YAW_DEG", "GLANCE.YAW", lambda v: -v, "-CAMERA.COCKPIT.GLANCE.YAW"),
+             ("IG_GLANCE_PITCH_DEG", "GLANCE.PITCH", float, "CAMERA.COCKPIT.GLANCE.PITCH"),
+             ("IG_GLANCE_FOV_DEG", "GLANCE.FOV", hfov, "CAMERA.COCKPIT.GLANCE.FOV at 16:9"),
+             ("IG_GLANCE_TIME_S", "GLANCE.TIME_S", float, "CAMERA.COCKPIT.GLANCE.TIME_S"),
+             ("IG_GLANCE_HOLD_S", "GLANCE.HOLD_S", float, "CAMERA.COCKPIT.GLANCE.HOLD_S"))
+    bad = 0
+    for name, key, conv, what in pairs:
+        m = re.search(r"#define\s+%s\s+\(?\s*%s\s*\)?" % (name, num), h)
+        if not m or key not in gs:
+            print("check_rules: VIEW: %s or %s not found" % (name, what))
+            bad = 1
+            continue
+        want = conv(gs[key])
+        if abs(float(m.group(1)) - want) > VIEW_TOL:
+            print("check_rules: VIEW: sim/ig_params.h %s %s differs from %s = %.4f" % (name, m.group(1), what, want))
+            bad = 1
+    if not bad:
+        print("check_rules: VIEW OK (IG_VIEW_*, IG_FOV_DEFAULT_DEG, IG_GLANCE_* = CAMERA.COCKPIT)")
+    return bad
 
 
 def main(argv):
