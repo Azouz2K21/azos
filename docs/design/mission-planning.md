@@ -169,7 +169,9 @@ loaded again and the aircraft, if on the ground, is put back on its skids on the
 
 After START AT the departure the tab sends the route being entered to the simulator
 (`route clear`, `route addgeo ...`, `route plan <number>`) whenever it changes, and shows the
-plan that comes back with that number:
+plan that comes back with that number. It does not ask for a plan while a mission is being
+flown (a plan pauses the simulation for up to a second): the route in flight was planned at its
+upload, and a plan entered meanwhile is checked when the aircraft has landed, or at UPLOAD:
 
 - **TERRAIN (red)**: the leg farthest below its minimum, its altitude, the minimum, the terrain
   that sets it (height, place, clearance, mountainous or not); the leg is drawn in red on the

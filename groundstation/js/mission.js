@@ -186,7 +186,7 @@ export class MissionPanel {
     this.follow = this.viewOnly;
     this.mis = null; // status.mission
     this.simPlan = null; // the simulator's plan of the route being entered (status.mission.plan)
-    this.planState = ''; // '', 'start' (not at the departure), 'checking', 'done'
+    this.planState = ''; // '', 'start' (not at the departure), 'flight' (a mission is flown), 'checking', 'done'
     this.planToken = Math.floor(Math.random() * 1e9); // numbers of this page's plan requests
     this.planFix = ''; // 'steps': levels are set from the next plan
     this.jobKey = null; // the simulator's terrain build as last seen (run and state)
@@ -615,12 +615,21 @@ export class MissionPanel {
       UPLOAD sends anyway), and the plan comes back in the status with this request's number. */
   _planRequest() {
     if (this.viewOnly) return;
+    if (!this.mis) {
+      // no status from the simulator yet: whether a mission is being flown is not known
+      this.terrainTimer = setTimeout(() => this._planRequest(), MIS.TERRAIN_DELAY_MS);
+      return;
+    }
     const r = this.planned;
     this.simPlan = null;
     if (!r || !r.wpts.length || r.msg) {
       this.planState = '';
     } else if (!this._atDeparture()) {
       this.planState = 'start'; // the simulator plans in its own frame, from where the aircraft stands
+    } else if (this.mis && !['PREFLIGHT', 'LANDED', '---'].includes(this.mis.phase)) {
+      // a mission is being flown: its route was planned at the upload, and a plan takes the
+      // simulator up to a second, so none is asked for until the aircraft is on the ground
+      this.planState = 'flight';
     } else {
       this.planState = 'checking';
       this.planToken = (this.planToken + 1) % 4000000000;
@@ -670,6 +679,10 @@ export class MissionPanel {
     }
     if (this.planState === 'start') {
       setText(ui.terrain, `Terrain: START AT ${isPoint(this.plan.dep) ? 'the departure' : this.plan.dep.ident} first: the simulator checks the route against its terrain from where the aircraft stands.`);
+      return;
+    }
+    if (this.planState === 'flight') {
+      setText(ui.terrain, 'Terrain: the route being flown was checked at its upload. A plan entered now is checked when the aircraft is on the ground, or at UPLOAD.');
       return;
     }
     if (!pl) {
@@ -999,6 +1012,10 @@ export class MissionPanel {
     if (upId !== null && upId !== this.upId && !this.plan.dep && !this.plan.dest) this.fitPending = true; // a route from elsewhere
     this.upId = upId;
     this.mis = m || null;
+    // a mission that has ended: the plan being entered is checked again (it was not, in flight)
+    const flyingNow = !!m && !['PREFLIGHT', 'LANDED', '---'].includes(m.phase);
+    if (this.wasFlying && !flyingNow && !this.viewOnly) this._updatePlan();
+    this.wasFlying = flyingNow;
     this.ed.status(s);
     const P = this.ui.p;
     if (!m) {
