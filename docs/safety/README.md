@@ -9,7 +9,7 @@ dissimilar control laws, the electrical power system that feeds them
 ([electrical-power.md](../design/electrical-power.md)) and the independent backup control unit
 ([backup-fcs.md](../design/backup-fcs.md)). They follow the method of ARP4761 at the depth a
 demonstration allows: qualitative, with every claim of behaviour tied to a test that can be run. State: `develop` on 2026-12-02 with
-the backup control unit; the tail rotor drive failure response is in work and described as such.
+the backup control unit; the tail rotor drive failure response is in review (pull request #82) and described as such.
 
 | Document | What it holds |
 |---|---|
@@ -38,7 +38,7 @@ the backup control unit; the tail rotor drive failure response is in work and de
 6. **The backup has latent failure modes** (guarded switch open, weight-on-wheels discrete
    stuck) that only a pre-flight test would find; none is built.
 7. **Tail rotor drive failure**: in develop the flight software neither detects it nor responds;
-   a response function is in work by another engineer ([FHA.md](FHA.md) section 5). With it a
+   a response function is in review (pull request #82; [FHA.md](FHA.md) section 5). With it a
    failure in a hover between about 13 m and 280 m still ends in a hard landing or a crash, and a
    false detection in the hover becomes a hazard of its own.
 8. Found on the way and corrected: a short on the battery bus, which takes every actuator power

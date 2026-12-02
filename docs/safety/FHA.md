@@ -77,7 +77,7 @@ Assumptions (also those of the software FHA):
 | SFC-31 | SF6 | **Loss of engine control with the lanes** (SFC-02 by halt) | flight on the backup | The rotor is governed only by the reversion governors of the fuel metering units (assumed): several per cent of droop, no torque or temperature limit, no restart. Without them: rotor overspeed or droop, no landing from a descent | HAZ with the governors, CAT without | FC9 |
 | SFC-40 | SF7 | BACKUP FCS not announced when the backup flies | flight on the backup | Crew flies a direct law believing it has holds | HAZ | FC14 |
 | SFC-41 | SF7 | Loss of the flight displays with the lanes | flight on the backup | Attitude by outside view only | MAJ in visual conditions (CAT in cloud) | FC13 |
-| SFC-50 | SF8 | Loss of the tail rotor drive | all flight | No anti-torque: yaw to the right. At speed the fin holds the heading with reduced power; the landing is an autorotation or a run-on. In the hover the aircraft spins unless the torque is removed at once | HAZ in the cruise, CAT in the hover (between about 13 m and 280 m even with the response in work: section 5) | - |
+| SFC-50 | SF8 | Loss of the tail rotor drive | all flight | No anti-torque: yaw to the right. At speed the fin holds the heading with reduced power; the landing is an autorotation or a run-on. In the hover the aircraft spins unless the torque is removed at once | HAZ in the cruise, CAT in the hover (between about 13 m and 280 m even with the response in review: section 5) | - |
 | SFC-52 | SF8 | **False detection of a tail rotor drive failure** (with the response of section 5) | hover, low speed | The engines go to flight idle and the aircraft enters an autorotative landing with a healthy tail rotor | HAZ; CAT from the hover heights where the autorotative landing is hard | - |
 | SFC-53 | SF8 | Tail rotor drive failure not detected, or detected late | all flight | As SFC-50 without the response: the pilot alone | as SFC-50 | - |
 | SFC-51 | SF8 | Jam or loss of the tail actuator | all flight | Fixed tail rotor pitch | HAZ | - |
@@ -103,16 +103,16 @@ Assumptions (also those of the software FHA):
 - **SFC-50** (tail rotor drive) has no redundancy to manage: the flight control system can
   only help the pilot with the right response (section 5).
 
-## 5 Tail rotor drive failure: the response in work
+## 5 Tail rotor drive failure: the response in review (pull request #82)
 
 In develop on 2026-12-02 the failure is modelled (`fault tr drive`) and flown with a scripted crew
 action: the collective is lowered and the fin holds the heading at 50 m/s. The flight software
 neither detects it nor alerts.
 
-A detection and response function is **in work by another engineer** (branch
-`feature/tail-rotor-failure`, not pushed, no pull request yet). What follows is **as stated by its
-author**; it has not been checked against code here, and these documents must be brought up to
-date when it is merged ([verification-matrix.md](verification-matrix.md), gap G13).
+A detection and response function is **in review** (pull request #82, branch
+`feature/tail-rotor-failure`; not in develop when this was written). What follows is **as stated
+by its author**; it has not been checked against code here, and these documents must be brought
+up to date when it is merged ([verification-matrix.md](verification-matrix.md), gap G13).
 
 | | As stated |
 |---|---|
