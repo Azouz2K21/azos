@@ -9,8 +9,12 @@ station (`groundstation/`). The ground station is test equipment, not airborne s
   `--port N` uses port N and stops with an error when it is in use. Without `--port`, when 8080
   is in use, the simulator tries 8081, 8082, ... (`SRV_PORT_SEARCH` ports in all, 20), takes the
   first free one, prints `Port 8080 is in use: using port N.` and the address, and `--open`
-  opens that address. A port counts as in use when another program listens on it over IPv4 or
-  IPv6 (`localhost` may resolve to `::1`).
+  opens that address. With `--app` (started by the AZOS app) the search starts at 8090 instead
+  (`APP_PORT_FIRST`, `APP_PORT_COUNT` ports: 8090 to 8099), because other programs come back to
+  8080 (a WSL relay binds `127.0.0.1:8080` beside a program already there). A port counts as in
+  use when another program holds it on any address: `127.0.0.1`, `[::1]` or the wildcard of
+  either family, also when its bind does not exclude others (it could share the port, and
+  `localhost` may resolve to `::1` first).
 - Live data uses one WebSocket on `ws://<host>/ws`.
 - Server to client: JSON text frames.
 - Client to server: plain-text command frames, one command per frame, fields separated by
@@ -736,7 +740,7 @@ event log message.
 
 **Instance file.** Once listening, the simulator writes `sitl_instance.json` next to its NVM
 folder (beside `geo_origin.cfg`; `build/sitl_instance.json` by default) and removes it when it
-stops: `{"app":"azos_sitl","pid":1234,"port":8080,"by_app":true,"url":"http://localhost:8080/"}`.
+stops: `{"app":"azos_sitl","pid":1234,"port":8090,"by_app":true,"url":"http://localhost:8090/"}`.
 The starter reads it to find a running simulator.
 
 **`/api/app`.** `GET` answers `200` and the instance object. `POST` with the body
@@ -748,15 +752,28 @@ with `POST http://127.0.0.1:<port>/api/app` and `open telemetry` (or `ui open te
 WebSocket). Windows brings a window to the front only for the program in the foreground, so the
 IG calls `AllowSetForegroundWindow(ASFW_ANY)` first.
 
-**Command line.** `--app`: started by the AZOS app. `--ui <page>`: open that page once
-listening.
+**Command line.** `--app`: started by the AZOS app. Without `--port` it listens on the first free
+port from 8090 (Transport). It refuses to start, printing
+`azos_sitl: another AZOS simulator runs with this NVM folder (PID n, http://localhost:p/, instance file f): not starting a second one`
+and exiting with status 1, when the instance file names a running `azos_sitl` process other than
+itself; a file left by a simulator that has ended, or naming a process of another program, does
+not count. `--ui <page>`: open that page once listening. A second `ui open` of a page whose new
+window is not up yet (within 30 s) opens no second window: the first comes to the front.
 
-**Starter** (`tools/app/azos_app.pyw`, run by the shortcut with `pythonw`): when a simulator
+**Starter** (`tools/app/azos_app.pyw`, run by the shortcut with `pythonw`): starters of the same
+NVM folder take turns: each holds the named mutex `Local\Azouz2K21.AZOS.starter.<crc32 of the NVM
+folder>` (an exclusive lock file elsewhere) from its search to its simulator answering, so two
+clicks at once start one simulator and the second brings up its launcher. When a simulator
 answers (instance file, then `/api/app` on ports 8080 to 8099), it asks it to open the launcher
-(`POST /api/app`). Otherwise it builds the simulator (`make sitl`, output in `logs/build.log`),
-starts `build/azos_sitl.exe --app --ui launcher` with no console window, its output in
-`logs/azos_sitl-<date>-<time>.log` (the 10 newest kept), and waits for it to listen. Options:
-`--ports A-B`, `--nvm`, `--logs`, `--exe`, `--no-build`, `--sim-args "..."`, `--page`.
+(`POST /api/app`). Otherwise it builds the simulator with `make sitl`, the `make` (or
+`mingw32-make`) on the PATH Windows gives it (the user's and the system's PATH, not a shell's),
+quietly in `logs/build.log`, starts `build/azos_sitl.exe --app --ui launcher` with no console
+window, its output in `logs/azos_sitl-<date>-<time>.log` (the 10 newest kept), and waits for it to
+listen. Both logs start with `starter:` lines that say which build runs: `make sitl with <make>`,
+`make not found on the PATH: using the existing build <exe> (built <date>)`, or `make sitl with
+<make> failed (<status>; logs/build.log): using the existing build ...`; the simulator log then
+gives its command line. Options: `--ports A-B`, `--nvm`, `--logs`, `--exe`, `--no-build`,
+`--sim-args "..."`, `--page`.
 
 ## Obstacles
 

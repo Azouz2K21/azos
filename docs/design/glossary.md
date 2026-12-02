@@ -4207,7 +4207,7 @@ Generated from 91 headers: every `typedef struct`, 194 structures with 2403 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 149 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2758 constants.
+Generated from 149 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2760 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5693,6 +5693,8 @@ Generated from 149 files: every `#define` at file level (include guards and macr
 | `APP_ENV_BROWSER` | `"AZOS_BROWSER"` |  |  | Environment variable that names the browser executable (Edge or Chrome) to use |
 | `APP_SETTINGS_FILE` | `"app_settings.json"` |  |  | The app settings, in the ground station folder next to local_config.json (gitignored) |
 | `APP_INSTANCE_FILE` | `"sitl_instance.json"` |  |  | The running simulator's process ID and port, next to its NVM folder (beside geo_origin.cfg), for the Start-menu starter; removed when the simulator stops |
+| `APP_PORT_FIRST` | `8090` |  |  | First HTTP port the simulator started by the AZOS app (--app) tries when --port is not given |
+| `APP_PORT_COUNT` | `10` |  |  | HTTP ports tried by the simulator started by the AZOS app, from APP_PORT_FIRST up (8090 to 8099); tools/app/azos_app.pyw looks for a running simulator on 8080 to 8099, count |
 | `APP_FILE_MAX` | `2048` |  | bytes | Largest settings file read |
 | `APP_JSON_MAX` | `3072` |  | bytes | Largest "app" object of the status message (settings, monitors, IG process) |
 | `APP_MSG_MAX` | `200` |  | bytes | Longest last-action message of the app host shown by the launcher |

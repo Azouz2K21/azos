@@ -1676,6 +1676,8 @@ static const prm_row_t k_param_rows[] = {
     { "APP_TAG_TIMEOUT_S", (double)(APP_TAG_TIMEOUT_S), 30.0, 1.0, 300.0, 2 },
     { "APP_TAG_POLL_S", (double)(APP_TAG_POLL_S), 0.25, 0.05, 5.0, 2 },
     { "APP_TAG_PENDING", (double)(APP_TAG_PENDING), 8.0, 1.0, 32.0, 0 },
+    { "APP_PORT_FIRST", (double)(APP_PORT_FIRST), 8090.0, 1024.0, 65535.0, 0 },
+    { "APP_PORT_COUNT", (double)(APP_PORT_COUNT), 10.0, 1.0, 1000.0, 0 },
     { "APP_FILE_MAX", (double)(APP_FILE_MAX), 2048.0, 256.0, 65536.0, 0 },
     { "APP_JSON_MAX", (double)(APP_JSON_MAX), 3072.0, 512.0, 65536.0, 0 },
     { "APP_MSG_MAX", (double)(APP_MSG_MAX), 200.0, 64.0, 1024.0, 0 },
@@ -3212,6 +3214,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3140u
+#define PRM_ROWS 3142u
 
 #endif /* PARAMS_TABLE_H */
