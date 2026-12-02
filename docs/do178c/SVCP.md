@@ -54,7 +54,7 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | Radar altimeter scenarios | `tests/scenarios/test_radalt_scn.c` | 3 (3) | climb through the radar's range to 1000 m, cruise and descend with nothing raised and the radar height used again below 400 m; a failure above the range still found; no computed data low down a failure; a high reading voted out (HLR-FCS-136) |
 | Noise scenarios | `tests/scenarios/test_noise_scn.c` | 10 (10) | long flights at nominal and high noise without a false alarm, and raw-sensor faults detected in time ([noise-models.md](../design/noise-models.md)) |
 
-In all 531 cases (377 unit, 154 scenario, as the two test programs count them); 390 name the
+In all 553 cases (390 unit, 163 scenario, as the two test programs count them); 412 name the
 requirements they verify. The other 141 check the simulator and the test equipment, which the
 scenario results depend on.
 
