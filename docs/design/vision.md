@@ -52,7 +52,7 @@ Why not in the lanes:
 - **Distrust.** The lanes treat the vision computer as a sensor: they check every report (CRC,
   counter, age, plausibility, persistence) and vote what they accepted over the CCDL. The vision
   computer cannot command anything; the worst it can do is report wrongly, and the lanes are
-  built to survive that (PR 3).
+  built to survive that ([sensed-obstacles.md](sensed-obstacles.md)).
 
 The simulator runs it as **a fourth AZOS instance** (`sim/vision_unit.c`), on the same
 backplane tick as the lanes, with its own HAL (cameras, navigation, links), its own watchdog and
@@ -273,6 +273,8 @@ are these (TE-VIS); the low-level ones are named in the comment of the function 
 | TE-VIS-004 | The `vision` commands shall switch and reset the unit and inject a calibration failure, a navigation source failure or heading error, and a cut or corrupting link; `fault clear` shall remove them; any other shall be refused. | scenarios `camera failures`, `navigation sources and alignment`, `links to the lanes` |
 | TE-VIS-005 | The status shall carry the `vision` object of the ground-station protocol, with each obstacle's box in the left camera's picture. | scenario `hover, ...`, browser check |
 | TE-VIS-006 | The camera window shall show the report's state, each obstacle's box with its identity and range (solid when valid, dashed when not, amber when new) and a list of the obstacles, and switch the unit. | browser check (screenshots above and in section 13) |
+| TE-VIS-007 | `vision ghost <ahead m> <s>` shall add a false obstacle that far ahead on the heading to every lane's reports for that long (0 s ends it); `fault clear` shall remove it. | scenarios `a brief false detection, ignored`, `a lasting false detection, flown round` |
+| TE-VIS-008 | The mission status shall carry the sensed obstacles the lanes keep (`mission.sensed`), and the MISSION map shall draw them. | scenario `a hidden block on the route, clear noon` (telemetry), browser check ([sensed-obstacles.md](sensed-obstacles.md)) |
 
 | ID | Function | Requirement | Meets |
 |---|---|---|---|
@@ -295,6 +297,8 @@ are these (TE-VIS); the low-level ones are named in the comment of the function 
 | TE-VIS-L17 | `sim_vision_box` | sim_vision_box shall give the extent in a camera's picture of the corners of a reported obstacle's box in front of the camera. | TE-VIS-005 |
 | TE-VIS-L18 | `newest` | newest shall return the line whose last report is the newest. | TE-VIS-005 |
 | TE-VIS-L19 | `sim_vision_json` | sim_vision_json shall write the `vision` object of the status message. | TE-VIS-005 |
+| TE-VIS-L20 | `ghost_add` | ghost_add shall, while an injected false detection lasts, add the false obstacle (the same in every lane's report) to a valid report with room for it, with its CRC made right. | TE-VIS-007 |
+| TE-VIS-L21 | `sim_vision_sensed_json` | sim_vision_sensed_json shall gather the kept obstacles of a lane's telemetry and write the `sensed` object of the mission status. | TE-VIS-008 |
 
 ## 11 Why no learned model, and where one would go
 

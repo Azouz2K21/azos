@@ -58,6 +58,7 @@ typedef struct {
     double tgt_at;       /**< Distance from the aircraft to its near side when first kept, m (-1: never). */
     double tgt_t;        /**< Time it was, s (-1: never). */
     uint8_t other_max;   /**< Most boxes kept by lane A that are over no obstacle of the world. */
+    bool json_ok;        /**< The mission status's sensed object gave a box over the target. */
     double ghost_d;      /**< Least horizontal distance from its footprint, m. */
 } vrun_t;
 
@@ -246,6 +247,22 @@ static void watch(vrun_t *r, double *set_bad_s)
         r->crossed = true;
         r->gap_n = W.heli.pos[AX_X];
     }
+    if (r->target && r->tgt_t >= 0.0 && !r->json_ok) {
+        /* the station's view: read as it reads the status, every step */
+        static char js[2048];
+        const char *b;
+        (void)sim_vision_sensed_json(&W, 0u, js, sizeof(js));
+        b = strstr(js, "\"boxes\":[{");
+        while (b != NULL && !r->json_ok) {
+            unsigned id;
+            double n, e;
+            if (sscanf(b + 1, "%*[^{]{\"id\":%u,\"n\":%lf,\"e\":%lf", &id, &n, &e) == 3 &&
+                hypot(n - r->tgt_n, e - r->tgt_e) < r->tgt_half + 60.0) {
+                r->json_ok = true;
+            }
+            b = strstr(b + 1, "},{");
+        }
+    }
     if (r->target && r->tgt_t < 0.0) {
         const fcs_vis_set_t *s = &vis(0)->set;
         uint8_t i;
@@ -366,6 +383,7 @@ static void hidden_block(const char *cond, double kept_min)
     report(name, &r);
     check_reached(&r, 20.0);
     UT_ASSERT(r.tgt_at >= kept_min);
+    UT_ASSERT(r.json_ok); /* the mission status showed it (TE-VIS-008) */
     UT_ASSERT(r.avoid_t >= 0.0);
     UT_ASSERT(r.ahead_t >= 0.0);
     UT_ASSERT(r.fail_t < 0.0);
