@@ -125,7 +125,8 @@ typedef struct {
     double tot_f[HAL_ENGINES];
     bool tot_primed;
     hal_engine_sens_t eng_out[HAL_ENGINES];
-    double hyd_out[HAL_HYD], bus_out;
+    double hyd_out[HAL_HYD];
+    double bus_out;              /**< Error of the supply voltage measurement, V. */
     double emi_until[INC_N], emi_val[INC_N];
     double t_bay, t_imu, next_thermal;
     double overtemp;             /**< Extra IMU temperature of the over-temperature fault, deg C. */

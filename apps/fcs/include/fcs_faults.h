@@ -49,7 +49,7 @@ typedef enum {
     FLT_OS_OTHER = 43,            /**< Other AZOS health-monitor error (detail: error class). */
     FLT_ACT_TRACK = 50,           /**< Servo tracking. Detail: actuator. */
     FLT_HYD_LOW = 55,             /**< Hyd press low. Detail: system. */
-    FLT_POWER_LOW = 56,           /**< Bus voltage below 24 V. */
+    FLT_POWER_LOW = 56,           /**< Lane supply voltage below 22 V. Detail: lane. */
     FLT_ENG_FAIL = 60,            /**< Engine fail. Detail: engine. */
     FLT_ENG_START_ABORT = 61,     /**< Engine start aborted (detail: engine). */
     FLT_ENG_OVERTEMP = 62,        /**< TOT above its limit (detail: engine). */
@@ -219,7 +219,46 @@ typedef enum {
     FLT_LAW_GND_SPEED = 240,
     /* Long-range missions: terrain and fuel (codes 260-279) */
     /** Route upload: a leg below its minimum safe altitude. Detail: waypoint. */
-    FLT_FMS_ROUTE_TERRAIN = 260
+    FLT_FMS_ROUTE_TERRAIN = 260,
+    /* Electrical power system (fcs_elec.c); detail: the generator, bus or bus tie, 0 otherwise */
+    /** Electrical power monitor data missing or invalid for 1 s. Detail: 0. */
+    FLT_ELEC_DATA = 340,
+    /** Generator off line with its engine running for 1 s. Detail: generator (0, 1). */
+    FLT_ELEC_GEN_OFF = 341,
+    /** Bus voltage below 16 V for 0.5 s. Detail: bus (0 DC BUS 1, 1 DC BUS 2, 2 ESS BUS). */
+    FLT_ELEC_BUS_OFF = 342,
+    /**
+     * No generator on line and the battery discharging, in flight or with an engine running, for 1
+     * s. Detail: 0.
+     */
+    FLT_ELEC_BATT_ONLY = 343,
+    /** On battery only with less than 5 min of endurance for 1 s. Detail: 0. */
+    FLT_ELEC_BATT_LOW = 344,
+    /** Battery not connected to the battery bus for 1 s. Detail: 0. */
+    FLT_ELEC_BATT_OFF = 345,
+    /** Battery discharging with a generator or external power on line for 10 s. Detail: 0. */
+    FLT_ELEC_BATT_DISCH = 346,
+    FLT_ELEC_TIE_OPEN = 347,      /**< Bus tie open for 1 s. Detail: bus tie (0, 1). */
+    /* Lane power supply (fcs_power.c); detail: the lane, or the length of the interrupt in
+       frames */
+    /**
+     * Lane supply interrupted and back within the hold-up time: ridden through. Detail: length of
+     * the interrupt, frames of 6.25 ms (saturated at 255).
+     */
+    FLT_PWR_INTERRUPT = 350,
+    /**
+     * Lane supply lost for 150 ms: the lane disengaged and announced its power-down. Detail: lane.
+     */
+    FLT_PWR_SHUTDOWN = 351,
+    /** Another lane announced its power-down and has not rejoined. Detail: lane. */
+    FLT_PWR_LANE_AWAY = 352,
+    /** A lane re-engaged by itself after a power loss. Detail: lane. */
+    FLT_PWR_REJOIN = 353,
+    /**
+     * A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure. Detail:
+     * lane.
+     */
+    FLT_PWR_REJOIN_LIMIT = 354
 } fcs_fault_t;
 
 /**
@@ -268,7 +307,7 @@ typedef azos_u16 fcs_fault_code_t;
       "Other AZOS health-monitor error (detail: error class)")                                     \
     X(FLT_ACT_TRACK, 50u, AZOS_SEV_CAUTION, "Servo tracking")                                      \
     X(FLT_HYD_LOW, 55u, AZOS_SEV_CAUTION, "Hyd press low")                                         \
-    X(FLT_POWER_LOW, 56u, AZOS_SEV_CAUTION, "Bus voltage below 24 V")                              \
+    X(FLT_POWER_LOW, 56u, AZOS_SEV_CAUTION, "Lane supply voltage below 22 V")                      \
     X(FLT_ENG_FAIL, 60u, AZOS_SEV_WARNING, "Engine fail")                                          \
     X(FLT_ENG_START_ABORT, 61u, AZOS_SEV_CAUTION, "Engine start aborted (detail: engine)")         \
     X(FLT_ENG_OVERTEMP, 62u, AZOS_SEV_CAUTION, "TOT above its limit (detail: engine)")             \
@@ -422,7 +461,31 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_LAW_GND_SPEED, 240u, AZOS_SEV_ADVISORY,                                                  \
       "Forward-flight mode selected on ground speed less the last wind: no usable airspeed")       \
     X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION,                                               \
-      "Route upload: a leg below its minimum safe altitude")
+      "Route upload: a leg below its minimum safe altitude")                                       \
+    X(FLT_ELEC_DATA, 340u, AZOS_SEV_CAUTION,                                                       \
+      "Electrical power monitor data missing or invalid for 1 s")                                  \
+    X(FLT_ELEC_GEN_OFF, 341u, AZOS_SEV_CAUTION,                                                    \
+      "Generator off line with its engine running for 1 s")                                        \
+    X(FLT_ELEC_BUS_OFF, 342u, AZOS_SEV_CAUTION, "Bus voltage below 16 V for 0.5 s")                \
+    X(FLT_ELEC_BATT_ONLY, 343u, AZOS_SEV_WARNING,                                                  \
+      "No generator on line and the battery discharging, in flight or with an engine running, "    \
+      "for 1 s")                                                                                   \
+    X(FLT_ELEC_BATT_LOW, 344u, AZOS_SEV_WARNING,                                                   \
+      "On battery only with less than 5 min of endurance for 1 s")                                 \
+    X(FLT_ELEC_BATT_OFF, 345u, AZOS_SEV_CAUTION,                                                   \
+      "Battery not connected to the battery bus for 1 s")                                          \
+    X(FLT_ELEC_BATT_DISCH, 346u, AZOS_SEV_CAUTION,                                                 \
+      "Battery discharging with a generator or external power on line for 10 s")                   \
+    X(FLT_ELEC_TIE_OPEN, 347u, AZOS_SEV_ADVISORY, "Bus tie open for 1 s")                          \
+    X(FLT_PWR_INTERRUPT, 350u, AZOS_SEV_CAUTION,                                                   \
+      "Lane supply interrupted and back within the hold-up time: ridden through")                  \
+    X(FLT_PWR_SHUTDOWN, 351u, AZOS_SEV_CAUTION,                                                    \
+      "Lane supply lost for 150 ms: the lane disengaged and announced its power-down")             \
+    X(FLT_PWR_LANE_AWAY, 352u, AZOS_SEV_CAUTION,                                                   \
+      "Another lane announced its power-down and has not rejoined")                                \
+    X(FLT_PWR_REJOIN, 353u, AZOS_SEV_CAUTION, "A lane re-engaged by itself after a power loss")    \
+    X(FLT_PWR_REJOIN_LIMIT, 354u, AZOS_SEV_CAUTION,                                                \
+      "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -569,6 +632,19 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
     X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
     X(FLT_LAW_GND_SPEED, 240u, "LAW ON GND SPEED")                                                 \
-    X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")
+    X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")                                            \
+    X(FLT_ELEC_DATA, 340u, "ELEC DATA")                                                            \
+    X(FLT_ELEC_GEN_OFF, 341u, "ELEC GEN OFF")                                                      \
+    X(FLT_ELEC_BUS_OFF, 342u, "ELEC BUS OFF")                                                      \
+    X(FLT_ELEC_BATT_ONLY, 343u, "ELEC BATT ONLY")                                                  \
+    X(FLT_ELEC_BATT_LOW, 344u, "ELEC BATT LOW")                                                    \
+    X(FLT_ELEC_BATT_OFF, 345u, "ELEC BATT OFF")                                                    \
+    X(FLT_ELEC_BATT_DISCH, 346u, "ELEC BATT DISCH")                                                \
+    X(FLT_ELEC_TIE_OPEN, 347u, "ELEC TIE OPEN")                                                    \
+    X(FLT_PWR_INTERRUPT, 350u, "PWR INTERRUPT")                                                    \
+    X(FLT_PWR_SHUTDOWN, 351u, "PWR SHUTDOWN")                                                      \
+    X(FLT_PWR_LANE_AWAY, 352u, "PWR LANE AWAY")                                                    \
+    X(FLT_PWR_REJOIN, 353u, "PWR REJOIN")                                                          \
+    X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")
 
 #endif /* FCS_FAULTS_H */

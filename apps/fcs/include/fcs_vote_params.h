@@ -239,13 +239,6 @@
 #define VOT_THR_HYD 20.0f
 
 /**
- * Miscompare threshold of the bus voltage, V.
- *
- * Valid range 0 .. inf V. Source: design: control-law-design.md 2.6.
- */
-#define VOT_THR_BUS 2.0f
-
-/**
  * Miscompare threshold of the selected heading (2 deg), rad.
  *
  * Valid range 0 .. inf rad. Source: design: control-law-design.md 2.6.

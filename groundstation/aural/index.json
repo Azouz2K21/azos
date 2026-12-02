@@ -346,6 +346,60 @@
    "text": "FMS NO PATH",
    "level": "caution",
    "words": "F M S no path"
+  },
+  {
+   "clip": "gen-1-discon",
+   "text": "GEN 1 DISCON",
+   "level": "caution",
+   "words": "generator one disconnected"
+  },
+  {
+   "clip": "gen-2-discon",
+   "text": "GEN 2 DISCON",
+   "level": "caution",
+   "words": "generator two disconnected"
+  },
+  {
+   "clip": "dc-bus-1-off",
+   "text": "DC BUS 1 OFF",
+   "level": "caution",
+   "words": "D C bus one off"
+  },
+  {
+   "clip": "dc-bus-2-off",
+   "text": "DC BUS 2 OFF",
+   "level": "caution",
+   "words": "D C bus two off"
+  },
+  {
+   "clip": "ess-bus-off",
+   "text": "ESS BUS OFF",
+   "level": "caution",
+   "words": "essential bus off"
+  },
+  {
+   "clip": "batt-only",
+   "text": "BATT ONLY",
+   "level": "warning",
+   "words": "battery only"
+  },
+  {
+   "clip": "batt-low",
+   "text": "BATT LOW",
+   "level": "warning",
+   "words": "battery low"
+  },
+  {
+   "clip": "batt-discon",
+   "text": "BATT DISCON",
+   "level": "caution",
+   "words": "battery disconnected"
+  },
+  {
+   "clip": "batt-disch",
+   "text": "BATT DISCH",
+   "level": "caution",
+   "words": "battery discharging"
   }
  ]
 }

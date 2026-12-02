@@ -68,11 +68,13 @@
 #define HLT_HYD_DRIVEN_NR 60.0f
 
 /**
- * Bus voltage below which the FCC power is low, V.
+ * Lane supply voltage below which the FCC power is low, V.
  *
- * Valid range 0 .. inf V. Source: design: control-law-design.md 7.2.
+ * the lower limit of the normal steady-state voltage of a 28 V DC system; a healthy battery alone
+ * holds the buses above it until it is nearly empty. Valid range 0 .. inf V. Source: standard:
+ * MIL-STD-704F 28 V DC normal steady state 22 to 29 V.
  */
-#define HLT_BUS_LOW_V 24.0f
+#define HLT_BUS_LOW_V 22.0f
 
 /**
  * Rotor speed below which, airborne with an engine delivering power, the rotor-low fault is set, %.

@@ -425,10 +425,12 @@ static void lane_reboot(world_t *w, uint8_t i, const char *why)
     L->relay = false;
 }
 
-void world_lane_power(world_t *w, uint8_t i, bool on)
+/** Power a lane up or down when its power switch or its power supply (sim/elec.c) changes. */
+static void lane_apply_power(world_t *w, uint8_t i)
 {
     sim_lane_t *L = &w->lane[i];
-    if (i >= HAL_LANES || L->powered == on) {
+    bool on = L->sw && elec_powered(&w->elec, i);
+    if (L->powered == on) {
         return;
     }
     L->powered = on;
@@ -440,7 +442,31 @@ void world_lane_power(world_t *w, uint8_t i, bool on)
     } else {
         L->run = LP_OFF;
         L->relay = false;
-        world_event(w, "WARN", "Lane %c power off", 'A' + i);
+        world_event(w, "WARN", "Lane %c power off%s", 'A' + i, L->sw ? " (supply lost)" : "");
+    }
+}
+
+void world_lane_power(world_t *w, uint8_t i, bool on)
+{
+    if (i >= HAL_LANES) {
+        return;
+    }
+    w->lane[i].sw = on;
+    lane_apply_power(w, i);
+}
+
+/** Electrical power system: one step, then the power of the lanes and of their MCE channels. */
+static void elec_world_step(world_t *w)
+{
+    double n1[EL_GENS];
+    uint8_t i;
+    for (i = 0; i < EL_GENS; i++) {
+        n1[i] = w->heli.eng[i].n1;
+    }
+    elec_step(&w->elec, n1, w->heli.wow, (double)WORLD_STEP_US * PHYS_S_PER_US);
+    for (i = 0; i < HAL_LANES; i++) {
+        lane_apply_power(w, i);
+        act_sys_supply(&w->acts, i, elec_volts(&w->elec, i));
     }
 }
 
@@ -546,8 +572,10 @@ void world_init(world_t *w, const char *nvm_dir)
     terrain_init(&w->terrain);
     w->rng = WORLD_RNG_SEED;
     buses_init(&w->bus, w);
+    elec_init(&w->elec);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
+        w->lane[i].sw = true;
         for (k = 0; k < WORLD_BIAS_SEEDS; k++) {
             w->lane[i].bias_seed[k] = gauss(&w->rng);
         }
@@ -660,8 +688,14 @@ bool world_start(world_t *w, const heli_start_t *s)
     w->resets++;
     sensors_flight(w, air || s->rotor);
     buses_restart(&w->bus);
+    elec_start(&w->elec, air || s->rotor);
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
+        if (L->sw && !L->powered) {
+            /* a lane left without supply by the last run: its supply is back */
+            L->powered = true;
+            sensors_power(w, i, true);
+        }
         L->lane_fault = LF_NONE;
         memset(L->sf, 0, sizeof(L->sf));
         memset(&L->io.cockpit, 0, sizeof(L->io.cockpit));
@@ -797,6 +831,8 @@ static void lane_sensors(world_t *w, uint8_t i)
     drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
     io->drivetrain_ok = true;
     io->fuel_ok = true;
+    elec_monitor(&w->elec, &io->elec);
+    io->elec_ok = true;
     io->act_fb.engaged = L->relay;
     io->act_fb_ok = true;
     io->cockpit.wow = h->wow;
@@ -1060,6 +1096,7 @@ void world_step(world_t *w)
     w->us += WORLD_STEP_US;
     w->ms = w->us / PHYS_US_PER_MS;
 
+    elec_world_step(w); /* bus voltages and the power of every consumer for this step */
     sensors_common(w); /* before a lane boots: its first sensor samples prime the sensor lags */
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];

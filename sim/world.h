@@ -15,6 +15,7 @@
 #include "azos_port_host.h"
 #include "bus_types.h"
 #include "drivetrain.h"
+#include "elec.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
 #include "heli.h"
@@ -45,7 +46,8 @@ typedef struct {
 
 /** One lane on the backplane. */
 typedef struct {
-    bool powered;                 /**< Lane power switch. */
+    bool powered;                 /**< Lane powered: its power switch on and its power supply delivering. */
+    bool sw;                      /**< Lane power switch (after the hold-up reservoir: OFF cuts the lane at once). */
     uint8_t run;                  /**< LP_*. */
     uint64_t boot_at_ms;          /**< Backplane time of the next boot. */
     uint32_t boots;               /**< Boots since simulator start. */
@@ -193,6 +195,7 @@ typedef struct world_s {
     world_env_t env;               /**< Weather and atmosphere. */
     bool tr_drive_fail;            /**< Fault: tail rotor drive. */
     drivetrain_t dt;               /**< Drive train, engine oil and fuel system (drivetrain.h). */
+    elec_t elec;                   /**< Electrical power system (elec.h). */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
     bool scn_active;               /**< A scenario is running. */
