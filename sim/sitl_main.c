@@ -1758,6 +1758,9 @@ int main(int argc, char **argv)
         g_ig.view_pad = pad_sim_camera_count();   /* R1 tapped: the IG's next view too */
         pad_sim_look(&g_ig.look_x, &g_ig.look_y); /* R1 held + right stick: the IG's camera turns */
         pad_sim_menu_counts(g_ig.menu_count);
+        g_ig.guide = true; /* the overlay page, ui help and ui advice: the IG's menu offers them */
+        g_ig.advice_on = g_app.set.advice;
+        g_ig.help_on = g_app.help;
         aural_tick(t);
         ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
         pad_sim_set_menu(g_ig.connected && g_ig.ig_menu_open);

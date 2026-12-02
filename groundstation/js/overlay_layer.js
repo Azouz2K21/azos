@@ -9,6 +9,9 @@
 //   notes   state notes: events of level NOTE and REFUSED ("ENGINES: FLY", "HOVER not available:
 //           on the ground"), each for OVERLAY.NOTE_S.
 //   help    the controls and help card (guide.js) while status.app.ui.help is set.
+//   scenery with opts.scenery (overlay.html without ig=1): a lasting note while the image
+//           generator's scenery has not loaded where the aircraft is (status.ig.no_scenery): it
+//           then draws flat ground at the simulator's height. The Unreal IG draws its own note.
 //
 // With opts.quietWhileLoading (overlay.html) the layer draws nothing at all while the image
 // generator checks the start spot and shows its own "Loading scenery" (status.ig.solid.spot.pending;
@@ -27,17 +30,19 @@ export const OVERLAY = Object.freeze({
   NOTES_MAX: 3, // notes shown at once (the oldest leaves first)
   NOTE_LEVELS: ['NOTE', 'REFUSED'],
   VALUES_MS: 250, // live values of the card are refreshed this often
+  SCENERY_TEXT: "SCENERY NOT LOADED here (network): flat ground at the simulator's height",
   UNIT_MIN_PX: 6.5, // the unit (1 % of the host's height) is kept within these, px
   UNIT_MAX_PX: 22,
 });
 
 export class OverlayLayer {
   /** opts: advice, notes, help (each true to draw it); quietWhileLoading (draw nothing while the
-      image generator loads the scenery of a new start). */
+      image generator loads the scenery of a new start); scenery (the note while the image
+      generator's scenery has not loaded: status.ig.no_scenery). */
   constructor(host, store, opts = {}) {
     this.store = store;
     this.opts = { advice: opts.advice !== false, notes: opts.notes !== false, help: opts.help !== false,
-      quietWhileLoading: opts.quietWhileLoading === true };
+      quietWhileLoading: opts.quietWhileLoading === true, scenery: opts.scenery === true };
     this.quiet = false; // the image generator is loading the scenery: nothing is drawn
     this.root = h('div', { class: 'ov' });
     this.adviceEl = h('div', { class: 'ov-advice' });
@@ -52,6 +57,8 @@ export class OverlayLayer {
     this.notes = []; // [{ el, until }]
     this.localHelp = false; // help switch of a simulator that has none
     this.helpOn = false;
+    this.sceneryEl = h('div', { class: 'ov-note ov-REFUSED ov-scenery' }, OVERLAY.SCENERY_TEXT);
+    this.sceneryOn = false; // the note is shown
     const size = () => {
       const u = Math.max(OVERLAY.UNIT_MIN_PX, Math.min(OVERLAY.UNIT_MAX_PX, host.clientHeight / 100));
       this.root.style.setProperty('--u', `${u.toFixed(2)}px`);
@@ -66,7 +73,7 @@ export class OverlayLayer {
 
   /** True when the layer draws nothing at all. */
   get empty() {
-    return this.quiet || (!this.card && !this.notes.length && !this.helpOn);
+    return this.quiet || (!this.card && !this.notes.length && !this.helpOn && !this.sceneryOn);
   }
 
   /** The image generator is checking the start spot (it shows "Loading scenery" meanwhile). */
@@ -84,6 +91,7 @@ export class OverlayLayer {
         if (quiet) while (this.notes.length) this.notes.shift().el.remove(); // nothing comes back afterwards
       }
     }
+    if (this.opts.scenery) this.setScenery(!!(s && s.ig && s.ig.no_scenery === true));
     if (this.opts.advice) this.updateAdvice(s);
     if (this.opts.help) {
       const shown = helpShown(s);
@@ -95,6 +103,14 @@ export class OverlayLayer {
   toggleLocalHelp(what) {
     this.localHelp = what === 'toggle' ? !this.localHelp : what === 'on';
     this.setHelp(this.localHelp);
+  }
+
+  /** The image generator's scenery has not loaded where the aircraft is: a note for as long as it lasts. */
+  setScenery(on) {
+    if (on === this.sceneryOn) return;
+    this.sceneryOn = on;
+    if (on) this.notesEl.prepend(this.sceneryEl);
+    else this.sceneryEl.remove();
   }
 
   setHelp(on) {
