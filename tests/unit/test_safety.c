@@ -13,6 +13,7 @@
 #include "fcs_cue_params.h"
 #include "fcs_fault_log.h"
 #include "fcs_filter_params.h"
+#include "fcs_geo.h"
 #include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "fcs_modes_params.h"
@@ -338,6 +339,10 @@ static void nav_ay(float ay)
     L.p0.v.imu.az = -(float)((double)FCS_G * cos(phi));
 }
 
+/** The satellite position of a navigation run, m north and east of where it began (the anchor
+    starts at latitude and longitude 0). */
+static double g_sat_n, g_sat_e;
+
 /** Voted sensors of a steady flight heading north at a calibrated airspeed (sea level, ISA), a
  *  ground velocity, a lateral specific force and a tail servo position; every group valid. */
 static void nav_flight(float cas, float vn, float ve, float ay, float tail)
@@ -353,6 +358,9 @@ static void nav_flight(float cas, float vn, float ve, float ay, float tail)
     L.p0.v.gnss.vel_n = vn;
     L.p0.v.gnss.vel_e = ve;
     L.p0.v.act_pos[HAL_ACT_TAIL] = tail;
+    fcs_nav_anchor(&L.p0); /* the metres of a position code at the navigation anchor */
+    g_sat_n = 0.0;
+    g_sat_e = 0.0;
 }
 
 /** Run the navigation for a time, the satellite position moving with its velocity. */
@@ -360,8 +368,13 @@ static void nav_run(double seconds)
 {
     unsigned n = (unsigned)(seconds * (double)FCS_RATE_HZ);
     while (n-- > 0u) {
-        L.p0.v.gnss.pos_n += L.p0.v.gnss.vel_n * FCS_DT;
-        L.p0.v.gnss.pos_e += L.p0.v.gnss.vel_e * FCS_DT;
+        /* the voted satellite position is given in metres from the navigation anchor, which
+           follows the aircraft: the position from where the run began, less the anchor's */
+        const fcs_navf_t *f = &L.p0.navf;
+        g_sat_n += (double)L.p0.v.gnss.vel_n * (double)FCS_DT;
+        g_sat_e += (double)L.p0.v.gnss.vel_e * (double)FCS_DT;
+        L.p0.v.gnss_n = (float)(g_sat_n - (double)f->anchor.lat * (double)f->kn);
+        L.p0.v.gnss_e = (float)(g_sat_e - (double)f->anchor.lon * (double)f->ke);
         fcs_proc_nav(&L);
     }
 }
@@ -550,8 +563,7 @@ static void t_nav_holds_track(void)
     L.p0.guid_fwd_prev = true;
     L.p0.guid_init = true;
     L.p0.ap = AP_NAV;
-    L.p0.v.sel[SEL_WP_N] = 5000.0f;
-    L.p0.v.sel[SEL_WP_E] = 0.0f;
+    L.p0.v.wp = fcs_geo_offset(L.p0.nav.pos, 5000.0f, 0.0f); /* the selected waypoint is a WGS-84 position */
     L.p0.v.sel[SEL_SPD] = 50.0f;
     L.p0.nav.vn = 50.0f;
     L.p0.nav.ve = 10.0f;

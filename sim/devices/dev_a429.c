@@ -123,10 +123,8 @@ static uint32_t label_word(world_t *w, uint8_t lane, uint8_t idx)
     case BA_MVAR: v = (double)io->gnss.mag_var * DP_R2D; ssm = gnss_ssm(w, lane); break;
     case BA_GLAT: case BA_GLATF: case BA_GLON: case BA_GLONF: {
         bool lat = (idx == BA_GLAT) || (idx == BA_GLATF);
-        double m = lat ? (double)io->gnss.pos_n : (double)io->gnss.pos_e;
-        double per = (double)BP_POS_LSB_RAD * (double)BP_EARTH_R_M * (lat ? 1.0 : (double)BP_COS_LAT0);
-        int64_t code = (int64_t)floor(m / per + DP_HALF) + (lat ? (int64_t)BP_NAV_LAT0_CODE : (int64_t)BP_NAV_LON0_CODE);
-        uint32_t c32 = (uint32_t)code;
+        /* the receiver's position as its 32-bit position code (WGS-84, pi / 2^31 rad a code) */
+        uint32_t c32 = (uint32_t)(lat ? io->gnss.pos.lat : io->gnss.pos.lon);
         ssm = gnss_ssm(w, lane);
         if (idx == BA_GLATF || idx == BA_GLONF) {
             return a429_word(def->label, sdi, (c32 & BP_POS_FINE_MASK) << BP_POS_FINE_LSB, ssm);

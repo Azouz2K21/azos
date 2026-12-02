@@ -13,6 +13,7 @@ void suite_obstacles(void);
 void suite_sim_obstacles(void);
 void suite_drivetrain(void);
 void suite_fms(void);
+void suite_geo(void);
 void suite_plan(void);
 void suite_fms_path(void);
 void suite_terrain(void);
@@ -38,6 +39,7 @@ int main(void)
     suite_buses();
     suite_obstacles();
     suite_drivetrain();
+    suite_geo();
     suite_fms();
     suite_plan();
     suite_fms_path();

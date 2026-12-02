@@ -209,8 +209,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "unstable":false,"hold":false,"fix":false,"go_arounds":0,"dtg":10272,"eta":270,
            "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
            "tod":4980,"draft":3,
-           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
-                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}],
+           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","ref":{"lat":45.5887000,"lon":-122.5975000},
+                       "obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
+                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby",
+                                "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
                        "terrain":{"km":10.3,"off_km":0.0}}}
 ```
 
@@ -219,8 +221,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `route`: `NONE`, `OK` (loaded in every lane), `PENDING` (waiting for the other lanes to agree),
   or a rejection: `CRC`, `COUNT`, `VALUE`, `TYPE`, `LAND` (the landing point must be the last
   waypoint, and only the last), `LEG` (two waypoints closer than 50 m), `FINAL` (final leg
-  shorter than 500 m), `MISMATCH` (the lanes hold different routes). `reason` says it in words,
-  with the waypoint (from 1).
+  shorter than 500 m), `MISMATCH` (the lanes hold different routes), `TERRAIN` (a leg is flown,
+  or entered, below the minimum safe altitude it declares, HLR-FCS-255). `reason` says it in
+  words, with the waypoint (from 1). `VALUE` includes a position beyond 89 deg of latitude, a
+  waypoint more than 4000 km from the route's reference point and a leg longer than that.
 - `why`: why the FMS is not engaged: the reason the last press of the FMS button was refused, or
   the FMS dropped out (HLR-FCS-216); empty while engaged or before any press. `route` (no route
   loaded in every lane; `why_text` gives the route state), `law` (not the NORMAL law), `nav` (no
@@ -237,8 +241,14 @@ The order of `signals` is the order of the values in every `frame` message. A si
   altitude minus target (m), `spd_tgt` ground speed target (m/s), `wpt_dist` distance to the
   active waypoint (m), `crs` course of the leg (deg true), `tod` distance to the top of descent
   (m, 0 once descending).
-- `draft`: waypoints entered with `route add` and not uploaded yet. `uploaded`: the last route
-  sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`. Its `obst` is
+- `draft`: waypoints entered with `route add` or `route addgeo` and not uploaded yet.
+  `uploaded`: the last route sent to the lanes or `null`: upload number, reference elevation
+  (`elev`, m above mean sea level) and reference point (`ref`, deg WGS-84: the simulator's
+  origin), CRC, and the waypoints. The route goes up as WGS-84 position codes
+  ([avionics-buses.md](avionics-buses.md) section 3, route segments); each waypoint is given as
+  uploaded (`lat`, `lon` in deg, `alt_msl` in m, `msa`: the minimum safe altitude of the leg to
+  it in m above mean sea level, or `null` when none is declared) and in the simulator's frame
+  (`n`, `e` in m from the origin, `alt` in m above the reference elevation). Its `obst` is
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
   section 3, obstacle segments). Its `terrain`: the route's length from the aircraft (`km`) and
@@ -516,7 +526,8 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
 | `route clear` | Empty the route being entered (the draft) |
 | `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`). `alt` may be `gnd`: the ground under the point (terrain, or the origin's elevation), for a landing point picked on the map |
-| `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
+| `route addgeo <lat_deg> <lon_deg> <alt_msl_m> <speed_mps> [type] [msa_m\|none]` | The same by WGS-84 latitude and longitude (within 89 deg of latitude), with the altitude above mean sea level (or `gnd`) and, after the type, the minimum safe altitude of the leg to the waypoint in m above mean sea level (`none`, or left out: none declared). The MISSION tab uploads with it: the route does not depend on the simulator's frame |
+| `route activate` (or `route upload`) | Upload the draft to the three lanes as WGS-84 positions (scaled integers), with a new upload number, the simulator's origin as the route's reference point, the field elevation (`env elev`) as its elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
 | `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
 | `route engage` | Press the FMS button (same as `btn fms`). With the simulator's game controller in use and its lever out of the hold detent, the lever goes to the detent first (as triangle [Y]) and the button is pressed 0.5 s later (`SIM_MISSION_ENGAGE_DELAY_S`), so one ENGAGE is enough |
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |

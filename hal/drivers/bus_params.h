@@ -1547,42 +1547,6 @@
 #define BP_GNSS_BURST_US 5000u
 
 /**
- * Radians per position code count (pi / 2^31), rad.
- *
- * Source: definition. Status: imported.
- */
-#define BP_POS_LSB_RAD 1.46291808e-9f
-
-/**
- * Navigation origin latitude 52 deg N as a position code.
- *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
- */
-#define BP_NAV_LAT0_CODE 620622816
-
-/**
- * Navigation origin longitude 5 deg E as a position code.
- *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
- */
-#define BP_NAV_LON0_CODE 59652323
-
-/**
- * Mean Earth radius of the local projection, m.
- *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
- */
-#define BP_EARTH_R_M 6371008.8f
-
-/**
- * cos(52 deg): metres east per metre of longitude arc.
- *
- * Source: definition: cos(52 deg); icd: docs/icd/avionics-buses.md section 2, GNSS local frame
- * about 52 N, 5 E. Status: imported.
- */
-#define BP_COS_LAT0 0.615661475f
-
-/**
  * FCC maintenance word: CBIT result page, discrete.
  *
  * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: imported.
@@ -2162,20 +2126,18 @@
 #define BP_ROUTE_SEG_LEN 5u
 
 /**
- * Serialised route header: id, n, elev, bytes.
+ * Serialised route header: id, n, reference latitude, longitude and elevation, bytes.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * imported.
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments.
  */
-#define BP_ROUTE_HDR_BYTES 9u
+#define BP_ROUTE_HDR_BYTES 17u
 
 /**
- * Serialised waypoint: n, e, alt, spd, type, bytes.
+ * Serialised waypoint: latitude, longitude, altitude, minimum safe altitude, speed, type, bytes.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * imported.
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments.
  */
-#define BP_ROUTE_WPT_BYTES 17u
+#define BP_ROUTE_WPT_BYTES 19u
 
 /**
  * Serialised CRC, bytes.
@@ -2186,12 +2148,12 @@
 #define BP_ROUTE_CRC_BYTES 4u
 
 /**
- * Longest serialised route.
+ * Longest serialised route, bytes.
  *
  * HAL_ROUTE_MAX waypoints. Source: icd: docs/icd/avionics-buses.md section 3, route segments
- * (16-waypoint route, 285 bytes). Status: imported.
+ * (16-waypoint route, 325 bytes).
  */
-#define BP_ROUTE_BYTES_MAX 285u
+#define BP_ROUTE_BYTES_MAX 325u
 
 /**
  * Offset of the waypoint count in the serialised route.
@@ -2202,12 +2164,18 @@
 #define BP_ROUTE_N_BYTE 4u
 
 /**
- * Offset of the elevation.
+ * Offset of the reference elevation.
  *
- * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
- * imported.
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments.
  */
-#define BP_ROUTE_ELEV_BYTE 5u
+#define BP_ROUTE_ELEV_BYTE 13u
+
+/**
+ * Offset of the reference point (latitude, then longitude) in the serialised route.
+ *
+ * Source: icd: docs/icd/avionics-buses.md section 3, route segments.
+ */
+#define BP_ROUTE_REF_BYTE 5u
 
 /**
  * Serialised obstacle list header: upload number (4), obstacle count (1), bytes.
@@ -2255,12 +2223,14 @@
 #define BP_OBST_SEGS_MAX 194u
 
 /**
- * Largest distance of an obstacle centre from the origin, north or east, m.
+ * Largest distance of an obstacle centre from the route's reference point, north or east, m.
  *
- * The range the flight management accepts for a waypoint (FMS_POS_MAX). Valid range 1000.0 ..
- * 1000000.0 m. Source: design: same limit as the route waypoints (HLR-FCS-121).
+ * The range the flight management accepts for a waypoint (FMS_POS_MAX, 4000 km: what
+ * single-precision metres resolve to 0.25 m), so that obstacles can stand at the destination of a
+ * long route. Valid range 1000.0 .. 8.0e6 m. Source: design: same limit as the route waypoints
+ * (HLR-FCS-252).
  */
-#define BP_OBST_POS_MAX 200000.0f
+#define BP_OBST_POS_MAX 4.0e6f
 
 /**
  * Largest half length or half width (radius) of an obstacle, m.
@@ -2300,6 +2270,13 @@
  * imported.
  */
 #define BP_U32_BYTES 4u
+
+/**
+ * Bytes of a 16-bit value, bytes.
+ *
+ * Valid range 2 .. 2 bytes. Source: definition.
+ */
+#define BP_U16_BYTES 2u
 
 /**
  * MCE status 2 link word: channel state HAL_MCE_ST_* in bits 8-9, bit.
@@ -4071,6 +4048,7 @@ AZOS_STATIC_ASSERT(((BP_OBST_REC_BYTES) >= 30u) && ((BP_OBST_REC_BYTES) <= 30u),
 AZOS_STATIC_ASSERT(((BP_OBST_CRC_BYTES) >= 4u) && ((BP_OBST_CRC_BYTES) <= 4u), prm_BP_OBST_CRC_BYTES);
 AZOS_STATIC_ASSERT(((BP_OBST_BYTES_MAX) >= 969u) && ((BP_OBST_BYTES_MAX) <= 969u), prm_BP_OBST_BYTES_MAX);
 AZOS_STATIC_ASSERT(((BP_OBST_SEGS_MAX) >= 1u) && ((BP_OBST_SEGS_MAX) <= 255u), prm_BP_OBST_SEGS_MAX);
+AZOS_STATIC_ASSERT(((BP_U16_BYTES) >= 2u) && ((BP_U16_BYTES) <= 2u), prm_BP_U16_BYTES);
 AZOS_STATIC_ASSERT((BP_ENG1_F_N1) <= 2u, prm_BP_ENG1_F_N1);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TOT) <= 2u, prm_BP_ENG1_F_TOT);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TORQUE) <= 2u, prm_BP_ENG1_F_TORQUE);

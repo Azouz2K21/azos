@@ -228,7 +228,7 @@ static void fly(orun_t *r, double tmax)
         }
         if (!W.heli.wow) was_air = true;
         if (was_air && W.heli.wow && !r->touched) {
-            const hal_wpt_t *lp = &f->route.wpt[f->route.n - 1u];
+            const fcs_wpt_t *lp = &f->route.wpt[f->route.n - 1u];
             r->touched = true;
             r->td_dist = hypot(W.heli.pos[0] - lp->n, W.heli.pos[1] - lp->e);
         }

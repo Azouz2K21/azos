@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "fcs_internal.h"
+#include "geo_ut.h"
 #include "ut.h"
 
 void suite_fms(void);
@@ -17,26 +18,31 @@ void suite_fms(void);
 /* ---- Helpers --------------------------------------------------------------------------------- */
 
 static hal_route_t g_r;
+static float g_elev; /* reference elevation of g_r, m */
 static fcs_fms_t g_f;
 static fcs_fms_in_t g_in;
 static fcs_fms_out_t g_out;
 
-/** Start a route: upload number, origin elevation. */
+/** Start a route: upload number, reference elevation. The route is uploaded as WGS-84 positions;
+    the tests give them as metres north and east of the reference point (geo_ut.h, KPDX). */
 static void r_begin(uint32_t id, float elev)
 {
     memset(&g_r, 0, sizeof(g_r));
     g_r.id = id;
-    g_r.elev = elev;
+    g_r.ref = ut_ref();
+    g_r.ref_elev_cm = (int32_t)lround((double)elev * 100.0);
+    g_elev = elev;
+}
+
+/** Waypoint k: north and east of the reference point, altitude above the reference elevation. */
+static void r_set(uint8_t k, float n, float e, float alt, float spd, uint8_t type)
+{
+    ut_wpt(&g_r.wpt[k], n, e, (double)alt + (double)g_elev, spd, type);
 }
 
 static void r_add(float n, float e, float alt, float spd, uint8_t type)
 {
-    hal_wpt_t *w = &g_r.wpt[g_r.n];
-    w->n = n;
-    w->e = e;
-    w->alt = alt;
-    w->spd = spd;
-    w->type = type;
+    r_set(g_r.n, n, e, alt, spd, type);
     g_r.n++;
 }
 
@@ -50,6 +56,8 @@ static void fms_reset(void)
 {
     memset(&g_f, 0, sizeof(g_f));
     memset(&g_in, 0, sizeof(g_in));
+    g_in.pos = ut_ref();
+    g_in.pos_ok = true;
     g_in.route = &g_r;
     g_in.route_rd = true;
     g_in.nav_ok = true;
@@ -58,12 +66,12 @@ static void fms_reset(void)
     g_in.agl = 300.0f;
 }
 
+/** The aircraft north and east of the reference point with a velocity in the axes of the
+    reference frame there: given to the FMS as a WGS-84 position and a true velocity. */
 static void put(float n, float e, float vn, float ve)
 {
-    g_in.pos_n = n;
-    g_in.pos_e = e;
-    g_in.vn = vn;
-    g_in.ve = ve;
+    g_in.pos = ut_geo(n, e);
+    ut_true_vel(n, e, vn, ve, &g_in.vn, &g_in.ve);
     g_in.fwd = hypotf(vn, ve) > 15.0f;
 }
 
@@ -95,16 +103,16 @@ static size_t put_u32(uint8_t *b, size_t k, uint32_t v)
     return k + 4;
 }
 
-static size_t put_f32(uint8_t *b, size_t k, float f)
+static size_t put_u16(uint8_t *b, size_t k, uint16_t v)
 {
-    uint32_t v;
-    memcpy(&v, &f, sizeof(v));
-    return put_u32(b, k, v);
+    b[k] = (uint8_t)v;
+    b[k + 1] = (uint8_t)(v >> 8);
+    return k + 2;
 }
 
 /* ---- Route CRC and validation ------------------------------------------------------------------ */
 
-/* @verifies LLR-FCS-FMS-003 LLR-FCS-FMS-055 LLR-FCS-FMS-056 LLR-FCS-FMS-057 HLR-FCS-121 */
+/* @verifies LLR-FCS-FMS-003 LLR-FCS-FMS-055 LLR-FCS-FMS-056 LLR-FCS-FMS-057 HLR-FCS-121 HLR-FCS-252 */
 static void t_fms_crc(void)
 {
     uint8_t buf[512];
@@ -116,29 +124,49 @@ static void t_fms_crc(void)
     r_add(100.0f, 2000.0f, 300.0f, 40.0f, HAL_WPT_FLYBY);
     r_add(-1500.0f, 6000.0f, 300.0f, 50.0f, HAL_WPT_HOVER);
     r_add(-4370.0f, 15287.0f, 3.0f, 30.0f, HAL_WPT_LAND);
+    g_r.wpt[1].msa_cm = 25000; /* a declared minimum; the others declare none */
+    /* the serialised route of the ICD (docs/icd/avionics-buses.md section 3, route segments) */
     k = put_u32(buf, k, g_r.id);
     buf[k++] = g_r.n;
-    k = put_f32(buf, k, g_r.elev);
+    k = put_u32(buf, k, (uint32_t)g_r.ref.lat);
+    k = put_u32(buf, k, (uint32_t)g_r.ref.lon);
+    k = put_u32(buf, k, (uint32_t)g_r.ref_elev_cm);
     for (i = 0; i < g_r.n; i++) {
-        k = put_f32(buf, k, g_r.wpt[i].n);
-        k = put_f32(buf, k, g_r.wpt[i].e);
-        k = put_f32(buf, k, g_r.wpt[i].alt);
-        k = put_f32(buf, k, g_r.wpt[i].spd);
+        k = put_u32(buf, k, (uint32_t)g_r.wpt[i].pos.lat);
+        k = put_u32(buf, k, (uint32_t)g_r.wpt[i].pos.lon);
+        k = put_u32(buf, k, (uint32_t)g_r.wpt[i].alt_cm);
+        k = put_u32(buf, k, (uint32_t)g_r.wpt[i].msa_cm);
+        k = put_u16(buf, k, g_r.wpt[i].spd_cms);
         buf[k++] = g_r.wpt[i].type;
     }
+    UT_EQ(k, 17u + 3u * 19u);
     c0 = fcs_fms_route_crc(&g_r);
     UT_EQ(c0, ref_crc(buf, k));
+    /* a negative longitude and the "no minimum" code are sent as their two's-complement bytes */
+    UT_ASSERT(g_r.ref.lon < 0);
+    UT_EQ(buf[9 + 3], 0xA8u);                          /* top byte of the reference longitude, 122.6 W */
+    UT_EQ(buf[17 + 12 + 3], 0x80u);                    /* waypoint 0: HAL_ROUTE_MSA_NONE = 0x80000000 */
     /* padding and unused waypoints do not count; every used field does */
     g_r.pad[1] = 0x55u;
-    g_r.wpt[0].pad[2] = 0xAAu;
-    g_r.wpt[5].n = 123.0f;
+    g_r.wpt[0].pad = 0xAAu;
+    g_r.wpt[5].alt_cm = 12300;
     UT_EQ(fcs_fms_route_crc(&g_r), c0);
     g_r.wpt[2].type = HAL_WPT_HOVER;
     UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
     g_r.wpt[2].type = HAL_WPT_LAND;
-    g_r.wpt[1].spd = 50.5f;
+    g_r.wpt[1].spd_cms = 5050u;
     UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
-    g_r.wpt[1].spd = 50.0f;
+    g_r.wpt[1].spd_cms = 5000u;
+    g_r.wpt[0].pos.lon += 1;
+    UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
+    g_r.wpt[0].pos.lon -= 1;
+    g_r.wpt[1].msa_cm += 1;
+    UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
+    g_r.wpt[1].msa_cm -= 1;
+    g_r.ref_elev_cm += 1;
+    UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
+    g_r.ref_elev_cm -= 1;
+    UT_EQ(fcs_fms_route_crc(&g_r), c0);
     g_r.id++;
     UT_ASSERT(fcs_fms_route_crc(&g_r) != c0);
 }
@@ -166,25 +194,45 @@ static void t_fms_check(void)
     UT_EQ(bad, HAL_ROUTE_MAX + 1u);
     g_r.n = 3u;
 
-    g_r.wpt[1].e = NAN;
+    /* a position beyond 89 deg of latitude */
+    g_r.wpt[1].pos.lat = ut_code(89.5);
     r_seal();
     UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
     UT_EQ(bad, 1);
-    g_r.wpt[1].e = 2000.0f;
-    g_r.wpt[2].spd = 2.0f;
+    r_set(1u, 2000.0f, 2000.0f, 300.0f, 40.0f, HAL_WPT_HOVER);
+    g_r.wpt[2].spd_cms = 200u; /* 2 m/s: below FMS_SPD_MIN */
     r_seal();
     UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
     UT_EQ(bad, 2);
-    g_r.wpt[2].spd = 30.0f;
-    g_r.wpt[0].n = 250000.0f;
+    g_r.wpt[2].spd_cms = 3000u;
+    /* 200 km north of the reference point is no longer refused: 1500 km is fine, 4500 km is not */
+    r_set(0u, 250000.0f, 2000.0f, 300.0f, 40.0f, HAL_WPT_FLYOVER);
+    r_seal();
+    UT_ASSERT(fcs_fms_route_check(&g_r, &bad) != ROUTE_E_VALUE);
+    g_r.wpt[0].pos = ut_geo_deg(UT_REF_LAT - 13.5, UT_REF_LON);
+    r_seal();
+    UT_ASSERT(fcs_fms_route_check(&g_r, &bad) != ROUTE_E_VALUE);
+    g_r.wpt[0].pos = ut_geo_deg(UT_REF_LAT - 40.5, UT_REF_LON);
     r_seal();
     UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
     UT_EQ(bad, 0);
-    g_r.wpt[0].n = 0.0f;
-    g_r.wpt[1].alt = 7000.0f;
+    r_set(0u, 0.0f, 2000.0f, 300.0f, 40.0f, HAL_WPT_FLYOVER);
+    g_r.wpt[1].alt_cm = 700000 + 1000; /* 7000 m above the reference: above FMS_ALT_MAX */
     r_seal();
     UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
-    g_r.wpt[1].alt = 300.0f;
+    r_set(1u, 2000.0f, 2000.0f, 300.0f, 40.0f, HAL_WPT_HOVER);
+    g_r.wpt[1].msa_cm = 700000; /* a declared minimum out of range */
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
+    g_r.wpt[1].msa_cm = HAL_ROUTE_MSA_NONE;
+    g_r.ref.lat = ut_code(-89.5); /* the reference point itself */
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
+    g_r.ref = ut_ref();
+    g_r.ref_elev_cm = -60000;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_VALUE);
+    g_r.ref_elev_cm = 1000;
 
     g_r.wpt[1].type = 4u;
     r_seal();
@@ -201,16 +249,77 @@ static void t_fms_check(void)
     UT_EQ(bad, 2);
     g_r.wpt[2].type = HAL_WPT_LAND;
 
-    g_r.wpt[1].n = 20.0f;
-    g_r.wpt[1].e = 2020.0f;
+    r_set(1u, 20.0f, 2020.0f, 300.0f, 40.0f, HAL_WPT_HOVER);
     r_seal();
     UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_LEG);
     UT_EQ(bad, 1);
-    g_r.wpt[1].n = 2000.0f;
-    g_r.wpt[1].e = 5600.0f;
+    r_set(1u, 2000.0f, 5600.0f, 300.0f, 40.0f, HAL_WPT_HOVER);
     r_seal();
     UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_FINAL);
     UT_EQ(bad, 2);
+}
+
+/* @verifies LLR-FCS-FMS-252 LLR-FCS-FMS-004 HLR-FCS-255 */
+static void t_fms_terrain(void)
+{
+    uint8_t bad = 99u;
+    /* reference elevation 10 m; cruise 300 m above it (310 m MSL), landing at the reference elevation */
+    r_begin(8u, 10.0f);
+    r_add(0.0f, 20000.0f, 300.0f, 40.0f, HAL_WPT_FLYBY);
+    r_add(20000.0f, 20000.0f, 300.0f, 40.0f, HAL_WPT_FLYBY);
+    r_add(20000.0f, 40000.0f, 300.0f, 40.0f, HAL_WPT_FLYBY);
+    r_add(20000.0f, 43000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
+    /* every leg at or above its minimum: accepted, the minimum itself included */
+    g_r.wpt[0].msa_cm = 25000;
+    g_r.wpt[1].msa_cm = 31000;
+    g_r.wpt[2].msa_cm = 20000;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_OK);
+    /* leg 1 flown 1 cm below its minimum */
+    g_r.wpt[1].msa_cm = 31001;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_TERRAIN);
+    UT_EQ(bad, 1);
+    /* a step climb: leg 2 at 800 m over a 700 m minimum, but entered from leg 1 at 310 m */
+    g_r.wpt[1].msa_cm = 31000;
+    g_r.wpt[2].alt_cm = 80000;
+    g_r.wpt[2].msa_cm = 70000;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_TERRAIN);
+    UT_EQ(bad, 2);
+    /* the climb made one leg earlier: accepted */
+    g_r.wpt[1].alt_cm = 80000;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_OK);
+    /* the first leg is checked at its own level (it is entered from the ground) */
+    g_r.wpt[0].msa_cm = 40000;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_TERRAIN);
+    UT_EQ(bad, 0);
+    g_r.wpt[0].msa_cm = 25000;
+    /* the leg to the landing point is the approach: a minimum on it is not a refusal */
+    g_r.wpt[3].msa_cm = 50000;
+    r_seal();
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_OK);
+    /* the FMS reports it as its own fault, with the waypoint, and does not load the route */
+    g_r.wpt[1].msa_cm = 90000;
+    r_seal();
+    fms_reset();
+    steps(2);
+    UT_EQ(g_f.stat, ROUTE_E_TERRAIN);
+    UT_EQ(g_f.tlm.route_stat, ROUTE_E_TERRAIN);
+    UT_EQ(g_f.tlm.bad, 1);
+    UT_ASSERT(!g_f.loaded);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_ROUTE_TERRAIN)) != 0u);
+    UT_EQ(g_f.flt.detail[FMS_FLT_ROUTE_TERRAIN], 1);
+    /* a new upload that clears the terrain is loaded and the fault goes */
+    g_r.wpt[1].msa_cm = 31000;
+    g_r.id = 9u;
+    r_seal();
+    steps(2);
+    UT_EQ(g_f.stat, ROUTE_OK);
+    UT_ASSERT(g_f.loaded);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_ROUTE_TERRAIN)) == 0u);
 }
 
 /* @verifies LLR-FCS-FMS-005 HLR-FCS-121 */
@@ -231,10 +340,11 @@ static void t_fms_load(void)
     UT_EQ(g_f.phase, FMS_PREFLIGHT);
     UT_NEAR(g_f.alt_msl[0], 309.0f, 1e-4);
     UT_NEAR(g_f.alt_msl[2], 12.0f, 1e-4);
-    UT_NEAR(g_f.len[1], 4000.0f, 1e-3);
-    UT_NEAR(g_f.len[2], 3000.0f, 1e-3);
-    UT_NEAR(g_f.rem[0], 7000.0f, 1e-2);
-    UT_NEAR(g_f.rem[1], 3000.0f, 1e-2);
+    /* lengths on the Earth between positions rounded to a position code (9 mm) */
+    UT_NEAR(g_f.len[1], 4000.0f, 0.03);
+    UT_NEAR(g_f.len[2], 3000.0f, 0.03);
+    UT_NEAR(g_f.rem[0], 7000.0f, 0.05);
+    UT_NEAR(g_f.rem[1], 3000.0f, 0.03);
     UT_NEAR(g_f.rem[2], 0.0f, 0.0);
     UT_NEAR(g_f.ma_alt, 12.0f + FMS_MA_HGT, 1e-4);
 }
@@ -480,7 +590,7 @@ static void t_fms_sequence_flyover_hover(void)
     steps(1);
     UT_ASSERT(g_f.dwell);
     UT_ASSERT(g_out.hold);
-    UT_NEAR(g_out.hold_n, 2000.0f, 1e-3);
+    UT_ASSERT(fcs_geo_same(g_out.hold_g, g_r.wpt[1].pos)); /* the hover point itself, as a position */
     UT_ASSERT((g_out.ap_set & AP_HOVER) != 0u);
     UT_ASSERT(!g_f.cmd.lat); /* position hold, no lateral command */
     for (n = 0; n < (int)FMS_STEPS(FMS_DWELL_MS) - 5 && g_f.to == 1u; n++) steps(1);
@@ -578,11 +688,20 @@ static void t_fms_nav_monitor(void)
     UT_ASSERT(!g_f.avail);
     /* not finite: report it and give no command */
     g_in.nav_ok = true;
-    g_in.pos_e = NAN;
+    g_in.ve = NAN;
     steps(1);
     UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_NAV_RANGE)) != 0u);
     UT_ASSERT((g_out.ap_clr & AP_FMS) != 0u);
     UT_ASSERT(!g_f.cmd.lat && !g_f.cmd.vert);
+    /* a position beyond 89 deg of latitude cannot be used either */
+    put(0.0f, 300.0f, 0.0f, 30.0f);
+    g_in.pos.lat = ut_code(89.5);
+    g_in.engaged = true;
+    steps(1);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_NAV_RANGE)) != 0u);
+    UT_ASSERT((g_out.ap_clr & AP_FMS) != 0u);
+    UT_ASSERT(!g_f.cmd.lat && !g_f.cmd.vert);
+    g_in.engaged = false;
     /* valid again: the mission resumes on the same leg when engaged again */
     put(0.0f, 300.0f, 0.0f, 30.0f);
     steps(1);
@@ -726,8 +845,12 @@ static void t_fms_equalise(void)
     UT_EQ(g_f.to, 1);
     UT_EQ(g_f.eq_count, 1);
     UT_EQ(g_f.dis_lanes, 0);
-    UT_NEAR(g_f.from_e, 20000.0, 1e-3);
-    UT_NEAR(g_f.from_n, 0.0, 1e-3);
+    UT_ASSERT(fcs_geo_same(g_f.from_g, g_r.wpt[0].pos)); /* the leg starts at waypoint 0 */
+    steps(1);
+    /* in the flight frame: the frame of waypoint 1 in the coordinates of the route, which two
+       tangent frames 28 km apart keep to about d^2 D / R^2 = 0.4 m at 20 km */
+    UT_NEAR(g_f.from_e, 20000.0, 1.0);
+    UT_NEAR(g_f.from_n, 0.0, 1.0);
     UT_EQ(g_f.phase, ph);
     UT_EQ(g_f.flt.active & bit, 0);
     /* C alone differs: this lane is in the majority and keeps its state; after FMS_DISAGREE_MS it
@@ -779,6 +902,7 @@ void suite_fms(void)
     static const ut_case_t cases[] = {
         { "route CRC over the serialised fields", t_fms_crc },
         { "route validation reasons", t_fms_check },
+        { "route refused below a leg's minimum safe altitude", t_fms_terrain },
         { "route load: lengths, distances, altitudes", t_fms_load },
         { "leg position and L1 reference points", t_fms_geometry },
         { "L1 lateral acceleration", t_fms_l1 },
