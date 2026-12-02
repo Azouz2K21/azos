@@ -99,7 +99,7 @@
 /**
  * Electrical data missing or invalid, 1 s, frames.
  *
- * ten transmit intervals of the electrical data. Valid range 1 .. 65535 frames. Source: design:
+ * five transmit intervals of the electrical data. Valid range 1 .. 65535 frames. Source: design:
  * docs/design/electrical-power.md section 5.
  */
 #define ELC_PERSIST_DATA FCS_HALF_FRAMES(1000u)

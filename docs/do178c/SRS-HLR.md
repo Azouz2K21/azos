@@ -1054,12 +1054,12 @@ rotor (one servo).
 ### HLR-HAL-080 Electrical power system data
 
 - **Requirement:** The HAL shall give each lane the aircraft's electrical power system as its
-  monitor sends it on CAN-B every 100 ms (electrical data 1 to 3): the voltages of DC BUS 1,
-  DC BUS 2 and the essential bus, the generator 1, generator 2 and battery currents (battery
-  positive when discharging), the battery bus voltage, the battery state of charge and a status
-  word (each generator on line, battery connected, each bus tie closed, each shed bus connected,
-  external power connected, a contactor held open by its protection). The data shall be valid
-  only while the three messages are fresh and carry their data-valid flag.
+  monitor sends it on CAN-B every 200 ms, one value per message at the lowest priority of the
+  bus: the voltages of DC BUS 1, DC BUS 2, the essential bus and the battery bus, the generator
+  1, generator 2 and battery currents (battery positive when discharging), the battery state of
+  charge and a status word (each generator on line, battery connected, each bus tie closed, each
+  shed bus connected, external power connected, a contactor held open by its protection). The
+  data shall be valid only while the nine messages are fresh and carry their data-valid flag.
 - **Rationale:** The crew alerts of the electrical system and the battery endurance are computed
   by the flight computers; the data reach them like every other signal, through a checked bus
   message (HLR-HAL-023, HLR-HAL-024).

@@ -4061,48 +4061,58 @@
  */
 #define HAL_SITL_MAINT_LINES 64u
 
-/* ---- Electrical power monitor on CAN-B (electrical data 1 to 3) ------------------------------ */
+/* ---- Electrical power monitor on CAN-B (electrical voltage, current, battery charge, status) ---- */
 
 /**
  * Function code of the electrical power monitor.
  *
- * ATA 24, electrical power. Valid range 0 .. 127. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * 100 + ATA 24: above every other function code of CAN-B, so that the slow electrical data have the
+ * lowest priority and delay no engine, drive-train or fuel message (ATA 24 itself would put them
+ * above the engine commands). Valid range 74 .. 127. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
  */
-#define BP_FID_EPM 24u
+#define BP_FID_EPM 124u
 
 /**
- * CAN-B, EPM -> FCC: DC BUS 1, DC BUS 2 and essential bus voltages.
+ * CAN-B, EPM -> FCC: bus voltage; instances DC BUS 1, DC BUS 2, essential bus, battery bus.
  *
- * next free data object code after the mission data loader. Valid range 0 .. 0x3FFF. Source: icd:
+ * next free data object codes after the mission data loader. Valid range 0 .. 0x3FFF. Source: icd:
  * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
  */
-#define BP_DOC_ELEC1 0x3F0u
+#define BP_DOC_ELEC_V 0x3F0u
 
 /**
- * CAN-B, EPM -> FCC: generator 1, generator 2 and battery currents.
+ * CAN-B, EPM -> FCC: current; instances generator 1, generator 2, battery (positive: discharging).
  *
- * follows electrical data 1. Valid range 0 .. 0x3FFF. Source: icd: docs/icd/avionics-buses.md
- * section 3, message catalogue (electrical data).
+ * after the voltages, with room for four more. Valid range 0 .. 0x3FFF. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
  */
-#define BP_DOC_ELEC2 0x3F1u
+#define BP_DOC_ELEC_A 0x3F8u
 
 /**
- * CAN-B, EPM -> FCC: battery bus voltage, state of charge and the status word.
+ * CAN-B, EPM -> FCC: battery state of charge.
  *
- * follows electrical data 2. Valid range 0 .. 0x3FFF. Source: icd: docs/icd/avionics-buses.md
- * section 3, message catalogue (electrical data).
- */
-#define BP_DOC_ELEC3 0x3F2u
-
-/**
- * Electrical data 1 to 3, us (10 Hz).
- *
- * slow data: the alerts have persistence times of 0.5 s and more; 10 Hz adds 0.9 % to the CAN-B
- * load. Valid range 6250 .. 1000000 us (10 Hz). Source: icd: docs/icd/avionics-buses.md section 3,
+ * after the currents. Valid range 0 .. 0x3FFF. Source: icd: docs/icd/avionics-buses.md section 3,
  * message catalogue (electrical data).
  */
-#define BP_ELEC_PERIOD_US 100000u
+#define BP_DOC_ELEC_SOC 0x3FCu
+
+/**
+ * CAN-B, EPM -> FCC: status word (HAL_ELEC_ST_*).
+ *
+ * after the state of charge. Valid range 0 .. 0x3FFF. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
+ */
+#define BP_DOC_ELEC_ST 0x3FDu
+
+/**
+ * Electrical data messages, us (5 Hz).
+ *
+ * slow data: the alerts have persistence times of 0.5 s and more; nine 4-byte frames at 5 Hz add
+ * 1.1 % to the CAN-B load. Valid range 6250 .. 1000000 us (5 Hz). Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
+ */
+#define BP_ELEC_PERIOD_US 200000u
 
 /**
  * Voltage LSB, V.
@@ -4121,76 +4131,76 @@
 #define BP_SCALE_AMP 0.1f
 
 /**
- * Electrical data 1 field index: DC BUS 1 voltage.
+ * Instances of the electrical voltage message, count.
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * DC BUS 1, DC BUS 2, essential bus, battery bus. Valid range 4 .. 4 count. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
  */
-#define BP_ELEC1_F_BUS1 0u
+#define BP_ELEC_V_COUNT 4u
 
 /**
- * Electrical data 1 field index: DC BUS 2 voltage.
+ * Electrical voltage instance: DC BUS 1.
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * instance order of the message. Valid range 0 .. 3. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
  */
-#define BP_ELEC1_F_BUS2 1u
+#define BP_ELEC_V_BUS1 0u
 
 /**
- * Electrical data 1 field index: essential bus voltage.
+ * Electrical voltage instance: DC BUS 2.
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * instance order of the message. Valid range 0 .. 3. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
  */
-#define BP_ELEC1_F_ESS 2u
+#define BP_ELEC_V_BUS2 1u
 
 /**
- * Electrical data 2 field index: generator 1 current.
+ * Electrical voltage instance: essential bus.
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * instance order of the message. Valid range 0 .. 3. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
  */
-#define BP_ELEC2_F_GEN1 0u
+#define BP_ELEC_V_ESS 2u
 
 /**
- * Electrical data 2 field index: generator 2 current.
+ * Electrical voltage instance: battery bus.
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * instance order of the message. Valid range 0 .. 3. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
  */
-#define BP_ELEC2_F_GEN2 1u
+#define BP_ELEC_V_BATT 3u
 
 /**
- * Electrical data 2 field index: battery current (positive: discharging).
+ * Instances of the electrical current message, count.
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * generator 1, generator 2, battery. Valid range 3 .. 3 count. Source: icd:
+ * docs/icd/avionics-buses.md section 3, message catalogue (electrical data).
  */
-#define BP_ELEC2_F_BAT 2u
+#define BP_ELEC_A_COUNT 3u
 
 /**
- * Electrical data 3 field index: battery bus voltage.
+ * Electrical current instance: generator 1.
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * instance order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
  */
-#define BP_ELEC3_F_BAT_V 0u
+#define BP_ELEC_A_GEN1 0u
 
 /**
- * Electrical data 3 field index: battery state of charge.
+ * Electrical current instance: generator 2.
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * instance order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
  */
-#define BP_ELEC3_F_SOC 1u
+#define BP_ELEC_A_GEN2 1u
 
 /**
- * Electrical data 3 field index: status word (HAL_ELEC_ST_*).
+ * Electrical current instance: battery (positive: discharging).
  *
- * field order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section
- * 3, message catalogue (electrical data).
+ * instance order of the message. Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md
+ * section 3, message catalogue (electrical data).
  */
-#define BP_ELEC3_F_STATUS 2u
+#define BP_ELEC_A_BAT 2u
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
@@ -4222,20 +4232,21 @@ AZOS_STATIC_ASSERT((BP_ADIS_Y) <= 2u, prm_BP_ADIS_Y);
 AZOS_STATIC_ASSERT((BP_ADIS_Z) <= 2u, prm_BP_ADIS_Z);
 AZOS_STATIC_ASSERT(((BP_HDLC_ESC_BYTES) >= 2u) && ((BP_HDLC_ESC_BYTES) <= 2u), prm_BP_HDLC_ESC_BYTES);
 AZOS_STATIC_ASSERT(((HAL_SITL_MAINT_LINES) >= 1u) && ((HAL_SITL_MAINT_LINES) <= 1024u), prm_HAL_SITL_MAINT_LINES);
-AZOS_STATIC_ASSERT((BP_FID_EPM) <= 127u, prm_BP_FID_EPM);
-AZOS_STATIC_ASSERT((BP_DOC_ELEC1) <= (0x3FFF), prm_BP_DOC_ELEC1);
-AZOS_STATIC_ASSERT((BP_DOC_ELEC2) <= (0x3FFF), prm_BP_DOC_ELEC2);
-AZOS_STATIC_ASSERT((BP_DOC_ELEC3) <= (0x3FFF), prm_BP_DOC_ELEC3);
+AZOS_STATIC_ASSERT(((BP_FID_EPM) >= 74u) && ((BP_FID_EPM) <= 127u), prm_BP_FID_EPM);
+AZOS_STATIC_ASSERT((BP_DOC_ELEC_V) <= (0x3FFF), prm_BP_DOC_ELEC_V);
+AZOS_STATIC_ASSERT((BP_DOC_ELEC_A) <= (0x3FFF), prm_BP_DOC_ELEC_A);
+AZOS_STATIC_ASSERT((BP_DOC_ELEC_SOC) <= (0x3FFF), prm_BP_DOC_ELEC_SOC);
+AZOS_STATIC_ASSERT((BP_DOC_ELEC_ST) <= (0x3FFF), prm_BP_DOC_ELEC_ST);
 AZOS_STATIC_ASSERT(((BP_ELEC_PERIOD_US) >= 6250u) && ((BP_ELEC_PERIOD_US) <= 1000000u), prm_BP_ELEC_PERIOD_US);
-AZOS_STATIC_ASSERT((BP_ELEC1_F_BUS1) <= 2u, prm_BP_ELEC1_F_BUS1);
-AZOS_STATIC_ASSERT((BP_ELEC1_F_BUS2) <= 2u, prm_BP_ELEC1_F_BUS2);
-AZOS_STATIC_ASSERT((BP_ELEC1_F_ESS) <= 2u, prm_BP_ELEC1_F_ESS);
-AZOS_STATIC_ASSERT((BP_ELEC2_F_GEN1) <= 2u, prm_BP_ELEC2_F_GEN1);
-AZOS_STATIC_ASSERT((BP_ELEC2_F_GEN2) <= 2u, prm_BP_ELEC2_F_GEN2);
-AZOS_STATIC_ASSERT((BP_ELEC2_F_BAT) <= 2u, prm_BP_ELEC2_F_BAT);
-AZOS_STATIC_ASSERT((BP_ELEC3_F_BAT_V) <= 2u, prm_BP_ELEC3_F_BAT_V);
-AZOS_STATIC_ASSERT((BP_ELEC3_F_SOC) <= 2u, prm_BP_ELEC3_F_SOC);
-AZOS_STATIC_ASSERT((BP_ELEC3_F_STATUS) <= 2u, prm_BP_ELEC3_F_STATUS);
+AZOS_STATIC_ASSERT(((BP_ELEC_V_COUNT) >= 4u) && ((BP_ELEC_V_COUNT) <= 4u), prm_BP_ELEC_V_COUNT);
+AZOS_STATIC_ASSERT((BP_ELEC_V_BUS1) <= 3u, prm_BP_ELEC_V_BUS1);
+AZOS_STATIC_ASSERT((BP_ELEC_V_BUS2) <= 3u, prm_BP_ELEC_V_BUS2);
+AZOS_STATIC_ASSERT((BP_ELEC_V_ESS) <= 3u, prm_BP_ELEC_V_ESS);
+AZOS_STATIC_ASSERT((BP_ELEC_V_BATT) <= 3u, prm_BP_ELEC_V_BATT);
+AZOS_STATIC_ASSERT(((BP_ELEC_A_COUNT) >= 3u) && ((BP_ELEC_A_COUNT) <= 3u), prm_BP_ELEC_A_COUNT);
+AZOS_STATIC_ASSERT((BP_ELEC_A_GEN1) <= 2u, prm_BP_ELEC_A_GEN1);
+AZOS_STATIC_ASSERT((BP_ELEC_A_GEN2) <= 2u, prm_BP_ELEC_A_GEN2);
+AZOS_STATIC_ASSERT((BP_ELEC_A_BAT) <= 2u, prm_BP_ELEC_A_BAT);
 
 #include "bus_faults.h"
 

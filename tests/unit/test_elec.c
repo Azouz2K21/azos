@@ -368,7 +368,7 @@ static void wrun(double s)
     while (n-- > 0) world_step(&W);
 }
 
-/* @verifies HLR-HAL-080 HLR-HAL-081 */
+/* @verifies HLR-HAL-080 HLR-HAL-081 LLR-HAL-ELEC-001 LLR-HAL-ELEC-002 LLR-HAL-ELEC-003 */
 static void t_commands_and_hal(void)
 {
     static const char *const bad[] = {

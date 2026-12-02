@@ -51,7 +51,7 @@ typedef struct {
     azos_bool eng_mon_ok[HAL_ENGINES];     /**< Engine monitoring data valid. */
     azos_bool drivetrain_ok, fuel_ok;      /**< Transmission and fuel data valid. */
     /* Electrical power system: put on CAN-B by the simulator's electrical power monitor model
-     * (electrical data 1 to 3). */
+     * (electrical voltage, current, battery charge and status messages). */
     hal_elec_t elec;                       /**< Electrical power system as its monitor measures it. */
     azos_bool elec_ok;                     /**< Electrical power monitor data valid. */
     /* Magnetometer: put in its SPI frame by the simulator's device model (the IMU temperature,

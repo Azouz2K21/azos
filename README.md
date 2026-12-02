@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-01: 238 high-level and
-988 low-level requirements, 288 test cases, 221 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-01: 262 high-level and
+1127 low-level requirements, 391 test cases, 292 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -195,7 +195,8 @@ that the triggers and LEDs need. The mapping, the feedback model and the setting
 Then break it: on the FAULTS tab inject a sensor fault in one lane, halt a lane, blow out or
 flame out an engine, give it a hot or hung start, fail a hydraulic system, starve an engine of
 fuel, fail a fuel pump, drain the main gearbox oil or put metal on a chip detector; on the
-ACTUATORS tab, fail one actuator's motor electronics channel or jam a servo; and watch the
+ACTUATORS tab, fail one actuator's motor electronics channel or jam a servo; on the ELEC tab,
+fail a generator, short a bus or cut its power for a moment; and watch the
 voting, the crew alerts, the lane panels on the FCS tab and the signal charts. New warnings and
 cautions light MASTER WARNING or MASTER CAUTION and sound an aural alert until you press the
 lamp (or **M**). The MAINT tab is the maintenance terminal (`status`,
@@ -204,7 +205,7 @@ need the aircraft on the ground with the engines off.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 27 of them, from a cold
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 38 of them, from a cold
 start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
 main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
 approach, hot and high, fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
@@ -564,6 +565,22 @@ hover with under 0.5 % force fight. Design and measured detection times:
 
 ![ACTUATORS tab: four actuator failures, each isolated](docs/images/actuators.png)
 
+**Electrical power.** Two engine-driven generators, a battery, DC BUS 1 and DC BUS 2 tied through
+the battery bus, an essential bus behind diodes and two shed buses, as on the H135. Lane A, its
+sensors and its actuator channels are fed from DC BUS 1, lane B from DC BUS 2 and lane C from the
+essential bus, so no single electrical failure removes more than one lane. Here DC BUS 1 has
+shorted to ground: its bus tie opened in 30 ms and its generator tripped, lanes B and C rode
+through the dip on the 200 ms of hold-up of their power supplies, and lane A, the engine display
+and generator 1 are lost. A lane that loses its bus shuts down in order and, when the bus comes
+back, restarts and re-engages by itself (2 s after a 1 s interrupt, with no step in the servo
+commands). On the battery alone the flight computers show the endurance (about 30 min) with
+the warning BATT ONLY. Design, feed table and measured numbers:
+[docs/design/electrical-power.md](docs/design/electrical-power.md).
+
+![ELEC tab: DC BUS 1 shorted to ground; lane A and the engine display are off, the others rode through](docs/images/elec.png)
+
+![ELEC tab on the battery alone with 17 % of charge: BATT ONLY and BATT LOW, 3 min of endurance, shed buses dropped](docs/images/elec-battery-only.png)
+
 **Operating system.** The OS tab of lane B after an injected trap: CBIT found it and reset the
 lane, and the record is still in the lane's non-volatile fault log after the reboot. The table
 and timeline show every process of the FLIGHT schedule at its tick, with budgets and measured
@@ -823,6 +840,11 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
   topping in the FADEC.
 - *Redundancy*: output voting, lane monitoring and 2-out-of-3 disconnect, integrator and
   guidance equalisation, re-engagement after an FCC reset.
+- *Electrical power*: each lane measures its own supply, rides through interrupts of up to
+  150 ms, shuts down in order when its bus is lost (the other lanes do not vote it failed) and
+  restarts and re-engages by itself when the bus is back; generator, bus and battery monitoring
+  with the battery endurance and the alerts GEN n DISCON, DC BUS n OFF, ESS BUS OFF, BATT ONLY,
+  BATT LOW, BATT DISCON, BATT DISCH, BUS TIE OPEN and FCC POWER.
 - *Actuators*: each lane commands its own MCE channel of each actuator over a checked actuator
   bus, and accepts its status. The lanes share the channel records over the CCDL. Each lane
   equalises its channel's current towards the median against force fight, and disengages a
@@ -839,7 +861,9 @@ of three dissimilar control-law implementations in through `fcs_claw_ops_t`.
 lanes on their own AZOS instances, the CCDL, relays, watchdogs, NVM files, wind and turbulence,
 the engine power turbines and freewheels, oil systems, main and tail gearboxes, the fuel
 system (main and supply tanks, transfer and boost pumps, filters, leaks) with the aircraft mass
-following the fuel burnt, and fault injection, stepped together once per AZOS tick (1.6 kHz). It
+following the fuel burnt, the electrical power system (generators, battery, buses, contactors
+with their protection, and the hold-up of every consumer), and fault injection, stepped together
+once per AZOS tick (1.6 kHz). It
 also models the actuators: three electro-hydraulic swashplate servos (dual tandem rams,
 jam-tolerant valve, three-coil direct-drive valve motor) and an electromechanical tail actuator.
 Each has three MCE channels running their own firmware: loops, monitors, self-test and watchdog.
@@ -860,8 +884,9 @@ messages:
   message definition and one encoder and decoder shared by the FCC and the MCE firmware. CAN-B
   (500 kbit/s) carries the engine interface units (N1, N2, TOT, torque, oil, fuel flow and
   pressure, chips, filters), the drive-train monitor (gearbox oil, chips, vibration, torque),
-  the fuel quantity unit and the mission data loader's flight-management route. Every payload
-  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 43.6 %; a unit
+  the fuel quantity unit, the electrical power monitor and the mission data loader's
+  flight-management route. Every payload
+  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 47.9 %; a unit
   test computes the worst case of every bus from the schedule tables and fails above 50 %.
 - *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422. The sensor and command
   messages inside are serialised byte by byte in a versioned layout with their own CRC-32; each
@@ -888,7 +913,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 239 unit test cases and 95 closed-loop scenarios (scenarios in parallel)
+make test       # 275 unit test cases and 116 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
@@ -927,7 +952,9 @@ airports (calm, wind, go-around, engine failure, pilot override, bad uploads), f
 obstacles (the example scenarios, a route flown into a wall, the landing check) and the fault log
 across a power cycle, and every drive-train, oil and fuel failure from the sensor to the crew alert:
 fuel starvation, pumps and filter, low fuel and endurance, a fuel leak, engine and gearbox oil
-loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight.
+loss, chip lights, a freewheel overspeed and vibration, with no false alerts in normal flight;
+and every electrical failure: a generator, a short on each bus, the battery alone to the end of
+its charge, power interrupts with the restart of a lane in flight, and both DC buses lost.
 
 Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -Wpedantic
 -Wshadow -Wconversion -Wdouble-promotion -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual

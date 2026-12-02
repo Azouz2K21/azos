@@ -1394,22 +1394,23 @@ static const prm_row_t k_param_rows[] = {
     { "BP_ADIS_Z", (double)(BP_ADIS_Z), 2.0, 0.0, 2.0, 0 },
     { "BP_HDLC_ESC_BYTES", (double)(BP_HDLC_ESC_BYTES), 2.0, 2.0, 2.0, 0 },
     { "HAL_SITL_MAINT_LINES", (double)(HAL_SITL_MAINT_LINES), 64.0, 1.0, 1024.0, 0 },
-    { "BP_FID_EPM", (double)(BP_FID_EPM), 24.0, 0.0, 127.0, 0 },
-    { "BP_DOC_ELEC1", (double)(BP_DOC_ELEC1), 1008.0, 0.0, 16383.0, 0 },
-    { "BP_DOC_ELEC2", (double)(BP_DOC_ELEC2), 1009.0, 0.0, 16383.0, 0 },
-    { "BP_DOC_ELEC3", (double)(BP_DOC_ELEC3), 1010.0, 0.0, 16383.0, 0 },
-    { "BP_ELEC_PERIOD_US", (double)(BP_ELEC_PERIOD_US), 100000.0, 6250.0, 1000000.0, 0 },
+    { "BP_FID_EPM", (double)(BP_FID_EPM), 124.0, 74.0, 127.0, 0 },
+    { "BP_DOC_ELEC_V", (double)(BP_DOC_ELEC_V), 1008.0, 0.0, 16383.0, 0 },
+    { "BP_DOC_ELEC_A", (double)(BP_DOC_ELEC_A), 1016.0, 0.0, 16383.0, 0 },
+    { "BP_DOC_ELEC_SOC", (double)(BP_DOC_ELEC_SOC), 1020.0, 0.0, 16383.0, 0 },
+    { "BP_DOC_ELEC_ST", (double)(BP_DOC_ELEC_ST), 1021.0, 0.0, 16383.0, 0 },
+    { "BP_ELEC_PERIOD_US", (double)(BP_ELEC_PERIOD_US), 200000.0, 6250.0, 1000000.0, 0 },
     { "BP_SCALE_VOLT", (double)(BP_SCALE_VOLT), 0.009999999776482582, 0.0, 1.0, 1 },
     { "BP_SCALE_AMP", (double)(BP_SCALE_AMP), 0.10000000149011612, 0.0, 10.0, 1 },
-    { "BP_ELEC1_F_BUS1", (double)(BP_ELEC1_F_BUS1), 0.0, 0.0, 2.0, 0 },
-    { "BP_ELEC1_F_BUS2", (double)(BP_ELEC1_F_BUS2), 1.0, 0.0, 2.0, 0 },
-    { "BP_ELEC1_F_ESS", (double)(BP_ELEC1_F_ESS), 2.0, 0.0, 2.0, 0 },
-    { "BP_ELEC2_F_GEN1", (double)(BP_ELEC2_F_GEN1), 0.0, 0.0, 2.0, 0 },
-    { "BP_ELEC2_F_GEN2", (double)(BP_ELEC2_F_GEN2), 1.0, 0.0, 2.0, 0 },
-    { "BP_ELEC2_F_BAT", (double)(BP_ELEC2_F_BAT), 2.0, 0.0, 2.0, 0 },
-    { "BP_ELEC3_F_BAT_V", (double)(BP_ELEC3_F_BAT_V), 0.0, 0.0, 2.0, 0 },
-    { "BP_ELEC3_F_SOC", (double)(BP_ELEC3_F_SOC), 1.0, 0.0, 2.0, 0 },
-    { "BP_ELEC3_F_STATUS", (double)(BP_ELEC3_F_STATUS), 2.0, 0.0, 2.0, 0 },
+    { "BP_ELEC_V_COUNT", (double)(BP_ELEC_V_COUNT), 4.0, 4.0, 4.0, 0 },
+    { "BP_ELEC_V_BUS1", (double)(BP_ELEC_V_BUS1), 0.0, 0.0, 3.0, 0 },
+    { "BP_ELEC_V_BUS2", (double)(BP_ELEC_V_BUS2), 1.0, 0.0, 3.0, 0 },
+    { "BP_ELEC_V_ESS", (double)(BP_ELEC_V_ESS), 2.0, 0.0, 3.0, 0 },
+    { "BP_ELEC_V_BATT", (double)(BP_ELEC_V_BATT), 3.0, 0.0, 3.0, 0 },
+    { "BP_ELEC_A_COUNT", (double)(BP_ELEC_A_COUNT), 3.0, 3.0, 3.0, 0 },
+    { "BP_ELEC_A_GEN1", (double)(BP_ELEC_A_GEN1), 0.0, 0.0, 2.0, 0 },
+    { "BP_ELEC_A_GEN2", (double)(BP_ELEC_A_GEN2), 1.0, 0.0, 2.0, 0 },
+    { "BP_ELEC_A_BAT", (double)(BP_ELEC_A_BAT), 2.0, 0.0, 2.0, 0 },
     { "AZOS_TICK_US", (double)(AZOS_TICK_US), 625.0, 0.0, 4294967295.0, 0 },
     { "AZOS_TICKS_PER_MINOR", (double)(AZOS_TICKS_PER_MINOR), 10.0, 0.0, 16.0, 0 },
     { "AZOS_MINORS_PER_MAJOR", (double)(AZOS_MINORS_PER_MAJOR), 4.0, 0.0, 16.0, 0 },
@@ -3368,6 +3369,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3292u
+#define PRM_ROWS 3293u
 
 #endif /* PARAMS_TABLE_H */

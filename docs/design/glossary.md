@@ -2269,7 +2269,7 @@ Generated from 99 headers: every `typedef struct`, 207 structures with 2565 fiel
 |---|---|---|---|
 | `bus_volts` | `azos_f32` | V | Lane power input (the bus that feeds this lane) |
 
-**`hal_elec_t`**: Aircraft electrical power system as its monitor reports it (electrical data 1 to 3 on CAN-B, docs/icd/avionics-buses.md). Read by each lane for monitoring and crew alerting only; not exchanged on the cross-channel data link.
+**`hal_elec_t`**: Aircraft electrical power system as its monitor reports it (electrical voltage, current, battery charge and status messages on CAN-B, docs/icd/avionics-buses.md). Read by each lane for monitoring and crew alerting only; not exchanged on the cross-channel data link.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
@@ -8883,7 +8883,7 @@ Generated from 99 headers: 142 enumerations with 1122 members. A member without 
 | `HAL_ELEC_ESS` | `2` | Essential bus. |
 | `HAL_ELEC_BUS_COUNT` | `3` | Number of buses reported. |
 
-**(unnamed `enum`)**: Electrical power status bits (hal_elec_t::status): each the next bit up from the one before, in the order of the status word of the electrical data 3 message (docs/icd/avionics-buses.md).
+**(unnamed `enum`)**: Electrical power status bits (hal_elec_t::status): each the next bit up from the one before, in the order of the electrical status message (docs/icd/avionics-buses.md).
 
 | Member | Value | Meaning |
 |---|---|---|

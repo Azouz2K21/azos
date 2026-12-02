@@ -360,7 +360,7 @@ enum {
 };
 
 /** Electrical power status bits (hal_elec_t::status): each the next bit up from the one before,
-    in the order of the status word of the electrical data 3 message (docs/icd/avionics-buses.md). */
+    in the order of the electrical status message (docs/icd/avionics-buses.md). */
 enum {
     HAL_ELEC_ST_GEN1 = 1u,                           /**< Generator 1 on line. */
     HAL_ELEC_ST_GEN2 = HAL_ELEC_ST_GEN1 << 1u,       /**< Generator 2 on line. */
@@ -374,8 +374,8 @@ enum {
 };
 
 /**
- * Aircraft electrical power system as its monitor reports it (electrical data 1 to 3 on CAN-B,
- * docs/icd/avionics-buses.md). Read by each lane for monitoring and crew alerting only; not
+ * Aircraft electrical power system as its monitor reports it (electrical voltage, current, battery
+ * charge and status messages on CAN-B, docs/icd/avionics-buses.md). Read by each lane for monitoring and crew alerting only; not
  * exchanged on the cross-channel data link.
  */
 typedef struct {

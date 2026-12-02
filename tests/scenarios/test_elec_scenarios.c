@@ -168,7 +168,8 @@ static void say(const char *what, const watch_t *wt)
 
 /* ---- Cases ------------------------------------------------------------------------------------ */
 
-/* @verifies HLR-FCS-270 HLR-FCS-275 HLR-FCS-277 HLR-HAL-080 HLR-HAL-081 */
+/* @verifies HLR-FCS-270 HLR-FCS-275 HLR-FCS-277 HLR-FCS-278 HLR-HAL-080 HLR-HAL-081 LLR-FCS-VOT-801 LLR-FCS-INP-801
+   LLR-FCS-OUT-801 LLR-HAL-ELEC-002 */
 static void s_nominal(void)
 {
     watch_t wt;
@@ -207,7 +208,7 @@ static void lanes_say(const char *what)
     printf("\n");
 }
 
-/* @verifies HLR-FCS-275 HLR-FCS-277 */
+/* @verifies HLR-FCS-275 HLR-FCS-277 LLR-FCS-ELC-006 LLR-FCS-ELC-007 LLR-FCS-ELC-008 */
 static void s_gen_fail(void)
 {
     watch_t wt;
@@ -250,6 +251,9 @@ static void bus_short(const char *bus, int lost, int cas, int detail)
         } else {
             UT_ASSERT(W.lane[l].relay);
             UT_ASSERT(W.lane[l].fcs.p0.voted_out == 0u); /* nobody was voted failed */
+            /* a lane 28 V away from the others while it ran on its hold-up is not a failed input */
+            UT_EQ(W.lane[l].fcs.p0.in_failed[IN_BUS], 0);
+            UT_ASSERT(!fault_on(l, FLT_INPUT, -1));
             UT_ASSERT(W.lane[l].fcs.p0.pwr.interrupts >= 1u); /* the dip was seen and ridden through */
             UT_ASSERT(fault_seen(l, FLT_PWR_INTERRUPT) >= 1);
             if (cas >= 0) UT_ASSERT(has_cas(l, cas));
@@ -263,7 +267,8 @@ static void bus_short(const char *bus, int lost, int cas, int detail)
     UT_ASSERT(wt.max_att < 2.0 && wt.max_alt < 1.0);
 }
 
-/* @verifies HLR-FCS-271 HLR-FCS-272 HLR-FCS-273 HLR-FCS-275 HLR-FCS-277 */
+/* @verifies HLR-FCS-271 HLR-FCS-272 HLR-FCS-273 HLR-FCS-275 HLR-FCS-277 LLR-FCS-MON-801 LLR-FCS-HLT-802
+   LLR-FCS-VOT-801 */
 static void s_bus1_short(void)
 {
     bus_short("1", 0, CAS_BUS1_OFF, HAL_ELEC_BUS1);
@@ -375,7 +380,7 @@ static double rejoin(int lane, double limit, watch_t *before, watch_t *after)
     return t;
 }
 
-/* @verifies HLR-FCS-271 HLR-FCS-272 HLR-FCS-273 HLR-FCS-274 */
+/* @verifies HLR-FCS-271 HLR-FCS-272 HLR-FCS-273 HLR-FCS-274 LLR-FCS-ENG-801 LLR-FCS-HLT-803 */
 static void s_interrupts(void)
 {
     watch_t wt, before, after;
@@ -511,7 +516,7 @@ static void s_rejoin_limit(void)
     UT_EQ(engaged_lanes(), 3);
 }
 
-/* @verifies HLR-FCS-270 HLR-FCS-277 */
+/* @verifies HLR-FCS-270 HLR-FCS-277 LLR-FCS-HLT-801 LLR-FCS-CAS-802 */
 static void s_supply_low(void)
 {
     watch_t wt;

@@ -30,6 +30,7 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | Flight management | `tests/unit/test_fms.c` | 15 (15) | route CRC and validation, cross-lane agreement, leg geometry, L1 guidance, turn planning, approach profiles, leg sequencing, stabilised-approach gates, OEI and navigation monitoring |
 | Tactile cues | `tests/unit/test_cue.c` | 8 (8) | the cues of the active inceptors and the HAL cue output |
 | Actuators | `tests/unit/test_act.c` | 9 (5) | the actuator-bus protocol, channel records over the CCDL, status acceptance, force-fight equalisation and disengagement; 4 cases check the simulated MCE channels |
+| Electrical power | `tests/unit/test_elec.c` | 13 (6) | the flight software's lane supply management (ride-through, shutdown, lanes away, rejoin limit) and electrical monitoring (every monitor with its persistence, endurance, alerts, telemetry) and the HAL electrical data; 7 cases check the simulator's electrical model, among them the feed table under every single failure and every pair |
 | Drive train and fuel | `tests/unit/test_drivetrain.c` | 17 (6) | the flight software's drive-train, oil and fuel monitoring; 11 cases check the simulator's drive-train model |
 | Input conditioning and sensor models | `tests/unit/test_noise.c` | 16 (12) | the flight software's input conditioning; 4 cases check the simulated sensors against their datasheet figures (Allan deviation, power spectral density, random walk, Johnson-Nyquist noise) |
 | Databases | `tests/unit/test_params.c` | 4 (4) | every compiled parameter value and fault code against the databases; the fault names of the maintenance port and the bus monitor as generated |
@@ -39,11 +40,13 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | BIT scenarios | `tests/scenarios/test_bit_scenarios.c` | 7 (7) | power-up BIT of healthy and failed lanes and its CCDL wait; initiated BIT acceptance, steps, failures and aborts; FCC reset count; master-lamp acknowledgement; a lane restarted in flight taking back the running engines |
 | Bus scenarios | `tests/scenarios/test_bus_faults.c` | 5 (5) | every signal carried as wire frames by the bus models; injected bus faults reported by the lane's HAL |
 | Cue scenarios | `tests/scenarios/test_cue_scenarios.c` | 4 (4) | the cues in closed loop, through to the controller feedback |
+| Electrical scenarios | `tests/scenarios/test_elec_scenarios.c` | 11 (11) | every electrical failure in flight (generator, a short on each bus, battery only to the end, power interrupts with the restart and re-engagement of a lane, the worst combination, the rejoin limit, a low supply) with the lanes kept and lost, the alerts and the transient ([electrical-power.md](../design/electrical-power.md)) |
 | Drive-train scenarios | `tests/scenarios/test_drivetrain_scn.c` | 10 (10) | each drive-train, oil and fuel failure: detection time, crew alert, fault code, consequence |
 | Missions | `tests/scenarios/test_missions.c` | 9 (9) | complete routes flown by the flight management, with wind, an unstable approach, an engine failure, a pilot override and bad uploads |
 | Noise scenarios | `tests/scenarios/test_noise_scn.c` | 10 (10) | long flights at nominal and high noise without a false alarm, and raw-sensor faults detected in time ([noise-models.md](../design/noise-models.md)) |
 
-In all 288 cases (204 unit, 84 scenario); 221 name the requirements they verify. The other 67
+In all 288 cases (204 unit, 84 scenario), without the electrical suites (13 and 11 cases, all
+24 with requirements); 221 name the requirements they verify. The other 67
 check the simulator and the test equipment, which the scenario results depend on.
 
 The inputs, expected results and pass criteria of each case are the `UT_ASSERT`, `UT_EQ` and
