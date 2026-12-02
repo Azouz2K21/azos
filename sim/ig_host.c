@@ -776,12 +776,15 @@ static void put_components(const ig_host_t *ig, const world_t *w, cigi_writer_t 
                       ig_host_light_on(ig, w, (ig_light_t)i) ? 1u : 0u);
         (void)cigi_put_component_ctrl(wr, &c);
     }
+    const sim_lane_t *L = &w->lane[world_fcs_lane(w)];
+    const bool fcs_ok = L->tlm_ok && (L->run == (uint8_t)LP_RUNNING);
     for (i = 0u; i < (uint32_t)HELI_ENGINES; i++) {
         c = component(CIGI_CLASS_ENTITY, IG_OWNSHIP_ID, IG_COMP_ENGINE1 + i, h->eng[i].lit ? 1u : 0u);
         c.data[IG_WORD_A] = cigi_word_from_float((float)h->eng[i].n1);
         c.data[IG_WORD_B] = cigi_word_from_float((float)h->eng[i].tot);
         c.data[IG_WORD_C] = cigi_word_from_float((float)h->eng[i].torque);
         c.data[IG_WORD_D] = (uint32_t)w->ck.eng_sw[i] + IG_ENG_SW_GIVEN; /* the switch on the centre stack */
+        c.data[IG_WORD_E] = fcs_ok ? (uint32_t)L->tlm.eng.state[i] + IG_ENG_STATE_GIVEN : 0u; /* the FADEC's state */
         (void)cigi_put_component_ctrl(wr, &c);
     }
     c = component(CIGI_CLASS_ENTITY, IG_OWNSHIP_ID, IG_COMP_ROTOR, (nr_pct(h) > IG_NR_TURNING_PCT) ? 1u : 0u);

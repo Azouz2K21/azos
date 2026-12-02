@@ -2427,6 +2427,8 @@ static void t_pilot_aids(void)
         W.lane[k].tlm_ok = true;
         W.lane[k].run = LP_RUNNING;
         W.lane[k].tlm.fcs.ap = (azos_u16)(AP_ALT | AP_HOVER);
+        W.lane[k].tlm.eng.state[0] = (uint8_t)ENG_FLY;
+        W.lane[k].tlm.eng.state[1] = (uint8_t)ENG_ACCEL;
     }
     ig.guide = true;
     ig.advice_on = true;
@@ -2455,6 +2457,7 @@ static void t_pilot_aids(void)
             }
             if (c->component_class == CIGI_CLASS_ENTITY && c->component_id == IG_COMP_ENGINE1 + 1u) {
                 UT_EQ(c->data[IG_WORD_D], (uint32_t)HAL_ENG_SW_IDLE + IG_ENG_SW_GIVEN);
+                UT_EQ(c->data[IG_WORD_E], (uint32_t)ENG_ACCEL + IG_ENG_STATE_GIVEN);
             }
         }
     }
@@ -2471,6 +2474,10 @@ static void t_pilot_aids(void)
             UT_EQ(c->data[IG_WORD_A], 0u);
             UT_EQ(c->data[IG_WORD_B] & IG_AIDS_FLAG_FCS, 0u);
             UT_ASSERT((c->data[IG_WORD_B] & IG_AIDS_FLAG_REQUESTS) != 0u);
+        }
+        c = find_comp(&f, CIGI_CLASS_ENTITY, IG_COMP_ENGINE1);
+        if (c != NULL) {
+            UT_EQ(c->data[IG_WORD_E], 0u); /* the engine state not known */
         }
     }
     for (k = 0; k < HAL_LANES; k++) {

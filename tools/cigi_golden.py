@@ -74,8 +74,8 @@ def packets(o):
     # the modes are the flight computers' | the pilot guidance is there | its advice is on
     v['comp_pilot_aids'] = struct.pack(o + 'BBHHBB6I', 4, 32, 8, 0, 13, 1, 1 | 16, 1 | 2 | 4 | 8, 0, 0, 0, 0)
     # Component Control, Engine 1 (Entity 0, component 5), running: N1 98.5 %, TOT 640 degC, torque
-    # 55 %, the engine control switch FLY (2) + 1
-    v['comp_engine'] = struct.pack(o + 'BBHHBBfffIII', 4, 32, 5, 0, 0, 1, 98.5, 640.0, 55.0, 2 + 1, 0, 0)
+    # 55 %, the engine control switch FLY (2) + 1, the engine control state FLY (5) + 1
+    v['comp_engine'] = struct.pack(o + 'BBHHBBfffIII', 4, 32, 5, 0, 0, 1, 98.5, 640.0, 55.0, 2 + 1, 5 + 1, 0)
     return v
 
 

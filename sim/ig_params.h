@@ -1897,6 +1897,16 @@
  */
 #define IG_ENG_SW_GIVEN 1u
 
+/**
+ * Engine components, Data 5 = the engine control state of the flight computers (fcs_eng_state_t: 0
+ * OFF, 1 CRANK, 2 LIGHTOFF, 3 ACCEL, 4 IDLE, 5 FLY, 6 OEI, 7 RELIGHT, 8 SHUTDOWN, 9 MOTOR, 10
+ * ABORT, 11 FAILED) + this; 0: not known (no flight computer telemetry, or an older simulator).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md Component Control (Entity components 5, 6).
+ * Status: assumed.
+ */
+#define IG_ENG_STATE_GIVEN 1u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((IG_HOT_EVERY) >= 1u) && ((IG_HOT_EVERY) <= 8u), prm_IG_HOT_EVERY);
@@ -1951,5 +1961,6 @@ AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_GUIDE) >= 4u) && ((IG_AIDS_FLAG_GUIDE) <= 4u),
 AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_ADVICE) >= 8u) && ((IG_AIDS_FLAG_ADVICE) <= 8u), prm_IG_AIDS_FLAG_ADVICE);
 AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_HELP) >= 16u) && ((IG_AIDS_FLAG_HELP) <= 16u), prm_IG_AIDS_FLAG_HELP);
 AZOS_STATIC_ASSERT(((IG_ENG_SW_GIVEN) >= 1u) && ((IG_ENG_SW_GIVEN) <= 1u), prm_IG_ENG_SW_GIVEN);
+AZOS_STATIC_ASSERT(((IG_ENG_STATE_GIVEN) >= 1u) && ((IG_ENG_STATE_GIVEN) <= 1u), prm_IG_ENG_STATE_GIVEN);
 
 #endif /* SIM_IG_PARAMS_H */

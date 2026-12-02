@@ -2851,6 +2851,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_AIDS_FLAG_ADVICE", (double)(IG_AIDS_FLAG_ADVICE), 8.0, 8.0, 8.0, 0 },
     { "IG_AIDS_FLAG_HELP", (double)(IG_AIDS_FLAG_HELP), 16.0, 16.0, 16.0, 0 },
     { "IG_ENG_SW_GIVEN", (double)(IG_ENG_SW_GIVEN), 1.0, 1.0, 1.0, 0 },
+    { "IG_ENG_STATE_GIVEN", (double)(IG_ENG_STATE_GIVEN), 1.0, 1.0, 1.0, 0 },
     { "SIM_MISSION_JSON_MAX", (double)(SIM_MISSION_JSON_MAX), 32768.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_CRC_FLIP", (double)(SIM_MISSION_CRC_FLIP), 1.0, 0.0, 4294967295.0, 0 },
     { "SIM_MISSION_WPT_TEXT", (double)(SIM_MISSION_WPT_TEXT), 128.0, -2147483648.0, 2147483647.0, 0 },
@@ -3641,6 +3642,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3562u
+#define PRM_ROWS 3563u
 
 #endif /* PARAMS_TABLE_H */
