@@ -115,6 +115,15 @@ void app_host_init(app_host_t *a, const char *root, const char *nvm_dir, bool by
 /** The simulator listens on port: write the instance file. */
 void app_host_listening(app_host_t *a, uint16_t port);
 
+/** PID and port from the text of an instance file ({"app":"azos_sitl","pid":..,"port":..});
+    false when the text is not one. */
+bool app_instance_parse(const char *text, unsigned long *pid, unsigned *port);
+
+/** Another AZOS simulator runs with this NVM folder: the instance file names a running
+    azos_sitl process that is not this one. Its PID and port, or false (no file, this process,
+    a process that has ended, or another program that got the number). */
+bool app_host_other_instance(const app_host_t *a, unsigned long *pid, unsigned *port);
+
 /** The simulator stops: stop the IG the app host started, remove the instance file. */
 void app_host_shutdown(app_host_t *a, world_t *w, ig_host_t *ig);
 

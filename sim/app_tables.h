@@ -37,5 +37,6 @@ extern const app_guid_t app_iid_property_store;
 extern const app_guid_t app_pkey_aumid_fmtid;
 extern const unsigned long app_pkey_aumid_pid;
 extern const unsigned short app_vt_lpwstr;
+extern const unsigned long app_process_query_limited;
 
 #endif /* SIM_APP_TABLES_H */

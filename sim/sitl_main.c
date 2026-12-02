@@ -1086,11 +1086,13 @@ static void usage(void)
            "  --obstacles  folder of the saved obstacle sets (default obstacles)\n"
            "  --ig         send the aircraft to an image generator over CIGI 3.3 / UDP (docs/icd/cigi-ig.md)\n"
            "  --port       HTTP port (an error when it is in use); without it, the first free port from\n"
-           "               8080 (SRV_PORT_SEARCH ports are tried)\n"
+           "               8080 (SRV_PORT_SEARCH ports are tried); with --app, from 8090 (APP_PORT_FIRST,\n"
+           "               APP_PORT_COUNT ports)\n"
            "  --open       open the ground station in the default browser once the server is listening\n"
            "  --ui         open a page in an app window once listening: launcher, telemetry,\n"
            "               groundstation, mission or scenarios (docs/icd/ground-station-protocol.md)\n"
-           "  --app        started by the AZOS app (tools/app): app quit stops the simulator\n"
+           "  --app        started by the AZOS app (tools/app): app quit stops the simulator; refuses to\n"
+           "               start when another simulator runs with the same NVM folder\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
            "  --pad-list   list the game controllers and exit\n"
            "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n"
@@ -1224,6 +1226,19 @@ int main(int argc, char **argv)
         fprintf(stderr, "azos_sitl: cannot create %s; NVM will not be saved\n", nvm);
         nvm = "";
     }
+    app_host_init(&g_app, root, nvm, by_app);
+    if (by_app) {
+        /* the AZOS app runs one simulator: never a second one on the same NVM folder */
+        unsigned long other_pid = 0u;
+        unsigned other_port = 0u;
+        if (app_host_other_instance(&g_app, &other_pid, &other_port)) {
+            fprintf(stderr,
+                    "azos_sitl: another AZOS simulator runs with this NVM folder (PID %lu, http://localhost:%u/, "
+                    "instance file %s): not starting a second one\n",
+                    other_pid, other_port, g_app.instance_path);
+            return 1;
+        }
+    }
     signal(SIGINT, on_sigint);
     world_init(&W, nvm);
     W.realtime = true; /* the lanes' frame deadline is watched (AZOS_PORT_HOST_DEADLINE_US) */
@@ -1237,7 +1252,6 @@ int main(int argc, char **argv)
         printf("Start location: %s (no origin kept%s%s)\n", W.geo_name, g_geo_file[0] ? " in " : "", g_geo_file);
     }
     ig_host_init(&g_ig);
-    app_host_init(&g_app, root, nvm, by_app);
     if (ig_addr != NULL) {
         (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);
     }
@@ -1259,13 +1273,16 @@ int main(int argc, char **argv)
             return 1;
         }
     } else {
-        /* the default port may be taken (another web application): the next free one */
-        if (server_open_search((uint16_t)SRV_DEFAULT_PORT, SRV_PORT_SEARCH, root, &chosen) != 0) {
+        /* the default port may be taken (another web application): the next free one. The AZOS
+           app keeps off 8080, which other programs (a WSL relay) come back to. */
+        int first = by_app ? APP_PORT_FIRST : SRV_DEFAULT_PORT;
+        int count = by_app ? APP_PORT_COUNT : SRV_PORT_SEARCH;
+        if (server_open_search((uint16_t)first, count, root, &chosen) != 0) {
             fprintf(stderr, "azos_sitl: cannot listen on any port from %d to %d (all in use?); give one with --port\n",
-                    SRV_DEFAULT_PORT, SRV_DEFAULT_PORT + SRV_PORT_SEARCH - 1);
+                    first, first + count - 1);
             return 1;
         }
-        if ((int)chosen != port) printf("Port %d is in use: using port %u.\n", port, (unsigned)chosen);
+        if ((int)chosen != first) printf("Port %d is in use: using port %u.\n", first, (unsigned)chosen);
         port = (int)chosen;
     }
     g_ig.http_port = (uint16_t)port; /* told to the IG: its cockpit displays load the pages from here */

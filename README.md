@@ -37,8 +37,9 @@ How it works, with a glossary of every term and variable, is explained in
    ```
 
 2. Pin it: **Start > All > AZOS**, right-click, **Pin to taskbar** (Windows lets only you pin).
-3. Click **AZOS** on the taskbar. The simulator starts hidden (no console window; its output goes
-   to `logs\`) and the **AZOS launcher** opens. Click AZOS again at any time to bring the
+3. Click **AZOS** on the taskbar. The simulator starts hidden on the first free port from 8090
+   (no console window; its output goes to `logs\`, which also says which build runs) and the
+   **AZOS launcher** opens. Click AZOS again at any time, even twice quickly, to bring the
    launcher back: it never starts a second simulator.
 4. In the launcher, **FLY IN UNREAL** starts the Unreal image generator on your Unreal monitor
    with the free Cesium world and connects it ([High-fidelity graphics](#high-fidelity-graphics-unreal-engine));

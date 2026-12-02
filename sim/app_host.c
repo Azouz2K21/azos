@@ -11,7 +11,9 @@
 #else
 #include <errno.h>
 #include <netinet/in.h>
+#include <signal.h>
 #include <sys/socket.h>
+#include <sys/types.h>
 #include <unistd.h>
 #endif
 
@@ -578,6 +580,85 @@ void app_host_listening(app_host_t *a, uint16_t port)
     (void)fclose(f);
 }
 
+bool app_instance_parse(const char *text, unsigned long *pid, unsigned *port)
+{
+    static const char k_app[] = "\"azos_sitl\"";
+    const char *p = json_value(text, "app");
+    char *end;
+    unsigned long v, q;
+    if (p == NULL || strncmp(p, k_app, strlen(k_app)) != 0) return false;
+    p = json_value(text, "pid");
+    if (p == NULL) return false;
+    v = strtoul(p, &end, APP_DECIMAL);
+    if (end == p || v == 0u) return false;
+    p = json_value(text, "port");
+    if (p == NULL) return false;
+    q = strtoul(p, &end, APP_DECIMAL);
+    if (end == p || q == 0u || q > APP_PORT_MAX) return false;
+    if (pid != NULL) *pid = v;
+    if (port != NULL) *port = (unsigned)q;
+    return true;
+}
+
+/** Whether process pid runs an AZOS simulator (not another program that got the number). */
+static bool sim_running(unsigned long pid)
+{
+    static const char k_image[] = "azos_sitl";
+#ifdef _WIN32
+    typedef BOOL(WINAPI * image_name_t)(HANDLE, DWORD, LPSTR, PDWORD);
+    HMODULE k = GetModuleHandleA("kernel32.dll");
+    image_name_t image_name = (k != NULL) ? (image_name_t)(void (*)(void))GetProcAddress(k, "QueryFullProcessImageNameA") : NULL;
+    HANDLE h = OpenProcess((DWORD)app_process_query_limited, FALSE, (DWORD)pid);
+    char path[APP_PATH_MAX];
+    DWORD n = (DWORD)sizeof(path), code = 0;
+    bool yes = false;
+    if (h == NULL) return false;
+    if (GetExitCodeProcess(h, &code) && code == STILL_ACTIVE) {
+        yes = true; /* without the image name (old Windows), a running process is taken as one */
+        if (image_name != NULL && image_name(h, 0, path, &n)) {
+            const char *base = path;
+            size_t i;
+            for (i = 0; path[i] != '\0'; i++) {
+                if (is_sep(path[i])) base = &path[i + 1u];
+            }
+            yes = (_strnicmp(base, k_image, strlen(k_image)) == 0);
+        }
+    }
+    CloseHandle(h);
+    return yes;
+#else
+    char path[APP_PATH_MAX], name[APP_TITLE_MAX];
+    FILE *f;
+    if (kill((pid_t)pid, 0) != 0 && errno != EPERM) return false;
+    snprintf(path, sizeof(path), "/proc/%lu/comm", pid);
+    f = fopen(path, "r");
+    if (f == NULL) return true; /* no /proc (macOS): a running process is taken as one */
+    name[0] = '\0';
+    if (fgets(name, (int)sizeof(name), f) == NULL) name[0] = '\0';
+    (void)fclose(f);
+    return strncmp(name, k_image, strlen(k_image)) == 0;
+#endif
+}
+
+bool app_host_other_instance(const app_host_t *a, unsigned long *pid, unsigned *port)
+{
+    char text[APP_FILE_MAX];
+    unsigned long p = 0u;
+    unsigned q = 0u;
+    size_t n;
+    FILE *f;
+    if (a->instance_path[0] == '\0') return false;
+    f = fopen(a->instance_path, "rb");
+    if (f == NULL) return false;
+    n = fread(text, 1u, sizeof(text) - 1u, f);
+    (void)fclose(f);
+    text[n] = '\0';
+    if (!app_instance_parse(text, &p, &q) || p == a->pid || !sim_running(p)) return false;
+    if (pid != NULL) *pid = p;
+    if (port != NULL) *port = q;
+    return true;
+}
+
 /* ---- The IG process ---------------------------------------------------------------------------- */
 
 static void ig_forget(app_host_t *a)
@@ -716,6 +797,14 @@ bool app_host_open(app_host_t *a, world_t *w, app_page_t page, double now_s)
             raise_window(h);
             say(a, w, "INFO", "%s window brought to the front", app_page_title(page));
             return true;
+        }
+        for (i = 0; i < APP_TAG_PENDING; i++) {
+            const app_tag_t *t = &a->tag[i];
+            if (t->used && now_s <= t->deadline && strcmp(t->title, app_page_title(page)) == 0) {
+                /* asked again before its window is up (two clicks): it comes to the front when it is */
+                say(a, w, "INFO", "%s window is opening", app_page_title(page));
+                return true;
+            }
         }
         if (a->browser[0] == '\0') {
             ShellExecuteA(NULL, "open", url, NULL, NULL, SW_SHOWNORMAL);

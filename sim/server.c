@@ -572,33 +572,52 @@ int server_open(uint16_t port, const char *root)
     return 0;
 }
 
-/** Whether another program listens on the port of the IPv6 loopback ([::1]): a browser asked for
-    http://localhost:<port>/ may connect there rather than to 127.0.0.1. False when IPv6 is not
+/** Whether an exclusive bind of a test socket to the wildcard address of the family (0.0.0.0 or
+    [::]) on the port fails because another socket holds the port. False when the family is not
     available. */
-static bool busy_v6(uint16_t port)
+static bool held_in_family(int family, uint16_t port)
 {
-    struct sockaddr_in6 a;
-    sock_t s = socket(AF_INET6, SOCK_STREAM, 0);
+    struct sockaddr_in a4;
+    struct sockaddr_in6 a6;
+    sock_t s = socket(family, SOCK_STREAM, 0);
     bool busy;
-    int one = 1;
+    int one = 1, r;
     if (s == SOCK_BAD) return false;
 #ifdef _WIN32
     setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&one, sizeof(one));
 #else
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
 #endif
-    memset(&a, 0, sizeof(a));
-    a.sin6_family = AF_INET6;
-    a.sin6_port = htons(port);
-    a.sin6_addr = in6addr_loopback;
+    if (family == AF_INET) {
+        memset(&a4, 0, sizeof(a4));
+        a4.sin_family = AF_INET;
+        a4.sin_port = htons(port);
+        a4.sin_addr.s_addr = htonl(INADDR_ANY);
+        r = bind(s, (struct sockaddr *)&a4, sizeof(a4));
+    } else {
+        memset(&a6, 0, sizeof(a6));
+        a6.sin6_family = AF_INET6;
+        a6.sin6_port = htons(port);
+        a6.sin6_addr = in6addr_any;
+        r = bind(s, (struct sockaddr *)&a6, sizeof(a6));
+    }
 #ifdef _WIN32
-    busy = (bind(s, (struct sockaddr *)&a, sizeof(a)) != 0) &&
-           ((WSAGetLastError() == WSAEADDRINUSE) || (WSAGetLastError() == WSAEACCES));
+    busy = (r != 0) && ((WSAGetLastError() == WSAEADDRINUSE) || (WSAGetLastError() == WSAEACCES));
 #else
-    busy = (bind(s, (struct sockaddr *)&a, sizeof(a)) != 0) && (errno == EADDRINUSE);
+    busy = (r != 0) && (errno == EADDRINUSE);
 #endif
     sock_close(s);
     return busy;
+}
+
+/** Whether another program holds the port on any address of this computer: 127.0.0.1, [::1] or
+    the wildcard of either family. The exclusive wildcard bind fails when any socket of the family
+    holds the port, so a program on 127.0.0.1:<port> or [::1]:<port> that does not exclude others
+    is seen too: it could bind beside the simulator, and a browser asked for
+    http://localhost:<port>/ may connect to it (over IPv6 first). */
+static bool port_busy(uint16_t port)
+{
+    return held_in_family(AF_INET, port) || held_in_family(AF_INET6, port);
 }
 
 int server_open_search(uint16_t first, int count, const char *root, uint16_t *chosen)
@@ -606,7 +625,7 @@ int server_open_search(uint16_t first, int count, const char *root, uint16_t *ch
     int i;
     if (!server_init(root)) return -1;
     for (i = 0; i < count && (long)first + i <= (long)UINT16_MAX; i++) {
-        if (busy_v6((uint16_t)(first + i))) continue;
+        if (port_busy((uint16_t)(first + i))) continue;
         if (listen_on((uint16_t)(first + i))) {
             if (chosen != NULL) *chosen = (uint16_t)(first + i);
             return 0;

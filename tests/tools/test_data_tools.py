@@ -18,8 +18,10 @@ import io
 import re
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -564,6 +566,65 @@ class AppStarterTests(unittest.TestCase):
         self.assertEqual(self.app.log_name(self.app.datetime.datetime(2026, 12, 1, 9, 5, 7)),
                          "azos_sitl-20261201-090507.log")
 
+    def test_starter_lock_per_nvm_folder(self):
+        nvm = os.path.join(self.dir, "build", "nvm")
+        self.assertEqual(self.app.lock_key(nvm), self.app.lock_key(nvm + os.sep))
+        self.assertNotEqual(self.app.lock_key(nvm), self.app.lock_key(os.path.join(self.dir, "other", "nvm")))
+        self.assertTrue(self.app.lock_key(nvm).startswith("Azouz2K21.AZOS.starter."))
+        # another starter holds the lock for 1.5 s: this one waits for it (two clicks, one simulator)
+        child = ("import importlib.machinery, importlib.util, sys, time\n"
+                 "ld = importlib.machinery.SourceFileLoader('azos_app', sys.argv[1])\n"
+                 "m = importlib.util.module_from_spec(importlib.util.spec_from_loader('azos_app', ld))\n"
+                 "ld.exec_module(m)\n"
+                 "lock = m.hold_starter_lock(sys.argv[2])\n"
+                 "print('held', flush=True)\n"
+                 "time.sleep(1.5)\n")
+        p = subprocess.Popen([sys.executable, "-c", child, os.path.join(TOOLS, "app", "azos_app.pyw"), nvm],
+                             stdout=subprocess.PIPE, universal_newlines=True)
+        try:
+            self.assertEqual(p.stdout.readline().strip(), "held")
+            t0 = time.monotonic()
+            lock = self.app.hold_starter_lock(nvm, timeout=20.0)
+            self.assertGreater(time.monotonic() - t0, 0.8)
+            self.assertTrue(lock)
+            if isinstance(lock, int):  # a Windows mutex handle
+                import ctypes
+                k32 = ctypes.windll.kernel32
+                k32.ReleaseMutex(ctypes.c_void_p(lock))
+                k32.CloseHandle(ctypes.c_void_p(lock))
+            else:
+                lock.close()
+        finally:
+            p.wait(20)
+            p.stdout.close()
+
+    def test_build_log_says_which_build(self):
+        exe = os.path.join(self.dir, "azos_sitl.exe")
+        open(exe, "w").close()
+        log = os.path.join(self.dir, "build.log")
+        real = self.app.find_make
+        try:
+            self.app.find_make = lambda path=None: None  # no make on the PATH
+            ok, note = self.app.build(self.dir, exe)
+            self.assertFalse(ok)
+            with open(log, encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("make not found on the PATH: using the existing build " + exe + " (built ", text)
+            # a make that fails (here Python asked to run a file "sitl" that is not there)
+            self.app.find_make = lambda path=None: sys.executable
+            ok, note = self.app.build(self.dir, exe)
+            self.assertFalse(ok)
+            with open(log, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            self.assertTrue(lines[0].startswith("starter: make sitl with " + sys.executable))
+            self.assertGreater(len(lines), 2)  # its own output between the two lines
+            self.assertTrue(lines[-1].startswith("starter: make sitl with " + sys.executable + " failed ("), lines[-1])
+            self.assertIn("using the existing build " + exe, lines[-1])
+        finally:
+            self.app.find_make = real
+        # the PATH the starter gets from Explorer is searched; a folder without make gives None
+        self.assertIsNone(self.app.find_make(self.dir))
+
     def test_sim_command(self):
         self.assertEqual(self.app.sim_command("azos_sitl.exe", "nvm", "launcher", ["--port", "8144"]),
                          ["azos_sitl.exe", "--app", "--ui", "launcher", "--nvm", "nvm", "--port", "8144"])
@@ -585,6 +646,11 @@ class AppStarterTests(unittest.TestCase):
         self.assertEqual(self.app.PROFILE_DIR.replace("/", "\\"), ini_value("APP_PROFILE_DIR"))
         first = ini_value("SRV_DEFAULT_PORT")
         self.assertEqual(self.app.PORTS_DEFAULT, (first, first + ini_value("SRV_PORT_SEARCH") - 1))
+        # the simulator it starts keeps off 8080 (APP_PORT_FIRST up), where it looks for one
+        app_first = ini_value("APP_PORT_FIRST")
+        self.assertEqual(self.app.APP_PORTS, (app_first, app_first + ini_value("APP_PORT_COUNT") - 1))
+        self.assertTrue(self.app.PORTS_DEFAULT[0] <= self.app.APP_PORTS[0] <= self.app.APP_PORTS[1] <= self.app.PORTS_DEFAULT[1])
+        self.assertNotEqual(app_first, first)
 
     def test_install_script_gives_the_shortcut_the_same_aumid(self):
         with open(os.path.join(TOOLS, "app", "install.ps1"), encoding="utf-8") as f:

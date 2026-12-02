@@ -11,6 +11,7 @@
 #include <string.h>
 #ifdef _WIN32
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <direct.h>
 #else
 #include <arpa/inet.h>
@@ -256,6 +257,11 @@ static void t_commands(void)
 #ifdef _WIN32
     UT_ASSERT(strstr(f.last, "--app=http://localhost:8143/telemetry.html?app=1") != NULL);
     UT_ASSERT(strstr(f.last, "--window-position=1920,0 --window-size=1920,1080 --start-maximized") != NULL);
+    /* asked again before the window is up: no second window; once the wait is over, a new one */
+    UT_ASSERT(app_host_command(&a, NULL, NULL, "ui open telemetry", 1.0));
+    UT_EQ(f.calls, 1);
+    UT_ASSERT(app_host_command(&a, NULL, NULL, "ui open telemetry", APP_TAG_TIMEOUT_S + 1.0));
+    UT_EQ(f.calls, 2);
     UT_ASSERT(app_host_command(&a, NULL, NULL, "ui open launcher", 0.0));
     UT_ASSERT(strstr(f.last, "--app=http://localhost:8143/launcher.html?app=1") != NULL);
     UT_ASSERT(strstr(f.last, "--window-size=820,860") != NULL);
@@ -355,6 +361,33 @@ static void t_instance_and_endpoint(void)
     UT_ASSERT(strstr(text, "\"app\":\"azos_sitl\"") != NULL);
     UT_ASSERT(strstr(text, "\"port\":8145") != NULL);
     UT_ASSERT(strstr(text, "\"by_app\":true") != NULL);
+    {
+        /* the instance file: this simulator's own is not another one; nor is a process of
+           another program that has the number (PID 4 is Windows' System, 1 is init) */
+        unsigned long pid = 0u;
+        unsigned port = 0u;
+        FILE *fo;
+        UT_ASSERT(app_instance_parse(text, &pid, &port));
+        UT_EQ(pid, a.pid);
+        UT_EQ(port, 8145u);
+        UT_ASSERT(!app_instance_parse("{\"app\":\"other\",\"pid\":7,\"port\":8090}", &pid, &port));
+        UT_ASSERT(!app_instance_parse("{\"app\":\"azos_sitl\",\"pid\":7}", &pid, &port));
+        UT_ASSERT(!app_instance_parse("{\"app\":\"azos_sitl\",\"pid\":7,\"port\":0}", &pid, &port));
+        UT_ASSERT(!app_instance_parse("{\"app\":\"azos_sitl\",\"pid\":\"x\",\"port\":8090}", &pid, &port));
+        UT_ASSERT(!app_instance_parse("", &pid, &port));
+        UT_ASSERT(!app_host_other_instance(&a, &pid, &port));
+#ifdef _WIN32
+        static const char k_other[] = "{\"app\":\"azos_sitl\",\"pid\":4,\"port\":8090}";
+#else
+        static const char k_other[] = "{\"app\":\"azos_sitl\",\"pid\":1,\"port\":8090}";
+#endif
+        fo = fopen(TMP_DIR "/sitl_instance.json", "wb");
+        UT_ASSERT(fo != NULL);
+        fputs(k_other, fo);
+        fclose(fo);
+        UT_ASSERT(!app_host_other_instance(&a, &pid, &port));
+        app_host_listening(&a, 8145u);
+    }
     UT_EQ(app_host_http(&a, NULL, "GET", "", out, sizeof(out), 0.0), SRV_HTTP_OK);
     UT_ASSERT(strcmp(out, text) == 0);
     UT_EQ(app_host_http(&a, NULL, "POST", "open launcher", out, sizeof(out), 0.0), SRV_HTTP_OK);
@@ -376,37 +409,113 @@ static void release_port(uintptr_t s)
 #endif
 }
 
-/** Hold a loopback port the way another program would: returns its socket and the port. */
+/** Whether nothing holds port on any address (a wildcard bind of either family that excludes
+    others works), as the simulator's own test; an unavailable family counts as free. */
+static bool port_free(uint16_t port)
+{
+    static const int k_fam[2] = { AF_INET, AF_INET6 };
+    int i, one = 1;
+    for (i = 0; i < 2; i++) {
+        struct sockaddr_in a4;
+        struct sockaddr_in6 a6;
+        int r;
+#ifdef _WIN32
+        SOCKET s = socket(k_fam[i], SOCK_STREAM, 0);
+        if (s == INVALID_SOCKET) continue;
+        setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&one, sizeof(one));
+#else
+        int s = socket(k_fam[i], SOCK_STREAM, 0);
+        if (s < 0) continue;
+        setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
+#endif
+        memset(&a4, 0, sizeof(a4));
+        memset(&a6, 0, sizeof(a6));
+        a4.sin_family = AF_INET;
+        a4.sin_port = htons(port);
+        a4.sin_addr.s_addr = htonl(INADDR_ANY);
+        a6.sin6_family = AF_INET6;
+        a6.sin6_port = htons(port);
+        a6.sin6_addr = in6addr_any;
+        r = (k_fam[i] == AF_INET) ? bind(s, (struct sockaddr *)&a4, sizeof(a4)) : bind(s, (struct sockaddr *)&a6, sizeof(a6));
+        release_port((uintptr_t)s);
+        if (r != 0) return false;
+    }
+    return true;
+}
+
+/** Hold a loopback port the way another program would: returns its socket and the port. The
+    port and the 8 above it are free (fixed ports below the ephemeral range: other programs'
+    outgoing connections do not take them). */
 static uintptr_t hold_port(uint16_t *port)
 {
     struct sockaddr_in a;
 #ifdef _WIN32
-    int len = (int)sizeof(a);
     SOCKET s;
 #else
-    socklen_t len = (socklen_t)sizeof(a);
     int s;
 #endif
-    int tries;
-    for (tries = 0; tries < 16; tries++) { /* a port with room above it for the search */
-        s = socket(AF_INET, SOCK_STREAM, 0);
-        memset(&a, 0, sizeof(a));
-        a.sin_family = AF_INET;
-        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        a.sin_port = 0; /* any free port */
-        UT_ASSERT(bind(s, (struct sockaddr *)&a, sizeof(a)) == 0);
-        UT_ASSERT(getsockname(s, (struct sockaddr *)&a, &len) == 0);
-        if (ntohs(a.sin_port) < 65000) break;
-        release_port((uintptr_t)s);
+    uint16_t p, k;
+    for (p = 18143u; p < 18143u + 64u * 16u; p = (uint16_t)(p + 16u)) {
+        for (k = 0; k < 9u && port_free((uint16_t)(p + k)); k++) {
+        }
+        if (k == 9u) break;
     }
+    s = socket(AF_INET, SOCK_STREAM, 0);
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_port = htons(p);
+    UT_ASSERT(bind(s, (struct sockaddr *)&a, sizeof(a)) == 0);
     UT_ASSERT(listen(s, 1) == 0);
-    *port = ntohs(a.sin_port);
+    *port = p;
     return (uintptr_t)s;
 }
+
+/** Hold port the way a program that does not exclude others would (no exclusive use), on the
+    wildcard address or the loopback of IPv4 or IPv6; false when that cannot be done here. */
+static bool hold_other(int family, bool loopback, uint16_t port, uintptr_t *sock)
+{
+#ifdef _WIN32
+    SOCKET s = socket(family, SOCK_STREAM, 0);
+    if (s == INVALID_SOCKET) return false;
+#else
+    int s = socket(family, SOCK_STREAM, 0);
+    if (s < 0) return false;
+#endif
+    if (family == AF_INET) {
+        struct sockaddr_in a;
+        memset(&a, 0, sizeof(a));
+        a.sin_family = AF_INET;
+        a.sin_port = htons(port);
+        a.sin_addr.s_addr = htonl(loopback ? INADDR_LOOPBACK : INADDR_ANY);
+        if (bind(s, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(s, 1) != 0) {
+            release_port((uintptr_t)s);
+            return false;
+        }
+    } else {
+        struct sockaddr_in6 a;
+        memset(&a, 0, sizeof(a));
+        a.sin6_family = AF_INET6;
+        a.sin6_port = htons(port);
+        a.sin6_addr = loopback ? in6addr_loopback : in6addr_any;
+        if (bind(s, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(s, 1) != 0) {
+            release_port((uintptr_t)s);
+            return false;
+        }
+    }
+    *sock = (uintptr_t)s;
+    return true;
+}
+
 static void t_port_search(void)
 {
-    uint16_t held = 0, chosen = 0;
-    uintptr_t s;
+    static const struct {
+        int family;
+        bool loopback;
+    } k_holders[] = { { AF_INET, false }, { AF_INET6, true }, { AF_INET6, false } };
+    uint16_t held = 0, chosen = 0, other;
+    uintptr_t s, h;
+    size_t i;
 #ifdef _WIN32
     WSADATA wd;
     UT_ASSERT(WSAStartup(MAKEWORD(2, 2), &wd) == 0);
@@ -421,6 +530,17 @@ static void t_port_search(void)
     /* only the busy port to try: an error */
     UT_EQ(server_open_search(held, 1, TMP_DIR, &chosen), -1);
     release_port(s);
+    /* a program on 0.0.0.0, [::1] or [::] of the port, which the simulator could bind beside
+       (localhost may reach it instead): the port is in use */
+    other = (uint16_t)(held + 1u);
+    for (i = 0; i < sizeof(k_holders) / sizeof(k_holders[0]); i++) {
+        if (!hold_other(k_holders[i].family, k_holders[i].loopback, other, &h)) continue; /* no IPv6 here */
+        UT_EQ(server_open_search(other, 1, TMP_DIR, &chosen), -1);
+        UT_EQ(server_open_search(other, 4, TMP_DIR, &chosen), 0);
+        UT_ASSERT(chosen != other);
+        server_close();
+        release_port(h);
+    }
 #ifdef _WIN32
     WSACleanup();
 #endif

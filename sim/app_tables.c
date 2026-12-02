@@ -39,3 +39,7 @@ const unsigned long app_pkey_aumid_pid = 5u;
 
 /* VT_LPWSTR (wtypes.h): a property value that is a wide string */
 const unsigned short app_vt_lpwstr = 31u;
+
+/* PROCESS_QUERY_LIMITED_INFORMATION (winnt.h, Windows Vista and later): enough to read another
+   process's exit code and image name */
+const unsigned long app_process_query_limited = 0x1000u;

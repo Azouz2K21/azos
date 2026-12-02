@@ -4,7 +4,7 @@ If an AZOS simulator is already running on this computer it asks it to bring up 
 window (never a second simulator). Otherwise it brings the simulator up to date (make sitl,
 when make is found; the existing build otherwise), starts it hidden with its output in
 logs/azos_sitl-<date>-<time>.log, and the simulator opens the launcher once it listens (on the
-first free port from 8080).
+first free port from 8090; 8080 is left to other programs).
 
     pythonw tools/app/azos_app.pyw [--ports 8080-8099] [--nvm DIR] [--logs DIR] [--exe FILE]
                                    [--no-build] [--sim-args "ARGS"] [--page launcher]
@@ -12,8 +12,10 @@ first free port from 8080).
 A running simulator is found by its instance file (sitl_instance.json next to the NVM folder:
 its process ID and port), else by asking each port of the range for /api/app; a simulator too old
 for the app host is recognised by its ground station page and the launcher is opened in a browser
-window. Interface: docs/icd/ground-station-protocol.md, section "AZOS app". Python 3.9 or later,
-standard library only.
+window. Starters of the same NVM folder take turns (a named lock), so two clicks at once start
+one simulator and the second brings up its launcher. Interface:
+docs/icd/ground-station-protocol.md, section "AZOS app". Python 3.9 or later, standard library
+only.
 """
 import argparse
 import concurrent.futures
@@ -24,9 +26,11 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -35,10 +39,12 @@ IS_WIN = sys.platform == "win32"
 APP_AUMID = "Azouz2K21.AZOS"          # params/sim_app.ini APP_AUMID; install.ps1 gives the shortcut the same
 INSTANCE_FILE = "sitl_instance.json"  # params/sim_app.ini APP_INSTANCE_FILE
 APP_URL = "/api/app"                  # params/sim_server.ini SRV_APP_URL
-PORTS_DEFAULT = (8080, 8099)          # SRV_DEFAULT_PORT and SRV_PORT_SEARCH ports
+PORTS_DEFAULT = (8080, 8099)          # looked at for a running simulator: SRV_DEFAULT_PORT, SRV_PORT_SEARCH ports
+APP_PORTS = (8090, 8099)              # the simulator it starts (--app) takes the first free one: APP_PORT_FIRST, APP_PORT_COUNT
 PROBE_TIMEOUT_S = 0.6
 START_TIMEOUT_S = 25.0                # the simulator answers within this after its start
 BUILD_TIMEOUT_S = 600.0
+LOCK_TIMEOUT_S = BUILD_TIMEOUT_S + START_TIMEOUT_S + 5.0  # longest another starter can hold the lock
 LOGS_KEPT = 10
 GS_TITLE = "<title>AZOS Ground Station</title>"
 PROFILE_DIR = os.path.join("AZOS", "browser")  # params/sim_app.ini APP_PROFILE_DIR, under %LOCALAPPDATA%
@@ -104,6 +110,32 @@ def prune_logs(logs_dir, keep=LOGS_KEPT):
         except OSError:
             pass
     return [os.path.basename(f) for f in gone]
+
+
+def lock_key(nvm_dir):
+    """Name of the starter lock of one NVM folder: one simulator per NVM folder."""
+    path = os.path.normcase(os.path.abspath(nvm_dir.rstrip("/\\")))
+    return "%s.starter.%08x" % (APP_AUMID, zlib.crc32(path.encode("utf-8")) & 0xFFFFFFFF)
+
+
+def hold_starter_lock(nvm_dir, timeout=LOCK_TIMEOUT_S):
+    """Wait until no other starter of this NVM folder is looking for, building or starting the
+    simulator, then hold the lock until this starter exits: two clicks at once start one
+    simulator, and the second click brings up its launcher. Returns the lock to keep."""
+    if IS_WIN:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        k32.CreateMutexW.restype = ctypes.c_void_p
+        k32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+        k32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        h = k32.CreateMutexW(None, 0, "Local\\" + lock_key(nvm_dir))
+        if h:
+            k32.WaitForSingleObject(h, int(timeout * 1000))  # owned, abandoned by a dead starter, or timed out
+        return h
+    import fcntl
+    f = open(os.path.join(tempfile.gettempdir(), lock_key(nvm_dir) + ".lock"), "w")
+    fcntl.flock(f, fcntl.LOCK_EX)
+    return f
 
 
 def sim_command(exe, nvm, page, extra):
@@ -221,27 +253,57 @@ def message(text, title="AZOS"):
 
 # ---- starting the simulator ----------------------------------------------------------------------
 
-def build(logs_dir):
-    """make sitl in the repository (quiet, logged); True when it worked or make is not there."""
-    make = shutil.which("make") or shutil.which("mingw32-make")
-    if not make:
-        return True, "make not found: using the existing build"
-    with open(os.path.join(logs_dir, "build.log"), "w", encoding="utf-8") as log:
+def built(exe):
+    """'built <date time>' of the simulator executable, or 'not built'."""
+    try:
+        return "built " + datetime.datetime.fromtimestamp(os.path.getmtime(exe)).strftime("%Y-%m-%d %H:%M")
+    except OSError:
+        return "not built"
+
+
+def find_make(path=None):
+    """GNU make on the PATH the starter was given (Explorer's: the user's and the system's), or None."""
+    return shutil.which("make", path=path) or shutil.which("mingw32-make", path=path)
+
+
+def build(logs_dir, exe):
+    """make sitl in the repository, quiet, in logs/build.log, which says which make ran or that
+    the existing build is used and why. Returns (ok, note)."""
+    make = find_make()
+    path = os.path.join(logs_dir, "build.log")
+    with open(path, "w", encoding="utf-8") as log:
+        if not make:
+            note = "make not found on the PATH: using the existing build %s (%s)" % (exe, built(exe))
+            log.write("starter: %s\n" % note)
+            return False, note
+        log.write("starter: make sitl with %s in %s\n" % (make, REPO))
+        log.flush()  # make writes after this line (the same file position)
         try:
             r = subprocess.run([make, "sitl"], cwd=REPO, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                timeout=BUILD_TIMEOUT_S, creationflags=CREATE_NO_WINDOW if IS_WIN else 0)
+            code = r.returncode
         except (OSError, subprocess.TimeoutExpired) as e:
-            return False, "make sitl failed (%s)" % e
-    return r.returncode == 0, "make sitl exit %d (logs/build.log)" % r.returncode
+            code = str(e)
+        if code == 0:
+            note = "make sitl with %s: %s (%s)" % (make, exe, built(exe))
+        else:
+            note = "make sitl with %s failed (%s; logs/build.log): using the existing build %s (%s)" % (make, code, exe, built(exe))
+        log.write("starter: %s\n" % note)
+    return code == 0, note
 
 
-def start(exe, nvm, page, extra, logs_dir):
-    """Start the simulator hidden; returns (Popen, log path)."""
+def start(exe, nvm, page, extra, logs_dir, note=""):
+    """Start the simulator hidden; returns (Popen, log path). The log starts with the starter's
+    note (which build) and the command line."""
     os.makedirs(logs_dir, exist_ok=True)
     prune_logs(logs_dir, LOGS_KEPT - 1)
     log_path = os.path.join(logs_dir, log_name())
     log = open(log_path, "w", encoding="utf-8")
     cmd = sim_command(exe, nvm, page, extra)
+    if note:
+        log.write("starter: %s\n" % note)
+    log.write("starter: %s\n" % subprocess.list2cmdline(cmd))
+    log.flush()  # the simulator writes after these lines
     kw = dict(cwd=REPO, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, close_fds=True)
     if IS_WIN:
         base = CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
@@ -269,6 +331,19 @@ def wait_ready(proc, nvm, timeout=START_TIMEOUT_S):
     return None
 
 
+def bring_up(found, page):
+    """Ask the running simulator to open (or raise) the page; a simulator without the app host gets
+    a browser app window."""
+    port, host = found
+    allow_foreground()
+    if host:
+        code, _ = http(port, APP_URL, body="open %s" % page, timeout=5.0)
+        if code == 200:
+            return
+    code, _ = http(port, "/launcher.html")
+    open_in_browser_window("http://localhost:%d/%s" % (port, "launcher.html" if code == 200 else ""))
+
+
 def tail(path, n=12):
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as f:
@@ -289,29 +364,28 @@ def main(argv=None):
     a = ap.parse_args(argv)
     ports = parse_ports(a.ports)
 
+    lock = hold_starter_lock(a.nvm)  # noqa: F841 (held until this starter exits)
     found = find_running(a.nvm, ports)
     if found:
-        port, host = found
-        allow_foreground()
-        if host:
-            code, _ = http(port, APP_URL, body="open %s" % a.page, timeout=5.0)
-            if code == 200:
-                return 0
-        code, _ = http(port, "/launcher.html")
-        open_in_browser_window("http://localhost:%d/%s" % (port, "launcher.html" if code == 200 else ""))
+        bring_up(found, a.page)
         return 0
 
     os.makedirs(a.logs, exist_ok=True)
-    note = ""
-    if not a.no_build:
-        ok, note = build(a.logs)
+    if a.no_build:
+        note = "--no-build: using the existing build %s (%s)" % (a.exe, built(a.exe))
+    else:
+        _, note = build(a.logs, a.exe)
     if not os.path.isfile(a.exe):
         message("AZOS is not built yet (%s).\n\nBuild it once in %s with:\n    make\n\n%s" % (a.exe, REPO, note))
         return 1
     allow_foreground()
-    proc, log_path = start(a.exe, a.nvm, a.page, a.sim_args.split(), a.logs)
+    proc, log_path = start(a.exe, a.nvm, a.page, a.sim_args.split(), a.logs, note)
     if wait_ready(proc, a.nvm) is None:
         if proc.poll() is not None:
+            found = find_running(a.nvm, ports)  # it refused: another simulator runs with this NVM folder
+            if found:
+                bring_up(found, a.page)
+                return 0
             message("The AZOS simulator stopped at its start (exit %s).\n\nLog %s:\n\n%s" % (proc.returncode, log_path, tail(log_path)))
             return 1
         message("The AZOS simulator is slow to start; see %s." % log_path)

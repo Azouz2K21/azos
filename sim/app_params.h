@@ -161,6 +161,23 @@
 #define APP_INSTANCE_FILE "sitl_instance.json"
 
 /**
+ * First HTTP port the simulator started by the AZOS app (--app) tries when --port is not given.
+ *
+ * other programs come back to 8080 after the simulator has taken it (the WSL relay of a web
+ * application in WSL binds 127.0.0.1:8080 alongside); 8090 is the port the user runs the simulator
+ * on by hand. Valid range 1024 .. 65535. Source: design. Status: assumed.
+ */
+#define APP_PORT_FIRST 8090
+
+/**
+ * HTTP ports tried by the simulator started by the AZOS app, from APP_PORT_FIRST up (8090 to 8099);
+ * tools/app/azos_app.pyw looks for a running simulator on 8080 to 8099, count.
+ *
+ * Valid range 1 .. 1000 count. Source: design. Status: assumed.
+ */
+#define APP_PORT_COUNT 10
+
+/**
  * Largest settings file read, bytes.
  *
  * Valid range 256 .. 65536 bytes. Source: design. Status: assumed.
@@ -318,6 +335,8 @@ AZOS_STATIC_ASSERT(((APP_LAUNCHER_W) >= 400) && ((APP_LAUNCHER_W) <= 4096), prm_
 AZOS_STATIC_ASSERT(((APP_LAUNCHER_H) >= 300) && ((APP_LAUNCHER_H) <= 4096), prm_APP_LAUNCHER_H);
 AZOS_STATIC_ASSERT(((APP_LAUNCHER_MARGIN) >= 1) && ((APP_LAUNCHER_MARGIN) <= 8), prm_APP_LAUNCHER_MARGIN);
 AZOS_STATIC_ASSERT(((APP_TAG_PENDING) >= 1) && ((APP_TAG_PENDING) <= 32), prm_APP_TAG_PENDING);
+AZOS_STATIC_ASSERT(((APP_PORT_FIRST) >= 1024) && ((APP_PORT_FIRST) <= 65535), prm_APP_PORT_FIRST);
+AZOS_STATIC_ASSERT(((APP_PORT_COUNT) >= 1) && ((APP_PORT_COUNT) <= 1000), prm_APP_PORT_COUNT);
 AZOS_STATIC_ASSERT(((APP_FILE_MAX) >= 256) && ((APP_FILE_MAX) <= 65536), prm_APP_FILE_MAX);
 AZOS_STATIC_ASSERT(((APP_JSON_MAX) >= 512) && ((APP_JSON_MAX) <= 65536), prm_APP_JSON_MAX);
 AZOS_STATIC_ASSERT(((APP_MSG_MAX) >= 64) && ((APP_MSG_MAX) <= 1024), prm_APP_MSG_MAX);
