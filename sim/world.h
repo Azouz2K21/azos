@@ -22,7 +22,9 @@
 #include "heli.h"
 #include "actuator.h"
 #include "obstacles.h"
+#include "route_plan_types.h"
 #include "sensors.h"
+#include "terrain_job.h"
 #include "world_params.h"
 
 /** Sensor groups that can be faulted. */
@@ -159,6 +161,10 @@ typedef struct {
                                   when the flight computers are not told of the obstacles). */
     uint8_t obst_corrupt;    /**< Lane bits whose copy of the obstacle list carries a corrupted CRC
                                   (fault injection). */
+    bool msa_on;             /**< `route terrain on`: the upload carries the minimum safe altitude of
+                                  every leg (sim/route_plan.h) and is refused without terrain data. */
+    route_plan_t plan;       /**< The last plan made: of the draft (`route plan`) or of the upload. */
+    route_plan_t up_plan;    /**< The plan of the uploaded route, made at its upload. */
     double terrain_km;       /**< Length of the uploaded route from the aircraft, km. */
     double terrain_off_km;   /**< Of it, off the simulator's terrain grids (sim/terrain.h), km. */
 } world_mission_t;
@@ -229,6 +235,9 @@ typedef struct world_s {
                                         simulator's heading plus it. */
     terrain_t terrain;             /**< Terrain about the origin; flat ground at height 0 when not loaded. */
     char terrain_dir[WORLD_DIR_LEN]; /**< Folder searched for a grid after "geo origin" ("" for none). */
+    terrain_job_t tj;              /**< Terrain grids being built along a route (sim/terrain_job.h). */
+    double tj_next;                /**< Clock time of the next look at that job, s. */
+    char www_root[WORLD_DIR_LEN];  /**< The ground-station folder: the terrain tool is next to it ("" when not known). */
     bool off_grid;                 /**< The aircraft is outside the terrain grid (reported once). */
     bool ground_ig;                /**< The image generator's terrain sets the ground (sim/ig_host.c):
                                         terrain.corr is slewed to ground_ig_corr; otherwise to 0. */
@@ -250,6 +259,9 @@ void world_reset(world_t *w, heli_reset_t mode);
 bool world_start(world_t *w, const heli_start_t *s);
 /** Default weather: ISA, calm, clear, noon. */
 void world_env_defaults(world_t *w);
+/** Density, pressure and temperature ratios to ISA sea level at height h (m) above the field
+    of the weather e (its elevation and temperature; lapse rate 6.5 K/km). */
+void world_atmosphere(const world_env_t *e, double h, double *sigma, double *delta, double *theta);
 /** The grid convergence at the aircraft (geo_conv) and the Earth's magnetic field and variation
     there at today's date (WMM2025, sim/wmm.h), into mag_ned (the simulator's axes) and mag_var;
     called whenever the origin is set and at every GNSS epoch, so both follow the aircraft along a

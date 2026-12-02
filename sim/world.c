@@ -193,7 +193,7 @@ bool world_schedule_pop(world_t *w, char *out, size_t size)
 
 /** ISA ratios at height h above a field at elevation elev with temperature oat there (lapse
     rate 6.5 K/km; pressure of the standard atmosphere at the altitude). */
-static void atmosphere(const world_env_t *e, double h, double *sigma, double *delta, double *theta)
+void world_atmosphere(const world_env_t *e, double h, double *sigma, double *delta, double *theta)
 {
     double alt = e->elev + ((h > 0.0) ? h : 0.0);
     double t = e->oat + PHYS_C_TO_K - PHYS_LAPSE * ((h > 0.0) ? h : 0.0);
@@ -236,7 +236,7 @@ static void env_step(world_t *w)
     if (in->terrain != NULL) {
         agl -= terrain_height(&w->terrain, w->heli.pos[AX_X], w->heli.pos[AX_Y]);
     }
-    atmosphere(e, h, &e->sigma, &e->delta, &e->theta);
+    world_atmosphere(e, h, &e->sigma, &e->delta, &e->theta);
     in->sigma = e->sigma;
     in->delta = e->delta;
     in->theta = e->theta;

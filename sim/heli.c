@@ -299,6 +299,11 @@ static double eng_power_amb(double n1, const heli_in_t *in)
     return eng_power(n1 / sqrt(th)) * atm_delta(in) * sqrt(th);
 }
 
+double heli_engine_power(double n1, const heli_in_t *in)
+{
+    return eng_power_amb(n1, in);
+}
+
 /** Inverse of eng_power_amb. */
 static double n1_for_power_amb(double p, const heli_in_t *in)
 {

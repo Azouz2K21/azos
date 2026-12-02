@@ -12,10 +12,11 @@
 /**
  * Size of the mission JSON object written by sim_mission_json, bytes.
  *
- * Holds the route of HAL_ROUTE_MAX waypoints (about 80 bytes each) and the planned path of
- * PLN_PATH_MAX points (about 120 bytes each) with margin. Source: assumed. Status: assumed.
+ * Holds the route of HAL_ROUTE_MAX waypoints (about 160 bytes each), the planned path of
+ * PLN_PATH_MAX points (about 120 bytes each) and the plan of the route (about 450 bytes a leg) with
+ * margin. Source: assumed. Status: assumed.
  */
-#define SIM_MISSION_JSON_MAX 16384u
+#define SIM_MISSION_JSON_MAX 32768u
 
 /**
  * Bit flipped in a lane's route CRC by `route corrupt`.
@@ -118,6 +119,20 @@
  * Valid range 65535.0 .. 65535.0. Source: definition.
  */
 #define SIM_MISSION_U16_MAX 65535.0
+
+/**
+ * Highest number of a plan request (`route plan <number>`).
+ *
+ * Valid range 4294967295.0 .. 4294967295.0. Source: definition.
+ */
+#define SIM_MISSION_U32_MAX 4294967295.0
+
+/**
+ * Per cent of a ratio, %.
+ *
+ * Valid range 100 .. 100 %. Source: definition.
+ */
+#define SIM_MISSION_PERCENT 100.0
 
 /**
  * "route engage" leaves the game controller's lever alone when it is this close to the detent.

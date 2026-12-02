@@ -345,6 +345,7 @@ void fcs_fms_path_route(fcs_fms_t *f)
         f->up.n = (azos_u8)HAL_ROUTE_MAX;
     }
     fcs_fms_route_local(&f->up, &f->route, &f->uf);
+    fcs_fms_route_msa(f);
     f->lf_ok = false;
     f->loaded = f->route.n > 0u;
     f->ga = 0u;
@@ -583,7 +584,6 @@ void fcs_fms_path_tlm(fcs_fms_t *f)
     t->plan_err = f->plan.err;
     t->obst_n = f->map_ok ? f->map.n : 0u;
     t->prox = f->prox;
-    t->pad2 = 0u;
     for (i = 0u; i < PLN_TLM_PAGE; i++) {
         azos_u32 k = ((azos_u32)f->page * PLN_TLM_PAGE) + i;
         if (k < (azos_u32)f->np) {
