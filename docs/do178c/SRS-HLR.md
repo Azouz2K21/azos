@@ -3142,7 +3142,9 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
 
 - **Requirement:** On a leg that declares a minimum safe altitude the FMS's altitude target shall
   not be below the lower of that minimum and its approach path to the landing point (the landing
-  point's altitude plus the approach height of the route distance to it).
+  point's altitude plus the approach height of the route distance to it). On the leg after, the
+  altitude target shall come down from where it was at the waypoint along the descent path
+  gradient (4 deg), not in a step.
 - **Rationale:** The FMS starts a descent toward a lower waypoint ahead before reaching it; over
   high ground that descent must wait for the leg that allows it. The descent to the landing
   point is the one flown below the en-route minimum, and only on the approach path the mission
@@ -3173,7 +3175,7 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
   nor accelerating to the cruise speed, the FMS shall predict the usable fuel at the destination
   from the fuel on board, the present fuel flow of both engines and its time estimate to
   touchdown, and shall report the prediction, with the final
-  reserve (30 minutes at the present fuel flow), in its telemetry. When the prediction is below
+  reserve (30 minutes at the fuel flow of the cruise), in its telemetry. When the prediction is below
   the final reserve for 30 s, P2 shall raise the fault and the caution DEST FUEL LOW with its
   aural alert; both shall clear when the prediction is 5 kg or more above the reserve, and when
   the mission ends.

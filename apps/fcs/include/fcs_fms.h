@@ -206,7 +206,7 @@ typedef struct {
     azos_f32 min_alt;    /**< The minimum that applies now: the lowest of msa, the climb-out line
                               and the approach path, m above mean sea level (0: none). */
     azos_f32 fuel_dest;  /**< Usable fuel predicted at the destination, kg (FMS_F2_FUEL). */
-    azos_f32 fuel_res;   /**< Final reserve at the present burn, kg (FMS_F2_FUEL). */
+    azos_f32 fuel_res;   /**< Final reserve at the cruise's burn, kg (FMS_F2_FUEL). */
     fcs_plan_pt_t pg[PLN_TLM_PAGE]; /**< Points of the page (beyond path_n: zero). */
 } fcs_fms_tlm_t;
 
@@ -317,7 +317,8 @@ typedef struct {
     azos_bool fuel_low;          /**< The prediction is below the final reserve, time passed. */
     azos_u16 fuel_timer;         /**< Consecutive steps with the prediction below the reserve. */
     azos_f32 fuel_dest;          /**< Usable fuel predicted at the destination, kg. */
-    azos_f32 fuel_res;           /**< Final reserve at the present burn, kg. */
+    azos_f32 fuel_res;           /**< Final reserve at the cruise's burn, kg. */
+    azos_f32 burn_crz;           /**< Fuel flow of the cruise: the present one in CRUISE, kept after, kg/h. */
     hal_geo_t from_g;            /**< Start of the active leg, WGS-84. */
     azos_f32 alt_msl[PLN_PATH_MAX];/**< Path point altitudes above mean sea level, m. */
     azos_f32 len[PLN_PATH_MAX];  /**< Length of the leg from path point k - 1 to k (k >= 1), m. */
@@ -353,6 +354,8 @@ typedef struct {
     azos_f32 pl_s1;              /**< Along-track distance on the active leg where it starts, m. */
     azos_bool dwell;             /**< Hovering over a hover point. */
     azos_bool gates;             /**< Stabilised-approach gates armed. */
+    azos_bool ramp_on;           /**< Descending from the altitude target the active leg began at (ramp_alt). */
+    azos_f32 ramp_alt;           /**< Altitude target when the active leg began, m above mean sea level. */
     azos_bool climb_spd;         /**< Climbing to the altitude target: the speed target is limited to FMS_V_CLIMB. */
     azos_f32 spd_grant;          /**< Speed target granted above FMS_V_CLIMB, m/s. */
     azos_bool spd_rising;        /**< The grant is rising toward the leg's speed: the aircraft accelerates. */

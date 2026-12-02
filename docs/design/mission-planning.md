@@ -142,7 +142,9 @@ loaded again and the aircraft, if on the ground, is put back on its skids on the
 - **Vertical path** (HLR-FCS-256): on a leg that declares a minimum the altitude target never
   goes below the lower of the minimum and the approach path to the landing point, so an early
   descent toward a lower waypoint waits for the leg to end, and the descent for the landing is
-  the one way below.
+  the one way below. Past the waypoint the target comes down the 4 deg descent gradient from
+  where it was, not in a step (a step of 1800 m after the mountain of the 250 km flight had the
+  aircraft "off its path" for seven minutes, with the path-limit fault).
 - **Climb speed** (HLR-FCS-259): while the altitude target is more than `FMS_CLIMB_BAND` (50 m)
   above the aircraft, until it is less than `FMS_CLIMB_BAND_OFF` (15 m) above, the speed target
   is not above `FMS_V_CLIMB` (50 m/s): the climb rate commanded is then available at any cruise
@@ -213,7 +215,8 @@ green, or in red with the shortfall. A short plan is a warning: the route can st
 **In flight** (HLR-FCS-258, `fcs_fms.c fuel_monitor()`): in cruise, descent and approach the
 flight management predicts the usable fuel at the destination as the fuel on board less the
 present fuel flow of both engines (filtered, 10 s) over its time estimate to touchdown, and
-takes the final reserve as 30 minutes of the present fuel flow. Below the reserve for
+takes the final reserve as 30 minutes of the cruise's fuel flow (the present one in the cruise,
+kept in the descent and the approach, whose own fuel flows are not a cruise's). Below the reserve for
 `FMS_FUEL_MS` (30 s) every lane raises the DEST FUEL LOW caution with its voice alert; it clears
 `FMS_FUEL_HYST` (5 kg) above. In the climb, and in the acceleration to the cruise speed after
 it, the last prediction stands: the fuel flow of a climb, or the time to go at a speed still

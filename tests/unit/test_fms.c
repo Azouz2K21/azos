@@ -947,20 +947,40 @@ static void t_fms_msa_floor(void)
     UT_EQ(g_f.to, 0);
     UT_NEAR(g_f.cmd.alt_tgt, 1300.0, 0.5);
     UT_ASSERT(g_f.cmd.alt_tgt > 600.0f + 4000.0f * FMS_TAN_DESC + 300.0f);
-    /* past the waypoint the leg allows the descent: down to its own minimum's leg level */
-    put(0.0f, 41500.0f, 0.0f, 50.0f);
+    /* past the waypoint the leg allows the descent: down the 4 deg gradient from the 1300 m the
+       target was at when the leg began (LLR-FCS-FMS-285), not in a step to the leg's 600 m */
+    put(0.0f, 40100.0f, 0.0f, 50.0f);
     steps(1);
     UT_EQ(g_f.to, 1);
     UT_NEAR(g_f.tlm.msa, 500.0, 1e-3);
-    UT_ASSERT(g_f.cmd.alt_tgt <= 600.5f && g_f.cmd.alt_tgt >= 500.0f);
-    /* the third leg declares none: the vertical path is the profile alone, and the telemetry says so */
-    put(0.0f, 45000.0f, 0.0f, 50.0f);
-    g_in.alt = 600.0f;
-    g_in.agl = 600.0f;
+    UT_ASSERT(g_f.ramp_on);
+    UT_NEAR(g_f.cmd.alt_tgt, 1300.0f - 100.0f * FMS_TAN_DESC, 2.0);
+    put(0.0f, 41500.0f, 0.0f, 50.0f);
+    steps(1);
+    UT_NEAR(g_f.cmd.alt_tgt, 1300.0f - 1500.0f * FMS_TAN_DESC, 2.0);
+    UT_EQ(g_f.phase, FMS_DESCENT);
+    UT_ASSERT(g_f.cmd.hdot_cmd < -3.0f && g_f.cmd.hdot_cmd >= -FMS_DESC_MAX);
+    /* the third leg declares none: the ramp goes on from where the target was, to the leg's
+       level, and the telemetry says there is no minimum */
+    put(0.0f, 42900.0f, 0.0f, 50.0f); /* 100 m before the waypoint: 2.9 km down the ramp */
+    g_in.alt = 1100.0f;
+    g_in.agl = 1100.0f;
+    steps(1);
+    UT_EQ(g_f.to, 1);
+    UT_NEAR(g_f.cmd.alt_tgt, 1300.0f - 2900.0f * FMS_TAN_DESC, 2.0);
+    put(0.0f, 43100.0f, 0.0f, 50.0f);
     steps(1);
     UT_EQ(g_f.to, 2);
     UT_NEAR(g_f.tlm.msa, 0.0, 0.0);
     UT_ASSERT((g_f.tlm.flags2 & FMS_F2_MSA) == 0u);
+    UT_ASSERT(g_f.ramp_on);
+    UT_ASSERT(g_f.cmd.alt_tgt < 1300.0f - 2900.0f * FMS_TAN_DESC + 1.0f && g_f.cmd.alt_tgt > 1050.0f);
+    put(0.0f, 50500.0f, 0.0f, 50.0f); /* 7.5 km on: the ramp has reached the level */
+    g_in.alt = 600.0f;
+    g_in.agl = 600.0f;
+    steps(2);
+    UT_ASSERT(!g_f.ramp_on);
+    UT_NEAR(g_f.cmd.alt_tgt, 600.0, 0.5);
     /* the same route without minima: the early descent as before (the floor is the only change) */
     msa_route(32u);
     g_r.wpt[0].msa_cm = HAL_ROUTE_MSA_NONE;
@@ -1330,11 +1350,21 @@ static void t_fms_fuel(void)
         g_in.fuel_ok = true;
         g_in.burn_kgh = 200.0f;
     }
-    /* the descent and the approach are predicted too */
+    /* the descent and the approach are predicted too, with their own burn; the reserve stays
+       that of the cruise (30 minutes at cruising speed, not in the landing hover) */
     g_f.phase = (uint8_t)FMS_DESCENT;
+    g_in.alt = 400.0f; /* above the path: the descent goes on */
     g_in.fuel_kg = 250.0f;
+    g_in.burn_kgh = 120.0f;
     steps(1);
-    UT_NEAR(g_f.fuel_dest, 250.0f - 200.0f * g_f.tlm.eta / 3600.0f, 0.05);
+    UT_EQ(g_f.phase, FMS_DESCENT);
+    UT_NEAR(g_f.fuel_dest, 250.0f - 120.0f * g_f.tlm.eta / 3600.0f, 0.05);
+    UT_NEAR(g_f.fuel_res, 100.0, 1e-3);
+    g_in.burn_kgh = 280.0f; /* the hover at the end */
+    steps(1);
+    UT_NEAR(g_f.fuel_res, 100.0, 1e-3);
+    g_in.alt = 300.0f;
+    g_in.burn_kgh = 200.0f;
     /* navigation data that is not finite, and the ground: no prediction, no fault */
     g_f.phase = (uint8_t)FMS_CRUISE;
     g_in.fuel_kg = res + burnt - 5.0f;
