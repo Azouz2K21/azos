@@ -15,6 +15,7 @@
 #include "fcs_lane.h"
 #include "fcs_modes_params.h"
 #include "fcs_types.h"
+#include "status_params.h"
 #include "ut.h"
 #include "world.h"
 
@@ -85,6 +86,57 @@ static void t_table_matches_cas(void)
             UT_ASSERT(e->value[k].kind <= (uint8_t)ADVICE_LIMIT_MAX);
         }
         for (k = 0; k < e->n_cause; k++) UT_ASSERT(e->cause[k].pattern[0] != '\0');
+    }
+}
+
+/* Every entry fits the buffers it is served from, with the longest cause the simulator can name:
+   an entry that did not fit would be served without its advice. */
+static void t_every_entry_fits(void)
+{
+    static char long_inj[ST_INJECTED_TEXT];
+    static char js[ADVICE_ITEM_JSON];
+    static char st[ADVICE_STATUS_JSON];
+    static const char *inj[1];
+    advice_in_t in = in_hover();
+    advice_t a;
+    advice_cas_t cas;
+    char why[ADVICE_WHY_TEXT];
+    unsigned i, k;
+    advice_init(&a);
+    for (i = 0; i < ADVICE_ENTRIES; i++) {
+        const advice_entry_t *e = &advice_table[i];
+        in.injected = NULL;
+        in.n_injected = 0;
+        UT_ASSERT(advice_item_json(&in, (uint8_t)i, js, sizeof(js)) > 0u);
+        for (k = 0; k < e->n_cause; k++) {
+            /* an injected failure that matches this cause line, as long as its text can be */
+            size_t n = strlen(e->cause[k].pattern);
+            size_t j;
+            memset(long_inj, 'x', sizeof(long_inj) - 1u);
+            long_inj[sizeof(long_inj) - 1u] = '\0';
+            memcpy(long_inj, e->cause[k].pattern, n);
+            long_inj[n] = ' ';
+            for (j = 0; j < n; j++) {
+                if (long_inj[j] == '*') long_inj[j] = 'A';
+            }
+            inj[0] = long_inj;
+            in.injected = inj;
+            in.n_injected = 1;
+            UT_ASSERT(advice_match(e->cause[k].pattern, long_inj));
+            UT_ASSERT(advice_why(&in, (uint8_t)i, why, sizeof(why), NULL, NULL));
+            UT_ASSERT(advice_item_json(&in, (uint8_t)i, js, sizeof(js)) > 0u);
+        }
+        /* as the alert to read now */
+        cas.msg = (uint8_t)i;
+        cas.level = (uint8_t)CAS_WARNING;
+        cas.unack = true;
+        in.cas = &cas;
+        in.n_cas = 1;
+        advice_step(&a, &in, (double)i, NULL);
+        UT_EQ(advice_current(&a), (int)i);
+        UT_ASSERT(advice_status_json(&a, &in, st, sizeof(st)) > 0u);
+        in.n_cas = 0;
+        advice_step(&a, &in, (double)i + 0.5, NULL);
     }
 }
 
@@ -701,6 +753,7 @@ void suite_advice(void)
 {
     static const ut_case_t cases[] = {
         { "advice table: one entry per CAS message", t_table_matches_cas },
+        { "advice table: every entry fits its buffers", t_every_entry_fits },
         { "cause pattern matching", t_match },
         { "why names the injected failure or the fault record", t_why_names_the_cause },
         { "current advice: newest unacknowledged warning, else caution", t_current_is_newest_unacknowledged },
