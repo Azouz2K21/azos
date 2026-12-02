@@ -187,8 +187,6 @@ enum {
     SEL_HDG = 0, /**< Selected heading, rad. */
     SEL_ALT,     /**< Selected altitude, m. */
     SEL_SPD,     /**< Selected speed, m/s. */
-    SEL_WP_N,    /**< Waypoint north, m. */
-    SEL_WP_E,    /**< Waypoint east, m. */
     SEL_COUNT
 };
 
@@ -211,7 +209,8 @@ typedef struct {
     azos_f32 act_pos[HAL_ACTS];         /**< Servo LVDTs. */
     azos_f32 hyd[HAL_HYD];              /**< Hydraulic pressure. */
     azos_f32 bus_volts;                 /**< Power bus. */
-    azos_f32 sel[SEL_COUNT];            /**< Selected heading, altitude, speed, waypoint n, e. */
+    azos_f32 sel[SEL_COUNT];            /**< Selected heading, altitude, speed. */
+    hal_geo_t wp;                       /**< Selected waypoint, WGS-84. */
     azos_u32 buttons;                   /**< Buttons pressed this frame. */
     azos_u8 wow;                        /**< Weight on wheels. */
     azos_u8 eng_sw[HAL_ENGINES];        /**< Engine switches. */
@@ -229,8 +228,6 @@ enum {
     GEQ_VY_INT,     /**< Lateral velocity-loop integrator. */
     GEQ_VX_CMD,     /**< Forward velocity command. */
     GEQ_VY_CMD,     /**< Lateral velocity command. */
-    GEQ_POS_N,      /**< Position-hold reference north. */
-    GEQ_POS_E,      /**< Position-hold reference east. */
     GEQ_ALT_REF,    /**< Altitude reference. */
     GEQ_PSI_REF,    /**< Heading reference (an angle). */
     GEQ_SPD_REF,    /**< Forward speed reference. */
@@ -263,6 +260,7 @@ typedef struct {
     azos_f32 servo[HAL_ACTS];    /**< Sender's own servo commands before voting. */
     azos_f32 integ[INT_COUNT];   /**< Sender's control-law integrators (INT_*). */
     azos_f32 guid[GEQ_COUNT];    /**< Sender's guidance states (GEQ_*). */
+    hal_geo_t pos_ref;           /**< Sender's position-hold reference, WGS-84. */
     azos_u8 cue_src;             /**< Sender's shaker sources (HAL_CUE_SRC_*). */
     azos_u8 cue_flags;           /**< Sender's cue flags (CUE_FLAG_*, fcs_cue.h). */
     azos_u8 cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */
@@ -295,6 +293,9 @@ typedef struct {
     azos_f32 hyd[HAL_HYD];               /**< Hydraulics, bar. */
     azos_f32 bus_volts;                  /**< Lowest valid power bus, V. */
     azos_f32 sel[SEL_COUNT];             /**< Autopilot selections (SEL_*). */
+    hal_geo_t wp;                        /**< Selected waypoint, WGS-84 (voted). */
+    azos_f32 gnss_n, gnss_e;             /**< Voted GNSS position north and east of the navigation
+                                              anchor (fcs_navf_t::anchor), m. */
     azos_u32 buttons;                    /**< Buttons pressed (majority). */
     azos_bool ok[SG_COUNT];              /**< At least one valid source. */
     azos_u8 n_src[SG_COUNT];             /**< Number of sources used. */
@@ -317,10 +318,12 @@ typedef enum {
 typedef struct {
     azos_f32 phi, theta, psi; /**< Attitude, rad. */
     azos_f32 p, q, r;        /**< Body rates, rad/s. */
-    azos_f32 vn, ve, vd;     /**< Ground velocity, m/s. */
+    azos_f32 vn, ve, vd;     /**< Ground velocity along true north, east and down, m/s. */
     azos_f32 vx, vy;         /**< Ground velocity in the heading frame (forward, right), m/s. */
     azos_f32 gs;             /**< Ground speed, m/s. */
-    azos_f32 pos_n, pos_e;   /**< Position, m. */
+    hal_geo_t pos;           /**< Position, WGS-84 (position codes). */
+    azos_f32 pos_n, pos_e;   /**< Position north and east of the navigation anchor, m (the anchor
+                                  follows the aircraft: use pos). */
     azos_f32 alt;            /**< Altitude, m. */
     azos_f32 hdot;           /**< Vertical speed, m/s up. */
     azos_f32 agl;            /**< Height above ground, m (0 when agl_ok is false). */

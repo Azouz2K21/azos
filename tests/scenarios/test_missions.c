@@ -168,7 +168,7 @@ static void fly(mis_t *m, double tmax, double fail_t, const char *on_ga)
             if (o->phase != f->phase || o->to != f->to) m->lane_mismatch = true;
         }
         if (f->started && f->phase >= FMS_CRUISE && f->phase <= FMS_APPROACH && !f->turn && f->ga == 0u) {
-            const hal_wpt_t *p = (f->to > 0u) ? &f->route.wpt[f->to - 1u] : NULL;
+            const fcs_wpt_t *p = (f->to > 0u) ? &f->route.wpt[f->to - 1u] : NULL;
             bool after_fo = (p != NULL) && (p->type == HAL_WPT_FLYOVER) &&
                             (hypot(W.heli.pos[0] - p->n, W.heli.pos[1] - p->e) < 1500.0);
             double *mx = after_fo ? &m->max_xte_fo : &m->max_xte;
@@ -180,7 +180,7 @@ static void fly(mis_t *m, double tmax, double fail_t, const char *on_ga)
             m->max_dev_app = fabs(tl->path_dev);
         }
         if (f->dwell) {
-            const hal_wpt_t *w = &f->route.wpt[f->to];
+            const fcs_wpt_t *w = &f->route.wpt[f->to];
             double d = hypot(W.heli.pos[0] - w->n, W.heli.pos[1] - w->e);
             dwell += dt;
             if (d > dwell_far) dwell_far = d;
@@ -203,7 +203,7 @@ static void fly(mis_t *m, double tmax, double fail_t, const char *on_ga)
         }
         if (!W.heli.wow) was_air = true;
         if (was_air && W.heli.wow && !m->touched) {
-            const hal_wpt_t *lp = &f->route.wpt[f->route.n - 1u];
+            const fcs_wpt_t *lp = &f->route.wpt[f->route.n - 1u];
             m->touched = true;
             m->td_dist = hypot(W.heli.pos[0] - lp->n, W.heli.pos[1] - lp->e);
             m->td_vs = W.heli.vel_ned[2];

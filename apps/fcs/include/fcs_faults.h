@@ -210,7 +210,9 @@ typedef enum {
     FLT_FMS_NO_PATH = 315,        /**< No path round or over the obstacles. Detail: waypoint. */
     /** Aircraft closer to an obstacle than the proximity limit. Detail: obstacle. */
     FLT_FMS_PROXIMITY = 316,
-    FLT_FMS_GA_BLOCKED = 317      /**< Go-around blocked by an obstacle: hover. Detail: obstacle. */
+    FLT_FMS_GA_BLOCKED = 317,     /**< Go-around blocked by an obstacle: hover. Detail: obstacle. */
+    /** Route upload: a leg below its minimum safe altitude. Detail: waypoint. */
+    FLT_FMS_ROUTE_TERRAIN = 260
 } fcs_fault_t;
 
 /**
@@ -409,7 +411,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_NO_PATH, 315u, AZOS_SEV_CAUTION, "No path round or over the obstacles")              \
     X(FLT_FMS_PROXIMITY, 316u, AZOS_SEV_CAUTION,                                                   \
       "Aircraft closer to an obstacle than the proximity limit")                                   \
-    X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")
+    X(FLT_FMS_GA_BLOCKED, 317u, AZOS_SEV_CAUTION, "Go-around blocked by an obstacle: hover")       \
+    X(FLT_FMS_ROUTE_TERRAIN, 260u, AZOS_SEV_CAUTION,                                               \
+      "Route upload: a leg below its minimum safe altitude")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -554,6 +558,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_FMS_PLAN_GOAL, 314u, "FMS PLAN WPT BLOCKED")                                             \
     X(FLT_FMS_NO_PATH, 315u, "FMS NO PATH")                                                        \
     X(FLT_FMS_PROXIMITY, 316u, "FMS OBST PROXIMITY")                                               \
-    X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")
+    X(FLT_FMS_GA_BLOCKED, 317u, "FMS GA BLOCKED")                                                  \
+    X(FLT_FMS_ROUTE_TERRAIN, 260u, "FMS ROUTE TERRAIN")
 
 #endif /* FCS_FAULTS_H */

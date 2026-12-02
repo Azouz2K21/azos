@@ -74,7 +74,13 @@ typedef struct {
 
 /** Navigation-filter state (partition P0). */
 typedef struct {
-    azos_f32 vn, ve, pn, pe;        /**< Horizontal velocity and position estimates. */
+    azos_f32 vn, ve, pn, pe;        /**< Horizontal velocity (true north and east, m/s) and
+                                         position (north and east of the anchor, m) estimates. */
+    hal_geo_t anchor;               /**< Navigation anchor: the WGS-84 position the horizontal
+                                         position estimates and the voted GNSS position are
+                                         measured from; it follows the aircraft. */
+    azos_bool anchor_ok;            /**< The anchor has been given a position. */
+    azos_f32 kn, ke;                /**< Metres of a latitude and of a longitude code at the anchor. */
     azos_f32 h_vn[FNP_DELAY], h_ve[FNP_DELAY], h_pn[FNP_DELAY], h_pe[FNP_DELAY]; /**< Past estimates. */
     azos_f32 alt, hdot;             /**< Vertical estimates. */
     azos_f32 h_alt[FNP_DELAY], h_hdot[FNP_DELAY];

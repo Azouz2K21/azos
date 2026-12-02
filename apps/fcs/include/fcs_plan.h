@@ -62,9 +62,9 @@ typedef enum {
 
 /** One point of the planned path. */
 typedef struct {
-    azos_f32 n;     /**< North of the route origin, m. */
-    azos_f32 e;     /**< East of the route origin, m. */
-    azos_f32 alt;   /**< Altitude, m above the route origin elevation. */
+    azos_f32 n;     /**< North of the route reference point, m. */
+    azos_f32 e;     /**< East of the route reference point, m. */
+    azos_f32 alt;   /**< Altitude, m above the route reference elevation. */
     azos_f32 spd;   /**< Ground speed on the leg to this point, m/s. */
     azos_u8 type;   /**< HAL_WPT_*. */
     azos_u8 flags;  /**< PLN_F_*. */
@@ -72,9 +72,32 @@ typedef struct {
     azos_u8 pad;    /**< Always 0. */
 } fcs_plan_pt_t;
 
+/** One waypoint of a route in the frame of the route's reference point. */
+typedef struct {
+    azos_f32 n, e;    /**< North and east of the reference point, m. */
+    azos_f32 alt;     /**< Altitude above the reference elevation, m. */
+    azos_f32 spd;     /**< Ground speed on the leg to this waypoint, m/s. */
+    azos_u8 type;     /**< HAL_WPT_*. */
+    azos_u8 pad[HAL_WORD_PAD_BYTES]; /**< Alignment (zero). */
+} fcs_wpt_t;
+
+/**
+ * A route in metres: the uploaded route (hal_route_t, WGS-84) in the frame of its reference
+ * point (north and east of it, the azimuthal-equidistant projection about it: the frame of the
+ * route's obstacle list), altitudes above the reference elevation (fcs_fms_route_local).
+ */
+typedef struct {
+    azos_u32 id;                    /**< Upload number, 0 = none. */
+    azos_u8 n;                      /**< Waypoints used. */
+    azos_u8 pad[HAL_WORD_PAD_BYTES]; /**< Alignment (zero). */
+    azos_f32 elev;                  /**< Reference elevation above mean sea level, m. */
+    fcs_wpt_t wpt[HAL_ROUTE_MAX];   /**< Waypoints in flying order. */
+    azos_u32 crc;                   /**< CRC-32 of the uploaded route. */
+} fcs_route_t;
+
 /** What to plan. */
 typedef struct {
-    hal_route_t route;  /**< The loaded route; altitudes above its origin elevation. */
+    fcs_route_t route;  /**< The loaded route; altitudes above its reference elevation. */
     fcs_pt_t start;     /**< Present position or departure, m. */
     azos_f32 start_alt; /**< Altitude there, m above the route origin elevation. */
     azos_u8 first;      /**< First route waypoint to fly to. */

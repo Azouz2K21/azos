@@ -43,6 +43,8 @@ azos_f32 fcs_vote_value(const azos_f32 v[HAL_LANES], const azos_bool use[HAL_LAN
                         azos_u8 *n_used);
 azos_bool fcs_vote_majority(const azos_bool v[HAL_LANES], const azos_bool use[HAL_LANES]);
 void fcs_vote_sensors(fcs_p0_t *p0);
+void fcs_nav_anchor(fcs_p0_t *p0);
+void fcs_nav_delta(const fcs_p0_t *p0, hal_geo_t to, azos_f32 *dn, azos_f32 *de);
 
 /* Tactile cues of the active inceptors (fcs_cue.c). */
 void fcs_cue_compute(fcs_p0_t *p0);

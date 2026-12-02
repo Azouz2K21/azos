@@ -82,7 +82,7 @@ typedef struct {
     azos_bool alt_hold;                          /**< Altitude hold active. */
     azos_bool pos_hold;                          /**< Position hold active. */
     azos_u8 hover_phase;                         /**< Automatic hover phase (fcs_hover_phase_t). */
-    azos_f32 pos_ref_n, pos_ref_e;               /**< Position hold reference, m. */
+    hal_geo_t pos_ref;                           /**< Position hold reference, WGS-84. */
     azos_f32 psi_ref;                            /**< Heading reference, rad. */
     azos_f32 alt_ref;                            /**< Altitude reference, m. */
     azos_f32 spd_ref;                            /**< Forward speed reference, m/s. */
