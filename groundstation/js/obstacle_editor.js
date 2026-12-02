@@ -1,8 +1,9 @@
 // MISSION tab, obstacle editor: draw blocks, cylinders, walls and channels on the map, select,
 // move, rotate, resize and delete them, save and load named sets, and say whether the planner is
 // told of them. The simulator holds the set (status.obstacles); every change is an `obs` command
-// (docs/icd/ground-station-protocol.md, section "Obstacles"). The planned path of the flight
-// management (status.fms.path) is drawn on top of them, with its state (status.fms.plan).
+// (docs/icd/ground-station-protocol.md, section "Obstacles"). The path the FMS's planner made
+// round them (status.mission.fms.path) is drawn on top, with its state (status.mission.fms.plan);
+// the obstacle the aircraft is too close to (status.mission.fms.prox) is marked.
 //
 // Map tools (MissionPanel): SELECT (click an obstacle; drag it to move it; drag the round handle to
 // turn it), BLOCK (drag a rectangle; the height comes from NEW HEIGHT), CYL (drag from the centre
@@ -35,6 +36,7 @@ export const OBSED = Object.freeze({
   PATH: '#3ad7f5',
   PATH_ACTIVE: '#f1f5f7',
   AVOID: '#ffb526',
+  PROX: '#ff4a3a', // the obstacle the aircraft is too close to
   OK: '#3ee45e',
   WARN: '#ffb526',
 });
@@ -42,6 +44,14 @@ export const OBSED = Object.freeze({
 const D2R = Math.PI / 180;
 const SHAPE_NAME = { block: 'BLOCK', cyl: 'CYLINDER', wall: 'WALL', roof: 'ROOF' };
 const PLAN_CLASS = { READY: 'c-green', PLANNING: 'c-white', HOLD: 'c-amber', FAILED: 'c-red', OFF: '' };
+/** Why the planner failed (status.mission.fms.plan_err): [state text, what to do]. */
+const PLAN_ERR = {
+  GOAL: ['LANDING POINT BLOCKED', 'The landing point is inside an obstacle or its margin: move one of them and UPLOAD again.'],
+  NO_PATH: ['NO PATH', 'The planner found no way round the obstacles: the FMS holds. Move or delete an obstacle and UPLOAD again.'],
+  FULL: ['PATH TOO LONG', 'The path round the obstacles needs more points than the planner holds: simplify the course and UPLOAD again.'],
+  WORK: ['SEARCH TOO LONG', 'The planner ran out of search effort: simplify the course and UPLOAD again.'],
+};
+const pathFlags = (p) => (Array.isArray(p.flags) ? p.flags : []);
 
 /** Metres per screen pixel at a latitude on the map's zoom level. */
 function mppAt(lat, z) {
@@ -55,8 +65,11 @@ export class ObstacleEditor {
   constructor(p) {
     this.p = p;
     this.ob = null; // status.obstacles
-    this.fms = null; // status.fms (planner)
+    this.fms = null; // status.mission.fms (planner)
     this.cfg = null; // planner parameters (fms.plan_cfg)
+    this.path = null; // the planner's last complete path
+    this.pathWait = false; // a new path's pages are arriving
+    this.proxId = 0; // obstacle the aircraft is too close to (0: none)
     this.sel = null; // { id } or { g }
     this.act = null; // pointer action in progress
     this.pending = null; // first point of a wall or channel drawn by two clicks
@@ -142,19 +155,27 @@ export class ObstacleEditor {
 
   /** What the planner does with a channel. */
   channelVerdict(c) {
-    if (c.roof) return { text: 'ROOFED: SOLID, NOT FLOWN THROUGH', col: OBSED.WARN };
+    if (c.roof && !(this.cfg && this.cfg.roof_solid === false)) return { text: 'ROOFED: SOLID, NOT FLOWN THROUGH', col: OBSED.WARN };
     const m = this.margin();
-    return c.gap >= 2 * m
-      ? { text: `FLYABLE: GAP ${Math.round(c.gap)} m ≥ 2 × ${fmt(m, 0)} m`, short: 'THROUGH', col: OBSED.OK }
-      : { text: `TOO NARROW: GAP ${Math.round(c.gap)} m < 2 × ${fmt(m, 0)} m, FLOWN AROUND`, short: 'AROUND', col: OBSED.WARN };
+    return c.gap > 2 * m
+      ? { text: `FLYABLE: GAP ${Math.round(c.gap)} m > 2 × ${fmt(m, 0)} m MARGIN`, short: 'THROUGH', col: OBSED.OK }
+      : { text: `TOO NARROW: GAP ${Math.round(c.gap)} m ≤ 2 × ${fmt(m, 0)} m, FLOWN AROUND`, short: 'AROUND', col: OBSED.WARN };
   }
 
   // ------------------------------------------------------------------ status
 
   status(s) {
     this.ob = (s && s.obstacles) || null;
-    this.fms = (s && s.fms) || (s && s.mission && s.mission.fms) || null;
-    this.cfg = (this.fms && this.fms.plan_cfg) || (s && s.plan_cfg) || null;
+    const mf = (s && s.mission && s.mission.fms) || null;
+    this.fms = mf;
+    this.cfg = (mf && mf.plan_cfg) || null;
+    // a new path's pages take up to 3 s to arrive (path null): the previous one stays drawn
+    if (!mf || mf.plan === 'OFF') this.path = null;
+    else if (Array.isArray(mf.path)) this.path = mf.path;
+    this.pathWait = !!mf && mf.plan !== 'OFF' && !Array.isArray(mf.path);
+    // the planner names an obstacle by its index + 1 in the list uploaded (obstacles.up_ids)
+    const ids = this.ob && Array.isArray(this.ob.up_ids) ? this.ob.up_ids : [];
+    this.proxId = mf && mf.prox > 0 && mf.prox <= ids.length ? ids[mf.prox - 1] : 0;
     const ob = this.ob;
     if (ob && this.expect) {
       const nw = (ob.ch || []).find((c) => !this.expect.gs.has(c.g));
@@ -191,17 +212,21 @@ export class ObstacleEditor {
     // planner state
     const f = this.fms;
     const plan = f && typeof f.plan === 'string' ? f.plan : null;
-    const path = f && Array.isArray(f.path) ? f.path : [];
+    const path = this.path || [];
+    const err = plan === 'FAILED' ? PLAN_ERR[f.plan_err] || PLAN_ERR.NO_PATH : null;
     if (!plan) {
       setText(u.plan, 'no planner in this build');
       setClass(u.plan, 'fv');
     } else {
-      setText(u.plan, plan === 'FAILED' ? 'FAILED: NO PATH' : `${plan}${path.length ? `  ${path.length} points` : ''}`);
+      let t = `${plan}${path.length ? `  ${path.length} points` : ''}`;
+      if (err) t = `FAILED: ${err[0]}`;
+      else if (this.pathWait) t = `${plan}: PATH ARRIVING`;
+      setText(u.plan, t);
       setClass(u.plan, 'fv ' + (PLAN_CLASS[plan] || ''));
     }
     const mis = s ? s.mission : this.p.mis;
     let why = '';
-    if (plan === 'FAILED') why = 'The planner found no path round the obstacles: the FMS holds. Move or delete an obstacle and UPLOAD again.';
+    if (err) why = err[1];
     else if (ob && mis && mis.uploaded && ob.rev !== ob.up_rev) why = 'The obstacles changed after the last UPLOAD: press UPLOAD to send them.';
     else if (ob && !know) why = 'The planner is not told of the obstacles: the route is flown as drawn.';
     setText(u.planWhy, why);
@@ -209,6 +234,9 @@ export class ObstacleEditor {
     // closest obstacle, collision
     if (ob && ob.collided) {
       setText(u.near, `COLLISION: ${ob.hit}`);
+      setClass(u.near, 'fv c-red');
+    } else if (this.proxId) {
+      setText(u.near, `TOO CLOSE TO #${this.proxId}${isNum(ob.closest) ? `  ${fmt(ob.closest, 0)} m` : ''}`);
       setClass(u.near, 'fv c-red');
     } else if (ob && isNum(ob.closest)) {
       setText(u.near, `${fmt(ob.closest, 0)} m  #${ob.closest_id}`);
@@ -645,9 +673,17 @@ export class ObstacleEditor {
         ctx.restore();
         shape(o, 0, s && moving ? moving.n : 0, s && moving ? moving.e : 0, pv ? rot.hdg : undefined, pv);
       }
-      ctx.strokeStyle = s ? OBSED.SEL : OBSED.EDGE;
-      ctx.lineWidth = s ? 2.5 : 1.2;
+      const prox = this.proxId && (o.id === this.proxId || (o.g && list.some((x) => x.id === this.proxId && x.g === o.g)));
+      ctx.strokeStyle = prox ? OBSED.PROX : s ? OBSED.SEL : OBSED.EDGE;
+      ctx.lineWidth = prox ? 3.5 : s ? 2.5 : 1.2;
       ctx.stroke();
+    }
+    if (this.proxId) {
+      const o = list.find((x) => x.id === this.proxId);
+      if (o) {
+        const [x, y] = this._screen(o.n, o.e);
+        this.p._label(ctx, 'TOO CLOSE', x - 30, y - 10, OBSED.PROX);
+      }
     }
     // labels: height of each; channels by their middle
     const chs = ob && Array.isArray(ob.ch) ? ob.ch : [];
@@ -739,14 +775,28 @@ export class ObstacleEditor {
     ctx.restore();
   }
 
-  /** The planner's path (status.fms.path): avoidance points marked, climb-over legs labelled,
-      the active leg white. */
+  /** The planner's path (status.mission.fms.path; the last complete one while a new one
+      arrives): avoidance points marked, climb-over legs labelled, the leg to the active point
+      white, a line from the aircraft to that point. */
   drawPath(ctx) {
     const f = this.fms;
-    const path = f && Array.isArray(f.path) ? f.path : [];
+    const path = this.path || [];
     if (path.length < 1) return;
-    const pts = path.map((p) => ({ ...p, xy: this._screen(p.n, p.e) }));
+    const pts = path.filter((p) => isNum(p.n) && isNum(p.e)).map((p) => ({ ...p, xy: this._screen(p.n, p.e) }));
     const leg = f && isNum(f.path_leg) ? f.path_leg : -1;
+    const ac = this.p._aircraft();
+    if (ac && leg >= 0 && leg < pts.length && !this.pathWait) {
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = OBSED.PATH_ACTIVE;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(...this._screen(ac.n, ac.e));
+      ctx.lineTo(...pts[leg].xy);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = this.pathWait ? 0.45 : 1;
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1];
       const b = pts[i];
@@ -757,7 +807,7 @@ export class ObstacleEditor {
       ctx.moveTo(...a.xy);
       ctx.lineTo(...b.xy);
       ctx.stroke();
-      if (isNum(a.alt) && isNum(b.alt) && b.alt - a.alt > 5) {
+      if (isNum(a.alt) && isNum(b.alt) && (pathFlags(b).includes('climb') || b.alt - a.alt > 5)) {
         const [x, y] = [(a.xy[0] + b.xy[0]) / 2, (a.xy[1] + b.xy[1]) / 2];
         this.p._label(ctx, `▲ ${Math.round(b.alt)} m`, x + 6, y - 6, OBSED.PATH);
       }
@@ -765,7 +815,7 @@ export class ObstacleEditor {
     for (const p of pts) {
       const [x, y] = p.xy;
       ctx.beginPath();
-      if (p.avoid) {
+      if (pathFlags(p).includes('avoid') || p.avoid === true) {
         ctx.fillStyle = OBSED.AVOID;
         ctx.moveTo(x, y - 6);
         ctx.lineTo(x + 6, y);
@@ -778,5 +828,6 @@ export class ObstacleEditor {
       }
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
   }
 }

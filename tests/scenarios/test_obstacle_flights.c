@@ -69,13 +69,18 @@ static void fly_until_done(double tmax)
     run(1.0);
 }
 
-/** The example scenarios: their obstacles, destination and pending checks. */
+/**
+ * The example scenarios: their obstacles, destination and checks; each is flown to the end with
+ * the FMS engaged. A check that is not pending must pass; a pending one (its behaviour not built
+ * yet) is reported only (docs/design/obstacles.md section 6).
+ */
 static void s_example_scenarios(void)
 {
     static const char *const ids[] = { "obstacles_wall", "obstacles_tall_block", "obstacles_low_block",
                                        "obstacles_channel", "obstacles_narrow_channel" };
     static const uint8_t parts[] = { 1u, 1u, 1u, 2u, 2u };
     size_t i;
+    uint8_t k;
     UT_ASSERT(scn_load_dir("scenarios") > 0);
     world_init(&W, "");
     for (i = 0u; i < sizeof(ids) / sizeof(ids[0]); i++) {
@@ -84,7 +89,6 @@ static void s_example_scenarios(void)
         if (sc == NULL) continue;
         UT_ASSERT(strcmp(sc->category, "Obstacles") == 0);
         UT_EQ(sc->n_checks, 2);
-        UT_ASSERT(sc->checks[0].pending && sc->checks[1].pending);
         UT_ASSERT(sim_scenario_run(&W, sc));
         UT_EQ(W.obs.n, parts[i]);
         UT_EQ(W.obs.n_checks, 2);
@@ -94,6 +98,15 @@ static void s_example_scenarios(void)
         UT_NEAR(W.mis.up.wpt[W.mis.up.n - 1u].e, 2000.0, 1e-3);
         UT_ASSERT(!W.heli.crashed && !W.obs.collided);
         UT_EQ(W.obs.checks[1].res, OBS_RES_WAIT);
+        engage();
+        fly_until_done(300.0);
+        for (k = 0u; k < W.obs.n_checks; k++) {
+            const obs_check_t *c = &W.obs.checks[k];
+            printf("    %s: %s %s%s: %s\n", ids[i], (c->kind == OBS_CHECK_LANDED) ? "landed" : "no_collision",
+                   (c->res == OBS_RES_PASS) ? "PASS" : ((c->res == OBS_RES_FAIL) ? "FAIL" : "WAIT"),
+                   c->pending ? " (pending)" : "", c->text);
+            UT_ASSERT(c->pending || (c->res == OBS_RES_PASS));
+        }
     }
 }
 

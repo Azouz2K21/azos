@@ -1,7 +1,8 @@
 // Obstacles in the 3D view: the blocks, cylinders, walls and channels of the simulated world
 // (status.obstacles, docs/icd/ground-station-protocol.md) drawn as solid concrete with dark edges
 // and a label with their height above the ground, in every camera, the cockpit included. The
-// planner's danger margin can be shown round them as a translucent shell (MISSION tab).
+// planner's danger margin can be shown round them as a translucent shell (MISSION tab). The
+// obstacle the planner says the aircraft is too close to (status.mission.fms.prox) glows red.
 //
 // Frame: three.js x = east, y = up, z = -north, like the aircraft (scene3d.js); heights are above
 // the simulator origin's elevation, so the group is lowered by the same ground fit (groundRef) as
@@ -29,6 +30,7 @@ export const OBS3D = Object.freeze({
   MARGIN_COLOR: 0xff4a3a,
   MARGIN_OPACITY: 0.13,
   MARGIN_M: 25, // when neither the planner nor the simulator reports one
+  PROX_EMISSIVE: 0x8a1208, // glow of the obstacle the aircraft is too close to
   STORE_KEY: 'azos.gs.obstacles3d',
 });
 
@@ -128,6 +130,8 @@ export class Obstacles3D {
     });
     this.key = '';
     this.margin = OBS3D.MARGIN_M;
+    this.meshes = new Map(); // obstacle number -> its solid
+    this.prox = 0;
     this.store = store;
     store.on('status', (s) => this.set(s));
     listeners.add(() => {
@@ -140,18 +144,28 @@ export class Obstacles3D {
   set(s) {
     const ob = s && s.obstacles;
     const list = ob && Array.isArray(ob.list) ? ob.list : [];
-    const cfg = (s && s.fms && s.fms.plan_cfg) || (s && s.plan_cfg) || null;
+    const mf = s && s.mission && s.mission.fms;
+    const cfg = (mf && mf.plan_cfg) || null;
+    const ids = ob && Array.isArray(ob.up_ids) ? ob.up_ids : [];
+    const prox = mf && mf.prox > 0 && mf.prox <= ids.length ? ids[mf.prox - 1] : 0;
     const margin = cfg && isNum(cfg.margin_m) ? cfg.margin_m : ob && isNum(ob.margin) ? ob.margin : OBS3D.MARGIN_M;
     const vclear = cfg && isNum(cfg.vclear_m) ? cfg.vclear_m : margin;
     const key = JSON.stringify([list, margin, vclear, marginOn]);
-    if (key === this.key) return;
-    this.key = key;
-    this.margin = margin;
-    this._clear();
-    for (const o of list) this._add(o, margin, vclear);
+    if (key !== this.key) {
+      this.key = key;
+      this.margin = margin;
+      this._clear();
+      for (const o of list) this._add(o, margin, vclear);
+      this.prox = -1;
+    }
+    if (prox !== this.prox) {
+      this.prox = prox;
+      for (const [id, m] of this.meshes) m.material.emissive.setHex(id === prox ? OBS3D.PROX_EMISSIVE : 0x000000);
+    }
   }
 
   _clear() {
+    this.meshes.clear();
     for (const c of [...this.group.children]) {
       this.group.remove(c);
       c.traverse((x) => {
@@ -179,6 +193,7 @@ export class Obstacles3D {
     });
     const mesh = new THREE.Mesh(geom, mat);
     mesh.receiveShadow = true;
+    this.meshes.set(o.id, mesh);
     const node = new THREE.Group();
     node.position.set(o.e, (o.bot + o.top) / 2, -o.n);
     node.rotation.y = -(o.hdg || 0) * D2R;
