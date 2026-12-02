@@ -70,6 +70,10 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 `SQAP.md`, `SRS-standards.md`, `SDS-standards.md`, `SCS.md`, `SRS-HLR.md`, `SVCP.md`, `SCI.md`,
 `SAS.md`, and the generated `SDD-LLR.md` and `trace-matrix.md`.
 
+System safety assessment, in `docs/safety/`: `README.md`, `FHA.md`, `FTA.md`, `FMEA.md`,
+`CCA.md`, `verification-matrix.md`, `options-dissimilar-lanes.md` (illustrative, not reviewed by
+an authority; input to the software FHA, not DO-178C data).
+
 ### 2.4 Verification environment and tools in the baseline (not airborne)
 
 | Item | Contents |
