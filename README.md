@@ -858,6 +858,8 @@ Change location, Menu. A reset from the ground station closes it as well.
 
 ![The IG's crash screen after a collision with a building](docs/images/ig-crash-screen.png)
 
+![Scenery that failed to load: flat ground at the simulator's height, and a note while it lasts](docs/images/ig-scenery-not-loaded.png)
+
 ![The IG's menu over the chase view: the simulation paused](docs/images/ig-menu.png)
 
 ![The IG's cockpit view glancing at the panel: ENG 1 FAIL on the CAS display, spoken until acknowledged](docs/images/ig-cockpit-cas.png)
