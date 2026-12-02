@@ -796,6 +796,9 @@ static int injected_list(char out[][ST_INJECTED_TEXT], int max)
     for (i = 0; i < CAM_EYES; i++) {
         if (sim_camera_fault_text(&W, i, t, sizeof(t))) ADD();
     }
+    for (i = 0; i < (int)SVU_FAULT_ITEMS; i++) {
+        if (sim_vision_fault_text(&W, i, t, sizeof(t))) ADD();
+    }
     for (i = 0; i < (int)HAL_ENGINES; i++) { /* engine i + 1 and hydraulic system i + 1 */
         if (W.eng_flameout[i]) { snprintf(t, sizeof(t), "eng %d flameout", i + 1); ADD(); }
         if (W.eng_hotstart[i]) { snprintf(t, sizeof(t), "eng %d hotstart", i + 1); ADD(); }
@@ -1178,6 +1181,11 @@ static void send_status(void)
         char cam[CAM_JSON_MAX];
         (void)sim_camera_json(&W, cam, sizeof(cam));
         jb_add(b, ",\"camera\":%s", cam);
+    }
+    {
+        static char vis[SVU_JSON_MAX];
+        (void)sim_vision_json(&W, vis, sizeof(vis));
+        jb_add(b, ",\"vision\":%s", vis);
     }
     {
         char igj[IG_STATUS_JSON_MAX];

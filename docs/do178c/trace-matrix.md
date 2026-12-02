@@ -106,6 +106,8 @@ the LLR.
 | [HLR-HAL-080](SRS-HLR.md#hlr-hal-080-electrical-power-system-data) | Electrical power system data | B | 4 | 4 | 5 |
 | [HLR-HAL-081](SRS-HLR.md#hlr-hal-081-lane-supply-voltage) | Lane supply voltage | A | 2 | 2 | 2 |
 | [HLR-HAL-082](SRS-HLR.md#hlr-hal-082-backup-state-of-the-motor-control-electronics) | Backup state of the motor control electronics | A | 2 | 2 | 2 |
+| [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation) | Sensed-obstacle report serialisation | B | 13 | 12 | 2 |
+| [HLR-HAL-101](SRS-HLR.md#hlr-hal-101-sensed-obstacle-report-checks) | Sensed-obstacle report checks | B | 3 | 3 | 2 |
 | [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software) | Partitioned lane software | A | 24 | 8 | 2 |
 | [HLR-FCS-002](SRS-HLR.md#hlr-fcs-002-triplex-lanes-with-dissimilar-control-laws) | Triplex lanes with dissimilar control laws | A | 11 | 1 | 1 |
 | [HLR-FCS-003](SRS-HLR.md#hlr-fcs-003-lane-state) | Lane state | A | 7 | 2 | 2 |
@@ -314,6 +316,25 @@ the LLR.
 | [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step) | Trim and engagement without a step | A | 3 | 3 | 7 |
 | [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records) | Fault records | A | 7 | 7 | 1 |
 | [HLR-BCU-012](SRS-HLR.md#hlr-bcu-012-annunciation) | Annunciation | A | 2 | 2 | 3 |
+| [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration) | Vision computer configuration | C | 10 | 0 | 2 |
+| [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases) | Picture work in bounded releases | C | 5 | 2 | 1 |
+| [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure) | Navigation at the exposure | C | 7 | 3 | 1 |
+| [HLR-VIS-004](SRS-HLR.md#hlr-vis-004-choice-of-the-navigation-source) | Choice of the navigation source | C | 3 | 2 | 2 |
+| [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer) | Fault records of the vision computer | C | 9 | 1 | 3 |
+| [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification) | Rectification | C | 11 | 10 | 1 |
+| [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks) | Picture checks | C | 8 | 5 | 2 |
+| [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check) | Alignment check | C | 6 | 5 | 2 |
+| [HLR-VIS-013](SRS-HLR.md#hlr-vis-013-persistence-of-the-camera-checks) | Persistence of the camera checks | C | 2 | 1 | 2 |
+| [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching) | Stereo matching | C | 17 | 17 | 2 |
+| [HLR-VIS-021](SRS-HLR.md#hlr-vis-021-ground-removal) | Ground removal | C | 2 | 2 | 2 |
+| [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings) | Sightings | C | 6 | 6 | 2 |
+| [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map) | Obstacle map | C | 13 | 13 | 4 |
+| [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity) | Obstacles and their identity | C | 7 | 7 | 5 |
+| [HLR-VIS-032](SRS-HLR.md#hlr-vis-032-stable-obstacles-only) | Stable obstacles only | C | 3 | 2 | 3 |
+| [HLR-VIS-040](SRS-HLR.md#hlr-vis-040-sensed-obstacle-report) | Sensed-obstacle report | C | 3 | 2 | 2 |
+| [HLR-VIS-041](SRS-HLR.md#hlr-vis-041-report-status) | Report status | C | 2 | 1 | 3 |
+| [HLR-VIS-042](SRS-HLR.md#hlr-vis-042-report-sending) | Report sending | C | 1 | 0 | 1 |
+| [HLR-VIS-043](SRS-HLR.md#hlr-vis-043-pace-check) | Pace check | C | 2 | 1 | 2 |
 
 ## Detail
 
@@ -370,7 +391,7 @@ Tests naming this HLR: [`time_queries_and_current_partition`](../../tests/unit/t
 
 ### HLR-AZOS-003 Time-triggered process release
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185), [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`process_enable_rules`](../../tests/unit/test_azos.c#L511)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`releases_follow_schedule_table`](../../tests/unit/test_azos.c#L255), [`process_enable_rules`](../../tests/unit/test_azos.c#L511)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -392,7 +413,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-AZOS-004 Multi-rate scheduling
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185), [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`multirate_major_period`](../../tests/unit/test_azos.c#L273)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -577,12 +598,12 @@ Tests naming this HLR: [`frame_deadline_missed`](../../tests/unit/test_azos.c#L3
 | [LLR-AZOS-LOG-001](SDD-LLR.md#llr-azos-log-001) | [`log_write`](../../kernel/src/azos_hm.c#L44) (azos_hm.c) | [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-LOG-002](SDD-LLR.md#llr-azos-log-002) | [`azos_log_count`](../../kernel/src/azos_hm.c#L180) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
 | [LLR-AZOS-LOG-003](SDD-LLR.md#llr-azos-log-003) | [`azos_log_read`](../../kernel/src/azos_hm.c#L194) (azos_hm.c) | [`event_log_wraps`](../../tests/unit/test_azos.c#L556) |
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880) |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881) |
 | [LLR-FCS-HLT-020](SDD-LLR.md#llr-fcs-hlt-020) | [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
 
 ### HLR-AZOS-014 Watchdog and release-sequence monitoring
 
-Tests naming this HLR: [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L458), [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
+Tests naming this HLR: [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L459), [`watchdog_needs_complete_sequence`](../../tests/unit/test_azos.c#L493)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -635,7 +656,7 @@ Tests naming this HLR: [`crc32_known_answer`](../../tests/unit/test_azos.c#L595)
 
 ### HLR-AZOS-017 Execution statistics
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185), [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`utilisation_is_measured`](../../tests/unit/test_azos.c#L543)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1193,7 +1214,7 @@ Tests naming this HLR: [`t_fault_catalogues`](../../tests/unit/test_params.c#L20
 
 ### HLR-AZOS-070 Execution clock and frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881), [`frame_deadline_missed`](../../tests/unit/test_azos.c#L334), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1209,7 +1230,7 @@ Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenari
 
 ### HLR-AZOS-071 Host execution clock: processor time
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1226,7 +1247,7 @@ Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenari
 
 ### HLR-AZOS-072 Host frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880), [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881), [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1238,11 +1259,11 @@ Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenari
 
 ### HLR-AZOS-073 Timing fault injection
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-HAL-SITL-701](SDD-LLR.md#llr-hal-sitl-701) | [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1742) (hal_sitl_bus.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880) |
+| [LLR-HAL-SITL-701](SDD-LLR.md#llr-hal-sitl-701) | [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1742) (hal_sitl_bus.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881) |
 | [LLR-PORT-HOST-705](SDD-LLR.md#llr-port-host-705) | [`azos_port_host_burn`](../../ports/host/azos_port_host.c#L267) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-PORT-HOST-706](SDD-LLR.md#llr-port-host-706) | [`azos_port_host_wait`](../../ports/host/azos_port_host.c#L286) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
@@ -1294,7 +1315,7 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 
 ### HLR-HAL-004 Latched cockpit pushbuttons
 
-Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L643)
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L644)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1302,7 +1323,7 @@ Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_s
 
 ### HLR-HAL-005 Actuator and engine outputs
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L440)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1311,7 +1332,7 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 ### HLR-HAL-006 Cross-channel data link
 
-Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L530)
+Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L531)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1320,7 +1341,7 @@ Tests naming this HLR: [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#
 
 ### HLR-HAL-007 Data bus, maintenance port and non-volatile memory
 
-Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L767)
+Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L768)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1333,7 +1354,7 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 
 ### HLR-HAL-008 Crew annunciator outputs
 
-Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L643)
+Tests naming this HLR: [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L644)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1899,9 +1920,39 @@ Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_sce
 | [LLR-HAL-MCE-005](SDD-LLR.md#llr-hal-mce-005) | [`mce_icd_sts2_encode`](../../hal/drivers/mce_icd.c#L94) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_mce_backup`](../../tests/unit/test_act.c#L808) |
 | [LLR-HAL-MCE-006](SDD-LLR.md#llr-hal-mce-006) | [`mce_icd_sts2_decode`](../../hal/drivers/mce_icd.c#L119) (mce_icd.c) | [`t_act_mce_protocol`](../../tests/unit/test_act.c#L151), [`t_mce_backup`](../../tests/unit/test_act.c#L808) |
 
+### HLR-HAL-100 Sensed-obstacle report serialisation
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-HAL-VIS-001](SDD-LLR.md#llr-hal-vis-001) | [`put_le`](../../hal/drivers/vis_icd.c#L19) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-002](SDD-LLR.md#llr-hal-vis-002) | [`put_f32`](../../hal/drivers/vis_icd.c#L35) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-003](SDD-LLR.md#llr-hal-vis-003) | [`get_le`](../../hal/drivers/vis_icd.c#L48) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-004](SDD-LLR.md#llr-hal-vis-004) | [`get_f32`](../../hal/drivers/vis_icd.c#L65) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-005](SDD-LLR.md#llr-hal-vis-005) | [`as_s32`](../../hal/drivers/vis_icd.c#L80) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-006](SDD-LLR.md#llr-hal-vis-006) | [`encode_hdr`](../../hal/drivers/vis_icd.c#L99) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-007](SDD-LLR.md#llr-hal-vis-007) | [`encode_rec`](../../hal/drivers/vis_icd.c#L121) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-008](SDD-LLR.md#llr-hal-vis-008) | [`decode_rec`](../../hal/drivers/vis_icd.c#L147) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-009](SDD-LLR.md#llr-hal-vis-009) | [`vis_icd_len`](../../hal/drivers/vis_icd.c#L178) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-010](SDD-LLR.md#llr-hal-vis-010) | [`vis_icd_encode`](../../hal/drivers/vis_icd.c#L192) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-011](SDD-LLR.md#llr-hal-vis-011) | [`vis_icd_crc`](../../hal/drivers/vis_icd.c#L217) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203) |
+| [LLR-HAL-VIS-014](SDD-LLR.md#llr-hal-vis-014) | [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203), [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+| [LLR-PRM-HAL-VIS-001](SDD-LLR.md#llr-prm-hal-vis-001) | [`HAL_VISION_PARAMS_H`](../../hal/include/hal_vision_params.h#L18) (hal_vision_params.h) | *none* |
+
+### HLR-HAL-101 Sensed-obstacle report checks
+
+Tests naming this HLR: [`s_links`](../../tests/scenarios/test_vision_flights.c#L175), [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-HAL-VIS-012](SDD-LLR.md#llr-hal-vis-012) | [`check_rec`](../../hal/drivers/vis_icd.c#L247) (vis_icd.c) | [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+| [LLR-HAL-VIS-013](SDD-LLR.md#llr-hal-vis-013) | [`vis_icd_check`](../../hal/drivers/vis_icd.c#L281) (vis_icd.c) | [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+| [LLR-HAL-VIS-014](SDD-LLR.md#llr-hal-vis-014) | [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323) (vis_icd.c) | [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203), [`t_icd_checks`](../../tests/unit/test_vision.c#L262) |
+
 ### HLR-FCS-001 Partitioned lane software
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L728)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L729)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1932,7 +1983,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-002 Triplex lanes with dissimilar control laws
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1950,7 +2001,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-003 Lane state
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L475)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L476)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1964,7 +2015,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-010 Sensor acquisition and exchange
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L497), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L530), [`t_util_median`](../../tests/unit/test_fcs.c#L50), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L768)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L498), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L531), [`t_util_median`](../../tests/unit/test_fcs.c#L50), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L768)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -1988,7 +2039,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-011 Sensor value voting
 
-Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L497), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_vote_angle`](../../tests/unit/test_fcs.c#L82)
+Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L498), [`t_vote_value`](../../tests/unit/test_fcs.c#L62), [`t_vote_angle`](../../tests/unit/test_fcs.c#L82)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2012,7 +2063,7 @@ Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scena
 
 ### HLR-FCS-012 Sensor failure detection and isolation
 
-Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L497), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L514), [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807)
+Tests naming this HLR: [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L498), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515), [`t_vote_inputs_monitored`](../../tests/unit/test_fcs.c#L807)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2042,7 +2093,7 @@ Tests naming this HLR: [`t_vote_majority`](../../tests/unit/test_fcs.c#L96), [`t
 
 ### HLR-FCS-014 Output command voting
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L440), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L458)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L459)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2061,7 +2112,7 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 ### HLR-FCS-015 Cross-lane monitoring
 
-Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L440), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L458), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L475), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L530)
+Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L459), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L476), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L531)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2077,7 +2128,7 @@ Tests naming this HLR: [`s_lane_hardover`](../../tests/scenarios/test_scenarios.
 
 ### HLR-FCS-016 Lane self-monitoring and output engagement
 
-Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L440)
+Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2096,7 +2147,7 @@ Tests naming this HLR: [`s_power_up`](../../tests/scenarios/test_scenarios.c#L18
 
 ### HLR-FCS-017 Lane equalisation
 
-Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L475), [`t_claw_equalize`](../../tests/unit/test_fcs.c#L277)
+Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L476), [`t_claw_equalize`](../../tests/unit/test_fcs.c#L277)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2119,7 +2170,7 @@ Tests naming this HLR: [`s_lane_power_cycle_and_reset`](../../tests/scenarios/te
 
 ### HLR-FCS-018 FCC reset and re-engagement
 
-Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenarios.c#L488), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L475)
+Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenarios.c#L488), [`s_lane_power_cycle_and_reset`](../../tests/scenarios/test_scenarios.c#L476)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2144,7 +2195,7 @@ Tests naming this HLR: [`s_rejoin_limit`](../../tests/scenarios/test_elec_scenar
 
 ### HLR-FCS-020 Attitude and angular rates
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L514), [`t_util_wrap`](../../tests/unit/test_fcs.c#L39)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515), [`t_util_wrap`](../../tests/unit/test_fcs.c#L39)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2160,7 +2211,7 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 
 ### HLR-FCS-021 Velocity and position
 
-Tests naming this HLR: [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L344)
+Tests naming this HLR: [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L345)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2206,7 +2257,7 @@ Tests naming this HLR: [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L
 
 ### HLR-FCS-030 Pilot inceptor shaping
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L274), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L364)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L365)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2215,7 +2266,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-031 Flight phase
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L210), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L274), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L379), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L625)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L380), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L626)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2230,7 +2281,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-032 Control law selection and reversion
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L514)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2249,7 +2300,7 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 
 ### HLR-FCS-033 Low-speed velocity command and position hold
 
-Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L274), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L344), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L364)
+Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L345), [`s_translational_rate`](../../tests/scenarios/test_scenarios.c#L365)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2272,7 +2323,7 @@ Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-034 Forward-flight mode
 
-Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L379), [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L70)
+Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L380), [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L70)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2297,7 +2348,7 @@ Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-035 Heading hold and turn coordination
 
-Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L379), [`t_turn_coordination_speed`](../../tests/unit/test_safety.c#L236)
+Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L380), [`t_turn_coordination_speed`](../../tests/unit/test_safety.c#L236)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2314,7 +2365,7 @@ Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test
 
 ### HLR-FCS-036 Vertical axis control
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L274), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L344), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L379)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`s_hover_hold_in_wind`](../../tests/scenarios/test_scenarios.c#L345), [`s_cruise_speed_and_heading`](../../tests/scenarios/test_scenarios.c#L380)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2334,7 +2385,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-037 Autopilot modes
 
-Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L402), [`t_nav_holds_track`](../../tests/unit/test_safety.c#L584)
+Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L403), [`t_nav_holds_track`](../../tests/unit/test_safety.c#L584)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2368,7 +2419,7 @@ Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_s
 
 ### HLR-FCS-048 Automatic hover
 
-Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L402)
+Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn.c#L143), [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn.c#L218), [`s_auto_hover_from_cruise`](../../tests/scenarios/test_scenarios.c#L403)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2395,7 +2446,7 @@ Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn
 
 ### HLR-FCS-038 Automatic take-off and landing
 
-Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_scenarios.c#L298)
+Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_scenarios.c#L299)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2415,7 +2466,7 @@ Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_sce
 
 ### HLR-FCS-039 Autorotation assistance
 
-Tests naming this HLR: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L625)
+Tests naming this HLR: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L626)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2466,7 +2517,7 @@ Tests naming this HLR: [`t_util_limits`](../../tests/unit/test_fcs.c#L21), [`t_c
 
 ### HLR-FCS-041 NORMAL law
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L274), [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`t_claw_normal_agree`](../../tests/unit/test_fcs.c#L211)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2498,7 +2549,7 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 
 ### HLR-FCS-042 DEGRADED law
 
-Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L514), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L228)
+Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515), [`t_claw_degraded_agree`](../../tests/unit/test_fcs.c#L228)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2556,7 +2607,7 @@ Tests naming this HLR: [`t_claw_direct`](../../tests/unit/test_fcs.c#L238)
 
 ### HLR-FCS-044 On-ground control
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L274), [`t_claw_ground`](../../tests/unit/test_fcs.c#L260)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`t_claw_ground`](../../tests/unit/test_fcs.c#L260)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2614,7 +2665,7 @@ Tests naming this HLR: [`t_claw_limits_and_mixing`](../../tests/unit/test_fcs.c#
 
 ### HLR-FCS-046 Law-change transients
 
-Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L274), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L390)
+Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenarios.c#L275), [`t_claw_transition_fade`](../../tests/unit/test_fcs.c#L390)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2686,7 +2737,7 @@ Tests naming this HLR: [`s_cue_pull_through_stop_nr_settles`](../../tests/scenar
 
 ### HLR-FCS-050 Engine control
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L210), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L600)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L601)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2718,7 +2769,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-051 Engine start and start abort
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L210), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L600)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L601)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2733,7 +2784,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-052 Fuel scheduling
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L210), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L600)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L601)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2749,7 +2800,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-053 Rotor speed governing
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L210), [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L245)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L246)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2772,7 +2823,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-054 Engine limits
 
-Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L245), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L549)
+Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenarios.c#L246), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2796,7 +2847,7 @@ Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenario
 
 ### HLR-FCS-055 Engine failure detection
 
-Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L549), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L573), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L625)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L626)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2812,7 +2863,7 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 
 ### HLR-FCS-056 One engine inoperative
 
-Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L549), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L573), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1323)
+Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1324)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2861,7 +2912,7 @@ Tests naming this HLR: [`s_lane_restart_resumes_engines`](../../tests/scenarios/
 
 ### HLR-FCS-058 Torque sharing
 
-Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L549)
+Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2877,7 +2928,7 @@ Tests naming this HLR: [`s_one_engine_inoperative`](../../tests/scenarios/test_s
 
 ### HLR-FCS-059 Automatic relight
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L573), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1323)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_blowout_low_hover`](../../tests/scenarios/test_scenarios.c#L1324)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2902,7 +2953,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 ### HLR-FCS-049 Flight idle
 
-Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1060), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L1138)
+Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1061), [`s_flight_idle_floor`](../../tests/scenarios/test_scenarios.c#L1139)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2918,7 +2969,7 @@ Tests naming this HLR: [`s_scenario_library`](../../tests/scenarios/test_scenari
 
 ### HLR-FCS-060 Power-up BIT
 
-Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120), [`s_pbit_ccdl_timeout`](../../tests/scenarios/test_bit_scenarios.c#L153), [`s_power_up`](../../tests/scenarios/test_scenarios.c#L185)
+Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120), [`s_pbit_ccdl_timeout`](../../tests/scenarios/test_bit_scenarios.c#L153), [`s_power_up`](../../tests/scenarios/test_scenarios.c#L186)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2944,7 +2995,7 @@ Tests naming this HLR: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-061 Fault detection and tracking
 
-Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L573), [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L767), [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880)
+Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L768), [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -2957,7 +3008,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 | [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L233) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168) |
 | [LLR-FCS-HLT-005](SDD-LLR.md#llr-fcs-hlt-005) | [`fault_active`](../../apps/fcs/src/fcs_health.c#L307) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-006](SDD-LLR.md#llr-fcs-hlt-006) | [`persist`](../../apps/fcs/src/fcs_health.c#L328) (fcs_health.c) | *none* |
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880) |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L530) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L372) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L530) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L530) (fcs_health.c) | *none* |
@@ -2987,7 +3038,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 
 ### HLR-FCS-062 Fault log
 
-Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L767), [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224)
+Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenarios/test_scenarios.c#L768), [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638), [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L168), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3042,7 +3093,7 @@ Tests naming this HLR: [`s_fault_log_survives_power_cycle`](../../tests/scenario
 
 ### HLR-FCS-065 Initiated BIT
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232), [`s_ibit`](../../tests/scenarios/test_scenarios.c#L750)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232), [`s_ibit`](../../tests/scenarios/test_scenarios.c#L751)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3065,7 +3116,7 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-072 Crew alerting
 
-Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L210), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L440), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L458), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L497), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L514), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L530), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L549), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L573), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L600), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L625), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L643), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302)
+Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c#L211), [`s_lane_hardover`](../../tests/scenarios/test_scenarios.c#L441), [`s_lane_halt`](../../tests/scenarios/test_scenarios.c#L459), [`s_single_sensor_bias`](../../tests/scenarios/test_scenarios.c#L498), [`s_attitude_loss_reversion`](../../tests/scenarios/test_scenarios.c#L515), [`s_ccdl_babble`](../../tests/scenarios/test_scenarios.c#L531), [`s_one_engine_inoperative`](../../tests/scenarios/test_scenarios.c#L550), [`s_engine_relight`](../../tests/scenarios/test_scenarios.c#L574), [`s_engine_hung_start`](../../tests/scenarios/test_scenarios.c#L601), [`s_autorotation_entry`](../../tests/scenarios/test_scenarios.c#L626), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L644), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3093,7 +3144,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
-Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L301), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L643)
+Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`s_battery_only`](../../tests/scenarios/test_elec_scenarios.c#L301), [`s_master_warning_caution`](../../tests/scenarios/test_scenarios.c#L644)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3127,18 +3178,18 @@ Tests naming this HLR: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios
 
 ### HLR-FCS-202 Missed frame deadline
 
-Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880)
+Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880) |
+| [LLR-FCS-HLT-007](SDD-LLR.md#llr-fcs-hlt-007) | [`os_events`](../../apps/fcs/src/fcs_health.c#L350) (fcs_health.c) | [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881) |
 | [LLR-FCS-MNT-005](SDD-LLR.md#llr-fcs-mnt-005) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_maint_names`](../../tests/unit/test_params.c#L224) |
 | [LLR-FCS-MNT-601](SDD-LLR.md#llr-fcs-mnt-601) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`s_act_channel_reset`](../../tests/scenarios/test_act_scenarios.c#L311) |
 | [LLR-FCS-MNT-602](SDD-LLR.md#llr-fcs-mnt-602) | [`fcs_fault_name`](../../apps/fcs/src/fcs_maint.c#L143) (fcs_maint.c) | [`t_fault_log_v3`](../../tests/unit/test_fcs.c#L638) |
 
 ### HLR-FCS-080 Maintenance mode
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L690), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L716)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L691), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L717)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3161,7 +3212,7 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-081 Servo rigging
 
-Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L690), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L728), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L369)
+Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L691), [`s_health_partition_cannot_drive_servos_in_flight`](../../tests/scenarios/test_scenarios.c#L729), [`t_claw_rigging`](../../tests/unit/test_fcs.c#L369)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3180,7 +3231,7 @@ Tests naming this HLR: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.
 
 ### HLR-FCS-082 Maintenance terminal
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L690), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L716), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L691), [`s_maintenance_interlocks`](../../tests/scenarios/test_scenarios.c#L717), [`t_record_intermittent`](../../tests/unit/test_fcs_faults.c#L305)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3216,7 +3267,7 @@ Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_
 
 ### HLR-FCS-083 Engine start inhibit
 
-Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L690)
+Tests naming this HLR: [`s_maintenance_and_rigging`](../../tests/scenarios/test_scenarios.c#L691)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -3477,7 +3528,7 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 
 ### HLR-FCS-164 Drive-train crew alerts
 
-Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L206), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L258), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L332), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L356), [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L370), [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1060), [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L494)
+Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143), [`d_fuel_starvation`](../../tests/scenarios/test_drivetrain_scn.c#L184), [`d_fuel_pumps_and_filter`](../../tests/scenarios/test_drivetrain_scn.c#L206), [`d_mgb_oil_loss`](../../tests/scenarios/test_drivetrain_scn.c#L233), [`d_chip_lights`](../../tests/scenarios/test_drivetrain_scn.c#L258), [`d_engine_oil`](../../tests/scenarios/test_drivetrain_scn.c#L277), [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306), [`d_low_fuel`](../../tests/scenarios/test_drivetrain_scn.c#L332), [`d_fuel_leak`](../../tests/scenarios/test_drivetrain_scn.c#L356), [`d_vibration`](../../tests/scenarios/test_drivetrain_scn.c#L370), [`s_scenario_library`](../../tests/scenarios/test_scenarios.c#L1061), [`t_monitors`](../../tests/unit/test_drivetrain.c#L444), [`t_monitor_inhibits`](../../tests/unit/test_drivetrain.c#L494)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6241,3 +6292,253 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 |---|---|---|
 | [LLR-BCU-OUT-001](SDD-LLR.md#llr-bcu-out-001) | [`outputs`](../../apps/backup/bcu.c#L534) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
 | [LLR-BCU-OUT-002](SDD-LLR.md#llr-bcu-out-002) | [`outputs`](../../apps/backup/bcu.c#L534) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
+
+### HLR-VIS-001 Vision computer configuration
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-PRM-VIS-001](SDD-LLR.md#llr-prm-vis-001) | [`VIS_PARAMS_H`](../../apps/vision/include/vis_params.h#L18) (vis_params.h) | *none* |
+| [LLR-VIS-APP-016](SDD-LLR.md#llr-vis-app-016) | [`proc_input`](../../apps/vision/src/vis_app.c#L589) (vis_app.c) | *none* |
+| [LLR-VIS-APP-017](SDD-LLR.md#llr-vis-app-017) | [`proc_step`](../../apps/vision/src/vis_app.c#L608) (vis_app.c) | *none* |
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
+| [LLR-VIS-APP-020](SDD-LLR.md#llr-vis-app-020) | [`sense_init`](../../apps/vision/src/vis_app.c#L716) (vis_app.c) | *none* |
+| [LLR-VIS-APP-021](SDD-LLR.md#llr-vis-app-021) | [`report_init`](../../apps/vision/src/vis_app.c#L746) (vis_app.c) | *none* |
+| [LLR-VIS-APP-022](SDD-LLR.md#llr-vis-app-022) | [`set_proc`](../../apps/vision/src/vis_app.c#L761) (vis_app.c) | *none* |
+| [LLR-VIS-APP-023](SDD-LLR.md#llr-vis-app-023) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-APP-024](SDD-LLR.md#llr-vis-app-024) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-APP-025](SDD-LLR.md#llr-vis-app-025) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+
+### HLR-VIS-002 Picture work in bounded releases
+
+Tests naming this HLR: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-013](SDD-LLR.md#llr-vis-app-013) | [`start_pair`](../../apps/vision/src/vis_app.c#L492) (vis_app.c) | *none* |
+| [LLR-VIS-APP-014](SDD-LLR.md#llr-vis-app-014) | [`cams_read`](../../apps/vision/src/vis_app.c#L525) (vis_app.c) | *none* |
+| [LLR-VIS-APP-017](SDD-LLR.md#llr-vis-app-017) | [`proc_step`](../../apps/vision/src/vis_app.c#L608) (vis_app.c) | *none* |
+| [LLR-VIS-PIP-002](SDD-LLR.md#llr-vis-pip-002) | [`vis_pipe_start`](../../apps/vision/src/vis_pipe.c#L55) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+
+### HLR-VIS-003 Navigation at the exposure
+
+Tests naming this HLR: [`t_nav_at`](../../tests/unit/test_vision.c#L997)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-005](SDD-LLR.md#llr-vis-app-005) | [`wrap_pi`](../../apps/vision/src/vis_app.c#L168) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
+| [LLR-VIS-APP-007](SDD-LLR.md#llr-vis-app-007) | [`nav_mix`](../../apps/vision/src/vis_app.c#L254) (vis_app.c) | [`t_nav_at`](../../tests/unit/test_vision.c#L997) |
+| [LLR-VIS-APP-008](SDD-LLR.md#llr-vis-app-008) | [`vis_nav_at`](../../apps/vision/src/vis_app.c#L290) (vis_app.c) | [`t_nav_at`](../../tests/unit/test_vision.c#L997) |
+| [LLR-VIS-APP-009](SDD-LLR.md#llr-vis-app-009) | [`nav_carry`](../../apps/vision/src/vis_app.c#L329) (vis_app.c) | *none* |
+| [LLR-VIS-APP-010](SDD-LLR.md#llr-vis-app-010) | [`nav_read_all`](../../apps/vision/src/vis_app.c#L359) (vis_app.c) | *none* |
+| [LLR-VIS-APP-013](SDD-LLR.md#llr-vis-app-013) | [`start_pair`](../../apps/vision/src/vis_app.c#L492) (vis_app.c) | *none* |
+| [LLR-VIS-APP-016](SDD-LLR.md#llr-vis-app-016) | [`proc_input`](../../apps/vision/src/vis_app.c#L589) (vis_app.c) | *none* |
+
+### HLR-VIS-004 Choice of the navigation source
+
+Tests naming this HLR: [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_nav_choose`](../../tests/unit/test_vision.c#L955)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-005](SDD-LLR.md#llr-vis-app-005) | [`wrap_pi`](../../apps/vision/src/vis_app.c#L168) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
+| [LLR-VIS-APP-006](SDD-LLR.md#llr-vis-app-006) | [`vis_nav_choose`](../../apps/vision/src/vis_app.c#L197) (vis_app.c) | [`t_nav_choose`](../../tests/unit/test_vision.c#L955) |
+| [LLR-VIS-APP-010](SDD-LLR.md#llr-vis-app-010) | [`nav_read_all`](../../apps/vision/src/vis_app.c#L359) (vis_app.c) | *none* |
+
+### HLR-VIS-005 Fault records of the vision computer
+
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202), [`t_catalogue`](../../tests/unit/test_vision.c#L1146)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-001](SDD-LLR.md#llr-vis-app-001) | [`vis_fault_catalogue`](../../apps/vision/src/vis_app.c#L83) (vis_app.c) | [`t_catalogue`](../../tests/unit/test_vision.c#L1146) |
+| [LLR-VIS-APP-002](SDD-LLR.md#llr-vis-app-002) | [`release`](../../apps/vision/src/vis_app.c#L98) (vis_app.c) | *none* |
+| [LLR-VIS-APP-003](SDD-LLR.md#llr-vis-app-003) | [`fault_edge`](../../apps/vision/src/vis_app.c#L119) (vis_app.c) | *none* |
+| [LLR-VIS-APP-015](SDD-LLR.md#llr-vis-app-015) | [`publish`](../../apps/vision/src/vis_app.c#L558) (vis_app.c) | *none* |
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
+| [LLR-VIS-APP-023](SDD-LLR.md#llr-vis-app-023) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-APP-024](SDD-LLR.md#llr-vis-app-024) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-APP-025](SDD-LLR.md#llr-vis-app-025) | [`vis_app_init`](../../apps/vision/src/vis_app.c#L804) (vis_app.c) | *none* |
+| [LLR-VIS-CAT-001](SDD-LLR.md#llr-vis-cat-001) | [`VIS_FAULTS`](../../apps/vision/include/vis_faults.h#L87) (vis_faults.h) | *none* |
+
+### HLR-VIS-010 Rectification
+
+Tests naming this HLR: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-020](SDD-LLR.md#llr-vis-app-020) | [`sense_init`](../../apps/vision/src/vis_app.c#L716) (vis_app.c) | *none* |
+| [LLR-VIS-PIP-001](SDD-LLR.md#llr-vis-pip-001) | [`vis_pipe_init`](../../apps/vision/src/vis_pipe.c#L25) (vis_pipe.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-001](SDD-LLR.md#llr-vis-rct-001) | [`mat_mul`](../../apps/vision/src/vis_rect.c#L18) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-002](SDD-LLR.md#llr-vis-rct-002) | [`rot_vector`](../../apps/vision/src/vis_rect.c#L40) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-003](SDD-LLR.md#llr-vis-rct-003) | [`nominal`](../../apps/vision/src/vis_rect.c#L78) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-004](SDD-LLR.md#llr-vis-rct-004) | [`vis_lens_project`](../../apps/vision/src/vis_rect.c#L102) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-005](SDD-LLR.md#llr-vis-rct-005) | [`lut_build`](../../apps/vision/src/vis_rect.c#L128) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-006](SDD-LLR.md#llr-vis-rct-006) | [`line_ok`](../../apps/vision/src/vis_rect.c#L165) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-007](SDD-LLR.md#llr-vis-rct-007) | [`valid_rect`](../../apps/vision/src/vis_rect.c#L186) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-008](SDD-LLR.md#llr-vis-rct-008) | [`vis_rect_build`](../../apps/vision/src/vis_rect.c#L232) (vis_rect.c) | [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351) |
+| [LLR-VIS-RCT-009](SDD-LLR.md#llr-vis-rct-009) | [`vis_rect_rows`](../../apps/vision/src/vis_rect.c#L300) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+
+### HLR-VIS-011 Picture checks
+
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
+| [LLR-VIS-APP-014](SDD-LLR.md#llr-vis-app-014) | [`cams_read`](../../apps/vision/src/vis_app.c#L525) (vis_app.c) | *none* |
+| [LLR-VIS-APP-016](SDD-LLR.md#llr-vis-app-016) | [`proc_input`](../../apps/vision/src/vis_app.c#L589) (vis_app.c) | *none* |
+| [LLR-VIS-MON-001](SDD-LLR.md#llr-vis-mon-001) | [`vis_pic_clear`](../../apps/vision/src/vis_mon.c#L15) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-MON-002](SDD-LLR.md#llr-vis-mon-002) | [`vis_pic_rows`](../../apps/vision/src/vis_mon.c#L32) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-MON-003](SDD-LLR.md#llr-vis-mon-003) | [`vis_pic_check`](../../apps/vision/src/vis_mon.c#L56) (vis_mon.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+| [LLR-VIS-PIP-012](SDD-LLR.md#llr-vis-pip-012) | [`pics_ok`](../../apps/vision/src/vis_pipe.c#L324) (vis_pipe.c) | [`t_picture_checks`](../../tests/unit/test_vision.c#L866) |
+
+### HLR-VIS-012 Alignment check
+
+Tests naming this HLR: [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
+| [LLR-VIS-MON-004](SDD-LLR.md#llr-vis-mon-004) | [`vis_align_clear`](../../apps/vision/src/vis_mon.c#L81) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-005](SDD-LLR.md#llr-vis-mon-005) | [`patch_sad`](../../apps/vision/src/vis_mon.c#L99) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-006](SDD-LLR.md#llr-vis-mon-006) | [`vis_align_patch`](../../apps/vision/src/vis_mon.c#L129) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-MON-007](SDD-LLR.md#llr-vis-mon-007) | [`vis_align_bad`](../../apps/vision/src/vis_mon.c#L176) (vis_mon.c) | [`t_alignment`](../../tests/unit/test_vision.c#L906) |
+| [LLR-VIS-PIP-011](SDD-LLR.md#llr-vis-pip-011) | [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356) (vis_pipe.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+
+### HLR-VIS-013 Persistence of the camera checks
+
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`t_check_persistence`](../../tests/unit/test_vision.c#L1033)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-004](SDD-LLR.md#llr-vis-app-004) | [`vis_check_update`](../../apps/vision/src/vis_app.c#L148) (vis_app.c) | [`t_check_persistence`](../../tests/unit/test_vision.c#L1033) |
+| [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
+
+### HLR-VIS-020 Stereo matching
+
+Tests naming this HLR: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-PIP-004](SDD-LLR.md#llr-vis-pip-004) | [`level_pic`](../../apps/vision/src/vis_pipe.c#L85) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-005](SDD-LLR.md#llr-vis-pip-005) | [`level_begin`](../../apps/vision/src/vis_pipe.c#L108) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-006](SDD-LLR.md#llr-vis-pip-006) | [`merge_row`](../../apps/vision/src/vis_pipe.c#L126) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-007](SDD-LLR.md#llr-vis-pip-007) | [`pyramid`](../../apps/vision/src/vis_pipe.c#L156) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-PIP-008](SDD-LLR.md#llr-vis-pip-008) | [`match_rows`](../../apps/vision/src/vis_pipe.c#L195) (vis_pipe.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-010](SDD-LLR.md#llr-vis-rct-010) | [`vis_pre_rows`](../../apps/vision/src/vis_rect.c#L334) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-011](SDD-LLR.md#llr-vis-rct-011) | [`vis_half_rows`](../../apps/vision/src/vis_rect.c#L415) (vis_rect.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-RCT-014](SDD-LLR.md#llr-vis-rct-014) | [`vis_hz_rows`](../../apps/vision/src/vis_rect.c#L370) (vis_rect.c) | [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-001](SDD-LLR.md#llr-vis-stm-001) | [`vis_match_begin`](../../apps/vision/src/vis_stereo.c#L21) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-002](SDD-LLR.md#llr-vis-stm-002) | [`col_row`](../../apps/vision/src/vis_stereo.c#L64) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-003](SDD-LLR.md#llr-vis-stm-003) | [`slide`](../../apps/vision/src/vis_stereo.c#L134) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-004](SDD-LLR.md#llr-vis-stm-004) | [`winners`](../../apps/vision/src/vis_stereo.c#L158) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-005](SDD-LLR.md#llr-vis-stm-005) | [`decide`](../../apps/vision/src/vis_stereo.c#L241) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-006](SDD-LLR.md#llr-vis-stm-006) | [`vis_match_row`](../../apps/vision/src/vis_stereo.c#L294) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-007](SDD-LLR.md#llr-vis-stm-007) | [`col_step`](../../apps/vision/src/vis_stereo.c#L97) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507) |
+| [LLR-VIS-STM-008](SDD-LLR.md#llr-vis-stm-008) | [`second_cost`](../../apps/vision/src/vis_stereo.c#L186) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+| [LLR-VIS-STM-009](SDD-LLR.md#llr-vis-stm-009) | [`right_best`](../../apps/vision/src/vis_stereo.c#L207) (vis_stereo.c) | [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446) |
+
+### HLR-VIS-021 Ground removal
+
+Tests naming this HLR: [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-GND-001](SDD-LLR.md#llr-vis-gnd-001) | [`vis_view_set`](../../apps/vision/src/vis_ground.c#L27) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-005](SDD-LLR.md#llr-vis-gnd-005) | [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+
+### HLR-VIS-022 Sightings
+
+Tests naming this HLR: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_floating`](../../tests/unit/test_vision.c#L769)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-GND-002](SDD-LLR.md#llr-vis-gnd-002) | [`vis_cells_clear`](../../apps/vision/src/vis_ground.c#L78) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-GND-003](SDD-LLR.md#llr-vis-gnd-003) | [`bin_of`](../../apps/vision/src/vis_ground.c#L114) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-004](SDD-LLR.md#llr-vis-gnd-004) | [`cell_add`](../../apps/vision/src/vis_ground.c#L155) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-005](SDD-LLR.md#llr-vis-gnd-005) | [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-GND-006](SDD-LLR.md#llr-vis-gnd-006) | [`vis_cells_hits`](../../apps/vision/src/vis_ground.c#L277) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-GND-007](SDD-LLR.md#llr-vis-gnd-007) | [`bin_start`](../../apps/vision/src/vis_ground.c#L137) (vis_ground.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+
+### HLR-VIS-030 Obstacle map
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-GEO-001](SDD-LLR.md#llr-vis-geo-001) | [`code_wrap`](../../apps/vision/src/vis_geo.c#L17) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-002](SDD-LLR.md#llr-vis-geo-002) | [`vis_geo_diff`](../../apps/vision/src/vis_geo.c#L35) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-003](SDD-LLR.md#llr-vis-geo-003) | [`vis_geo_scale`](../../apps/vision/src/vis_geo.c#L48) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-GEO-004](SDD-LLR.md#llr-vis-geo-004) | [`vis_geo_code`](../../apps/vision/src/vis_geo.c#L65) (vis_geo.c) | [`t_geo`](../../tests/unit/test_vision.c#L323) |
+| [LLR-VIS-MAP-001](SDD-LLR.md#llr-vis-map-001) | [`cell_at`](../../apps/vision/src/vis_map.c#L21) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-002](SDD-LLR.md#llr-vis-map-002) | [`line_empty`](../../apps/vision/src/vis_map.c#L36) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-003](SDD-LLR.md#llr-vis-map-003) | [`vis_map_reset`](../../apps/vision/src/vis_map.c#L63) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-004](SDD-LLR.md#llr-vis-map-004) | [`vis_map_place`](../../apps/vision/src/vis_map.c#L94) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692) |
+| [LLR-VIS-MAP-005](SDD-LLR.md#llr-vis-map-005) | [`vis_map_sight`](../../apps/vision/src/vis_map.c#L173) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-006](SDD-LLR.md#llr-vis-map-006) | [`vis_map_fade_rows`](../../apps/vision/src/vis_map.c#L258) (vis_map.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+| [LLR-VIS-MAP-015](SDD-LLR.md#llr-vis-map-015) | [`fade_of`](../../apps/vision/src/vis_map.c#L222) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-PIP-009](SDD-LLR.md#llr-vis-pip-009) | [`sight_cols`](../../apps/vision/src/vis_pipe.c#L239) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769) |
+| [LLR-VIS-PIP-010](SDD-LLR.md#llr-vis-pip-010) | [`map_rows`](../../apps/vision/src/vis_pipe.c#L293) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+
+### HLR-VIS-031 Obstacles and their identity
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-MAP-007](SDD-LLR.md#llr-vis-map-007) | [`root`](../../apps/vision/src/vis_map.c#L296) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-008](SDD-LLR.md#llr-vis-map-008) | [`vis_map_label_rows`](../../apps/vision/src/vis_map.c#L320) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-009](SDD-LLR.md#llr-vis-map-009) | [`vis_map_group_rows`](../../apps/vision/src/vis_map.c#L385) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-012](SDD-LLR.md#llr-vis-map-012) | [`box`](../../apps/vision/src/vis_map.c#L447) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608) |
+| [LLR-VIS-MAP-013](SDD-LLR.md#llr-vis-map-013) | [`identify`](../../apps/vision/src/vis_map.c#L509) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
+| [LLR-VIS-MAP-014](SDD-LLR.md#llr-vis-map-014) | [`vis_map_objects`](../../apps/vision/src/vis_map.c#L576) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
+| [LLR-VIS-PIP-010](SDD-LLR.md#llr-vis-pip-010) | [`map_rows`](../../apps/vision/src/vis_pipe.c#L293) (vis_pipe.c) | [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581) |
+
+### HLR-VIS-032 Stable obstacles only
+
+Tests naming this HLR: [`s_no_false_detection`](../../tests/scenarios/test_vision_flights.c#L288), [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-011](SDD-LLR.md#llr-vis-app-011) | [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396) (vis_app.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-012](SDD-LLR.md#llr-vis-app-012) | [`picture_done`](../../apps/vision/src/vis_app.c#L448) (vis_app.c) | *none* |
+| [LLR-VIS-MAP-013](SDD-LLR.md#llr-vis-map-013) | [`identify`](../../apps/vision/src/vis_map.c#L509) (vis_map.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827) |
+
+### HLR-VIS-040 Sensed-obstacle report
+
+Tests naming this HLR: [`s_hover_block`](../../tests/scenarios/test_vision_flights.c#L76), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-011](SDD-LLR.md#llr-vis-app-011) | [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396) (vis_app.c) | [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
+
+### HLR-VIS-041 Report status
+
+Tests naming this HLR: [`s_camera_failures`](../../tests/scenarios/test_vision_flights.c#L117), [`s_nav_and_alignment`](../../tests/scenarios/test_vision_flights.c#L145), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-015](SDD-LLR.md#llr-vis-app-015) | [`publish`](../../apps/vision/src/vis_app.c#L558) (vis_app.c) | *none* |
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+
+### HLR-VIS-042 Report sending
+
+Tests naming this HLR: [`s_links`](../../tests/scenarios/test_vision_flights.c#L175)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |
+
+### HLR-VIS-043 Pace check
+
+Tests naming this HLR: [`s_calibration_and_power`](../../tests/scenarios/test_vision_flights.c#L202), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-VIS-APP-018](SDD-LLR.md#llr-vis-app-018) | [`vis_report_build`](../../apps/vision/src/vis_app.c#L628) (vis_app.c) | [`t_take_and_report`](../../tests/unit/test_vision.c#L1061) |
+| [LLR-VIS-APP-019](SDD-LLR.md#llr-vis-app-019) | [`proc_report`](../../apps/vision/src/vis_app.c#L676) (vis_app.c) | *none* |

@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 91 | 1272 | 1060 |
+| 103 | 1377 | 1145 |
 
 ## Contents
 
@@ -42,7 +42,9 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [hal/drivers/mce_icd.c](#haldriversmce_icdc) (6)
 - [hal/drivers/obst_icd.c](#haldriversobst_icdc) (13)
 - [hal/drivers/spi.c](#haldriversspic) (14)
+- [hal/drivers/vis_icd.c](#haldriversvis_icdc) (14)
 - [hal/include/hal_params.h](#halincludehal_paramsh) (1)
+- [hal/include/hal_vision_params.h](#halincludehal_vision_paramsh) (1)
 - [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (12)
 - [hal/sitl/hal_sitl_bus.c](#halsitlhal_sitl_busc) (85)
 - [apps/backup/bcu.c](#appsbackupbcuc) (28)
@@ -105,6 +107,16 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_tail.c](#appsfcssrcfcs_tailc) (11)
 - [apps/fcs/src/fcs_util.c](#appsfcssrcfcs_utilc) (8)
 - [apps/fcs/src/fcs_vote.c](#appsfcssrcfcs_votec) (19)
+- [apps/vision/include/vis_faults.h](#appsvisionincludevis_faultsh) (1)
+- [apps/vision/include/vis_params.h](#appsvisionincludevis_paramsh) (1)
+- [apps/vision/src/vis_app.c](#appsvisionsrcvis_appc) (25)
+- [apps/vision/src/vis_geo.c](#appsvisionsrcvis_geoc) (4)
+- [apps/vision/src/vis_ground.c](#appsvisionsrcvis_groundc) (7)
+- [apps/vision/src/vis_map.c](#appsvisionsrcvis_mapc) (13)
+- [apps/vision/src/vis_mon.c](#appsvisionsrcvis_monc) (7)
+- [apps/vision/src/vis_pipe.c](#appsvisionsrcvis_pipec) (11)
+- [apps/vision/src/vis_rect.c](#appsvisionsrcvis_rectc) (12)
+- [apps/vision/src/vis_stereo.c](#appsvisionsrcvis_stereoc) (9)
 
 ## kernel/include/azos/azos_cbit_params.h
 
@@ -3058,6 +3070,122 @@ mag_frame_decode shall read STATUS, X, Y, Z and TEMP and return true when the CR
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors)
 - Verified by: [`t_spi_imu_mag`](../../tests/unit/test_buses.c#L335)
 
+## hal/drivers/vis_icd.c
+
+Source: [hal/drivers/vis_icd.c](../../hal/drivers/vis_icd.c)
+
+### LLR-HAL-VIS-001
+
+put_le shall write the n low bytes of the value at the offset, least significant first, and return the offset after them.
+
+- Function: [`put_le`](../../hal/drivers/vis_icd.c#L19)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-002
+
+put_f32 shall write the IEEE-754 bit pattern of the float with put_le (four bytes) and return the offset after it.
+
+- Function: [`put_f32`](../../hal/drivers/vis_icd.c#L35)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-003
+
+get_le shall return the n bytes at the offset, least significant first.
+
+- Function: [`get_le`](../../hal/drivers/vis_icd.c#L48)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-004
+
+get_f32 shall return the float whose IEEE-754 bit pattern is the four bytes at the offset (get_le).
+
+- Function: [`get_f32`](../../hal/drivers/vis_icd.c#L65)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-005
+
+as_s32 shall return the signed 32-bit value whose two's-complement pattern is the given unsigned value.
+
+- Function: [`as_s32`](../../hal/drivers/vis_icd.c#L80)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-006
+
+encode_hdr shall write the version byte, the message counter, the picture counter and the exposure time (four bytes each), the age (two bytes), the status byte and the obstacle count byte, HAL_VIS_RPT_HDR_BYTES in all.
+
+- Function: [`encode_hdr`](../../hal/drivers/vis_icd.c#L99)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-007
+
+encode_rec shall write the identity, confidence, flags and age bytes, the latitude and longitude codes (four bytes each), then the half length, half width, heading and top (put_f32), HAL_VIS_RPT_REC_BYTES in all.
+
+- Function: [`encode_rec`](../../hal/drivers/vis_icd.c#L121)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-008
+
+decode_rec shall give the fields of the obstacle serialised at the bytes given (LLR-HAL-VIS-007).
+
+- Function: [`decode_rec`](../../hal/drivers/vis_icd.c#L147)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-009
+
+vis_icd_len shall return HAL_VIS_RPT_HDR_BYTES + n x HAL_VIS_RPT_REC_BYTES + HAL_VIS_RPT_CRC_BYTES.
+
+- Function: [`vis_icd_len`](../../hal/drivers/vis_icd.c#L178)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-010
+
+vis_icd_encode shall return 0 and write nothing for a NULL report or buffer, a count above HAL_VIS_OBST_MAX or a buffer shorter than vis_icd_len(count); otherwise it shall write the header (LLR-HAL-VIS-006), each used obstacle in order (LLR-HAL-VIS-007) and the report's CRC field as given (four bytes), and return the length.
+
+- Function: [`vis_icd_encode`](../../hal/drivers/vis_icd.c#L192)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-011
+
+vis_icd_crc shall return the CRC-32 (hal_crc32_update from 0) of the serialised header (LLR-HAL-VIS-006) and of each used obstacle, at most HAL_VIS_OBST_MAX (LLR-HAL-VIS-007), in order: the CRC of every serialised byte before the CRC field; 0 for a NULL report. Pad bytes and unused entries shall not count.
+
+- Function: [`vis_icd_crc`](../../hal/drivers/vis_icd.c#L217)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203)
+
+### LLR-HAL-VIS-012
+
+check_rec shall return, checking in this order: VIS_ICD_E_ID for an identity 0; VIS_ICD_E_POS for a latitude code beyond +-HAL_VIS_LAT_MAX (the poles); VIS_ICD_E_SIZE for a half length or half width not above 0 or above HAL_VIS_SIZE_MAX; VIS_ICD_E_HDG for a heading not in 0 to below HAL_VIS_HDG_MAX; VIS_ICD_E_TOP for a top below HAL_VIS_TOP_MIN or above HAL_VIS_TOP_MAX; VIS_ICD_E_CONF for a confidence above HAL_VIS_CONF_MAX or a flag bit other than HAL_VIS_OF_OPEN and HAL_VIS_OF_NEW; and VIS_ICD_OK otherwise. A value that is not finite shall fail its check.
+
+- Function: [`check_rec`](../../hal/drivers/vis_icd.c#L247)
+- Parent HLRs: [HLR-HAL-101](SRS-HLR.md#hlr-hal-101-sensed-obstacle-report-checks)
+- Verified by: [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
+
+### LLR-HAL-VIS-013
+
+vis_icd_check shall return, checking in this order: VIS_ICD_E_VERSION for a version other than HAL_VIS_RPT_VERSION (bad = 0); VIS_ICD_E_COUNT for a count above HAL_VIS_OBST_MAX (bad = the count); then for each used obstacle in order the result of check_rec (bad = its index), and VIS_ICD_E_ID when its identity is that of an obstacle before it; VIS_ICD_OK otherwise (bad = 0). A NULL report shall give VIS_ICD_E_COUNT; bad may be NULL. The CRC is not checked here.
+
+- Function: [`vis_icd_check`](../../hal/drivers/vis_icd.c#L281)
+- Parent HLRs: [HLR-HAL-101](SRS-HLR.md#hlr-hal-101-sensed-obstacle-report-checks)
+- Verified by: [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
+
+### LLR-HAL-VIS-014
+
+vis_icd_decode shall clear the output and return: VIS_ICD_E_LENGTH for a NULL buffer or output or fewer bytes than the header; VIS_ICD_E_COUNT for a count byte above HAL_VIS_OBST_MAX (bad = the count); VIS_ICD_E_LENGTH for a length other than vis_icd_len(count); otherwise it shall decode the header, each obstacle (LLR-HAL-VIS-008) and the CRC field, and return VIS_ICD_E_CRC when hal_crc32 of the bytes before the CRC field differs from it, else the result of vis_icd_check (LLR-HAL-VIS-013) with its bad index. bad may be NULL.
+
+- Function: [`vis_icd_decode`](../../hal/drivers/vis_icd.c#L323)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation), [HLR-HAL-101](SRS-HLR.md#hlr-hal-101-sensed-obstacle-report-checks)
+- Verified by: [`t_icd_layout_round_trip`](../../tests/unit/test_vision.c#L203), [`t_icd_checks`](../../tests/unit/test_vision.c#L262)
+
 ## hal/include/hal_params.h
 
 Source: [hal/include/hal_params.h](../../hal/include/hal_params.h)
@@ -3068,6 +3196,18 @@ hal_params.h shall define each parameter of params/hal.ini with the value and ty
 
 - Function: [`HAL_PARAMS_H`](../../hal/include/hal_params.h#L19)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: *no test yet*
+
+## hal/include/hal_vision_params.h
+
+Source: [hal/include/hal_vision_params.h](../../hal/include/hal_vision_params.h)
+
+### LLR-PRM-HAL-VIS-001
+
+hal_vision_params.h shall define each parameter of params/hal_vision.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`HAL_VISION_PARAMS_H`](../../hal/include/hal_vision_params.h#L18)
+- Parent HLRs: [HLR-HAL-100](SRS-HLR.md#hlr-hal-100-sensed-obstacle-report-serialisation)
 - Verified by: *no test yet*
 
 ## hal/sitl/hal_sitl.c
@@ -3596,7 +3736,7 @@ An IMU read shall first keep the processor busy for the injected processor time 
 
 - Function: [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1742)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881)
 
 ### LLR-HAL-BUS-143
 
@@ -8048,7 +8188,7 @@ os_events shall read the AZOS event-log entries written since its last check (at
 
 - Function: [`os_events`](../../apps/fcs/src/fcs_health.c#L350)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log), [HLR-FCS-202](SRS-HLR.md#hlr-fcs-202-missed-frame-deadline)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L880)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L881)
 
 ### LLR-FCS-HLT-201
 
@@ -10645,3 +10785,763 @@ The supply voltage shall not be voted or compared across lanes (each lane is fed
 - Function: [`fcs_vote_sensors`](../../apps/fcs/src/fcs_vote.c#L562)
 - Parent HLRs: [HLR-FCS-011](SRS-HLR.md#hlr-fcs-011-sensor-value-voting), [HLR-FCS-013](SRS-HLR.md#hlr-fcs-013-discrete-signal-voting), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring)
 - Verified by: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L171), [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L270)
+
+## apps/vision/include/vis_faults.h
+
+Source: [apps/vision/include/vis_faults.h](../../apps/vision/include/vis_faults.h)
+
+### LLR-VIS-CAT-001
+
+vis_fault_t and VIS_FAULTS shall define every fault of faults/vision.ini with the code written there, and VIS_FAULTS shall list them in its order with their severity and text. VIS_FAULTS_MAINT shall list the same faults in the same order with their maintenance message.
+
+- Function: [`VIS_FAULTS`](../../apps/vision/include/vis_faults.h#L87)
+- Parent HLRs: [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+## apps/vision/include/vis_params.h
+
+Source: [apps/vision/include/vis_params.h](../../apps/vision/include/vis_params.h)
+
+### LLR-PRM-VIS-001
+
+vis_params.h shall define each parameter of params/vision.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`VIS_PARAMS_H`](../../apps/vision/include/vis_params.h#L18)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration)
+- Verified by: *no test yet*
+
+## apps/vision/src/vis_app.c
+
+Source: [apps/vision/src/vis_app.c](../../apps/vision/src/vis_app.c)
+
+### LLR-VIS-APP-001
+
+vis_fault_catalogue shall return a table with one entry per fault of VIS_FAULTS, in its order, whose code is VIS_FAULT_KCODE of the vision code and whose severity, name and meaning are those of the catalogue, and give the number of entries.
+
+- Function: [`vis_fault_catalogue`](../../apps/vision/src/vis_app.c#L83)
+- Parent HLRs: [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: [`t_catalogue`](../../tests/unit/test_vision.c#L1146)
+
+### LLR-VIS-APP-002
+
+release shall clear (azos_fault_clear) every active entry of the AZOS active-fault table that holds the code.
+
+- Function: [`release`](../../apps/vision/src/vis_app.c#L98)
+- Parent HLRs: [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-003
+
+fault_edge shall, when the fault is detected and its bit (1 shifted left by the code) is clear in the state word, set the bit, release the code (LLR-VIS-APP-002), record VIS_FAULT_KCODE of the code with the detail at the site (azos_fault_raise) and release it again, so that AZOS's de-duplication never hides the record; and when it is not detected, clear the bit.
+
+- Function: [`fault_edge`](../../apps/vision/src/vis_app.c#L119)
+- Parent HLRs: [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-004
+
+vis_check_update shall, for a good result, set the count of bad results to 0, count the good one (not above VIS_CHK_GOOD_N) and make the check good when the count reaches VIS_CHK_GOOD_N; for a bad result, set the count of good results to 0, count the bad one (not above VIS_CHK_BAD_N) and make the check bad when the count reaches VIS_CHK_BAD_N.
+
+- Function: [`vis_check_update`](../../apps/vision/src/vis_app.c#L148)
+- Parent HLRs: [HLR-VIS-013](SRS-HLR.md#hlr-vis-013-persistence-of-the-camera-checks)
+- Verified by: [`t_check_persistence`](../../tests/unit/test_vision.c#L1033)
+
+### LLR-VIS-APP-005
+
+wrap_pi shall return the angle less 2 pi when it is above pi, plus 2 pi when it is below -pi, and the angle otherwise (one turn at most is taken off or added).
+
+- Function: [`wrap_pi`](../../apps/vision/src/vis_app.c#L168)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure), [HLR-VIS-004](SRS-HLR.md#hlr-vis-004-choice-of-the-navigation-source)
+- Verified by: [`t_nav_choose`](../../tests/unit/test_vision.c#L955)
+
+### LLR-VIS-APP-006
+
+vis_nav_choose shall take a source as usable when its validity has HAL_VIS_NAV_ATT, HAL_VIS_NAV_POS and HAL_VIS_NAV_HGT. When both are usable it shall return, checking in this order, VIS_NAV_ATT when their roll or pitch differ by more than VIS_NAV_ATT_TOL_RAD, VIS_NAV_HDG when their headings differ (the shorter way round) by more than VIS_NAV_HDG_TOL_RAD, VIS_NAV_POS when their positions (position code differences times vis_geo_scale at source 1) are more than VIS_NAV_POS_TOL_M apart, VIS_NAV_HGT when their heights differ by more than the larger of VIS_NAV_HGT_TOL_M and VIS_NAV_HGT_TOL_REL times the larger height, and otherwise VIS_NAV_GOOD with source 1. When one is usable it shall return VIS_NAV_GOOD with that one, and VIS_NAV_NONE when neither is. With a source the fix shall be its roll, pitch, heading, position, altitude and height, valid; without one, not valid.
+
+- Function: [`vis_nav_choose`](../../apps/vision/src/vis_app.c#L197)
+- Parent HLRs: [HLR-VIS-004](SRS-HLR.md#hlr-vis-004-choice-of-the-navigation-source)
+- Verified by: [`t_nav_choose`](../../tests/unit/test_vision.c#L955)
+
+### LLR-VIS-APP-007
+
+nav_mix shall give the source's values the fraction f of the way from the reading a to the reading b: roll, pitch, altitude, the velocities and the height linearly; the heading along the shorter way round, brought to 0 to below 2 pi; the position as a's position codes plus f times the code differences (vis_geo_diff, vis_geo_code); with the validity bits that both readings have.
+
+- Function: [`nav_mix`](../../apps/vision/src/vis_app.c#L254)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure)
+- Verified by: [`t_nav_at`](../../tests/unit/test_vision.c#L997)
+
+### LLR-VIS-APP-008
+
+vis_nav_at shall search the n readings of the history (the newest just before the entry at, going back, the ring of VIS_NAV_RING entries) for the newest whose time is not after t. When it is the newest of all it shall give that reading when t is at most VIS_NAV_GAP_US after it and return true, and otherwise return false. When a newer reading follows it, it shall give each source mixed (nav_mix) the fraction of the time from that reading to t over the time between the two (0 when they have the same time), with the time t, and return true. It shall return false when no reading is that old or the history is empty.
+
+- Function: [`vis_nav_at`](../../apps/vision/src/vis_app.c#L290)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure)
+- Verified by: [`t_nav_at`](../../tests/unit/test_vision.c#L997)
+
+### LLR-VIS-APP-009
+
+nav_carry shall, for a source with HAL_VIS_NAV_POS, take its position as new when none was kept or it differs from the one kept, keeping it with the time now; and otherwise move the position by the source's north and east velocities and the altitude by its down velocity over the time since the kept one came, at most VIS_NAV_CARRY_MAX_US (codes from metres with vis_geo_scale). For a source without it, it shall forget the position kept.
+
+- Function: [`nav_carry`](../../apps/vision/src/vis_app.c#L329)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-010
+
+nav_read_all shall write the next entry of the history with the time now and each source as the HAL gives it (no validity bit when the HAL refuses), its position carried forward (nav_carry); advance the history; record VIS_FLT_NAV_SOURCE for a source without attitude, position or height; choose on the new entry (vis_nav_choose), keep whether the navigation is usable and why, and record VIS_FLT_NAV_DISAGREE (detail: why) while the sources disagree.
+
+- Function: [`nav_read_all`](../../apps/vision/src/vis_app.c#L359)
+- Parent HLRs: [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure), [HLR-VIS-004](SRS-HLR.md#hlr-vis-004-choice-of-the-navigation-source)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-011
+
+vis_obst_take shall go through the map's obstacles in their order (nearest first) and give each one whose age is at least VIS_RPT_AGE_MIN and whose range is at most VIS_RPT_RANGE_MAX_M, up to HAL_VIS_OBST_MAX of them: its identity, confidence and age; HAL_VIS_OF_OPEN when its top was not seen and HAL_VIS_OF_NEW when its age is VIS_RPT_AGE_MIN (its first report); its position, half length and half width; its direction in degrees (times VIS_DEG_PER_RAD, less HAL_VIS_HDG_MAX when not below it, 0 when below 0); and its top limited to HAL_VIS_TOP_MIN to HAL_VIS_TOP_MAX. It shall set more when the map had more obstacles than it holds or more may be reported than HAL_VIS_OBST_MAX, and return the number given.
+
+- Function: [`vis_obst_take`](../../apps/vision/src/vis_app.c#L396)
+- Parent HLRs: [HLR-VIS-032](SRS-HLR.md#hlr-vis-032-stable-obstacles-only), [HLR-VIS-040](SRS-HLR.md#hlr-vis-040-sensed-obstacle-report)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+### LLR-VIS-APP-012
+
+picture_done shall end the picture in work and, by the pipeline's outcome: update each camera's check with whether its picture had no check bit (vis_check_update) and record VIS_FLT_CAM_FROZEN and VIS_FLT_CAM_FLAT (detail: the camera) while the check is bad and the picture has that bit; when the alignment was checked (an outcome other than VIS_OUT_CAMERA), update the alignment check with whether the outcome is not VIS_OUT_ALIGN and record VIS_FLT_ALIGN (detail: offset patches times VIS_ALIGN_DETAIL_SCALE plus tested patches) while it is bad and the outcome is VIS_OUT_ALIGN; record VIS_FLT_NAV_LOST (detail: why the fix was missing) for VIS_OUT_NOFIX, and take it as gone for VIS_OUT_MAPPED; and for VIS_OUT_MAPPED take the obstacles (vis_obst_take) with the picture's frame counter and exposure into the message and count the picture. It shall keep the outcome and the releases used in the message.
+
+- Function: [`picture_done`](../../apps/vision/src/vis_app.c#L448)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks), [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check), [HLR-VIS-013](SRS-HLR.md#hlr-vis-013-persistence-of-the-camera-checks), [HLR-VIS-032](SRS-HLR.md#hlr-vis-032-stable-obstacles-only)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-013
+
+start_pair shall find the navigation at the left picture's exposure (vis_nav_at) and the fix from it (vis_nav_choose), keeping why there is none (VIS_NAV_OLD when the history has no reading round the exposure); count as dropped the pairs between the last pair taken and this one; keep the frame counter and exposure of the pair; and start the pipeline on the two pictures with that fix.
+
+- Function: [`start_pair`](../../apps/vision/src/vis_app.c#L492)
+- Parent HLRs: [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases), [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-014
+
+cams_read shall read both cameras' newest pictures (a refusal or no pixels: none) and note the time now for a camera whose frame counter changed; record VIS_FLT_CAM_LOST (detail: the camera) while a camera's last new picture (or the start of the partition) is more than VIS_CAM_TIMEOUT_US old; when both cameras gave a picture newer than the last pair taken, record VIS_FLT_CAM_PAIR (detail: right less left frame counter) while their frame counters differ; and start the pipeline on them (start_pair) when they are the same, the calibrations were accepted and no picture is in work.
+
+- Function: [`cams_read`](../../apps/vision/src/vis_app.c#L525)
+- Parent HLRs: [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases), [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-015
+
+publish shall set in the message the bit of each camera whose check is good, that gave a picture and whose last new picture is at most VIS_CAM_TIMEOUT_US old; the alignment bit when the calibrations were accepted and the alignment check is good; the navigation bit when the navigation is usable; count the message and write it to the port VIS_PORT_SENSE, recording VIS_FLT_PORT (detail: the status) while the write fails.
+
+- Function: [`publish`](../../apps/vision/src/vis_app.c#L558)
+- Parent HLRs: [HLR-VIS-041](SRS-HLR.md#hlr-vis-041-report-status), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-016
+
+proc_input shall read the navigation (nav_read_all); when a picture was in work and the pipeline is idle, finish it (picture_done); look for new pictures (cams_read); and publish the state (publish), all with the AZOS time now.
+
+- Function: [`proc_input`](../../apps/vision/src/vis_app.c#L589)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure), [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-017
+
+proc_step shall do one release of the pipeline's work (vis_pipe_step).
+
+- Function: [`proc_step`](../../apps/vision/src/vis_app.c#L608)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-018
+
+vis_report_build shall clear the report and set: the layout version HAL_VIS_RPT_VERSION; the message counter; the message's frame counter, its exposure in ms (the AZOS time divided by VIS_US_PER_MS, modulo 2^32) and the time from it to now in ms, not above AZOS_U16_MAX (AZOS_U16_MAX when there is no frame counter or the exposure is after now); the message's camera, alignment and navigation bits when it is fresh (none otherwise); HAL_VIS_ST_PACE when it is fresh, has a frame counter and the time from the exposure is at most VIS_PACE_MAX_US; HAL_VIS_ST_VALID when those five bits are all set; HAL_VIS_ST_MORE when the message says so; the message's obstacles (at most HAL_VIS_OBST_MAX); and the CRC (vis_icd_crc).
+
+- Function: [`vis_report_build`](../../apps/vision/src/vis_app.c#L628)
+- Parent HLRs: [HLR-VIS-040](SRS-HLR.md#hlr-vis-040-sensed-obstacle-report), [HLR-VIS-041](SRS-HLR.md#hlr-vis-041-report-status), [HLR-VIS-043](SRS-HLR.md#hlr-vis-043-pace-check)
+- Verified by: [`t_take_and_report`](../../tests/unit/test_vision.c#L1061)
+
+### LLR-VIS-APP-019
+
+proc_report shall read the port VIS_PORT_SENSE, taking the message as fresh only when the read succeeds with the message's length, keeping a stale message as it is and an absent one as zeros, and recording VIS_FLT_PORT (detail: the status) while the read fails otherwise; build the report with the next message counter (vis_report_build); record VIS_FLT_PACE (detail: the report's age) while the report lacks HAL_VIS_ST_PACE and either the message is stale or it had a frame counter; serialise the report (vis_icd_encode), recording VIS_FLT_ENCODE (detail: the count) while that gives nothing; and send it to every lane (link_send), counting the reports each link took and recording VIS_FLT_LINK (detail: the lane) while a link refuses.
+
+- Function: [`proc_report`](../../apps/vision/src/vis_app.c#L676)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-040](SRS-HLR.md#hlr-vis-040-sensed-obstacle-report), [HLR-VIS-042](SRS-HLR.md#hlr-vis-042-report-sending), [HLR-VIS-043](SRS-HLR.md#hlr-vis-043-pace-check), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-020
+
+sense_init shall clear the partition's data; read both calibrations, recording VIS_FLT_CALIB (detail: the camera) for one the HAL refuses; when both were read, initialise the pipeline with them and take them as accepted when it accepts them, recording VIS_FLT_CALIB (detail: VIS_CALIB_REJECTED) otherwise; and take the time now as the time of each camera's last picture (so that a camera is lost only VIS_CAM_TIMEOUT_US after the start).
+
+- Function: [`sense_init`](../../apps/vision/src/vis_app.c#L716)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-021
+
+report_init shall clear the partition's data (the message counter starts again from 0).
+
+- Function: [`report_init`](../../apps/vision/src/vis_app.c#L746)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-022
+
+set_proc shall fill a process entry with the given name, partition, entry point, minor mask, tick, budget and criticality, the application as argument, released every major frame, with a stack budget of VIS_STACK_BYTES.
+
+- Function: [`set_proc`](../../apps/vision/src/vis_app.c#L761)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-023
+
+vis_app_init shall return AZOS_E_PARAM for a NULL argument or HAL operations table.
+
+- Function: [`vis_app_init`](../../apps/vision/src/vis_app.c#L804)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-024
+
+vis_app_init shall clear the application, keep the HAL and the AZOS instance, and configure: partition SENSE (DAL C, ticks VIS_P0_TICKS, start sense_init) and REPORT (DAL C, ticks VIS_P1_TICKS, start report_init), both with the rules k_part_hm; the input process (SENSE, tick VIS_TICK_INPUT, every minor frame, budget VIS_BUDGET_INPUT_US, critical); VIS_STEPS step processes (SENSE, ticks VIS_TICK_STEP_FIRST and up, every minor frame, budget VIS_BUDGET_STEP_US); the report process (REPORT, tick VIS_TICK_REPORT, first minor frame, budget VIS_BUDGET_REPORT_US, critical); the sampling port VIS_PORT_SENSE from SENSE to REPORT of the message's size, refresh VIS_REFRESH_SENSE_US; each partition's data as a region only it may access; the module rules k_module_hm; format AZOS_CONFIG_FORMAT, part number "AZOS-VIS-CFG"; every CBIT test; module identity VIS_MODULE_ID; the vision fault catalogue; and fault authority for both partitions (fault_edge releases the codes it records).
+
+- Function: [`vis_app_init`](../../apps/vision/src/vis_app.c#L804)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+### LLR-VIS-APP-025
+
+vis_app_init shall return the result of azos_init with this configuration.
+
+- Function: [`vis_app_init`](../../apps/vision/src/vis_app.c#L804)
+- Parent HLRs: [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration), [HLR-VIS-005](SRS-HLR.md#hlr-vis-005-fault-records-of-the-vision-computer)
+- Verified by: *no test yet*
+
+## apps/vision/src/vis_geo.c
+
+Source: [apps/vision/src/vis_geo.c](../../apps/vision/src/vis_geo.c)
+
+### LLR-VIS-GEO-001
+
+code_wrap shall return the signed 32-bit value whose two's-complement pattern is the given unsigned value.
+
+- Function: [`code_wrap`](../../apps/vision/src/vis_geo.c#L17)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_geo`](../../tests/unit/test_vision.c#L323)
+
+### LLR-VIS-GEO-002
+
+vis_geo_diff shall return a - b modulo 2^32 as a signed value, so that the difference of two longitudes is the shorter way round.
+
+- Function: [`vis_geo_diff`](../../apps/vision/src/vis_geo.c#L35)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_geo`](../../tests/unit/test_vision.c#L323)
+
+### LLR-VIS-GEO-003
+
+vis_geo_scale shall give the metres of one latitude code, VIS_GEO_CODE_RAD times VIS_GEO_B / (1 - VIS_GEO_E2 sin^2 lat), and of one longitude code, that times the cosine of the latitude, the cosine not below VIS_GEO_COS_MIN (so that neither is 0).
+
+- Function: [`vis_geo_scale`](../../apps/vision/src/vis_geo.c#L48)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_geo`](../../tests/unit/test_vision.c#L323)
+
+### LLR-VIS-GEO-004
+
+vis_geo_code shall return the base code plus the number of codes rounded to the nearest integer (limited to +-VIS_GEO_CODE_LIMIT), modulo 2^32.
+
+- Function: [`vis_geo_code`](../../apps/vision/src/vis_geo.c#L65)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_geo`](../../tests/unit/test_vision.c#L323)
+
+## apps/vision/src/vis_ground.c
+
+Source: [apps/vision/src/vis_ground.c](../../apps/vision/src/vis_ground.c)
+
+### LLR-VIS-GND-001
+
+vis_view_set shall, from the roll phi, the pitch theta and the height of the aircraft reference point above the ground: set fwd, right and down to the rows of (level from body) times (body from rectified camera), the level from body rotation being that of roll and pitch only; set cam_fwd and cam_right to the left optical centre in level axes and cam_h to the height less its level down component; set fb to VIS_F_PX times the baseline and ax[x] to (x - VIS_CX) / VIS_F_PX.
+
+- Function: [`vis_view_set`](../../apps/vision/src/vis_ground.c#L27)
+- Parent HLRs: [HLR-VIS-021](SRS-HLR.md#hlr-vis-021-ground-removal)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-GND-002
+
+vis_cells_clear shall set every count, sum and histogram bin to 0, every seen and high mark to false, every border slope to -VIS_BIG, every top slope to the largest and every bottom slope to the smallest slope code, and every first row to VIS_ROW_NONE.
+
+- Function: [`vis_cells_clear`](../../apps/vision/src/vis_ground.c#L78)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769)
+
+### LLR-VIS-GND-003
+
+bin_of shall return the bin of the level disparity d16 (1/VIS_SUB px): in the last stretch whose start is not above it, the stretch's first bin plus the disparity above the start shifted right by the stretch's shift, limited to the last bin; and shall give that stretch and the disparity at which the bin starts.
+
+- Function: [`bin_of`](../../apps/vision/src/vis_ground.c#L114)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-GND-007
+
+bin_start shall return the smallest level disparity (1/VIS_SUB px) of the bin b: the start of the last stretch whose first bin is not above b, plus the bins above that first bin shifted left by the stretch's shift.
+
+- Function: [`bin_start`](../../apps/vision/src/vis_ground.c#L137)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-GND-004
+
+cell_add shall add the pixel to the cell of its level column and of the bin of its level disparity: the count (not above VIS_CELL_COUNT_MAX), the disparity above the start of the bin, the top and bottom slopes with its slope in 1/VIS_SLOPE_ONE limited to the range of the code, and the first row with its picture row.
+
+- Function: [`cell_add`](../../apps/vision/src/vis_ground.c#L155)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-GND-005
+
+vis_cells_row shall, for every pixel of the row y with a disparity d above 0 whose ray has a level forward part above VIS_CF_MIN: count it valid; mark its level column (VIS_UC + VIS_F_PX right / forward of the ray, rounded, limited to the table) seen; when the ground under the ray has a disparity dg = fb down / cam_h of at least VIS_RES_DG_MIN, count d - dg in the histogram (bins of VIS_RES_LSB_PX from -VIS_RES_SPAN_PX); work out its height above the ground h = cam_h (1 - dg / d) and the tolerance VIS_GND_BASE_M + VIS_GND_SLOPE times its forward distance + cam_h VIS_GND_DERR_PX / d; count it ground when |h| is within the tolerance and below when h is under it; and above the tolerance, mark its level column high when the pixel is more than VIS_UP_MAX_M above the camera, and add it to the table (cell_add, with the level disparity d / forward part and the slope down part / forward part) when it is not more than VIS_UP_MAX_M above the camera, at least VIS_Z_MIN_M ahead and its level disparity is at least VIS_D_MIN16, else count it out. Before that, for every pixel of the row on the picture's border (all of the last row, the first and last pixel of the others) whose ray has a level forward part above VIS_CF_MIN, matched or not, it shall keep the slope down part / forward part as its level column's border slope when larger.
+
+- Function: [`vis_cells_row`](../../apps/vision/src/vis_ground.c#L195)
+- Parent HLRs: [HLR-VIS-021](SRS-HLR.md#hlr-vis-021-ground-removal), [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769)
+
+### LLR-VIS-GND-006
+
+vis_cells_hits shall go through the bins of the level column u from the nearest to the bin of VIS_D_MIN16 and give one sighting for each run of bins whose count together with the bins next to them is at least VIS_CELL_MIN, up to max of them (nearest first), and return their number. A sighting's forward distance shall be fb over the mean level disparity of the run's pixels, its place to the right (u - VIS_UC) forward / VIS_F_PX, both moved by the left optical centre's place to the aircraft reference point; its sigma forward^2 / fb times the disparity error of the stretch of that disparity; its top and bottom the camera's height less that forward distance times the smallest and the largest slope of the run; its count the run's pixels; and open when the run's first row is one of the first VIS_OPEN_ROWS of the picture or the level column is marked high.
+
+- Function: [`vis_cells_hits`](../../apps/vision/src/vis_ground.c#L277)
+- Parent HLRs: [HLR-VIS-022](SRS-HLR.md#hlr-vis-022-sightings)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+## apps/vision/src/vis_map.c
+
+Source: [apps/vision/src/vis_map.c](../../apps/vision/src/vis_map.c)
+
+### LLR-VIS-MAP-001
+
+cell_at shall return the index of the cell whose cell numbers are the window's first row plus r and first column plus c, each taken modulo VIS_MAP_N.
+
+- Function: [`cell_at`](../../apps/vision/src/vis_map.c#L21)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-002
+
+line_empty shall set the evidence, flags, top and label of every cell of the ring's row k (column false) or column k (column true), k taken modulo VIS_MAP_N, to 0, and keep the count of cells with evidence of every row it touches.
+
+- Function: [`line_empty`](../../apps/vision/src/vis_map.c#L36)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-003
+
+vis_map_reset shall mark the map not placed, ask for all its rows to be emptied (by the next calls of vis_map_place), forget the obstacles and identities, and set the VIS_BOX_ANGLES box directions: unit vectors every pi / VIS_BOX_ANGLES from north.
+
+- Function: [`vis_map_reset`](../../apps/vision/src/vis_map.c#L63)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-004
+
+vis_map_place shall, while rows are still to be emptied, empty the next VIS_MAP_CLEAR_ROWS of them and return false until none is left. It shall then, when the map is not placed, set the anchor to the position and centre the window on it. It shall work out the aircraft's metres from the anchor (position codes times vis_geo_scale at the anchor); when they exceed the map's length north or east, move the anchor by that length and the cell numbers by VIS_MAP_N so that every cell keeps its place; set the window's first row and column to the aircraft's cell less half the map; when the window moved by more than VIS_MAP_JUMP cells, reset the map and return false; otherwise empty the rows and columns that entered the window and return true.
+
+- Function: [`vis_map_place`](../../apps/vision/src/vis_map.c#L94)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692)
+
+### LLR-VIS-MAP-005
+
+vis_map_sight shall mark the cells of the window on the line through the place (n, e) along the unit vector (un, ue), from sigma before to sigma after it (sigma not above VIS_BAND_MAX_M) in steps of VIS_BAND_STEP_M. A cell not yet seen in this picture shall be flagged seen, gain VIS_EV_HIT of evidence (not above VIS_EV_MAX) and join the count of its row when it had none. Its top (in VIS_ALT_LSB_M, limited to the code) shall become the sighting's top when the cell had no evidence, or when the sighting's top is not known (open) and is higher; with a known top it shall move a VIS_TOP_PULL-th of the way to it; and the cell's open flag shall be that of the sighting.
+
+- Function: [`vis_map_sight`](../../apps/vision/src/vis_map.c#L173)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-015
+
+fade_of shall return 0 for a cell whose centre is not at least VIS_Z_MIN_M ahead of the aircraft along the heading, or whose level column (VIS_UC + VIS_F_PX right / ahead, rounded) is outside the table or had no matched pixel. Otherwise, with d = VIS_FADE_K times the sigma of that column's nearest sighting plus VIS_FADE_MARGIN_M: VIS_EV_CLEAR when the cell is more than d nearer than that sighting (the camera saw through it); VIS_EV_SLOW when it is more than d farther (it is hidden); 0 in between; and when the column has no sighting, VIS_EV_FADE up to VIS_FREE_RANGE_M ahead and VIS_EV_SLOW beyond.
+
+- Function: [`fade_of`](../../apps/vision/src/vis_map.c#L222)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-006
+
+vis_map_fade_rows shall, for every cell with evidence in the window rows r0 to r0 + n - 1: clear its seen flag when it was seen in this picture; otherwise take from its evidence what fade_of gives for the cell centre's place ahead and right of the aircraft along the heading (not below 0, an emptied cell losing its flags, top and label and leaving its row's count).
+
+- Function: [`vis_map_fade_rows`](../../apps/vision/src/vis_map.c#L258)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-MAP-007
+
+root shall follow the joins from the label l to the label that is joined to itself and return it.
+
+- Function: [`root`](../../apps/vision/src/vis_map.c#L296)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-008
+
+vis_map_label_rows shall, starting a new extraction at row 0 (no labels, more false), go through the cells of the window rows r0 to r0 + n - 1 that hold a cell with evidence, in order. A cell is confirmed when its evidence is at least VIS_EV_CONF, or at least VIS_EV_KEEP when it had a label at the last extraction. A cell not confirmed shall get the label 0. A confirmed cell shall get the group of the labelled cells within two cells of it in the rows and columns already gone through, joining those groups under the smallest label when they differ, or a new label when there is none; when no label is left it shall get 0 and more shall be set.
+
+- Function: [`vis_map_label_rows`](../../apps/vision/src/vis_map.c#L320)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-009
+
+vis_map_group_rows shall, at row 0, replace every label's join by its group and clear the sums and extents of every label; then, for every labelled cell of the window rows r0 to r0 + n - 1, replace its label by its group and add to the group: one cell, its evidence, its top when higher, its open flag, and for each box direction the cell's place (row + 1/2, column + 1/2) along and across that direction when it widens the group's extent.
+
+- Function: [`vis_map_group_rows`](../../apps/vision/src/vis_map.c#L385)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-012
+
+box shall give the obstacle of a group. Among the box directions it shall take the one whose extents, each widened by a cell's reach (|cos| + |sin| of the direction), have the smallest area, the longer side being the length. The obstacle shall have: the centre of those extents turned back to north and east and to metres from the anchor, and as a WGS-84 position; half the widened extents in metres; the direction of the length axis as an angle from north in 0 to below pi; the top in metres; the mean evidence as a percentage of VIS_EV_MAX; the open flag; the number of cells (not above VIS_CELLS_MAX); and the range: the distance from the aircraft to the centre less the half length, not below 0.
+
+- Function: [`box`](../../apps/vision/src/vis_map.c#L447)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-MAP-013
+
+identify shall give every obstacle, those of the most cells first (the nearer first among equals), the identity of the nearest obstacle of the picture before that no other obstacle has taken and whose centre is within the larger of the two half lengths plus VIS_ID_GATE_M of its own, with that obstacle's age plus 1 (not above VIS_AGE_MAX); and otherwise the next identity after the one given last (1 to VIS_ID_MAX, then 1 again) that no obstacle of this or of the last picture has, with the new flag and the age 1.
+
+- Function: [`identify`](../../apps/vision/src/vis_map.c#L509)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity), [HLR-VIS-032](SRS-HLR.md#hlr-vis-032-stable-obstacles-only)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827)
+
+### LLR-VIS-MAP-014
+
+vis_map_objects shall keep the obstacles of the picture before, then make the box of every group with cells and keep the VIS_OBJ_MAX nearest (smallest range), in order of range, setting more when a group is left out, and give them their identities.
+
+- Function: [`vis_map_objects`](../../apps/vision/src/vis_map.c#L576)
+- Parent HLRs: [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_identity_largest_first`](../../tests/unit/test_vision.c#L827)
+
+## apps/vision/src/vis_mon.c
+
+Source: [apps/vision/src/vis_mon.c](../../apps/vision/src/vis_mon.c)
+
+### LLR-VIS-MON-001
+
+vis_pic_clear shall set the sum, the sum of squares, the count and the signature to 0.
+
+- Function: [`vis_pic_clear`](../../apps/vision/src/vis_mon.c#L15)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+### LLR-VIS-MON-002
+
+vis_pic_rows shall, for every VIS_SAMPLE_STEP-th pixel of the rows y to y + n - 1 of a camera's picture (those inside it), counted from the first pixel of row y, add the pixel to the sum and its square to the sum of squares, count it, and set the signature to the signature times VIS_SIG_MUL plus the pixel, modulo 2^32.
+
+- Function: [`vis_pic_rows`](../../apps/vision/src/vis_mon.c#L32)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+### LLR-VIS-MON-003
+
+vis_pic_check shall return VIS_CAM_FROZEN when there is a previous picture of the camera and its signature equals that one's, and VIS_CAM_FLAT when no pixel was sampled or the spread of the sampled grey levels (the square root of the mean square less the square of the mean) is below VIS_FLAT_DN; both bits when both apply, 0 when neither does.
+
+- Function: [`vis_pic_check`](../../apps/vision/src/vis_mon.c#L56)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+### LLR-VIS-MON-004
+
+vis_align_clear shall set the counts of tested and offset patches and the row offset of every patch to 0.
+
+- Function: [`vis_align_clear`](../../apps/vision/src/vis_mon.c#L81)
+- Parent HLRs: [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+### LLR-VIS-MON-005
+
+patch_sad shall return the sum over the (2 VIS_AL_R + 1)^2 pixels of the left picture round (xl, yl) of the absolute difference to the pixel of the right picture at the same offset round (xr, yr).
+
+- Function: [`patch_sad`](../../apps/vision/src/vis_mon.c#L99)
+- Parent HLRs: [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+### LLR-VIS-MON-006
+
+vis_align_patch shall, for the patch k (below VIS_AL_PATCHES) centred at column VIS_AL_X0 + (k modulo VIS_AL_NX) VIS_AL_XSTEP and row VIS_AL_Y0 + (k / VIS_AL_NX) VIS_AL_YSTEP of the left picture, sum the absolute differences of the pixels next to each other down the columns inside the patch (the texture that fixes a row offset). When the sum is at least VIS_AL_TEX_MIN it shall count the patch tested, find the smallest patch_sad over the right picture's patches shifted left by 0 to VIS_AL_DX columns and up or down by up to VIS_AL_DY rows (the first found on a tie, rows from the top) and the smallest at the same row, keep the row offset of the best, and count the patch offset when that offset is more than VIS_AL_TOL rows and VIS_AL_GAIN_DEN times the best is below VIS_AL_GAIN_NUM times the smallest at the same row.
+
+- Function: [`vis_align_patch`](../../apps/vision/src/vis_mon.c#L129)
+- Parent HLRs: [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+### LLR-VIS-MON-007
+
+vis_align_bad shall return true when at least VIS_AL_MIN_TESTED patches were tested and more than half of them are offset.
+
+- Function: [`vis_align_bad`](../../apps/vision/src/vis_mon.c#L176)
+- Parent HLRs: [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_alignment`](../../tests/unit/test_vision.c#L906)
+
+## apps/vision/src/vis_pipe.c
+
+Source: [apps/vision/src/vis_pipe.c](../../apps/vision/src/vis_pipe.c)
+
+### LLR-VIS-PIP-001
+
+vis_pipe_init shall build the rectification data from the two calibrations, reset the map, leave no picture in work, forget the previous pictures and the checks and outcome of the last one, and return whether the calibrations were accepted.
+
+- Function: [`vis_pipe_init`](../../apps/vision/src/vis_pipe.c#L25)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-PIP-002
+
+vis_pipe_start shall take the two pictures and the aircraft's fix at their exposure, clear the measures, checks and counts of the picture and set the stage to the first (rectify) at row 0. It shall do nothing when the rectification data is not valid.
+
+- Function: [`vis_pipe_start`](../../apps/vision/src/vis_pipe.c#L55)
+- Parent HLRs: [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608)
+
+### LLR-VIS-PIP-004
+
+level_pic shall return the prefiltered picture of the camera at the size lv: full, half or quarter; for the camera number HAL_VIS_EYES, the left camera's edge-direction picture at that size.
+
+- Function: [`level_pic`](../../apps/vision/src/vis_pipe.c#L85)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-005
+
+level_begin shall start the matcher on the pictures of the size lv (VIS_W and VIS_H shifted right by lv) with the complete rectangle of the rectification brought to that size (its first column and row rounded up, its last ones down) and the number of disparities of that size.
+
+- Function: [`level_begin`](../../apps/vision/src/vis_pipe.c#L108)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-006
+
+merge_row shall, for every pixel of the matched row y of the size lv with a disparity that, brought to the full size (times 2^lv), is at least the smallest taken at that size, write that full-size disparity to the 2^lv x 2^lv pixels of the disparity picture it covers that have none yet (a coarser size is matched first and is kept).
+
+- Function: [`merge_row`](../../apps/vision/src/vis_pipe.c#L126)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-007
+
+pyramid shall do the step at of: clear the disparity picture; make both half-size pictures; prefilter them (and make the left one's edge-direction picture); make both quarter-size pictures; prefilter them (likewise); and return true when that was the last step.
+
+- Function: [`pyramid`](../../apps/vision/src/vis_pipe.c#L156)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-008
+
+match_rows shall match the next rows of the present size, as many as one release does at that size, and merge each into the disparity picture. When the size has no row left it shall keep the matcher's counts of that size and start the next finer size, or return true after the full size.
+
+- Function: [`match_rows`](../../apps/vision/src/vis_pipe.c#L195)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-PIP-009
+
+sight_cols shall, for the level columns u0 to u0 + n - 1 of the table, take the sightings of the column, nearest first. It shall refuse (and count) a sighting with no nearer sighting kept in the column as floating when its bottom is more than VIS_FLOAT_BASE_M plus VIS_FLOAT_REL times its forward distance above the higher of the ground and the height at its forward distance of the picture's lower border in that direction (cam_h less the forward distance times the largest border slope of the column and of the columns next to it; not refused when none has one): an obstacle reaches down to the ground or out of the picture. It shall note the forward distance and the sigma of the nearest kept one (0 when there is none), and add each kept one to the map at the aircraft's place plus the sighting's place turned from level axes to north and east by the heading, along the line from the aircraft to it, with its sigma, its top above mean sea level (the aircraft's altitude less its height plus the sighting's top above the ground) and its open mark; and count them.
+
+- Function: [`sight_cols`](../../apps/vision/src/vis_pipe.c#L239)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581), [`t_floating`](../../tests/unit/test_vision.c#L769)
+
+### LLR-VIS-PIP-010
+
+map_rows shall do VIS_Q_MAP window rows of the present map stage from the row at: fade (with the heading, the seen marks and the nearest sightings of the picture with their sigmas), label, group or extent; after the last rows of the group stage it shall work out the axes, and after the last rows of the extent stage take the obstacles out; and return true when the stage's last rows were done.
+
+- Function: [`map_rows`](../../apps/vision/src/vis_pipe.c#L293)
+- Parent HLRs: [HLR-VIS-030](SRS-HLR.md#hlr-vis-030-obstacle-map), [HLR-VIS-031](SRS-HLR.md#hlr-vis-031-obstacles-and-their-identity)
+- Verified by: [`t_ground_no_obstacle`](../../tests/unit/test_vision.c#L581)
+
+### LLR-VIS-PIP-012
+
+pics_ok shall set each camera's check bits (vis_pic_check against that camera's previous signature, when a pair was measured before), keep the signatures as the previous ones, and return true when neither picture has a bit set.
+
+- Function: [`pics_ok`](../../apps/vision/src/vis_pipe.c#L324)
+- Parent HLRs: [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks)
+- Verified by: [`t_picture_checks`](../../tests/unit/test_vision.c#L866)
+
+### LLR-VIS-PIP-011
+
+vis_pipe_step shall return true when no picture is in work. Otherwise it shall count the release and do the work of the present stage: rectify VIS_Q_RECT rows of both pictures and measure the same rows of the pictures as they came; prefilter VIS_Q_PRE rows of both and make the same rows of the left one's edge-direction picture; check VIS_Q_ALIGN patches of the alignment; one step of the smaller pictures; the rows of one release of matching; set the view from the fix and empty the table at row 0, then place VIS_Q_PRE rows of the disparity picture; move the map's window; VIS_Q_SIGHT level columns of sightings; or the rows of one release of a map stage. It shall go to the next stage when the present one is finished. It shall end the picture, leaving the map as it was, with the outcome VIS_OUT_CAMERA when after the last rectified rows a picture fails its check (pics_ok), VIS_OUT_ALIGN when after the last patch the pair is out of alignment (vis_align_bad), VIS_OUT_NOFIX after matching when the fix is not valid, and VIS_OUT_PLACE when the map's window could not be placed; and with VIS_OUT_MAPPED when the last map stage is finished. When the picture ends it shall keep the number of releases used, leave no picture in work and return true.
+
+- Function: [`vis_pipe_step`](../../apps/vision/src/vis_pipe.c#L356)
+- Parent HLRs: [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases), [HLR-VIS-011](SRS-HLR.md#hlr-vis-011-picture-checks), [HLR-VIS-012](SRS-HLR.md#hlr-vis-012-alignment-check)
+- Verified by: [`t_block_approach`](../../tests/unit/test_vision.c#L608), [`t_map_window_and_fix`](../../tests/unit/test_vision.c#L692)
+
+## apps/vision/src/vis_rect.c
+
+Source: [apps/vision/src/vis_rect.c](../../apps/vision/src/vis_rect.c)
+
+### LLR-VIS-RCT-001
+
+mat_mul shall set out to a b, or to the transpose of a times b when asked.
+
+- Function: [`mat_mul`](../../apps/vision/src/vis_rect.c#L18)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-002
+
+rot_vector shall set out to the rotation by the angle |v| about v: cos I + (1 - cos) k k^T + sin [k]x with k = v / |v|, and to the identity when |v| is not above VIS_ROT_EPS.
+
+- Function: [`rot_vector`](../../apps/vision/src/vis_rect.c#L40)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-003
+
+nominal shall set the columns of out to the nominal camera axes in body axes for an optical axis tilt below the body x axis: x = (0, 1, 0), y = (-sin tilt, 0, cos tilt), z = (cos tilt, 0, sin tilt).
+
+- Function: [`nominal`](../../apps/vision/src/vis_rect.c#L78)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-004
+
+vis_lens_project shall give the picture place of the point p in the camera's as-built axes by the model of hal_vis_calib_t (pinhole with two radial and two tangential distortion terms), and shall return false, leaving the place alone, when the point is not in front of the camera.
+
+- Function: [`vis_lens_project`](../../apps/vision/src/vis_rect.c#L102)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-005
+
+lut_build shall, for every rectified pixel (x, y), turn the ray ((x - VIS_CX) / VIS_F_PX, (y - VIS_CY) / VIS_F_PX, 1) into the camera's axes, project it (vis_lens_project) and store the index of the pixel at the whole part of that place with the two fractions in 1/VIS_LUT_ONE, or VIS_LUT_NONE when the place has no four pixels round it in the picture.
+
+- Function: [`lut_build`](../../apps/vision/src/vis_rect.c#L128)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-006
+
+line_ok shall return true when no pixel of the row y from xa to xb (vertical false) or of the column xa from y to xb (vertical true) is VIS_LUT_NONE in either camera's table.
+
+- Function: [`line_ok`](../../apps/vision/src/vis_rect.c#L165)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-007
+
+valid_rect shall start from the whole picture and move each side inward by one pixel while that side holds a pixel without a source in either camera, until no side moves or VIS_W + VIS_H rounds are done.
+
+- Function: [`valid_rect`](../../apps/vision/src/vis_rect.c#L186)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-008
+
+vis_rect_build shall refuse (return false, ok false) calibrations whose picture size is not VIS_W x VIS_H, whose focal lengths are not above 0 or whose optical centres are closer than VIS_BASE_MIN. Otherwise it shall take the rectified x axis from the left to the right optical centre, the z axis as the left camera's nominal optical axis made square to x, y = z cross x; set eye[] to the rotation from these axes to each camera's as-built axes (nominal axes turned by its rotation vector); build both tables and the complete rectangle; and accept when that rectangle is at least VIS_RECT_MIN wide and high.
+
+- Function: [`vis_rect_build`](../../apps/vision/src/vis_rect.c#L232)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_lens_and_rect`](../../tests/unit/test_vision.c#L351)
+
+### LLR-VIS-RCT-009
+
+vis_rect_rows shall write the rows y to y + n - 1 (those inside the picture) of the rectified picture of camera eye: each pixel the mean of the four source pixels of its table entry weighted by the two fractions, rounded to the nearest, or VIS_GREY when the entry is VIS_LUT_NONE.
+
+- Function: [`vis_rect_rows`](../../apps/vision/src/vis_rect.c#L300)
+- Parent HLRs: [HLR-VIS-010](SRS-HLR.md#hlr-vis-010-rectification)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-RCT-010
+
+vis_pre_rows shall write the rows y to y + n - 1 (those inside the picture of w x h pixels) of the prefiltered picture: for each pixel not in the first or last column the horizontal Sobel gradient (the column to the right minus the column to the left, each summed over the row above, twice the row and the row below; the first and last rows repeat themselves) limited to +-VIS_PRE_CAP, plus VIS_PRE_CAP; the first and last columns VIS_PRE_CAP.
+
+- Function: [`vis_pre_rows`](../../apps/vision/src/vis_rect.c#L334)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-RCT-014
+
+vis_hz_rows shall write the rows y to y + n - 1 (those inside the picture of w x h pixels) of the edge-direction picture: for each pixel not on the picture's border the absolute vertical Sobel gradient (the row below minus the row above, each summed over the column to the left, twice the column and the column to the right) less VIS_HZ_K times the absolute horizontal Sobel gradient, limited to +-VIS_PRE_CAP, plus VIS_PRE_CAP; the border pixels VIS_PRE_CAP.
+
+- Function: [`vis_hz_rows`](../../apps/vision/src/vis_rect.c#L370)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+### LLR-VIS-RCT-011
+
+vis_half_rows shall write the rows y to y + n - 1 (those inside it) of the picture of w / 2 x h / 2 pixels made from a picture of w x h pixels: each pixel the mean, rounded to the nearest, of the four pixels that it covers.
+
+- Function: [`vis_half_rows`](../../apps/vision/src/vis_rect.c#L415)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+## apps/vision/src/vis_stereo.c
+
+Source: [apps/vision/src/vis_stereo.c](../../apps/vision/src/vis_stereo.c)
+
+### LLR-VIS-STM-001
+
+vis_match_begin shall take the picture size, the rectangle inside which both pictures are complete and the number of disparities (limited to VIS_ND_MAX, the width to VIS_W), clear the running sums and the counts and set the next row to the first whose window is inside the rectangle.
+
+- Function: [`vis_match_begin`](../../apps/vision/src/vis_stereo.c#L21)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-002
+
+col_row shall, for every disparity d searched and every column x from x0 + d to x1, add to the column sum the absolute difference of the left pixel (x, y) and the right pixel (x - d, y); to the texture sum of every column x0 to x1 the absolute difference of the left pixel and VIS_PRE_CAP; and to its edge-direction sum the pixel (x, y) of the edge-direction picture less VIS_PRE_CAP.
+
+- Function: [`col_row`](../../apps/vision/src/vis_stereo.c#L64)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+### LLR-VIS-STM-007
+
+col_step shall, for every disparity d searched and every column x from x0 + d to x1, add to the column sum the absolute difference of the left pixel (x, y_in) and the right pixel (x - d, y_in) and take from it that of the row y_out; and likewise for the texture sum of every column x0 to x1 with the absolute difference of the left pixel and VIS_PRE_CAP, and for its edge-direction sum with the edge-direction pixel less VIS_PRE_CAP.
+
+- Function: [`col_step`](../../apps/vision/src/vis_stereo.c#L97)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+### LLR-VIS-STM-003
+
+slide shall write to out[x], for every x from first to last, the sum of in[x - VIS_WIN_R] to in[x + VIS_WIN_R], and nothing when first is above last.
+
+- Function: [`slide`](../../apps/vision/src/vis_stereo.c#L134)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-004
+
+winners shall find, for every left pixel x of the row, the disparity of the smallest window cost (the smallest disparity on a tie) and that cost. A pixel with no cost keeps VIS_COST_INF.
+
+- Function: [`winners`](../../apps/vision/src/vis_stereo.c#L158)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-008
+
+second_cost shall return the smallest window cost of the left pixel x over the disparities more than one away from d that the pixel has a cost for, or VIS_COST_INF when there is none.
+
+- Function: [`second_cost`](../../apps/vision/src/vis_stereo.c#L186)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-009
+
+right_best shall return the disparity of the smallest window cost of the right pixel xr over the left pixels xr + k (k from 0, the smallest k on a tie) that have a cost at the disparity k.
+
+- Function: [`right_best`](../../apps/vision/src/vis_stereo.c#L207)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446)
+
+### LLR-VIS-STM-005
+
+decide shall return VIS_DISP_NONE and count the first reason that applies: the texture sum of the window below VIS_TEX_MIN (flat); the edge-direction sum of the window above VIS_HZ_MAX (edge); VIS_SNR_DEN times the texture sum below VIS_SNR_NUM times the best cost (noisy); the search range cut by the left side of the rectangle (fewer than nd disparities have a window inside it), or the best disparity the last of the range (limit); VIS_UNIQ_DEN times the second cost (second_cost) not above VIS_UNIQ_NUM times the best cost (twofold); the right pixel's own best disparity (right_best) more than VIS_LR_MAX from it (onesided). Otherwise it shall count the pixel valid and return the disparity in 1/VIS_SUB px: the best disparity, moved, when the costs c0 and c2 at the disparities one below and one above it both exist and the larger of them is above the best cost c1, to where two lines of equal and opposite slope through the three costs meet: by (c0 - c2) / (2 (max(c0, c2) - c1)) px, at most half a pixel.
+
+- Function: [`decide`](../../apps/vision/src/vis_stereo.c#L241)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)
+
+### LLR-VIS-STM-006
+
+vis_match_row shall return false when the window of the next row is not inside the rectangle. Otherwise it shall bring the column sums to the rows of that window (all of them for the first row; after that the row entering and the row leaving), sum them along the row for the texture, the edge direction (z: the left camera's edge-direction picture) and for every disparity, find the winners, write the disparity of every pixel of the row to out (VIS_DISP_NONE outside the columns whose window is inside the rectangle), count the pixels tried, step to the next row and return true.
+
+- Function: [`vis_match_row`](../../apps/vision/src/vis_stereo.c#L294)
+- Parent HLRs: [HLR-VIS-020](SRS-HLR.md#hlr-vis-020-stereo-matching)
+- Verified by: [`t_stereo_against_truth`](../../tests/unit/test_vision.c#L446), [`t_edge_direction`](../../tests/unit/test_vision.c#L507)

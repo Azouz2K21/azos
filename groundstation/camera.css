@@ -15,6 +15,10 @@
 .camv-bar select { background: var(--panel2); color: var(--text); border: 1px solid var(--line2); font: 10px var(--mono); padding: 1px 2px; }
 .camv-state { font-weight: 700; letter-spacing: .08em; min-width: 5.5em; }
 .camv-spec { padding: 0 4px 4px; }
+.camv-list { border-collapse: collapse; margin: 0 4px; font: 11px var(--mono); }
+.camv-list th { color: var(--dim); font-size: 10px; font-weight: 400; letter-spacing: .05em; text-align: left; padding: 1px 10px 1px 0; }
+.camv-list td { color: var(--white); padding: 1px 10px 1px 0; }
+.camv-list tr.c-amber td { color: var(--amber); }
 .camv .c-green { color: var(--green); }
 .camv .c-amber { color: var(--amber); }
 .camv .c-red { color: var(--red); }

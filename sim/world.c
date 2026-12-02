@@ -632,6 +632,7 @@ void world_init(world_t *w, const char *nvm_dir)
     drivetrain_init(&w->dt);
     sim_obstacles_init(&w->obs, NULL);
     sim_camera_init(&w->cam);
+    sim_vision_init(&w->vis);
     world_env_defaults(w);
     sensors_init(w);
     world_reset(w, HELI_RESET_GROUND);
@@ -732,6 +733,7 @@ bool world_start(world_t *w, const heli_start_t *s)
     w->crash_reported = false;
     sim_obstacles_restart(w);
     sim_camera_restart(w);
+    sim_vision_restart(w);
     w->resets++;
     sensors_flight(w, air || s->rotor);
     buses_restart(&w->bus);
@@ -1272,6 +1274,7 @@ void world_step(world_t *w)
     }
     sim_obstacles_step(w); /* collisions with the obstacles, closest obstacle, scenario checks */
     sim_camera_step(w);    /* the forward cameras: expose, draw a piece of the frame in work, deliver */
+    sim_vision_step(w);    /* the vision computer: its navigation inputs, one AZOS tick, its links */
 
     if (w->ms - w->lane[0].nvm_saved_ms > WORLD_NVM_SAVE_MS) {
         world_save_nvm(w);
