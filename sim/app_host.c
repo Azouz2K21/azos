@@ -71,6 +71,7 @@ static void join(char *out, size_t size, const char *dir, const char *name)
     else snprintf(out, size, "%s%s%s", dir, is_sep(dir[strlen(dir) - 1u]) ? "" : sep, name);
 }
 
+#ifdef _WIN32
 static bool file_exists(const char *path)
 {
     FILE *f = (path[0] != '\0') ? fopen(path, "rb") : NULL;
@@ -78,6 +79,7 @@ static bool file_exists(const char *path)
     fclose(f);
     return true;
 }
+#endif
 
 /** Absolute form of a path (the path itself when it cannot be resolved). */
 static void absolute(const char *path, char *out, size_t size)
@@ -271,6 +273,7 @@ int app_windows_monitor(const app_host_t *a)
     return app_monitor_pick(a->mon, a->n_mon, a->set.telemetry_monitor, unreal);
 }
 
+#ifdef _WIN32
 /** Monitor (0-based) of a page's window: the launcher on the primary monitor unless the IG the
     app started is there, every other page on the telemetry monitor. */
 static int page_monitor(const app_host_t *a, app_page_t p)
@@ -280,7 +283,6 @@ static int page_monitor(const app_host_t *a, app_page_t p)
     return app_windows_monitor(a);
 }
 
-#ifdef _WIN32
 /** Number at the end of a device name (\\.\DISPLAY3 is 3). */
 static int device_number(const char *name)
 {
