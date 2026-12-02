@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AZOS Ground Station</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<script>
+/* ?layout=telemetry is the telemetry window (telemetry.html): the same layout without 3D view. */
+if (new URLSearchParams(location.search).get('layout') === 'telemetry') {
+  location.replace('telemetry.html' + location.search.replace(/([?&])layout=telemetry(&|$)/, '$1').replace(/[?&]$/, ''));
+}
+</script>
 <link rel="stylesheet" href="style.css">
 <script>
 /* Catch script errors (including module load failures) and show them on the page. */

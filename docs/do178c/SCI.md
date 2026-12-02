@@ -55,7 +55,7 @@ are listed so that a reviewer knows not to change them by hand.
 | Documentation generator | `tools/gen_glossary.py` (data dictionary of `docs/design/glossary.md`) |
 | Continuous integration | `.github/workflows/ci.yml` |
 | Unit test framework | `tests/ut.c`, `tests/ut.h` |
-| Unit tests | `tests/unit/main.c`, `test_act.c`, `test_azos.c`, `test_azos_os.c`, `test_bit.c`, `test_buses.c`, `test_cigi.c` (with `cigi_golden.inc`, made by `tools/cigi_golden.py`), `test_cue.c`, `test_drivetrain.c`, `test_fcs.c`, `test_fcs_faults.c`, `test_fms.c`, `test_gtiles.c`, `test_noise.c`, `test_pad.c`, `test_params.c`, `test_terrain.c`; generated tables `tests/unit/params_table.h`, `tests/unit/faults_table.h` |
+| Unit tests | `tests/unit/main.c`, `test_act.c`, `test_app.c`, `test_azos.c`, `test_azos_os.c`, `test_bit.c`, `test_buses.c`, `test_cigi.c` (with `cigi_golden.inc`, made by `tools/cigi_golden.py`), `test_cue.c`, `test_drivetrain.c`, `test_fcs.c`, `test_fcs_faults.c`, `test_fms.c`, `test_gtiles.c`, `test_noise.c`, `test_pad.c`, `test_params.c`, `test_terrain.c`; generated tables `tests/unit/params_table.h`, `tests/unit/faults_table.h` |
 | Scenario tests | `tests/scenarios/test_scenarios.c`, `test_act_scenarios.c`, `test_bus_faults.c`, `test_cue_scenarios.c`, `test_drivetrain_scn.c`, `test_missions.c`, `test_noise_scn.c`; run-time estimates `case_times.txt` |
 | Trace tool | `tools/trace.py` |
 | Scenario runner | `tools/run_scenarios.py` (parallel, one process per case) |
@@ -73,10 +73,10 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 
 | Item | Contents |
 |---|---|
-| `sim/` | helicopter model (`heli.c`), sensor models and their errors (`sensors.c`, `noise.c`), actuators and their motor control electronics (`actuator.c`, `mce.c`), engines, drive train and fuel (`drivetrain.c`), terrain and the start location kept in `geo_origin.cfg` (`terrain.c`, `geo_start.c`), simulation backplane with the three lanes, weather, fault injection and NVM (`world.c`), scenarios and missions (`scenario.c`, `mission.c`), text commands (`commands.c`), WebSocket server (`server.c`), OS and BIT view messages (`os_json.c`, `bit_json.c`), image-generator link over CIGI 3.3 (`cigi.c`, `ig_host.c`, `ig_geo.c`), game controller input and feedback (`pad_*.c`), Google 3D Tiles request counter shared with the IG (`gtiles.c`), real-time simulator `azos_sitl` (`sitl_main.c`); constants in the generated `sim/*_params.h` |
+| `sim/` | helicopter model (`heli.c`), sensor models and their errors (`sensors.c`, `noise.c`), actuators and their motor control electronics (`actuator.c`, `mce.c`), engines, drive train and fuel (`drivetrain.c`), terrain and the start location kept in `geo_origin.cfg` (`terrain.c`, `geo_start.c`), simulation backplane with the three lanes, weather, fault injection and NVM (`world.c`), scenarios and missions (`scenario.c`, `mission.c`), text commands (`commands.c`), WebSocket server (`server.c`), OS and BIT view messages (`os_json.c`, `bit_json.c`), image-generator link over CIGI 3.3 (`cigi.c`, `ig_host.c`, `ig_geo.c`), game controller input and feedback (`pad_*.c`), Google 3D Tiles request counter shared with the IG (`gtiles.c`), AZOS app host: app windows, the Unreal IG process, app settings and the instance file (`app_host.c`, `app_tables.c`), real-time simulator `azos_sitl` (`sitl_main.c`); constants in the generated `sim/*_params.h` |
 | `sim/devices/` | avionics bus device models, fault injection and bus monitor (`buses.c`, `dev_a429.c`, `dev_can.c`, `dev_ccdl.c`, `dev_spi.c`, `dev_i2c.c`, `busmon.c`, `bus_types.h`, `buses.h`, `busmon.h`, generated `dev_params.h`) |
 | `scenarios/` | scenario files (`*.scn`) loaded by the simulator and the scenario tests |
-| `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/bit.js` the BIT tab, `js/buses.js` the BUS tab, `js/actuators.js` the ACTUATORS tab, `js/world/` the scenery); `groundstation/vendor/` holds three.js, 3DTilesRendererJS and the Draco decoder under their licences ([THIRD_PARTY.md](../../THIRD_PARTY.md)) |
+| `groundstation/` | browser ground station (test equipment; `js/os.js` is the OS tab, `js/bit.js` the BIT tab, `js/buses.js` the BUS tab, `js/actuators.js` the ACTUATORS tab, `js/world/` the scenery; `launcher.html` and `telemetry.html` with `js/launcher.js`, `js/telemetry.js` and `js/app_window.js` are the AZOS app's launcher and telemetry windows); `groundstation/vendor/` holds three.js, 3DTilesRendererJS and the Draco decoder under their licences ([THIRD_PARTY.md](../../THIRD_PARTY.md)) |
 | `ig/unreal/` | image generator in Unreal Engine, driven over CIGI 3.3 ([cigi-ig.md](../icd/cigi-ig.md)) |
 | `assets/models/` | 3D helicopter model (`azos_heli.glb`, made by `tools/export_heli_glb.py`) |
 | `tools/get_sdl3.sh` | fetches SDL3 (game controller) into `third_party/SDL3`, which is not under version control |
@@ -87,6 +87,7 @@ All in `docs/do178c/`: `README.md`, `FHA.md`, `PSAC.md`, `SDP.md`, `SVP.md`, `SC
 | `tools/build_airports.py`, `tools/build_terrain.py` | build the airport list and the terrain grids from the sources of [THIRD_PARTY.md](../../THIRD_PARTY.md) |
 | `tools/make_release.sh` | packs the Windows release zip of the simulator and the ground station |
 | `run.bat`, `run.sh` | build and start the simulator |
+| `tools/app/` | the AZOS app: Start-menu starter `azos_app.pyw`, `install.ps1` and `uninstall.ps1` of the Start-menu entry, the icon `azos.ico` and `make_icon.py` that draws it (and the ground station's favicons) |
 
 ### 2.5 Referenced but not in this baseline
 

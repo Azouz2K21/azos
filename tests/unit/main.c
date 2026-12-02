@@ -24,6 +24,7 @@ void suite_cigi(void);
 void suite_params(void);
 void suite_gtiles(void);
 void suite_bit(void);
+void suite_app(void);
 
 int main(void)
 {
@@ -48,6 +49,7 @@ int main(void)
     suite_params();
     suite_gtiles();
     suite_bit();
+    suite_app();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

@@ -1,24 +1,41 @@
 // AZOS ground station entry point: builds every view, wires the top bar and runs the display loop.
+//
+// ?view=off: no 3D view (the AZOS app's mission and scenario windows, docs/icd/ground-station-
+// protocol.md "AZOS app"): the panels and the flight data only; the page sends no pilot input and
+// is named after its tab (the app finds its window by that title).
 
 import { Store } from './store.js';
 import { Net } from './net.js';
-import { Scene3D } from './scene3d.js';
 import { PFD, FMA } from './pfd.js';
 import { EngineDisplay, CasList } from './engines.js';
 import { Input } from './input.js';
 import { Panels } from './panels.js';
+import { followApp } from './app_window.js';
 import { $, fmtTime, isTyping, reportError, setText, setClass } from './util.js';
+
+const params = new URLSearchParams(location.search);
+const viewOff = params.get('view') === 'off';
+const VIEW_OFF_TITLES = { mis: 'AZOS Mission & Obstacles', scn: 'AZOS Scenarios' };
 
 const store = new Store();
 const net = new Net(store);
 
-const scene = new Scene3D($('#view3d'), store);
+let scene = null;
+if (viewOff) {
+  document.body.classList.add('view-off');
+  document.title = VIEW_OFF_TITLES[params.get('tab')] || document.title;
+  $('#view3d').hidden = true;
+} else {
+  const { Scene3D } = await import('./scene3d.js'); // three.js and the world: only with the 3D view
+  scene = new Scene3D($('#view3d'), store);
+}
 const fma = new FMA($('#fma'), store);
 const pfd = new PFD($('#pfd'), store);
 const engines = new EngineDisplay($('#eng'), store);
 const cas = new CasList($('#cas'), store, net);
-const input = new Input(net, store, $('#input-ind'));
+const input = new Input(net, store, $('#input-ind'), { fly: !viewOff });
 const panels = new Panels($('#tabs'), $('#tab-body'), store, net, input);
+followApp(store);
 
 // ---------------------------------------------------------------- top bar
 const tb = {
@@ -72,26 +89,28 @@ banner.addEventListener('click', (e) => {
 });
 
 // camera (V, the camera button, or R1 on a gamepad)
-input.onCamera = () => scene.cycleCamera();
-$('#cam-btn').addEventListener('click', (e) => {
-  scene.cycleCamera();
-  e.currentTarget.blur();
-});
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyV' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.cycleCamera();
-});
-// glance at the panel in the cockpit view (P: tap to toggle, or hold; D-pad left on a gamepad)
-input.onGlance = () => scene.toggleGlance();
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyP' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.glanceKey(true);
-});
-window.addEventListener('keyup', (e) => {
-  if (e.code === 'KeyP') scene.glanceKey(false);
-});
-const camParam = new URLSearchParams(location.search).get('cam');
-if (camParam) {
-  const i = ['chase', 'cockpit', 'orbit', 'tower'].indexOf(camParam.toLowerCase());
-  if (i >= 0) scene.setMode(i);
+if (scene) {
+  input.onCamera = () => scene.cycleCamera();
+  $('#cam-btn').addEventListener('click', (e) => {
+    scene.cycleCamera();
+    e.currentTarget.blur();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyV' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.cycleCamera();
+  });
+  // glance at the panel in the cockpit view (P: tap to toggle, or hold; D-pad left on a gamepad)
+  input.onGlance = () => scene.toggleGlance();
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyP' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.glanceKey(true);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyP') scene.glanceKey(false);
+  });
+  const camParam = params.get('cam');
+  if (camParam) {
+    const i = ['chase', 'cockpit', 'orbit', 'tower'].indexOf(camParam.toLowerCase());
+    if (i >= 0) scene.setMode(i);
+  }
 }
 
 $('#err-toast').addEventListener('click', (e) => {
@@ -116,10 +135,10 @@ function step(name, fn) {
 function loop(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
-  step('3D view', () => scene.update(dt, now));
+  if (scene) step('3D view', () => scene.update(dt, now));
   step('PFD', () => pfd.draw(now));
   step('engine display', () => engines.draw(now));
-  step('inceptor indicator', () => input.drawIndicator());
+  if (scene) step('inceptor indicator', () => input.drawIndicator());
   step('panels', () => panels.tick(now));
   frames++;
   if (now - statT >= 500) {

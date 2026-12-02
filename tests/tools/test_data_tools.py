@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests of the parameter and fault catalogue tools (tools/azos_db.py, gen_params.py,
 gen_faults.py, gen_func_names.py, import_params.py, import_faults.py, and the generated-file
-exemption of check_rules.py).
+exemption of check_rules.py), and of the AZOS app starter's helpers (tools/app/azos_app.pyw) and
+its constants against the parameter database and the Start-menu install script.
 
 Each test builds a small repository in a temporary directory, so the real databases are not
 touched. Plain Python 3.6 or later, standard library only:
@@ -9,8 +10,12 @@ touched. Plain Python 3.6 or later, standard library only:
     python tests/tools/test_data_tools.py
 """
 
+import ast
 import contextlib
+import importlib.machinery
+import importlib.util
 import io
+import re
 import os
 import shutil
 import sys
@@ -481,6 +486,115 @@ class RulesTests(unittest.TestCase):
         self.assertTrue(check_rules.GENERATED.search(db.banner("faults/", db.GEN_FAULTS)))
         self.assertIsNone(check_rules.TABLE_HOME.search("apps/fcs/include/fcs_nav_params.h"))
         self.assertTrue(check_rules.TABLE_HOME.search("kernel/src/azos_tables.c"))
+
+
+def load_starter():
+    """tools/app/azos_app.pyw as a module (a .pyw file needs its loader named)."""
+    path = os.path.join(TOOLS, "app", "azos_app.pyw")
+    loader = importlib.machinery.SourceFileLoader("azos_app", path)
+    spec = importlib.util.spec_from_loader("azos_app", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def ini_value(name):
+    """The value of parameter `name` in params/*.ini, as a Python value."""
+    params = os.path.join(os.path.dirname(TOOLS), "params")
+    for fn in sorted(os.listdir(params)):
+        if not fn.endswith(".ini"):
+            continue
+        with open(os.path.join(params, fn), encoding="utf-8") as f:
+            text = f.read()
+        m = re.search(r"^\[" + re.escape(name) + r"\]\s*$(.*?)^\[", text + "\n[", re.M | re.S)
+        if m:
+            v = re.search(r"^value\s*=\s*(.+?)\s*$", m.group(1), re.M)
+            return ast.literal_eval(v.group(1))
+    raise KeyError(name)
+
+
+class AppStarterTests(unittest.TestCase):
+    """The Start-menu starter: helpers, and the names it shares with the simulator."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = load_starter()
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="azos_app_")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+
+    def test_parse_ports(self):
+        self.assertEqual(self.app.parse_ports("8080-8099"), (8080, 8099))
+        self.assertEqual(self.app.parse_ports("8143"), (8143, 8143))
+        for bad in ("8099-8080", "0-10", "8080-70000", "x"):
+            with self.assertRaises(ValueError):
+                self.app.parse_ports(bad)
+
+    def test_instance_file_next_to_nvm_folder(self):
+        nvm = os.path.join(self.dir, "build", "nvm")
+        want = os.path.join(self.dir, "build", "sitl_instance.json")
+        self.assertEqual(self.app.instance_path(nvm), want)
+        self.assertEqual(self.app.instance_path(nvm + os.sep), want)
+
+    def test_read_instance(self):
+        path = os.path.join(self.dir, "sitl_instance.json")
+        self.assertIsNone(self.app.read_instance(path))  # no file
+        cases = [
+            ('{"app":"azos_sitl","pid":42,"port":8081,"by_app":true,"url":"http://localhost:8081/"}', 8081),
+            ('{"app":"other","pid":42,"port":8081}', None),
+            ('{"app":"azos_sitl","pid":"42","port":8081}', None),
+            ('{"app":"azos_sitl","pid":42}', None),
+            ('[1, 2]', None),
+            ('{"app":"azos_sitl",', None),
+        ]
+        for text, port in cases:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            inst = self.app.read_instance(path)
+            self.assertEqual(inst["port"] if inst else None, port, text)
+
+    def test_prune_logs_keeps_newest(self):
+        names = ["azos_sitl-20261201-%06d.log" % (100000 + i) for i in range(12)]
+        for n in names + ["build.log"]:
+            open(os.path.join(self.dir, n), "w").close()
+        gone = self.app.prune_logs(self.dir, 10)
+        self.assertEqual(gone, names[:2])
+        self.assertEqual(sorted(os.listdir(self.dir)), sorted(names[2:] + ["build.log"]))
+        self.assertEqual(self.app.log_name(self.app.datetime.datetime(2026, 12, 1, 9, 5, 7)),
+                         "azos_sitl-20261201-090507.log")
+
+    def test_sim_command(self):
+        self.assertEqual(self.app.sim_command("azos_sitl.exe", "nvm", "launcher", ["--port", "8144"]),
+                         ["azos_sitl.exe", "--app", "--ui", "launcher", "--nvm", "nvm", "--port", "8144"])
+
+    def test_find_browser(self):
+        own = os.path.join(self.dir, "browser.exe")
+        open(own, "w").close()
+        self.assertEqual(self.app.find_browser({"AZOS_BROWSER": own}), own)
+        self.assertIsNone(self.app.find_browser({"AZOS_BROWSER": own + ".missing"}))
+        edge = os.path.join(self.dir, "Microsoft", "Edge", "Application")
+        os.makedirs(edge)
+        open(os.path.join(edge, "msedge.exe"), "w").close()
+        self.assertEqual(self.app.find_browser({"ProgramFiles": self.dir}), os.path.join(edge, "msedge.exe"))
+
+    def test_names_shared_with_the_simulator(self):
+        self.assertEqual(self.app.APP_AUMID, ini_value("APP_AUMID"))
+        self.assertEqual(self.app.INSTANCE_FILE, ini_value("APP_INSTANCE_FILE"))
+        self.assertEqual(self.app.APP_URL, ini_value("SRV_APP_URL"))
+        self.assertEqual(self.app.PROFILE_DIR.replace("/", "\\"), ini_value("APP_PROFILE_DIR"))
+        first = ini_value("SRV_DEFAULT_PORT")
+        self.assertEqual(self.app.PORTS_DEFAULT, (first, first + ini_value("SRV_PORT_SEARCH") - 1))
+
+    def test_install_script_gives_the_shortcut_the_same_aumid(self):
+        with open(os.path.join(TOOLS, "app", "install.ps1"), encoding="utf-8") as f:
+            text = f.read()
+        m = re.search(r"^\$Aumid\s*=\s*'([^']+)'", text, re.M)
+        self.assertIsNotNone(m)
+        self.assertEqual(m.group(1), ini_value("APP_AUMID"))
+        self.assertIn("azos_app.pyw", text)
+        self.assertIn("azos.ico", text)
+        self.assertTrue(os.path.isfile(os.path.join(TOOLS, "app", "azos.ico")))
 
 
 if __name__ == "__main__":

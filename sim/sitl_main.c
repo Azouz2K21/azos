@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "actuator_params.h"
+#include "app_host.h"
 #include "azos_port_host_params.h"
 #include "bit_json.h"
 #include "buses.h"
@@ -44,6 +45,7 @@
 
 static world_t W;
 static ig_host_t g_ig; /* image generator link (docs/icd/cigi-ig.md) */
+static app_host_t g_app; /* the AZOS desktop app: app windows, the IG it starts, settings (sim/app_host.h) */
 static bit_track_t g_bit; /* BIT view of the lanes (sim/bit_json.c) */
 static volatile sig_atomic_t g_quit = 0;
 static bool g_paused = false;
@@ -826,6 +828,11 @@ static void send_status(void)
         jb_add(b, ",\"ig\":%s", igj);
     }
     {
+        static char appj[APP_JSON_MAX];
+        size_t n = app_host_status_json(&g_app, appj, sizeof(appj));
+        jb_add(b, ",\"app\":%s", (n > 0u) ? appj : "{}");
+    }
+    {
         static char bit[BIT_STATUS_MAX];
         (void)bit_json_status(&g_bit, &W, bit, sizeof(bit));
         jb_add(b, ",\"bit\":%s", bit);
@@ -1009,6 +1016,8 @@ static void command(int client, const char *text)
         ok = true;
     } else if (strcmp(tok[0], "pad") == 0) {
         ok = pad_sim_command(&W, line);
+    } else if (app_host_is_command(line)) {
+        ok = app_host_command(&g_app, &W, &g_ig, line, now_s());
     } else if (ig_host_is_command(line)) {
         ok = ig_host_command(&g_ig, &W, line);
     } else {
@@ -1040,6 +1049,22 @@ static void on_text(void *ctx, int client, const char *text)
     command(client, text);
 }
 
+/* The app endpoint (SRV_APP_URL): the Start-menu starter finds this simulator and opens pages. */
+static int on_app(void *ctx, const char *method, const char *body, char *out, size_t out_size)
+{
+    (void)ctx;
+    return app_host_http(&g_app, &W, method, body, out, out_size, now_s());
+}
+
+/* app quit: tell the app windows to close (they show why and close themselves). */
+static void app_close_pages(void)
+{
+    static const char msg[] = "{\"type\":\"app\",\"event\":\"quit\"}";
+    if (!g_app.close_pages) return;
+    g_app.close_pages = false;
+    server_send(-1, msg, strlen(msg));
+}
+
 static void on_sigint(int s)
 {
     (void)s;
@@ -1050,7 +1075,7 @@ static void usage(void)
 {
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
            "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--obstacles DIR]\n"
-           "                 [--ig HOST:PORT] [--open] [--no-pad]\n"
+           "                 [--ig HOST:PORT] [--open] [--no-pad] [--app] [--ui PAGE]\n"
            "                 [--pad-list] [--pad-probe] [--tile-usage FILE]\n"
            "  --nvm        folder of the lanes' NVM images (default build/nvm); the last geo origin set\n"
            "               from the ground station is kept next to it in geo_origin.cfg and is the\n"
@@ -1060,7 +1085,12 @@ static void usage(void)
            "  --terrain    folder of terrain grids for geo origin (default terrain_cache)\n"
            "  --obstacles  folder of the saved obstacle sets (default obstacles)\n"
            "  --ig         send the aircraft to an image generator over CIGI 3.3 / UDP (docs/icd/cigi-ig.md)\n"
+           "  --port       HTTP port (an error when it is in use); without it, the first free port from\n"
+           "               8080 (SRV_PORT_SEARCH ports are tried)\n"
            "  --open       open the ground station in the default browser once the server is listening\n"
+           "  --ui         open a page in an app window once listening: launcher, telemetry,\n"
+           "               groundstation, mission or scenarios (docs/icd/ground-station-protocol.md)\n"
+           "  --app        started by the AZOS app (tools/app): app quit stops the simulator\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
            "  --pad-list   list the game controllers and exit\n"
            "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n"
@@ -1122,6 +1152,11 @@ static void open_browser(int port)
 int main(int argc, char **argv)
 {
     int port = SRV_DEFAULT_PORT, i;
+    bool port_given = false;
+    bool by_app = false;
+    int ui_page = -1;
+    uint16_t chosen = 0;
+    double quit_t = 0.0;
     const char *root = "groundstation";
     const char *nvm = "build/nvm";
     const char *scn_dir = "scenarios";
@@ -1133,12 +1168,22 @@ int main(int argc, char **argv)
     bool open = false;
     bool pad = true;
     int pad_probe = -1; /* -1 none, 0 list, 1 list and pulse */
-    server_cb_t cb = { on_open, on_text, NULL };
+    server_cb_t cb = { on_open, on_text, NULL, on_app };
     double last, next_frame, next_status, next_bus, budget = 0.0;
 
     for (i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) port = atoi(argv[++i]);
-        else if (strcmp(argv[i], "--root") == 0 && i + 1 < argc) root = argv[++i];
+        if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
+            port = atoi(argv[++i]);
+            port_given = true;
+        } else if (strcmp(argv[i], "--app") == 0) {
+            by_app = true;
+        } else if (strcmp(argv[i], "--ui") == 0 && i + 1 < argc) {
+            ui_page = app_page_find(argv[++i]);
+            if (ui_page < 0) {
+                usage();
+                return ST_EXIT_USAGE;
+            }
+        } else if (strcmp(argv[i], "--root") == 0 && i + 1 < argc) root = argv[++i];
         else if (strcmp(argv[i], "--nvm") == 0 && i + 1 < argc) nvm = argv[++i];
         else if (strcmp(argv[i], "--reset") == 0 && i + 1 < argc) {
             ++i;
@@ -1192,6 +1237,7 @@ int main(int argc, char **argv)
         printf("Start location: %s (no origin kept%s%s)\n", W.geo_name, g_geo_file[0] ? " in " : "", g_geo_file);
     }
     ig_host_init(&g_ig);
+    app_host_init(&g_app, root, nvm, by_app);
     if (ig_addr != NULL) {
         (void)ig_host_connect(&g_ig, &W, ig_addr, 0u);
     }
@@ -1207,17 +1253,32 @@ int main(int argc, char **argv)
         (void)sim_scenario_run(&W, sc);
     }
     g_resets_seen = W.resets;
-    if (server_open((uint16_t)port, root) != 0) {
-        fprintf(stderr, "azos_sitl: cannot listen on port %d (already in use?)\n", port);
-        return 1;
+    if (port_given) {
+        if (port < 1 || port > APP_PORT_MAX || server_open((uint16_t)port, root) != 0) {
+            fprintf(stderr, "azos_sitl: cannot listen on port %d (already in use?)\n", port);
+            return 1;
+        }
+    } else {
+        /* the default port may be taken (another web application): the next free one */
+        if (server_open_search((uint16_t)SRV_DEFAULT_PORT, SRV_PORT_SEARCH, root, &chosen) != 0) {
+            fprintf(stderr, "azos_sitl: cannot listen on any port from %d to %d (all in use?); give one with --port\n",
+                    SRV_DEFAULT_PORT, SRV_DEFAULT_PORT + SRV_PORT_SEARCH - 1);
+            return 1;
+        }
+        if ((int)chosen != port) printf("Port %d is in use: using port %u.\n", port, (unsigned)chosen);
+        port = (int)chosen;
     }
     g_ig.http_port = (uint16_t)port; /* told to the IG: its cockpit displays load the pages from here */
+    app_host_listening(&g_app, (uint16_t)port);
     printf("AZOS SITL running. Open http://localhost:%d/ in a browser. Ctrl+C to stop.\n", port);
     printf("  lanes: A = %s\n         B = %s\n         C = %s\n", fcs_claw_a.name, fcs_claw_b.name, fcs_claw_c.name);
     printf("  Google 3D Tiles usage file: %s\n", (gtiles_path()[0] != '\0') ? gtiles_path() : "none (no folder known)");
     fflush(stdout);
     if (open) {
         open_browser(port);
+    }
+    if (ui_page >= 0) {
+        (void)app_host_open(&g_app, &W, (app_page_t)ui_page, now_s());
     }
 
     last = now_s();
@@ -1281,9 +1342,14 @@ int main(int argc, char **argv)
         }
         g_ig.glance_pad = pad_sim_glance_count(); /* D-pad left: the IG's cockpit view glances too */
         ig_host_poll(&g_ig, &W, t, g_paused, g_speed);
+        app_host_poll(&g_app, &W, &g_ig, t);
+        app_close_pages();
+        if (g_app.quit && quit_t <= 0.0) quit_t = t + APP_QUIT_LINGER_S; /* the pages get the quit message */
+        if (quit_t > 0.0 && t >= quit_t) g_quit = 1;
         fflush(stdout);
         server_poll(1, &cb);
     }
+    app_host_shutdown(&g_app, &W, &g_ig); /* the IG the app started, the instance file */
     ig_host_disconnect(&g_ig, &W);
     pad_sim_shutdown(&W); /* rumble off, trigger effects off, lights reset */
     printf("\nStopping: saving lane NVM.\n");

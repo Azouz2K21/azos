@@ -61,8 +61,12 @@ export function padKind(id) {
 }
 
 export class Input {
-  constructor(net, store, canvas) {
+  /** opts.fly false: a page that only shows (no 3D view: the mission and scenario windows of
+      the AZOS app): it sends no pilot input, reads no keys or gamepad, and leaves the flying to
+      the other pages, the controller and the Unreal IG. */
+  constructor(net, store, canvas, opts = {}) {
     this.net = net;
+    this.fly = opts.fly !== false;
     this.store = store;
     this.lon = 0;
     this.lat = 0;
@@ -135,6 +139,7 @@ export class Input {
       const k = this.store.status.pad.kind;
       return k ? `NATIVE ${k}` : 'NATIVE PAD';
     }
+    if (!this.fly) return 'VIEW ONLY';
     if (!this.focused) return 'NO FOCUS';
     if (this.source !== 'gamepad') return 'KEYBOARD';
     const k = padKind(this.padName);
@@ -182,6 +187,7 @@ export class Input {
   }
 
   _key(e, down) {
+    if (!this.fly) return;
     if (isTyping(e.target) || e.ctrlKey || e.altKey || e.metaKey) return;
     const k = e.code;
     if (FLIGHT_KEYS.has(k)) {
@@ -238,6 +244,7 @@ export class Input {
   }
 
   tick() {
+    if (!this.fly) return;
     const now = performance.now();
     const dt = clamp((now - this.last) / 1000, 0, 0.1);
     this.last = now;
