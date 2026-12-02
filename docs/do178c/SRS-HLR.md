@@ -1771,6 +1771,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | FMS NO PATH | Caution | FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED active (HLR-FCS-147, HLR-FCS-149) |
 | FCS GND SPEED | Advisory | FLT_LAW_GND_SPEED active: airborne without usable air data, the forward-flight mode is selected on the ground speed less the last estimated wind (HLR-FCS-241) |
 | BELOW MSA | Caution | FLT_FMS_BELOW_MSA active: in a mission, below the minimum safe altitude that applies (HLR-FCS-257) |
+| DEST FUEL LOW | Caution | FLT_FMS_FUEL_DEST active: the fuel predicted at the destination is below the final reserve (HLR-FCS-258) |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -3334,7 +3335,9 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
 
 - **Requirement:** On a leg that declares a minimum safe altitude the FMS's altitude target shall
   not be below the lower of that minimum and its approach path to the landing point (the landing
-  point's altitude plus the approach height of the route distance to it).
+  point's altitude plus the approach height of the route distance to it). On the leg after, the
+  altitude target shall come down from where it was at the waypoint along the descent path
+  gradient (4 deg), not in a step.
 - **Rationale:** The FMS starts a descent toward a lower waypoint ahead before reaching it; over
   high ground that descent must wait for the leg that allows it. The descent to the landing
   point is the one flown below the en-route minimum, and only on the approach path the mission
@@ -3359,13 +3362,35 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
 - **Allocation:** P0 (fcs_fms: monitor), P2 (fault, alert)
 - **DAL:** B
 
-### HLR-FCS-259 Climb at the climb speed
+### HLR-FCS-258 Fuel at the destination
+
+- **Requirement:** In a mission, airborne in cruise, descent or approach, and neither climbing
+  nor accelerating to the cruise speed, the FMS shall predict the usable fuel at the destination
+  from the fuel on board, the present fuel flow of both engines and its time estimate to
+  touchdown, and shall report the prediction, with the final
+  reserve (30 minutes at the fuel flow of the cruise), in its telemetry. When the prediction is below
+  the final reserve for 30 s, P2 shall raise the fault and the caution DEST FUEL LOW with its
+  aural alert; both shall clear when the prediction is 5 kg or more above the reserve, and when
+  the mission ends.
+- **Rationale:** A route is limited by the fuel, and wind, a lower level or a slower speed than
+  planned change what is left at the end. The crew must know while there is still a choice
+  (land short, change the speed or the level). The reserve is that of an IFR flight in a
+  helicopter: 30 minutes at normal cruising speed after the first point of intended landing
+  (14 CFR 91.167(a)(3); ICAO Annex 6 Part III). The prediction is not made in the climb, whose
+  fuel flow would understate the range, nor in the acceleration that follows it, when the time
+  to go at the present speed is too long (at the level-off of a flight from Los Angeles to San
+  Francisco: 9 kg short of empty predicted at 50 m/s, 112 kg a minute later at 70 m/s).
+- **Allocation:** P1 (fuel on board, fuel flow), P0 (fcs_fms: prediction), P2 (fault, alert)
+- **DAL:** C
+
+### HLR-FCS-259 Climb at the climb speed, descent at the descent speed
 
 - **Requirement:** While the altitude target of a mission is more than 50 m above the aircraft,
   until it is less than 15 m above it, the FMS shall limit the speed target of the leg to the
   climb speed (50 m/s). The speed target above the climb speed shall then be granted at
   0.25 m/s2 while the aircraft is within 5 m under its altitude target or above it, and taken
-  back at the same rate while it is more than 15 m under.
+  back at the same rate while it is more than 15 m under. In DESCENT and APPROACH the speed
+  target shall not exceed the descent speed (50 m/s).
 - **Rationale:** The climb rate the FMS commands (up to 4 m/s) must be available within the
   engine limits whatever speed is planned for the cruise: the climb-out is planned against the
   terrain, and monitored (HLR-FCS-257), with the gradient it gives. Near sea level a cruise at
@@ -3376,7 +3401,10 @@ Design and error budget: [long-range-navigation.md](../design/long-range-navigat
   to a fast cruise takes power too: at the guidance's own acceleration the level-off at 1000 m
   toward 70 m/s lost 60 m and fell back into the climb, again and again; granted at 0.25 m/s2,
   and taken back when the altitude sags, the speed asked for is reached when the power allows it
-  and otherwise the fastest speed at which the level is held.
+  and otherwise the fastest speed at which the level is held. Down the 4 deg descent path a
+  ground speed of 65 m/s asks for 4.5 m/s, more than the 4 m/s the FMS descends at: in the first
+  250 km flight the aircraft fell more than 60 m behind the path (path-limit fault); at 50 m/s
+  the path takes 3.5 m/s.
 - **Allocation:** P0 (fcs_fms)
 - **DAL:** A
 

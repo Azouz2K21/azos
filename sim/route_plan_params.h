@@ -211,4 +211,45 @@
  */
 #define RPL_SPD_MIN 30.0
 
+/* ---- Fuel planning --------------------------------------------------------------------------- */
+
+/**
+ * Start, taxi and take-off allowance: this time at the fuel flow of the hover at the departure, s.
+ *
+ * The rotor is turning when the mission is engaged: the checks before it, the lift into the hover
+ * and the acceleration, at the hover's fuel flow (more than the ground run's). Valid range 0.0 ..
+ * 1800.0 s. Source: assumed. Status: assumed.
+ */
+#define RPL_FUEL_TO_S 180.0
+
+/**
+ * Landing allowance: this time at the fuel flow of the hover at the destination, s.
+ *
+ * The FMS's deceleration to the hover 15 m above the landing point and its descent to touchdown
+ * take about a minute; as much again for a go-around's hover. Valid range 0.0 .. 1800.0 s. Source:
+ * assumed. Status: assumed.
+ */
+#define RPL_FUEL_LAND_S 120.0
+
+/**
+ * Seconds in an hour, s/h.
+ *
+ * Valid range 3600.0 .. 3600.0 s/h. Source: definition.
+ */
+#define RPL_S_PER_H 3600.0
+
+/**
+ * Seconds in a minute, s/min.
+ *
+ * Valid range 60.0 .. 60.0 s/min. Source: definition.
+ */
+#define RPL_S_PER_MIN 60.0
+
+/**
+ * Divisor of a mean of two values.
+ *
+ * Valid range 2.0 .. 2.0. Source: definition.
+ */
+#define RPL_HALF_DIV 2.0
+
 #endif /* SIM_ROUTE_PLAN_PARAMS_H */

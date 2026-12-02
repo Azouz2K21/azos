@@ -283,6 +283,10 @@ void world_env_defaults(world_t *w);
 /** Density, pressure and temperature ratios to ISA sea level at height h (m) above the field
     of the weather e (its elevation and temperature; lapse rate 6.5 K/km). */
 void world_atmosphere(const world_env_t *e, double h, double *sigma, double *delta, double *theta);
+
+/** The mean wind at a height above the ground as a factor of the wind set (`env wind`, at 10 m):
+    1 without shear, else the power law of the surface layer, constant above its top. */
+double world_wind_factor(const world_env_t *e, double agl);
 /** The grid convergence at the aircraft (geo_conv) and the Earth's magnetic field and variation
     there at today's date (WMM2025, sim/wmm.h), into mag_ned (the simulator's axes) and mag_var;
     called whenever the origin is set and at every GNSS epoch, so both follow the aircraft along a
