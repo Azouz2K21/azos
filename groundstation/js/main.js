@@ -13,6 +13,7 @@ import { Panels } from './panels.js';
 import { followApp } from './app_window.js';
 import { OverlayLayer } from './overlay_layer.js';
 import { installHelpKey } from './guide.js';
+import { CameraWindow } from './camera_view.js';
 import { $, fmtTime, isTyping, reportError, setText, setClass } from './util.js';
 import { CAMERA } from './visual_config.js';
 
@@ -90,6 +91,14 @@ store.on('status', (s) => {
 store.on('schema', () => {
   banner.hidden = true;
 });
+// forward camera: a floating window with the left camera's live picture (?camera=1 opens it)
+const camwin = new CameraWindow(net, store);
+const tbCamera = $('#tb-camera');
+tbCamera.addEventListener('click', () => {
+  setClass(tbCamera, 'btn sm' + (camwin.toggle() ? ' on' : ''));
+  tbCamera.blur();
+});
+if (params.get('camera') === '1') tbCamera.click();
 tb.pause.addEventListener('click', () => {
   const paused = store.status && store.status.paused;
   net.send(paused ? 'sim resume' : 'sim pause');
@@ -190,4 +199,4 @@ requestAnimationFrame(loop);
 net.connect();
 
 // handle for debugging from the browser console
-window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels, buses: panels.bus, notes, help };
+window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels, buses: panels.bus, camwin, notes, help };
