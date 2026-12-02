@@ -6,6 +6,7 @@
 #define FCS_INTERNAL_H
 
 #include "fcs_lane.h"
+#include "fcs_tail_params.h"
 
 /* Partition initialisation hooks. */
 void fcs_p0_init(void *arg, azos_start_t start);
@@ -86,6 +87,10 @@ void fcs_elec_cbit(fcs_lane_t *l);
 void fcs_elec_cas(const fcs_p2_t *p2, azos_bool cond[CAS_COUNT]);
 
 /* Control-law implementations (apps/fcs/lanes). */
+void fcs_tail_step(fcs_lane_t *l);
+azos_bool fcs_tail_band_speed(const fcs_p0_t *p0, azos_f32 *spd);
+void fcs_tail_cbit(fcs_p2_t *p2, const msg_fcs_status_t *s);
+
 extern const fcs_claw_ops_t fcs_claw_a;
 extern const fcs_claw_ops_t fcs_claw_b;
 extern const fcs_claw_ops_t fcs_claw_c;

@@ -1795,7 +1795,7 @@
 #define BP_DOC_DRV2 0x3C1u
 
 /**
- * CAN-B, DMU -> FCC: main gearbox input torque.
+ * CAN-B, DMU -> FCC: main gearbox input torque, tail gearbox output speed.
  *
  * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (drive train 3). Status:
  * imported.
@@ -4010,6 +4010,14 @@
  */
 #define BP_DRV3_F_MGB_TORQUE 0u
 
+/**
+ * Drive train 3 field index: tail gearbox output speed.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue, field
+ * order of drive train 3. Status: imported.
+ */
+#define BP_DRV3_F_TR_SPEED 1u
+
 /* ---- Inertial sensor axes -------------------------------------------------------------------- */
 
 /**
@@ -4223,6 +4231,7 @@ AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_1R) <= 2u, prm_BP_DRV2_F_VIB_1R);
 AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_NR) <= 2u, prm_BP_DRV2_F_VIB_NR);
 AZOS_STATIC_ASSERT((BP_DRV2_F_VIB_TR_SHAFT) <= 2u, prm_BP_DRV2_F_VIB_TR_SHAFT);
 AZOS_STATIC_ASSERT((BP_DRV3_F_MGB_TORQUE) <= 2u, prm_BP_DRV3_F_MGB_TORQUE);
+AZOS_STATIC_ASSERT((BP_DRV3_F_TR_SPEED) <= 2u, prm_BP_DRV3_F_TR_SPEED);
 AZOS_STATIC_ASSERT((BP_ADIS_X) <= 2u, prm_BP_ADIS_X);
 AZOS_STATIC_ASSERT((BP_ADIS_Y) <= 2u, prm_BP_ADIS_Y);
 AZOS_STATIC_ASSERT((BP_ADIS_Z) <= 2u, prm_BP_ADIS_Z);

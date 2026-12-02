@@ -135,13 +135,17 @@ static void ap_drop(fcs_p0_t *p0, azos_u16 modes)
  *      SPD, NAV, HOVER and AUTO LAND buttons shall drop the FMS mode.
  * @llr LLR-FCS-MOD-202 The pilot overrides of LLR-FCS-MOD-011 (collective out of the detent,
  *      cyclic out of its dead band in either axis, pedals) shall also disengage the FMS mode.
+ * @llr LLR-FCS-MOD-243 With the tail rotor drive failure latched in flight, the HOVER and AUTO
+ *      LAND buttons shall not engage their modes (AUTO LAND then requests the autorotative
+ *      landing, LLR-FCS-TRF-006); with the failure latched on the ground, the AUTO T/O button
+ *      shall not engage its mode.
  * @llr LLR-FCS-MOD-203 The modes process shall report why the FMS mode is not engaged after the
  *      crew tried: an FMS button refused gives the first missing condition (no route available,
  *      law not NORMAL, no valid velocity or attitude); the FMS mode dropped by the law or a pilot
  *      override, in the same frame as its engagement or later, gives its cause (law, collective
  *      out of the detent, cyclic out of its dead band, pedals, in that order); an engagement, or a
  *      disengagement by the FMS, AP OFF or another mode button, clears the reason.
- * @trace HLR-FCS-037, HLR-FCS-038, HLR-FCS-101, HLR-FCS-123, HLR-FCS-216
+ * @trace HLR-FCS-037, HLR-FCS-038, HLR-FCS-101, HLR-FCS-123, HLR-FCS-216, HLR-FCS-235
  */
 static void autopilot(fcs_p0_t *p0)
 {
@@ -149,6 +153,7 @@ static void autopilot(fcs_p0_t *p0)
     azos_u32 b = p0->v.buttons;
     azos_bool airborne = !p0->v.wow;
     azos_bool lat_ok = (p0->guid.law == LAW_NORMAL) && n->vel_ok && n->att_ok;
+    azos_bool hov_ok = !(p0->tail.fail && airborne); /* hover modes need the tail rotor */
     azos_bool fms_on;
 
     if ((b & HAL_BTN_AP_OFF) != 0u) {
@@ -166,15 +171,15 @@ static void autopilot(fcs_p0_t *p0)
     if (((b & HAL_BTN_AP_NAV) != 0u) && lat_ok && airborne) {
         p0->ap = (azos_u16)((p0->ap ^ AP_NAV) & (azos_u16)~(AP_HDG | AP_SPD | AP_HOVER));
     }
-    if (((b & HAL_BTN_HOVER) != 0u) && lat_ok && airborne) {
+    if (((b & HAL_BTN_HOVER) != 0u) && lat_ok && airborne && hov_ok) {
         p0->ap = (azos_u16)((p0->ap | AP_HOVER) & (azos_u16)~(AP_NAV | AP_SPD));
         p0->pos_hold = false;
     }
-    if (((b & HAL_BTN_AUTO_TO) != 0u) && lat_ok && (p0->phase == PH_GROUND_RUN)) {
+    if (((b & HAL_BTN_AUTO_TO) != 0u) && lat_ok && (p0->phase == PH_GROUND_RUN) && !p0->tail.fail) {
         p0->ap = (azos_u16)(AP_AUTO_TO | AP_HOVER);
         p0->pos_hold = false;
     }
-    if (((b & HAL_BTN_AUTO_LAND) != 0u) && lat_ok && airborne && (n->gs < MOD_AUTOLAND_GS_MAX)) {
+    if (((b & HAL_BTN_AUTO_LAND) != 0u) && lat_ok && airborne && hov_ok && (n->gs < MOD_AUTOLAND_GS_MAX)) {
         p0->ap = (azos_u16)((p0->ap | AP_AUTO_LAND | AP_HOVER) & (azos_u16)~(AP_ALT | AP_NAV | AP_SPD));
     }
     if ((b & (HAL_BTN_AP_ALT | HAL_BTN_AP_HDG | HAL_BTN_AP_SPD | HAL_BTN_AP_NAV | HAL_BTN_HOVER |
@@ -280,7 +285,9 @@ static void forward_mode(fcs_p0_t *p0)
  *      the heading and position holds on every change of it, and then update the autopilot
  *      modes and the flight phase.
  * @llr LLR-FCS-MOD-014 An FCC reset seen by P0 shall be passed to the law selection.
- * @trace HLR-FCS-031, HLR-FCS-032, HLR-FCS-034
+ * @llr LLR-FCS-MOD-242 After the autopilot modes, the modes process shall run the tail rotor
+ *      drive failure monitor, vote and response (LLR-FCS-TRF-005 to 009).
+ * @trace HLR-FCS-031, HLR-FCS-032, HLR-FCS-034, HLR-FCS-231
  */
 void fcs_proc_modes(void *arg)
 {
@@ -299,5 +306,6 @@ void fcs_proc_modes(void *arg)
         p0->pos_hold = false;
     }
     autopilot(p0);
+    fcs_tail_step(l);
     p0->phase = next_phase(p0);
 }

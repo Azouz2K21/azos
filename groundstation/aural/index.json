@@ -408,6 +408,18 @@
    "words": "below minimum safe altitude"
   },
   {
+   "clip": "tail-rotor",
+   "text": "TAIL ROTOR",
+   "level": "warning",
+   "words": "tail rotor"
+  },
+  {
+   "clip": "autorot-land",
+   "text": "AUTOROT LAND",
+   "level": "caution",
+   "words": "autorotation landing"
+  },
+  {
    "clip": "backup-fcs",
    "text": "BACKUP FCS",
    "level": "warning",

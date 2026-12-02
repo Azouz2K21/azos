@@ -357,4 +357,5 @@ Signals: `elec.*` (the model's truth), `fcs.elec_*` (what the lanes read), `lane
   voted heading, 0.0185 of tail servo command. Follow-up: fade the voted value when the number
   of sources changes.
 - **Battery** has no temperature, and the 26 V and 115 V AC systems are not modelled.
-- **CAN-B** is at 47.9 % of its 50 % design limit with the electrical data.
+- **CAN-B** is at 48.0 % of its 50 % design limit with the electrical data (47.9 %) and the
+  tail gearbox output speed added to drive train 3 afterwards.

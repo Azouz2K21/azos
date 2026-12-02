@@ -26,9 +26,10 @@
  * Layout version in byte 0 of every message.
  *
  * A receiver rejects any other version. Version 4: positions as WGS-84 position codes (GNSS,
- * selected waypoint, position-hold reference). Source: icd. Status: imported.
+ * selected waypoint, position-hold reference). Version 5: tail rotor drive flags at the end of the
+ * command message. Source: icd. Status: imported.
  */
-#define FCS_CCDL_VERSION 4u
+#define FCS_CCDL_VERSION 5u
 
 /**
  * Message type in byte 1: lane sensor message (channel 0), ASCII 'S'.
@@ -100,11 +101,11 @@
 /**
  * Payload of the command message: state bytes and modes (6), servo commands (16), integrators (16),
  * guidance states (44), position-hold reference (8), cue bytes (3), cue values (12), MCE channel
- * records (32), FMS state (10), obstacle list and path (13) bytes.
+ * records (32), FMS state (10), obstacle list and path (13), tail rotor drive flags (1) bytes.
  *
  * ICD. Source: icd. Status: imported.
  */
-#define FCS_CCDL_CMD_PAYLOAD 160u
+#define FCS_CCDL_CMD_PAYLOAD 161u
 
 /**
  * Whole command message, bytes.
