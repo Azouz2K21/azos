@@ -14,6 +14,7 @@
 #include "azos/azos.h"
 #include "azos_port_host.h"
 #include "bus_types.h"
+#include "camera.h"
 #include "drivetrain.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
@@ -211,6 +212,7 @@ typedef struct world_s {
     sim_buses_t bus;               /**< Avionics buses and their devices (sim/devices). */
     sens_world_t sens;             /**< Sensor error models and their settings (sim/sensors.h). */
     sim_obstacles_t obs;           /**< Obstacles, collisions and scenario checks (sim/obstacles.h). */
+    sim_camera_t cam;              /**< Forward stereo camera pair and its renderer (sim/camera.h). */
 } world_t;
 
 

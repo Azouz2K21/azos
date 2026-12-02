@@ -52,10 +52,12 @@ typedef struct {
     unsigned char *out;
     size_t out_len, out_cap, out_pos;
     bool opened;
+    uint32_t id; /* names this connection (server_client_id) */
 } client_t;
 
 static sock_t g_listen = SOCK_BAD;
 static client_t g_c[SERVER_MAX_CLIENTS];
+static uint32_t g_ids; /* connections accepted so far */
 static char g_root[SRV_ROOT_TEXT];
 
 /* ---- SHA-1 and base64 (WebSocket handshake) ------------------------------------------------- */
@@ -663,6 +665,9 @@ static void accept_new(void)
         memset(&g_c[i], 0, sizeof(g_c[i]));
         g_c[i].s = s;
         g_c[i].st = C_HTTP;
+        g_ids++;
+        if (g_ids == 0u) g_ids = 1u; /* 0 stands for no connection */
+        g_c[i].id = g_ids;
     }
 }
 
@@ -750,6 +755,25 @@ void server_send(int client, const char *text, size_t len)
         }
         ws_frame(c, SRV_WS_OP_TEXT, text, len);
     }
+}
+
+bool server_send_binary(int client, const void *data, size_t len)
+{
+    client_t *c;
+    if (client < 0 || client >= SERVER_MAX_CLIENTS || g_c[client].st != C_WS) return false;
+    c = &g_c[client];
+    if (c->out_len - c->out_pos > SRV_OUT_DROP) {
+        c->st = C_CLOSING; /* client not reading: drop it */
+        return false;
+    }
+    ws_frame(c, SRV_WS_OP_BINARY, data, len);
+    return true;
+}
+
+uint32_t server_client_id(int client)
+{
+    if (client < 0 || client >= SERVER_MAX_CLIENTS || g_c[client].st != C_WS) return 0u;
+    return g_c[client].id;
 }
 
 size_t server_backlog(int client)

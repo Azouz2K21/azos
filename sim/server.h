@@ -40,8 +40,16 @@ void server_poll(int timeout_ms, const server_cb_t *cb);
 /** Queue a text message to one WebSocket client, or to all when client < 0. */
 void server_send(int client, const char *text, size_t len);
 
+/** Queue a binary message to one WebSocket client (the camera picture, sim/cam_stream.h); false
+    when no WebSocket is open in that slot. */
+bool server_send_binary(int client, const void *data, size_t len);
+
 /** Bytes queued for a client (back-pressure), or 0. */
 size_t server_backlog(int client);
+
+/** A number that names the WebSocket connection open in a client slot (never 0, different for
+    every connection), or 0 when none is open there: a slot is used again after a client leaves. */
+uint32_t server_client_id(int client);
 
 /** Number of open WebSocket clients. */
 int server_clients(void);
