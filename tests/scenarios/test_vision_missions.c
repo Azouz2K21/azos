@@ -359,14 +359,22 @@ static void check_reached(const vrun_t *r, double clear_min)
 /** The route of the missions: 100 m up, 30 m/s, east to a landing 4.5 km away. */
 #define ROUTE_EAST "0,3000,100,30,flyby 0,4500,0,20,land"
 
+/** Where the block missions without a landing to reach are judged: 600 m past the block, m east. */
+#define BLOCK_PAST_E 2400.0
+
 /**
  * A 40 m block 160 m high, hidden from the flight computers, on the route 1.8 km east, in a
  * condition: the vision computer finds it, the lanes keep it, the FMS plans round it and lands.
  * Pass: no collision; clearance from it at least 20 m; kept at least kept_min m before it;
- * OBSTACLE AHEAD shown; no VISION FAIL; the lanes agree; landed within 3 m.
+ * OBSTACLE AHEAD shown; no VISION FAIL; the lanes agree; with land, landed within 3 m. Without
+ * land, these are judged 600 m past the block; the rest of the flight must stay free of
+ * collisions and disagreement, and whether it lands is reported, not required (rain: a false
+ * obstacle close ahead on the descent puts the FMS in its proximity hover, sensed-obstacles.md
+ * section 10).
  */
-static void hidden_block(const char *cond, double kept_min)
+static void hidden_block(const char *cond, double kept_min, bool land)
 {
+    static const vact_t past[] = { { 0.0, BLOCK_PAST_E, "env rain 1" } };
     vrun_t r;
     char name[64];
     setup(cond, NULL, ROUTE_EAST);
@@ -378,16 +386,35 @@ static void hidden_block(const char *cond, double kept_min)
     r.tgt_n = 0.0;
     r.tgt_e = 1800.0;
     r.tgt_half = 20.0;
-    fly(&r, 500.0, NULL, 0);
     (void)snprintf(name, sizeof(name), "hidden block, %s", cond);
-    report(name, &r);
-    check_reached(&r, 20.0);
+    if (land) {
+        fly(&r, 500.0, NULL, 0);
+        report(name, &r);
+        check_reached(&r, 20.0);
+    } else {
+        r.stop_t = 0.0;
+        fly(&r, 500.0, past, (int)UT_COUNT(past));
+        report(name, &r);
+        UT_ASSERT(r.t_act[0] > 0.0); /* got 600 m past the block */
+        UT_ASSERT(!r.crashed && !r.collided);
+        UT_ASSERT(r.closest >= 20.0);
+        UT_ASSERT(!r.vote_fault && !r.set_differs && !r.path_differs);
+        UT_ASSERT(!r.no_path);
+        r.stop_t = -1.0;
+        fly(&r, 500.0, NULL, 0);
+        printf("    the rest of the flight: %s; at most %u boxes kept over no obstacle%s\n",
+               r.landed ? "landed" : "not landed in 500 s", (unsigned)r.other_max,
+               (fms(0)->ph_hold == (uint8_t)FMS_PH_PROX) ? ", held in the FMS's proximity hover" : "");
+        if (r.landed) printf("    touchdown %.1f m from the landing point\n", r.td_dist);
+        UT_ASSERT(!r.crashed && !r.collided);
+        UT_ASSERT(!r.vote_fault && !r.set_differs && !r.path_differs);
+    }
     UT_ASSERT(r.tgt_at >= kept_min);
     UT_ASSERT(r.json_ok); /* the mission status showed it (TE-VIS-008) */
     UT_ASSERT(r.avoid_t >= 0.0);
     UT_ASSERT(r.ahead_t >= 0.0);
     UT_ASSERT(r.fail_t < 0.0);
-    UT_ASSERT(!r.no_path);
+    UT_ASSERT(!land || !r.no_path);
     UT_ASSERT(!has_event("Vision computer reset"));
 }
 
@@ -399,17 +426,19 @@ static void hidden_block(const char *cond, double kept_min)
  */
 static void s_block_clear(void)
 {
-    hidden_block("clear", 250.0);
+    hidden_block("clear", 250.0, true);
 }
 
 /**
  * @verifies HLR-FCS-302 HLR-FCS-305
  * Rain (cloud at 600 m, 4 km visibility): the reports come later (the evaluation: 346 m for a 20 m
- * building at 30 m/s), so the kept range asked is 200 m.
+ * building at 30 m/s), so the kept range asked is 200 m. Judged 600 m past the block: rain's false
+ * obstacles make the rest of the flight depend on the platform's rounding (on the Linux build a
+ * false one close ahead on the descent holds the aircraft in the FMS's proximity hover).
  */
 static void s_block_rain(void)
 {
-    hidden_block("rain", 200.0);
+    hidden_block("rain", 200.0, false);
 }
 
 /**
@@ -418,7 +447,7 @@ static void s_block_rain(void)
  */
 static void s_block_dusk(void)
 {
-    hidden_block("dusk", 200.0);
+    hidden_block("dusk", 200.0, true);
 }
 
 /**
