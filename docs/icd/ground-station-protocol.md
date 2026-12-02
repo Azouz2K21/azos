@@ -225,6 +225,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
                                 "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
                        "terrain":{"km":10.3,"off_km":0.0}},
            "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},
+           "fuel":{"dest":118.4,"reserve":91.7,"low":false},
            "plan":{"token":7,"km":541.9,"terrain":true,"covered":true,"safe":false,"worst":0,"short":2872,
                    "msa_max":3210,"climb_grad":0.0533,"mass":2700,"oat":15.0,"perf_ok":false,"spd_ok":60,
                    "corridor_km":8.0,"margin_min":5,"grad_min":0.0330,
@@ -233,9 +234,11 @@ The order of `signals` is the order of the values in every `frame` message. A si
                    "hover_dep":{"trim":true,"alt":36,"tas":0.0,"vs":0.0,"torque":62.1,"power_kw":537,
                                 "avail_kw":674,"margin":20.4,"ff_kgh":278.1},
                    "hover_dest":{"...":"as hover_dep"},"climb_top":{"...":"as hover_dep"},
+                   "fuel":{"taxi":13.9,"trip":410.8,"approach":12.3,"reserve":91.7,"required":528.8,
+                           "onboard":556.8,"margin":28.0,"landing":119.7,"time_s":8100,"reserve_min":30,"ok":true},
                    "legs":[{"km":539.90,"crs":320.0,"spd":75.0,"level":338,"entry":36,"land":false,"cover":1.000,
                             "msa":3210,"terrain":2608,"t_lat":34.81204,"t_lon":-119.18617,"mtn":true,"clr":600,
-                            "low":true,"climb_km":5.7,"climb_short":false,"cruise":{"...":"as hover_dep"}}]},
+                            "low":true,"climb_km":5.7,"climb_short":false,"fuel":584.2,"cruise":{"...":"as hover_dep"}}]},
            "terrain_job":{"state":"running","done":12,"total":63,"text":"patch 13 of 63, 96 tiles downloaded","runs":1}}
 ```
 
@@ -269,6 +272,9 @@ The order of `signals` is the order of the values in every `frame` message. A si
   (`leg`, m above mean sea level), the minimum that applies now (`min`: the lowest of it, the
   climb-out line and the approach path; 0 when none applies) and `below` (the BELOW MSA caution,
   HLR-FCS-257).
+- `fuel` (or `null`: no prediction, HLR-FCS-258): the usable fuel the flight computers predict
+  at the destination (`dest`, kg), the final reserve (`reserve`, kg: 30 minutes of the cruise's
+  fuel flow) and `low` (the DEST FUEL LOW caution).
 - `plan` (or `null`): the simulator's plan of the draft, made by `route plan` and at every
   upload ([mission-planning.md](../design/mission-planning.md)). `token`: the number given with
   `route plan`; `km`: length from the aircraft; `terrain`: a terrain grid is loaded; `covered`:
@@ -292,7 +298,12 @@ The order of `signals` is the order of the values in every `frame` message. A si
   corridor the grids hold), and with a minimum `msa`, the terrain that sets it (`terrain`, m
   above mean sea level, at `t_lat`, `t_lon`), `mtn` (mountainous: `clr` is 600 m, else 300 m),
   `low` (flown or entered below it); `climb_km` the distance its climb takes and `climb_short`
-  when that is more than the leg.
+  when that is more than the leg; `fuel` the fuel of the leg (kg). The plan's `fuel` (or `null`
+  when a condition could not be trimmed): the take-off allowance (`taxi`), the en-route legs
+  (`trip`), the landing leg and hover (`approach`), the final reserve (`reserve`, for
+  `reserve_min` minutes at the last cruise's fuel flow), their sum (`required`), the usable fuel
+  on board (`onboard`), `margin` (negative: short), the fuel at the landing (`landing`), all in
+  kg, the flight time (`time_s`) and `ok`.
 - `terrain_job`: the terrain build (`terrain build`): `state` (`idle`, `running`, `done`,
   `failed`), steps `done` of `total`, `text` (the last progress line, the result or the reason of
   a failure) and `runs` (builds started).
