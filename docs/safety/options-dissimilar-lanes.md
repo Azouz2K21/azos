@@ -22,8 +22,8 @@ This note says what each choice buys, what it does not, and what it costs in thi
   software, without the generated headers), only the control laws differ between the lanes:
   978 lines, 3.4 %. The other 96.6 % is the same in all three.
 - The backup control unit ([backup-fcs.md](../design/backup-fcs.md): 985 lines of its own,
-  its own sensors, its own path to the actuators) deals with a shared mistake in one of the two
-  ways it can show:
+  its own sensors, its own path to the actuators) covers one of the two ways a shared mistake
+  can show, not the other:
   - **The three lanes stop** (halt, crash, disconnect). The backup takes the actuators by itself
     70 ms later. **Covered.**
   - **The three lanes agree on a wrong command.** Nothing on board notices. The pilot must see it
