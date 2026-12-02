@@ -794,6 +794,13 @@ static const advice_cause_t k_cause_79[] = { /* BUS TIE OPEN */
 static const advice_fault_ref_t k_fault_79[] = { /* BUS TIE OPEN */
     { (uint16_t)FLT_ELEC_TIE_OPEN, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
+static const advice_fault_ref_t k_fault_80[] = { /* BELOW MSA */
+    { (uint16_t)FLT_FMS_BELOW_MSA, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_value_t k_value_80[] = { /* BELOW MSA */
+    { "ALT", "fcs.alt", "m", ADVICE_LIMIT_NONE, 0.0 },
+    { "TARGET", "fms.alt_tgt", "m", ADVICE_LIMIT_NONE, 0.0 },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1196,4 +1203,9 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Carry on: nothing is lost while both generators run.", "ELEC tab: set BUS TIE 1 and BUS TIE 2 to NORM, unless a bus is shorted." }, 2u,
       "AZOS design: LLR-FCS-ELC-004 and -009; docs/design/electrical-power.md section 2 (bus tie stuck open: nothing until its generator fails) and section 3 (protection)",
       k_cause_79, 2u, k_fault_79, 1u, NULL, 0u, NULL, 0u },
+    { "BELOW MSA", /* 80, caution */
+      "In a mission the aircraft is more than 30 m below the minimum safe altitude that applies here.",
+      { "Climb now: to the mission's target altitude or above.", "If the mission is flying, it climbs back by itself: check that it does.", "Do not descend again until the terrain is behind you." }, 3u,
+      "AZOS design: LLR-FCS-FMS-265 (FMS_MSA_TOL, FMS_MSA_MS); docs/design/mission-planning.md (the monitor; the minimum safe altitude of a leg from the terrain, the climb-out line and the approach path)",
+      NULL, 0u, k_fault_80, 1u, k_value_80, 2u, NULL, 0u },
 };

@@ -841,6 +841,14 @@
  */
 #define CMD_COLD_CLOUD_COVER 0.3
 
+/**
+ * Rotor speed above which the aircraft on the ground is put back with its rotor turning after new
+ * terrain is loaded, %.
+ *
+ * Valid range 1.0 .. 99.0 %. Source: design: mission-planning.md section 5.
+ */
+#define CMD_ROTOR_RUN_NR 50.0
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((CMD_LINE_MAX) >= 64) && ((CMD_LINE_MAX) <= 65536), prm_CMD_LINE_MAX);
