@@ -1,0 +1,10 @@
+name Battery only: both generators fail
+category Electrical
+order 40
+desc Cruise at 300 m and 40 m/s with a battery at 40 %. Both generators fail after 10 s: BATT ONLY,
+desc the shed buses drop and the endurance (about 10 min) counts down on the ELEC tab. BATT LOW
+desc comes below 5 min. Land before it reaches 0: with the battery empty every flight computer
+desc stops at the same time.
+start air height=300 speed=40 hdg=90
+at 1 elec soc 40
+at 10 fault elec battonly

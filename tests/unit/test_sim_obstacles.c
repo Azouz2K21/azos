@@ -304,7 +304,7 @@ static void t_upload_and_json(void)
     UT_ASSERT(sim_command(&W, "obs add channel n1=0 e1=600 n2=0 e2=1400 gap=90"));
     UT_ASSERT(sim_command(&W, "route load 0,2000,100,30,flyby 0,4000,gnd,20,land"));
     UT_EQ(W.mis.up.n, 2);
-    UT_NEAR(W.mis.up.wpt[1].alt, 0.0, 1e-6); /* gnd: flat ground at the origin's elevation */
+    UT_NEAR(W.mis.loc.wpt[1].alt, 0.0, 1e-6); /* gnd: flat ground at the origin's elevation */
     UT_EQ(W.mis.obst_up.n, 3);
     UT_EQ(W.mis.obst_up.id, W.mis.up.id);
     UT_EQ(W.mis.obst_up.crc, obst_icd_crc(&W.mis.obst_up));
@@ -328,8 +328,8 @@ static void t_upload_and_json(void)
     UT_EQ(W.mis.obst_up.n, 0);
     UT_EQ(W.mis.obst_up.crc, obst_icd_crc(&W.mis.obst_up));
     UT_ASSERT(sim_command(&W, "obs know on"));
-    /* an obstacle beyond the uplink's range from the origin is not sent */
-    W.obs.o[0].lat += 3.0;
+    /* an obstacle beyond the uplink's range from the origin (4000 km) is not sent */
+    W.obs.o[0].lat -= 45.0;
     W.obs.org_ok = false;
     UT_ASSERT(sim_command(&W, "route activate"));
     UT_EQ(W.mis.obst_up.n, 2);

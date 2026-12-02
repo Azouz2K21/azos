@@ -43,6 +43,8 @@ azos_f32 fcs_vote_value(const azos_f32 v[HAL_LANES], const azos_bool use[HAL_LAN
                         azos_u8 *n_used);
 azos_bool fcs_vote_majority(const azos_bool v[HAL_LANES], const azos_bool use[HAL_LANES]);
 void fcs_vote_sensors(fcs_p0_t *p0);
+void fcs_nav_anchor(fcs_p0_t *p0);
+void fcs_nav_delta(const fcs_p0_t *p0, hal_geo_t to, azos_f32 *dn, azos_f32 *de);
 
 /* Tactile cues of the active inceptors (fcs_cue.c). */
 void fcs_cue_compute(fcs_p0_t *p0);
@@ -78,6 +80,10 @@ azos_bool fcs_log_read_site(fcs_lane_t *l, azos_u16 age, azos_char *line, azos_u
 /* Actuator health (fcs_act_health.c). */
 void fcs_act_cbit(fcs_lane_t *l);
 void fcs_act_cas(const fcs_lane_t *l, azos_bool cond[CAS_COUNT]);
+
+/* Electrical power system monitoring (fcs_elec.c). */
+void fcs_elec_cbit(fcs_lane_t *l);
+void fcs_elec_cas(const fcs_p2_t *p2, azos_bool cond[CAS_COUNT]);
 
 /* Control-law implementations (apps/fcs/lanes). */
 extern const fcs_claw_ops_t fcs_claw_a;

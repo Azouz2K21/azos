@@ -5,7 +5,7 @@
  *        of bus_params.h).
  *
  * Code space: HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_FAULT_SITL): group (source
- * BP_SRC_*, 0-7) in the high byte, index (0-31) in the low byte. Every code, its severity, text,
+ * BP_SRC_*, 0-7) in the high byte, index (0-63) in the low byte. Every code, its severity, text,
  * detection, crew alert and maintenance message is defined in faults/hal_bus.ini; change it there
  * and run python tools/gen_faults.py (docs/design/fault-catalogue.md).
  */
@@ -57,6 +57,7 @@
 #define BP_FLT_NULL_ANNUNC 0x001Du      /**< annunc_write called with a NULL argument. Detail: 0. */
 #define BP_FLT_BIT_IO 0x001Eu           /**< I/O wrap-around test failed. Detail: 0. */
 #define BP_FLT_NULL_OBST 0x001Fu        /**< obstacles_read called with a NULL output. Detail: 0. */
+#define BP_FLT_NULL_ELEC 0x0020u        /**< elec_read called with a NULL output. Detail: 0. */
 #define BP_FLT_A429_PARITY 0x0101u      /**< Word with even parity. Detail: channel << 8 | label. */
 /** Word with the SDI of another installation. Detail: channel << 8 | label. */
 #define BP_FLT_A429_SDI 0x0102u
@@ -257,6 +258,7 @@
     X(BP_FLT_NULL_ANNUNC, 0x001Du, AZOS_SEV_ADVISORY, "annunc_write called with a NULL argument")  \
     X(BP_FLT_BIT_IO, 0x001Eu, AZOS_SEV_CAUTION, "I/O wrap-around test failed")                     \
     X(BP_FLT_NULL_OBST, 0x001Fu, AZOS_SEV_ADVISORY, "obstacles_read called with a NULL output")    \
+    X(BP_FLT_NULL_ELEC, 0x0020u, AZOS_SEV_ADVISORY, "elec_read called with a NULL output")         \
     X(BP_FLT_A429_PARITY, 0x0101u, AZOS_SEV_ADVISORY, "Word with even parity")                     \
     X(BP_FLT_A429_SDI, 0x0102u, AZOS_SEV_ADVISORY, "Word with the SDI of another installation")    \
     X(BP_FLT_A429_SSM, 0x0103u, AZOS_SEV_CAUTION, "SSM failure warning or test (onset)")           \
@@ -400,6 +402,7 @@
     X(BP_FLT_NULL_ANNUNC, 0x001Du, "annunciators NULL")                                            \
     X(BP_FLT_BIT_IO, 0x001Eu, "I/O test")                                                          \
     X(BP_FLT_NULL_OBST, 0x001Fu, "obstacles NULL")                                                 \
+    X(BP_FLT_NULL_ELEC, 0x0020u, "elec NULL")                                                      \
     X(BP_FLT_A429_PARITY, 0x0101u, "A429 parity")                                                  \
     X(BP_FLT_A429_SDI, 0x0102u, "A429 SDI")                                                        \
     X(BP_FLT_A429_SSM, 0x0103u, "A429 SSM fail")                                                   \

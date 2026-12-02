@@ -214,8 +214,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "unstable":false,"hold":false,"fix":false,"go_arounds":0,"dtg":10272,"eta":270,
            "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
            "tod":4980,"draft":3,
-           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
-                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}],
+           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","ref":{"lat":45.5887000,"lon":-122.5975000},
+                       "obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
+                       "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby",
+                                "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
                        "terrain":{"km":10.3,"off_km":0.0}}}
 ```
 
@@ -224,8 +226,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
 - `route`: `NONE`, `OK` (loaded in every lane), `PENDING` (waiting for the other lanes to agree),
   or a rejection: `CRC`, `COUNT`, `VALUE`, `TYPE`, `LAND` (the landing point must be the last
   waypoint, and only the last), `LEG` (two waypoints closer than 50 m), `FINAL` (final leg
-  shorter than 500 m), `MISMATCH` (the lanes hold different routes). `reason` says it in words,
-  with the waypoint (from 1).
+  shorter than 500 m), `MISMATCH` (the lanes hold different routes), `TERRAIN` (a leg is flown,
+  or entered, below the minimum safe altitude it declares, HLR-FCS-255). `reason` says it in
+  words, with the waypoint (from 1). `VALUE` includes a position beyond 89 deg of latitude, a
+  waypoint more than 4000 km from the route's reference point and a leg longer than that.
 - `why`: why the FMS is not engaged: the reason the last press of the FMS button was refused, or
   the FMS dropped out (HLR-FCS-216); empty while engaged or before any press. `route` (no route
   loaded in every lane; `why_text` gives the route state), `law` (not the NORMAL law), `nav` (no
@@ -242,8 +246,14 @@ The order of `signals` is the order of the values in every `frame` message. A si
   altitude minus target (m), `spd_tgt` ground speed target (m/s), `wpt_dist` distance to the
   active waypoint (m), `crs` course of the leg (deg true), `tod` distance to the top of descent
   (m, 0 once descending).
-- `draft`: waypoints entered with `route add` and not uploaded yet. `uploaded`: the last route
-  sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`. Its `obst` is
+- `draft`: waypoints entered with `route add` or `route addgeo` and not uploaded yet.
+  `uploaded`: the last route sent to the lanes or `null`: upload number, reference elevation
+  (`elev`, m above mean sea level) and reference point (`ref`, deg WGS-84: the simulator's
+  origin), CRC, and the waypoints. The route goes up as WGS-84 position codes
+  ([avionics-buses.md](avionics-buses.md) section 3, route segments); each waypoint is given as
+  uploaded (`lat`, `lon` in deg, `alt_msl` in m, `msa`: the minimum safe altitude of the leg to
+  it in m above mean sea level, or `null` when none is declared) and in the simulator's frame
+  (`n`, `e` in m from the origin, `alt` in m above the reference elevation). Its `obst` is
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
   section 3, obstacle segments). Its `terrain`: the route's length from the aircraft (`km`) and
@@ -516,12 +526,13 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
-| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power |
+| `sw lane <A\|B\|C> <ON\|OFF>` | Lane power switch. It acts behind the lane's hold-up reservoir: OFF stops the lane at once, without the orderly shutdown of a lost bus (`fault elec ...`) |
 | `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
 | `sel wp <north_m> <east_m>` | Navigation waypoint |
 | `route clear` | Empty the route being entered (the draft) |
 | `route add <north_m> <east_m> <alt_m> <speed_mps> [flyby\|flyover\|hover\|land]` | Append a waypoint to the draft: north and east of the origin, altitude above the origin elevation, ground speed on the leg to it, type (fly-by when omitted). At most 16; the last must be the landing point (`land`). `alt` may be `gnd`: the ground under the point (terrain, or the origin's elevation), for a landing point picked on the map |
-| `route activate` (or `route upload`) | Upload the draft to the three lanes, with a new upload number, the field elevation (`env elev`) as origin elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
+| `route addgeo <lat_deg> <lon_deg> <alt_msl_m> <speed_mps> [type] [msa_m\|none]` | The same by WGS-84 latitude and longitude (within 89 deg of latitude), with the altitude above mean sea level (or `gnd`) and, after the type, the minimum safe altitude of the leg to the waypoint in m above mean sea level (`none`, or left out: none declared). The MISSION tab uploads with it: the route does not depend on the simulator's frame |
+| `route activate` (or `route upload`) | Upload the draft to the three lanes as WGS-84 positions (scaled integers), with a new upload number, the simulator's origin as the route's reference point, the field elevation (`env elev`) as its elevation and a CRC-32, and the obstacle list with the same number ([Obstacles](#obstacles)) |
 | `route load <n,e,alt,spd[,type]> ...` | Clear, add every waypoint and upload, in one line |
 | `route engage` | Press the FMS button (same as `btn fms`). With the simulator's game controller in use and its lever out of the hold detent, the lever goes to the detent first (as triangle [Y]) and the button is pressed 0.5 s later (`SIM_MISSION_ENGAGE_DELAY_S`), so one ENGAGE is enough |
 | `route corrupt [A\|B\|C]` | Fault injection: upload with a corrupted CRC in every lane, or in one lane (the lanes disagree) |
@@ -533,6 +544,14 @@ T+<s>s`: occurrences since the lane started and the time of the last one.
 | `fault hyd <1\|2> <none\|fail>` | Hydraulic system fault |
 | `fault act <fwd\|left\|right\|tail> <none\|jam\|slow\|spool\|bypass1\|bypass2>` | Actuator fault. `jam`: the ram seizes where it is; `slow`: ram rate limited to 0.15 of full stroke per second; `spool`: the primary valve slide jams (main-rotor servos only; the secondary slide takes over); `bypass1`, `bypass2`: that half's bypass valve sticks open (main-rotor servos only). `none` removes them all |
 | `fault mce <fwd\|left\|right\|tail> <A\|B\|C> <failure\|none> [value]` | Failure of one Motor Control Electronics channel (lane A, B or C drives channel A, B or C). `failure`: `coil_open` (coil or winding set open), `coil_short` (short across the coil terminals), `stuck_on` (power stage stuck on at full supply), `halt` (MCE processor stops), `bus` (MCE loses its actuator bus), `lvdt` (one secondary winding of the channel's ram LVDT opens), `isense` (bias on the control current sensor; `value` in A, default 0.5 A on the main-rotor servos and 5 A on the tail), `overtemp` (cooling lost; `value` is the heating rate in K/s, default 20). `none` removes the channel's failures; a halted MCE then restarts. A channel that has failed stays failed until `btn fcc_reset`. See docs/design/actuators-mce.md |
+| `fault elec gen <1\|2\|both> <fail\|none>` | Generator failure: no output, its contactor opens (GEN n DISCON); the other generator carries both buses ([electrical-power.md](../design/electrical-power.md)) |
+| `fault elec bus <1\|2\|batt\|ess> <short\|none>` | DC BUS 1, DC BUS 2, the battery bus or the essential bus shorted to ground: the protection isolates it in 30 to 70 ms and the lane, displays and generator on it are lost. `none` repairs it and resets the protection |
+| `fault elec batt <fail\|none>` | Battery open circuit (BATT DISCON) |
+| `fault elec tie <1\|2> <open\|none>` | Bus tie contactor stuck open (BUS TIE OPEN): its DC bus depends on its own generator |
+| `fault elec interrupt <1\|2\|batt\|ess> <ms>` | Power interrupt: the bus is cut off for 1 to 60000 ms and comes back by itself. A lane rides through 150 ms, then shuts down in order and rejoins by itself when the bus is back |
+| `fault elec battonly` / `fault elec none` | Both generators fail (BATT ONLY, the endurance counts down) / remove every electrical failure and reset the protection |
+| `elec sw <bat\|gen1\|gen2\|tie1\|tie2\|epu> <on\|off>` / `elec sw shed <norm\|emer>` | Cockpit switches: BAT MSTR, GEN 1, GEN 2 (`on` also resets a tripped generator), BUS TIE 1 and 2 (`norm` is accepted for `on`), external power (on the ground only), SHED BUS |
+| `elec reset` / `elec soc <percent>` | Reset the tripped contactors / set the battery's state of charge (0 to 100) |
 | `fault tr <drive\|none>` | Tail rotor drive failure: the tail rotor stops giving thrust |
 | `fault fuel <1\|2> <pump\|xfer\|filter\|starve\|none>` | Fuel system of engine 1 or 2. `pump`: the supply-tank boost pump fails (suction feed only: FUEL n PRESS and FUEL n PUMP; flame-out above about 3000 m pressure altitude). `xfer`: the transfer pump from the main tank fails (XFER PUMP; the supply tank drains and its low-level switch closes after about 5 min in cruise). `filter`: the filter clogs (FUEL n FILTER when the impending-bypass switch closes after 30 s, bypass at 40 s). `starve`: the feed line is blocked (FUEL n PRESS, flame-out 3 s later). `none` removes all four and clears the clog |
 | `fault fuel main leak [kg_per_h]` / `fault fuel main none` | Main tank leak, 150 kg/h by default, 2000 at most (FUEL LEAK after three 15 s windows of unexplained loss) |
@@ -1054,3 +1073,30 @@ Flight management, group `FMS` (from the first engaged lane):
 
 `fms.phase` (enum), `fms.leg`, `fms.engaged` (0/1), `fms.dtg` m, `fms.eta` s, `fms.xte` m,
 `fms.alt_tgt` m, `fms.alt_dev` m, `fms.spd_tgt` m/s, `fms.wpt_dist` m, `fms.go_arounds`.
+
+Electrical power, group `Electrical power` ([electrical-power.md](../design/electrical-power.md)).
+The simulator's truth: `elec.bus1_v` `elec.bus2_v` `elec.batt_v` `elec.ess_v` V (DC BUS 1, DC BUS 2,
+battery bus, essential bus), `elec.<bus>_load` A, `elec.<bus>_fault` (NONE, SHORT, INTERRUPT);
+`elec.gen1` `elec.gen2` (OFF, ON LINE, FAILED, TRIPPED), `elec.gen1_a` `elec.gen2_a` A,
+`elec.tie1_a` `elec.tie2_a` A (from the DC bus to the battery bus), `elec.feed1_a` `elec.feed2_a`
+`elec.feed3_a` A (essential bus feeders from DC BUS 1, DC BUS 2, battery bus), `elec.batt_a` A
+(positive: discharging), `elec.batt_soc` %, `elec.batt_fail` (0/1), `elec.epu_a` A,
+`elec.endurance` min (no value unless the battery is the only source); the switches `elec.sw_bat`
+`elec.sw_gen1` `elec.sw_gen2` `elec.sw_tie1` `elec.sw_tie2` `elec.sw_shed` (1: EMERG) `elec.sw_epu`
+(0/1); the contactors `elec.k_gc1` `elec.k_gc2` `elec.k_btc1` `elec.k_btc2` `elec.k_bc` `elec.k_ef1`
+`elec.k_ef2` `elec.k_ebc` `elec.k_sbc1` `elec.k_sbc2` `elec.k_epu` (OPEN, CLOSED, TRIPPED); and
+the power of each consumer `elec.c_lane_a` `elec.c_lane_b` `elec.c_lane_c` `elec.c_pfd` `elec.c_nd`
+`elec.c_eng` `elec.c_cas` `elec.c_stby` `elec.c_ess` `elec.c_main1` `elec.c_main2` `elec.c_shed1`
+`elec.c_shed2` (0/1). A display page shows NO POWER while its `elec.c_<display>` is 0.
+
+What the source lane reads from the electrical power monitor: `fcs.elec_ok` (0/1),
+`fcs.elec_bus1_v` `fcs.elec_bus2_v` `fcs.elec_ess_v` `fcs.elec_batt_v` V, `fcs.elec_gen1_a`
+`fcs.elec_gen2_a` `fcs.elec_batt_a` A, `fcs.elec_batt_soc` %, `fcs.elec_status` (`HAL_ELEC_ST_*`
+bits), `fcs.elec_det` (bit m: monitor m of `fcs_elec_mon_t` confirmed: 0 data, 1 and 2 generators,
+3 to 5 DC BUS 1, DC BUS 2, ESS BUS off, 6 battery only, 7 battery low, 8 battery off line, 9 battery
+discharging, 10 and 11 bus ties), `fcs.elec_endurance` min (no value unless on battery only).
+
+Per lane, in group `Lane A` (B, C): `laneA.powered` (0/1, truth), `laneA.supply_v` V (the voltage
+the lane measures at its supply input), `laneA.pwr` (OK, INTERRUPT, DOWN), `laneA.pwr_interrupts`
+(supply interrupts ridden through), `laneA.away` (0/1: the source lane holds this lane as away
+after its announced power-down).

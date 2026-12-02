@@ -230,15 +230,15 @@ the tests (which run as fast as they can) and the real-time simulator get the sa
 
 Measured on the reference computer (the developer's 8-core desktop, MinGW gcc 11 `-O2`), as
 processor time of the simulator's thread (`tests/unit/test_camera.c`, case `time of a frame`,
-the best of 15 to 25 frames; three runs on 2026-12-02):
+the best of 15 to 25 frames; four runs on 2026-12-02):
 
 | Scene | One stereo frame | Share of one processor at 10 frames/s |
 |---|---:|---:|
 | Open flat ground, a few obstacles | 9 to 12 ms | 9 to 12 % |
-| Over a terrain grid, 400 m up | 15 to 18 ms | 15 to 18 % |
-| The worst found: in a roofed channel 40 m from a wall that fills the picture | 16 to 20 ms | 16 to 20 % |
+| Over a terrain grid, 400 m up | 15 to 19 ms | 15 to 19 % |
+| The worst found: in a roofed channel 40 m from a wall that fills the picture | 16 to 24 ms | 16 to 24 % |
 
-The three runs drew the same frames; the spread between them is what else the computer was doing
+The four runs drew the same frames; the spread between them is what else the computer was doing
 (other builds and tests were running on it while these were measured, so an idle computer should
 be at the low end). In the running simulator, with a headless browser drawing the 3D view beside
 it, the camera window showed 13 to 16 ms.

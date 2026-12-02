@@ -1051,6 +1051,31 @@ rotor (one servo).
 - **Allocation:** `hal/drivers` (obst_icd)
 - **DAL:** B
 
+### HLR-HAL-080 Electrical power system data
+
+- **Requirement:** The HAL shall give each lane the aircraft's electrical power system as its
+  monitor sends it on CAN-B every 200 ms, one value per message at the lowest priority of the
+  bus: the voltages of DC BUS 1, DC BUS 2, the essential bus and the battery bus, the generator
+  1, generator 2 and battery currents (battery positive when discharging), the battery state of
+  charge and a status word (each generator on line, battery connected, each bus tie closed, each
+  shed bus connected, external power connected, a contactor held open by its protection). The
+  data shall be valid only while the nine messages are fresh and carry their data-valid flag.
+- **Rationale:** The crew alerts of the electrical system and the battery endurance are computed
+  by the flight computers; the data reach them like every other signal, through a checked bus
+  message (HLR-HAL-023, HLR-HAL-024).
+- **Allocation:** `hal/sitl` (hal_sitl_bus), `hal/drivers` (bus_icd)
+- **DAL:** B
+
+### HLR-HAL-081 Lane supply voltage
+
+- **Requirement:** The power read of the HAL shall give the voltage at the input of the lane's
+  own power supply (the bus that feeds the lane), sampled at each call, so that a lane running on
+  its hold-up energy sees the loss of its supply in the frame in which it happens.
+- **Rationale:** Ride-through and orderly shutdown (HLR-FCS-271, HLR-FCS-272) need the input
+  voltage, not the regulated voltage behind the hold-up reservoir.
+- **Allocation:** `hal/sitl` (hal_sitl_bus)
+- **DAL:** A
+
 ## 4 FCS: lane architecture
 
 ### HLR-FCS-001 Partitioned lane software
@@ -1672,7 +1697,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | ACTUATOR | Caution | a servo tracking fault active |
 | AHRS FAIL, IMU FAIL | Caution | the voted group is invalid |
 | ENG 1 START ABORT, ENG 2 START ABORT | Caution | engine status reports the start aborted |
-| FCC POWER | Caution | power-low fault active |
+| FCC POWER | Caution | a lane supply fault active (HLR-FCS-277) |
 | ENG 1 OIL PRESS, ENG 2 OIL PRESS | Warning | engine status available and the engine oil pressure detection confirmed (HLR-FCS-151) |
 | MGB OIL PRESS | Warning | engine status available and the main gearbox oil pressure detection confirmed (HLR-FCS-153) |
 | MGB OIL TEMP | Warning | engine status available and the main gearbox oil temperature detection confirmed (HLR-FCS-153) |
@@ -2370,7 +2395,8 @@ described in `docs/design/noise-models.md`.
 
 - **Requirement:** Each lane shall estimate the horizontal wind as the GNSS-aided velocity minus
   the true airspeed along the heading, filtered with a 60 s time constant, only while the
-  airspeed is above 15 m/s, valid and consistent with the estimate.
+  airspeed is above 15 m/s, valid and consistent with the estimate; the component across the
+  heading shall follow the measured sideslip instead (HLR-FCS-243).
 - **Rationale:** The wind is needed to predict the airspeed for the airspeed monitor and for the
   crew; a failing airspeed sensor must not corrupt it.
 - **Allocation:** P0
@@ -2482,11 +2508,11 @@ described in `docs/design/noise-models.md`.
 
 ### HLR-FCS-121 Route upload, validation and integrity
 
-- **Requirement:** Each lane shall read the route (up to 16 waypoints of north, east, altitude
-  above the origin elevation, leg speed and type fly-by, fly-over, hover or land, with an upload
-  number, the origin elevation and a CRC-32) through the HAL and shall reject it, with the
+- **Requirement:** Each lane shall read the route (up to 16 waypoints of position, altitude, leg
+  speed and type fly-by, fly-over, hover or land, with an upload number, a reference point and a
+  CRC-32; the fields are those of HLR-FCS-252) through the HAL and shall reject it, with the
   reason and the waypoint, when the CRC computed byte by byte over the serialised fields does
-  not match, the count is 0 or above 16, a value is not finite or out of range, a type is
+  not match, the count is 0 or above 16, a value is out of range, a type is
   unknown, the landing point is not the last waypoint (or appears earlier), two consecutive
   waypoints are closer than 50 m, or the final leg is shorter than 500 m.
 - **Rationale:** A route is data from outside the aircraft; the FMS must not fly a corrupted
@@ -2667,14 +2693,15 @@ described in `docs/design/noise-models.md`.
 ### HLR-FCS-135 Sideslip and heading in forward flight
 
 - **Requirement:** In forward flight the FCS shall yaw at the turn rate of the flight path
-  measured from bank and lateral acceleration, turn the nose toward the ground track, and hold
-  the heading reference without a steady error (bank trim learned by heading hold), so that
-  in calm air the sideslip stays below 3 deg and the heading within 1 deg of the reference in
-  autopilot cruise.
+  measured from bank and lateral acceleration, remove the sideslip (HLR-FCS-244; without usable
+  air data, turn the nose toward the ground track), and hold the heading reference without a
+  steady error (bank trim learned by heading hold), so that in calm air the sideslip stays below
+  3 deg and the heading within 1 deg of the reference in autopilot cruise.
 - **Rationale:** The coordinated-turn rate g tan(bank)/speed makes wings-level the only straight
   flight, while the tail rotor's side force needs a small bank: in 10 minutes of ALT/HDG/SPD
-  cruise the aircraft built 15 deg of sideslip. Without a sideslip sensor the ground track
-  is the reference; in a crosswind the nose follows the track (sideslip equals the drift).
+  cruise the aircraft built 15 deg of sideslip. The ground track is the sideslip reference only
+  without air data: in a cross wind it makes the nose follow the track (sideslip equals the
+  drift), which HLR-FCS-243 and HLR-FCS-244 removed.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -2958,3 +2985,283 @@ described in `docs/design/noise-models.md`.
   law.
 - **Allocation:** P0
 - **DAL:** A
+
+### HLR-FCS-243 Sideslip estimate
+
+- **Requirement:** Each lane shall estimate the sideslip as the angle from the heading of the
+  ground velocity less the estimated wind. The wind component across the heading shall follow,
+  with a 5 s time constant, the sideslip measured from the balance of the side forces: the
+  lateral specific force (IMU) against the side force of the tail rotor, computed from the voted
+  tail servo position, rotor speed, yaw rate and air density, divided by the side force of the
+  fin and the tail rotor per radian of sideslip. That measurement shall be used from 15 m/s of
+  calibrated airspeed (in full from 25 m/s); below, the cross wind shall be remembered. The
+  estimate shall be valid with a wind estimate held, valid velocity, attitude and true airspeed
+  above 15 m/s, and the airspeed not declared unreliable.
+- **Rationale:** The aircraft has no sideslip sensor. The ground track gives the sideslip only
+  in calm air: in a cross wind the difference between track and heading is the drift angle, and
+  a yaw law that removes it flies with that much sideslip. The lateral specific force is what
+  the slip ball shows; the tail rotor's side force, which the rotor torque sets, has to be taken
+  out of it first, or centring the ball would fly with several degrees of sideslip.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-244 Coordinated flight in wind
+
+- **Requirement:** In forward flight the FCS shall add to the turn-rate command of HLR-FCS-135 a
+  yaw rate of 0.2 /s times the estimated sideslip (at most 3 deg/s), and the ground-track term
+  of HLR-FCS-135 only when no sideslip estimate is valid. The lateral guidance shall hold ground
+  tracks: the flight management through its bank command, and NAV through a heading reference
+  equal to the waypoint bearing less the drift angle. In a steady 10 m/s cross wind at 50 m/s
+  the sideslip shall stay below 3 deg in autopilot cruise and on a mission leg, with the heading
+  crabbed into the wind and the cross-track error of the mission leg below 30 m.
+- **Rationale:** With the nose turned to the ground track, a 10 m/s cross wind at 50 m/s gave
+  11 deg of sideslip on missions and in ALT/HDG/SPD cruise: side force on the cabin, more power,
+  less margin to the fin's stall. The aircraft should fly through the air nose first and hold
+  the track with a crab angle.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-245 Slip indication
+
+- **Requirement:** The FCS telemetry shall carry the lateral specific force, the estimated
+  sideslip and its validity, and the primary flight display shall show the slip ball (lateral
+  specific force) under the roll scale and the estimated sideslip in degrees when it is valid.
+- **Rationale:** The crew needs the conventional slip indication to judge the coordination, by
+  hand or with the autopilot, and the estimate the yaw law uses.
+- **Allocation:** P0, P3 (telemetry); ground station (display)
+- **DAL:** A
+
+### HLR-FCS-246 Coming off the collective limit
+
+- **Requirement:** While the vertical-speed law holds the collective at the collective limit
+  (HLR-FCS-040), the part of the proportional term that the limit takes off the heave integrator
+  (HLR-FCS-200) shall be given back to the integrator as the demand falls, so that the
+  collective leaves the limit by the present proportional term only; a limit that lets go while
+  the demand lasts shall cause no step. After the lever has been at the top for 8 s and is back
+  in the detent, at 30 deg C and 2000 m the aircraft shall lose less than 1 m with the rotor
+  within 99..101 % from 5 s on, and at 35 deg C and 2500 m (the hover ceiling) less than 3 m
+  with the rotor above 97 % and back at its hover speed from 30 s on.
+- **Rationale:** In a climb that the power limit does not allow, back-calculation keeps the
+  integrator below the limit by the saturated proportional term (0.24 of collective). When the
+  lever came back to the detent that term changed sign and the collective fell by twice as much,
+  to 0.30 against 0.655 in the hover: the engines ran down to 35 % torque, the aircraft sank,
+  and the recovery ran into the torque limit and the rotor-droop limit (3.1 m lost at 30 deg C
+  and 2000 m; 19.8 m at the hover ceiling, where no power is left to stop a sink, with the rotor
+  at 97.9 % for more than 30 s).
+- **Allocation:** P0 (control laws, the three lanes)
+- **DAL:** A
+
+## 20 FCS: long-range navigation and routes
+
+Design and error budget: [long-range-navigation.md](../design/long-range-navigation.md).
+
+### HLR-FCS-250 Positions as WGS-84 position codes
+
+- **Requirement:** The flight software shall hold every position it keeps, votes, compares or
+  sends to another lane (the GNSS position, the navigation position, the position-hold
+  reference, the selected waypoint, the waypoints and path points of a route) as a WGS-84
+  latitude and longitude in 32-bit position codes of pi / 2^31 rad, and shall compute metres
+  only from differences of codes. The horizontal navigation filter shall work in metres north
+  and east of an anchor position that follows the aircraft (moved to it when the estimate is more
+  than 500 m away), so that the navigation position is valid, with the same resolution, at any
+  distance from the start of the flight within 89 deg of latitude.
+- **Rationale:** Metres from a fixed origin lose resolution and distort with distance: the
+  former frame limited routes to 200 km. An integer code is exact, the same in every lane and on
+  every processor, and its 9.3 mm are finer than any sensor; longitude differences wrap by
+  themselves at 180 deg.
+- **Allocation:** P0 (fcs_geo, fcs_nav, fcs_vote, fcs_guidance)
+- **DAL:** A
+
+### HLR-FCS-251 Legs flown as great circles, in the frame of their end
+
+- **Requirement:** The FMS shall fly each leg of its path in a frame centred on the leg's end
+  point: the azimuthal-equidistant projection about that point on the sphere of the WGS-84
+  Gaussian radius of curvature there, written in the coordinates of the route (metres north and
+  east of the route's reference point, continued at the leg's end). The leg shall be the great
+  circle to its end; leg lengths and the distance to go shall be distances on that sphere. The
+  aircraft's velocity shall be mapped from true north and east at the aircraft into the frame,
+  and the FMS's velocity and heading commands back. The arithmetic of a frame point (single
+  precision, from differences of position codes) shall be good to 0.01 m within 3 km of the
+  centre and 1.5 m at 4000 km. Obstacles, the path planning and the path in the telemetry shall
+  stay in the frame of the route's reference point.
+- **Rationale:** A plane fixed at the departure distorts far from it; a frame per leg is exact
+  where the FMS steers to (the active waypoint, the landing point) whatever the length of the
+  route, and a leg to the centre of an azimuthal-equidistant frame is a straight line of true
+  length. The coordinates of the route keep the numbers of short routes as they were.
+- **Allocation:** P0 (fcs_geo, fcs_fms, fcs_fms_path)
+- **DAL:** A
+
+### HLR-FCS-252 Route upload as WGS-84 positions
+
+- **Requirement:** The route shall be read as scaled integers: a reference point (latitude and
+  longitude codes, elevation above mean sea level in cm: the departure, the centre of the frame
+  of the obstacle list and the datum of the obstacle heights) and, for each waypoint, latitude
+  and longitude codes, altitude above mean sea level in cm, the minimum safe altitude of the leg
+  to it in cm (or none declared), the ground speed of the leg in cm/s and the type; the CRC-32
+  of HLR-FCS-121 shall cover these fields serialised byte by byte. A route shall be rejected as
+  a value out of range when a position is beyond 89 deg of latitude, a waypoint is farther than
+  4000 km from the reference point, a leg is longer than 4000 km, or an altitude, a declared
+  minimum or a speed is outside its limits.
+- **Rationale:** The route is geodetic end to end: no local frame is shared between the loader
+  and the lanes, and no rounding of a float decides whether two lanes hold the same route. The
+  4000 km are what single-precision metres resolve to 0.25 m, far beyond the range of the fuel.
+- **Allocation:** P0 (HAL route register)
+- **DAL:** A
+
+### HLR-FCS-253 Positions between the lanes
+
+- **Requirement:** The CCDL messages (layout version 4) shall carry the GNSS position, the
+  selected waypoint and the position-hold reference as position codes. Each lane shall vote the
+  GNSS positions and the selected waypoints of the lanes in metres from one position (the
+  navigation anchor, one lane's waypoint), with the miscompare thresholds of HLR-FCS-012, and a
+  lane that is not engaged shall take the position-hold reference voted from the engaged lanes
+  as a position.
+- **Rationale:** The lanes may hold different anchors; a position code means the same in every
+  lane, a distance from an anchor does not.
+- **Allocation:** P0 (fcs_ccdl, fcs_vote, fcs_p0_io)
+- **DAL:** A
+
+### HLR-FCS-255 Minimum safe altitude of a route leg
+
+- **Requirement:** The FMS shall reject a route (status TERRAIN, fault with the waypoint) in which
+  a leg that declares a minimum safe altitude, other than the leg to the landing point, is flown
+  below it (the altitude of its waypoint) or entered below it (the altitude of the waypoint
+  before).
+- **Rationale:** The minimum of each leg (the highest terrain in a corridor round the leg plus a
+  clearance) is computed where the terrain is known, on the ground, and travels with the route
+  under its CRC; the lanes then refuse a route into terrain whatever the loader's own checks.
+  Entering a leg at or above its minimum makes a step climb happen before the high ground. The
+  leg to the landing point is the approach (take-off and landing are excepted from en-route
+  minima, ICAO Annex 2, 5.1.2; 14 CFR 91.177).
+- **Allocation:** P0 (fcs_fms), P2 (fault)
+- **DAL:** A
+
+## 21 FCS: electrical power and lane power supply
+
+Design, feed table and measured behaviour: [electrical-power.md](../design/electrical-power.md).
+
+### HLR-FCS-270 Lane supply monitoring
+
+- **Requirement:** Each lane shall measure the voltage at the input of its own power supply every
+  frame and send it to the other lanes in its sensor message. The supply voltages shall not be
+  voted or compared across lanes. A lane whose supply voltage stays below HLT_BUS_LOW_V (22 V)
+  for HLT_PERSIST_POWER (0.2 s) shall raise FLT_POWER_LOW with the lane as detail, in every lane
+  that receives the value, and the caution FCC POWER.
+- **Rationale:** The lanes are fed from different buses (DC BUS 1, DC BUS 2, essential bus), so
+  their supply voltages differ by design and a cross-lane comparison would fail a healthy lane
+  when one bus is on the battery.
+- **Allocation:** P0 (input, status), P2 (monitor, alert)
+- **DAL:** A
+
+### HLR-FCS-271 Ride-through of supply interrupts
+
+- **Requirement:** A lane whose supply voltage falls below PWR_INT_V (16 V) shall keep every
+  function and stay engaged while the interrupt is shorter than PWR_SHUTDOWN_MS (150 ms), and
+  shall record each interrupt it rode through once, as FLT_PWR_INTERRUPT with its length.
+- **Rationale:** The clearing of a fault on another bus pulls every bus down for up to 70 ms
+  (electrical-power.md section 4); the power supply of a lane holds it up for PWR_HOLDUP_MS
+  (200 ms), and no lane may be lost to such a transient.
+- **Allocation:** P0 (fcs_power), P2 (record)
+- **DAL:** A
+
+### HLR-FCS-272 Orderly shutdown on loss of supply
+
+- **Requirement:** A lane whose supply has been below PWR_INT_V for PWR_SHUTDOWN_MS (150 ms)
+  shall open its servo engage relay, report the lane state OFF in its CCDL messages for as long
+  as it runs, and raise FLT_PWR_SHUTDOWN, whose record shall be written to the NVM fault log
+  before the hold-up time PWR_HOLDUP_MS (200 ms) ends.
+- **Rationale:** The lane leaves the vote in a defined way before its processor stops, the other
+  lanes learn that it left for lack of power and not for a fault, and the cause is in its fault
+  log after the restart.
+- **Allocation:** P0 (fcs_power, engagement), P2 (record)
+- **DAL:** A
+
+### HLR-FCS-273 Lane away for loss of supply
+
+- **Requirement:** A lane that reported the state OFF shall be marked away by the other lanes:
+  they shall not vote it failed for its silent CCDL link, and shall raise FLT_PWR_LANE_AWAY
+  (detail: the lane) and the caution FCC POWER until it has rejoined. After PWR_REJOIN_MAX (3)
+  rejoins of a lane, a further power-down of that lane shall not be accepted as an announcement
+  (FLT_PWR_REJOIN_LIMIT): it shall then be voted failed like any lane whose link fails.
+- **Rationale:** A vote-out is latched until the crew presses FCC RESET (HLR-FCS-015); a lane
+  that only lost its power has no fault and should come back by itself when the power does, but a
+  supply that keeps dropping is a failure.
+- **Allocation:** P0 (fcs_power, lane monitoring), P2 (faults, alert)
+- **DAL:** A
+
+### HLR-FCS-274 Restart in flight and re-engagement
+
+- **Requirement:** A lane that starts again in flight after a loss of its supply, or whose supply
+  comes back before its hold-up time ends, shall pass its power-up BIT, take the engaged lanes'
+  integrators and guidance states over the CCDL (HLR-FCS-017) and re-engage by itself only when
+  its command has agreed with the voted command within VOT_OUTPUT_THRESHOLD (0.06) for
+  VOT_REENGAGE_FRAMES (1 s). The re-engagement shall change no voted servo command by more than
+  0.01 of half stroke from one frame to the next and shall change pitch and roll by less than
+  0.5 deg.
+- **Rationale:** The third lane is recovered without crew action after a power interrupt, and
+  only once it computes the same command as the lanes that kept flying, so its return is not felt.
+- **Allocation:** P0 (engagement, equalisation), P2 (record FLT_PWR_REJOIN)
+- **DAL:** A
+
+### HLR-FCS-275 Electrical power system monitoring
+
+- **Requirement:** P2 shall read the electrical power system data (HLR-HAL-080) in every
+  continuous BIT run (80 Hz) and raise, each from its own monitor: FLT_ELEC_DATA when the data
+  have been missing or invalid for 1 s; FLT_ELEC_GEN_OFF (detail: generator) when a generator
+  has been off line for 1 s while its engine is in IDLE, FLY or OEI; FLT_ELEC_BUS_OFF (detail:
+  bus) when DC BUS 1, DC BUS 2 or the essential bus has been below ELC_BUS_OFF_V (16 V) for
+  0.5 s; FLT_ELEC_BATT_ONLY when for 1 s no generator and no external power is on line and the
+  battery discharges (above ELC_BAT_DISCH_A, 2 A), in flight or with an engine running;
+  FLT_ELEC_BATT_LOW when, on battery only, the endurance (HLR-FCS-276) has been below
+  ELC_ENDURANCE_LOW_MIN (5 min) for 1 s; FLT_ELEC_BATT_OFF when the battery has not been connected
+  for 1 s; FLT_ELEC_BATT_DISCH when the battery has discharged for 10 s with a generator or
+  external power on line; FLT_ELEC_TIE_OPEN (detail: tie) when a bus tie has been open for 1 s.
+  While the data are invalid the other detections shall hold.
+- **Rationale:** Every electrical failure that removes a source of the flight computers, or
+  leaves them on the battery, is detected and recorded with its own code.
+- **Allocation:** P2 (fcs_elec)
+- **DAL:** B
+
+### HLR-FCS-276 Battery endurance
+
+- **Requirement:** While the battery is the only source, P2 shall compute the battery endurance
+  in minutes as the charge above ELC_SOC_RESERVE (10 %) of ELC_BAT_CAP_AH (40 Ah) divided by the
+  battery current, limited to 0 .. ELC_ENDURANCE_MAX_MIN, and report it in the telemetry;
+  otherwise it shall report ELC_ENDURANCE_NONE.
+- **Rationale:** On battery only the flight computers stop when the battery is empty: the crew
+  must know how long they have to land.
+- **Allocation:** P2 (fcs_elec)
+- **DAL:** B
+
+### HLR-FCS-277 Electrical crew alerts
+
+- **Requirement:** P2 shall raise the crew alerts of Table 1b from the detections of HLR-FCS-275
+  and HLR-FCS-270 to HLR-FCS-273.
+- **Rationale:** The crew is told which source or bus is lost and, on battery only, that the
+  flight must end within the endurance.
+- **Allocation:** P2 (fcs_elec, fcs_health)
+- **DAL:** B
+
+Table 1b: electrical crew alerts.
+
+| Message | Level | Condition |
+|---|---|---|
+| BATT ONLY | Warning | FLT_ELEC_BATT_ONLY active: no generator on line, the battery discharging, in flight or with an engine running |
+| BATT LOW | Warning | FLT_ELEC_BATT_LOW active: on battery only with less than 5 min of endurance |
+| GEN 1 DISCON, GEN 2 DISCON | Caution | FLT_ELEC_GEN_OFF of that generator active |
+| DC BUS 1 OFF, DC BUS 2 OFF, ESS BUS OFF | Caution | FLT_ELEC_BUS_OFF of that bus active |
+| BATT DISCON | Caution | FLT_ELEC_BATT_OFF active |
+| BATT DISCH | Caution | FLT_ELEC_BATT_DISCH active |
+| FCC POWER | Caution | FLT_POWER_LOW, FLT_PWR_SHUTDOWN or FLT_PWR_LANE_AWAY active |
+| BUS TIE OPEN | Advisory | FLT_ELEC_TIE_OPEN active |
+
+### HLR-FCS-278 Electrical telemetry
+
+- **Requirement:** The telemetry shall carry the electrical power system data last read, their
+  validity, the battery endurance, one bit per confirmed electrical detection, the supply voltage
+  of each lane, the lane's supply state, the number of supply interrupts it rode through and the
+  lanes away for loss of supply.
+- **Rationale:** The ELEC page of the ground station and the scenario tests show what the flight
+  computers know of the electrical system, not the simulator's truth.
+- **Allocation:** P0 (lane supply), P2 (electrical system), P3
+- **DAL:** D

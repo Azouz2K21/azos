@@ -6,6 +6,7 @@
 
 #include "fcs_claw_params.h"
 #include "fcs_envelope_params.h"
+#include "fcs_geo.h"
 #include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
@@ -94,14 +95,16 @@ static void velocity_loop(fcs_p0_t *p0, azos_f32 vx_tgt, azos_f32 vy_tgt, azos_f
 /**
  * @brief Distance and bearing to the waypoint.
  *
- * @llr LLR-FCS-GUI-004 waypoint shall give the horizontal distance and the bearing in [0, 2 pi)
- *      from the present position to the selected waypoint.
- * @trace HLR-FCS-037
+ * @llr LLR-FCS-GUI-004 waypoint shall give the horizontal distance and the true bearing in
+ *      [0, 2 pi) from the present position to the selected waypoint (fcs_geo_delta: along the
+ *      great circle, whatever the distance).
+ * @trace HLR-FCS-037, HLR-FCS-250
  */
 static azos_f32 waypoint(const fcs_p0_t *p0, azos_f32 *bearing)
 {
-    azos_f32 dn = p0->v.sel[SEL_WP_N] - p0->nav.pos_n;
-    azos_f32 de = p0->v.sel[SEL_WP_E] - p0->nav.pos_e;
+    azos_f32 dn;
+    azos_f32 de;
+    fcs_geo_delta(p0->nav.pos, p0->v.wp, &dn, &de);
     *bearing = fcs_wrap_2pi(atan2f(de, dn));
     return sqrtf((dn * dn) + (de * de));
 }
@@ -173,10 +176,14 @@ static azos_f32 tail_extension(fcs_p0_t *p0)
  * @llr LLR-FCS-GUI-007 Without valid velocity, the cyclic shall command pitch (GUI_ACAH_PITCH_DEG
  *      full aft, nose up) and bank (GUI_ACAH_BANK_DEG full) directly (attitude command, attitude
  *      hold).
+ * @llr LLR-FCS-GUI-250 The position-hold reference shall be a WGS-84 position: the navigation
+ *      position when the hold engages, the selected waypoint when NAV captures it; the position
+ *      error shall be the north and east distance from the estimated position to it
+ *      (fcs_nav_delta).
  * @llr LLR-FCS-GUI-203 With the cyclic centred and the FMS commands in use, the velocity target
  *      shall be the FMS ground-velocity command in the heading frame, with position hold
  *      released.
- * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-242
+ * @trace HLR-FCS-033, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-242, HLR-FCS-250
  */
 static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat, azos_f32 ext)
 {
@@ -211,28 +218,27 @@ static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat, azos_f32 ext)
                 azos_f32 brg;
                 azos_f32 dist = waypoint(p0, &brg);
                 azos_f32 spd = fcs_clamp(GUI_K_NAV * dist, 0.0f, p0->v.sel[SEL_SPD]);
-                azos_f32 dn = p0->v.sel[SEL_WP_N] - n->pos_n;
-                azos_f32 de = p0->v.sel[SEL_WP_E] - n->pos_e;
                 if (dist > GUI_NAV_DIST_MIN) {
-                    to_heading((dn / dist) * spd, (de / dist) * spd, n->psi, &vx_tgt, &vy_tgt);
+                    to_heading(cosf(brg) * spd, sinf(brg) * spd, n->psi, &vx_tgt, &vy_tgt);
                 }
                 if (dist < GUI_WP_CAPTURE) {
                     p0->ap = (azos_u16)((p0->ap & (azos_u16)~AP_NAV) | AP_HOVER);
                     p0->pos_hold = true;
-                    p0->pos_ref_n = p0->v.sel[SEL_WP_N];
-                    p0->pos_ref_e = p0->v.sel[SEL_WP_E];
+                    p0->pos_ref = p0->v.wp;
                 }
             } else if (p0->pos_hold) {
                 azos_f32 ex;
                 azos_f32 ey;
-                to_heading(p0->pos_ref_n - n->pos_n, p0->pos_ref_e - n->pos_e, n->psi, &ex, &ey);
+                azos_f32 dn;
+                azos_f32 de;
+                fcs_nav_delta(p0, p0->pos_ref, &dn, &de);
+                to_heading(dn, de, n->psi, &ex, &ey);
                 vx_tgt = fcs_clamp(GUI_KPOS * ex, -GUI_POS_VMAX, GUI_POS_VMAX);
                 vy_tgt = fcs_clamp(GUI_KPOS * ey, -GUI_POS_VMAX, GUI_POS_VMAX);
             } else if ((n->gs < GUI_PHOLD_GS) ||
                        (((p0->ap & AP_HOVER) != 0u) && (n->gs < GUI_PHOLD_GS_HOVER))) {
                 p0->pos_hold = true;
-                p0->pos_ref_n = n->pos_n;
-                p0->pos_ref_e = n->pos_e;
+                p0->pos_ref = n->pos;
             } else if ((p0->ap & AP_HOVER) != 0u) {
                 azos_f32 vc = sqrtf((g->vx_cmd * g->vx_cmd) + (g->vy_cmd * g->vy_cmd));
                 azos_f32 k = (vc > (GUI_AH_DECEL * GUI_VEL_TAU))
@@ -266,15 +272,18 @@ static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat, azos_f32 ext)
  * @llr LLR-FCS-GUI-009 The lateral stick shall command bank up to 35 deg and cancel heading hold.
  *      With the stick centred, heading hold shall engage at the present heading once the bank is
  *      below GUI_HDG_CAPTURE_BANK, and shall command bank = GUI_K_PSI_PHI x heading error plus the
- *      bank trim, limited to GUI_PHI_HDG_LIM; HDG and NAV shall set the heading reference to the
- *      selected heading or the waypoint bearing.
+ *      bank trim, limited to GUI_PHI_HDG_LIM; HDG shall set the heading reference to the selected
+ *      heading, and NAV to the waypoint bearing less the drift angle (ground track minus heading,
+ *      with valid velocity and the ground speed above GUI_BETA_V_MIN; the bearing otherwise), so
+ *      that the ground track is held on the bearing.
  * @llr LLR-FCS-GUI-208 While forward-flight heading hold is engaged and the heading error is
  *      within GUI_PSI_I_BAND, the bank trim shall integrate GUI_K_PSI_I x heading error, limited
  *      to +/-GUI_PHI_TRIM_MAX; it shall be kept otherwise.
  * @llr LLR-FCS-GUI-204 With the FMS commands in use, the speed reference shall move toward the
  *      FMS speed target at GUI_SPD_ACC_AP and the bank command shall be the FMS bank command, with
  *      heading hold released and the heading reference at the present heading.
- * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-127, HLR-FCS-135
+ * @trace HLR-FCS-034, HLR-FCS-035, HLR-FCS-037, HLR-FCS-048, HLR-FCS-125, HLR-FCS-127, HLR-FCS-135,
+ *        HLR-FCS-244
  */
 static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
 {
@@ -322,6 +331,11 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
     } else if ((p0->ap & AP_NAV) != 0u) {
         p0->hdg_hold = true;
         p0->psi_ref = brg;
+        if (n->vel_ok && (n->gs > GUI_BETA_V_MIN)) {
+            /* hold the ground track on the bearing: the heading reference is the bearing less
+               the drift angle (the crab angle of a coordinated flight in a cross wind) */
+            p0->psi_ref = fcs_wrap_2pi(brg - fcs_wrap_pi(atan2f(n->ve, n->vn) - n->psi));
+        }
     } else {
         /* pilot heading */
     }
@@ -367,10 +381,12 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
  *      to GUI_R_HDG_LIM; HDG and NAV (beyond GUI_NAV_HDG_DIST) shall set the heading reference.
  * @llr LLR-FCS-GUI-205 At low speed with the FMS commands in use, heading hold shall hold the
  *      FMS heading command.
- * @llr LLR-FCS-GUI-207 In forward flight with valid velocity and the ground speed above
- *      GUI_BETA_V_MIN, GUI_K_BETA times the ground track minus the heading, limited to
- *      +/-GUI_R_BETA, shall be added to the yaw-rate command.
- * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135, HLR-FCS-242
+ * @llr LLR-FCS-GUI-207 In forward flight, GUI_K_BETA times the sideslip, limited to +/-GUI_R_BETA,
+ *      shall be added to the yaw-rate command: the estimated sideslip (LLR-FCS-NAV-241) when it
+ *      is valid; otherwise, without usable air data (true airspeed invalid or the airspeed declared
+ *      unreliable), with valid velocity and the ground speed above GUI_BETA_V_MIN, the ground
+ *      track minus the heading; otherwise nothing.
+ * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135, HLR-FCS-242, HLR-FCS-244
  */
 static void yaw(fcs_p0_t *p0, azos_f32 ped)
 {
@@ -385,9 +401,13 @@ static void yaw(fcs_p0_t *p0, azos_f32 ped)
         p0->ay_f += GUI_K_AY * (n->ay - p0->ay_f) * FCS_DT;
         a_lat = (FCS_G * sinf(n->phi) * cosf(n->theta)) + p0->ay_f;
         g->r_cmd = (a_lat / v) + (ped * GUI_R_PEDAL_FWD);
-        if (n->vel_ok && (n->gs > GUI_BETA_V_MIN)) {
+        if (n->beta_ok) {
+            g->r_cmd += fcs_clamp(GUI_K_BETA * n->beta, -GUI_R_BETA, GUI_R_BETA);
+        } else if ((!n->tas_ok || n->ias_unrel) && n->vel_ok && (n->gs > GUI_BETA_V_MIN)) {
             azos_f32 beta = fcs_wrap_pi(atan2f(n->ve, n->vn) - n->psi);
             g->r_cmd += fcs_clamp(GUI_K_BETA * beta, -GUI_R_BETA, GUI_R_BETA);
+        } else {
+            /* no sideslip information: the turn rate of the flight path alone */
         }
         g->yaw_mode = YAW_COORD;
     } else {

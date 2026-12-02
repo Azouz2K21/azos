@@ -369,7 +369,7 @@ the table `k_groups` and `fcs_vote.c:value_compared`. Why these thresholds hold 
 sensor-error level is in [noise-models.md](noise-models.md) section 3.
 
 Other inputs are voted one by one (`fcs_vote.c:vote_value_input`, `vote_discrete_input`):
-hydraulic pressures (threshold 20 bar), bus voltage (2 V), the selected heading (0.035 rad),
+hydraulic pressures (threshold 20 bar), the selected heading (0.035 rad),
 altitude (5 m), speed (1 m/s) and waypoint (5 m) use the median; weight on wheels and the
 switches use the majority (more than half of the used lanes); each button bit uses its own
 majority; the engine switches use the median rounded. Discretes must disagree for
@@ -553,6 +553,18 @@ protections hold the collective down, the integrator settles where integrator pl
 term equals the limit, so it cannot grow behind the limit, and the proportional term is never
 lost. Section 5.8 explains why the integrator must not simply be clamped to the limit.
 
+**Coming off the limit** (LLR-FCS-CLA-240, HLR-FCS-246). Back-calculation has a price while the
+demand is *above* the limit: with a vertical-speed error at its 4 m/s limit the integrator sits
+0.24 below the collective limit. If the demand then falls (the lever goes back to the detent in
+a climb that the power limit did not allow), the proportional term changes sign and the
+collective would start from the lowered integrator: limit − 2 × 0.24. Each lane therefore keeps
+the amount the limit has taken off its integrator (*lent*, never more than the positive
+proportional term) and the limit at which it was taken; while something is lent and the
+collective falls below that limit, the integrator gets it back, so the collective stays at the
+limit until the proportional term has fallen to zero and then follows it down. A limit that
+lets go while the demand lasts finds integrator plus proportional term at the old limit, as
+before: no step. Section 5.8 has the measurements.
+
 In autorotation the logic is reversed from normal flight: if NR is above 100 %, the rotor has
 energy to spare, so the collective goes **up** to use it; if NR falls, the collective goes down to
 let the air drive the rotor faster.
@@ -620,8 +632,9 @@ rigging is active (maintenance on the ground), the servo outputs are the rigging
 instead.
 
 **Anti-windup summary.** Every integrator is clamped: ±0.5 in pitch and roll, ±0.8 in yaw, 0..1
-in heave, where it also gives back what the collective limit cuts (back-calculation, section
-3.2). The guidance velocity integrators are clamped to ±2.5 m/s² (section 5.2) and the governor
+in heave, where the collective limit also takes its excess off the integrator
+(back-calculation) and the integrator gets the proportional part of it back when the demand
+falls (section 3.2). The guidance velocity integrators are clamped to ±2.5 m/s² (section 5.2) and the governor
 integrator to ±0.5 with back-calculation (section 6.4).
 
 ### 3.8 Gains
@@ -1041,22 +1054,19 @@ what lets the two loops be designed separately.
   which a proportional loop could only hold with a steady heading error. HDG and NAV set the
   held heading (the selected heading, or the bearing to the waypoint).
 
-### 5.5 Yaw: heading hold and turn coordination
+### 5.5 Yaw: heading hold, turn coordination and sideslip
 
-`fcs_guidance.c:yaw` (HLR-FCS-035, HLR-FCS-135):
+`fcs_guidance.c:yaw` (HLR-FCS-035, HLR-FCS-135, HLR-FCS-244):
 
-- **Forward flight**: $r_{cmd} = (g \sin\phi \cos\theta + a_y) / \max(V, 10) + k_\beta \beta_g +
+- **Forward flight**: $r_{cmd} = (g \sin\phi \cos\theta + a_y) / \max(V, 10) + k_\beta\,\hat\beta +
   10°/\text{s} \times \text{ped}$, with $V$ the true airspeed (the ground speed along the heading
   without usable air data, section 4.3). The first term is the turn rate of the flight path in
   the air mass, from the bank and the lateral specific force $a_y$ (IMU, filtered at 1 /s), so
-  the pilot turns with the cyclic alone. It is zero in any straight flight, also at the small bank that balances the
-  tail rotor's side force; the former $g \tan\phi / V$ made wings-level the only straight
-  flight, and the aircraft balanced the tail rotor with 15° of sideslip instead (ten minutes of
-  ALT/HDG/SPD cruise). The second term turns the nose toward the ground track:
-  $\beta_g$ = track − heading from the GNSS velocity, $k_\beta$ = 0.2 /s, at most ±3°/s, above
-  10 m/s ground speed. There is no sideslip sensor, so in a crosswind the nose follows the
-  track and the sideslip equals the drift angle (about 11° in a 10 m/s crosswind at 50 m/s).
-  Constants in `fcs_guid_params.h`.
+  the pilot turns with the cyclic alone. It is zero in any straight flight, also at the small
+  bank that balances the tail rotor's side force; the former $g \tan\phi / V$ made wings-level
+  the only straight flight, and the aircraft balanced the tail rotor with 15° of sideslip instead
+  (ten minutes of ALT/HDG/SPD cruise). The second term removes the sideslip: $\hat\beta$ is the
+  estimate below, $k_\beta$ = 0.2 /s, at most ±3°/s. Constants in `fcs_guid_params.h`.
 - **Low speed**: pedal gives 30°/s at full deflection and releases heading hold. With the pedals
   centred, heading hold engages (capturing the present heading) once the yaw rate is below 3°/s,
   then $r_{cmd}$ = 1.5 /s × heading error, at most 20°/s. HDG sets the held heading, and NAV does
@@ -1065,6 +1075,92 @@ what lets the two loops be designed separately.
 **Analysis.** In forward flight the heading loop is $\dot\psi = g\phi/V$ with $\phi = 2\,\Delta\psi$:
 a first-order loop with its pole at 2g/V, 0.49 rad/s at 40 m/s. At low speed the pole is at
 1.5 rad/s.
+
+**Sideslip estimate** (`fcs_nav.c:slip_measure`, `wind_airspeed`; HLR-FCS-243). The aircraft has
+no sideslip sensor. Until this change the yaw law used the ground track as its reference
+($\beta_g$ = track − heading): right in calm air, wrong in wind, where track minus heading is the
+drift angle. With 10 m/s across a 50 m/s cruise the nose followed the track and the aircraft flew
+with 11.6° of sideslip, on missions and in ALT/HDG/SPD cruise alike (HDG then held the *track* on
+the selected heading by slipping).
+
+What a pilot uses is the slip ball: the lateral specific force $a_y$. In a helicopter the ball
+alone is not the sideslip, because the tail rotor pushes sideways all the time: the trimmed
+cruise at 50 m/s has $a_y$ = +0.38 m/s² at zero sideslip, balanced by 2.3° of left bank. Centring
+the ball would mean wings level and several degrees of sideslip (the 15° finding above was that
+mistake in another form). So the tail rotor's side force is taken out first. The side forces on
+the aircraft are
+
+$$m\,a_y = k_s\,T_{tr} + Y_{fin}, \qquad T_{tr} = \sigma\,n\,\big(K\,n\,\theta_{tr} - K_v\,(V\beta - r\,l)\big), \qquad Y_{fin} = -q\,S a\,\beta$$
+
+with $\theta_{tr} = 7° - 18° \times$ tail servo position (the voted servo position, so the
+measurement follows what the tail rotor does, not what is commanded), $n$ = NR/100,
+$\sigma = (V_{CAS}/V_{TAS})^2$ the density ratio, $q = \tfrac12\rho_0 V_{CAS}^2$, $l$ = 6 m, and
+$k_s$ = 0.853: the tail rotor is 1 m above the reference point, the main rotor disc tilts to
+balance its rolling moment, $T_{tr} \times 1\,\text{m} = (1.5\,\text{m} \times W + K_{hub}) \times$ tilt,
+and the tilted thrust takes $W / (1.5\,W + K_{hub})$ = 0.147 of it back. Solved for the sideslip:
+
+$$\beta_m = \frac{k_s\,\sigma\,n\,(K\,n\,\theta_{tr} + K_v\,r\,l) - m\,a_y}{k_s\,\sigma\,n\,K_v\,V + q\,S a}$$
+
+The numerator is filtered at 1 s (rotor vibration; a roll input tilts the disc and gives about
+0.2 m/s² for a second). The constants are those of the aircraft model (`FNP_SLIP_*` in
+`params/fcs_nav.ini`, status *assumed*: on an aircraft they would come from flight test). Check
+with the trim table: 50 m/s, tail servo 0.216, $a_y$ = 0.38 m/s² gives (663 − 1026) N / 11 548 N/rad
+= −1.8°; the model flies that trim at −2.1°.
+
+| Airspeed | Side force per degree of sideslip (divisor) | 0.05 m/s² of accelerometer error is |
+|---|---|---|
+| 15 m/s | 20 N | 6.6° (not used: confidence 0) |
+| 25 m/s | 68 N | 2.0° (confidence 1 from here) |
+| 50 m/s | 202 N | 0.7° |
+| 70 m/s | 357 N | 0.4° |
+
+The fuselage side force (quadratic in the sideslip, 4 % of the fin's at 3°) is left out; the mass
+is the reference mass (20 % of mass error is 1° at 50 m/s).
+
+**Wind across the heading.** The measurement is noisy in turbulence and absent at low speed, so
+it does not drive the yaw law directly. It corrects the wind estimate, and the sideslip estimate
+is kinematic:
+
+$$\hat\beta = \text{angle of } (\mathbf v_{ground} - \hat{\mathbf w}) \text{ from the heading}$$
+
+`wind_airspeed` updates the wind in heading axes. Along the heading it follows ground speed less
+true airspeed as before (60 s, frozen while airspeed and prediction differ by more than 5 m/s).
+Across the heading it follows $v_y - V \sin\beta_m$ with a time constant of 5 s divided by the
+confidence of the measurement (0 below 15 m/s of calibrated airspeed, 1 from 25 m/s): with no
+confidence the cross wind is remembered in earth axes. Before, the cross component was pulled
+toward "no sideslip" with the 60 s lag, which together with the ground-track yaw term could not
+tell a cross wind from a sideslip. A change of ground velocity or heading shows in $\hat\beta$ at
+once; a change of wind shows through the side forces in a few seconds. Before a wind estimate
+exists (the first seconds after the navigation filter starts) $\hat\beta$ is $\beta_m$ itself
+when its confidence is full. Without usable air data there is no estimate and the yaw law falls
+back to the ground track.
+
+**Holding a track with a crab angle** (HLR-FCS-244). The flight management steers by bank on the
+ground velocity (L1, section 5.9), so its legs were already tracks; with the nose now in the
+relative wind the heading settles a crab angle away. NAV used to hold the *heading* on the
+bearing of the waypoint, which in a cross wind flies a curved pursuit; its heading reference is
+now the bearing less the drift angle (ground track minus heading), which holds the track on the
+bearing. HDG holds the selected heading, as its name says: in a cross wind the aircraft now
+drifts with the air instead of slipping to keep the track on the heading.
+
+Measured (`tests/scenarios/test_safety_scn.c`, nominal sensor noise):
+
+| Case | Before | Now |
+|---|---|---|
+| ALT/HDG/SPD at 50 m/s, 10 m/s cross wind, 200 s: sideslip | 11.6° | at most 0.39°; estimate within 0.39° of the truth |
+| same: heading and track | heading 90.8°, track 90.5° (slipping) | heading 90.4°, track 11.1° down wind of it |
+| same: wind estimate | −0.3 / 0.0 m/s (the cross wind not seen) | −10.2 / −0.1 m/s |
+| wind step to 340°/16 m/s (5 m/s more cross wind at once) | | 6.2° at the step, at most 0.64° from 30 s on |
+| turbulence 0.4 with 6 m/s gusts, 180 s | | rms 0.8°, at most 3.9° |
+| Mission leg at 50 m/s, 10 m/s cross wind, 180 s | sideslip about 11° | at most 0.39°; cross-track at most 15.5 m; nose 11.0° into the wind |
+| ALT/HDG/SPD in calm air, 10 minutes (HLR-FCS-135; it once built 15° in 200 s) | at most 3° | at most 2.37° (the first seconds after the start), 0.2° in the steady cruise; turns to 180° and back 0.51° |
+| Turn at 13° of bank, 37 m/s of airspeed in a 20 m/s wind | 6.5° | 0.5° |
+
+The primary flight display shows the slip ball ($a_y$ as an inclinometer shows it, ±8° of
+apparent tilt) under the aircraft symbol, with $\hat\beta$ in degrees beside it (HLR-FCS-245;
+telemetry signals `fcs.ay`, `fcs.beta`, `fcs.beta_ay`).
+
+![Primary flight display in a 10 m/s cross wind at 50 m/s: heading 090, the track diamond 11 deg down wind, the slip ball and the estimated sideslip above the heading readout](../images/pfd-slip.png)
 
 ### 5.6 Heave: vertical speed and height
 
@@ -1187,6 +1283,41 @@ as NR is back above 95 %. Measured in the scenario tests (`tests/scenarios/test_
 | 35 °C, 2500 m, lever at 0.9 for 8 s: height lost after the detent | 74 m | 3.3 m |
 | same: NR below 95 % after the detent | the whole 30 s (92.7..95.1 %) | until 6.2 s, then 96.5..97.5 % |
 
+**The lever back in the detent (HLR-FCS-246).** A second effect of the same limit was left, and
+the type-certificate limits made it worse at the hover ceiling. During a pull through the soft
+stop on a hot day the climb is limited by the engines: the vertical-speed error stays at its
+4 m/s limit, and back-calculation holds the heave integrator at $c_{max} - K_h e$ = 0.74 − 0.24 =
+0.50. When the lever returns to the detent the command is 0, the aircraft still climbs at 2 to
+4 m/s, and the proportional term becomes −0.12 to −0.24:
+
+1. the collective fell from 0.74 to 0.30 in 0.2 s (the hover needs 0.655);
+2. the governor followed the collective down (feedforward) and the engines ran down to 35 %
+   torque and 87 % N1 while the aircraft went from +2.2 to −2.1 m/s in 1.4 s;
+3. the height hold then asked for the collective back; the engines needed 1.5 s to spool up,
+   reached the torque limit (80 %), and the rotor drooped to 97.2 %, where the rotor-droop limit
+   held the collective for another 3 s.
+
+At 30 °C and 2000 m that cost 3.1 m. At 35 °C and 2500 m the hover itself takes N1 99.8 % with
+the rotor at 98.5 %: there is no power to stop a sink, the rotor stayed at 97.9 % under the droop
+limit, and the aircraft lost 19.8 m in 23 s before it climbed back at 0.5 m/s. The governor did
+what it should; the cause was the collective command. The lanes now give the proportional term
+back to the integrator as the demand falls (section 3.2), so the collective leaves the limit by
+the present proportional term only. Measured (`tests/scenarios/test_safety_scn.c`:
+`s_hot_high_pull_and_back`; lever at the top for 8 s from a 60 m hover):
+
+| Case | Before | After |
+|---|---|---|
+| 30 °C, 2000 m: lowest collective after the detent (hover 0.655) | 0.30 | 0.52 |
+| same: lowest engine torque | 35 % | 55 % |
+| same: height lost after the detent | 3.1 m | 0.0 m |
+| same: NR from 5 s after the detent | 97.2..100.4 % | 99.9..100.3 % |
+| 35 °C, 2500 m (hover ceiling): height lost | 19.8 m | 1.1 m |
+| same: NR from 5 s after the detent | 96.8..98.8 % | 98.4..99.5 % |
+| same: NR from 30 s to 60 s | 97.8..98.0 % (below the hover's 98.5 %) | at least 98.8 % |
+| 30 °C, 2000 m, lever at the top 0.5 s / 3.5 s / 15 s: height lost | 2.3 / 3.6 / 2.9 m | none |
+| 40 °C, 2000 m and 30 °C, 2500 m, 8 s: height lost | 3.2 m, 3.8 m | 0.4 m, 0.5 m |
+| 15 °C, sea level, 8 s (not power-limited) | none | none |
+
 With the type-certificate limits the model engines reach the N1 limit (100 %) before the TOT
 limit (897 °C) on hot days: at 35 °C and 2500 m with 2700 kg the hover takes N1 99.7 % with the
 rotor at 98.5 %, at the hover ceiling, and at 40 °C the rotor-droop limit gives height away
@@ -1202,16 +1333,23 @@ a route uploaded from the mission data loader. It runs once per major frame (40 
 for the next 25 ms; guidance follows them only while the FMS mode is engaged (section 4.5). Its
 parameters are `FMS_*` of `params/fcs_fms.ini`.
 
-**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a position north and
-east of the origin, an altitude above the origin's elevation, a speed and a type: *fly-by*
+**Route upload.** A route has up to 16 waypoints (`HAL_ROUTE_MAX`), each a WGS-84 position
+(latitude and longitude as position codes), an altitude above mean sea level, the minimum safe
+altitude of the leg to it (or none), a speed and a type: *fly-by*
 (turn before the waypoint), *fly-over*, *hover* (stop, hover 10 s, go on) or *landing point*
-(the last waypoint). It arrives over the engine and airframe bus in route segments
+(the last waypoint); and a reference point with its elevation (the departure). It arrives over
+the engine and airframe bus in route segments
 ([avionics-buses.md](../icd/avionics-buses.md) section 3) with an upload number and a CRC-32
 over its serialised fields (`fcs_fms_route_crc`). Each lane checks it (`fcs_fms_route_check`):
-the CRC, the waypoint count, every value finite and in range (positions within 200 km of the
-origin, altitudes with the origin elevation −500 to 6000 m, speeds 5 to 75 m/s), the waypoint types, the landing point last, legs of at
-least 50 m and a final leg of at least 500 m. Each failed check is its own fault
-(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136). A valid route is loaded only when every
+the CRC, the waypoint count, every value in range (latitudes within 89°, waypoints within
+4000 km of the reference point and legs no longer, altitudes −500 to 6000 m, speeds 5 to
+75 m/s), the waypoint types, the landing point last, legs of at
+least 50 m, a final leg of at least 500 m, and no leg flown or entered below the minimum safe
+altitude it declares. Each failed check is its own fault
+(`FLT_FMS_ROUTE_CRC` 130 to `FLT_FMS_ROUTE_FINAL` 136, `FLT_FMS_ROUTE_TERRAIN` 260). The lanes
+keep the route as positions and fly each leg as the great circle to its end, in a frame centred
+there ([long-range-navigation.md](long-range-navigation.md)): no distance from the departure
+limits a route. A valid route is loaded only when every
 other fresh, operating lane reports the same upload number and CRC as valid (the sensor message
 carries them, section 2.5); after 1 s of disagreement the status is MISMATCH
 (`FLT_FMS_ROUTE_MISMATCH`, 137).
@@ -1569,7 +1707,7 @@ its other channels (HLR-FCS-182).
 | Own wrap-around, own miscompare | from P0 | |
 | Actuator tracking, per servo | servo position differs from the vote by more than 0.15, while positions are valid, a lane is engaged, hydraulics above 100 bar, and no rigging or IBIT | 0.5 s |
 | Hydraulic system low | rotor above 60 % and pressure below 100 bar | 0.2 s |
-| Bus power low | bus below 24 V | 0.2 s |
+| Lane supply low | a lane's own supply below 22 V (each lane has its own bus: [electrical-power.md](electrical-power.md)) | 0.2 s |
 | Rotor low | airborne and NR below 97 % with an engine delivering power, below 85 % with none (type certificate III.9) | 0.5 s |
 | Rotor high | NR above 106 % | 0.2 s |
 | Law DEGRADED, law DIRECT | latched law | |
@@ -1674,7 +1812,7 @@ The *crew alerting system* lists messages in three levels: **warnings** (red, ac
 | ACTUATOR | caution | any actuator tracking fault |
 | AHRS FAIL, IMU FAIL | caution | no valid AHRS (IMU) in any lane |
 | ENG 1 START ABORT, ENG 2 START ABORT | caution | engine in ABORT or MOTOR |
-| FCC POWER | caution | bus power fault |
+| FCC POWER | caution | a lane's supply low, a lane shut down for loss of supply, or a lane away after announcing its power-down ([electrical-power.md](electrical-power.md)) |
 | GNSS FAIL, RADALT FAIL, AIR DATA FAIL | advisory | no valid GNSS (radar altimeter, air data) in any lane |
 | SENSOR DEGRADED | advisory | a valid group has a failed or invalid lane, or any input has a failed lane |
 | MAINT MODE | advisory | maintenance mode |
@@ -1980,7 +2118,7 @@ The control laws and logic are verified by unit tests and closed-loop scenario t
 | Area | Tests |
 |---|---|
 | Control-law equivalence and behaviour | `tests/unit/test_fcs.c`: `t_claw_normal_agree`, `t_claw_degraded_agree`, `t_claw_direct`, `t_claw_ground`, `t_claw_equalize`, `t_claw_limits_and_mixing`, `t_claw_heave_limit_backcalc`, `t_claw_rigging`, `t_claw_transition_fade` |
-| Pull through the soft stop and back (HLR-FCS-200, 201) | `tests/scenarios/test_cue_scenarios.c`: `s_cue_power_limit_climb`, `s_cue_pull_through_stop_nr_settles` |
+| Pull through the soft stop and back (HLR-FCS-200, 201, 246) | `tests/scenarios/test_cue_scenarios.c`: `s_cue_power_limit_climb`, `s_cue_pull_through_stop_nr_settles`; `tests/scenarios/test_safety_scn.c`: `s_hot_high_pull_and_back`; `tests/unit/test_safety.c`: `t_heave_limit_gives_back` |
 | Voting and CCDL | `t_vote_value`, `t_vote_angle`, `t_vote_majority`, `t_ccdl_receive_checks`, `t_vote_inputs_monitored` |
 | Start-up and engines | `tests/scenarios/test_scenarios.c`: `s_power_up`, `s_engine_start`, `s_rotor_governing`, `s_engine_hung_start`, `s_flight_idle_floor`, `s_hot_and_high` |
 | Flying | `s_takeoff_and_hover`, `s_hover_hold_in_wind`, `s_translational_rate`, `s_cruise_speed_and_heading`, `s_auto_hover_from_cruise`, `s_start_anywhere`, `s_gusts_and_shear`, `s_microburst` |
@@ -1993,6 +2131,7 @@ The control laws and logic are verified by unit tests and closed-loop scenario t
 | Tactile cues (section 5.8) | `tests/unit/test_cue.c`; `tests/scenarios/test_cue_scenarios.c` |
 | Drive train, fuel and N2 protection (section 6.8) | `tests/unit/test_drivetrain.c`; `tests/scenarios/test_drivetrain_scn.c` (ten cases, from `d_no_false_alerts` to `d_vibration`) |
 | Actuators and MCE channels (section 2.7) | `tests/unit/test_act.c`; `tests/scenarios/test_act_scenarios.c` (eleven cases, from `s_act_nominal_force_fight` to `s_act_ibit_channels`) |
+| Sideslip estimate and coordinated flight in wind (section 5.5, HLR-FCS-243 to 245) | `tests/unit/test_safety.c`: `t_slip_side_force_balance`, `t_slip_wind_estimate`, `t_yaw_sideslip_feedback`, `t_nav_holds_track`; `tests/scenarios/test_safety_scn.c`: `s_coord_cross_wind_cruise`, `s_coord_mission_cross_wind`; `tests/scenarios/test_missions.c`: `s_ap_cruise_sideslip` |
 | Forward-flight law on airspeed (section 4.3, HLR-FCS-240 to 242) | `tests/unit/test_safety.c`: `t_fwd_mode_airspeed`, `t_fwd_mode_fallback`, `t_trc_tail_wind_range`, `t_turn_coordination_speed`, `t_vrs_cue_airspeed`, `t_law_speed_fault_and_alert`; `tests/scenarios/test_safety_scn.c`: `s_law_head_wind`, `s_law_tail_wind`, `s_law_air_data_lost` (20 m/s head and tail winds) |
 | Sensor errors, conditioning and navigation monitors | `tests/unit/test_noise.c`; `tests/scenarios/test_noise_scn.c` ([noise-models.md](noise-models.md) section 6) |
 | Avionics buses and CCDL message checks | `tests/unit/test_buses.c`; `tests/scenarios/test_bus_faults.c`: `b_nominal`, `b_fault_injection`, `b_busoff_recovery`, `b_fault_log_records`, `b_ccdl_message_checks` |

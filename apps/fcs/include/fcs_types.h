@@ -142,6 +142,9 @@ typedef enum {
     CAS_OBSTACLE,      /**< Closer to an obstacle than PLN_PROX_D (FLT_FMS_PROXIMITY). */
     CAS_FMS_NO_PATH,   /**< No path round the obstacles for the loaded route. */
     CAS_FCS_GND_SPEED, /**< Forward-flight mode selected without air data (FLT_LAW_GND_SPEED). */
+    /* Electrical power system (fcs_elec.c) */
+    CAS_GEN1_DISCON, CAS_GEN2_DISCON, CAS_BUS1_OFF, CAS_BUS2_OFF, CAS_ESS_OFF, CAS_BATT_ONLY,
+    CAS_BATT_LOW, CAS_BATT_DISCON, CAS_BATT_DISCH, CAS_BUS_TIE_OPEN,
     CAS_COUNT
 } fcs_cas_t;
 
@@ -189,8 +192,6 @@ enum {
     SEL_HDG = 0, /**< Selected heading, rad. */
     SEL_ALT,     /**< Selected altitude, m. */
     SEL_SPD,     /**< Selected speed, m/s. */
-    SEL_WP_N,    /**< Waypoint north, m. */
-    SEL_WP_E,    /**< Waypoint east, m. */
     SEL_COUNT
 };
 
@@ -212,8 +213,9 @@ typedef struct {
     hal_mag_t mag;                      /**< Magnetometer. */
     azos_f32 act_pos[HAL_ACTS];         /**< Servo LVDTs. */
     azos_f32 hyd[HAL_HYD];              /**< Hydraulic pressure. */
-    azos_f32 bus_volts;                 /**< Power bus. */
-    azos_f32 sel[SEL_COUNT];            /**< Selected heading, altitude, speed, waypoint n, e. */
+    azos_f32 bus_volts;                 /**< Sender's own supply voltage (the bus that feeds it), V. */
+    azos_f32 sel[SEL_COUNT];            /**< Selected heading, altitude, speed. */
+    hal_geo_t wp;                       /**< Selected waypoint, WGS-84. */
     azos_u32 buttons;                   /**< Buttons pressed this frame. */
     azos_u8 wow;                        /**< Weight on wheels. */
     azos_u8 eng_sw[HAL_ENGINES];        /**< Engine switches. */
@@ -231,8 +233,6 @@ enum {
     GEQ_VY_INT,     /**< Lateral velocity-loop integrator. */
     GEQ_VX_CMD,     /**< Forward velocity command. */
     GEQ_VY_CMD,     /**< Lateral velocity command. */
-    GEQ_POS_N,      /**< Position-hold reference north. */
-    GEQ_POS_E,      /**< Position-hold reference east. */
     GEQ_ALT_REF,    /**< Altitude reference. */
     GEQ_PSI_REF,    /**< Heading reference (an angle). */
     GEQ_SPD_REF,    /**< Forward speed reference. */
@@ -265,6 +265,7 @@ typedef struct {
     azos_f32 servo[HAL_ACTS];    /**< Sender's own servo commands before voting. */
     azos_f32 integ[INT_COUNT];   /**< Sender's control-law integrators (INT_*). */
     azos_f32 guid[GEQ_COUNT];    /**< Sender's guidance states (GEQ_*). */
+    hal_geo_t pos_ref;           /**< Sender's position-hold reference, WGS-84. */
     azos_u8 cue_src;             /**< Sender's shaker sources (HAL_CUE_SRC_*). */
     azos_u8 cue_flags;           /**< Sender's cue flags (CUE_FLAG_*, fcs_cue.h). */
     azos_u8 cue_stop;            /**< Sender's soft-stop limit (HAL_CUE_STOP_*). */
@@ -295,8 +296,11 @@ typedef struct {
     hal_mag_t mag;                       /**< Magnetometer, nT. */
     azos_f32 act_pos[HAL_ACTS];          /**< Servo positions. */
     azos_f32 hyd[HAL_HYD];               /**< Hydraulics, bar. */
-    azos_f32 bus_volts;                  /**< Lowest valid power bus, V. */
+    azos_f32 bus_volts;                  /**< This lane's own supply voltage, V (not voted: each lane has its own bus). */
     azos_f32 sel[SEL_COUNT];             /**< Autopilot selections (SEL_*). */
+    hal_geo_t wp;                        /**< Selected waypoint, WGS-84 (voted). */
+    azos_f32 gnss_n, gnss_e;             /**< Voted GNSS position north and east of the navigation
+                                              anchor (fcs_navf_t::anchor), m. */
     azos_u32 buttons;                    /**< Buttons pressed (majority). */
     azos_bool ok[SG_COUNT];              /**< At least one valid source. */
     azos_u8 n_src[SG_COUNT];             /**< Number of sources used. */
@@ -319,10 +323,12 @@ typedef enum {
 typedef struct {
     azos_f32 phi, theta, psi; /**< Attitude, rad. */
     azos_f32 p, q, r;        /**< Body rates, rad/s. */
-    azos_f32 vn, ve, vd;     /**< Ground velocity, m/s. */
+    azos_f32 vn, ve, vd;     /**< Ground velocity along true north, east and down, m/s. */
     azos_f32 vx, vy;         /**< Ground velocity in the heading frame (forward, right), m/s. */
     azos_f32 gs;             /**< Ground speed, m/s. */
-    azos_f32 pos_n, pos_e;   /**< Position, m. */
+    hal_geo_t pos;           /**< Position, WGS-84 (position codes). */
+    azos_f32 pos_n, pos_e;   /**< Position north and east of the navigation anchor, m (the anchor
+                                  follows the aircraft: use pos). */
     azos_f32 alt;            /**< Altitude, m. */
     azos_f32 hdot;           /**< Vertical speed, m/s up. */
     azos_f32 agl;            /**< Height above ground, m (0 when agl_ok is false). */
@@ -336,8 +342,11 @@ typedef struct {
     azos_f32 oat;            /**< Outside (static) air temperature, deg C. */
     azos_f32 dens_alt;       /**< Density altitude, m. */
     azos_f32 wind_n, wind_e; /**< Estimated wind (air mass velocity), m/s. */
+    azos_f32 beta;           /**< Estimated sideslip, rad: positive with the relative wind from the right (0 when beta_ok is false). */
+    azos_f32 beta_ay;        /**< Sideslip measured from the side-force balance, rad (0 without confidence). */
     azos_f32 mag_hdg;        /**< True heading from the magnetometers (tilt-compensated), rad. */
     azos_bool tas_ok;        /**< True airspeed, temperature and density altitude valid. */
+    azos_bool beta_ok;       /**< Sideslip estimate valid. */
     azos_bool mag_ok;        /**< Magnetic heading valid. */
     azos_bool ias_unrel;     /**< Airspeed declared unreliable (synthetic airspeed in ias). */
     azos_bool baro_unrel;    /**< Pressure altitude declared unreliable. */
@@ -454,7 +463,14 @@ typedef struct {
     azos_bool own_miscompare;         /**< This lane's command differed from the vote. */
     azos_f32 act_err[HAL_ACTS];       /**< Servo position minus voted command. */
     azos_f32 hyd[HAL_HYD];            /**< Hydraulics, bar. */
-    azos_f32 bus_volts;               /**< Power, V. */
+    azos_f32 bus_volts;               /**< This lane's supply voltage, V. */
+    azos_f32 bus_lane[HAL_LANES];     /**< Supply voltage of each lane, V (0 for a lane without a fresh message). */
+    azos_u8 bus_fresh;                /**< Bit l: bus_lane[l] is from a fresh message. */
+    azos_u8 pwr_state;                /**< This lane's supply state (fcs_pwr_state_t). */
+    azos_u8 pwr_away;                 /**< Bit l: lane l announced its power-down and has not rejoined. */
+    azos_u8 pwr_rejoins[HAL_LANES];   /**< Rejoins of each lane after an announced power-down. */
+    azos_u16 pwr_interrupts;          /**< Supply interrupts this lane rode through since start. */
+    azos_u16 pwr_last_frames;         /**< Length of the last one, frames. */
     azos_f32 nr;                      /**< Rotor speed, %. */
     azos_bool on_ground;              /**< Weight on wheels. */
     azos_bool maint_sw;               /**< Maintenance switch. */
@@ -527,6 +543,10 @@ typedef struct {
     azos_u8 sens_failed[SG_COUNT];     /**< Failed sensors per group, lane bits. */
     azos_u8 act[FCS_ACT_VIEW_BYTES];   /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
     fcs_fms_tlm_t fms;                 /**< Flight management. */
+    azos_f32 bus_lane[HAL_LANES];      /**< Supply voltage of each lane, V (0 without a fresh message). */
+    azos_u8 pwr_state;                 /**< This lane's supply state (fcs_pwr_state_t). */
+    azos_u8 pwr_away;                  /**< Lanes away after announcing their power-down, bits. */
+    azos_u16 pwr_interrupts;           /**< Supply interrupts this lane rode through since start. */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */
@@ -540,6 +560,15 @@ typedef struct {
     azos_u8 relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
     fcs_dt_tlm_t dt;                   /**< Drive train, engine oil and fuel. */
 } msg_tlm_eng_t;
+
+/** Electrical power system as P2 monitors it (msg_tlm_health_t::elec, fcs_elec.c). */
+typedef struct {
+    hal_elec_t d;             /**< Last valid data of the electrical power monitor. */
+    azos_f32 endurance_min;   /**< Battery endurance, min (negative: the battery is not the only source). */
+    azos_u16 det;             /**< Bit m: monitor m (fcs_elec_mon_t, fcs_elec.h) confirmed. */
+    azos_u8 ok;               /**< The data are valid. */
+    azos_u8 pad;              /**< Alignment (zero). */
+} fcs_elec_tlm_t;
 
 /* Largest number of crew-alerting messages shown at once: FCS_CAS_MAX (fcs_core_params.h). */
 
@@ -560,6 +589,7 @@ typedef struct {
     azos_u8 master_warning;         /**< MASTER WARNING lamp on. */
     azos_u8 master_caution;         /**< MASTER CAUTION lamp on. */
     azos_u8 aural;                  /**< Aural alert: message number + 1, 0 for none. */
+    fcs_elec_tlm_t elec;            /**< Electrical power system. */
 } msg_tlm_health_t;
 
 /** Telemetry frame sent on the display data bus by P3. */

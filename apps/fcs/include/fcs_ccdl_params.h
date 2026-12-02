@@ -25,9 +25,10 @@
 /**
  * Layout version in byte 0 of every message.
  *
- * A receiver rejects any other version. ICD. Source: icd. Status: imported.
+ * A receiver rejects any other version. Version 4: positions as WGS-84 position codes (GNSS,
+ * selected waypoint, position-hold reference). Source: icd. Status: imported.
  */
-#define FCS_CCDL_VERSION 3u
+#define FCS_CCDL_VERSION 4u
 
 /**
  * Message type in byte 1: lane sensor message (channel 0), ASCII 'S'.
@@ -81,8 +82,8 @@
 /**
  * Payload of the sensor message: validity (2), IMU (31), AHRS (12), air data (32), radar altimeter
  * (4), GNSS (28), inceptors (16), rotor (4), engines (32), magnetometer (12), servo positions (16),
- * hydraulics (8), bus voltage (4), selections (20), buttons (4), discretes (7), route upload (8)
- * bytes, bytes.
+ * hydraulics (8), bus voltage (4), selections (12), selected waypoint (8), buttons (4), discretes
+ * (7), route upload (8) bytes, bytes.
  *
  * Sum of the fields of ccdl_sensor_msg_t as serialised by fcs_ccdl.c. Source: icd:
  * ccdl_sensor_msg_t (fcs_types.h), serialised by fcs_ccdl.c. Status: imported.
@@ -98,8 +99,8 @@
 
 /**
  * Payload of the command message: state bytes and modes (6), servo commands (16), integrators (16),
- * guidance states (52), cue bytes (3), cue values (12), MCE channel records (32), FMS state (10),
- * obstacle list and path (13) bytes.
+ * guidance states (44), position-hold reference (8), cue bytes (3), cue values (12), MCE channel
+ * records (32), FMS state (10), obstacle list and path (13) bytes.
  *
  * ICD. Source: icd. Status: imported.
  */
@@ -123,10 +124,10 @@
  * Cockpit selections carried in the sensor message, count.
  *
  * One per autopilot selection, ccdl_sensor_msg_t::sel[SEL_COUNT]; checked against the message by a
- * static assertion in fcs_ccdl.c. Valid range 5 .. 5 count. Source: icd: ccdl_sensor_msg_t::sel
+ * static assertion in fcs_ccdl.c. Valid range 3 .. 3 count. Source: icd: ccdl_sensor_msg_t::sel
  * (fcs_types.h). Status: imported.
  */
-#define FCS_CCDL_SEL_N 5u
+#define FCS_CCDL_SEL_N 3u
 
 /* ---- Reception ------------------------------------------------------------------------------- */
 
@@ -157,7 +158,7 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
-AZOS_STATIC_ASSERT(((FCS_CCDL_SEL_N) >= 5u) && ((FCS_CCDL_SEL_N) <= 5u), prm_FCS_CCDL_SEL_N);
+AZOS_STATIC_ASSERT(((FCS_CCDL_SEL_N) >= 3u) && ((FCS_CCDL_SEL_N) <= 3u), prm_FCS_CCDL_SEL_N);
 AZOS_STATIC_ASSERT(((FCS_CCDL_REJ_HOLD) >= 1u) && ((FCS_CCDL_REJ_HOLD) <= 255u), prm_FCS_CCDL_REJ_HOLD);
 
 #endif /* FCS_CCDL_PARAMS_H */

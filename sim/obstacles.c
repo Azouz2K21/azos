@@ -1217,7 +1217,7 @@ static void result(obs_check_t *c, uint8_t res, const char *fmt, ...)
 /** Destination: the landing point that ends the uploaded route. (TE-OBS-L51) */
 static bool destination(const world_t *w, double *n, double *e)
 {
-    const hal_route_t *r = &w->mis.up;
+    const sim_route_t *r = &w->mis.loc;
     if (!w->mis.uploaded || r->n == 0u || r->n > HAL_ROUTE_MAX || r->wpt[r->n - 1u].type != (uint8_t)HAL_WPT_LAND) {
         return false;
     }

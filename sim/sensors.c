@@ -353,6 +353,7 @@ void sensors_common(world_t *w)
         S->gn_truth[GN_TRUTH_VEL + AX_Y] = h->vel_ned[AX_Y];
         S->gn_truth[GN_TRUTH_VEL + AX_Z] = h->vel_ned[AX_Z];
         S->gn_agl = heli_height(h) - world_ground(w, h->pos[AX_X], h->pos[AX_Y]);
+        world_mag_update(w); /* grid convergence, magnetic field and variation where the aircraft is */
     }
 }
 
@@ -482,7 +483,8 @@ static void ahrs_model(world_t *w, uint8_t i, double t)
     if (!group_on(w, NZ_AHRS)) {
         L->ahrs_out.phi = (float)h->phi;
         L->ahrs_out.theta = (float)h->theta;
-        L->ahrs_out.psi = (float)fmod(fmod(h->psi, PHYS_TWO_PI) + PHYS_TWO_PI, PHYS_TWO_PI);
+        /* true heading: the simulator's heading plus the grid convergence at the aircraft */
+        L->ahrs_out.psi = (float)fmod(fmod(h->psi + w->geo_conv, PHYS_TWO_PI) + PHYS_TWO_PI, PHYS_TWO_PI);
     } else if (t >= L->next[NZ_AHRS]) {
         double dt = 1.0 / NZP_AHRS_HZ;
         double kr = sensors_gain(w, NZ_AHRS, NZC_RANDOM);
@@ -500,7 +502,7 @@ static void ahrs_model(world_t *w, uint8_t i, double t)
               kr * (NZP_AHRS_GM * L->ahrs_gm[AX_X] + NZP_AHRS_WHITE * nz_gauss(r));
         theta = h->theta + kc * (NZP_AHRS_LEVEL * L->ahrs_lvl[AX_Y] + L->ahrs_dyn[AX_Y]) +
                 kr * (NZP_AHRS_GM * L->ahrs_gm[AX_Y] + NZP_AHRS_WHITE * nz_gauss(r));
-        psi = h->psi +
+        psi = h->psi + w->geo_conv +
               kc * (NZP_AHRS_DEV_A * L->u_ahrs_dev[HDG_DEV_A] +
                     NZP_AHRS_DEV_BC * (L->u_ahrs_dev[HDG_DEV_B] * sin(h->psi) +
                                        L->u_ahrs_dev[HDG_DEV_C] * cos(h->psi))) +
@@ -668,7 +670,7 @@ static void mag_model(world_t *w, uint8_t i, double t)
         double dt = 1.0 / NZP_MAG_HZ;
         double kr = sensors_gain(w, NZ_MAG, NZC_RANDOM), kc = sensors_gain(w, NZ_MAG, NZC_CAL);
         double ke = sensors_gain(w, NZ_MAG, NZC_ENV);
-        const double *bn = w->mag_ned; /* the Earth's field at the origin (WMM2025) */
+        const double *bn = w->mag_ned; /* the Earth's field at the aircraft (WMM2025), simulator axes */
         double cf = cos(h->phi), sf = sin(h->phi), ct = cos(h->theta), st = sin(h->theta);
         double cp = cos(h->psi), sp = sin(h->psi);
         double c[AX_N][AX_N] = { { ct * cp, ct * sp, -st },
@@ -782,13 +784,14 @@ static void gnss_model(world_t *w, uint8_t i, double t)
                 pos[k] = nz_quant(pos[k], NZP_GNSS_POS_LSB);
             }
         }
-        L->gn_pend.pos_n = (float)pos[AX_X];
-        L->gn_pend.pos_e = (float)pos[AX_Y];
+        /* the receiver gives WGS-84 latitude and longitude and the velocity along true north and
+           east: the simulator's frame turned by the grid convergence at the aircraft */
+        L->gn_pend.pos = world_geo(w, pos[AX_X], pos[AX_Y]);
         L->gn_pend.alt = (float)pos[AX_Z];
-        L->gn_pend.vel_n = (float)vel[AX_X];
-        L->gn_pend.vel_e = (float)vel[AX_Y];
+        L->gn_pend.vel_n = (float)(vel[AX_X] * cos(w->geo_conv) - vel[AX_Y] * sin(w->geo_conv));
+        L->gn_pend.vel_e = (float)(vel[AX_X] * sin(w->geo_conv) + vel[AX_Y] * cos(w->geo_conv));
         L->gn_pend.vel_d = (float)vel[AX_Z];
-        L->gn_pend.mag_var = (float)w->mag_var; /* WMM2025 at the origin (world_mag_update) */
+        L->gn_pend.mag_var = (float)w->mag_var; /* WMM2025 at the aircraft (world_mag_update) */
         L->gn_release = S->gn_epoch_t +
                         (on ? NZP_GNSS_LAT_MIN + (NZP_GNSS_LAT_MAX - NZP_GNSS_LAT_MIN) * L->u_gn_lat : 0.0);
         L->gn_pending = true;
@@ -864,7 +867,8 @@ static void engine_model(world_t *w, uint8_t i, double t)
         for (e = 0; e < HAL_HYD; e++) {
             L->hyd_out[e] = h->hyd[e] + hc * NZP_HYD_OFFSET * L->u_hyd_off[e] + hr * NZP_HYD_WHITE * nz_gauss(r);
         }
-        L->bus_out = NZP_BUS_V + hc * NZP_BUS_OFFSET * L->u_bus_off + hr * NZP_BUS_WHITE * nz_gauss(r);
+        /* the error of the lane's supply voltage measurement; the voltage itself is the bus's */
+        L->bus_out = hc * NZP_BUS_OFFSET * L->u_bus_off + hr * NZP_BUS_WHITE * nz_gauss(r);
         L->next[NZ_HYD] = (L->next[NZ_HYD] + dt > t) ? L->next[NZ_HYD] + dt : t + dt;
     }
     for (e = 0; e < HAL_ENGINES; e++) {
@@ -873,7 +877,12 @@ static void engine_model(world_t *w, uint8_t i, double t)
     }
     io->act_fb.hyd[0] = (float)L->hyd_out[0];
     io->act_fb.hyd[1] = (float)L->hyd_out[1];
-    io->power.bus_volts = (float)L->bus_out;
+    {
+        /* the voltage at the input of the lane's power supply (sim/elec.c), every step: the lane
+           sees a power interrupt at once, while it runs on its hold-up energy */
+        double v = elec_volts(&w->elec, i);
+        io->power.bus_volts = (float)((v > 0.0) ? fmax(v + L->bus_out, 0.0) : 0.0);
+    }
 }
 
 /* ---- Inceptors ------------------------------------------------------------------------------- */

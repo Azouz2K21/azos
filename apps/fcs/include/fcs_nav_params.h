@@ -101,6 +101,18 @@
  */
 #define FNP_FINITE_MAX 1.0e6f
 
+/**
+ * Distance north, south, east or west of the navigation anchor at which the anchor is moved to the
+ * aircraft, m.
+ *
+ * The position estimates are metres from the anchor on a plane (north = radius x latitude
+ * difference, east = that x cos(anchor latitude) x longitude difference). Within 500 m the plane
+ * differs from the sphere by 500 x 500 x tan(latitude) / radius: 3 cm at 35 deg, 11 cm at 70 deg,
+ * and single precision resolves 0.03 mm, at any distance from the start of the flight. Valid range
+ * 50.0 .. 5000.0 m. Source: analysis: long-range-navigation.md section 3.
+ */
+#define FNP_ANCHOR_D 500.0f
+
 /* ---- Vertical complementary filter (inertial + GNSS, barometric back-up) --------------------- */
 
 /**
@@ -284,5 +296,154 @@
  * imported.
  */
 #define FNP_MAG_ATT_MAX 0.7f
+
+/* ---- Sideslip estimate from the lateral specific force (control-law-design.md 5.5) ----------- */
+
+/**
+ * Aircraft mass used to turn the lateral specific force into a side force, kg.
+ *
+ * Reference mass of the aircraft model (HELI_MASS); 20 % of mass error is about 1 deg of sideslip
+ * at 50 m/s. Valid range 1000 .. 5000 kg. Source: assumed: data of the aircraft model,
+ * params/sim_heli.ini HELI_MASS. Status: assumed.
+ */
+#define FNP_SLIP_MASS 2700.0f
+
+/**
+ * Tail rotor thrust per degree of blade pitch at 100 % rotor speed and sea-level density, N/deg.
+ *
+ * Valid range 0 .. 5000 N/deg. Source: assumed: data of the aircraft model, params/sim_heli.ini
+ * HELI_K_TR. Status: assumed.
+ */
+#define FNP_SLIP_TR_K 250.0f
+
+/**
+ * Rotor speed at which the tail rotor thrust constants are given, %.
+ *
+ * Valid range 50 .. 150 %. Source: assumed: data of the aircraft model, params/sim_heli.ini
+ * HELI_K_TR (thrust at 100 % rotor speed). Status: assumed.
+ */
+#define FNP_SLIP_NR_REF 100.0f
+
+/**
+ * Tail rotor thrust lost per m/s of sideways airspeed at the tail, at 100 % rotor speed and
+ * sea-level density, N s/m.
+ *
+ * Valid range 0 .. 5000 N s/m. Source: assumed: data of the aircraft model, params/sim_heli.ini
+ * HELI_KV_TR. Status: assumed.
+ */
+#define FNP_SLIP_TR_KV 120.0f
+
+/**
+ * Tail rotor blade pitch with the tail actuator at mid-travel, deg.
+ *
+ * Valid range -30 .. 30 deg. Source: assumed: data of the aircraft model, params/sim_heli.ini
+ * HELI_TR_PITCH0. Status: assumed.
+ */
+#define FNP_SLIP_TR_PITCH0 7.0f
+
+/**
+ * Tail rotor blade pitch removed per unit of tail actuator position (nose-right pedal lowers the
+ * pitch), deg.
+ *
+ * Valid range 0 .. 60 deg. Source: assumed: data of the aircraft model, params/sim_heli.ini
+ * HELI_TR_PITCH_RANGE. Status: assumed.
+ */
+#define FNP_SLIP_TR_RANGE 18.0f
+
+/**
+ * Distance of the tail rotor behind the reference point (sideways airspeed at the tail from the yaw
+ * rate), m.
+ *
+ * Valid range 0 .. 20 m. Source: assumed: data of the aircraft model, params/sim_heli.ini
+ * HELI_L_TR. Status: assumed.
+ */
+#define FNP_SLIP_TR_ARM 6.0f
+
+/**
+ * Share of the tail rotor thrust that remains as side force on the aircraft.
+ *
+ * The tail rotor sits 1 m above the reference point; in steady flight the main rotor disc tilts to
+ * balance its rolling moment, T_tr x 1 m = (1.5 m x weight + hub stiffness) x tilt, and the tilted
+ * thrust takes 26 487 / 179 730 = 0.147 of the tail rotor thrust back. Valid range 0 .. 1. Source:
+ * analysis: control-law-design.md 5.5 (model data HELI_Z_TR, HELI_HUB_Z, HELI_K_HUB, HELI_MASS).
+ * Status: assumed.
+ */
+#define FNP_SLIP_TR_SHARE 0.853f
+
+/**
+ * Side force of the fin per unit of dynamic pressure and radian of sideslip (area 1.2 m^2 x lift
+ * slope 3.5 /rad), m^2.
+ *
+ * Valid range 0 .. 50 m^2. Source: assumed: data of the aircraft model, params/sim_heli.ini
+ * HELI_S_VF x HELI_A_SURF. Status: assumed.
+ */
+#define FNP_SLIP_FIN_SA 4.2f
+
+/**
+ * Calibrated airspeed below which the lateral specific force is not used for the sideslip, m/s.
+ *
+ * The lowest airspeed the software uses (HLR-FCS-109); the side force per degree of sideslip falls
+ * with the speed (20 N/deg at 15 m/s, 200 N/deg at 50 m/s). Valid range 0 .. FNP_SLIP_V1 m/s.
+ * Source: design: control-law-design.md 5.5. Status: assumed.
+ */
+#define FNP_SLIP_V0 15.0f
+
+/**
+ * Calibrated airspeed from which the lateral specific force is used in full, m/s.
+ *
+ * Valid range 1 .. 100 m/s. Source: design: control-law-design.md 5.5. Status: assumed.
+ */
+#define FNP_SLIP_V1 25.0f
+
+/**
+ * Time constant of the filter of the side-force balance (lateral specific force, tail rotor pitch,
+ * yaw rate), s.
+ *
+ * Removes the rotor vibration and the disc tilt of a roll input (about 0.2 m/s^2 for 1 s). Valid
+ * range 0.05 .. 30 s. Source: design: control-law-design.md 5.5. Status: assumed.
+ */
+#define FNP_SLIP_AY_TAU 1.0f
+
+/**
+ * Time constant with which the cross-heading wind follows the sideslip measured from the side
+ * force, s.
+ *
+ * As fast as the yaw law removes a sideslip (GUI_K_BETA, 5 s), twelve times faster than the
+ * along-heading wind (FNP_WIND_TAU). Valid range 0.5 .. 120 s. Source: design:
+ * control-law-design.md 5.5. Status: assumed.
+ */
+#define FNP_SLIP_TAU 5.0f
+
+/**
+ * Largest sideslip the side-force balance reports, rad.
+ *
+ * 20 deg: the fin is linear to 23 deg in the model; beyond, the estimate is not trusted further.
+ * Valid range 0 .. 1.5 rad. Source: design: control-law-design.md 5.5. Status: assumed.
+ */
+#define FNP_SLIP_MAX 0.35f
+
+/**
+ * Smallest side force per radian of sideslip for which the balance is solved, N/rad.
+ *
+ * Below it (under 5 m/s of airspeed) the division is not made; the confidence is already 0 there.
+ * Valid range 1 .. 100000 N/rad. Source: design: control-law-design.md 5.5. Status: assumed.
+ */
+#define FNP_SLIP_DEN_MIN 500.0f
+
+/**
+ * Smallest density ratio used for the tail rotor thrust.
+ *
+ * Density altitude of about 8500 m, far above the ceiling; guards the ratio of calibrated to true
+ * airspeed. Valid range 0.05 .. 1. Source: design: control-law-design.md 5.5. Status: assumed.
+ */
+#define FNP_SLIP_SIGMA_MIN 0.4f
+
+/**
+ * Largest density ratio used for the tail rotor thrust.
+ *
+ * Sea level at -40 deg C is 1.24. Valid range 1 .. 2. Source: design: control-law-design.md 5.5.
+ * Status: assumed.
+ */
+#define FNP_SLIP_SIGMA_MAX 1.3f
 
 #endif /* FCS_NAV_PARAMS_H */

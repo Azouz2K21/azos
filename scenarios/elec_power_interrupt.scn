@@ -1,0 +1,10 @@
+name Power interrupts on DC BUS 1
+category Electrical
+order 50
+desc Hovering at 30 m. DC BUS 1 is cut for 100 ms after 8 s: lane A rides through on its hold-up
+desc energy and logs the interrupt. After 16 s it is cut for 1 s: lane A shuts down in order,
+desc restarts when the bus is back, takes the other lanes' state over the CCDL and re-engages by
+desc itself about 2 s after the cut, without a bump.
+start air height=30
+at 8 fault elec interrupt 1 100
+at 16 fault elec interrupt 1 1000

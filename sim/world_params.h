@@ -465,6 +465,30 @@
 #define WORLD_HO_IMU_RATE 2.0f
 
 /**
+ * Half a turn: the angle of 2^31 position codes, deg.
+ *
+ * Valid range 180.0 .. 180.0 deg. Source: definition.
+ */
+#define WORLD_GEO_HALF_TURN_DEG 180.0
+
+/**
+ * Position codes in half a turn (2^31): the GNSS position code of the buses, pi / 2^31 rad a code,
+ * codes.
+ *
+ * Valid range 2147483648.0 .. 2147483648.0 codes. Source: icd: docs/icd/avionics-buses.md section 2
+ * (GNSS position code).
+ */
+#define WORLD_GEO_CODES_HALF_TURN 2147483648.0
+
+/**
+ * Smallest cosine of the latitude in the metres of a longitude code (cos 89 deg, the origins stop
+ * there).
+ *
+ * Valid range 0.017 .. 0.018. Source: definition: cos(GEO_MAX_LAT_DEG).
+ */
+#define WORLD_GEO_COS_MIN 0.0174524
+
+/**
  * North position jump of the GNSS hard-over fault, m.
  *
  * Valid range 100.0 .. 100000.0 m. Source: design: fault injection. Status: imported.
