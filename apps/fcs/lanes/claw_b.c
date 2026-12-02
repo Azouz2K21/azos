@@ -68,6 +68,8 @@ typedef struct {
     azos_u8 prev_law;       /**< Law of the last frame. */
     azos_u8 prev_ground;    /**< Weight on wheels in the last frame. */
     azos_u8 started;        /**< At least one step run. */
+    q16_t hv_lent;          /**< Proportional term the collective limit has taken off the heave integrator. */
+    q16_t hv_lim;           /**< Collective limit when it last took something off. */
 } claw_b_t;
 
 /**
@@ -198,7 +200,10 @@ static void claw_b_equalize(void *state, const azos_f32 integ[INT_COUNT])
  *
  * @llr LLR-FCS-CLB-008 Lane B's heave axis shall implement the heave behaviour of
  *      LLR-FCS-CLA-003 and LLR-FCS-CLA-004 in Q16.16 arithmetic.
- * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047, HLR-FCS-200, HLR-FCS-201
+ * @llr LLR-FCS-CLB-240 Lane B's heave axis shall implement the return of the proportional term
+ *      to the integrator of LLR-FCS-CLA-240 in Q16.16 arithmetic.
+ * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047, HLR-FCS-200, HLR-FCS-201,
+ *        HLR-FCS-246
  */
 static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
 {
@@ -206,6 +211,8 @@ static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
     q16_t e;
     q16_t cmax = q_lim(q_from(in->coll_max), 0, Q_ONE);
     q16_t *ih = &s->i[INT_HEAVE];
+    q16_t pp = 0; /* positive part of the proportional term (ALT_HOLD, VSPEED) */
+    azos_u8 vs_law = 0u;
 
     if (in->heave_mode == HV_GROUND) {
         q16_t d = q_lim(B_FLAT - *ih, -B_GROUND_STEP, B_GROUND_STEP);
@@ -226,6 +233,29 @@ static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
         }
         *ih = q_lim(*ih, 0, Q_ONE);
         coll = q_add(*ih, q_mul(B_KH, e));
+        vs_law = 1u;
+        pp = (e > 0) ? q_mul(B_KH, e) : 0;
+        if ((s->hv_lent > 0) && (coll < s->hv_lim)) {
+            /* the demand comes off the limit: the integrator takes the proportional term back */
+            q16_t give = q_add(s->hv_lim, -coll);
+            if (give > s->hv_lent) {
+                give = s->hv_lent;
+            }
+            *ih = q_lim(q_add(*ih, give), 0, Q_ONE);
+            s->hv_lent = q_add(s->hv_lent, -give);
+            coll = q_add(*ih, q_mul(B_KH, e));
+        }
+    }
+    if (vs_law == 0u) {
+        s->hv_lent = 0;
+    } else if (coll > cmax) {
+        s->hv_lent = q_add(s->hv_lent, q_add(coll, -cmax));
+        s->hv_lim = cmax;
+    } else {
+        /* within the limit: nothing more is lent */
+    }
+    if (s->hv_lent > pp) {
+        s->hv_lent = pp;
     }
     if (coll > cmax) {
         /* back-calculation: only the excess over the limit comes off the integrator */

@@ -7,6 +7,7 @@
  * x+ = x + Ki dt (e + e_prev) / 2 and y = Kp e + x - Kd w for all axes in a loop, with the law
  * selecting the gain set.
  */
+#include <math.h>
 #include <string.h>
 
 #include "fcs_claw_params.h"
@@ -74,6 +75,8 @@ typedef struct {
     azos_f32 y_prev[AXIS_COUNT]; /**< Axis outputs of the last frame before offsets. */
     azos_s32 law_prev;           /**< Law of the last frame (-1 before the first). */
     azos_s32 ground_prev;        /**< Weight on wheels in the last frame. */
+    azos_f32 lent;               /**< Proportional part the collective limit has taken off the heave state. */
+    azos_f32 lent_at;            /**< Collective limit when it last took something off. */
 } claw_c_t;
 
 /**
@@ -125,13 +128,17 @@ static azos_f32 tustin(azos_f32 x, azos_f32 ki, azos_f32 e, azos_f32 *e_prev, az
  *
  * @llr LLR-FCS-CLC-004 Lane C's heave axis shall implement the heave behaviour of
  *      LLR-FCS-CLA-003 and LLR-FCS-CLA-004, integrating with the trapezoidal rule.
- * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047, HLR-FCS-200, HLR-FCS-201
+ * @llr LLR-FCS-CLC-240 Lane C's heave axis shall implement the return of the proportional term
+ *      to the integrator of LLR-FCS-CLA-240.
+ * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-047, HLR-FCS-200, HLR-FCS-201,
+ *        HLR-FCS-246
  */
 static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
 {
     azos_f32 y;
     azos_f32 e;
     azos_f32 *x = &s->x[INT_HEAVE];
+    azos_f32 prop_pos = -1.0f; /* positive part of the proportional term; negative: another mode */
     if (in->heave_mode == HV_GROUND) {
         *x = fcs_rate_limit(k_heave[HG_FLAT], *x, k_heave[HG_SLEW] * FCS_DT);
         s->e_prev[INT_HEAVE] = 0.0f;
@@ -152,6 +159,23 @@ static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
         }
         *x = fcs_clamp(*x, 0.0f, 1.0f);
         y = *x + (k_heave[HG_KH] * e);
+        prop_pos = fmaxf(k_heave[HG_KH] * e, 0.0f);
+        if ((s->lent > 0.0f) && (y < s->lent_at)) {
+            /* off the limit: the state takes back the proportional part it lost to the limit */
+            azos_f32 back = fminf(s->lent_at - y, s->lent);
+            *x = fcs_clamp(*x + back, 0.0f, 1.0f);
+            s->lent -= back;
+            y = *x + (k_heave[HG_KH] * e);
+        }
+    }
+    if (prop_pos < 0.0f) {
+        s->lent = 0.0f;
+    } else {
+        if (y > in->coll_max) {
+            s->lent += y - in->coll_max;
+            s->lent_at = in->coll_max;
+        }
+        s->lent = fminf(s->lent, prop_pos);
     }
     if (y > in->coll_max) {
         /* back-calculation: only the excess over the limit comes off the integrator */
