@@ -444,7 +444,7 @@ lane's position error ([mission-planning.md](docs/design/mission-planning.md) se
 
 ![BUILD TERRAIN for a route the grids do not hold yet: the simulator downloads the elevation along it, with the progress on the page](docs/images/mission-build-terrain.png)
 
-![KLAX to KSFO in cruise at sim speed 4: 3998 m, 70 m/s, minimum safe altitude 3210 m, fuel at the destination 127 kg against a reserve of 92 kg](docs/images/mission-klax-ksfo-cruise.png)
+![KLAX to KSFO in cruise at sim speed 4: 3998 m, 70 m/s, minimum safe altitude 3210 m, fuel at the destination 122 kg against a reserve of 92 kg](docs/images/mission-klax-ksfo-cruise.png)
 
 ### Obstacles and point destinations
 
