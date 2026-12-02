@@ -462,6 +462,27 @@
 #define VIS_GND_DERR_PX 0.35f
 
 /**
+ * Height of a sighting's bottom above the ground and above the line of sight of its column's lowest
+ * matched pixel beyond which it is refused as floating (fixed part), m.
+ *
+ * Obstacles stand on the ground: a real one reaches down to its foot or out of the bottom of the
+ * picture. A sighting hanging high above both is a mismatch: the far, faint ground near the horizon
+ * given a disparity of several pixels (false detections over flat ground in the evaluation,
+ * docs/design/vision.md section 5). 10 m: more than a low wall in front of a foot. Valid range 0.0
+ * .. 200.0 m. Source: design: docs/design/vision.md.
+ */
+#define VIS_FLOAT_BASE_M 10.0f
+
+/**
+ * The same, part growing with the sighting's forward distance.
+ *
+ * The ground under the line of sight rises and falls (VIS_GND_SLOPE 3 %), a crest can hide the foot
+ * of an obstacle behind it and the lower part of an obstacle may have too little texture to match:
+ * 10 % of the distance. Valid range 0.0 .. 1.0. Source: design: docs/design/vision.md.
+ */
+#define VIS_FLOAT_REL 0.10f
+
+/**
  * Highest point above the aircraft counted, m.
  *
  * Anything higher ahead is a cloud edge or a mismatch in the sky; the climb to avoid it is planned

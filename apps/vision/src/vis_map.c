@@ -497,7 +497,8 @@ static void box(const vis_map_t *m, const vis_group_t *g, vis_obj_t *o)
 /**
  * @brief Give the obstacles their identities.
  *
- * @llr LLR-VIS-MAP-013 identify shall give every obstacle, nearest first, the identity of the
+ * @llr LLR-VIS-MAP-013 identify shall give every obstacle, those of the most cells first (the
+ *      nearer first among equals), the identity of the
  *      nearest obstacle of the picture before that no other obstacle has taken and whose centre
  *      is within the larger of the two half lengths plus VIS_ID_GATE_M of its own, with that
  *      obstacle's age plus 1 (not above VIS_AGE_MAX); and otherwise the next identity after the
@@ -508,14 +509,25 @@ static void box(const vis_map_t *m, const vis_group_t *g, vis_obj_t *o)
 static void identify(vis_map_t *m)
 {
     azos_bool used[VIS_OBJ_MAX];
-    azos_u32 i, j, k;
+    azos_bool done[VIS_OBJ_MAX];
+    azos_u32 i, j, k, r;
     for (j = 0; j < VIS_OBJ_MAX; j++) {
         used[j] = false;
+        done[j] = false;
     }
-    for (i = 0; i < (azos_u32)m->n_obj; i++) {
-        vis_obj_t *o = &m->obj[i];
+    /* The largest first: a fragment that splits off an obstacle does not take its identity. */
+    for (r = 0; r < (azos_u32)m->n_obj; r++) {
+        vis_obj_t *o;
         azos_f32 best = VIS_BIG;
         azos_u32 pick = VIS_OBJ_MAX;
+        i = VIS_OBJ_MAX;
+        for (j = 0; j < (azos_u32)m->n_obj; j++) {
+            if (!done[j] && ((i >= VIS_OBJ_MAX) || (m->obj[j].cells > m->obj[i].cells))) {
+                i = j;
+            }
+        }
+        done[i] = true;
+        o = &m->obj[i];
         for (j = 0; j < (azos_u32)m->n_prev; j++) {
             const vis_obj_t *p = &m->prev[j];
             azos_f32 dn = o->n - p->n;

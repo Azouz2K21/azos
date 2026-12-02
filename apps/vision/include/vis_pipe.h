@@ -110,6 +110,7 @@ typedef struct {
     azos_u8 outcome;                       /**< vis_outcome_t of the last finished picture. */
     vis_match_stats_t mstats[VIS_LEVELS];  /**< Matcher counts per size of the present picture. */
     azos_u16 sightings;                    /**< Sightings of the present picture. */
+    azos_u16 floating;                     /**< Sightings of the present picture refused as floating. */
     azos_bool mapped;                      /**< The present picture's sightings went into the map. */
 } vis_pipe_t;
 

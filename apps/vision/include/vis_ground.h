@@ -44,6 +44,7 @@ typedef struct {
     azos_u16 row[VIS_BINS][VIS_UW];  /**< First picture row of them. */
     azos_u8 seen[VIS_UW];            /**< A matched pixel fell in this level column. */
     azos_u8 high[VIS_UW];            /**< A pixel of this level column is higher above the camera than is counted. */
+    azos_f32 low[VIS_UW];            /**< Largest slope (down over forward) of a matched pixel of this level column (valid when seen). */
     azos_u32 valid;                  /**< Matched pixels placed. */
     azos_u32 ground;                 /**< Of them on the ground (inside the tolerance). */
     azos_u32 above;                  /**< Above the ground and counted in the table. */

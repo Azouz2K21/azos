@@ -32,6 +32,7 @@ azos_bool vis_pipe_init(vis_pipe_t *p, const hal_vis_calib_t calib[HAL_VIS_EYES]
     p->units = 0u;
     p->units_last = 0u;
     p->sightings = 0u;
+    p->floating = 0u;
     p->mapped = false;
     p->fix.valid = false;
     p->have_prev = false;
@@ -68,6 +69,7 @@ void vis_pipe_start(vis_pipe_t *p, const azos_u8 *left, const azos_u8 *right, co
         p->at = 0u;
         p->units = 0u;
         p->sightings = 0u;
+        p->floating = 0u;
         p->mapped = false;
     }
 }
@@ -209,8 +211,14 @@ static azos_bool match_rows(vis_pipe_t *p)
  * @brief Add the sightings of some level columns to the map.
  *
  * @llr LLR-VIS-PIP-009 sight_cols shall, for the level columns u0 to u0 + n - 1 of the table,
- *      take the sightings of the column, note the forward distance and the sigma of the nearest
- *      (0 when there is none), and add each to the map at the aircraft's place plus the sighting's place
+ *      take the sightings of the column, nearest first. It shall refuse (and count) a sighting
+ *      with no nearer sighting kept in the column as floating when its bottom is more than
+ *      VIS_FLOAT_BASE_M plus VIS_FLOAT_REL times its forward distance above the higher of the
+ *      ground and the height at its forward distance of the ray of the column's lowest matched
+ *      pixel (cam_h less the forward distance times that pixel's slope): an obstacle reaches down
+ *      to the ground or out of the picture. It shall note the forward
+ *      distance and the sigma of the nearest kept one (0 when there is none), and add each
+ *      kept one to the map at the aircraft's place plus the sighting's place
  *      turned from level axes to north and east by the heading, along the line from the
  *      aircraft to it, with its sigma, its top above mean sea level (the aircraft's altitude
  *      less its height plus the sighting's top above the ground) and its open mark; and count
@@ -229,13 +237,27 @@ static void sight_cols(vis_pipe_t *p, azos_u32 u0, azos_u32 n)
         vis_hit_t hits[VIS_HITS_MAX];
         azos_u8 k = vis_cells_hits(&p->cells, &p->view, (azos_u16)u, hits, (azos_u8)VIS_HITS_MAX);
         azos_u8 i;
-        p->nearest[u] = (k > 0u) ? hits[0].fwd : 0.0f;
-        p->nsig[u] = (k > 0u) ? hits[0].sigma : 0.0f;
+        azos_bool first = AZOS_TRUE;
+        azos_bool seen = (p->cells.seen[u] != 0u) ? AZOS_TRUE : AZOS_FALSE;
+        p->nearest[u] = 0.0f;
+        p->nsig[u] = 0.0f;
         for (i = 0; i < k; i++) {
             azos_f32 dn = (hits[i].fwd * cpsi) - (hits[i].right * spsi);
             azos_f32 de = (hits[i].fwd * spsi) + (hits[i].right * cpsi);
             azos_f32 len = sqrtf((dn * dn) + (de * de));
-            if (len > 0.0f) {
+            azos_f32 h_low = p->view.cam_h - (hits[i].fwd * p->cells.low[u]);
+            azos_f32 h_ref = (h_low > 0.0f) ? h_low : 0.0f;
+            azos_bool floating = first && seen && (hits[i].bot > (h_ref + VIS_FLOAT_BASE_M + (VIS_FLOAT_REL * hits[i].fwd)));
+            if (floating) {
+                p->floating++;
+            } else if (first) {
+                p->nearest[u] = hits[i].fwd;
+                p->nsig[u] = hits[i].sigma;
+                first = AZOS_FALSE;
+            } else {
+                /* a farther sighting behind a kept one */
+            }
+            if ((len > 0.0f) && !floating) {
                 vis_map_sight(&p->map, p->map.ac_n + dn, p->map.ac_e + de, dn / len, de / len, hits[i].sigma, ground + hits[i].top,
                               hits[i].open);
                 p->sightings++;

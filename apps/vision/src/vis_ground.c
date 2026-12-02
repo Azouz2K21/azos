@@ -70,8 +70,8 @@ void vis_view_set(vis_view_t *v, const vis_rect_t *r, azos_f32 phi, azos_f32 the
  * @brief Empty the table and the counts.
  *
  * @llr LLR-VIS-GND-002 vis_cells_clear shall set every count, sum and histogram bin to 0, every
- *      seen and high mark to false, every top slope to the largest and every bottom slope to
- *      the smallest slope code, and every first row to VIS_ROW_NONE.
+ *      seen and high mark to false, every lowest slope to 0, every top slope to the largest
+ *      and every bottom slope to the smallest slope code, and every first row to VIS_ROW_NONE.
  * @trace HLR-VIS-022
  */
 void vis_cells_clear(vis_cells_t *c)
@@ -89,6 +89,7 @@ void vis_cells_clear(vis_cells_t *c)
     for (u = 0; u < VIS_UW; u++) {
         c->seen[u] = 0u;
         c->high[u] = 0u;
+        c->low[u] = 0.0f;
     }
     for (b = 0; b < VIS_RES_BINS; b++) {
         c->resid[b] = 0u;
@@ -179,6 +180,8 @@ static void cell_add(vis_cells_t *c, azos_u32 u, azos_s32 d16, azos_f32 slope, a
  *      VIS_RES_DG_MIN, count d - dg in the histogram (bins of VIS_RES_LSB_PX from -VIS_RES_SPAN_PX);
  *      work out its height above the ground h = cam_h (1 - dg / d) and the tolerance
  *      VIS_GND_BASE_M + VIS_GND_SLOPE times its forward distance + cam_h VIS_GND_DERR_PX / d;
+ *      keep its slope (down part / forward part) as the column's lowest when the column was not
+ *      seen before or the slope is larger;
  *      count it ground when |h| is within the tolerance and below when h is under it; and above
  *      the tolerance, mark its level column high when the pixel is more than VIS_UP_MAX_M
  *      above the camera, and add it to the table (cell_add, with the level disparity
@@ -213,6 +216,7 @@ void vis_cells_row(vis_cells_t *c, const vis_view_t *v, const azos_s16 *disp, az
             u = (azos_u32)uf;
             u = (u >= VIS_UW) ? (VIS_UW - 1u) : u;
             c->valid++;
+            c->low[u] = ((c->seen[u] == 0u) || ((cd * inv_cf) > c->low[u])) ? (cd * inv_cf) : c->low[u];
             c->seen[u] = 1u;
             if (dg >= VIS_RES_DG_MIN) {
                 azos_f32 rb = ((((azos_f32)d16 / (azos_f32)VIS_SUB) - dg) + VIS_RES_SPAN_PX) / VIS_RES_LSB_PX;

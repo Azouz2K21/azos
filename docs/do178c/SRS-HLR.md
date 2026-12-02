@@ -3496,9 +3496,13 @@ the reasons for the level: [vision.md](../design/vision.md).
 - **Requirement:** The vision computer shall gather the pixels standing above the ground into a
   table of directions and distances and give one sighting for each run of at least 6 such pixels
   at about the same distance in one direction, with its distance, the sigma of that distance, its
-  top and whether its top was in the picture, nearest first.
+  top and whether its top was in the picture, nearest first; it shall drop the nearest sighting of
+  a direction as floating when its lowest pixel is more than 10 m plus 10 % of its distance above
+  both the ground and the lowest matched pixel's line of sight in that direction.
 - **Rationale:** A few pixels with a wrong disparity must not make an obstacle; a real one shows
-  many pixels at one distance.
+  many pixels at one distance. Obstacles stand on the ground: a real one reaches down to its foot
+  or out of the bottom of the picture; a sighting that hangs high above both is a mismatch (the
+  far ground near the horizon, seen as false detections in the evaluation).
 - **Allocation:** vision computer, partition SENSE (vis_ground, vis_pipe)
 - **DAL:** C
 
@@ -3527,9 +3531,12 @@ the reasons for the level: [vision.md](../design/vision.md).
 ### HLR-VIS-032 Stable obstacles only
 
 - **Requirement:** The vision computer shall report an obstacle only after it has been taken out
-  of the map with the same identity in at least 3 pictures in a row.
+  of the map with the same identity in at least 3 pictures in a row, and only when its near side
+  is within 400 m.
 - **Rationale:** A report is stable before it is sent: noise that lasts a picture or two never
-  reaches the lanes.
+  reaches the lanes. The range error grows with the square of the range (1 sigma about 27 m at
+  400 m, 110 m at 800 m) and beyond 400 m the edges of near obstacles give phantoms; 400 m is
+  still enough to stop from 41 m/s.
 - **Allocation:** vision computer, partition SENSE (vis_map, vis_app)
 - **DAL:** C
 

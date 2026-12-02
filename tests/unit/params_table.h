@@ -3676,6 +3676,8 @@ static const prm_row_t k_param_rows[] = {
     { "VIS_GND_BASE_M", (double)(VIS_GND_BASE_M), 3.0, 0.0, 50.0, 1 },
     { "VIS_GND_SLOPE", (double)(VIS_GND_SLOPE), 0.029999999329447746, 0.0, 0.5, 1 },
     { "VIS_GND_DERR_PX", (double)(VIS_GND_DERR_PX), 0.3499999940395355, 0.0, 5.0, 1 },
+    { "VIS_FLOAT_BASE_M", (double)(VIS_FLOAT_BASE_M), 10.0, 0.0, 200.0, 1 },
+    { "VIS_FLOAT_REL", (double)(VIS_FLOAT_REL), 0.10000000149011612, 0.0, 1.0, 1 },
     { "VIS_UP_MAX_M", (double)(VIS_UP_MAX_M), 60.0, 1.0, 1000.0, 1 },
     { "VIS_Z_MIN_M", (double)(VIS_Z_MIN_M), 8.0, 0.0, 100.0, 1 },
     { "VIS_SLOPE_ONE", (double)(VIS_SLOPE_ONE), 8192.0, 1.0, 65536.0, 1 },
@@ -3786,6 +3788,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3704u
+#define PRM_ROWS 3706u
 
 #endif /* PARAMS_TABLE_H */
