@@ -314,7 +314,7 @@ minutes into the cruise, the fuel at the landing within 25 kg.
 | Position error, lanes A / B / C | 4.0 / 4.0 / 4.0 m | 4.4 / 4.4 / 4.4 m |
 | Difference between the lanes | 0.000 m (the same position code) | 0.000 m |
 | Grid convergence at the destination | -1.12 deg | -2.35 deg (magnetic variation 12.8 deg) |
-| Test time | 7 to 14 minutes (on the development PC with other builds running) | 26 minutes (the same) |
+| Test time | 7 to 14 minutes (on the development PC with other builds running) | 24 to 26 minutes (the same) |
 
 The position error is the receivers' (the navigation filter follows the GNSS position), the same
 at the destination as at the departure: nothing grows with the distance flown.
@@ -339,7 +339,11 @@ at the destination as at the departure: nothing grows with the distance flown.
   cruise's. Now the cruise's burn, kept.
 
 **At `sim speed 4` in the interactive simulator** (the user's view: `azos_sitl`, the MISSION tab
-and the steps of the README): the KLAX to KSFO flight ran at 3.8 times real time on an
-unloaded host (8418 s of flight in 37 minutes), with the ground station connected, from the
-take-off to the landing. SIM4RESULT
+and the steps of the README), with the ground station connected, from the take-off to the
+landing: a build from before the descent speed ran at 3.8 times real time on an unloaded host
+(8418 s of flight in 37 minutes) and went around once (above). This build flew it in 8533 s of
+flight and 59 minutes (2.4 times real time: the host was also running three scenario processes
+and other builds, and the simulator gives way when it cannot keep up), with no go-around, at
+most 6.4 m off the track in the cruise, 448 kg used and 111 kg on board at the landing, as the
+scenario.
 
