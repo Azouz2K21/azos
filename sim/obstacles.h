@@ -19,7 +19,8 @@
  *     obs add cyl n= e= r= [height=] [base=]
  *     obs add wall n1= e1= n2= e2= [thick=] [height=] [base=]
  *     obs add channel n1= e1= n2= e2= [gap=] [thick=] [height=] [base=] [roof=0|1]
- *     obs move <id>|g<group> key=value...   (dn= de= shift it; the keys above set it)
+ *     obs move <id>|g<group> key=value...   (dn= de= shift it; the keys above set it; a wall
+ *                        also takes n= e= len= hdg=, a channel n= e=, about their middle)
  *     obs del <id>|g<group>, obs clear, obs list, obs save <name>, obs load <name>, obs sets,
  *     obs know on|off   (the flight computers are sent the obstacles with the route, or an
  *                        empty list)
@@ -107,6 +108,9 @@ typedef struct {
     bool know;                           /**< The flight computers are sent the obstacles. */
     uint32_t rev;                        /**< Changes to the set (the ground station redraws). */
     uint32_t up_rev;                     /**< rev of the set last uploaded with a route. */
+    uint16_t up_id[HAL_OBST_MAX];        /**< Obstacle numbers in the order last uploaded (the
+                                              planner's obstacle index + 1 names them). */
+    uint8_t n_up;                        /**< Obstacles last uploaded. */
     double org_lat, org_lon, org_elev;   /**< Origin the local values were worked out for. */
     bool org_ok;                         /**< org_* are set. */
     char dir[OBS_PATH_TEXT];             /**< Folder of the saved sets. */

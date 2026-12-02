@@ -44,12 +44,19 @@ net.on('tx', ({ cmd, ok }) => {
 
 const banner = $('#crash-banner');
 const crashReason = $('#crash-reason');
+const crashTitle = $('#crash-banner .crash-title');
 store.on('status', (s) => {
   setText(tb.run, s.paused ? 'PAUSED' : `${Number(s.speed) || 1}×`);
   setClass(tb.run, 'mono' + (s.paused ? ' paused' : ''));
   setText(tb.pause, s.paused ? 'RESUME' : 'PAUSE');
   banner.hidden = !s.crashed;
-  if (s.crashed) setText(crashReason, s.crash_reason || 'no reason given');
+  if (s.crashed) {
+    // an obstacle hit (status.obstacles.collided) is named as such
+    const hit = !!(s.obstacles && s.obstacles.collided);
+    setText(crashTitle, hit ? 'COLLISION' : 'CRASHED');
+    banner.classList.toggle('collision', hit);
+    setText(crashReason, s.crash_reason || 'no reason given');
+  }
 });
 store.on('schema', () => {
   banner.hidden = true;

@@ -1,15 +1,19 @@
-// MISSION tab: plan a flight between two real airports on a map, upload the route to the flight
-// computers, engage the flight-management system (FMS) and follow the mission.
+// MISSION tab: plan a flight between two real airports, or two points picked on the map, upload
+// the route to the flight computers, engage the flight-management system (FMS) and follow the
+// mission; put obstacles in the way (obstacle_editor.js) for the FMS's planner to fly round.
 //
-// Steps: choose a departure and a destination, START AT the departure (moves the simulator's
-// origin there and puts the aircraft on the ground with the rotor turning), click the map to add
-// waypoints, set the cruise altitude and speed, UPLOAD, ENGAGE. The final approach fix is put on
-// the destination runway's centreline FAF_DIST_M before the landing point. Commands follow
-// docs/icd/ground-station-protocol.md (route ..., btn fms, env elev, geo origin, start).
+// Steps: choose a departure and a destination (an airport, or a point with the DEP and DEST map
+// tools), START AT the departure (an airport moves the simulator's origin there; both put the
+// aircraft on the ground with the rotor turning), click the map to add waypoints, set the cruise
+// altitude and speed, UPLOAD, ENGAGE. To an airport the final approach fix is put on the runway's
+// centreline FAF_DIST_M before the landing point; a map point is landed on directly, on the
+// ground under it. Commands follow docs/icd/ground-station-protocol.md (route ..., btn fms, env
+// elev, geo origin, start, obs ...).
 
 import { h, setText, setClass, isNum, storageGet, storageSet, CanvasBox, fmt } from './util.js';
 import * as geo from './geo.js';
 import * as airports from './airports.js';
+import { ObstacleEditor } from './obstacle_editor.js';
 
 // ---- Mission constants (one block) ----------------------------------------------------------------
 const MIS = Object.freeze({
@@ -25,6 +29,7 @@ const MIS = Object.freeze({
   ROUTE_MAX: 16, // waypoints in a route (HAL_ROUTE_MAX)
   USER_MAX: 14, // waypoints the user can add (the fix and the landing point take two)
   LEG_MIN_M: 50, // shortest leg accepted by the FMS (FMS_LEG_MIN), m
+  FINAL_MIN_M: 500, // shortest leg to the landing point after a waypoint (FMS_FINAL_MIN), m
   ALT_MIN: 60, // cruise height above the departure, m
   ALT_MAX: 3000,
   ALT_DEFAULT: 300,
@@ -45,6 +50,18 @@ const MIS = Object.freeze({
 });
 
 const TYPES = [['flyby', 'FLY-BY'], ['flyover', 'FLY-OVER'], ['hover', 'HOVER']];
+/** Map tools: [id, button, what a click or drag does]. */
+const TOOLS = [
+  ['wpt', 'WPT', 'click: add a waypoint; right-click one: delete it'],
+  ['dep', 'DEP', 'click: departure point (START AT puts the aircraft there, on the ground)'],
+  ['dest', 'DEST', 'click: destination point, landed on directly'],
+  ['select', 'SELECT', 'click an obstacle: edit it; drag: move it; drag the round handle: turn it; Del: delete'],
+  ['block', 'BLOCK', 'drag a rectangle: a block of the NEW height'],
+  ['cyl', 'CYL', 'drag from the centre out: a cylinder'],
+  ['wall', 'WALL', 'drag, or click the two ends: a wall'],
+  ['channel', 'CHANNEL', 'drag, or click the two ends of the centreline: a channel (two walls, the gap between)'],
+];
+const EDIT_TOOLS = new Set(['select', 'block', 'cyl', 'wall', 'channel']);
 const D2R = Math.PI / 180;
 const R2D = 180 / Math.PI;
 const PHASE_CLASS = {
@@ -86,6 +103,13 @@ function elevText(ap) {
   return isNum(ap.elev_m) ? `${Math.round(ap.elev_m)} m` : 'elevation unknown (0 m used)';
 }
 
+/** A departure or destination picked on the map (no runway, no elevation of its own). */
+function mapPoint(ident, lat, lon) {
+  return { pt: true, ident, name: `map point ${lat.toFixed(5)}, ${lon.toFixed(5)}`, lat, lon, runways: [] };
+}
+
+const isPoint = (ap) => !!(ap && ap.pt);
+
 /** A runway whose two thresholds are known (helipads and some small fields have none). */
 function hasEnds(r) {
   return isNum(r.le_lat) && isNum(r.le_lon) && isNum(r.he_lat) && isNum(r.he_lon) && !!r.le_ident && !!r.he_ident;
@@ -119,6 +143,8 @@ export class MissionPanel {
     this.trail = [];
     this.follow = false;
     this.mis = null; // status.mission
+    this.tool = 'wpt';
+    this.ed = new ObstacleEditor(this);
     const saved = storageGet(MIS.STORE_KEY, {}) || {};
     this.plan = {
       dep: null,
@@ -144,10 +170,16 @@ export class MissionPanel {
         this.fitPending = true;
       }
     });
+    const pt = (v) => v && isNum(v.lat) && isNum(v.lon);
     airports.load().then(() => {
-      if (saved.dep) this.setDeparture(saved.dep, false);
-      if (saved.dest) this.setDestination(saved.dest);
-      if (!saved.dep && !saved.dest) this._updatePlan();
+      if (pt(saved.depPt)) this.setDeparturePoint(saved.depPt.lat, saved.depPt.lon);
+      else if (saved.dep) this.setDeparture(saved.dep, false);
+      if (pt(saved.destPt)) this.setDestinationPoint(saved.destPt.lat, saved.destPt.lon);
+      else if (saved.dest) this.setDestination(saved.dest);
+      if (!saved.dep && !saved.dest && !pt(saved.depPt) && !pt(saved.destPt)) this._updatePlan();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (this.visible && !e.ctrlKey && !e.metaKey && !e.altKey && this.ed.key(e)) e.preventDefault();
     });
   }
 
@@ -214,7 +246,16 @@ export class MissionPanel {
     this.ui.canvas = h('canvas', { class: 'mis-canvas' });
     this.box = new CanvasBox(this.ui.canvas);
     this.ui.followBtn = h('button', { class: 'btn sm', onclick: () => this._setFollow(!this.follow), title: 'Keep the aircraft in the middle of the map' }, 'FOLLOW');
-    const mapHost = h('div', { class: 'mis-map' }, this.ui.canvas,
+    this.ui.tools = {};
+    const tools = h('div', { class: 'mis-tools seg' });
+    for (const [id, label, tip] of TOOLS) {
+      const b = h('button', { class: 'btn sm', onclick: () => this.setTool(id), title: tip }, label);
+      if (EDIT_TOOLS.has(id) && id !== 'select') b.classList.add('mis-obstool');
+      this.ui.tools[id] = b;
+      tools.append(b);
+    }
+    this.ui.mapTitle = h('h3', null, '');
+    const mapHost = h('div', { class: 'mis-map' }, this.ui.canvas, tools,
       h('div', { class: 'mis-attrib' }),
       h('div', { class: 'mis-mapbtns' },
         h('button', { class: 'btn sm', onclick: () => this.fit(), title: 'Show the whole route' }, 'FIT'),
@@ -222,8 +263,7 @@ export class MissionPanel {
         h('button', { class: 'btn sm', onclick: () => this._zoom(1) }, '+'),
         h('button', { class: 'btn sm', onclick: () => this._zoom(-1) }, '−')));
     mapHost.querySelector('.mis-attrib').innerHTML = MIS.ATTRIB_HTML;
-    const mapCard = card('Map: click to add a waypoint, right-click one to delete it, drag to pan, wheel to zoom', mapHost);
-    mapCard.classList.add('mis-mapcard');
+    const mapCard = h('div', { class: 'card mis-mapcard' }, this.ui.mapTitle, mapHost);
     grid.append(mapCard);
     this._mapEvents(this.ui.canvas);
 
@@ -241,7 +281,21 @@ export class MissionPanel {
       flags: field(kv, 'STATE'),
     };
     this.ui.reason = h('div', { class: 'hint mis-reason' });
-    grid.append(card('Mission', kv, this.ui.reason));
+    grid.append(h('div', { class: 'mis-col' }, card('Mission', kv, this.ui.reason), this.ed.card()));
+    this.setTool('wpt');
+  }
+
+  /** Choose the map tool. */
+  setTool(id) {
+    if (!TOOLS.some((t) => t[0] === id)) return;
+    this.tool = id;
+    this.ed.cancel();
+    this.ed.pendingTool = id;
+    for (const k in this.ui.tools) this.ui.tools[k].classList.toggle('on', k === id);
+    const t = TOOLS.find((x) => x[0] === id);
+    setText(this.ui.mapTitle, `Map, ${t[1]}: ${t[2]}. Drag the map to pan, wheel to zoom.`);
+    this.ui.canvas.style.cursor = id === 'select' ? 'default' : 'crosshair';
+    this.needDraw = true;
   }
 
   _setType(v) {
@@ -256,6 +310,23 @@ export class MissionPanel {
   }
 
   // ------------------------------------------------------------------ plan
+
+  setDeparturePoint(lat, lon) {
+    this.plan.dep = mapPoint('DEP', lat, lon);
+    this.ui.dep.value = '';
+    setText(this.ui.depName, `${this.plan.dep.name} (map)`);
+    this._updatePlan();
+  }
+
+  setDestinationPoint(lat, lon) {
+    this.plan.dest = mapPoint('DEST', lat, lon);
+    this.ui.dest.value = '';
+    setText(this.ui.destName, `${this.plan.dest.name} (map), landed on directly`);
+    const sel = this.ui.rwy;
+    sel.textContent = '';
+    sel.append(h('option', { value: 'auto' }, '---'));
+    this._updatePlan();
+  }
 
   setDeparture(ident, center = true) {
     const ap = airports.get(ident);
@@ -312,15 +383,32 @@ export class MissionPanel {
     return out;
   }
 
-  /** The route as the FMS will fly it: [{lat, lon, alt, spd, type, label}] (alt above the departure). */
+  /** Elevation the route's altitudes are measured from: the departure airport's, or for a map
+      point the simulator origin's (the origin does not move). */
+  _baseElev() {
+    return isPoint(this.plan.dep) ? geo.getOrigin().elev : elevOf(this.plan.dep);
+  }
+
+  /** The route as the FMS will fly it: [{lat, lon, alt, spd, type, label}] (alt above the
+      departure; 'gnd' for a landing point on the ground under a map point). */
   _route() {
     const P = this.plan;
-    if (!P.dep || !P.dest) return { wpts: [], msg: 'Choose a departure and a destination.' };
+    if (!P.dep || !P.dest) return { wpts: [], msg: 'Choose a departure and a destination (type an airport, or use the DEP and DEST map tools).' };
     const alt = Math.max(MIS.ALT_MIN, Math.min(MIS.ALT_MAX, Number(this.ui.alt.value) || MIS.ALT_DEFAULT));
     const spd = Math.max(MIS.SPD_MIN, Math.min(MIS.SPD_MAX, Number(this.ui.spd.value) || MIS.SPD_DEFAULT));
     P.alt = alt;
     P.spd = spd;
     const last = P.wpts.length ? P.wpts[P.wpts.length - 1] : P.dep;
+    const w = P.wpts.map((p, i) => ({ lat: p.lat, lon: p.lon, alt, spd, type: p.type || 'flyby', label: String(i + 1) }));
+    if (isPoint(P.dest)) {
+      // landed on directly: the FMS's approach profile from the last waypoint
+      w.push({ lat: P.dest.lat, lon: P.dest.lon, alt: 'gnd', spd: Math.min(spd, MIS.FINAL_SPD), type: 'land', label: 'DEST' });
+      let msg = this._legCheck(w);
+      if (!msg && P.wpts.length && geo.distanceBearing(last.lat, last.lon, P.dest.lat, P.dest.lon).dist < MIS.FINAL_MIN_M) {
+        msg = `The landing point must be at least ${MIS.FINAL_MIN_M} m from the last waypoint.`;
+      }
+      return { wpts: w, rwy: '', crs: geo.distanceBearing(last.lat, last.lon, P.dest.lat, P.dest.lon).brg, msg };
+    }
     let td = { lat: P.dest.lat, lon: P.dest.lon };
     let crs = geo.distanceBearing(last.lat, last.lon, td.lat, td.lon).brg;
     let rwyId = '';
@@ -343,26 +431,32 @@ export class MissionPanel {
       rwyId = best.id;
     }
     const faf = destPoint(td.lat, td.lon, crs, -MIS.FAF_DIST_M);
-    const landAlt = elevOf(P.dest) - elevOf(P.dep);
-    const w = P.wpts.map((p, i) => ({ lat: p.lat, lon: p.lon, alt, spd, type: p.type || 'flyby', label: String(i + 1) }));
+    const landAlt = elevOf(P.dest) - this._baseElev();
     w.push({ lat: faf.lat, lon: faf.lon, alt: Math.max(alt, landAlt + MIS.ALT_MIN), spd, type: 'flyby', label: 'FAF' });
     w.push({ lat: td.lat, lon: td.lon, alt: landAlt, spd: Math.min(spd, MIS.FINAL_SPD), type: 'land', label: P.dest.ident });
+    return { wpts: w, rwy: rwyId, crs, msg: this._legCheck(w) };
+  }
+
+  /** Legs too short for the FMS, or too many waypoints: the message, else ''. */
+  _legCheck(w) {
     let msg = '';
-    let prev = P.dep;
+    let prev = this.plan.dep;
     for (const p of w) {
       if (geo.distanceBearing(prev.lat, prev.lon, p.lat, p.lon).dist < MIS.LEG_MIN_M) msg = `Waypoint ${p.label} is closer than ${MIS.LEG_MIN_M} m to the one before it.`;
       prev = p;
     }
     if (w.length > MIS.ROUTE_MAX) msg = `At most ${MIS.USER_MAX} waypoints.`;
-    return { wpts: w, rwy: rwyId, crs, msg };
+    return msg;
   }
 
   _updatePlan() {
     const r = this._route();
     this.planned = r;
     const P = this.plan;
+    const ptOf = (ap) => (isPoint(ap) ? { lat: +ap.lat.toFixed(6), lon: +ap.lon.toFixed(6) } : undefined);
     storageSet(MIS.STORE_KEY, {
-      dep: P.dep && P.dep.ident, dest: P.dest && P.dest.ident, rwy: P.rwy, alt: P.alt, spd: P.spd,
+      dep: P.dep && !isPoint(P.dep) ? P.dep.ident : undefined, dest: P.dest && !isPoint(P.dest) ? P.dest.ident : undefined,
+      depPt: ptOf(P.dep), destPt: ptOf(P.dest), rwy: P.rwy, alt: P.alt, spd: P.spd,
       wpts: P.wpts.map((p) => ({ lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), type: p.type })),
     });
     // waypoint list
@@ -373,7 +467,7 @@ export class MissionPanel {
         `${i + 1} ${(TYPES.find((t) => t[0] === p.type) || TYPES[0])[1]}`,
         h('button', { class: 'btn sm', onclick: () => { P.wpts.splice(i, 1); this._updatePlan(); }, title: 'Delete' }, '×')));
     });
-    if (!P.wpts.length) wl.append(h('span', { class: 'hint' }, 'No waypoints: direct to the final approach fix.'));
+    if (!P.wpts.length) wl.append(h('span', { class: 'hint' }, isPoint(P.dest) ? 'No waypoints: direct to the landing point.' : 'No waypoints: direct to the final approach fix.'));
     // preview
     if (r.wpts.length) {
       let dist = 0;
@@ -387,9 +481,12 @@ export class MissionPanel {
       }
       this.planDist = dist;
       this.planTime = t;
+      const base = this._baseElev();
       setText(this.ui.preview, `${P.dep.ident} → ${P.dest.ident}  ${(dist / 1000).toFixed(1)} km  about ${fmtDur(t)} min\n` +
-        `cruise ${Math.round(P.alt)} m above ${P.dep.ident} (${Math.round(P.alt + elevOf(P.dep))} m MSL), ${P.spd} m/s\n` +
-        `final ${(MIS.FAF_DIST_M / 1000).toFixed(1)} km to runway ${r.rwy || '-'} (${Math.round(r.crs)}° true), ${r.wpts.length} waypoints`);
+        `cruise ${Math.round(P.alt)} m above ${isPoint(P.dep) ? 'the origin' : P.dep.ident} (${Math.round(P.alt + base)} m MSL), ${P.spd} m/s\n` +
+        (isPoint(P.dest)
+          ? `landing on the ground at the map point (${Math.round(r.crs)}° true), ${r.wpts.length} waypoints`
+          : `final ${(MIS.FAF_DIST_M / 1000).toFixed(1)} km to runway ${r.rwy || '-'} (${Math.round(r.crs)}° true), ${r.wpts.length} waypoints`));
     } else {
       setText(this.ui.preview, r.msg);
     }
@@ -397,10 +494,11 @@ export class MissionPanel {
     this.needDraw = true;
   }
 
-  /** Whether the simulator origin is at the departure. */
+  /** Whether the simulator origin is at the departure (always, for a map point: it keeps the origin). */
   _atDeparture() {
     const o = geo.getOrigin();
     const d = this.plan.dep;
+    if (isPoint(d)) return true;
     return !!d && geo.distanceBearing(o.lat, o.lon, d.lat, d.lon).dist < 1 && Math.abs(o.elev - +elevOf(d).toFixed(1)) < 0.5;
   }
 
@@ -410,7 +508,7 @@ export class MissionPanel {
     const atDep = this._atDeparture();
     this.ui.upload.disabled = !ok || !atDep;
     this.ui.start.disabled = !this.plan.dep;
-    setText(this.ui.start, this.plan.dep ? `START AT ${this.plan.dep.ident}` : 'START AT DEP');
+    setText(this.ui.start, this.plan.dep ? `START AT ${isPoint(this.plan.dep) ? 'DEP POINT' : this.plan.dep.ident}` : 'START AT DEP');
     let hint = msg || '';
     if (!hint && this.plan.dep && !atDep) hint = `Press START AT ${this.plan.dep.ident}: the route is measured from the departure.`;
     setText(this.ui.planMsg, hint);
@@ -425,12 +523,21 @@ export class MissionPanel {
   startAtDeparture() {
     const d = this.plan.dep;
     if (!d) return;
+    const r = this.planned && this.planned.wpts.length ? this.planned.wpts[0] : null;
+    const hdg = r ? Math.round(geo.distanceBearing(d.lat, d.lon, r.lat, r.lon).brg) % 360 : 0;
+    if (isPoint(d)) {
+      // on the ground at the point, the origin kept (the obstacles stay where they are)
+      const l = geo.toLocal(d.lat, d.lon);
+      this.send(`start ground_run n=${l.n.toFixed(1)} e=${l.e.toFixed(1)} hdg=${hdg}`);
+      this.input.onReset('ground');
+      this.trail = [];
+      this._updatePlan();
+      return;
+    }
     const elev = +elevOf(d).toFixed(1);
     geo.setOrigin({ lat: d.lat, lon: d.lon, elev, name: d.ident });
     this.send(`env elev ${elev}`); // simulators without geo origin
     this.send(`geo origin ${d.lat.toFixed(6)} ${d.lon.toFixed(6)} ${elev} ${d.ident}`); // older simulators reject it: harmless
-    const r = this.planned && this.planned.wpts.length ? this.planned.wpts[0] : null;
-    const hdg = r ? Math.round(geo.distanceBearing(d.lat, d.lon, r.lat, r.lon).brg) % 360 : 0;
     this.send(`start ground_run hdg=${hdg}`);
     this.input.onReset('ground');
     this.trail = [];
@@ -443,7 +550,8 @@ export class MissionPanel {
     const cmds = ['route clear'];
     for (const p of r.wpts) {
       const l = geo.toLocal(p.lat, p.lon);
-      cmds.push(`route add ${l.n.toFixed(1)} ${l.e.toFixed(1)} ${p.alt.toFixed(1)} ${p.spd.toFixed(1)} ${p.type}`);
+      const alt = p.alt === 'gnd' ? 'gnd' : p.alt.toFixed(1);
+      cmds.push(`route add ${l.n.toFixed(1)} ${l.e.toFixed(1)} ${alt} ${p.spd.toFixed(1)} ${p.type}`);
     }
     cmds.push('route activate');
     for (const c of cmds) this.send(c);
@@ -466,6 +574,7 @@ export class MissionPanel {
     if (upId !== null && upId !== this.upId && !this.plan.dep && !this.plan.dest) this.fitPending = true; // a route from elsewhere
     this.upId = upId;
     this.mis = m || null;
+    this.ed.status(s);
     const P = this.ui.p;
     if (!m) {
       setText(P.phase, '---');
@@ -571,12 +680,21 @@ export class MissionPanel {
 
   _mapEvents(c) {
     let down = null;
+    let edit = false; // the obstacle editor has the pointer
     c.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      down = { x: e.offsetX, y: e.offsetY, lat: this.view.lat, lon: this.view.lon, drag: false };
       c.setPointerCapture(e.pointerId);
+      if (EDIT_TOOLS.has(this.tool) && this.ed.down(this.tool, e.offsetX, e.offsetY)) {
+        edit = true;
+        return;
+      }
+      down = { x: e.offsetX, y: e.offsetY, lat: this.view.lat, lon: this.view.lon, drag: false };
     });
     c.addEventListener('pointermove', (e) => {
+      if (edit || (!down && EDIT_TOOLS.has(this.tool))) {
+        this.ed.move(e.offsetX, e.offsetY);
+        return;
+      }
       if (!down) return;
       const dx = e.offsetX - down.x;
       const dy = e.offsetY - down.y;
@@ -588,10 +706,21 @@ export class MissionPanel {
       this.needDraw = true;
     });
     c.addEventListener('pointerup', (e) => {
+      if (edit) {
+        edit = false;
+        this.ed.up(e.offsetX, e.offsetY);
+        return;
+      }
       if (!down) return;
       const wasDrag = down.drag;
       down = null;
-      if (wasDrag) return;
+      if (wasDrag || EDIT_TOOLS.has(this.tool)) return;
+      if (this.tool === 'dep' || this.tool === 'dest') {
+        const [lat, lon] = this._fromScreen(e.offsetX, e.offsetY);
+        if (this.tool === 'dep') this.setDeparturePoint(lat, lon);
+        else this.setDestinationPoint(lat, lon);
+        return;
+      }
       if (this.plan.wpts.length >= MIS.USER_MAX) {
         setText(this.ui.planMsg, `At most ${MIS.USER_MAX} waypoints.`);
         return;
@@ -602,6 +731,10 @@ export class MissionPanel {
     });
     c.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      if (EDIT_TOOLS.has(this.tool)) {
+        this.ed.contextMenu(e.offsetX, e.offsetY);
+        return;
+      }
       const i = this._pickWaypoint(e.offsetX, e.offsetY);
       if (i >= 0) {
         this.plan.wpts.splice(i, 1);
@@ -690,9 +823,28 @@ export class MissionPanel {
     ctx.fillStyle = 'rgba(4, 7, 10, 0.35)'; // darken the map under the symbols
     ctx.fillRect(0, 0, W, H);
 
-    // airports and runways
+    // obstacles, under the routes
+    this.ed.draw(ctx);
+
+    // airports and runways; map points
     for (const ap of [this.plan.dep, this.plan.dest]) {
       if (!ap) continue;
+      if (isPoint(ap)) {
+        const [px, py] = this._toScreen(ap.lat, ap.lon);
+        if (ap === this.plan.dep) {
+          ctx.strokeStyle = '#3ad7f5';
+          ctx.fillStyle = 'rgba(4, 7, 10, 0.7)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.rect(px - 7, py - 7, 14, 14);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          this._wptSymbol(ctx, px, py, 'land', '#3ad7f5');
+        }
+        this._label(ctx, ap.ident, px + 10, py - 8, '#3ad7f5');
+        continue;
+      }
       ctx.strokeStyle = '#f1f5f7';
       ctx.lineCap = 'round';
       for (const r of ap.runways.filter(hasEnds)) {
@@ -744,6 +896,9 @@ export class MissionPanel {
         ctx.stroke();
       }
     }
+
+    // the planner's path round the obstacles (status.fms.path)
+    this.ed.drawPath(ctx);
 
     // aircraft track and symbol
     if (this.trail.length > 1) {

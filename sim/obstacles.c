@@ -62,8 +62,9 @@ static const char *const k_keys[K_COUNT] = {
 #define KS_HEIGHTS (KB(K_HEIGHT) | KB(K_BASE) | KB(K_BOTTOM_MSL) | KB(K_TOP_MSL))
 #define KS_SHIFT (KB(K_DN) | KB(K_DE))
 
-/** Keys each shape takes when it is added (a move also takes KS_SHIFT, and KS_POS for walls and
-    channels). The last entry is a channel's. */
+/** Keys each shape takes when it is added (a move also takes KS_SHIFT; for a wall KS_POS, len=
+    and hdg=, which stretch and turn it about its middle; for a channel KS_POS). The last entry is
+    a channel's. */
 static const uint32_t k_allowed[OBS_SHAPE_COUNT + 1] = {
     KS_POS | KB(K_LEN) | KB(K_WID) | KB(K_HDG) | KS_HEIGHTS,
     KS_POS | KB(K_R) | KS_HEIGHTS,
@@ -375,7 +376,7 @@ static bool obst_apply(const world_t *w, const args_t *a, sim_obst_t *o, bool cr
     double p[AX_H] = { o->n, o->e };
     double hl = o->half_len, hw = o->half_wid, hdg = o->hdg;
     uint32_t allowed = k_allowed[o->shape];
-    if (!create) allowed |= KS_SHIFT | ((o->shape == OBS_SHAPE_WALL) ? KS_POS : 0u);
+    if (!create) allowed |= KS_SHIFT | ((o->shape == OBS_SHAPE_WALL) ? (KS_POS | KB(K_LEN) | KB(K_HDG)) : 0u);
     if ((a->mask & ~allowed) != 0u) return false;
     if (any(a, KS_ENDS)) {
         double p1[AX_H], p2[AX_H];
@@ -843,7 +844,8 @@ void sim_obstacles_upload(world_t *w, hal_obstacles_t *out, uint32_t id, double 
     out->id = id;
     for (i = 0u; ob->know && i < ob->n; i++) {
         const sim_obst_t *o = &ob->o[i];
-        hal_obst_t *h = &out->obst[out->n++];
+        hal_obst_t *h = &out->obst[out->n];
+        ob->up_id[out->n++] = o->id;
         h->kind = (uint8_t)((o->shape == OBS_SHAPE_CYL) ? HAL_OBST_CYLINDER : HAL_OBST_BOX);
         h->group = o->group;
         h->n = (float)o->n;
@@ -858,11 +860,13 @@ void sim_obstacles_upload(world_t *w, hal_obstacles_t *out, uint32_t id, double 
     /* drop what the interface cannot carry (beyond its range from the origin) */
     while (obst_icd_check(out, &bad) != OBST_ICD_OK && bad < out->n) {
         memmove(&out->obst[bad], &out->obst[bad + 1u], (size_t)(out->n - bad - 1u) * sizeof(out->obst[0]));
+        memmove(&ob->up_id[bad], &ob->up_id[bad + 1u], (size_t)(out->n - bad - 1u) * sizeof(ob->up_id[0]));
         out->n--;
         out->obst[out->n] = (hal_obst_t){ 0 };
         dropped++;
     }
     out->crc = obst_icd_crc(out);
+    ob->n_up = out->n;
     ob->up_rev = ob->rev;
     if (dropped > 0u) {
         world_event(w, "WARN", "%u obstacles not sent to the flight computers: out of the uplink's range", (unsigned)dropped);
@@ -1329,6 +1333,8 @@ size_t sim_obstacles_json(world_t *w, char *out, size_t size)
            c->bottom_msl - w->geo_elev, c->top_msl - w->geo_elev,
            world_ground(w, (n1 + n2) * OBS_HALF, (e1 + e2) * OBS_HALF));
     }
+    jo(&j, "],\"up_ids\":[");
+    for (i = 0; i < (int)ob->n_up; i++) jo(&j, "%s%u", (i > 0) ? "," : "", (unsigned)ob->up_id[i]);
     jo(&j, "],\"sets\":[");
     for (i = 0; i < (int)ob->n_sets; i++) {
         if (i > 0) jo(&j, ",");

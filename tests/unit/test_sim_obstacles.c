@@ -155,6 +155,14 @@ static void t_commands(void)
     UT_NEAR(find(2)->top, 30.0, 1e-9); /* the height is kept */
     UT_ASSERT(!sim_command(&W, "obs move 99 dn=1"));
     UT_ASSERT(!sim_command(&W, "obs move 3 len=5")); /* a cylinder has a radius */
+    UT_ASSERT(sim_command(&W, "obs move 4 len=200 hdg=90")); /* a wall turns about its middle */
+    o = find(4);
+    UT_ASSERT(o != NULL);
+    UT_NEAR(o->n, 150.0, 1e-6);
+    UT_NEAR(o->e, 800.0, 1e-6);
+    UT_NEAR(o->half_len, 100.0, 1e-9);
+    UT_NEAR(o->hdg, 90.0, 1e-9);
+    UT_ASSERT(!sim_command(&W, "obs move 4 wid=8"));
     UT_ASSERT(sim_command(&W, "obs move g1 roof=0 gap=40"));
     UT_EQ(W.obs.n, 6); /* the roof is gone */
     UT_NEAR(W.obs.ch[0].gap, 40.0, 1e-9);
@@ -326,6 +334,9 @@ static void t_upload_and_json(void)
     UT_ASSERT(sim_command(&W, "route activate"));
     UT_EQ(W.mis.obst_up.n, 2);
     UT_ASSERT(has_event("not sent to the flight computers"));
+    UT_EQ(W.obs.n_up, 2);
+    UT_EQ(W.obs.up_id[0], 2); /* the block (1) dropped: the planner's first is the channel's wall 2 */
+    UT_EQ(W.obs.up_id[1], 3);
 
     UT_ASSERT(sim_obstacles_json(&W, js, sizeof(js)) > 0u);
     UT_ASSERT(strstr(js, "\"list\":[{\"id\":1,\"shape\":\"block\",\"g\":0,") != NULL);
@@ -333,6 +344,7 @@ static void t_upload_and_json(void)
     UT_ASSERT(strstr(js, "\"ch\":[{\"g\":1,\"roof\":false,\"n1\":") != NULL);
     UT_ASSERT(strstr(js, "\"e1\":600.00,") != NULL);
     UT_ASSERT(strstr(js, "\"know\":true") != NULL);
+    UT_ASSERT(strstr(js, "\"up_ids\":[2,3]") != NULL);
     UT_ASSERT(strstr(js, "\"dest\":{\"n\":0.00,\"e\":4000.00}") != NULL);
     UT_ASSERT(js[strlen(js) - 1u] == '}');
 }
