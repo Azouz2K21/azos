@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AZOS Camera</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="camera.css">
+<script>
+/* Script errors (including module load failures) show on the page. */
+(function () {
+  function show(msg) {
+    var box = document.getElementById('err-toast');
+    if (!box) return;
+    box.hidden = false;
+    var d = document.createElement('div');
+    d.textContent = msg;
+    box.appendChild(d);
+    while (box.childNodes.length > 6) box.removeChild(box.firstChild);
+  }
+  window.__gsError = show;
+  window.addEventListener('error', function (e) {
+    var where = e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '';
+    show('JS error: ' + (e.message || e) + where);
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    show('Unhandled promise: ' + ((e.reason && e.reason.message) || e.reason));
+  });
+})();
+</script>
+</head>
+<body class="cam-page">
+<!--
+  The forward camera in a window of its own: the left camera's live picture, drawn by the
+  simulator's software renderer from its own world (docs/design/camera.md). It sends only the
+  camera's commands (cam watch, cam on, cam off, cam fault): no pilot input.
+-->
+<div id="cam-app">
+  <div class="cam-head">
+    <div class="brand">AZOS <span>FORWARD CAMERA</span></div>
+    <div class="tb-item" title="WebSocket connection"><span id="conn-dot" class="dot"></span><span id="conn-text" class="mono">CONNECTING</span></div>
+    <div class="tb-item"><span class="lbl">SIM T</span><span id="tb-time" class="mono">--:--.-</span></div>
+  </div>
+  <div id="cam-host"></div>
+</div>
+<div id="err-toast" hidden title="Click to dismiss"></div>
+<script type="module">
+import { Store } from './js/store.js';
+import { Net } from './js/net.js';
+import { CameraView } from './js/camera_view.js';
+import { $, fmtTime, setText, setClass } from './js/util.js';
+
+const store = new Store();
+const net = new Net(store);
+const view = new CameraView($('#cam-host'), net, store);
+net.on('state', (s) => {
+  setClass($('#conn-dot'), 'dot' + (s === 'open' ? ' ok' : s === 'closed' ? ' bad' : ''));
+  setText($('#conn-text'), s === 'open' ? 'CONNECTED' : s === 'closed' ? 'NO LINK - RETRY' : 'CONNECTING');
+});
+store.on('status', (s) => setText($('#tb-time'), fmtTime(Number(s.t))));
+$('#err-toast').addEventListener('click', (e) => {
+  e.currentTarget.hidden = true;
+  e.currentTarget.textContent = '';
+});
+view.watch(true);
+net.connect();
+window.cam = { store, net, view };
+</script>
+</body>
+</html>

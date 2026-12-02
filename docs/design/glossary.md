@@ -296,6 +296,16 @@ there when you add such an item. A signal with no meaning shows "no description 
 | CAS | Crew alerting system: the list of warnings (red), cautions (amber) and advisories (cyan). | 35 messages (`fcs_lane.c:k_cas`). |
 | Master warning, master caution | Flashing lamps that light for a new warning or caution until the pilot presses them. | MW/MC acknowledge buttons. |
 | Aural alert | A spoken or tone alert for a warning. | The first unacknowledged warning (`fcs_health.c:cas_alerting`). |
+| Forward cameras, stereo pair | Two cameras side by side that look ahead and are exposed at the same instant. A thing nearer than the horizon is at a different place in the two pictures; the difference gives its distance. | `sim/camera.c`, drawn by `sim/cam_render.c` ([camera.md](camera.md)). |
+| Baseline | The distance between the two cameras of a stereo pair. | `CAM_BASELINE_M`, 2.0 m. |
+| Disparity | How many pixels apart a point is in the left and the right picture: focal length × baseline / distance. | 1000 px·m / distance: 2.5 px at 400 m. |
+| Lens distortion | A real lens bends straight lines, more toward the corners (barrel distortion). | The Brown-Conrady model, `cam_lens_project`; 9 px in the corners. |
+| Calibration data | The measured lens and mounting of each camera (focal length, principal point, distortion, mounting error), which a vision computer needs to undo them. | `sim_camera_lens`, `cam_lens_t`. |
+| Rectification | Redrawing the two pictures as two ideal, parallel cameras would have taken them, so that a point is on the same row in both. | The vision computer's first step (not in the simulator). |
+| Exposure, gain | How long the sensor collects light for a picture, and how much its signal is amplified afterwards. A camera lengthens the exposure and then raises the gain as the light goes; the noise rises with the gain. | `exposure_set`, `frame_finish` (`sim/camera.c`). |
+| Visibility (meteorological optical range) | The distance at which a black object keeps 2 % of its contrast against the horizon; contrast falls as exp(−3.912 × distance / visibility) (Koschmieder). | `env vis`; `CAM_KOSCHMIEDER`. |
+| Hidden obstacle | An obstacle that stands in the simulated world but is not sent to the flight computers with the route: they can only see it. | `obs add ... hidden=1`, the HIDDEN tick of the MISSION tab ([obstacles.md](obstacles.md)). |
+| Ground truth | What is really there, known because the simulator made it: here the true distance and the obstacle behind every pixel, to check a vision algorithm against. | `sim_camera_capture` (depth and id maps). |
 
 ## Abbreviations
 
@@ -372,6 +382,9 @@ there when you add such an item. A signal with no meaning shows "no description 
 | `AZOS_` | Kernel constant, status, error class, action | `azos.h`, `azos_limits.h` |
 | `A_`, `B_`, `C`'s `k_` tables | Gains of lanes A (float), B (Q16.16) and C (gain-set tables) | `apps/fcs/lanes/claw_*.c` |
 | `SF_`, `FM_`, `LF_`, `LP_` | Simulator: faulted sensor group, fault mode, lane fault, lane power state | `sim/world.h` |
+| `CAM_`, `cam_` | Simulator: the forward cameras and their renderer (constant, failure, pixel identity; type and function) | `sim/camera.h`, `sim/camera_params.h` |
+| `OBS_`, `sim_obst` | Simulator: the obstacles of the world | `sim/obstacles.h` |
+| `TE-OBS-`, `TE-CAM-` | Requirements of the test equipment (simulator and ground station): obstacles, cameras; `-Lnn` the low-level ones | [obstacles.md](obstacles.md), [camera.md](camera.md) |
 | `p0`, `p1`, `p2`, `p3` | The data of partitions P0 to P3 inside `fcs_lane_t` | `fcs_lane.h` |
 | `v.` | Voted sensor data (`fcs_voted_t`) | `fcs_types.h` |
 | `nav.`, `guid.` | Navigation solution, guidance commands | `fcs_types.h` |
@@ -647,7 +660,7 @@ The discrete state of the simulation, sent four times a second (`docs/icd/ground
 
 <!-- BEGIN GENERATED: status (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 106 fields. `[]` marks a field of every element of an array.
+Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 123 fields. `[]` marks a field of every element of an array.
 
 | Field | Type | Example | Meaning |
 |---|---|---|---|
@@ -757,6 +770,23 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 | `pad.conn` | string | `"usb"` |  |
 | `pad.count` | number | `1` |  |
 | `pad.error` | string | `""` |  |
+| `camera.on` | boolean | `true` |  |
+| `camera.w` | number | `480` |  |
+| `camera.h` | number | `270` |  |
+| `camera.hz` | number | `10.0` |  |
+| `camera.latency_ms` | number | `60.0` |  |
+| `camera.baseline_m` | number | `2.0` |  |
+| `camera.f_px` | number | `500.0` |  |
+| `camera.seq` | number | `123` |  |
+| `camera.t` | number | `12.3` |  |
+| `camera.exp_ms` | number | `0.427` |  |
+| `camera.gain` | number | `1.0` |  |
+| `camera.mean` | array of number | `[94.0, 93.8]` |  |
+| `camera.valid` | array of boolean | `[true, true]` |  |
+| `camera.fault` | array of string | `["none", "none"]` |  |
+| `camera.noise` | number | `1.0` |  |
+| `camera.frame_ms` | number | `9.5` |  |
+| `camera.slice_ms` | number | `0.18` |  |
 
 <!-- END GENERATED: status -->
 
@@ -764,7 +794,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 105 headers: every `typedef struct`, 220 structures with 2732 fields. Unit and meaning come from the comment of each field.
+Generated from 108 headers: every `typedef struct`, 229 structures with 2862 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3145,6 +3175,180 @@ Generated from 105 headers: every `typedef struct`, 220 structures with 2732 fie
 | `lane` | `bit_lane_t[HAL_LANES]` |  | Lanes |
 | `mce` | `bit_chan_t[ACT_N][ACT_CH]` |  | MCE channels by actuator and lane |
 
+#### `sim/camera.h`
+
+**`cam_lens_t`**: Lens and mounting of one camera as built: also the calibration record of the vision computer.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `fx` | `double` |  | Focal lengths, px |
+| `fy` | `double` |  | Focal lengths, px |
+| `cx` | `double` |  | Principal point, px (pixel centres at whole numbers) |
+| `cy` | `double` |  | Principal point, px (pixel centres at whole numbers) |
+| `k1` | `double` |  | Radial distortion (Brown-Conrady), on the squared and fourth-power radius |
+| `k2` | `double` |  | Radial distortion (Brown-Conrady), on the squared and fourth-power radius |
+| `p1` | `double` |  | Tangential distortion |
+| `p2` | `double` |  | Tangential distortion |
+| `pos` | `double[AX_N]` | m | Position in body axes from the reference point |
+| `rot` | `double[AX_N]` | rad | Rotation vector from the nominal camera axes to the real ones, in camera axes (x right, y down, z forward) |
+
+**`cam_view_t`**: Where one camera is and how it is turned at an exposure.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `pos` | `double[AX_N]` | m | North, east, down |
+| `r` | `double[AX_N][AX_N]` |  | r[i][j]: component i (north, east, down) of camera axis j (x right, y down, z forward) |
+
+**`cam_scene_t`**: The scene at one exposure: everything the picture depends on.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `view` | `cam_view_t[CAM_EYES]` |  | The two cameras |
+| `lens` | `cam_lens_t[CAM_EYES]` |  | Their lenses |
+| `obst` | `sim_obst_t[HAL_OBST_MAX]` |  | Obstacles of the world, the hidden ones included |
+| `n_obst` | `uint8_t` |  | Obstacles used |
+| `sun` | `double[AX_N]` |  | Unit vector to the sun: north, east, down |
+| `sun_el` | `double` | rad | Sun elevation |
+| `illum` | `double` |  | Light on the ground relative to a clear noon (1) |
+| `direct` | `double` |  | Share of that light that comes straight from the sun |
+| `sigma` | `double` |  | Extinction of the air, 1/m (visibility, rain, cloud) |
+| `cover` | `double` |  | Cloud cover 0..1 |
+| `cloud_h` | `double` | m | Cloud base above the origin's elevation |
+| `deck` | `bool` |  | The cloud layer is above the cameras and drawn |
+| `rain` | `double` |  | Rain 0..1 |
+| `sky_hor` | `double` |  | Sky radiance at the horizon and overhead (1: a white surface lying in the light on the ground) |
+| `sky_zen` | `double` |  | Sky radiance at the horizon and overhead (1: a white surface lying in the light on the ground) |
+| `cloud_l` | `double` |  | Radiance of the cloud base |
+
+**`cam_hit_t`**: One surface in front of a pixel.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `t` | `float` | m | Distance along the optical axis |
+| `cov` | `float` | 0..1 | Share of the pixel it covers |
+| `a` | `float` | m | Where on the surface (texture coordinates) |
+| `b` | `float` | m | Where on the surface (texture coordinates) |
+| `lit` | `float` |  | Light falling on it (1: as on the ground) |
+| `inc` | `float` | 0..1 | Cosine of the angle between the line of sight and its normal |
+| `ob` | `uint8_t` |  | Obstacle index + 1 (0: none) |
+| `face` | `uint8_t` |  | Face of the obstacle (texture offset) |
+
+**`cam_layer_t`**: One obstacle surface in a pixel, ready to be laid over what is behind it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `t` | `float` | m | Distance along the optical axis |
+| `cov` | `float` | 0..1 | Share of the pixel it covers |
+| `rad` | `float` |  | Its radiance, seen through the air |
+| `ob` | `uint8_t` |  | Obstacle index + 1 (0: none) |
+
+**`cam_obst_view_t`**: One obstacle as one camera sees it in one frame.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `o` | `float[AX_N]` | m | Camera position in the obstacle's axes: along, across, up from its centre on the origin's level |
+| `x0` | `int` |  | Pixels that may show it (x1 &lt; x0: not in the picture) |
+| `x1` | `int` |  | Pixels that may show it (x1 &lt; x0: not in the picture) |
+| `y0` | `int` |  | Pixels that may show it (x1 &lt; x0: not in the picture) |
+| `y1` | `int` |  | Pixels that may show it (x1 &lt; x0: not in the picture) |
+| `c_row` | `int` |  | Row drawn last |
+| `c_on` | `bool` |  | It was met at pixel centres of that row |
+| `c_first` | `int` |  | First and last of those pixels |
+| `c_last` | `int` |  | First and last of those pixels |
+| `p_row` | `int` |  | Row whose lower border was searched last |
+| `p_on` | `bool` |  | It was met on that row's lower border |
+| `pa` | `float` |  | Stretch of that border it was met on, px |
+| `pb` | `float` |  | Stretch of that border it was met on, px |
+| `fine` | `bool` |  | It may be thinner than a pixel: searched at CAM_FINE_SUB positions per pixel |
+
+**`cam_ctx_t`**: Working data of the renderer for one camera and one frame.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `eye` | `int` |  | CAM_LEFT or CAM_RIGHT |
+| `x` | `float[AX_N]` |  | Camera axes: north, east, down components |
+| `y` | `float[AX_N]` |  | Camera axes: north, east, down components |
+| `z` | `float[AX_N]` |  | Camera axes: north, east, down components |
+| `alt` | `float` | m | Camera height above the origin's elevation |
+| `tex_n` | `float` | m | Camera north and east inside the fine texture's period |
+| `tex_e` | `float` | m | Camera north and east inside the fine texture's period |
+| `mac_n` | `float` | m | The same inside the coarse texture's period |
+| `mac_e` | `float` | m | The same inside the coarse texture's period |
+| `cld_n` | `float` | m | The same inside the cloud texture's period |
+| `cld_e` | `float` | m | The same inside the cloud texture's period |
+| `inv_f` | `float` | rad | 1 / focal length: the angle one pixel covers |
+| `sigma` | `float` |  | Extinction of the air, 1/m |
+| `sky_hor` | `float` |  | Sky and cloud radiances of the scene |
+| `sky_zen` | `float` |  | Sky and cloud radiances of the scene |
+| `cloud_l` | `float` |  | Sky and cloud radiances of the scene |
+| `cloud_thr` | `float` |  | Texture value above which the cloud layer is cloud |
+| `cloud_up` | `float` | m | Height of the cloud base above the camera |
+| `deck` | `bool` |  | The cloud layer is drawn |
+| `sun` | `float[AX_N]` |  | Unit vector to the sun: north, east, down |
+| `sun_sin` | `float` |  | Sine of the sun's elevation, not below CAM_SUN_SIN_MIN |
+| `direct` | `float` |  | Share of the light that comes straight from the sun |
+| `glare` | `bool` |  | The sun shines into the lens |
+| `terrain` | `bool` |  | The ground is the terrain map below (false: flat at ground) |
+| `ground` | `float` | m | Flat ground height above the origin's elevation |
+| `fwd` | `float[AX_H]` |  | Level axes of the terrain map: forward and right (north, east) |
+| `right` | `float[AX_H]` |  | Level axes of the terrain map: forward and right (north, east) |
+| `u0` | `float` |  | Tangents of the map's first column and first row |
+| `v0` | `float` |  | Tangents of the map's first column and first row |
+| `inv_du` | `float` |  | Columns and rows per unit tangent |
+| `inv_dv` | `float` |  | Columns and rows per unit tangent |
+| `nu` | `int` |  | Columns and rows in use |
+| `nv` | `int` |  | Columns and rows in use |
+| `q` | `float[CAM_LVL_NU*CAM_LVL_NV]` |  | 1 / forward distance to the terrain, 1/m (0: sky), row-major |
+| `vh` | `float[CAM_LVL_NU]` |  | Tangent of the skyline in each column |
+| `qh` | `float[CAM_LVL_NU]` |  | 1 / forward distance of the skyline in each column, 1/m |
+| `ob` | `cam_obst_view_t[HAL_OBST_MAX]` |  | The obstacles as this camera sees them |
+| `rn` | `float[CAM_RAY_ROWS][CAM_W+1]` |  | Rows above, in work and below: north component of each pixel's ray |
+| `re` | `float[CAM_RAY_ROWS][CAM_W+1]` |  | Their east components |
+| `rd` | `float[CAM_RAY_ROWS][CAM_W+1]` |  | Their down components |
+| `tg` | `float[CAM_W]` | m | Row in work: distance to the ground along the optical axis |
+| `cg` | `float[CAM_W]` |  | Row in work: share of the pixel below the skyline |
+| `lay` | `cam_layer_t[CAM_LAYERS][CAM_W]` |  | Row in work: the nearest obstacle surfaces of each pixel |
+| `span` | `cam_hit_t[CAM_W]` |  | Row in work: one obstacle's surface at each pixel centre |
+
+**`cam_frame_t`**: One stereo frame as the cameras deliver it.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `seq` | `uint32_t` |  | Frame counter (1 and up; 0: no frame yet) |
+| `t_us` | `uint64_t` | us | Simulation time of the exposure |
+| `valid` | `bool[CAM_EYES]` |  | The camera delivered a picture |
+| `exp_ms` | `float` | ms | Exposure time |
+| `gain` | `float` |  | Analogue gain |
+| `mean` | `float[CAM_EYES]` | 0..255 | Mean grey level of each picture |
+| `px` | `uint8_t[CAM_EYES][CAM_W*CAM_H]` |  | Grey levels, row-major, row 0 at the top |
+| `view` | `cam_view_t[CAM_EYES]` |  | Truth: the cameras at the exposure (for evaluation only; the vision computer is not given it) |
+
+**`sim_camera_t`**: The camera pair.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `on` | `bool` |  | Powered |
+| `fault` | `uint8_t[CAM_EYES]` |  | cam_fault_t of each camera |
+| `noise` | `double` |  | Scale of the sensor noise (1: nominal, 0: none) |
+| `busy` | `bool` |  | A frame is being drawn |
+| `phase` | `uint32_t` |  | Steps since its exposure |
+| `unit` | `uint32_t` |  | Next piece of work of the frame being drawn |
+| `scene` | `cam_scene_t` |  | Its latched scene |
+| `ctx` | `cam_ctx_t` |  | Renderer working data (one camera at a time) |
+| `frame` | `cam_frame_t[CAM_BUFFERS]` |  | Delivered frame and frame in work |
+| `cur` | `uint8_t` |  | Index of the delivered frame |
+| `seq` | `uint32_t` |  | Frames exposed since power-on |
+| `ev` | `double` |  | Exposure setting: log2 of exposure time x gain relative to CAM_EXP_MIN_MS at gain 1 |
+| `ev_set` | `bool` |  | ev holds a metered value |
+| `rng` | `uint32_t` |  | Pixel noise generator of the frame in work |
+| `sum_dn` | `double` |  | Sum of the grey levels of the picture in work |
+| `sig` | `float[CAM_DN_LEVELS]` |  | Noise of each grey level at the present exposure, grey levels |
+| `dn_gain` | `float` |  | Grey levels per unit radiance at the present exposure |
+| `work_ms` | `double` | ms | Processor time spent on the frame in work (status only) |
+| `frame_ms` | `double` | ms | Processor time the last frame took (status only) |
+| `slice_ms` | `double` | ms | Longest piece of work of the last frame (status only) |
+| `slice_max` | `double` | ms | Longest piece of work of the frame in work |
+
 #### `sim/cigi.h`
 
 **`cigi_ig_ctrl_t`**: IG Control (host to IG, first packet of every host message).
@@ -3840,6 +4044,7 @@ Generated from 105 headers: every `typedef struct`, 220 structures with 2732 fie
 | `ground` | `double` | m | Ground under the centre above the origin's elevation |
 | `c` | `double` |  | Cosine and sine of the heading |
 | `s` | `double` |  | Cosine and sine of the heading |
+| `hidden` | `bool` |  | In the world (it is drawn, seen by the cameras and can be hit) but not sent to the flight computers with the route: they have to see it |
 
 **`sim_channel_t`**: A channel: two walls along a centreline, with an optional roof.
 
@@ -3855,6 +4060,7 @@ Generated from 105 headers: every `typedef struct`, 220 structures with 2732 fie
 | `thick` | `double` | m | Thickness of each wall |
 | `bottom_msl` | `double` | m | Bottom of the walls above mean sea level |
 | `top_msl` | `double` | m | Top of the walls and of the roof above mean sea level |
+| `hidden` | `bool` |  | Its walls and roof are hidden obstacles (sim_obst_t hidden) |
 
 **`obs_check_t`**: A scenario check and its result.
 
@@ -4681,6 +4887,7 @@ Generated from 105 headers: every `typedef struct`, 220 structures with 2732 fie
 | `bus` | `sim_buses_t` |  | Avionics buses and their devices (sim/devices) |
 | `sens` | `sens_world_t` |  | Sensor error models and their settings (sim/sensors.h) |
 | `obs` | `sim_obstacles_t` |  | Obstacles, collisions and scenario checks (sim/obstacles.h) |
+| `cam` | `sim_camera_t` |  | Forward stereo camera pair and its renderer (sim/camera.h) |
 
 <!-- END GENERATED: structs -->
 
@@ -4688,7 +4895,7 @@ Generated from 105 headers: every `typedef struct`, 220 structures with 2732 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 170 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2992 constants.
+Generated from 176 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3148 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6312,6 +6519,177 @@ Generated from 170 files: every `#define` at file level (include guards and macr
 | `BIT_FCS_CODES` | `512u` |  |  | FCS fault codes looked up for the name catalogue |
 | `BIT_STATUS_MAX` | `49152u` |  |  | Bytes of the "bit" object of the status message |
 | `BIT_CONFIG_MAX` | `12288u` |  |  | Bytes of the {"type":"bit_config"} message |
+
+#### `sim/cam_render.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CAM_N_OF(a)` | `(sizeof(a) / sizeof((a)[0]))` |  |  |  |
+
+#### `sim/camera.c`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CAM_N_OF(a)` | `(sizeof(a) / sizeof((a)[0]))` |  |  |  |
+| `CAM_ROW_UNITS` | `((CAM_H + CAM_ROWS_PER_STEP - 1) / CAM_ROWS_PER_STEP)` | `34` |  | Pieces of work of one frame: for each camera its preparation and its rows, then the finish |
+| `CAM_EYE_UNITS` | `(1 + CAM_ROW_UNITS)` | `35` |  | Pieces of work of one frame: for each camera its preparation and its rows, then the finish |
+| `CAM_UNITS` | `(CAM_EYES * CAM_EYE_UNITS + 1)` |  |  | Pieces of work of one frame: for each camera its preparation and its rows, then the finish |
+
+#### `sim/camera_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `CAM_W` | `480` |  |  | Width of each camera's picture, px |
+| `CAM_H` | `270` |  |  | Height of each camera's picture, px |
+| `CAM_F_PX` | `500.0` |  |  | Nominal focal length of both cameras, px |
+| `CAM_BASELINE_M` | `2.0` |  | m | Distance between the two cameras |
+| `CAM_POS_X_M` | `2.0` |  | m | Cameras ahead of the reference point, body x |
+| `CAM_POS_Z_M` | `0.9` |  | m | Cameras below the reference point, body z (down positive) |
+| `CAM_TILT_DEG` | `3.0` |  | deg | Optical axes below the body x axis |
+| `CAM_BUFFERS` | `2` |  |  | Frames held: the one delivered and the one in work, count |
+| `CAM_LENS_FX` | `{ 500.0, 501.2 }` |  |  | Focal length along x of each camera, px |
+| `CAM_LENS_FY` | `{ 500.0, 501.2 }` |  |  | Focal length along y of each camera, px |
+| `CAM_LENS_CX` | `{ 241.3, 237.4 }` |  |  | Principal point x of each camera (the middle of the picture is 239.5), px |
+| `CAM_LENS_CY` | `{ 133.3, 135.4 }` |  |  | Principal point y of each camera (the middle of the picture is 134.5), px |
+| `CAM_LENS_K1` | `{ -0.120, -0.118 }` |  |  | Radial distortion k1 of each camera (on the squared radius) |
+| `CAM_LENS_K2` | `{ 0.030, 0.029 }` |  |  | Radial distortion k2 of each camera (on the fourth power of the radius) |
+| `CAM_LENS_P1` | `{ 0.0004, -0.0003 }` |  |  | Tangential distortion p1 of each camera |
+| `CAM_LENS_P2` | `{ -0.0002, 0.0005 }` |  |  | Tangential distortion p2 of each camera |
+| `CAM_MOUNT_RX_DEG` | `{ 0.0, -0.10 }` |  | deg | Mounting error of each camera about its x axis (right): the picture moves up or down |
+| `CAM_MOUNT_RY_DEG` | `{ 0.0, 0.15 }` |  | deg | Mounting error of each camera about its y axis (down): the picture moves sideways |
+| `CAM_MOUNT_RZ_DEG` | `{ 0.0, 0.08 }` |  | deg | Mounting error of each camera about its optical axis |
+| `CAM_UNDIST_ITER` | `12` |  |  | Fixed-point steps that invert the lens distortion for the ray table, count |
+| `CAM_VIGNETTE` | `0.25` |  |  | Vignetting: the light at a pixel is 1 / (1 + CAM_VIGNETTE r^2)^2 of that on the axis, r the tangent of the ray's angle |
+| `CAM_SHIFT_DEG` | `0.5` |  | deg | Turn of a camera about its x and y axes with the failure shift (knocked out of alignment) |
+| `CAM_PERIOD_STEPS` | `160u` |  |  | Simulation steps between two exposures (160 steps: 10 frames a second), steps |
+| `CAM_LATENCY_STEPS` | `96u` |  |  | Simulation steps from the exposure to the delivery of the frame (96 steps: 60 ms), steps |
+| `CAM_ROWS_PER_STEP` | `8` |  |  | Rows of one camera drawn in one simulation step, rows |
+| `CAM_DN_LEVELS` | `256` |  |  | Grey levels of a pixel (8 bits), count |
+| `CAM_BLACK_DN` | `4.0` |  |  | Black level: grey level of a pixel without light, DN |
+| `CAM_DN_PER_E` | `0.0255` |  |  | Grey levels per electron at gain 1, DN/e- |
+| `CAM_READ_NOISE_E` | `3.0` |  |  | Read noise of a pixel, e- |
+| `CAM_DN_PER_MS` | `900.0` |  | ms | Grey levels per millisecond of exposure at gain 1 for unit radiance (a white surface lying in the light of a clear noon), DN/ms |
+| `CAM_EXP_MIN_MS` | `0.02` |  | ms | Shortest exposure time |
+| `CAM_EXP_MAX_MS` | `8.0` |  | ms | Longest exposure time |
+| `CAM_GAIN_MAX` | `16.0` |  |  | Largest analogue gain (24 dB) |
+| `CAM_AE_TARGET_DN` | `90.0` |  |  | Mean grey level above black the automatic exposure aims at, DN |
+| `CAM_AE_RATE` | `0.5` |  |  | Share of the exposure error (in stops) corrected from one frame to the next |
+| `CAM_AE_START_RAD` | `0.25` |  |  | Mean radiance the exposure of the first frame is set for |
+| `CAM_AE_MEAN_MIN` | `0.5` |  |  | Smallest mean grey level the automatic exposure divides by (a black picture), DN |
+| `CAM_ILLUM_MIN` | `1.0e-9` |  |  | Smallest light the exposure of the first frame is worked out for |
+| `CAM_NOISE_SEED` | `20261201uLL` |  |  | Seed of the pixel noise and of the rain streaks |
+| `CAM_GAUSS_LUT` | `4096` |  |  | Standard normal numbers in the pixel noise table, count |
+| `CAM_GAUSS_DROP` | `20` |  | bits | Low bits dropped from the 32-bit random number that picks an entry of the noise table |
+| `CAM_NOISE_SCALE_MAX` | `10.0` |  |  | Largest noise scale of the command cam noise |
+| `CAM_BLIND_T` | `0.03` |  |  | Share of the scene a blinded camera still sees (failure blind) |
+| `CAM_BLIND_L` | `2.0` |  |  | Radiance of the veil over the picture of a blinded camera |
+| `CAM_SUN_LAT_DEG` | `47.0` |  | deg | Latitude for the sun's path |
+| `CAM_SUN_DEC_DEG` | `15.0` |  | deg | Declination of the sun (early May) |
+| `CAM_NOON_H` | `12.0` |  |  | Local solar time of the sun's highest point, h |
+| `CAM_DEG_PER_H` | `15.0` |  | deg/h | Hour angle the sun moves in one hour |
+| `CAM_LUX_EL_DEG` | `{ -18.0, -12.0, -6.0, 0.0, 6.0, 20.0, 60.0 }` |  | deg | Sun elevations of the daylight table |
+| `CAM_LUX_LOG10` | `{ -3.0, -2.1, 0.53, 2.6, 4.0, 4.7, 5.0 }` |  |  | Decimal logarithm of the light on the ground at each elevation of CAM_LUX_EL_DEG, log10(lx) |
+| `CAM_TEN` | `10.0` |  |  | Base of the decimal logarithm of the daylight table |
+| `CAM_CLOUD_DIM` | `0.7` |  |  | Share of the daylight a full cloud cover takes away |
+| `CAM_RAIN_DIM` | `0.5` |  |  | Share of the daylight the heaviest rain takes away |
+| `CAM_DIRECT_MAX` | `0.8` |  |  | Sun's share of the light on the ground on a clear day with a high sun (the rest comes from the sky) |
+| `CAM_DIRECT_EL_DEG` | `15.0` |  | deg | Sun elevation above which its share of the light is CAM_DIRECT_MAX; below, it falls smoothly to none at the horizon |
+| `CAM_SUN_SIN_MIN` | `0.1` |  |  | Smallest sine of the sun's elevation in the light on a wall (a sun on the horizon) |
+| `CAM_KOSCHMIEDER` | `3.912` |  |  | Extinction times visibility: the contrast of a black object against the horizon falls to 2 % at the visibility |
+| `CAM_VIS_MIN_M` | `10.0` |  | m | Smallest visibility the extinction is worked out for |
+| `CAM_RAIN_EXT` | `0.0035` |  |  | Extinction added by the heaviest rain (rain 1): a visibility of 1100 m in the rain alone, 1/m |
+| `CAM_RAIN_STREAKS` | `220.0` |  |  | Rain streaks in one picture in the heaviest rain, count |
+| `CAM_RAIN_LEN_MIN` | `4` |  |  | Shortest rain streak, px |
+| `CAM_RAIN_LEN_RANGE` | `10.0` |  |  | Spread of the rain streak lengths above the shortest, px |
+| `CAM_RAIN_STREAK_DN` | `22.0` |  |  | Grey levels a streak adds in the heaviest rain, DN |
+| `CAM_CLOUD_MIN_COVER` | `0.02` |  |  | Cloud cover below which no cloud layer is drawn |
+| `CAM_CLOUD_IN_COVER` | `0.5` |  |  | Cloud cover from which an aircraft above the cloud base is in cloud |
+| `CAM_CLOUD_VIS_M` | `80.0` |  | m | Visibility inside cloud |
+| `CAM_CLOUD_TEXEL_M` | `24.0` |  | m | Size of a texel of the cloud layer's texture (it repeats every 6 km) |
+| `CAM_CLOUD_COVER` | `{ 0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0 }` |  |  | Cloud covers of the cloud threshold table |
+| `CAM_CLOUD_THR` | `{ 3.5, 1.28, 0.674, 0.0, -0.674, -1.28, -3.5 }` |  |  | Value of the cloud texture (in standard deviations) above which there is cloud, at each cover of CAM_CLOUD_COVER |
+| `CAM_CLOUD_SOFT` | `0.5` |  |  | Width of the texture values over which a cloud's edge fades |
+| `CAM_SKY_HOR` | `0.30` |  |  | Radiance of a clear sky at the horizon (1: a white surface lying in the light on the ground); the radiance at the horizon is also the colour of haze and fog |
+| `CAM_SKY_ZEN` | `0.12` |  |  | Radiance of a clear sky overhead |
+| `CAM_SKY_OVERCAST` | `0.43` |  |  | Radiance of the sky under a full cloud cover at the horizon and between the clouds; with the cover the sky goes from the clear values to this one |
+| `CAM_SKY_K` | `0.15` |  |  | Sine of the elevation at which the sky is halfway from the horizon's radiance to the zenith's |
+| `CAM_CLOUD_L` | `0.60` |  |  | Radiance of the base of scattered cloud |
+| `CAM_CLOUD_L_OVERCAST` | `1.0` |  |  | Radiance of the base of a full cloud cover, seen from below |
+| `CAM_HAZE_DEPTH_M` | `300.0` |  | m | Depth of the hazy layer of air over the aircraft through which the sky is seen |
+| `CAM_GLARE_K` | `24.0` |  |  | Radiance of the sun's disc as the lens spreads it, times the sun's share of the light |
+| `CAM_GLARE_A0` | `1.5e-4` |  |  | 1 - cosine of the angle from the sun at which the glare is half the disc's (1 deg) |
+| `CAM_GLARE_MAX_DEG` | `75.0` |  | deg | Angle between the sun and the optical axis beyond which no glare is drawn (the sun is behind the lens hood) |
+| `CAM_FAR_M` | `40000.0` |  | m | Farthest terrain drawn |
+| `CAM_FAR_VIS` | `2.0` |  |  | Visibilities beyond which terrain is not drawn (0.04 % of its contrast is left) |
+| `CAM_FOG_LUT` | `1024` |  |  | Steps of the table of exp(-x), count |
+| `CAM_FOG_X_MAX` | `12.0` |  |  | Extinction lengths at the end of the table of exp(-x): 6e-6 of the light is left |
+| `CAM_LUT_GUARD` | `2` |  |  | Entries after the last step of a table, read when blending at its end, count |
+| `CAM_FOG_SKIP` | `0.004` |  |  | Share of the light left below which the ground's texture is not worked out (under one grey level) |
+| `CAM_TEX_SIZE` | `256` |  |  | Side of the fractal texture (a power of two); it repeats after that many texels, texels |
+| `CAM_TEX_LEVELS` | `7` |  |  | Levels of the texture: each half the side of the one before (256 down to 4 texels), count |
+| `CAM_TEX_TEXELS` | `(CAM_TEX_SIZE * CAM_TEX_SIZE * 2)` | `131072` |  | Storage of the texture with its coarser levels (4/3 of the finest, rounded up), texels |
+| `CAM_TEX_OCTAVES` | `7` |  |  | Octaves of value noise in the texture: 2, 4 .. 128 lattice cells across it, count |
+| `CAM_TEX_CELLS0` | `2` |  |  | Lattice cells across the texture in its coarsest octave, count |
+| `CAM_TEX_LACUNARITY` | `2` |  |  | Ratio of the lattice of one octave to the one before |
+| `CAM_TEX_PERSIST` | `0.8` |  |  | Amplitude of one octave relative to the one before |
+| `CAM_TEX_SEED` | `7919uLL` |  |  | Seed of the texture's lattice values and of the panel brightness table |
+| `CAM_TEX_TEXEL_M` | `0.25` |  | m | Size of a texel of the fine texture on the ground and on concrete (it repeats every 64 m) |
+| `CAM_MACRO_TEXEL_M` | `6.0` |  | m | Size of a texel of the coarse ground texture: fields and patches (it repeats every 1.5 km) |
+| `CAM_GROUND_ALBEDO` | `0.22` |  |  | Mean albedo of the ground |
+| `CAM_GROUND_TEX` | `0.22` |  |  | Contrast of the fine ground texture (standard deviation relative to the mean) |
+| `CAM_GROUND_MACRO` | `0.30` |  |  | Contrast of the coarse ground texture |
+| `CAM_CONCRETE_ALBEDO` | `0.50` |  |  | Mean albedo of an obstacle's concrete |
+| `CAM_CONCRETE_TEX` | `0.10` |  |  | Contrast of the concrete's texture |
+| `CAM_ALBEDO_MIN` | `0.02` |  |  | Smallest albedo after the textures |
+| `CAM_PANEL_W_M` | `8.0` |  | m | Width of a concrete panel |
+| `CAM_PANEL_H_M` | `4.0` |  | m | Height of a concrete panel (a storey) |
+| `CAM_PANEL_VAR` | `0.08` |  |  | Largest difference of a panel's albedo from the mean (each panel is a little lighter or darker) |
+| `CAM_PANEL_LUT` | `256u` |  |  | Entries of the panel brightness table, count |
+| `CAM_HASH_A` | `73u` |  |  | Multiplier of the panel's column in the index of the panel brightness table (a prime) |
+| `CAM_HASH_B` | `151u` |  |  | Multiplier of the panel's row in that index (a prime) |
+| `CAM_HASH_C` | `31u` |  |  | Multiplier of the obstacle's number in that index (a prime) |
+| `CAM_JOINT_W_M` | `0.15` |  | m | Width of the joints between panels |
+| `CAM_JOINT_DARK` | `0.5` |  |  | Share of the light a joint takes away |
+| `CAM_FACE_SHIFT_M` | `37.3` |  | m | Shift of the texture from one face of an obstacle to the next, so that no two faces look the same |
+| `CAM_OBST_SHIFT_M` | `11.7` |  | m | Shift of the texture from one obstacle to the next |
+| `CAM_FACE_DIRECT_MAX` | `3.0` |  |  | Largest light of the sun on a wall relative to its light on the ground (a low sun facing the wall) |
+| `CAM_FACE_SKY` | `0.5` |  |  | Share of the sky's light a wall receives (it sees half the sky) |
+| `CAM_FACE_BOUNCE` | `0.11` |  |  | Light the ground throws back on a wall or under a roof, relative to the light on the ground (half the ground's albedo) |
+| `CAM_INC_MIN` | `0.05` |  |  | Smallest cosine of incidence when the size a pixel covers on a surface is worked out (3 deg from grazing) |
+| `CAM_HALF` | `0.5` |  |  | Half: half a pixel, the middle of two values, half the baseline |
+| `CAM_QUARTER` | `0.25` |  |  | A quarter: the mean of 2 x 2 texels |
+| `CAM_TWO` | `2.0` |  |  | Two: the tangential terms of the Brown-Conrady model, the smoothstep 3 t^2 - 2 t^3, a full size from a half size |
+| `CAM_HERMITE_3` | `3.0` |  |  | Three: the smoothstep 3 t^2 - 2 t^3 |
+| `CAM_NEAR_M` | `0.2` |  | m | Nearest distance along the optical axis at which anything is drawn |
+| `CAM_T_SKY` | `1.0e9` |  | m | Distance that stands for the sky in the depth map |
+| `CAM_DIR_EPS` | `1.0e-6` |  |  | Component of a ray's direction below which the ray runs along a surface |
+| `CAM_ROT_EPS` | `1.0e-12` |  | rad | Rotation vector shorter than which no rotation is applied |
+| `CAM_LAYERS` | `2` |  |  | Obstacle surfaces kept for each pixel: the nearest and the next (seen beside the first's edge), count |
+| `CAM_BOX_CORNERS` | `8` |  |  | Corners of an obstacle's box, count |
+| `CAM_CORNER_U` | `1` |  |  | Bit of a corner's number: at the far end of the length |
+| `CAM_CORNER_V` | `2` |  | V | Bit of a corner's number: at the far side of the width |
+| `CAM_CORNER_Z` | `4` |  |  | Bit of a corner's number: at the top |
+| `CAM_BBOX_PAD_PX` | `2.0` |  |  | Pixels added round the corners of an obstacle in the picture (its edges bow between the corners through the lens), px |
+| `CAM_FINE_PX` | `3.0` |  |  | Apparent size below which an obstacle is searched between the pixel centres, px |
+| `CAM_FINE_SUB` | `4` |  |  | Places per pixel at which an obstacle thinner than a pixel is searched, count |
+| `CAM_EDGE_ITER` | `6` |  |  | Halvings that find where an obstacle's outline crosses a row: 1/64 pixel, count |
+| `CAM_LVL_NU` | `384` |  |  | Most columns of the terrain map, count |
+| `CAM_LVL_NV` | `288` |  |  | Most rows of the terrain map, count |
+| `CAM_LVL_F_PX` | `250.0` |  |  | Columns and rows of the terrain map per unit tangent: half the cameras' focal length, px |
+| `CAM_LVL_CELL` | `2` |  |  | Points of a cell of the terrain map along one axis (and of a step between two neighbours), count |
+| `CAM_LVL_BORDER_STEP` | `16` |  |  | Pixels between the border rays that size the terrain map, px |
+| `CAM_LVL_DX_MIN` | `0.05` |  |  | Smallest forward component of a ray on the terrain map (87 deg from the heading) |
+| `CAM_LVL_STEP_MIN_M` | `1.0` |  | m | Shortest step of the march over the terrain, and its first distance |
+| `CAM_LVL_STEP_REL` | `0.04` |  |  | Step of the march over the terrain as a share of the distance |
+| `CAM_LVL_EDGE` | `0.25` |  |  | Relative difference of two neighbours of the terrain map beyond which they are two surfaces (a ridge in front of far ground) and are not blended |
+| `CAM_STREAM_MAGIC` | `"AZCM"` |  |  | First four bytes of a picture message |
+| `CAM_STREAM_VERSION` | `1` |  |  | Layout of the picture message |
+| `CAM_STREAM_HEAD` | `32` |  | bytes | Bytes of the picture message before the grey levels |
+| `CAM_STREAM_F_VALID` | `0x1` | `1` |  | Flag of the picture message: the camera delivered a picture |
+| `CAM_STREAM_F_ON` | `0x2` | `2` |  | Flag of the picture message: the cameras are switched on |
+| `CAM_STREAM_BACKLOG` | `(2u * 1024u * 1024u)` | `2097152` | bytes | Unsent bytes of a watching client above which a picture is not queued for it |
+| `CAM_STREAM_WATCHERS` | `8` |  |  | Clients that can watch the picture at one time, count |
+| `CAM_JSON_MAX` | `640u` |  | bytes | Size of the camera JSON object of the status message |
 
 #### `sim/cigi_params.h`
 
@@ -8151,7 +8529,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 105 headers: 144 enumerations with 1133 members. A member without a value in the source has the previous value plus one.
+Generated from 108 headers: 148 enumerations with 1149 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -9472,6 +9850,44 @@ Generated from 105 headers: 144 enumerations with 1133 members. A member without
 | `AURAL_NONE` | `0` |  |
 | `AURAL_WARNING` | `1` |  |
 | `AURAL_CAUTION` | `2` |  |
+
+#### `sim/camera.h`
+
+**(unnamed `enum`)**: The two cameras.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CAM_LEFT` | `0` |  |
+| `CAM_RIGHT` | `1` |  |
+| `CAM_EYES` | `2` |  |
+
+**`cam_fault_t`**: Injected camera failures (`cam fault`).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CAM_FAULT_NONE` | `0` | Healthy. |
+| `CAM_FAULT_FAIL` | `1` | No picture: the camera sends nothing (its valid flag is false). |
+| `CAM_FAULT_FREEZE` | `2` | The last picture is sent again and again, the frame counter running. |
+| `CAM_FAULT_BLIND` | `3` | Flooded with stray light (fouled or dazzled lens): almost no contrast. |
+| `CAM_FAULT_SHIFT` | `4` | Knocked out of alignment by CAM_SHIFT_DEG: the calibration no longer fits. |
+| `CAM_FAULT_COUNT` | `5` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Rows of rays the renderer holds: the row above the one in work, that row, the row below.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CAM_RAY_UP` | `0` |  |
+| `CAM_RAY_MID` | `1` |  |
+| `CAM_RAY_DOWN` | `2` |  |
+| `CAM_RAY_ROWS` | `3` |  |
+
+**(unnamed `enum`)**: What a pixel shows (truth map of the renderer).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `CAM_ID_SKY` | `0` | Sky or cloud. |
+| `CAM_ID_GROUND` | `1` | Terrain. |
+| `CAM_ID_OBST` | `2` | CAM_ID_OBST + i: obstacle i of the latched scene. |
 
 #### `sim/cigi.h`
 
