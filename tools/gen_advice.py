@@ -53,7 +53,7 @@ LEVELS = ("WARNING", "CAUTION", "ADVISORY")
 # first word of the text of an injected failure (status "injected": sim/sitl_main.c injected_list)
 INJECT_WORDS = ("eng", "hyd", "act", "mce", "tr", "lane", "bus", "fuel", "oil", "chip", "freewheel",
                 "vib", "imu", "ahrs", "air", "radalt", "gnss", "incept", "lvdt", "nr", "pitot",
-                "static", "tat", "mag", "imu_hw", "elec")
+                "static", "tat", "mag", "imu_hw", "elec", "common", "bcu")
 LIMIT_KINDS = {"min": "ADVICE_LIMIT_MIN", "max": "ADVICE_LIMIT_MAX"}
 
 

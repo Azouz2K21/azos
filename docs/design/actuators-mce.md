@@ -143,6 +143,15 @@ stateDiagram-v2
   It also runs every monitor during the test.
 - **Watchdog.** A halted processor leaves the bridge at its last demand until the hardware
   watchdog isolates it, 10 ms later.
+- **Backup mode.** Each channel also listens to the backup control unit on a link of its own
+  and decides itself whether to follow it: only when the unit's frame says "engaged" and either
+  the guarded switch pole at the channel is closed, or the channel's own lane has not driven it
+  for 20 ms and no other channel of the actuator says its lane drives it. In backup mode the
+  position command is the unit's, the lane's commands and resets are ignored, the latched
+  CMD TIMEOUT and CMD INVALID are dropped and every hardware monitor stays; only the unit's reset
+  frame on the ground, or a power cycle, gives the channel back to its lane. The channel tells
+  its lane "backup mode" and "backup available" in status 2. The rules are IR-MCE-01 to 06 of
+  [backup-fcs.md](backup-fcs.md) section 5; `t_mce_backup` in `tests/unit/test_act.c` tests them.
 
 ### Loops (all inside the channel, on its own sensors)
 

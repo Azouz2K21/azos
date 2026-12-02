@@ -1,0 +1,9 @@
+name Three lanes halt in the hover: the backup engages
+category Backup
+order 10
+desc Hovering at 30 m. After 10 s one software error halts all three flight computer lanes. The
+desc backup control unit takes the actuators by itself within 0.1 s: MASTER WARNING, BACKUP FCS.
+desc The flight displays go blank (they are fed by the lanes): fly by the outside view. The backup
+desc is a direct law with rate damping: no hold of attitude, height or heading. Small inputs; land.
+start air height=30
+at 10 fault common halt

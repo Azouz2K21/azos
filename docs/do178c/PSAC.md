@@ -31,6 +31,17 @@ rides through shorter interrupts, shuts down in order on a longer loss, and rest
 re-engages by itself when its bus is back
 ([electrical-power.md](../design/electrical-power.md), HLR-FCS-270 to HLR-FCS-278).
 
+A **backup control unit** stands beside the three lanes against an error common to them. It is a
+separate computer with its own software item (`apps/backup`, level A, HLR-BCU-001 to 012): no
+source shared with the lanes, no operating system, integer arithmetic, one direct law with rate
+damping, its own rate gyros and inceptor sensors, and its own link to the motor control
+electronics, which decide whether to follow it. It engages by itself when no lane drives the
+actuators, or by a guarded switch. It is planned, developed and verified as a second software
+item under this plan: its own requirements section, its own parameter and fault databases
+(`params/bcu.ini`, `faults/bcu.ini`), its own tests; the only data it shares with the lanes'
+software are the type names. The lanes stand down and alert while it flies (HLR-FCS-279, 280;
+[backup-fcs.md](../design/backup-fcs.md)).
+
 ## 3 Software overview
 
 Each lane runs the same executable (only the control-law implementation is selected by lane

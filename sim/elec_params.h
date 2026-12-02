@@ -400,6 +400,14 @@
 #define ELEC_LOAD_LANE_A 8.0
 
 /**
+ * Backup control unit with its rate gyros and inceptor sensors, A.
+ *
+ * a small computer and two sensor sets; no equipment data. Valid range 0.0 .. 100.0 A. Source:
+ * assumed. Status: assumed.
+ */
+#define ELEC_LOAD_BCU_A 4.0
+
+/**
  * Primary flight display, A.
  *
  * class figure of a 6 by 8 inch display. Valid range 0.0 .. 100.0 A. Source: assumed. Status:

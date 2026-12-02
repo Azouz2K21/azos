@@ -18,7 +18,7 @@ const CONSUMERS = {
   bus1: [['lane_a', 'FCC A'], ['eng', 'ENG DISP'], ['main1', 'LOADS'], ['shed1', 'SHED 1']],
   batt: [['stby', 'STANDBY']],
   bus2: [['lane_b', 'FCC B'], ['nd', 'ND'], ['main2', 'LOADS'], ['shed2', 'SHED 2']],
-  ess: [['lane_c', 'FCC C'], ['pfd', 'PFD'], ['cas', 'CAS DISP'], ['ess', 'LOADS']],
+  ess: [['lane_c', 'FCC C'], ['bcu', 'BACKUP'], ['pfd', 'PFD'], ['cas', 'CAS'], ['ess', 'LOADS']],
 };
 const V_LOW = 22; // V: below the normal range (HLT_BUS_LOW_V)
 const V_OFF = 16; // V: bus off (ELC_BUS_OFF_V)

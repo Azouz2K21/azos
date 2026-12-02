@@ -435,7 +435,9 @@ static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
  *      hold-up ended, the state shall go from OFF to PBIT (and on as LLR-FCS-ENG-004) and the
  *      re-engagement agreement count shall start again, so that the lane re-engages by itself
  *      only as LLR-FCS-ENG-003.
- * @trace HLR-FCS-003, HLR-FCS-016, HLR-FCS-018, HLR-FCS-272, HLR-FCS-274
+ * @llr LLR-FCS-ENG-811 While an own MCE channel is in backup mode (the backup control unit flies
+ *      the aircraft) the lane shall not be engaged; its state shall stay as it is.
+ * @trace HLR-FCS-003, HLR-FCS-016, HLR-FCS-018, HLR-FCS-272, HLR-FCS-274, HLR-FCS-279
  */
 static void decide_engage(fcs_lane_t *l)
 {
@@ -487,6 +489,9 @@ static void decide_engage(fcs_lane_t *l)
                   ((p0->engaged || (p0->agree_count >= VOT_REENGAGE_FRAMES)) || !others_engaged);
     if (fcs_pwr_down(&p0->pwr)) {
         p0->state = LS_OFF;
+        p0->engaged = false;
+    }
+    if (p0->act.backup) {
         p0->engaged = false;
     }
 }
@@ -541,6 +546,9 @@ static void check_wrap(fcs_lane_t *l)
  * @llr LLR-FCS-OUT-241 The engine-control input shall carry the idle request of the automatic
  *      autorotative landing; the FCS status and the P0 telemetry shall carry the tail rotor
  *      drive flags, and the telemetry the stage of the autorotative landing.
+ * @llr LLR-FCS-OUT-811 The FCS status and the P0 telemetry shall carry whether an own MCE channel
+ *      is in backup mode and whether one hears the backup control unit; the FCS status also
+ *      whether an own channel has a fresh status.
  * @llr LLR-FCS-OUT-801 The FCS status and the P0 telemetry shall carry the supply voltage of each
  *      lane from its fresh sensor message (0 and not fresh otherwise), this lane's supply state,
  *      the number of supply interrupts it rode through, and the lanes away after announcing
@@ -551,7 +559,7 @@ static void check_wrap(fcs_lane_t *l)
  *      the side-force balance (slip indication).
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
  *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278,
- *        HLR-FCS-232, HLR-FCS-239
+ *        HLR-FCS-232, HLR-FCS-239, HLR-FCS-279, HLR-FCS-280
  */
 static void publish(fcs_lane_t *l)
 {
@@ -627,6 +635,9 @@ static void publish(fcs_lane_t *l)
     s.pwr_away = p0->pwr.away;
     s.pwr_interrupts = p0->pwr.interrupts;
     s.pwr_last_frames = p0->pwr.last_frames;
+    s.backup_active = p0->act.backup;
+    s.backup_link = p0->act.bk_link;
+    s.backup_known = p0->act.bk_known;
     s.nr = p0->v.nr;
     s.on_ground = p0->v.wow;
     s.maint_sw = p0->v.maint_sw;
@@ -695,6 +706,7 @@ static void publish(fcs_lane_t *l)
     t.pwr_state = p0->pwr.state;
     t.pwr_away = p0->pwr.away;
     t.pwr_interrupts = p0->pwr.interrupts;
+    t.backup = (azos_u8)((p0->act.backup ? 1u : 0u) | (p0->act.bk_link ? FCS_TLM_BACKUP_LINK : 0u));
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (azos_u16)sizeof(t));
 }
 
