@@ -637,6 +637,7 @@ static const prm_row_t k_param_rows[] = {
     { "FMS_PATH_DEV_MAX", (double)(FMS_PATH_DEV_MAX), 60.0, -1.0e308, 1.0e308, 1 },
     { "FMS_SEQ_OVERSHOOT", (double)(FMS_SEQ_OVERSHOOT), 200.0, -1.0e308, 1.0e308, 1 },
     { "FMS_V_CLIMB", (double)(FMS_V_CLIMB), 50.0, 20.0, 75.0, 1 },
+    { "FMS_V_DESC", (double)(FMS_V_DESC), 50.0, 20.0, 57.0, 1 },
     { "FMS_CLIMB_BAND", (double)(FMS_CLIMB_BAND), 50.0, 5.0, 500.0, 1 },
     { "FMS_CLIMB_BAND_OFF", (double)(FMS_CLIMB_BAND_OFF), 15.0, 1.0, 100.0, 1 },
     { "FMS_ACCEL_CRZ", (double)(FMS_ACCEL_CRZ), 0.25, 0.02, 2.0, 1 },
@@ -646,6 +647,10 @@ static const prm_row_t k_param_rows[] = {
     { "FMS_MSA_MS", (double)(FMS_MSA_MS), 3000.0, 500.0, 20000.0, 0 },
     { "FMS_MSA_CLIMB_GRAD", (double)(FMS_MSA_CLIMB_GRAD), 0.032999999821186066, 0.01, 0.1, 1 },
     { "FMS_EPS_D", (double)(FMS_EPS_D), 0.10000000149011612, -1.0e308, 1.0e308, 1 },
+    { "FMS_FUEL_RESERVE_S", (double)(FMS_FUEL_RESERVE_S), 1800.0, 600.0, 3600.0, 1 },
+    { "FMS_FUEL_MS", (double)(FMS_FUEL_MS), 30000.0, 1000.0, 300000.0, 0 },
+    { "FMS_FUEL_HYST", (double)(FMS_FUEL_HYST), 5.0, 0.0, 50.0, 1 },
+    { "FMS_S_PER_H", (double)(FMS_S_PER_H), 3600.0, 3600.0, 3600.0, 1 },
     { "GEO_CODE_RAD", (double)(GEO_CODE_RAD), 1.462918119976564e-09, 1.4629e-09, 1.463e-09, 1 },
     { "GEO_WGS84_B", (double)(GEO_WGS84_B), 6356752.5, 6356752.0, 6356753.0, 1 },
     { "GEO_WGS84_E2", (double)(GEO_WGS84_E2), 0.006694380193948746, 0.00669, 0.0067, 1 },
@@ -3533,6 +3538,11 @@ static const prm_row_t k_param_rows[] = {
     { "RPL_W_PER_KW", (double)(RPL_W_PER_KW), 1000.0, 1000.0, 1000.0, 2 },
     { "RPL_SPD_STEP", (double)(RPL_SPD_STEP), 5.0, 1.0, 20.0, 2 },
     { "RPL_SPD_MIN", (double)(RPL_SPD_MIN), 30.0, 10.0, 75.0, 2 },
+    { "RPL_FUEL_TO_S", (double)(RPL_FUEL_TO_S), 180.0, 0.0, 1800.0, 2 },
+    { "RPL_FUEL_LAND_S", (double)(RPL_FUEL_LAND_S), 120.0, 0.0, 1800.0, 2 },
+    { "RPL_S_PER_H", (double)(RPL_S_PER_H), 3600.0, 3600.0, 3600.0, 2 },
+    { "RPL_S_PER_MIN", (double)(RPL_S_PER_MIN), 60.0, 60.0, 60.0, 2 },
+    { "RPL_HALF_DIV", (double)(RPL_HALF_DIV), 2.0, 2.0, 2.0, 2 },
     { "SCN_MAX", (double)(SCN_MAX), 64.0, 1.0, 1024.0, 0 },
     { "SCN_LINES", (double)(SCN_LINES), 40.0, 1.0, 1024.0, 0 },
     { "SCN_CMD", (double)(SCN_CMD), 128.0, 16.0, 4096.0, 0 },
@@ -3811,6 +3821,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3728u
+#define PRM_ROWS 3738u
 
 #endif /* PARAMS_TABLE_H */
