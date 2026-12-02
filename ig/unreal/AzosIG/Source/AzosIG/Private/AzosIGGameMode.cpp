@@ -63,6 +63,7 @@ void AAzosHUD::DrawHUD()
 	{
 		return;
 	}
+	Mode->GetDirector()->DrawOverlay(Canvas); // under the status text and the menu
 	TArray<FString> Lines;
 	Mode->GetDirector()->GetStatusLines(Lines);
 	UFont* Font = GEngine != nullptr ? GEngine->GetSmallFont() : nullptr;
