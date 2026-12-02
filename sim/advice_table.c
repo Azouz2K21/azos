@@ -875,7 +875,7 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       k_cause_4, 2u, k_fault_4, 1u, NULL, 0u, NULL, 0u },
     { "DUAL ENG OUT", /* 5, warning */
       "No engine gives power in flight: the aircraft is in autorotation.",
-      { "Lever to the detent: the computers hold the rotor speed and glide at about 60 kt.", "Steer to a clear, flat place.", "Then centre the stick, lever in the detent: the computers flare and land." }, 3u,
+      { "Lever to the detent: the computers hold the rotor speed. Steer to a clear place.", "NORMAL law: centre the stick; the computers glide at 60 kt, flare and land.", "FCS DEGRADED or DIRECT: fly 60 to 70 kt, flare by hand, raise the lever to cushion." }, 3u,
       "FAA Helicopter Flying Handbook ch. 11: Autorotation; Multiengine Emergency Operations, Dual-Engine Failure; AZOS design: HLR-FCS-238, LLR-FCS-GUI-230 to -239, the automatic autorotative landing in NORMAL law (glide at GUI_AR_V_GLIDE, flare with the stick centred, level at 4.5 m); in DEGRADED law rotor speed and cushion only, the pilot flares (LLR-FCS-GUI-019); in DIRECT law all by hand; EHEST leaflet HE 11: land immediately",
       k_cause_5, 4u, NULL, 0u, k_value_5, 1u, NULL, 0u },
     { "FCS DEGRADED", /* 6, caution */
@@ -1265,8 +1265,8 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       NULL, 0u, k_fault_82, 1u, NULL, 0u, k_follows_82, 1u },
     { "AUTOROT LAND", /* 83, caution */
       "The computers have put the engines to idle and are landing the aircraft in autorotation.",
-      { "Centre the stick and leave the lever in the detent: the computers flare and land.", "Steer only to miss an obstacle: the automatic flare needs the stick centred.", "On the ground: both engine switches OFF." }, 3u,
-      "FAA Helicopter Flying Handbook ch. 11: Antitorque System Failure; Autorotation; AZOS design: HLR-FCS-238 and -239, glide at 30 m/s (GUI_AR_V_GLIDE), flare, level at 4.5 m, engines at flight idle (65 % N1); EHEST leaflet HE 11: land immediately",
+      { "Centre the stick, lever in the detent: the computers glide, flare and land.", "Steer only to miss an obstacle. FCS DEGRADED: flare by hand near the ground.", "On the ground: both engine switches OFF." }, 3u,
+      "FAA Helicopter Flying Handbook ch. 11: Antitorque System Failure; Autorotation; AZOS design: HLR-FCS-238 and -239, glide at 30 m/s (GUI_AR_V_GLIDE), flare with the stick centred, level at 4.5 m, engines at flight idle (65 % N1); NORMAL law only, in DEGRADED law the old law (LLR-FCS-GUI-019): rotor speed and cushion, the pilot flares; EHEST leaflet HE 11: land immediately",
       k_cause_83, 1u, k_fault_83, 1u, k_value_83, 1u, k_follows_83, 1u },
     { "BACKUP FCS", /* 84, warning */
       "The backup control unit flies the aircraft: rate damping only, no attitude, height or speed hold.",
