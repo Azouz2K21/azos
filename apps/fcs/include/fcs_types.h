@@ -146,6 +146,9 @@ typedef enum {
     CAS_GEN1_DISCON, CAS_GEN2_DISCON, CAS_BUS1_OFF, CAS_BUS2_OFF, CAS_ESS_OFF, CAS_BATT_ONLY,
     CAS_BATT_LOW, CAS_BATT_DISCON, CAS_BATT_DISCH, CAS_BUS_TIE_OPEN,
     CAS_BELOW_MSA,     /**< In a mission, below the minimum safe altitude of the leg (FLT_FMS_BELOW_MSA). */
+    CAS_TAIL_ROTOR,    /**< Tail rotor drive failure (FLT_TR_DRIVE_FAIL, FLT_TR_SPEED_LOW). */
+    CAS_HOVER_UNAVAIL, /**< Tail rotor drive failed in flight: no hover modes. */
+    CAS_AUTOROT_LAND,  /**< Engines at idle by the flight computers: automatic autorotative landing. */
     CAS_DEST_FUEL,     /**< Fuel predicted at the destination below the final reserve (FLT_FMS_FUEL_DEST). */
     CAS_COUNT
 } fcs_cas_t;
@@ -166,6 +169,18 @@ enum {
     NF_HDG = NF_BARO_VS << 1u, NF_GNSS_REJECT = NF_HDG << 1u, NF_RESET = NF_GNSS_REJECT << 1u,
     NF_BTN_STUCK = NF_RESET << 1u,
     NF_LAW_GS = NF_BTN_STUCK << 1u /**< Forward-flight mode selected without air data (ground speed less the last wind). */
+};
+
+/** Tail rotor drive monitor and response (ccdl_cmd_msg_t::tail, msg_fcs_status_t::tail,
+ *  msg_tlm_fcs_t::tail bits, in order). */
+enum {
+    TLB_EV_SPD = 1u,                  /**< This lane: tail gearbox speed below the rotor speed (P1). */
+    TLB_EV_YAW = TLB_EV_SPD << 1u,    /**< This lane: the yaw does not answer the tail rotor command. */
+    TLB_DET = TLB_EV_YAW << 1u,       /**< This lane detects the drive failure. */
+    TLB_FAIL = TLB_DET << 1u,         /**< Drive failure latched (voted across the lanes). */
+    TLB_IDLE = TLB_FAIL << 1u,        /**< Engines commanded to idle: automatic autorotative landing. */
+    TLB_NO_HOVER = TLB_IDLE << 1u,    /**< Airborne with the failure: HOVER, AUTO T/O and AUTO LAND to a hover not available. */
+    TLB_SPD_ONLY = TLB_NO_HOVER << 1u /**< Speed evidence not confirmed by the yaw response (sensor suspected). */
 };
 
 /** Raw-sensor flags of a lane sensor message (ccdl_sensor_msg_t::raw_ok). */
@@ -281,6 +296,7 @@ typedef struct {
     azos_u32 fms_obst_crc;       /**< Its CRC. */
     azos_u8 fms_obst_stat;       /**< Its check by the sender (obst_icd_result_t, 0: valid). */
     azos_u32 fms_path_crc;       /**< CRC of the sender's path flown, 0 for none. */
+    azos_u8 tail;                /**< Sender's tail rotor drive monitor and response (TLB_*). */
 } ccdl_cmd_msg_t;
 
 /* ---- Voted data inside partition P0 ------------------------------------------------------- */
@@ -311,6 +327,29 @@ typedef struct {
     azos_bool maint_sw;                  /**< Maintenance switch (majority). */
     azos_bool direct_sw;                 /**< Direct-law switch (majority). */
 } fcs_voted_t;
+
+/** Stage of the automatic autorotative landing (fcs_arl_t::stage). */
+typedef enum {
+    ARL_OFF = 0, /**< Not in autorotation (or not in NORMAL law). */
+    ARL_GLIDE,   /**< Glide at the glide airspeed, the collective governing rotor speed. */
+    ARL_FLARE,   /**< Flare: nose up to lose ground speed and rate of descent. */
+    ARL_LEVEL,   /**< Landing attitude, the cushion profile to touchdown. */
+    ARL_STAGE_COUNT
+} fcs_arl_stage_t;
+
+/** Automatic autorotative landing (guidance state, partition P0). */
+typedef struct {
+    azos_u8 stage;      /**< fcs_arl_stage_t. */
+    azos_bool cushion;  /**< The collective follows the cushion profile. */
+    azos_bool flared;   /**< A flare was flown (forward-flight landing). */
+    azos_f32 floor;     /**< Height at which the cushion profile ends for now (the flare is flown above it), m. */
+    azos_f32 c0;        /**< Collective when the cushion began. */
+    azos_f32 integ;     /**< Cushion integral, collective. */
+    azos_f32 theta;     /**< Pitch command of the flare and the landing attitude, rad. */
+    azos_f32 v_glide;   /**< Airspeed target of the glide, m/s. */
+    azos_bool slide;    /**< On the skids after the landing and still sliding: attitude held level. */
+    azos_u16 slide_n;   /**< Frames of the slide. */
+} fcs_arl_t;
 
 /** Source of the height above ground. */
 typedef enum {
@@ -399,6 +438,7 @@ typedef struct {
     azos_f32 coll_max;              /**< Collective limit, 0..1. */
     azos_f32 coll_bias;             /**< Collective added in NR governing, 0..1. */
     azos_f32 rig[HAL_ACTS];         /**< Rigging servo commands. */
+    azos_bool yaw_off;              /**< Tail rotor drive failed: no yaw loop, tail servo at mid-travel. */
 } fcs_claw_in_t;
 
 /** Output of a control-law implementation. */
@@ -428,6 +468,7 @@ typedef struct {
     azos_f32 coll;                      /**< Collective output, 0..1 (anticipation). */
     azos_bool on_ground;                /**< Weight on wheels. */
     azos_u8 phase;                      /**< Flight phase. */
+    azos_bool idle_req;                 /**< Automatic autorotative landing: engines at FLY to IDLE. */
 } msg_fcs_to_eng_t;
 
 /** P1 to P0: engine state for the flight phase and protections. */
@@ -441,6 +482,8 @@ typedef struct {
     fcs_fuel_state_t fuel;       /**< Fuel on board, burn and endurance (flight management). */
     azos_f32 tot_margin;         /**< Smallest TOT margin to the active limit, deg C (0: none delivers). */
     azos_f32 n1_margin;          /**< Smallest N1 margin to the active limit, % (0: none delivers). */
+    azos_bool tr_spd_ok;         /**< Tail gearbox speed monitored: transmission sensors valid and in range, rotor driven. */
+    azos_bool tr_spd_low;        /**< Tail gearbox speed below the rotor speed, confirmed (DTS_TR_SPEED). */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */
@@ -489,6 +532,7 @@ typedef struct {
     azos_u8 act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
     fcs_fms_faults_t fms;             /**< Flight-management faults. */
     azos_u8 ccdl_rej[HAL_LANES][CCDL_CHANNELS]; /**< CCDL messages rejected recently, bit (1 << fcs_ccdl_result_t) per check, by sending lane and channel. */
+    azos_u8 tail;                     /**< Tail rotor drive monitor and response (TLB_*). */
 } msg_fcs_status_t;
 
 /** P1 to P2: engine monitoring. */
@@ -533,7 +577,7 @@ typedef struct {
     azos_u8 voted_out;                 /**< Voted-out lanes, bits. */
     azos_u8 ccdl_ok;                   /**< Fresh CCDL links, bits. */
     azos_u8 hover_phase;               /**< Automatic hover phase (fcs_hover_phase_t). */
-    azos_u8 pad;                       /**< Alignment. */
+    azos_u8 tail;                      /**< Tail rotor drive monitor and response (TLB_*). */
     fcs_nav_t nav;                     /**< Navigation solution. */
     hal_inceptors_t pilot;             /**< Voted inceptors. */
     azos_f32 theta_cmd, phi_cmd, psi_ref, hdot_cmd, vx_cmd, vy_cmd, alt_ref; /**< Commands. */
@@ -549,6 +593,7 @@ typedef struct {
     azos_u8 pwr_state;                 /**< This lane's supply state (fcs_pwr_state_t). */
     azos_u8 pwr_away;                  /**< Lanes away after announcing their power-down, bits. */
     azos_u16 pwr_interrupts;           /**< Supply interrupts this lane rode through since start. */
+    azos_u8 arl_stage;                 /**< Automatic autorotative landing stage (fcs_arl_stage_t). */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */

@@ -16,8 +16,8 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 278 high-level and
-1192 low-level requirements, 462 test cases, 330 of them tagged with the requirements they
+verify, and a traceability tool that ties them together (on 2026-12-02: 287 high-level and
+1224 low-level requirements, 466 test cases, 334 of them tagged with the requirements they
 verify; every requirement traced). The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -274,8 +274,9 @@ simulator, not a flight manual.
 
 ### Scenarios, failures and weather
 
-The **SCENARIOS** tab puts the aircraft in a situation and runs it: 41 of them, from a cold
-start on the pad to an engine failure on take-off, a tail rotor drive failure in cruise, a
+The **SCENARIOS** tab puts the aircraft in a situation and runs it: 45 of them, from a cold
+start on the pad to an engine failure on take-off, a tail rotor drive failure (in cruise, in a
+3 m and a 30 m hover, in the climb-out and on a mission), a
 main gearbox oil pressure loss, chip lights, a low-fuel diversion, a microburst on the
 approach, departures in a 20 m/s head or tail wind, hot and high (a take-off, and a hover at the
 ceiling), fog at night, and training runs with failures at random times. Each is a short text file in `scenarios/`: the weather, the start, the autopilot
@@ -292,7 +293,7 @@ at 15 fault eng 1 flameout
 
 **Start anywhere** sets any position, height, heading, speed and climb, trimmed in the present
 weather. The **FAULTS** tab has one-click failures (an engine, both engines, a blow-out,
-hydraulics, the tail rotor drive, a lane hardover, fuel starvation, a boost pump, a fuel leak,
+hydraulics, the tail rotor drive, a jammed tail rotor control, a lane hardover, fuel starvation, a boost pump, a fuel leak,
 main gearbox oil loss, a gearbox chip, a slipping freewheel, a random one), now, in 10 or 30 s
 or at a random time, and a card for every drive-train, oil and fuel failure. **WEATHER / SIM** sets wind with shear and gusts, the temperature and field
 elevation (it shows the density altitude), visibility, cloud, rain, the time of day and a
@@ -818,6 +819,22 @@ because the aircraft flies with 2 deg of left bank against the tail rotor.
 
 ![Primary flight display in a 10 m/s cross wind: heading 090, track diamond 11 deg right, slip ball and estimated sideslip above the heading readout, wind 359/10](docs/images/pfd-slip.png)
 
+**Tail rotor drive failure.** When the tail rotor drive fails, the three lanes detect it within
+0.4 s from two independent kinds of evidence (the tail gearbox speed against the rotor speed,
+and the yaw not answering the tail rotor command), vote it, and raise TAIL ROTOR with its voice
+alert. The response follows the published procedure (FAA Helicopter Flying Handbook, chapter
+11). Above 36 m/s of airspeed the aircraft flies on under power on the fin: between 52 and
+65 m/s with about 12 deg of sideslip, the track and the height held, and a mission continues to
+its landing point. In the hover, or below that speed, the engines go to idle at once. The
+landing is always an automatic autorotative landing: a glide at 30 m/s, a flare, and a run-on at
+about 1.8 m/s of descent and 10 m/s over the ground. A 3 m hover ends at 1.6 m/s and a 12 m
+hover at 3.2 m/s. A hover between 13 and about 280 m is inside the avoid area of the
+height-velocity diagram of this model and ends in a hard landing or worse (8 m/s from 30 m).
+Detection, procedure, numbers and limits are in
+[docs/design/tail-rotor-failure.md](docs/design/tail-rotor-failure.md).
+
+![Primary flight display 35 s after a tail rotor drive failure in cruise: heading 101, track diamond on 090, sideslip 12 deg with the slip ball at its stop, altitude held](docs/images/pfd-tail-rotor.png)
+
 **3D view and sound.** The aircraft is a light twin of the H135 class, and every moving part
 follows the simulator's truth signals: the servo rods tilt and raise the swashplate, the pitch
 links twist each blade (collective and cyclic), the blades flap and cone, the fenestron blades
@@ -1096,7 +1113,7 @@ messages:
   pressure, chips, filters), the drive-train monitor (gearbox oil, chips, vibration, torque),
   the fuel quantity unit, the electrical power monitor and the mission data loader's
   flight-management route. Every payload
-  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 47.9 %; a unit
+  has an end-to-end CRC-8 and an alive counter. Worst-case loads are 26.9 % and 48.0 %; a unit
   test computes the worst case of every bus from the schedule tables and fails above 50 %.
 - *Cross-channel data link*: HDLC frames with a CRC-32 on RS-422. The sensor and command
   messages inside are serialised byte by byte in a versioned layout with their own CRC-32; each
@@ -1123,7 +1140,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 334 unit test cases and 128 closed-loop scenarios (scenarios in parallel)
+make test       # 334 unit test cases and 132 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only
@@ -1164,7 +1181,8 @@ and hover, wind, cruise, HOVER from cruise, 20 m/s head and tail winds (the forw
 10 m/s cross wind in cruise and on a mission leg (nose in the relative wind, track held with a
 crab angle), lane hardover and halt, sensor faults, CCDL babble,
 engine start, hot and hung starts, blow-out and relight, engine failures, rotor governing,
-autorotation entry, master warning and caution, maintenance mode, IBIT, complete missions between
+autorotation entry, the automatic autorotative landing, a tail rotor drive failure in cruise, in
+the hover, in the climb-out and on a mission, master warning and caution, maintenance mode, IBIT, complete missions between
 airports (calm, wind, go-around, engine failure, pilot override, bad uploads), flights among
 obstacles (the example scenarios, a route flown into a wall, the landing check) and the fault log
 across a power cycle, and every drive-train, oil and fuel failure from the sensor to the crew alert:

@@ -63,6 +63,7 @@
     X(AZOS_FILE_FCS_FMS, 0x0053u, "apps/fcs/src/fcs_fms.c")                \
     X(AZOS_FILE_FCS_SER, 0x0054u, "apps/fcs/src/fcs_ser.c")                \
     X(AZOS_FILE_FCS_ELEC, 0x0058u, "apps/fcs/src/fcs_elec.c")              \
+    X(AZOS_FILE_FCS_TAIL, 0x005Au, "apps/fcs/src/fcs_tail.c")              \
     X(AZOS_FILE_FCS_CLAW_A, 0x0060u, "apps/fcs/lanes/claw_a.c")            \
     X(AZOS_FILE_FCS_CLAW_B, 0x0061u, "apps/fcs/lanes/claw_b.c")            \
     X(AZOS_FILE_FCS_CLAW_C, 0x0062u, "apps/fcs/lanes/claw_c.c")            \

@@ -582,6 +582,7 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_CUE_NAV_DATA, l->lane, (s->cue_fault & CUE_FLT_NAV) != 0u);
         fcs_act_cbit(l);
         fms_faults(p2, &s->fms);
+        fcs_tail_cbit(p2, s);
         ccdl_faults(p2, s);
     }
     fcs_elec_cbit(l);
@@ -654,8 +655,13 @@ static azos_bool eng_starting(azos_u8 st)
  *      FLT_PWR_LANE_AWAY is active; the electrical power system alerts shall be set by
  *      fcs_elec_cas.
  * @llr LLR-FCS-CAS-241 FCS GND SPEED shall be on while FLT_LAW_GND_SPEED is active.
+ * @llr LLR-FCS-CAS-242 TAIL ROTOR shall be on while FLT_TR_DRIVE_FAIL is active or the tail gearbox
+ *      speed is confirmed low (LLR-FCS-CAS-501, DTS_TR_SPEED),
+ *      HOVER UNAVAIL while FLT_TR_NO_HOVER is, and AUTOROT LAND while FLT_TR_AUTOROT is; DUAL ENG
+ *      OUT shall not be shown while the flight computers command the engines to idle.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
- *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277
+ *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
+ *        HLR-FCS-235
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -675,7 +681,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_ROTOR_LOW] = fault_active(p2, FLT_NR_LOW, FCS_DETAIL_ANY);
     cond[CAS_ROTOR_HIGH] = fault_active(p2, FLT_NR_HIGH, FCS_DETAIL_ANY);
     cond[CAS_FCS_DIRECT] = p2->fcs_ok && (s->law_active == (azos_u8)LAW_DIRECT);
-    cond[CAS_DUAL_ENG_OUT] = airborne && p2->eng_ok && !fly0 && !fly1;
+    cond[CAS_DUAL_ENG_OUT] = airborne && p2->eng_ok && !fly0 && !fly1 && ((s->tail & TLB_IDLE) == 0u);
     cond[CAS_FCS_DEGRADED] = p2->fcs_ok && (s->law_active == (azos_u8)LAW_DEGRADED);
     for (j = 0u; j < HAL_LANES; j++) {
         azos_u8 bit = (azos_u8)(1u << j);
@@ -732,10 +738,15 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
                             fault_active(p2, FLT_FMS_GA_BLOCKED, FCS_DETAIL_ANY);
     cond[CAS_FCS_GND_SPEED] = fault_active(p2, FLT_LAW_GND_SPEED, FCS_DETAIL_ANY);
     cond[CAS_BELOW_MSA] = fault_active(p2, FLT_FMS_BELOW_MSA, FCS_DETAIL_ANY);
+    cond[CAS_HOVER_UNAVAIL] = fault_active(p2, FLT_TR_NO_HOVER, FCS_DETAIL_ANY);
+    cond[CAS_AUTOROT_LAND] = fault_active(p2, FLT_TR_AUTOROT, FCS_DETAIL_ANY);
     cond[CAS_DEST_FUEL] = fault_active(p2, FLT_FMS_FUEL_DEST, FCS_DETAIL_ANY);
     fcs_act_cas(l, cond);
     fcs_dt_cas(&e->dt, p2->eng_ok, cond);
     fcs_elec_cas(p2, cond);
+    if (fault_active(p2, FLT_TR_DRIVE_FAIL, FCS_DETAIL_ANY)) {
+        cond[CAS_TAIL_ROTOR] = true; /* also set by the speed monitor alone (fcs_dt_cas) */
+    }
 }
 
 /**

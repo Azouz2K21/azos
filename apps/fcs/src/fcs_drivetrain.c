@@ -48,7 +48,8 @@ static const azos_u16 k_sys_persist[DTS_COUNT] = {
     FCS_HALF_FRAMES(FCS_DRV_DISCRETE_MS),    /* DTS_DT_SENS_INVALID */
     FCS_HALF_FRAMES(FCS_DRV_DISCRETE_MS),    /* DTS_DT_SENS_RANGE */
     FCS_HALF_FRAMES(FCS_DRV_DISCRETE_MS),    /* DTS_FUEL_SENS_INVALID */
-    FCS_HALF_FRAMES(FCS_DRV_DISCRETE_MS)     /* DTS_FUEL_SENS_RANGE */
+    FCS_HALF_FRAMES(FCS_DRV_DISCRETE_MS),    /* DTS_FUEL_SENS_RANGE */
+    FCS_HALF_FRAMES(FCS_DRV_TR_SPD_MS)       /* DTS_TR_SPEED */
 };
 
 /**
@@ -226,7 +227,8 @@ static azos_bool dt_in_range(const hal_drivetrain_t *t)
            in_range(t->mgb_torque, FCS_DRV_TQ_MIN, FCS_DRV_TQ_MAX) &&
            in_range(t->vib_1r, FCS_DRV_VIB_MIN, FCS_DRV_VIB_MAX) &&
            in_range(t->vib_nr, FCS_DRV_VIB_MIN, FCS_DRV_VIB_MAX) &&
-           in_range(t->vib_tr_shaft, FCS_DRV_VIB_MIN, FCS_DRV_VIB_MAX);
+           in_range(t->vib_tr_shaft, FCS_DRV_VIB_MIN, FCS_DRV_VIB_MAX) &&
+           in_range(t->tr_speed, FCS_DRV_TR_SPD_MIN, FCS_DRV_TR_SPD_MAX);
 }
 
 /**
@@ -397,9 +399,13 @@ static azos_u16 eng_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, azos_u8 i)
  *      VIB_1R, VIB_NR and VIB_TR, usable vibration above FCS_DRV_VIB_1R_MAX, FCS_DRV_VIB_NR_MAX and
  *      FCS_DRV_VIB_TR_MAX; FUEL_LOW, a valid fuel on board below FCS_DRV_FUEL_LOW_KG; FUEL_LEAK,
  *      FCS_DRV_LEAK_WINDOWS leak windows in a row (LLR-FCS-FUEL-006).
+ * @llr LLR-FCS-DRV-240 The tail gearbox speed shall be monitored with usable transmission
+ *      readings and a valid rotor speed above FCS_DRV_NR_DRIVEN; the condition TR_SPEED shall be
+ *      a monitored tail gearbox output speed more than FCS_DRV_TR_SPD_DIFF below the rotor speed
+ *      (persistence FCS_DRV_TR_SPD_MS).
  * @llr LLR-FCS-DRV-014 Each condition shall be confirmed by its persistence time (k_sys_persist)
  *      and set its bit DTS_* in the result.
- * @trace HLR-FCS-150, HLR-FCS-152, HLR-FCS-153, HLR-FCS-161, HLR-FCS-162, HLR-FCS-165
+ * @trace HLR-FCS-150, HLR-FCS-152, HLR-FCS-153, HLR-FCS-161, HLR-FCS-162, HLR-FCS-165, HLR-FCS-230
  */
 static azos_u16 sys_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, azos_bool qty_ok)
 {
@@ -425,6 +431,8 @@ static azos_u16 sys_monitors(fcs_dt_t *d, const fcs_dt_ctx_t *c, azos_bool qty_o
     cond[DTS_DT_SENS_RANGE] = d->dt_ok && !range_ok;
     cond[DTS_FUEL_SENS_INVALID] = !d->fuel_ok;
     cond[DTS_FUEL_SENS_RANGE] = d->fuel_ok && !qty_ok;
+    d->tr_ok = use && c->nr_ok && (c->nr > FCS_DRV_NR_DRIVEN);
+    cond[DTS_TR_SPEED] = d->tr_ok && (t->tr_speed < (c->nr - FCS_DRV_TR_SPD_DIFF));
     for (k = 0u; k < (azos_u8)DTS_COUNT; k++) {
         if (persist(&d->sys_cnt[k], cond[k], k_sys_persist[k])) {
             det = (azos_u16)(det | bit(k));
@@ -551,6 +559,7 @@ void fcs_dt_report_faults(fcs_p2_t *p2, const fcs_dt_status_t *s)
     FCS_FAULT_IF(p2, FLT_VIB_MR_1R, 0u, detected(y, (azos_u8)DTS_VIB_1R));
     FCS_FAULT_IF(p2, FLT_VIB_MR_NR, 0u, detected(y, (azos_u8)DTS_VIB_NR));
     FCS_FAULT_IF(p2, FLT_VIB_TR_SHAFT, 0u, detected(y, (azos_u8)DTS_VIB_TR));
+    FCS_FAULT_IF(p2, FLT_TR_SPEED_LOW, 0u, detected(y, (azos_u8)DTS_TR_SPEED));
     FCS_FAULT_IF(p2, FLT_FUEL_LOW_QTY, 0u, detected(y, (azos_u8)DTS_FUEL_LOW));
     FCS_FAULT_IF(p2, FLT_FUEL_LEAK, 0u, detected(y, (azos_u8)DTS_FUEL_LEAK));
     FCS_FAULT_IF(p2, FLT_DT_SENS_INVALID, 0u, detected(y, (azos_u8)DTS_DT_SENS_INVALID));
@@ -606,6 +615,7 @@ void fcs_dt_cas(const fcs_dt_status_t *s, azos_bool ok, azos_bool cond[CAS_COUNT
         cond[CAS_MGB_CHIP] = (s->sys & bit((azos_u8)DTS_MGB_CHIP)) != 0u;
         cond[CAS_TGB_CHIP] = (s->sys & bit((azos_u8)DTS_TGB_CHIP)) != 0u;
         cond[CAS_TGB_OIL_TEMP] = (s->sys & bit((azos_u8)DTS_TGB_OIL_TEMP)) != 0u;
+        cond[CAS_TAIL_ROTOR] = (s->sys & bit((azos_u8)DTS_TR_SPEED)) != 0u;
         cond[CAS_FUEL_LEAK] = (s->sys & bit((azos_u8)DTS_FUEL_LEAK)) != 0u;
         cond[CAS_VIBRATION] = (s->sys & (azos_u16)(bit((azos_u8)DTS_VIB_1R) | bit((azos_u8)DTS_VIB_NR) |
                                                    bit((azos_u8)DTS_VIB_TR))) != 0u;

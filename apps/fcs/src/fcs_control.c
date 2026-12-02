@@ -26,8 +26,13 @@
  *      path point and the mission phase, the upload number, CRC and check of this lane's latest
  *      obstacle list and the CRC of the path flown (0 for none); it shall be serialised with
  *      fcs_ccdl_cmd_encode and sent on CCDL channel 1.
+ * @llr LLR-FCS-CTL-241 While the aircraft slides on its skids after an automatic autorotative
+ *      landing (LLR-FCS-GUI-238), the control-law input shall not report the aircraft on the
+ *      ground, so that the attitude loops hold it level.
+ * @llr LLR-FCS-CTL-240 The control-law input shall carry the tail rotor drive failure (yaw loop
+ *      off), and the command message this lane's tail rotor drive flags (TLB_*).
  * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195, HLR-FCS-210, HLR-FCS-212,
- *        HLR-FCS-141
+ *        HLR-FCS-141, HLR-FCS-231, HLR-FCS-233
  */
 void fcs_proc_claw(void *arg)
 {
@@ -40,7 +45,7 @@ void fcs_proc_claw(void *arg)
 
     in->law = p0->guid.law;
     in->heave_mode = p0->guid.heave_mode;
-    in->on_ground = p0->v.wow;
+    in->on_ground = p0->v.wow && !p0->arl.slide;
     in->rates_ok = p0->nav.rate_ok;
     in->rig_active = p0->health.rig_active;
     in->theta = p0->nav.theta;
@@ -62,6 +67,7 @@ void fcs_proc_claw(void *arg)
     in->lever = p0->v.inc.coll;
     in->coll_max = p0->guid.coll_max;
     in->coll_bias = p0->guid.coll_bias;
+    in->yaw_off = p0->tail.fail;
     for (i = 0u; i < HAL_ACTS; i++) {
         in->rig[i] = p0->health.rig[i];
     }
@@ -104,5 +110,6 @@ void fcs_proc_claw(void *arg)
     m->fms_obst_crc = p0->fms.ob_crc;
     m->fms_obst_stat = p0->fms.ob_stat;
     m->fms_path_crc = (p0->fms.np > 0u) ? p0->fms.path_crc : 0u;
+    m->tail = p0->tail.flags;
     (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, wire, fcs_ccdl_cmd_encode(m, wire));
 }

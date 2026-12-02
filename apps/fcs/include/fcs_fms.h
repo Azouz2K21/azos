@@ -254,6 +254,7 @@ typedef struct {
     azos_bool auto_land; /**< AUTO LAND engaged. */
     azos_bool fwd;       /**< Guidance in forward-flight mode. */
     azos_bool oei;       /**< One engine inoperative. */
+    azos_bool no_ga;     /**< No go-around: the tail rotor drive has failed (the approach ends in an autorotative landing). */
     azos_bool agl_ok;    /**< Height above ground valid. */
     azos_bool ra_ok;     /**< Radar height valid and within the radar's range. */
     azos_bool gnd_ok;    /**< Ground elevation learned from the radar altimeter. */

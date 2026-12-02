@@ -469,41 +469,238 @@
 #define GUI_AR_LEVER_GAIN 1.2f
 
 /**
- * Height above ground below which the cushion is added, m.
+ * Height above ground below which the cushion is added outside NORMAL law, m.
  *
  * Valid range 0 .. 50 m. Source: design: control-law-design.md 5.7.
  */
 #define GUI_AR_CUSHION_AGL 5.0f
 
 /**
- * Collective bias of the cushion.
+ * Collective bias of the cushion outside NORMAL law.
  *
- * Spends rotor energy to stop the descent just before touchdown. Valid range 0 .. 1. Source:
- * design: control-law-design.md 5.7.
+ * Spends rotor energy to stop the descent just before touchdown; in NORMAL law the cushion follows
+ * a sink-rate profile (GUI_AR_DECEL). Valid range 0 .. 1. Source: design: control-law-design.md
+ * 5.7.
  */
 #define GUI_AR_CUSHION 0.35f
 
 /**
- * Height above ground below which the flare holds the pitch command nose up, m.
+ * Airspeed of the automatic autorotative glide, m/s.
  *
- * Valid range 0 .. 200 m. Source: design: control-law-design.md 5.7.
+ * Lowest rate of descent of the model in autorotation at 100 % rotor speed (10.4 to 11 m/s at 30
+ * m/s; 12.4 m/s at 20 m/s; above 40 m/s rotor speed and airspeed no longer hold together). Valid
+ * range 15 .. 60 m/s. Source: analysis: control-law-design.md 5.7 (steady autorotation of the
+ * model). Status: assumed.
  */
-#define GUI_AR_FLARE_AGL 25.0f
+#define GUI_AR_V_GLIDE 30.0f
 
 /**
- * Forward speed above which the flare is commanded, m/s.
+ * Height above ground above which an aircraft slower than the glide speed accelerates to it, m.
+ *
+ * Below, the height is kept for the landing: the glide continues at the present speed. Valid range
+ * 0 .. 1000 m. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_ACCEL_AGL 120.0f
+
+/**
+ * Time to the ground at the present rate of descent at which the flare begins, s.
+ *
+ * Valid range 0.5 .. 10 s. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_FLARE_T 2.2f
+
+/**
+ * Greatest height above ground at which the flare begins, m.
+ *
+ * Valid range 0 .. 200 m. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_FLARE_AGL 45.0f
+
+/**
+ * Ground speed along the heading above which the flare is flown, and below which it ends, m/s.
  *
  * Valid range 0 .. 50 m/s. Source: design: control-law-design.md 5.7.
  */
 #define GUI_AR_FLARE_VX 8.0f
 
 /**
- * Smallest nose-up pitch command of the flare, rad.
+ * Nose-up pitch command of the flare, rad.
  *
  * Slows the aircraft and puts energy back into the rotor. Valid range 0 .. 0.5 rad. Source: design:
- * control-law-design.md 5.7.
+ * control-law-design.md 5.7. Status: assumed.
  */
-#define GUI_AR_FLARE_THETA (12.0f * FCS_D2R)
+#define GUI_AR_FLARE_THETA (20.0f * FCS_D2R)
+
+/**
+ * Rate at which the pitch command of the flare and of the landing attitude is reached, rad/s.
+ *
+ * Valid range 0.01 .. 2 rad/s. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_THETA_RATE (10.0f * FCS_D2R)
+
+/**
+ * Height above ground below which the flare ends and the landing attitude is held, m.
+ *
+ * The tail stinger is 0.9 m above the skid plane and 5.4 m behind the aft skid end: it touches
+ * first above 9.5 deg of pitch. Valid range 0 .. 50 m. Source: design: control-law-design.md 5.7.
+ * Status: assumed.
+ */
+#define GUI_AR_LEVEL_AGL 3.5f
+
+/**
+ * Nose-up pitch held for the touchdown, and the largest pitch command below GUI_AR_LEVEL_AGL, rad.
+ *
+ * Half the pitch at which the tail stinger touches (9.5 deg). Valid range 0 .. 0.3 rad. Source:
+ * design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_LAND_THETA (5.0f * FCS_D2R)
+
+/**
+ * Rate of descent of the cushion profile at the ground, m/s.
+ *
+ * Valid range 0 .. 5 m/s. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_TD_SINK 0.8f
+
+/**
+ * Deceleration of the cushion profile: rate of descent allowed at a height h is
+ * sqrt(GUI_AR_TD_SINK^2 + 2 GUI_AR_DECEL h), m/s^2.
+ *
+ * 0.3 g on top of the weight, within the thrust the rotor gives at 75 % rotor speed. Valid range
+ * 0.1 .. 20 m/s^2. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_DECEL 3.0f
+
+/**
+ * The cushion begins when the rate of descent is within this of the cushion profile, m/s.
+ *
+ * Valid range 0 .. 10 m/s. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_CUSH_MARGIN 1.0f
+
+/**
+ * Cushion: collective per m/s of rate of descent above the profile, s/m.
+ *
+ * Valid range 0 .. 1 s/m. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_KP 0.25f
+
+/**
+ * Cushion: collective per second per m/s of rate of descent above the profile, 1/m.
+ *
+ * Valid range 0 .. 5 1/m. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_KI 0.15f
+
+/**
+ * Limit of the cushion integral.
+ *
+ * Valid range 0 .. 1. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_INT_MAX 0.6f
+
+/**
+ * Deceleration of the cushion profile of a landing without a flare (entered in the low-speed law),
+ * m/s^2.
+ *
+ * Without the energy of a flare the rotor stops the descent from its own speed only: a gentle,
+ * early cushion gave the lowest touchdown rate from every hover height (scan of 1.5 to 8 m/s^2:
+ * 2.5, 3.5 and 7.1 m/s from 8, 15 and 30 m at 1.5 m/s^2; 6.4, 10.1 and 11.6 m/s at 8 m/s^2). Valid
+ * range 0.1 .. 20 m/s^2. Source: analysis: control-law-design.md 5.7 (scan with the simulator).
+ * Status: assumed.
+ */
+#define GUI_AR_DECEL_HOV 1.5f
+
+/**
+ * Collective per percent of rotor speed error added to the lanes' rotor-speed governor during the
+ * automatic autorotative landing, 1/%.
+ *
+ * Three times the governor's proportional gain (CLAW_KNR): at the entry the collective follows the
+ * rotor speed down within a second instead of three. Valid range 0 .. 0.5 1/%. Source: design:
+ * control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_KNR_FAST 0.04f
+
+/**
+ * Height above ground below which, in the low-speed law, the cushion begins at once (the collective
+ * is held, not lowered for rotor speed), m.
+ *
+ * Hovering autorotation: below this height lowering the collective costs more height than the rotor
+ * speed it saves (1.6 m/s from 3 m with it, 2.8 m/s without). Valid range 0 .. 50 m. Source:
+ * analysis: control-law-design.md 5.7 (scan with the simulator). Status: assumed.
+ */
+#define GUI_AR_HOLD_AGL 6.0f
+
+/**
+ * Largest rate of descent below the cushion profile that lowers the cushion collective, m/s.
+ *
+ * The cushion follows the profile from both sides, but a slow descent takes at most GUI_AR_KP x
+ * this off the collective. Valid range 0 .. 20 m/s. Source: design: control-law-design.md 5.7.
+ * Status: assumed.
+ */
+#define GUI_AR_E_NEG 1.5f
+
+/**
+ * Height above ground at which the cushion profile ends during the flare, m.
+ *
+ * The flare is flown with the nose up to 20 deg: the tail needs 2.9 m. At 4.5 m the rotor holds the
+ * height while the ground speed falls below GUI_AR_FLARE_VX (6 m cost 10 % of rotor speed more).
+ * Valid range 0 .. 50 m. Source: analysis: control-law-design.md 5.7 (scan with the simulator).
+ * Status: assumed.
+ */
+#define GUI_AR_FLOOR 4.5f
+
+/**
+ * Rate at which the end of the cushion profile comes down to the ground after the flare, m/s.
+ *
+ * Valid range 0.1 .. 20 m/s. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_FLOOR_RATE 2.0f
+
+/**
+ * Rate of descent of the cushion profile at GUI_AR_FLOOR during the flare, m/s.
+ *
+ * Valid range 0 .. 5 m/s. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_V_FLOOR 0.5f
+
+/**
+ * Largest rate of descent of the cushion profile after a flare, m/s.
+ *
+ * The last metres are flown down at a steady rate the skids take (the model reports a hard landing
+ * above 3.5 m/s). Valid range 0.1 .. 5 m/s. Source: design: control-law-design.md 5.7. Status:
+ * assumed.
+ */
+#define GUI_AR_V_FINAL 1.5f
+
+/**
+ * Distance of the tail stinger behind the reference point (tail clearance of the pitch command), m.
+ *
+ * Valid range 1 .. 20 m. Source: assumed: data of the aircraft model, params/sim_heli.ini
+ * HELI_STINGER_X. Status: assumed.
+ */
+#define GUI_AR_TAIL_ARM 7.0f
+
+/**
+ * Height above ground kept under the tail stinger by the pitch limit, m.
+ *
+ * Valid range 0 .. 5 m. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_TAIL_MARGIN 0.6f
+
+/**
+ * Time ahead at the present rate of descent for which the tail clearance is computed, s.
+ *
+ * Valid range 0 .. 5 s. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_TAIL_LEAD 0.4f
+
+/**
+ * Largest pitch command the tail clearance allows (no limit above it), rad.
+ *
+ * Valid range 0 .. 1 rad. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_TAIL_SIN_MAX 0.4f
 
 /* ---- DEGRADED law rate commands (control-law-design.md 3.3) ---------------------------------- */
 
@@ -566,5 +763,30 @@
  * control-law-design.md 5.8.
  */
 #define GUI_COLL_MAX_MIN 0.05f
+
+/**
+ * Ground speed above which the flare tilts the rotor against the ground velocity instead of along
+ * the heading, m/s.
+ *
+ * Valid range 0 .. 30 m/s. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_TRK_GS_MIN 3.0f
+
+/**
+ * Ground speed above which, on the skids after an automatic autorotative landing, the attitude
+ * loops stay closed, m/s.
+ *
+ * The aircraft touches down at about 10 m/s; the skid friction pitches it nose down and the ground
+ * law has no attitude hold. Valid range 0 .. 20 m/s. Source: design: control-law-design.md 5.7.
+ * Status: assumed.
+ */
+#define GUI_AR_SLIDE_GS 2.0f
+
+/**
+ * Longest time the attitude loops stay closed on the ground after the landing (8 s), frames.
+ *
+ * Twice the slide from 10 m/s at 0.6 g. Source: design: control-law-design.md 5.7. Status: assumed.
+ */
+#define GUI_AR_SLIDE_FRAMES FCS_FRAMES(8000u)
 
 #endif /* FCS_GUID_PARAMS_H */
