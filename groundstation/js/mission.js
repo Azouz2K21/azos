@@ -8,7 +8,8 @@
 // altitude and speed, UPLOAD, ENGAGE. To an airport the final approach fix is put on the runway's
 // centreline FAF_DIST_M before the landing point; a map point is landed on directly, on the
 // ground under it. Commands follow docs/icd/ground-station-protocol.md (route ..., btn fms, env
-// elev, geo origin, start, obs ...).
+// elev, geo origin, start, obs ...). The route is uploaded as WGS-84 positions (route addgeo), so
+// its length is limited by the fuel, not by a local frame.
 //
 // Terrain check (before UPLOAD): the highest terrain within TERRAIN_CORRIDOR_M either side of each
 // cruise leg, from the elevation tiles the 3D view uses (world/elevation.js); a leg flown lower
@@ -37,8 +38,9 @@ const MIS = Object.freeze({
   ROUTE_MAX: 16, // waypoints in a route (HAL_ROUTE_MAX)
   USER_MAX: 14, // waypoints the user can add (the fix and the landing point take two)
   LEG_MIN_M: 50, // shortest leg accepted by the FMS (FMS_LEG_MIN), m
-  POS_MAX_M: 200000, // farthest waypoint north or east of the origin the FMS accepts (FMS_POS_MAX), m
+  POS_MAX_M: 4000000, // farthest waypoint from the departure, and longest leg, the FMS accepts (FMS_POS_MAX), m
   FINAL_MIN_M: 500, // shortest leg to the landing point after a waypoint (FMS_FINAL_MIN), m
+  LAT_MAX: 89, // positions are used within this latitude (GEO_LAT_MAX), deg
   ALT_MIN: 60, // cruise height above the departure, m
   ALT_MAX: 3000,
   ALT_DEFAULT: 300,
@@ -139,6 +141,10 @@ function mapPoint(ident, lat, lon) {
 }
 
 const isPoint = (ap) => !!(ap && ap.pt);
+
+/** Latitude and longitude of an uploaded waypoint: as uploaded (WGS-84), or from its place in the
+    simulator's frame for a simulator that does not report them. */
+const wptGeo = (w) => (isNum(w.lat) && isNum(w.lon) ? { lat: w.lat, lon: w.lon } : geo.toGeo(w.n, w.e));
 
 /** A runway whose two thresholds are known (helipads and some small fields have none). */
 function hasEnds(r) {
@@ -498,11 +504,12 @@ export class MissionPanel {
     const o = { lat: this.plan.dep.lat, lon: this.plan.dep.lon };
     for (const p of w) {
       if (geo.distanceBearing(prev.lat, prev.lon, p.lat, p.lon).dist < MIS.LEG_MIN_M) msg = `Waypoint ${p.label} is closer than ${MIS.LEG_MIN_M} m to the one before it.`;
-      const l = geo.toLocal(p.lat, p.lon, o);
-      if (!msg && Math.max(Math.abs(l.n), Math.abs(l.e)) > MIS.POS_MAX_M) {
-        msg = `Waypoint ${p.label} is ${Math.round(Math.max(Math.abs(l.n), Math.abs(l.e)) / 1000)} km north or east of the departure: ` +
-          `the flight computers take waypoints within ${MIS.POS_MAX_M / 1000} km of it. Fly the mission in stages (land, START AT there, go on).`;
+      const far = geo.distanceBearing(o.lat, o.lon, p.lat, p.lon).dist;
+      if (!msg && far > MIS.POS_MAX_M) {
+        msg = `Waypoint ${p.label} is ${Math.round(far / 1000)} km from the departure: ` +
+          `the flight computers take waypoints within ${MIS.POS_MAX_M / 1000} km of it (what their numbers hold; the fuel ends a flight long before).`;
       }
+      if (!msg && Math.abs(p.lat) > MIS.LAT_MAX) msg = `Waypoint ${p.label} is beyond ${MIS.LAT_MAX} deg of latitude.`;
       prev = p;
     }
     if (w.length > MIS.ROUTE_MAX) msg = `At most ${MIS.USER_MAX} waypoints.`;
@@ -655,14 +662,14 @@ export class MissionPanel {
     const near = (a, b) => Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lon - b.lon) < 1e-4;
     const first = P.dep && !isPoint(P.dep) && near(P.dep, o) ? P.dep.ident : `${o.lat.toFixed(6)},${o.lon.toFixed(6)}`;
     const up = (m.uploaded && m.uploaded.wpts) || [];
-    const last = up.length ? geo.toGeo(up[up.length - 1].n, up[up.length - 1].e) : null;
+    const last = up.length ? wptGeo(up[up.length - 1]) : null;
     const plannedLast = this.planned && this.planned.wpts.length ? this.planned.wpts[this.planned.wpts.length - 1] : null;
     if (P.dep && near(P.dep, o) && P.dest && last && plannedLast &&
         geo.distanceBearing(last.lat, last.lon, plannedLast.lat, plannedLast.lon).dist < MIS.LEG_MIN_M) {
       return [first, ...P.wpts.map(ll), isPoint(P.dest) ? ll(P.dest) : P.dest.ident].join('/'); // this page's plan
     }
     // another route (from elsewhere, or planned since): its waypoints as uploaded
-    return [first, ...up.map((w) => ll(geo.toGeo(w.n, w.e)))].join('/');
+    return [first, ...up.map((w) => ll(wptGeo(w)))].join('/');
   }
 
   _terrainText() {
@@ -760,11 +767,13 @@ export class MissionPanel {
   upload() {
     const r = this._route();
     if (!r.wpts.length || r.msg || !this._atDeparture()) return;
+    // waypoints go up as WGS-84 latitude and longitude with their altitude above mean sea level
+    // (route addgeo): nothing of the route depends on the simulator's local frame
+    const base = this._baseElev();
     const cmds = ['route clear'];
     for (const p of r.wpts) {
-      const l = geo.toLocal(p.lat, p.lon);
-      const alt = p.alt === 'gnd' ? 'gnd' : p.alt.toFixed(1);
-      cmds.push(`route add ${l.n.toFixed(1)} ${l.e.toFixed(1)} ${alt} ${p.spd.toFixed(1)} ${p.type}`);
+      const alt = p.alt === 'gnd' ? 'gnd' : (base + p.alt).toFixed(1);
+      cmds.push(`route addgeo ${p.lat.toFixed(7)} ${p.lon.toFixed(7)} ${alt} ${p.spd.toFixed(1)} ${p.type}`);
     }
     cmds.push('route activate');
     for (const c of cmds) this.send(c);
@@ -874,7 +883,7 @@ export class MissionPanel {
     if (this.planned) pts.push(...this.planned.wpts);
     if (this.plan.dest) pts.push(this.plan.dest);
     const up = this.mis && this.mis.uploaded && Array.isArray(this.mis.uploaded.wpts) ? this.mis.uploaded.wpts : [];
-    if (!pts.length && up.length) pts.push(geo.getOrigin(), ...up.map((w) => geo.toGeo(w.n, w.e)));
+    if (!pts.length && up.length) pts.push(geo.getOrigin(), ...up.map(wptGeo));
     if (!pts.length || this.box.w < 10) return;
     let lo = [Infinity, Infinity];
     let hi = [-Infinity, -Infinity];
@@ -1119,7 +1128,7 @@ export class MissionPanel {
     const m = this.mis;
     const up = m && m.uploaded && Array.isArray(m.uploaded.wpts) ? m.uploaded.wpts : null;
     if (up && up.length) {
-      const pts = up.map((w) => geo.toGeo(w.n, w.e));
+      const pts = up.map(wptGeo);
       const start = this.trail.length ? geo.toGeo(this.trail[0].n, this.trail[0].e) : null; // where the mission began
       for (let i = 0; i < pts.length; i++) {
         const a = i === 0 ? start : pts[i - 1];

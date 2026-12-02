@@ -165,6 +165,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_FMS_PROXIMITY", (unsigned long)(FLT_FMS_PROXIMITY), 316ul, 2, "Aircraft closer to an obstacle than the proximity limit", "FMS OBST PROXIMITY" },
     { "fcs", "FLT_FMS_GA_BLOCKED", (unsigned long)(FLT_FMS_GA_BLOCKED), 317ul, 2, "Go-around blocked by an obstacle: hover", "FMS GA BLOCKED" },
     { "fcs", "FLT_LAW_GND_SPEED", (unsigned long)(FLT_LAW_GND_SPEED), 240ul, 1, "Forward-flight mode selected on ground speed less the last wind: no usable airspeed", "LAW ON GND SPEED" },
+    { "fcs", "FLT_FMS_ROUTE_TERRAIN", (unsigned long)(FLT_FMS_ROUTE_TERRAIN), 260ul, 2, "Route upload: a leg below its minimum safe altitude", "FMS ROUTE TERRAIN" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -356,6 +357,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 328u
+#define FAULT_ROWS 329u
 
 #endif /* FAULTS_TABLE_H */

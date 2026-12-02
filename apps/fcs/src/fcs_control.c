@@ -86,8 +86,7 @@ void fcs_proc_claw(void *arg)
     m->guid[GEQ_VY_INT] = p0->vy_int;
     m->guid[GEQ_VX_CMD] = p0->guid.vx_cmd;
     m->guid[GEQ_VY_CMD] = p0->guid.vy_cmd;
-    m->guid[GEQ_POS_N] = p0->pos_ref_n;
-    m->guid[GEQ_POS_E] = p0->pos_ref_e;
+    m->pos_ref = p0->pos_ref;
     m->guid[GEQ_ALT_REF] = p0->alt_ref;
     m->guid[GEQ_PSI_REF] = p0->psi_ref;
     m->guid[GEQ_SPD_REF] = p0->spd_ref;

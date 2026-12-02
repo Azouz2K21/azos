@@ -185,14 +185,6 @@ static uint16_t put_u32le(uint8_t *b, uint16_t at, uint32_t v)
     return (uint16_t)(at + BP_U32_BYTES);
 }
 
-/** Little-endian bytes of the IEEE-754 bits of a float. */
-static uint16_t put_f32le(uint8_t *b, uint16_t at, float f)
-{
-    uint32_t u;
-    memcpy(&u, &f, sizeof(u));
-    return put_u32le(b, at, u);
-}
-
 /** Mission data loader: serialise a route in the order of docs/icd/avionics-buses.md (the order
  *  of the route CRC, then the CRC). Returns the length. */
 static uint16_t route_serialise(const hal_route_t *r, uint8_t *b)
@@ -203,12 +195,16 @@ static uint16_t route_serialise(const hal_route_t *r, uint8_t *b)
     memset(b, 0, BP_ROUTE_BYTES_MAX);
     at = put_u32le(b, at, r->id);
     b[at++] = n;
-    at = put_f32le(b, at, r->elev);
+    at = put_u32le(b, at, (uint32_t)r->ref.lat);
+    at = put_u32le(b, at, (uint32_t)r->ref.lon);
+    at = put_u32le(b, at, (uint32_t)r->ref_elev_cm);
     for (i = 0; i < n; i++) {
-        at = put_f32le(b, at, r->wpt[i].n);
-        at = put_f32le(b, at, r->wpt[i].e);
-        at = put_f32le(b, at, r->wpt[i].alt);
-        at = put_f32le(b, at, r->wpt[i].spd);
+        at = put_u32le(b, at, (uint32_t)r->wpt[i].pos.lat);
+        at = put_u32le(b, at, (uint32_t)r->wpt[i].pos.lon);
+        at = put_u32le(b, at, (uint32_t)r->wpt[i].alt_cm);
+        at = put_u32le(b, at, (uint32_t)r->wpt[i].msa_cm);
+        b[at++] = (uint8_t)(r->wpt[i].spd_cms & BP_BYTE_MASK);
+        b[at++] = (uint8_t)(r->wpt[i].spd_cms >> BP_BITS_PER_BYTE);
         b[at++] = r->wpt[i].type;
     }
     return put_u32le(b, at, r->crc);

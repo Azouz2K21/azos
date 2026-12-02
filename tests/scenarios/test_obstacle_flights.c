@@ -95,7 +95,7 @@ static void s_example_scenarios(void)
         release();
         UT_ASSERT(W.mis.uploaded);
         UT_EQ(W.mis.obst_up.n, parts[i]);
-        UT_NEAR(W.mis.up.wpt[W.mis.up.n - 1u].e, 2000.0, 1e-3);
+        UT_NEAR(W.mis.loc.wpt[W.mis.loc.n - 1u].e, 2000.0, 1e-3);
         UT_ASSERT(!W.heli.crashed && !W.obs.collided);
         UT_EQ(W.obs.checks[1].res, OBS_RES_WAIT);
         engage();

@@ -101,6 +101,18 @@
  */
 #define FNP_FINITE_MAX 1.0e6f
 
+/**
+ * Distance north, south, east or west of the navigation anchor at which the anchor is moved to the
+ * aircraft, m.
+ *
+ * The position estimates are metres from the anchor on a plane (north = radius x latitude
+ * difference, east = that x cos(anchor latitude) x longitude difference). Within 500 m the plane
+ * differs from the sphere by 500 x 500 x tan(latitude) / radius: 3 cm at 35 deg, 11 cm at 70 deg,
+ * and single precision resolves 0.03 mm, at any distance from the start of the flight. Valid range
+ * 50.0 .. 5000.0 m. Source: analysis: long-range-navigation.md section 3.
+ */
+#define FNP_ANCHOR_D 500.0f
+
 /* ---- Vertical complementary filter (inertial + GNSS, barometric back-up) --------------------- */
 
 /**
