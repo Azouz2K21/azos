@@ -247,6 +247,7 @@ typedef struct {
     uint8_t hull_burst;                 /**< Definitions still to send at once (an IG connected). */
     bool collide_off;                   /**< "ig collide off": contacts and the terrain check do nothing. */
     bool ig_solid;                      /**< The IG reports contacts and checks start spots (IG state). */
+    bool ig_no_scenery;                 /**< The IG's scenery did not load where the aircraft is (IG state). */
     bool coll_armed;                    /**< The hull has been clear since the start: a contact counts. */
     double coll_clear_t;                /**< Wall time since which the hull is clear (or the start). */
     uint32_t coll_start;                /**< world_t start_serial coll_clear_t belongs to. */

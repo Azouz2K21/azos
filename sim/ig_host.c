@@ -1701,6 +1701,7 @@ static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
     ig->ig_sound_on = (f & IG_EVT_SOUND_ON) != 0u;
     ig->ig_menu_avail = (f & IG_EVT_MENU_AVAIL) != 0u;
     ig->ig_solid = (f & IG_EVT_SOLID) != 0u;
+    ig->ig_no_scenery = (f & IG_EVT_NO_SCENERY) != 0u;
     view = (int)((f >> IG_EVT_VIEW_SHIFT) & IG_EVT_VIEW_MASK);
     if (view == (int)ig->view) {
         ig->view_wait = 0u; /* the IG shows the host's view */
@@ -2177,7 +2178,7 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              "\"hot\":{\"valid\":%s,\"msl\":%s,\"local\":%s,\"agl\":%s,\"age\":%s},"
              "\"origin\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f},"
              "\"ground\":{\"source\":\"%s\",\"corr\":%.2f,\"target\":%.2f,\"answers\":%u},"
-             "\"menu\":{\"avail\":%s,\"open\":%s},\"sound\":%s,\"volume\":%.2f,\"ig_view\":\"%s\","
+             "\"menu\":{\"avail\":%s,\"open\":%s},\"sound\":%s,\"volume\":%.2f,\"ig_view\":\"%s\",\"no_scenery\":%s,"
              "\"solid\":{\"ig\":%s,\"collide\":%s,\"armed\":%s,\"segments\":%u,\"contacts\":%u,\"crashes\":%u,"
              "\"spot\":{\"check\":%s,\"pending\":%s,\"result\":\"%s\",\"moved\":%.1f}}}",
              ig->enabled ? "true" : "false", ig->enabled ? ig->addr_text : "", (unsigned)ig->local_port,
@@ -2193,7 +2194,7 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              (unsigned)ig->ground_answers, ig_host_menu_available(ig) ? "true" : "false",
              (ig->connected && ig->ig_menu_open) ? "true" : "false", ig_host_plays_aural(ig) ? "true" : "false",
              ig->ig_volume, (ig->ig_view >= 0) ? ig_host_view_name((ig_view_mode_t)ig->ig_view) : "",
-             (ig->connected && ig->ig_solid) ? "true" : "false", ig->collide_off ? "false" : "true",
+             (ig->connected && ig->ig_no_scenery) ? "true" : "false", (ig->connected && ig->ig_solid) ? "true" : "false", ig->collide_off ? "false" : "true",
              ig->coll_armed ? "true" : "false", (unsigned)ig->hull_n, (unsigned)ig->contacts, (unsigned)ig->scenery_crashes,
              ig->spot_off ? "false" : "true", ig->spot_pending ? "true" : "false",
              k_spot_results[(ig->spot_result < (uint8_t)IG_SPOT_RESULTS) ? ig->spot_result : 0u], ig->spot_dist);

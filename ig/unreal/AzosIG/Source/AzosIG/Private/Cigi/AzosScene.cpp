@@ -44,6 +44,58 @@ namespace AzosScene
 		return S;
 	}
 
+	const char* ApModeName(uint32_t Bit)
+	{
+		static const char* const Names[ApModes] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND", "FMS" };
+		for (int I = 0; I < ApModes; ++I)
+		{
+			if (Bit == (1u << I))
+			{
+				return Names[I];
+			}
+		}
+		return "---";
+	}
+
+	FPilotAids DecodePilotAids(const AzosCigi::FComponent& C)
+	{
+		FPilotAids A;
+		const uint32_t F = C.Data[1];
+		A.bRequests = C.State != 0 && (F & AidsRequests) != 0u;
+		A.bModesValid = (F & AidsFcs) != 0u;
+		A.bGuide = (F & AidsGuide) != 0u;
+		A.bAdvice = (F & AidsAdvice) != 0u;
+		A.bHelp = (F & AidsHelp) != 0u;
+		A.Modes = A.bModesValid ? (C.Data[0] & ((1u << ApModes) - 1u)) : 0u;
+		return A;
+	}
+
+	FEngine DecodeEngine(const AzosCigi::FComponent& C)
+	{
+		FEngine E;
+		E.bRunning = C.State != 0;
+		E.N1Pct = AzosCigi::FloatFromWord(C.Data[0]);
+		E.TotC = AzosCigi::FloatFromWord(C.Data[1]);
+		E.TorquePct = AzosCigi::FloatFromWord(C.Data[2]);
+		E.Switch = (C.Data[3] >= 1u && C.Data[3] <= 3u) ? static_cast<int>(C.Data[3]) - 1 : Unknown;
+		E.State = (C.Data[4] >= 1u && C.Data[4] <= static_cast<uint32_t>(EngineStates)) ? static_cast<int>(C.Data[4]) - 1 : Unknown;
+		return E;
+	}
+
+	const char* SwitchName(int Switch)
+	{
+		static const char* const Names[] = { "OFF", "IDLE", "FLY" };
+		return (Switch >= SwitchOff && Switch <= SwitchFly) ? Names[Switch] : "---";
+	}
+
+	const char* EngineWord(int State)
+	{
+		// OFF, CRANK, LIGHTOFF, ACCEL, IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR, ABORT, FAILED
+		static const char* const Words[EngineStates] = { "OFF", "STARTING", "STARTING", "STARTING", "IDLE", "FLY", "FLY (OEI)",
+			"RELIGHT", "STOPPING", "ABORTED", "ABORTED", "FAILED" };
+		return (State >= 0 && State < EngineStates) ? Words[State] : "---";
+	}
+
 	int DecodeText(const AzosCigi::FComponent& C, char* Out)
 	{
 		int N = 0;

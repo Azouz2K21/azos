@@ -74,6 +74,9 @@ namespace
 	constexpr double ModelLeverRestDeg = 6.0;      // and collective lever, bottom and travel
 	constexpr double ModelLeverRangeDeg = 17.0;
 	const double ModelPedalDeg = FMath::RadiansToDegrees(FMath::Atan(0.06 / 0.17)); // pad 0.06 m on a 0.17 m arm
+	// the engine control switches about the panel's normal: OFF, IDLE, FLY (ENG_STRIP.SW_DEG of
+	// groundstation/js/visual_config.js)
+	constexpr double ModelSwitchDeg[3] = { 60.0, 0.0, -60.0 };
 	constexpr double SearchlightTiltDeg = -20.0;
 	constexpr int32 MaxTailBlades = 32;
 	constexpr float UnlitGlow = 800.0f;            // self-lit materials (displays): about 800 nit
@@ -360,6 +363,14 @@ bool AAzosHelicopter::BuildGltfModel()
 	GltfPedals = { GltfNode(TEXT("ck_pedal_left_l")), GltfNode(TEXT("ck_pedal_left_r")), GltfNode(TEXT("ck_pedal_right_l")),
 		GltfNode(TEXT("ck_pedal_right_r")) };
 	GltfPilot = GltfNode(TEXT("pilot"));
+	GltfEngSwitches.Reset();
+	for (const TCHAR* Name : { TEXT("ck_eng_switch_1"), TEXT("ck_eng_switch_2") })
+	{
+		if (USceneComponent* C = GltfNode(Name))
+		{
+			GltfEngSwitches.Add(C);
+		}
+	}
 	for (int32 K = 0; K < 2; ++K)
 	{
 		if (const USceneComponent* E = GltfNode(K == 0 ? TEXT("engine_left_exhaust") : TEXT("engine_right_exhaust")))
@@ -1088,6 +1099,15 @@ void AAzosHelicopter::ApplyGltfParts(const FAzosHostState& S, double Now)
 		for (USceneComponent* C : GltfTailBlades)
 		{
 			SetJoint(C, FileRotation(FileY, A->Roll));
+		}
+	}
+
+	// The engine control switches where the simulator has them (an older one does not say: they stay)
+	for (int32 K = 0; K < GltfEngSwitches.Num() && K < 2; ++K)
+	{
+		if (S.EngineSwitch[K] >= AzosScene::SwitchOff && S.EngineSwitch[K] <= AzosScene::SwitchFly)
+		{
+			SetJoint(GltfEngSwitches[K], FileRotation(FileZ, ModelSwitchDeg[S.EngineSwitch[K]]));
 		}
 	}
 

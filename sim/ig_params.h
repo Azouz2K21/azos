@@ -1826,6 +1826,14 @@
 #define IG_EVT_SOLID 32u
 
 /**
+ * IG state flags, bit 6: the IG's scenery did not load where the aircraft is (network): it draws
+ * flat ground at the simulator's height (status ig.no_scenery, the overlay page's note).
+ *
+ * Valid range 64 .. 64. Source: icd: docs/icd/cigi-ig.md (Solid scenery). Status: assumed.
+ */
+#define IG_EVT_NO_SCENERY 64u
+
+/**
  * Skids higher than this above the ground: the aircraft is in the air for the start check, m.
  *
  * Valid range 0.1 .. 10.0 m. Source: design. Status: assumed.
@@ -1954,6 +1962,7 @@ AZOS_STATIC_ASSERT(((IG_STATE_FLAG_CHECK) >= 2u) && ((IG_STATE_FLAG_CHECK) <= 2u
 AZOS_STATIC_ASSERT(((IG_STATE_FLAG_MOVED) >= 4u) && ((IG_STATE_FLAG_MOVED) <= 4u), prm_IG_STATE_FLAG_MOVED);
 AZOS_STATIC_ASSERT(((IG_STATE_FLAG_SIM_GROUND) >= 8u) && ((IG_STATE_FLAG_SIM_GROUND) <= 8u), prm_IG_STATE_FLAG_SIM_GROUND);
 AZOS_STATIC_ASSERT(((IG_EVT_SOLID) >= 32u) && ((IG_EVT_SOLID) <= 32u), prm_IG_EVT_SOLID);
+AZOS_STATIC_ASSERT(((IG_EVT_NO_SCENERY) >= 64u) && ((IG_EVT_NO_SCENERY) <= 64u), prm_IG_EVT_NO_SCENERY);
 AZOS_STATIC_ASSERT((IG_AIDS_PHASE) <= 5u, prm_IG_AIDS_PHASE);
 AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_REQUESTS) >= 1u) && ((IG_AIDS_FLAG_REQUESTS) <= 1u), prm_IG_AIDS_FLAG_REQUESTS);
 AZOS_STATIC_ASSERT(((IG_AIDS_FLAG_FCS) >= 2u) && ((IG_AIDS_FLAG_FCS) <= 2u), prm_IG_AIDS_FLAG_FCS);

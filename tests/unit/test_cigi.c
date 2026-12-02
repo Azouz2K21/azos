@@ -2552,6 +2552,19 @@ static void t_pilot_aids(void)
     ASK(IG_REQ_ADVICE_ON);
     UT_ASSERT(next_cmd(&ig)[0] == '\0');
 #undef ASK
+    /* the IG's scenery did not load where the aircraft is: the status says so (the overlay's note) */
+    {
+        static char json[IG_STATUS_JSON_MAX];
+        n = ig_state_message(in, sizeof(in), 4, fl | IG_EVT_NO_SCENERY, req(serial - 1u, IG_REQ_ADVICE_ON), false, 0.0);
+        ig_host_receive(&ig, &W, in, n, 9.0);
+        ig_host_status_json(&ig, &W, 9.0, json, sizeof(json));
+        UT_ASSERT(strstr(json, "\"no_scenery\":true") != NULL);
+        n = ig_state_message(in, sizeof(in), 4, fl, req(serial - 1u, IG_REQ_ADVICE_ON), false, 0.0);
+        ig_host_receive(&ig, &W, in, n, 9.1);
+        ig_host_status_json(&ig, &W, 9.1, json, sizeof(json));
+        UT_ASSERT(strstr(json, "\"no_scenery\":false") != NULL);
+        UT_ASSERT(next_cmd(&ig)[0] == '\0');
+    }
 }
 
 void suite_cigi(void);

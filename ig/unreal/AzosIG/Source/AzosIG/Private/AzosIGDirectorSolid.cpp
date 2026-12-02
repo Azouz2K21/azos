@@ -85,6 +85,7 @@ namespace
 	constexpr float CoverTitlePx = 40.0f;
 	constexpr float CoverTextPx = 18.0f;
 	constexpr float NotePx = 20.0f;
+	constexpr double FirstHintS = 8.0;       // "OPTIONS / Esc: menu and help" after the first picture
 	const FLinearColor CoverColor(0.012f, 0.016f, 0.022f, 1.0f);
 	const FLinearColor CoverTitle(0.92f, 0.93f, 0.90f);
 	const FLinearColor CoverText(0.60f, 0.63f, 0.66f);
@@ -559,6 +560,12 @@ void AAzosIGDirector::UpdateStartCheck(double Now)
 	{
 		bCover = false;
 		UE_LOG(LogAzosIG, Display, TEXT("Scenery loaded: the picture is shown after %.1f s (tiles %.0f %% loaded)"), Now - CoverSince, TilesLoadedPct());
+		if (!bHintShown)
+		{
+			// the first picture: where the menu and the help are
+			bHintShown = true;
+			ShowNote(TEXT("OPTIONS / Esc: menu and help"), Now, FirstHintS);
+		}
 		if (bMovedNoteDue && Host.bHaveSim && Host.Sim.bStartMoved)
 		{
 			ShowNote(FString::Printf(TEXT("The start spot was not clear (%s): the aircraft was moved %.0f m to the nearest clear spot"),
@@ -787,6 +794,8 @@ void AAzosIGDirector::DrawOverlay(UCanvas* Canvas)
 		Flash.BlendMode = SE_BLEND_Translucent;
 		Canvas->DrawItem(Flash);
 	}
+	// the pilot guidance (advice, state notes, the help card) under the IG's own notes
+	DrawGuidePage(Canvas);
 	// while the scenery under the aircraft is missing the picture says so, for as long as it lasts
 	const FString Shown = bFallbackGround ? FString(TEXT("SCENERY NOT LOADED here (network): flat ground at the simulator's height")) : Note;
 	if (Font != nullptr && (bFallbackGround || Now < NoteUntil) && !Shown.IsEmpty())

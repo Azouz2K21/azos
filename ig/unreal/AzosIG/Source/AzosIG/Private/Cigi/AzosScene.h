@@ -60,6 +60,60 @@ namespace AzosScene
 		void Clear();
 	};
 
+	// Pilot aids (System class, component 8; docs/icd/cigi-ig.md "Pilot aids"): Data 2 flags
+	constexpr uint16_t CompPilotAids = 8;
+	constexpr uint32_t AidsRequests = 1u; // the simulator takes the menu's requests 9-21
+	constexpr uint32_t AidsFcs = 2u;      // Data 1 holds the flight computers' engaged modes
+	constexpr uint32_t AidsGuide = 4u;    // the pilot guidance is there (help card, advice)
+	constexpr uint32_t AidsAdvice = 8u;   // its advice is on
+	constexpr uint32_t AidsHelp = 16u;    // the help card is shown
+	// Data 1: the flight computers' autopilot mode bits (AP_* of apps/fcs/include/fcs_types.h)
+	constexpr int ApModes = 8;
+	constexpr uint32_t ApAlt = 1u;
+	constexpr uint32_t ApHdg = 2u;
+	constexpr uint32_t ApSpd = 4u;
+	constexpr uint32_t ApNav = 8u;
+	constexpr uint32_t ApHover = 16u;
+	constexpr uint32_t ApAutoTo = 32u;
+	constexpr uint32_t ApAutoLand = 64u;
+	constexpr uint32_t ApFms = 128u;
+	/** The name of an autopilot mode bit as the PFD's mode annunciator shows it ("ALT" .. "FMS"). */
+	const char* ApModeName(uint32_t Bit);
+	struct FPilotAids
+	{
+		bool bRequests = false;   // the menu's engine, autopilot, help and advice rows work
+		bool bModesValid = false; // Modes is the flight computers' (else not known)
+		bool bGuide = false;
+		bool bAdvice = false;
+		bool bHelp = false;
+		uint32_t Modes = 0;
+	};
+	FPilotAids DecodePilotAids(const AzosCigi::FComponent& C);
+
+	// Engine components (Entity class, components 5 and 6): Data 4 the engine control switch + 1,
+	// Data 5 the engine control state + 1 (0: not given)
+	constexpr int Unknown = -1;
+	constexpr int SwitchOff = 0;
+	constexpr int SwitchIdle = 1;
+	constexpr int SwitchFly = 2;
+	constexpr int EngineStates = 12; // fcs_eng_state_t: OFF .. FAILED
+	struct FEngine
+	{
+		bool bRunning = false;
+		float N1Pct = 0.0f;
+		float TotC = 0.0f;
+		float TorquePct = 0.0f;
+		int Switch = Unknown; // SwitchOff, SwitchIdle, SwitchFly
+		int State = Unknown;  // fcs_eng_state_t
+	};
+	FEngine DecodeEngine(const AzosCigi::FComponent& C);
+	/** The switch position: "OFF", "IDLE", "FLY" ("---" when not known). */
+	const char* SwitchName(int Switch);
+	/** The engine control state in the pilot's words, as the ground station's displays say it
+	 *  (engineWord in groundstation/js/engines.js): OFF, STARTING, IDLE, FLY, FLY (OEI), RELIGHT,
+	 *  STOPPING, ABORTED, FAILED ("---" when not known). */
+	const char* EngineWord(int State);
+
 	// Materials of the scenery: Material Mask bits of a segment definition, Material Code of a report
 	constexpr uint32_t MaterialTerrain = 1u;
 	constexpr uint32_t MaterialBuilding = 2u;

@@ -240,8 +240,11 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			else if (C.Id == CompEngine1 || C.Id == CompEngine2)
 			{
 				const int32 E = C.Id - CompEngine1;
-				S.bEngineRunning[E] = C.State != 0;
-				S.EngineN1[E] = AzosCigi::FloatFromWord(C.Data[0]);
+				const AzosScene::FEngine Eng = AzosScene::DecodeEngine(C);
+				S.bEngineRunning[E] = Eng.bRunning;
+				S.EngineN1[E] = Eng.N1Pct;
+				S.EngineSwitch[E] = Eng.Switch;
+				S.EngineState[E] = Eng.State;
 			}
 			else if (C.Id == CompRotor)
 			{
@@ -276,6 +279,11 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 		else if (C.Class == ClassSystem && C.Id == CompSysCrashText)
 		{
 			(void)S.Crash.Take(C);
+		}
+		else if (C.Class == ClassSystem && C.Id == AzosScene::CompPilotAids)
+		{
+			S.Aids = AzosScene::DecodePilotAids(C);
+			S.bHaveAids = true;
 		}
 		else if (C.Class == ClassView && C.Id == CompViewMode)
 		{
