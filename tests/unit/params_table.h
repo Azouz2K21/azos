@@ -820,7 +820,9 @@ static const prm_row_t k_param_rows[] = {
     { "HAL_BUS_MAX", (double)(HAL_BUS_MAX), 1024.0, 1.0, 65535.0, 0 },
     { "HAL_MAINT_MAX", (double)(HAL_MAINT_MAX), 96.0, 2.0, 255.0, 0 },
     { "HAL_ROUTE_MAX", (double)(HAL_ROUTE_MAX), 16.0, 2.0, 255.0, 0 },
+    { "HAL_OBST_MAX", (double)(HAL_OBST_MAX), 32.0, 1.0, 255.0, 0 },
     { "HAL_WORD_PAD_BYTES", (double)(HAL_WORD_PAD_BYTES), 3.0, 3.0, 3.0, 0 },
+    { "HAL_OBST_PAD_BYTES", (double)(HAL_OBST_PAD_BYTES), 2.0, 2.0, 2.0, 0 },
     { "BP_BITS_PER_BYTE", (double)(BP_BITS_PER_BYTE), 8.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MASK", (double)(BP_BYTE_MASK), 255.0, 0.0, 4294967295.0, 0 },
     { "BP_BYTE_MSB", (double)(BP_BYTE_MSB), 128.0, 0.0, 4294967295.0, 0 },
@@ -1066,6 +1068,7 @@ static const prm_row_t k_param_rows[] = {
     { "BP_DOC_FUEL1", (double)(BP_DOC_FUEL1), 976.0, 0.0, 4294967295.0, 0 },
     { "BP_DOC_FUEL2", (double)(BP_DOC_FUEL2), 977.0, 0.0, 4294967295.0, 0 },
     { "BP_DOC_ROUTE", (double)(BP_DOC_ROUTE), 992.0, 0.0, 4294967295.0, 0 },
+    { "BP_DOC_OBST", (double)(BP_DOC_OBST), 993.0, 0.0, 16383.0, 0 },
     { "BP_DLC_CMD", (double)(BP_DLC_CMD), 4.0, 0.0, 4294967295.0, 0 },
     { "BP_DLC_SHORT", (double)(BP_DLC_SHORT), 6.0, 0.0, 4294967295.0, 0 },
     { "BP_DLC_FULL", (double)(BP_DLC_FULL), 8.0, 0.0, 4294967295.0, 0 },
@@ -1079,6 +1082,7 @@ static const prm_row_t k_param_rows[] = {
     { "BP_DRV_PERIOD_US", (double)(BP_DRV_PERIOD_US), 100000.0, 0.0, 4294967295.0, 0 },
     { "BP_FUEL_PERIOD_US", (double)(BP_FUEL_PERIOD_US), 200000.0, 0.0, 4294967295.0, 0 },
     { "BP_ROUTE_PERIOD_US", (double)(BP_ROUTE_PERIOD_US), 5000.0, 0.0, 4294967295.0, 0 },
+    { "BP_OBST_PERIOD_US", (double)(BP_OBST_PERIOD_US), 10000.0, 5000.0, 1000000.0, 0 },
     { "BP_CMD_TMO_US", (double)(BP_CMD_TMO_US), 18750.0, 0.0, 4294967295.0, 0 },
     { "BP_F_ACT_ENGAGE", (double)(BP_F_ACT_ENGAGE), 16.0, 0.0, 4294967295.0, 0 },
     { "BP_F_ACT_RESET", (double)(BP_F_ACT_RESET), 32.0, 0.0, 4294967295.0, 0 },
@@ -1107,6 +1111,17 @@ static const prm_row_t k_param_rows[] = {
     { "BP_ROUTE_BYTES_MAX", (double)(BP_ROUTE_BYTES_MAX), 285.0, 0.0, 4294967295.0, 0 },
     { "BP_ROUTE_N_BYTE", (double)(BP_ROUTE_N_BYTE), 4.0, 0.0, 4294967295.0, 0 },
     { "BP_ROUTE_ELEV_BYTE", (double)(BP_ROUTE_ELEV_BYTE), 5.0, 0.0, 4294967295.0, 0 },
+    { "BP_OBST_HDR_BYTES", (double)(BP_OBST_HDR_BYTES), 5.0, 5.0, 5.0, 0 },
+    { "BP_OBST_N_BYTE", (double)(BP_OBST_N_BYTE), 4.0, 4.0, 4.0, 0 },
+    { "BP_OBST_REC_BYTES", (double)(BP_OBST_REC_BYTES), 30.0, 30.0, 30.0, 0 },
+    { "BP_OBST_CRC_BYTES", (double)(BP_OBST_CRC_BYTES), 4.0, 4.0, 4.0, 0 },
+    { "BP_OBST_BYTES_MAX", (double)(BP_OBST_BYTES_MAX), 969.0, 969.0, 969.0, 0 },
+    { "BP_OBST_SEGS_MAX", (double)(BP_OBST_SEGS_MAX), 194.0, 1.0, 255.0, 0 },
+    { "BP_OBST_POS_MAX", (double)(BP_OBST_POS_MAX), 200000.0, 1000.0, 1000000.0, 1 },
+    { "BP_OBST_SIZE_MAX", (double)(BP_OBST_SIZE_MAX), 5000.0, 1.0, 100000.0, 1 },
+    { "BP_OBST_ALT_MIN", (double)(BP_OBST_ALT_MIN), -1000.0, -10000.0, 0.0, 1 },
+    { "BP_OBST_ALT_MAX", (double)(BP_OBST_ALT_MAX), 10000.0, 100.0, 20000.0, 1 },
+    { "BP_OBST_HDG_MAX", (double)(BP_OBST_HDG_MAX), 360.0, 360.0, 360.0, 1 },
     { "BP_U32_BYTES", (double)(BP_U32_BYTES), 4.0, 0.0, 4294967295.0, 0 },
     { "BP_MCE_STATE_SHIFT", (double)(BP_MCE_STATE_SHIFT), 8.0, 0.0, 4294967295.0, 0 },
     { "BP_MCE_STATE_MASK", (double)(BP_MCE_STATE_MASK), 3.0, 0.0, 4294967295.0, 0 },
@@ -3112,6 +3127,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3043u
+#define PRM_ROWS 3058u
 
 #endif /* PARAMS_TABLE_H */

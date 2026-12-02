@@ -1854,6 +1854,14 @@
 #define BP_DOC_ROUTE 0x3E0u
 
 /**
+ * CAN-B, MDL -> FCC: obstacle list, one segment per frame.
+ *
+ * The next data object code of the mission data loader after the route segment. Valid range 0 ..
+ * 0x3FFF. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (obstacle segment).
+ */
+#define BP_DOC_OBST 0x3E1u
+
+/**
  * Commands: CRC, counter/flags, one 16-bit field.
  *
  * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
@@ -1958,6 +1966,16 @@
 #define BP_ROUTE_PERIOD_US 5000u
 
 /**
+ * Obstacle segment, us.
+ *
+ * 100 Hz: a full list of HAL_OBST_MAX obstacles (194 segments) every 1.94 s, an empty list every 20
+ * ms; 3.2 % of CAN-B, so the bus stays within its 50 % design load (46.8 %). Valid range 5000 ..
+ * 1000000 us. Source: analysis: docs/icd/avionics-buses.md section 3, bus load and message
+ * catalogue.
+ */
+#define BP_OBST_PERIOD_US 10000u
+
+/**
  * A node drops a lane command channel after 3 minor frames, us.
  *
  * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
@@ -2038,7 +2056,8 @@
 #define BP_F_ENG_VALVE 0x40u
 
 /**
- * Sensor data messages: data valid; route segment: a route is loaded.
+ * Sensor data messages: data valid; route segment: a route is loaded; obstacle segment: an obstacle
+ * list is loaded.
  *
  * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (flags, byte 1 bits 4-7).
  * Status: imported.
@@ -2110,7 +2129,7 @@
 #define BP_FUEL_XFER_BIT 0x0010u
 
 /**
- * Byte holding the segment index.
+ * Byte holding the segment index (route and obstacle segments).
  *
  * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
@@ -2118,7 +2137,7 @@
 #define BP_ROUTE_SEG_BYTE 2u
 
 /**
- * First route byte of a segment.
+ * First route or obstacle list byte of a segment.
  *
  * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
  * imported.
@@ -2126,7 +2145,7 @@
 #define BP_ROUTE_DATA_BYTE 3u
 
 /**
- * Route bytes per segment.
+ * Route or obstacle list bytes per segment.
  *
  * Source: icd: docs/icd/avionics-buses.md section 3, route segments (five route bytes per segment).
  * Status: imported.
@@ -2180,6 +2199,90 @@
  * imported.
  */
 #define BP_ROUTE_ELEV_BYTE 5u
+
+/**
+ * Serialised obstacle list header: upload number (4), obstacle count (1), bytes.
+ *
+ * Valid range 5 .. 5 bytes. Source: icd: docs/icd/avionics-buses.md section 3, obstacle segments.
+ */
+#define BP_OBST_HDR_BYTES 5u
+
+/**
+ * Offset of the obstacle count in the serialised obstacle list.
+ *
+ * Valid range 4 .. 4. Source: icd: docs/icd/avionics-buses.md section 3, obstacle segments.
+ */
+#define BP_OBST_N_BYTE 4u
+
+/**
+ * Serialised obstacle: kind (1), north, east, half length, half width, heading, bottom, top (4
+ * each), group (1), bytes.
+ *
+ * Valid range 30 .. 30 bytes. Source: icd: docs/icd/avionics-buses.md section 3, obstacle segments.
+ */
+#define BP_OBST_REC_BYTES 30u
+
+/**
+ * Serialised CRC-32 of the obstacle list, bytes.
+ *
+ * Valid range 4 .. 4 bytes. Source: icd: docs/icd/avionics-buses.md section 3, obstacle segments.
+ */
+#define BP_OBST_CRC_BYTES 4u
+
+/**
+ * Longest serialised obstacle list, bytes.
+ *
+ * 5 + HAL_OBST_MAX x 30 + 4. Valid range 969 .. 969 bytes. Source: icd: docs/icd/avionics-buses.md
+ * section 3, obstacle segments (32 obstacles, 969 bytes).
+ */
+#define BP_OBST_BYTES_MAX 969u
+
+/**
+ * Segments of the longest obstacle list (five bytes each); the segment index is one byte, count.
+ *
+ * Valid range 1 .. 255 count. Source: icd: docs/icd/avionics-buses.md section 3, obstacle segments
+ * (194 segments).
+ */
+#define BP_OBST_SEGS_MAX 194u
+
+/**
+ * Largest distance of an obstacle centre from the origin, north or east, m.
+ *
+ * The range the flight management accepts for a waypoint (FMS_POS_MAX). Valid range 1000.0 ..
+ * 1000000.0 m. Source: design: same limit as the route waypoints (HLR-FCS-121).
+ */
+#define BP_OBST_POS_MAX 200000.0f
+
+/**
+ * Largest half length or half width (radius) of an obstacle, m.
+ *
+ * A 10 km wall or block; anything larger is an area, not an obstacle. Valid range 1.0 .. 100000.0
+ * m. Source: design: obstacle model, docs/icd/avionics-buses.md section 3.
+ */
+#define BP_OBST_SIZE_MAX 5000.0f
+
+/**
+ * Lowest bottom of an obstacle above the route's origin elevation, m.
+ *
+ * An obstacle standing in a valley below the origin. Valid range -10000.0 .. 0.0 m. Source: design:
+ * obstacle model, docs/icd/avionics-buses.md section 3.
+ */
+#define BP_OBST_ALT_MIN (-1000.0f)
+
+/**
+ * Highest top of an obstacle above the route's origin elevation, m.
+ *
+ * Valid range 100.0 .. 20000.0 m. Source: design: obstacle model, docs/icd/avionics-buses.md
+ * section 3.
+ */
+#define BP_OBST_ALT_MAX 10000.0f
+
+/**
+ * Heading of an obstacle's length axis: from 0 to below this value, deg.
+ *
+ * Valid range 360.0 .. 360.0 deg. Source: definition: a full turn.
+ */
+#define BP_OBST_HDG_MAX 360.0f
 
 /**
  * Bytes of a 32-bit value, bytes.
@@ -2302,7 +2405,7 @@
 #define BP_NF_FULL 3u
 
 /**
- * Fields of a route segment.
+ * Fields of a route or obstacle segment.
  *
  * bytes, not fields. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (route
  * segment: bytes, no 16-bit fields). Status: imported.
@@ -3951,6 +4054,14 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT((BP_DOC_OBST) <= (0x3FFF), prm_BP_DOC_OBST);
+AZOS_STATIC_ASSERT(((BP_OBST_PERIOD_US) >= 5000u) && ((BP_OBST_PERIOD_US) <= 1000000u), prm_BP_OBST_PERIOD_US);
+AZOS_STATIC_ASSERT(((BP_OBST_HDR_BYTES) >= 5u) && ((BP_OBST_HDR_BYTES) <= 5u), prm_BP_OBST_HDR_BYTES);
+AZOS_STATIC_ASSERT(((BP_OBST_N_BYTE) >= 4u) && ((BP_OBST_N_BYTE) <= 4u), prm_BP_OBST_N_BYTE);
+AZOS_STATIC_ASSERT(((BP_OBST_REC_BYTES) >= 30u) && ((BP_OBST_REC_BYTES) <= 30u), prm_BP_OBST_REC_BYTES);
+AZOS_STATIC_ASSERT(((BP_OBST_CRC_BYTES) >= 4u) && ((BP_OBST_CRC_BYTES) <= 4u), prm_BP_OBST_CRC_BYTES);
+AZOS_STATIC_ASSERT(((BP_OBST_BYTES_MAX) >= 969u) && ((BP_OBST_BYTES_MAX) <= 969u), prm_BP_OBST_BYTES_MAX);
+AZOS_STATIC_ASSERT(((BP_OBST_SEGS_MAX) >= 1u) && ((BP_OBST_SEGS_MAX) <= 255u), prm_BP_OBST_SEGS_MAX);
 AZOS_STATIC_ASSERT((BP_ENG1_F_N1) <= 2u, prm_BP_ENG1_F_N1);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TOT) <= 2u, prm_BP_ENG1_F_TOT);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TORQUE) <= 2u, prm_BP_ENG1_F_TORQUE);

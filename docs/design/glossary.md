@@ -748,7 +748,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 83 headers: every `typedef struct`, 179 structures with 2207 fields. Unit and meaning come from the comment of each field.
+Generated from 83 headers: every `typedef struct`, 181 structures with 2225 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1968,6 +1968,31 @@ Generated from 83 headers: every `typedef struct`, 179 structures with 2207 fiel
 | `wpt` | `hal_wpt_t[HAL_ROUTE_MAX]` |  | Waypoints in flying order |
 | `crc` | `azos_u32` |  | CRC-32 of the serialised fields (fcs_fms_route_crc) |
 
+**`hal_obst_t`**: One obstacle: a vertical prism from bottom to top, in the local north-east frame and above the origin elevation of the route it was uploaded with (docs/icd/avionics-buses.md section 3, obstacle segments). A bottom above 0 leaves a gap under it (a bridge, an overhang or the roof of a tunnel).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `kind` | `azos_u8` |  | HAL_OBST_\* |
+| `group` | `azos_u8` |  | Editor group (0 = none): the walls and roof of one channel share it. The flight software does not use it |
+| `pad` | `azos_u8[HAL_OBST_PAD_BYTES]` |  | Alignment (zero): the obstacle is 32 bytes |
+| `n` | `azos_f32` | m | Centre (frame and origin of the route waypoints) |
+| `e` | `azos_f32` | m | Centre (frame and origin of the route waypoints) |
+| `half_len` | `azos_f32` | m | Half length along the heading (cylinder: the radius) |
+| `half_wid` | `azos_f32` | m | Half width across the heading (cylinder: equal to half_len, which alone sets the shape) |
+| `hdg_deg` | `azos_f32` | deg | Heading of the length axis from true north (0 to below 360) |
+| `bottom` | `azos_f32` | m | Bottom above the route's origin elevation |
+| `top` | `azos_f32` | m | Top above the route's origin elevation (above the bottom) |
+
+**`hal_obstacles_t`**: The obstacle list uploaded by the mission data loader with a route.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `id` | `azos_u32` |  | Upload number: that of the route it was uploaded with; 0 = none |
+| `n` | `azos_u8` |  | Obstacles used (0: an empty list was uploaded) |
+| `pad` | `azos_u8[HAL_WORD_PAD_BYTES]` |  | Alignment (zero) |
+| `obst` | `hal_obst_t[HAL_OBST_MAX]` |  | Obstacles; unused entries zero |
+| `crc` | `azos_u32` |  | CRC-32 of the serialised fields (obst_icd_crc, hal/drivers/obst_icd.h) |
+
 **`hal_imu_t`**: Inertial measurement unit (body axes x forward, y right, z down).
 
 | Field | Type | Unit | Meaning |
@@ -2213,6 +2238,7 @@ Generated from 83 headers: every `typedef struct`, 179 structures with 2207 fiel
 | `inceptor_cue_write` | `hal_status_t (*)(void *ctx, const hal_inceptor_cue_t *cue)` |  | Drive the active-inceptor tactile cues (collective soft stop and detent, shaker) |
 | `mag_read` | `hal_status_t (*)(void *ctx, hal_mag_t *out)` |  | Read the magnetometer (may be NULL on a platform without one) |
 | `route_read` | `hal_status_t (*)(void *ctx, hal_route_t *out)` |  | Latest flight-management route from the mission data loader (HAL_E_INVALID: none) |
+| `obstacles_read` | `hal_status_t (*)(void *ctx, hal_obstacles_t *out)` |  | Latest obstacle list from the mission data loader, checked (HAL_E_INVALID: none uploaded, or the last upload was refused) |
 
 **`hal_t`**: A HAL instance: operations and their context.
 
@@ -3854,6 +3880,8 @@ Generated from 83 headers: every `typedef struct`, 179 structures with 2207 fiel
 | `uploaded` | `bool` |  | A route has been uploaded |
 | `next_id` | `uint32_t` |  | Last upload number used |
 | `corrupt` | `uint8_t` |  | Lane bits whose copy carries a corrupted CRC (fault injection) |
+| `obst_up` | `hal_obstacles_t` |  | Obstacle list uploaded with the route (same upload number; empty when the flight computers are not told of the obstacles) |
+| `obst_corrupt` | `uint8_t` |  | Lane bits whose copy of the obstacle list carries a corrupted CRC (fault injection) |
 
 **`world_t`**: Whole simulation.
 
@@ -3920,7 +3948,7 @@ Generated from 83 headers: every `typedef struct`, 179 structures with 2207 fiel
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 135 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2642 constants.
+Generated from 135 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 2644 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4988,7 +5016,9 @@ Generated from 135 files: every `#define` at file level (include guards and macr
 | `HAL_BUS_MAX` | `1024u` |  | bytes | Largest data-bus (telemetry) message |
 | `HAL_MAINT_MAX` | `96u` |  | bytes | Largest maintenance-port message (text line, terminating NUL included) |
 | `HAL_ROUTE_MAX` | `16u` |  |  | Largest number of waypoints in a flight-management route, count |
-| `HAL_WORD_PAD_BYTES` | `3u` |  | bytes | Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t) |
+| `HAL_OBST_MAX` | `32u` |  |  | Largest number of obstacles in an obstacle list from the mission data loader, count |
+| `HAL_WORD_PAD_BYTES` | `3u` |  | bytes | Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t, hal_obstacles_t) |
+| `HAL_OBST_PAD_BYTES` | `2u` |  | bytes | Padding after the two bytes (kind, group) that start an obstacle (hal_obst_t) |
 
 #### `kernel/include/azos/azos.h`
 
@@ -6958,7 +6988,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 83 headers: 120 enumerations with 950 members. A member without a value in the source has the previous value plus one.
+Generated from 83 headers: 121 enumerations with 954 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -7873,6 +7903,14 @@ Generated from 83 headers: 120 enumerations with 950 members. A member without a
 | `HAL_WPT_LAND` | `3` | Landing point: approach, hover above it and land (last waypoint). |
 | `HAL_WPT_COUNT` | `4` | Number of waypoint types. |
 
+**(unnamed `enum`)**: Obstacle shapes (hal_obst_t::kind).
+
+| Member | Value | Meaning |
+|---|---|---|
+| `HAL_OBST_BOX` | `0` | Box: a vertical prism on a rectangle (a wall is a thin box). |
+| `HAL_OBST_CYLINDER` | `1` | Vertical cylinder of radius half_len. |
+| `HAL_OBST_KIND_COUNT` | `2` | Number of shapes. |
+
 **`hal_status_t`**: Status of a HAL service.
 
 | Member | Value | Meaning |
@@ -7935,6 +7973,7 @@ Generated from 83 headers: 120 enumerations with 950 members. A member without a
 | `HAL_CUE_SRC_SPEED` | `4 (0x4)` | Airspeed at the never-exceed speed. |
 | `HAL_CUE_SRC_NR_LOW` | `8 (0x8)` | Rotor speed low. |
 | `HAL_CUE_SRC_VRS` | `16 (0x10)` | Vortex-ring state risk. |
+| `HAL_CUE_SRC_OBST` | `32 (0x20)` | Obstacle proximity. |
 
 **(unnamed `enum`)**: Engine limit that places the collective soft stop (hal_inceptor_cue_t::stop_src).
 

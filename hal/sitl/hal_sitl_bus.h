@@ -24,6 +24,7 @@
 #include "hal.h"
 #include "hdlc.h"
 #include "i2c.h"
+#include "obst_icd.h"
 
 /** One received ARINC 429 word with its arrival time. */
 typedef struct {
@@ -173,6 +174,17 @@ typedef struct {
     azos_bool have;                /**< A route was assembled and the loader still reports one. */
 } hal_sitl_route_rx_t;
 
+/** Reassembly and check of the obstacle list from its CAN-B segments. */
+typedef struct {
+    azos_u8 buf[BP_OBST_BYTES_MAX]; /**< Serialised list being assembled. */
+    azos_u8 next;                   /**< Segment expected next (0: waiting for the first). */
+    azos_u16 len;                   /**< Serialised length announced by the header (0: not yet known). */
+    hal_obstacles_t cand;           /**< The list just assembled, decoded and being checked. */
+    hal_obstacles_t list;           /**< Last list accepted. */
+    azos_bool have;                 /**< A list was accepted, none refused since and the loader still reports one. */
+    azos_u8 refused;                /**< obst_icd_result_t of the last list refused (OBST_ICD_OK: none). */
+} hal_sitl_obst_rx_t;
+
 /** HAL bus driver state of one lane. */
 typedef struct {
     azos_bool init;                            /**< Initialised since boot. */
@@ -185,6 +197,7 @@ typedef struct {
     e2e_tx_t can_tx[BT_N];                     /**< Sent CAN messages. */
     hal_sitl_candrv_t cand[BP_CAN_BUSES];      /**< CAN controller driver state, by bus. */
     hal_sitl_route_rx_t route;                 /**< Route reassembly. */
+    hal_sitl_obst_rx_t obst;                   /**< Obstacle list reassembly. */
     hdlc_rx_t ccdl[HAL_LANES];                 /**< CCDL deframers, by sending lane. */
     hal_gnss_t gnss;                           /**< Last coherent GNSS fix. */
     azos_u32 gnss_us;                          /**< Arrival of its latitude word, us. */

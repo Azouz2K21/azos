@@ -186,6 +186,7 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_NULL_NVM", (unsigned long)(BP_FLT_NULL_NVM), 28ul, 1, "nvm_read or nvm_write called with a NULL buffer", "NVM NULL" },
     { "hal_bus", "BP_FLT_NULL_ANNUNC", (unsigned long)(BP_FLT_NULL_ANNUNC), 29ul, 1, "annunc_write called with a NULL argument", "annunciators NULL" },
     { "hal_bus", "BP_FLT_BIT_IO", (unsigned long)(BP_FLT_BIT_IO), 30ul, 2, "I/O wrap-around test failed", "I/O test" },
+    { "hal_bus", "BP_FLT_NULL_OBST", (unsigned long)(BP_FLT_NULL_OBST), 31ul, 1, "obstacles_read called with a NULL output", "obstacles NULL" },
     { "hal_bus", "BP_FLT_A429_PARITY", (unsigned long)(BP_FLT_A429_PARITY), 257ul, 1, "Word with even parity", "A429 parity" },
     { "hal_bus", "BP_FLT_A429_SDI", (unsigned long)(BP_FLT_A429_SDI), 258ul, 1, "Word with the SDI of another installation", "A429 SDI" },
     { "hal_bus", "BP_FLT_A429_SSM", (unsigned long)(BP_FLT_A429_SSM), 259ul, 2, "SSM failure warning or test (onset)", "A429 SSM fail" },
@@ -211,6 +212,10 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_CAN_BUSERR", (unsigned long)(BP_FLT_CAN_BUSERR), 526ul, 1, "Error frames on the bus (bus error interrupt)", "CAN bus error" },
     { "hal_bus", "BP_FLT_CAN_ROUTE", (unsigned long)(BP_FLT_CAN_ROUTE), 527ul, 1, "Route segment out of turn or malformed: route assembly restarted", "route segment" },
     { "hal_bus", "BP_FLT_CAN_ROUTE_LEN", (unsigned long)(BP_FLT_CAN_ROUTE_LEN), 528ul, 1, "Route header with more than HAL_ROUTE_MAX waypoints: route not assembled", "route length" },
+    { "hal_bus", "BP_FLT_CAN_OBST", (unsigned long)(BP_FLT_CAN_OBST), 529ul, 1, "Obstacle segment out of turn: obstacle list assembly restarted", "obstacle segment" },
+    { "hal_bus", "BP_FLT_CAN_OBST_LEN", (unsigned long)(BP_FLT_CAN_OBST_LEN), 530ul, 2, "Obstacle list header with more than HAL_OBST_MAX obstacles: list refused", "obstacle count" },
+    { "hal_bus", "BP_FLT_CAN_OBST_CRC", (unsigned long)(BP_FLT_CAN_OBST_CRC), 531ul, 2, "Obstacle list CRC-32 wrong: list refused", "obstacle CRC" },
+    { "hal_bus", "BP_FLT_CAN_OBST_VALUE", (unsigned long)(BP_FLT_CAN_OBST_VALUE), 532ul, 2, "Obstacle with an unknown kind, a value not finite or out of range, or a bottom not below its top: list refused", "obstacle value" },
     { "hal_bus", "BP_FLT_CCDL_FCS", (unsigned long)(BP_FLT_CCDL_FCS), 769ul, 1, "Frame check sequence wrong", "CCDL FCS" },
     { "hal_bus", "BP_FLT_CCDL_ABORT", (unsigned long)(BP_FLT_CCDL_ABORT), 770ul, 1, "Frame aborted or too long", "CCDL abort" },
     { "hal_bus", "BP_FLT_CCDL_ADDR", (unsigned long)(BP_FLT_CCDL_ADDR), 771ul, 1, "Frame with the address of another lane", "CCDL address" },
@@ -342,6 +347,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 314u
+#define FAULT_ROWS 319u
 
 #endif /* FAULTS_TABLE_H */

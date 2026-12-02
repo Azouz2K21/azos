@@ -116,15 +116,34 @@
  */
 #define HAL_ROUTE_MAX 16u
 
+/**
+ * Largest number of obstacles in an obstacle list from the mission data loader, count.
+ *
+ * Enough for a mission area with several blocks, walls and channels (a channel with a roof takes
+ * three); the count is one byte on the bus and the full list takes 194 segments (under 2 s on CAN-B
+ * at one segment per 10 ms). Valid range 1 .. 255 count. Source: icd: obstacle segments, a header
+ * with more obstacles is fault 0x0212 (docs/icd/avionics-buses.md section 3), HLR-HAL-068.
+ */
+#define HAL_OBST_MAX 32u
+
 /* ---- Structure layout ------------------------------------------------------------------------ */
 
 /**
- * Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t), bytes.
+ * Padding after a single byte that ends a 32-bit word (hal_wpt_t, hal_route_t, hal_obstacles_t),
+ * bytes.
  *
  * Keeps the structures free of implicit padding, so each byte is defined (zero). Valid range 3 .. 3
  * bytes. Source: definition: a 4-byte word less the one byte it pads. Status: imported.
  */
 #define HAL_WORD_PAD_BYTES 3u
+
+/**
+ * Padding after the two bytes (kind, group) that start an obstacle (hal_obst_t), bytes.
+ *
+ * Keeps hal_obst_t free of implicit padding, so each byte is defined (zero). Valid range 2 .. 2
+ * bytes. Source: definition: a 4-byte word less the two bytes it pads.
+ */
+#define HAL_OBST_PAD_BYTES 2u
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
@@ -139,6 +158,8 @@ AZOS_STATIC_ASSERT(((HAL_CCDL_CHANNELS) >= 2u) && ((HAL_CCDL_CHANNELS) <= 2u), p
 AZOS_STATIC_ASSERT(((HAL_BUS_MAX) >= 1u) && ((HAL_BUS_MAX) <= 65535u), prm_HAL_BUS_MAX);
 AZOS_STATIC_ASSERT(((HAL_MAINT_MAX) >= 2u) && ((HAL_MAINT_MAX) <= 255u), prm_HAL_MAINT_MAX);
 AZOS_STATIC_ASSERT(((HAL_ROUTE_MAX) >= 2u) && ((HAL_ROUTE_MAX) <= 255u), prm_HAL_ROUTE_MAX);
+AZOS_STATIC_ASSERT(((HAL_OBST_MAX) >= 1u) && ((HAL_OBST_MAX) <= 255u), prm_HAL_OBST_MAX);
 AZOS_STATIC_ASSERT(((HAL_WORD_PAD_BYTES) >= 3u) && ((HAL_WORD_PAD_BYTES) <= 3u), prm_HAL_WORD_PAD_BYTES);
+AZOS_STATIC_ASSERT(((HAL_OBST_PAD_BYTES) >= 2u) && ((HAL_OBST_PAD_BYTES) <= 2u), prm_HAL_OBST_PAD_BYTES);
 
 #endif /* HAL_PARAMS_H */
