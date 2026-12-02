@@ -40,6 +40,7 @@
 #include "azos/azos_fault_params.h"
 #include "azos_port_host_params.h"
 #include "actuator_params.h"
+#include "advice_params.h"
 #include "app_params.h"
 #include "aural_params.h"
 #include "bit_params.h"
@@ -1807,6 +1808,26 @@ static const prm_row_t k_param_rows[] = {
     { "ACT_FIGHT_K", (double)(ACT_FIGHT_K), 0.5, 0.5, 0.5, 2 },
     { "MCE_DITHER_DUTY", (double)(MCE_DITHER_DUTY), 0.5, 0.5, 0.5, 2 },
     { "MCE_SELFTEST_SPLIT", (double)(MCE_SELFTEST_SPLIT), 0.5, 0.5, 0.5, 2 },
+    { "ADVICE_STEPS_MAX", (double)(ADVICE_STEPS_MAX), 3.0, 1.0, 3.0, 0 },
+    { "ADVICE_MSG_MAX", (double)(ADVICE_MSG_MAX), 128.0, 64.0, 255.0, 0 },
+    { "ADVICE_WHY_TEXT", (double)(ADVICE_WHY_TEXT), 280.0, 128.0, 1024.0, 0 },
+    { "ADVICE_ITEM_JSON", (double)(ADVICE_ITEM_JSON), 2048.0, 1024.0, 8192.0, 0 },
+    { "ADVICE_INJ_MAX", (double)(ADVICE_INJ_MAX), 128.0, 16.0, 256.0, 0 },
+    { "ADVICE_STATUS_JSON", (double)(ADVICE_STATUS_JSON), 3072.0, 1024.0, 16384.0, 0 },
+    { "ADVICE_STEP_HZ", (double)(ADVICE_STEP_HZ), 20.0, 4.0, 200.0, 2 },
+    { "ADVICE_FAULT_ANY", (double)(ADVICE_FAULT_ANY), -1.0, -1.0, -1.0, 0 },
+    { "ADVICE_NOTE_TEXT", (double)(ADVICE_NOTE_TEXT), 112.0, 48.0, 120.0, 0 },
+    { "ADVICE_NOTES_MAX", (double)(ADVICE_NOTES_MAX), 6.0, 2.0, 16.0, 0 },
+    { "ADVICE_ENG_MERGE_S", (double)(ADVICE_ENG_MERGE_S), 1.5, 0.2, 5.0, 2 },
+    { "ADVICE_AP_SETTLE_S", (double)(ADVICE_AP_SETTLE_S), 0.4, 0.1, 2.0, 2 },
+    { "ADVICE_REFUSE_S", (double)(ADVICE_REFUSE_S), 0.8, 0.2, 3.0, 2 },
+    { "ADVICE_ENG_REFUSE_S", (double)(ADVICE_ENG_REFUSE_S), 2.0, 0.5, 10.0, 2 },
+    { "ADVICE_PENDING_MAX", (double)(ADVICE_PENDING_MAX), 8.0, 2.0, 32.0, 0 },
+    { "ADVICE_BTN_AGAIN_S", (double)(ADVICE_BTN_AGAIN_S), 3.0, 0.5, 10.0, 2 },
+    { "ADVICE_CRASH_GROUND_AGL_M", (double)(ADVICE_CRASH_GROUND_AGL_M), 8.0, 1.0, 30.0, 2 },
+    { "ADVICE_AGAIN_HEIGHT_M", (double)(ADVICE_AGAIN_HEIGHT_M), 30.0, 3.0, 300.0, 2 },
+    { "ADVICE_CRASH_JSON", (double)(ADVICE_CRASH_JSON), 1024.0, 512.0, 4096.0, 0 },
+    { "ADVICE_CMD_TEXT", (double)(ADVICE_CMD_TEXT), 120.0, 64.0, 256.0, 0 },
     { "APP_PAGE_COUNT", (double)(APP_PAGE_COUNT), 5.0, 1.0, 16.0, 0 },
     { "APP_TITLE_MAX", (double)(APP_TITLE_MAX), 64.0, 16.0, 256.0, 0 },
     { "APP_URL_MAX", (double)(APP_URL_MAX), 160.0, 64.0, 1024.0, 0 },
@@ -3650,6 +3671,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3570u
+#define PRM_ROWS 3590u
 
 #endif /* PARAMS_TABLE_H */
