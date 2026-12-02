@@ -12,19 +12,19 @@ namespace
 	using AzosIG::CmPerM;
 	const TCHAR* const CubeMesh = TEXT("/Engine/BasicShapes/Cube.Cube");         // 1 m, centred
 	const TCHAR* const CylinderMesh = TEXT("/Engine/BasicShapes/Cylinder.Cylinder"); // 1 m across and high, centred
-	const FLinearColor ConcreteColor(0.50f, 0.49f, 0.46f); // light concrete, as the ground station's 3D view
+	const FLinearColor ConcreteColor(0.20f, 0.19f, 0.17f); // grey concrete: not the white of the OSM buildings
 	constexpr float ConcreteRoughness = 0.9f;
 	const FLinearColor AlertColor(0.80f, 0.07f, 0.04f);
 	constexpr float AlertRoughness = 0.6f;
 	const FLinearColor LampColor(1.0f, 0.10f, 0.04f);   // the obstruction light on top: seen at dusk and night
 	constexpr float LampGlow = 40.0f;
 	constexpr double LampM = 0.5;
-	const FLinearColor MarkerColor(1.0f, 0.78f, 0.10f);
-	constexpr float MarkerGlow = 6.0f;
-	constexpr double MarkerRadiusM = 3.0;               // the ring on the ground
-	constexpr double MarkerThickM = 0.12;
-	constexpr double PoleRadiusM = 0.08;
-	constexpr double PoleM = 5.0;
+	const FLinearColor MarkerColor(1.0f, 0.78f, 0.10f);   // painted yellow (lit: an unlit glow is black in daylight)
+	constexpr float MarkerRoughness = 0.5f;
+	constexpr double MarkerRadiusM = 3.0;               // the disc on the ground
+	constexpr double MarkerThickM = 0.3;                // proud of the terrain's small bumps
+	constexpr double PoleRadiusM = 0.15;
+	constexpr double PoleM = 6.0;
 }
 
 AAzosObstacle::AAzosObstacle()
@@ -89,8 +89,7 @@ void AAzosObstacle::SetMarker(double InLat, double InLon, double GroundEllM)
 	bMarker = true;
 	Body->SetStaticMesh(AzosAssets::EngineMesh(CylinderMesh));
 	Pole->SetStaticMesh(AzosAssets::EngineMesh(CylinderMesh));
-	UMaterialInstanceDynamic* Glow = AzosAssets::Emissive(this, MarkerColor, MarkerGlow);
-	UMaterialInterface* Mat = Glow != nullptr ? static_cast<UMaterialInterface*>(Glow) : AzosAssets::Paint(this, MarkerColor, 0.5f);
+	UMaterialInterface* Mat = AzosAssets::Paint(this, MarkerColor, MarkerRoughness);
 	Body->SetMaterial(0, Mat);
 	Pole->SetMaterial(0, Mat);
 	Body->SetRelativeLocation(FVector(0.0, 0.0, MarkerThickM * 0.5 * CmPerM));

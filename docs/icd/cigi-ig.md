@@ -687,12 +687,12 @@ says how many slots are used; the IG draws only those, so a lost Destroyed or a 
 restarted leaves nothing behind, and an older simulator (no set component for 2 s) has no
 obstacles drawn.
 
-**Look.** Light concrete boxes and cylinders, lit by the scene, with a red light on top
+**Look.** Grey concrete boxes and cylinders (darker than the white OSM buildings), lit by the scene, with a red light on top
 (obstruction light; seen at dusk and at night). An obstacle on the ground is drawn down to the
 IG's own terrain under its centre (traced as the tiles load, again every 5 s), its top where the
 simulator has it. The obstacle of the flight computers' proximity alert (`mission.fms.prox`, the
 obstacle list uploaded with the route), and the one hit, turn red. The destination is a small
-yellow ring on the ground with a pole. The obstacles have no collision in the IG: the simulator
+yellow disc on the ground (3 m radius) with a 6 m pole. The obstacles have no collision in the IG: the simulator
 decides about obstacle collisions (its own geometry), and the IG's traces of terrain and buildings
 never see them.
 
