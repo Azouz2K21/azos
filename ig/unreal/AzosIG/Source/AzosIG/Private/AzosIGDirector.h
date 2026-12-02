@@ -378,6 +378,7 @@ private:
 	double OwnAskLon = 0.0;
 	bool bHotHold = false;
 	double HotHoldSince = 0.0;
+	double HotHeldS = 0.0;            // frame time held (a frame counts at most HotHoldFrameS: a frozen IG loads nothing)
 	float ChaseLookYaw = 0.0f;        // the controller's look in the chase view, back to 0 when released
 	float ChaseLookPitch = 0.0f;
 

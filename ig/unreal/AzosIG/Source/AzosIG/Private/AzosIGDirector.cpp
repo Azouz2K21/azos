@@ -149,6 +149,7 @@ namespace
 	constexpr double HotJumpM = 1000.0;
 	constexpr double HotHoldMinS = 1.0;
 	constexpr double HotHoldMaxS = 25.0;
+	constexpr double HotHoldFrameS = 0.1; // the most one frame counts towards it (an IG that starts stalls for a minute)
 	constexpr double MetresPerDegree = 111195.0;  // of latitude, on the mean Earth sphere
 	// Cameras: a sphere this big stays clear of terrain and buildings, at least this high above them
 	constexpr double CameraRadiusM = 0.5;
@@ -1206,6 +1207,7 @@ void AAzosIGDirector::ServiceHot(const TArray<FAzosHotAsk>& Requests)
 				// metres above the ground, and an answer from it ends the flight
 				bHotHold = true;
 				HotHoldSince = Now;
+				HotHeldS = 0.0;
 				Slot.bTracedSince = Slot.bInFlight;
 				UE_LOG(LogAzosIG, Display, TEXT("Ground: terrain answers wait for the tiles where the aircraft is"));
 			}
@@ -1213,6 +1215,7 @@ void AAzosIGDirector::ServiceHot(const TArray<FAzosHotAsk>& Requests)
 			{
 				bHotHold = true; // a jump: the tiles there are coarse for a while
 				HotHoldSince = Now;
+				HotHeldS = 0.0;
 				Slot.bTracedSince = Slot.bInFlight; // a sampling still running is for the old place
 				UE_LOG(LogAzosIG, Display, TEXT("Ground: the ownship jumped %.1f km; terrain answers wait for the tiles there"),
 					FMath::Sqrt(DN * DN + DE * DE) / 1000.0);
@@ -1222,7 +1225,7 @@ void AAzosIGDirector::ServiceHot(const TArray<FAzosHotAsk>& Requests)
 			OwnAskLon = R.Lon;
 			if (bHotHold)
 			{
-				const double Held = Now - HotHoldSince;
+				const double Held = HotHeldS;
 				if (Held < HotHoldMinS || (TilesLoadedPct() < 100.0f && Held < HotHoldMaxS))
 				{
 					Slot.bReady = false;
@@ -1330,6 +1333,10 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 		FrameRate = FrameRate <= 0.0 ? 1.0 / DeltaSeconds : FMath::Lerp(FrameRate, 1.0 / DeltaSeconds, FrameRateSmoothing);
 		++StatsFrames;
 		StatsWorstS = FMath::Max(StatsWorstS, static_cast<double>(DeltaSeconds));
+		if (bHotHold)
+		{
+			HotHeldS += FMath::Min(static_cast<double>(DeltaSeconds), HotHoldFrameS);
+		}
 	}
 	if (StatsStart <= 0.0)
 	{
