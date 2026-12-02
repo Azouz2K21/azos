@@ -71,8 +71,8 @@ faults from `fault_catalogue.js` (the maintenance message), and falls back to th
 sends in `bit_config` only for a code the catalogue does not have.
 
 **Code width.** The flight-software fault log stores 16-bit codes (`fcs_fault_entry_t::code`,
-NVM fault log version 2), so `faults/fcs.ini` has `code_type = azos_u16` and codes up to 65535;
-the generated `fcs_faults.h` defines `fcs_fault_code_t` as `azos_u16`. A `reserved` key holds
+NVM fault log layout version 3), so `faults/fcs.ini` has `code_type = azos_u16` and codes up to
+65535; the generated `fcs_faults.h` defines `fcs_fault_code_t` as `azos_u16`. A `reserved` key holds
 a range free for work in progress on another branch; no range is held at present.
 
 **Importing.** `python3 tools/import_faults.py` reads a hand-written list (the kernel X-macro,

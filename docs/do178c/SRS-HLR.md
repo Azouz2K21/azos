@@ -1605,9 +1605,9 @@ rotor (one servo).
 ### HLR-FCS-062 Fault log
 
 - **Requirement:** P2 shall record the first activation of each fault after power-up in a fault
-  log in NVM (sequence number, time, power cycle, fault, flight phase, law, lane and CRC; layout
-  in HLR-FCS-214), keeping the newest LOG_CAP (256) records across power cycles and identifying
-  corrupt records.
+  log in NVM (sequence number, time, power cycle, fault, flight phase, law, lane, site of the
+  detection and CRC; layout in HLR-FCS-214), keeping the newest LOG_CAP (200) records across
+  power cycles and identifying corrupt records.
 - **Rationale:** Faults can be found and repaired after the flight.
 - **Allocation:** P2
 - **DAL:** B
@@ -2711,12 +2711,14 @@ described in `docs/design/noise-models.md`.
 
 - **Requirement:** FCS fault codes shall be held as 16-bit values wherever they are stored or
   sent (fault table, fault log, maintenance text). The fault log in NVM shall be serialised byte
-  by byte (little-endian) with a layout version (2): a 20-byte header (marker, version, count,
-  head, power cycles, sequence number, CRC-32) and 20-byte records (sequence number, time, power
-  cycle, 16-bit code, detail, phase, law, lane, CRC-32). A version 1 log shall keep its power
-  cycle count and sequence number and have its records erased.
+  by byte (little-endian) with a layout version (3): a 20-byte header (marker, version, count,
+  head, power cycles, sequence number, CRC-32) and 28-byte records (sequence number, time, power
+  cycle, 16-bit code, detail, phase, law, lane, the site of the detection as source, file ID,
+  function-name CRC and line, CRC-32). A version 1 or version 2 log shall keep its power cycle
+  count and sequence number and have its records erased.
 - **Rationale:** The fault catalogue holds more than 255 codes; old records with 8-bit codes
-  would be misread with the new layout.
+  would be misread with the new layout. The site of the detection lets maintenance find where a
+  fault recorded before a power cycle was detected, as the AZOS fault log does.
 - **Allocation:** P2 (fcs_maint, fcs_health)
 - **DAL:** B
 

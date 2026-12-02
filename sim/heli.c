@@ -214,7 +214,8 @@ static void contact_terrain(const heli_t *h, const heli_in_t *in, double c[AX_N]
 
 void heli_decode_swash(const double act[HELI_ACTS], double *coll, double *lon, double *lat)
 {
-    double z0 = 0.5 * (act[HELI_ACT_LEFT] + act[HELI_ACT_RIGHT]); /* rules: allow MAGIC -- mid position of the left and right servos */
+    /* Mid position of the left and right servos. */
+    double z0 = 0.5 * (act[HELI_ACT_LEFT] + act[HELI_ACT_RIGHT]); /* rules: allow MAGIC -- mean of two */
     *coll = clampd((z0 / HELI_SWASH_COLL + 1.0) * 0.5, 0.0, 1.0); /* rules: allow MAGIC -- -1 .. 1 to 0 .. 1 */
     *lon = clampd((z0 - act[HELI_ACT_FWD]) / HELI_SWASH_CYC, -1.0, 1.0);
     *lat = clampd((act[HELI_ACT_LEFT] - act[HELI_ACT_RIGHT]) / HELI_SWASH_DIFF, -1.0, 1.0);
@@ -330,7 +331,8 @@ static double axial_fit(double x)
         r = (HELI_KAPPA - HELI_VR_K1 * x - HELI_VR_K2 * x * x - HELI_VR_K3 * x * x * x -
              HELI_VR_K4 * x * x * x * x) / HELI_KAPPA;
     } else {
-        r = -x / 2.0 - sqrt(x * x / 4.0 - 1.0); /* rules: allow MAGIC -- momentum theory, windmill brake state vi / vh = -x / 2 - sqrt(x^2 / 4 - 1) */
+        /* Momentum theory, windmill brake state: vi / vh = -x / 2 - sqrt(x^2 / 4 - 1). */
+        r = -x / 2.0 - sqrt(x * x / 4.0 - 1.0); /* rules: allow MAGIC -- formula above */
     }
     return r;
 }
@@ -372,14 +374,17 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     mu2 = mux * mux + muy * muy;
     Vc = -vh[AX_Z];
     lam = (h->vi + Vc) / VT;
-    CT = 0.5 * HELI_SIGMA * HELI_A_LIFT * (theta0 * (1.0 / 3.0 + 0.5 * mu2) - 0.5 * lam); /* rules: allow MAGIC -- blade-element thrust C_T = sigma a / 2 (theta0 (1/3 + mu^2 / 2) - lambda / 2) */
+    /* Blade-element thrust: C_T = sigma a / 2 (theta0 (1/3 + mu^2 / 2) - lambda / 2). */
+    CT = 0.5 * HELI_SIGMA * HELI_A_LIFT * /* rules: allow MAGIC -- formula above */
+         (theta0 * (1.0 / 3.0 + 0.5 * mu2) - 0.5 * lam); /* rules: allow MAGIC -- formula above */
     CT = clampd(CT, HELI_CT_MIN, HELI_CT_MAX);
     T = CT * rho * HELI_A_MR * VT * VT;
     a->T = T;
 
     /* Induced velocity target: Glauert momentum theory, vortex-ring fit, ground effect */
     {
-        double vh0 = sqrt(fabs(T) / (2.0 * rho * HELI_A_MR)); /* rules: allow MAGIC -- momentum theory, hover induced velocity v_h = sqrt(T / (2 rho A)) */
+        /* Momentum theory, hover induced velocity: v_h = sqrt(T / (2 rho A)). */
+        double vh0 = sqrt(fabs(T) / (2.0 * rho * HELI_A_MR)); /* rules: allow MAGIC -- formula above */
         double Vhor = sqrt(vh[AX_X] * vh[AX_X] + vh[AX_Y] * vh[AX_Y]);
         double v = (h->vi > HELI_VI_MIN) ? h->vi : HELI_VI_MIN;
         double hub_h = heli_height(h) - HELI_HUB_Z; /* HELI_HUB_Z < 0: hub above the reference point */
@@ -425,7 +430,8 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
 
     /* Flapping: steady disc tilt relative to the shaft */
     {
-        double blow = (8.0 / 3.0 * theta0 - 2.0 * lam) / (1.0 - 0.5 * mu2); /* rules: allow MAGIC -- blow-back (8/3 theta0 - 2 lambda) / (1 - mu^2 / 2) */
+        /* Blow-back: (8/3 theta0 - 2 lambda) / (1 - mu^2 / 2). */
+        double blow = (8.0 / 3.0 * theta0 - 2.0 * lam) / (1.0 - 0.5 * mu2); /* rules: allow MAGIC -- formula above */
         a->beta_f_ss = clampd(B1 - mux * blow + (HELI_FLAP_K / HELI_LOCK) * h->q / om, -HELI_BETA_MAX,
                               HELI_BETA_MAX);
         a->beta_r_ss = clampd(A1 - muy * blow - (HELI_FLAP_K / HELI_LOCK) * h->p / om, -HELI_BETA_MAX,
@@ -435,14 +441,17 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     /* Coning (output only): each blade's flap equilibrium of lift, centrifugal and hub-spring
        moments, beta0 = Lock / (8 nu^2) (theta0 (1 + mu^2) - 4/3 lambda). The flap frequency ratio
        nu^2 = 1 + K_beta / (I_b Omega^2) uses the per-blade share of the hub stiffness,
-       K_beta = 2 HELI_K_HUB / HELI_N_BLADES, and the blade inertia given by the Lock number.
-       Faded out at low rotor speed, where it is not defined. */
+       K_beta = 2 HELI_K_HUB / HELI_N_BLADES, and the blade inertia given by the Lock number,
+       I_b = rho a c R^4 / Lock. Faded out at low rotor speed, where it is not defined. */
     {
         double chord = HELI_SIGMA * PHYS_PI * HELI_R_MR / HELI_N_BLADES;
-        double ib = PHYS_RHO0 * HELI_A_LIFT * chord * pow(HELI_R_MR, 4.0) / HELI_LOCK; /* rules: allow MAGIC -- Lock number definition, I_b = rho a c R^4 / Lock */
-        double nu2 = 1.0 + (2.0 * HELI_K_HUB / HELI_N_BLADES) / (ib * HELI_OMEGA0 * HELI_OMEGA0); /* rules: allow MAGIC -- K_beta = 2 K_HUB / N (formula above) */
+        double ib = PHYS_RHO0 * HELI_A_LIFT * chord *
+                    pow(HELI_R_MR, 4.0) / HELI_LOCK; /* rules: allow MAGIC -- I_b, formula above */
+        double nu2 = 1.0 + (2.0 * HELI_K_HUB / HELI_N_BLADES) / /* rules: allow MAGIC -- K_beta, formula above */
+                           (ib * HELI_OMEGA0 * HELI_OMEGA0);
         double fade = clampd(nrr / HELI_CONING_NR_FADE, 0.0, 1.0);
-        a->beta0 = clampd(HELI_LOCK / (8.0 * nu2) * (theta0 * (1.0 + mu2) - 4.0 / 3.0 * lam), /* rules: allow MAGIC -- coning equation (formula above) */
+        a->beta0 = clampd(HELI_LOCK / (8.0 * nu2) * /* rules: allow MAGIC -- coning */
+                              (theta0 * (1.0 + mu2) - 4.0 / 3.0 * lam), /* rules: allow MAGIC -- coning */
                           HELI_CONING_MIN_RAD,
                           HELI_CONING_MAX_RAD) *
                    fade * fade;
@@ -468,7 +477,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     /* Rotor power */
     {
         double p_ind = (T > 0.0 && h->vi > 0.0) ? HELI_KAPPA * T * h->vi : T * h->vi;
-        double p0 = HELI_SIGMA * HELI_CD0 / 8.0 * rho * HELI_A_MR * VT * VT * VT * (1.0 + HELI_PROFILE_K * mu2); /* rules: allow MAGIC -- profile power sigma Cd0 / 8 rho A (Omega R)^3 (1 + K mu^2) */
+        /* Profile power: sigma Cd0 / 8 rho A (Omega R)^3 (1 + K mu^2). */
+        double p0 = HELI_SIGMA * HELI_CD0 / 8.0 * rho * HELI_A_MR * /* rules: allow MAGIC -- formula above */
+                    VT * VT * VT * (1.0 + HELI_PROFILE_K * mu2);
         double fv = a->Fr[AX_X] * vh[AX_X] + a->Fr[AX_Y] * vh[AX_Y] + a->Fr[AX_Z] * vh[AX_Z];
         if (h->omega < 1.0) {
             p0 = 0.0;
@@ -489,9 +500,11 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         a->F[AX_Y] += ttr;
         a->M[AX_X] += -HELI_Z_TR * ttr;
         a->M[AX_Z] += -HELI_L_TR * ttr;
+        /* Induced power from momentum theory, T sqrt(T / (2 rho A)), plus the profile power. */
         a->P_tr = in->tr_drive_fail
                       ? 0.0
-                      : fabs(ttr) * sqrt(fabs(ttr) / (2.0 * rho * HELI_A_TR)) * HELI_TR_KAPPA + HELI_TR_P0 * nrr * nrr * nrr; /* rules: allow MAGIC -- momentum theory, induced power T sqrt(T / (2 rho A)) */
+                      : fabs(ttr) * sqrt(fabs(ttr) / (2.0 * rho * HELI_A_TR)) * /* rules: allow MAGIC -- see above */
+                            HELI_TR_KAPPA + HELI_TR_P0 * nrr * nrr * nrr;
     }
     a->P_acc = HELI_P_ACC * clampd(nrr, 0.0, HELI_NR_ACC_MAX);
 
@@ -509,15 +522,16 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         a->M[AX_Z] += qe - (a->P_tr + a->P_acc) / om;
     }
 
-    /* Fuselage drag */
-    a->F[AX_X] += -0.5 * rho * HELI_FX_AREA * va[AX_X] * fabs(va[AX_X]); /* rules: allow MAGIC -- drag -rho / 2 S v |v| */
-    a->F[AX_Y] += -0.5 * rho * HELI_FY_AREA * va[AX_Y] * fabs(va[AX_Y]); /* rules: allow MAGIC -- drag -rho / 2 S v |v| */
-    a->F[AX_Z] += -0.5 * rho * HELI_FZ_AREA * va[AX_Z] * fabs(va[AX_Z]); /* rules: allow MAGIC -- drag -rho / 2 S v |v| */
+    /* Fuselage drag, -rho / 2 S v |v| on each axis */
+    a->F[AX_X] += -0.5 * rho * HELI_FX_AREA * va[AX_X] * fabs(va[AX_X]); /* rules: allow MAGIC -- drag */
+    a->F[AX_Y] += -0.5 * rho * HELI_FY_AREA * va[AX_Y] * fabs(va[AX_Y]); /* rules: allow MAGIC -- drag */
+    a->F[AX_Z] += -0.5 * rho * HELI_FZ_AREA * va[AX_Z] * fabs(va[AX_Z]); /* rules: allow MAGIC -- drag */
 
     /* Horizontal stabiliser and fin, faded in above 5 m/s */
     if (va[AX_X] > HELI_SURF_V0) {
         double fade = clampd((va[AX_X] - HELI_SURF_V0) / HELI_SURF_FADE_V, 0.0, 1.0);
-        double qd = 0.5 * rho * (va[AX_X] * va[AX_X] + va[AX_Y] * va[AX_Y] + va[AX_Z] * va[AX_Z]); /* rules: allow MAGIC -- dynamic pressure rho V^2 / 2 */
+        double qd = 0.5 * rho * /* rules: allow MAGIC -- dynamic pressure rho V^2 / 2 */
+                    (va[AX_X] * va[AX_X] + va[AX_Y] * va[AX_Y] + va[AX_Z] * va[AX_Z]);
         double alpha = atan2(va[AX_Z] + h->q * HELI_L_HS, va[AX_X]);
         double beta = atan2(va[AX_Y] - h->r * HELI_L_VF, va[AX_X]);
         double lhs = qd * HELI_S_HS * HELI_A_SURF *

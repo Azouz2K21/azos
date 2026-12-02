@@ -919,13 +919,13 @@ Header `apps/fcs/include/fcs_maint_params.h`; domain airborne, DAL B; 31 paramet
 
 | Name | Value | Evaluates to | Type | Unit | Range | Source | Status | Meaning |
 |---|---|---|---|---|---|---|---|---|
-| `LOG_MAGIC` | `0x4C465A41u` | 1279679041 | azos_u32 | ? | (type) | icd: avionics-buses.md NVM fault log, layout version 2 | reviewed | Fault-log header marker |
+| `LOG_MAGIC` | `0x4C465A41u` | 1279679041 | azos_u32 | ? | (type) | icd: avionics-buses.md NVM fault log, layout version 3 | reviewed | Fault-log header marker |
 | `LOG_VERSION` | `3u` |  | azos_u32 | - | (type) | icd: avionics-buses.md NVM fault log, layout version 3 | reviewed | Fault-log format version: 3, byte-wise records with 16-bit fault codes and the site of the detection (source, file, function-name CRC, line) |
 | `LOG_VERSION_V1` | `1u` |  | azos_u32 | - | (type) | icd: avionics-buses.md NVM fault log, layout version 3 | reviewed | Format version 1 (8-bit fault codes, records as laid out in RAM): at power-up its power-cycle count and sequence number are kept and its records erased |
 | `LOG_VERSION_V2` | `2u` |  | azos_u32 | - | (type) | icd: avionics-buses.md NVM fault log, layout version 3 | reviewed | Format version 2 (20-byte records without the site of the detection): at power-up its power-cycle count and sequence number are kept and its records erased |
-| `LOG_HDR_ADDR` | `0u` |  | azos_u32 | - | (type) | icd: avionics-buses.md NVM fault log, layout version 2 | reviewed | NVM address of the fault-log header |
-| `LOG_HDR_BYTES` | `20u` |  | azos_u32 | bytes | (type) | icd: avionics-buses.md NVM fault log, layout version 2 | reviewed | Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence number (4) and CRC-32 of these (4) bytes, little-endian |
-| `LOG_REC_ADDR` | `64u` |  | azos_u32 | - | (type) | icd: avionics-buses.md NVM fault log, layout version 2 | reviewed | NVM address of the first fault record |
+| `LOG_HDR_ADDR` | `0u` |  | azos_u32 | - | (type) | icd: avionics-buses.md NVM fault log, layout version 3 | reviewed | NVM address of the fault-log header |
+| `LOG_HDR_BYTES` | `20u` |  | azos_u32 | bytes | (type) | icd: avionics-buses.md NVM fault log, layout version 3 | reviewed | Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence number (4) and CRC-32 of these (4) bytes, little-endian |
+| `LOG_REC_ADDR` | `64u` |  | azos_u32 | - | (type) | icd: avionics-buses.md NVM fault log, layout version 3 | reviewed | NVM address of the first fault record |
 | `LOG_REC_BYTES` | `28u` |  | azos_u32 | bytes | (type) | icd: avionics-buses.md NVM fault log, layout version 3 | reviewed | Record: sequence number (4), time since power-up in 10 ms (4), power cycle (2), fault code (2), detail, flight phase, law and lane (1 each), source (2), file ID (2), function-name CRC (2), line (2) and CRC-32 of these (4) bytes, little-endian |
 | `LOG_CAP` | `200u` |  | azos_u32 | ? | (type) | analysis | assumed | Fault records held |
 | `LOG_LIST` | `20u` |  | azos_u32 | - | (type) | analysis | imported | Records listed by the faultlog command |

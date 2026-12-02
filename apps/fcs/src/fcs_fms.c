@@ -474,7 +474,7 @@ azos_f32 fcs_fms_app_speed(azos_f32 d)
         v = fcs_fms_stop_speed(d);
         v = (v < FMS_V_APP) ? v : FMS_V_APP;
     } else {
-        v = sqrtf((FMS_V_APP * FMS_V_APP) + (2.0f * FMS_A_SLOW * (d - FMS_D_FAF))); /* rules: allow MAGIC -- v^2 = v0^2 + 2 a d */
+        v = sqrtf((FMS_V_APP * FMS_V_APP) + (2.0f * FMS_A_SLOW * (d - FMS_D_FAF))); /* rules: allow MAGIC -- 2 a d */
     }
     return v;
 }

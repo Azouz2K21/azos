@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SVP | Draft A | Demonstration project. Not reviewed by a certification authority. Coverage and independence objectives planned, not achieved. |
+| AZOS-SVP | Draft B (`develop`, 2026-12-01) | Demonstration project. Not reviewed by a certification authority. Coverage and independence objectives planned, not achieved. |
 
 ## 1 Scope and approach
 
@@ -23,9 +23,11 @@ exercised, and any gap is resolved by adding a requirement, adding a test, or re
 | Unit and software integration tests | kernel, HAL, FCS functions | requirements-based test cases in `tests/unit/` | test log |
 | Closed-loop scenario tests | the complete lane software | test cases in `tests/scenarios/` that fly the three-lane software against the aircraft and engine model in `sim/` | test log |
 | Back-to-back tests | the three control laws | same inputs to implementations A, B and C, outputs compared (`tests/unit/test_fcs.c`) | test log |
+| Simulator model tests | the models of `sim/` (verification environment) | unit and scenario cases without a requirement tag that check the models of the sensors, actuators and MCE, drive train, terrain, CIGI link and game controller against their references (SVCP.md section 1) | test log |
+| Code standard check | airborne code and simulator | `make rules` (`tools/check_rules.py`): rules TYPES, MAGIC and FAULT of SCS.md, with reviewed waivers | console log |
 | Structural coverage analysis | airborne code | `make coverage` (gcov), report with gcovr | coverage report and analysis of gaps |
 | Data and control coupling analysis | interfaces between components and partitions | review of the port table, HAL operations and call structure against the tests | analysis record |
-| Timing and resource analysis | processes and partitions | budgets from `fcs_lane.c`, AZOS execution statistics (HLR-AZOS-017) on target hardware | analysis record |
+| Timing and resource analysis | processes and partitions | budgets of `fcs_lane.c` (`LNP_BUDGET_*_US` of `params/fcs_lane.ini`, `FMS_BUDGET_US`), AZOS execution statistics (HLR-AZOS-017) on target hardware | analysis record |
 
 `tests/scenarios/` and `sim/` are built and run by `make test`. The simulator is a
 verification tool: it is not qualified, so a scenario result is evidence about the software
@@ -72,8 +74,10 @@ failure in the hover leads to OEI and the ENG FAIL warning).
 Coverage is measured with the requirements-based tests only. `make coverage` rebuilds with
 `-O0 --coverage` and runs the tests; the gcovr report is written under `coverage/` (not under
 version control). gcov branch coverage is not the same as decision coverage and gives no MC/DC;
-the difference has to be closed by analysis. **No coverage has been measured for the current
-baseline and no coverage credit is claimed.**
+the difference has to be closed by analysis. Coverage has been measured for release 1.1.0 and
+for `develop` on 2026-12-01 ([SVCP.md](SVCP.md) section 4) with the scenario tests included,
+which exercise code beyond the requirements they name; **the gaps have not been analysed and no
+coverage credit is claimed.**
 
 ## 5 Independence
 
@@ -85,8 +89,8 @@ review record would name the reviewer.
 
 ## 6 Tools used in verification
 
-`tools/trace.py`, gcov and gcovr are verification tools. None is qualified (see PSAC.md
-section 7). The trace tool's results are therefore checked by a manual review of the trace
+`tools/trace.py`, `tools/check_rules.py`, `tools/run_scenarios.py`, the simulator, gcov and
+gcovr are verification tools. None is qualified (see PSAC.md section 7). The trace tool's results are therefore checked by a manual review of the trace
 matrix, and no coverage credit is taken.
 
 ## 7 Regression and re-verification
