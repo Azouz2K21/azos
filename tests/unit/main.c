@@ -12,6 +12,7 @@ void suite_buses(void);
 void suite_obstacles(void);
 void suite_drivetrain(void);
 void suite_fms(void);
+void suite_plan(void);
 void suite_terrain(void);
 void suite_cue(void);
 void suite_pad(void);
@@ -33,6 +34,7 @@ int main(void)
     suite_obstacles();
     suite_drivetrain();
     suite_fms();
+    suite_plan();
     suite_terrain();
     suite_cue();
     suite_pad();

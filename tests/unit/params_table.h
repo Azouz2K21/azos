@@ -26,6 +26,7 @@
 #include "fcs_maint_params.h"
 #include "fcs_modes_params.h"
 #include "fcs_nav_params.h"
+#include "fcs_plan_params.h"
 #include "fcs_util_params.h"
 #include "fcs_vote_params.h"
 #include "hal_params.h"
@@ -736,6 +737,34 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_HDG_DIFF", (double)(FNP_HDG_DIFF), 0.1745329052209854, -1.0e308, 1.0e308, 1 },
     { "FNP_HDG_PERSIST", (double)(FNP_HDG_PERSIST), 800.0, 0.0, 4294967295.0, 0 },
     { "FNP_MAG_ATT_MAX", (double)(FNP_MAG_ATT_MAX), 0.699999988079071, -1.0e308, 1.0e308, 1 },
+    { "PLN_OBST_MAX", (double)(PLN_OBST_MAX), 32.0, 1.0, 32.0, 0 },
+    { "PLN_POLY_MAX", (double)(PLN_POLY_MAX), 8.0, 8.0, 8.0, 0 },
+    { "PLN_NODES", (double)(PLN_NODES), 258.0, 3.0, 65535.0, 0 },
+    { "PLN_PATH_MAX", (double)(PLN_PATH_MAX), 48.0, 16.0, 255.0, 0 },
+    { "PLN_MARGIN", (double)(PLN_MARGIN), 25.0, 5.1, 200.0, 1 },
+    { "PLN_V_CLR", (double)(PLN_V_CLR), 15.0, 0.0, 200.0, 1 },
+    { "PLN_ALT_MAX", (double)(PLN_ALT_MAX), 300.0, 0.0, 6000.0, 1 },
+    { "PLN_NODE_OFS", (double)(PLN_NODE_OFS), 2.0, 0.1, 20.0, 1 },
+    { "PLN_TOUCH", (double)(PLN_TOUCH), 0.05000000074505806, 0.0, 1.0, 1 },
+    { "PLN_EPS_DEN", (double)(PLN_EPS_DEN), 9.999999974752427e-07, 0.0, 1.0, 1 },
+    { "PLN_OCT_SEC", (double)(PLN_OCT_SEC), 1.0823922157287598, 1.0823, 1.0824, 1 },
+    { "PLN_OCT_CHAMFER", (double)(PLN_OCT_CHAMFER), 0.4142135679721832, 0.4142, 0.4143, 1 },
+    { "PLN_OCT_STEP", (double)(PLN_OCT_STEP), 0.7853981852531433, 0.785, 0.786, 1 },
+    { "PLN_AVOID_SPD", (double)(PLN_AVOID_SPD), 20.0, 5.0, 75.0, 1 },
+    { "PLN_SLOW_D", (double)(PLN_SLOW_D), 600.0, 0.0, 5000.0, 1 },
+    { "PLN_CLIMB_K", (double)(PLN_CLIMB_K), 0.75, 0.1, 1.0, 1 },
+    { "PLN_CLIMB_W", (double)(PLN_CLIMB_W), 2.0, 0.0, 100.0, 1 },
+    { "PLN_PT_MIN", (double)(PLN_PT_MIN), 5.0, 0.5, 50.0, 1 },
+    { "PLN_FINAL_LEN", (double)(PLN_FINAL_LEN), 500.0, 100.0, 5000.0, 1 },
+    { "PLN_FINAL_DIRS", (double)(PLN_FINAL_DIRS), 12.0, 1.0, 36.0, 0 },
+    { "PLN_FINAL_STEP", (double)(PLN_FINAL_STEP), 0.5235987901687622, 0.1, 3.15, 1 },
+    { "PLN_WIND_MIN", (double)(PLN_WIND_MIN), 3.0, 0.0, 30.0, 1 },
+    { "PLN_LAND_RING", (double)(PLN_LAND_RING), 100.0, 0.0, 1000.0, 1 },
+    { "PLN_STEEP_HGT", (double)(PLN_STEEP_HGT), 30.0, 15.0, 300.0, 1 },
+    { "PLN_OPS_STEP", (double)(PLN_OPS_STEP), 3000.0, 100.0, 1000000.0, 0 },
+    { "PLN_OPS_MAX", (double)(PLN_OPS_MAX), 6000000.0, 1000.0, 4294967295.0, 0 },
+    { "PLN_UNIT_OPS", (double)(PLN_UNIT_OPS), 516.0, 1.0, 1000000.0, 0 },
+    { "PLN_INF", (double)(PLN_INF), 1.0000000150474662e+30, 1e+20, 3e+38, 1 },
     { "UTL_TWO_PI", (double)(UTL_TWO_PI), 6.2831854820251465, 6.28, 6.29, 1 },
     { "UTL_FINITE_MAX", (double)(UTL_FINITE_MAX), 3.0000000054977558e+38, 1e+38, 3.4e+38, 1 },
     { "UTL_HALF", (double)(UTL_HALF), 0.5, 0.5, 0.5, 1 },
@@ -3098,6 +3127,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3030u
+#define PRM_ROWS 3058u
 
 #endif /* PARAMS_TABLE_H */
