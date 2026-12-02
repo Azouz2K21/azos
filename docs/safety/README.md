@@ -9,11 +9,13 @@ dissimilar control laws, the electrical power system that feeds them
 ([electrical-power.md](../design/electrical-power.md)) and the independent backup control unit
 ([backup-fcs.md](../design/backup-fcs.md)). They follow the method of ARP4761 at the depth a
 demonstration allows: qualitative, with every claim of behaviour tied to a test that can be run.
-State: `develop` on 2026-12-02 (4588cc0), with the tail rotor drive failure response (pull
+State: `develop` on 2026-12-02 (e4bb05e), with the tail rotor drive failure response (pull
 request #82, merge commit 6546fbf), the backup control unit (pull request #81, f4886e2) and the
 crew advice of the alerts (pull request #77). The vision computer (pull request #90) commands
-nothing and has its own entries in the software FHA (F12, FC23, FC24, level C); it is not
-assessed here and does not change these findings.
+nothing; it and the lanes' use of its reports (pull request #91) have their own entries in the
+software FHA (F12, FC23, FC24, level C) and their own safety argument
+([sensed-obstacles.md](../design/sensed-obstacles.md) section 8). They are not assessed here and
+do not change these findings.
 
 | Document | What it holds |
 |---|---|

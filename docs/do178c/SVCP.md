@@ -53,7 +53,7 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | Long flights | `tests/scenarios/test_long_flights.c` | 1 (1) | 250 km over a mountain from the automatic take-off to the landing, the route planned safe with a step climb (time, fuel, track error, terrain clearance, landing accuracy, position error of every lane); on demand (`AZOS_LONG=1`): Los Angeles to San Francisco, 542 km over the real terrain |
 | Noise scenarios | `tests/scenarios/test_noise_scn.c` | 10 (10) | long flights at nominal and high noise without a false alarm, and raw-sensor faults detected in time ([noise-models.md](../design/noise-models.md)) |
 
-In all 527 cases (376 unit, 151 scenario, as the two test programs count them); 386 name the
+In all 549 cases (389 unit, 160 scenario, as the two test programs count them); 408 name the
 requirements they verify. The other 141 check the simulator and the test equipment, which the
 scenario results depend on.
 
