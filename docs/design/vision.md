@@ -258,7 +258,116 @@ the rows; a turn about the vertical axis shifts every disparity alike and is not
 
 ## 9 Evaluation
 
-EVALUATION_PLACEHOLDER
+`tests/eval/vis_eval.c` (`make vision-eval`, about 20 minutes on this desktop; `--quick` for a
+short run) runs the vision pipeline alone, picture by picture, on the simulator's rendered pictures
+with the renderer's truth: no lane, no planner. It flies the camera along set paths through set
+scenes and compares every report with where the obstacles really are. What follows is its output
+of one full run (52 250 picture pairs), then what it says. The conditions: clear (noon, cloud
+at 1500 m), rain (cloud at 600 m, 90 % cover, 4 km visibility), haze (1.5 km visibility), sunset
+(19:00) and dusk (19:36), as `env` commands of the simulator.
+
+Rendered pictures (sim/camera.c: 480 x 270, 2 m baseline, 10 frames/s, sensor noise as built); navigation of source 1 with its errors (roll 0.1, pitch 0.06, heading 0.25 deg, position 1.8 m).
+
+### 9.1. Detection range
+
+Range (m, to the obstacle's true near side) at the exposure of the first picture whose report holds the obstacle, and in brackets at which the map first held it for 3 pictures (what the report would give without its range limit): approaches from 700 m, 30 m above flat ground, heading wandering by 0.4 deg and pitch by 0.5 deg. Reports are limited to obstacles whose reported near side is within 400 m (VIS_RPT_RANGE_MAX_M); the reported near side is nearer than the true one (section 2), so the first report comes beyond 400 m. At the lanes the report arrives about 0.19 s after the exposure: subtract the speed times that. "-": not reported before 30 m; "not valid": most pictures failed the picture check (no contrast), so the reports said the vision computer could not see (VISION FAIL at the lanes). Values near 700 m mean found from the start.
+
+| Obstacle | Speed | clear | rain | haze | sunset | dusk |
+|---|---|---|---|---|---|---|
+| mast 1 m, 40 m high | 10 m/s | 379 (691) | 355 (355) | 443 (583) | 357 (357) | not valid |
+| mast 1 m, 40 m high | 30 m/s | 505 (652) | 334 (334) | 457 (574) | 364 (364) | not valid |
+| mast 1 m, 40 m high | 50 m/s | 520 (615) | 330 (330) | 425 (580) | 350 (350) | not valid |
+| tower 6 m, 50 m high | 10 m/s | 463 (678) | 414 (477) | 453 (694) | 426 (587) | not valid |
+| tower 6 m, 50 m high | 30 m/s | 481 (679) | 403 (466) | 451 (673) | 415 (568) | not valid |
+| tower 6 m, 50 m high | 50 m/s | 470 (650) | 405 (410) | 495 (675) | 430 (570) | not valid |
+| building 20 m, 30 m high | 10 m/s | 495 (659) | 349 (349) | 511 (592) | 449 (590) | not valid |
+| building 20 m, 30 m high | 30 m/s | 526 (625) | 346 (346) | 493 (577) | 451 (523) | not valid |
+| building 20 m, 30 m high | 50 m/s | 490 (605) | 325 (325) | 495 (555) | 445 (470) | not valid |
+| wall 100 m, 40 m high | 10 m/s | 509 (696) | 357 (357) | 477 (691) | 470 (690) | not valid |
+| wall 100 m, 40 m high | 30 m/s | 550 (688) | 319 (319) | 493 (667) | 451 (667) | not valid |
+| wall 100 m, 40 m high | 50 m/s | 535 (675) | 235 (235) | 485 (650) | 495 (675) | not valid |
+
+Approaches with a report: 48; pictures in which none of the identities on the target went on from the picture before: 4; pictures in which the target, once reported, was not: 19; pictures in which it was reported as more than one box: 1620.
+
+### 9.2. Position and size errors
+
+Every picture of the approaches above whose report holds the target, by obstacle and range, all speeds and conditions together. The target's boxes (it may be reported as more than one) are taken together. Near side: reported minus true (negative: reported nearer, the safe side). Centre across: of the boxes' extent across the line of sight. Width: reported minus true across the line of sight. Top: reported minus true. "Contained": the boxes cover the obstacle's width and do not start beyond its near side.
+
+| Obstacle | Range | Pictures | Near side median / 5 % / 95 % | Centre across median / 95 % abs | Width median / 95 % | Top median / 95 % abs | Contained |
+|---|---|---|---|---|---|---|---|
+| mast 1 m, 40 m high | 0-100 m | 420 | -9 / -21 / -5 m | +1.6 / 1.6 m | +7 / +7 m | +1.0 / 6.0 m | 100 % |
+| mast 1 m, 40 m high | 100-200 m | 616 | -21 / -41 / -9 m | +1.6 / 1.6 m | +7 / +11 m | +1.0 / 12.2 m | 100 % |
+| mast 1 m, 40 m high | 200-300 m | 612 | -17 / -45 / -9 m | +1.6 / 1.6 m | +7 / +11 m | +0.5 / 14.5 m | 100 % |
+| mast 1 m, 40 m high | 300-400 m | 387 | -29 / -93 / -5 m | -0.4 / 1.6 m | +7 / +11 m | +1.0 / 15.2 m | 95 % |
+| tower 6 m, 50 m high | 0-100 m | 420 | -5 / -13 / -5 m | +1.6 / 3.6 m | +10 / +10 m | +2.0 / 2.8 m | 88 % |
+| tower 6 m, 50 m high | 100-200 m | 616 | -13 / -21 / -9 m | +1.6 / 1.6 m | +10 / +10 m | +1.5 / 16.8 m | 100 % |
+| tower 6 m, 50 m high | 200-300 m | 612 | -21 / -45 / -13 m | -0.4 / 1.6 m | +6 / +14 m | +1.5 / 6.2 m | 100 % |
+| tower 6 m, 50 m high | 300-400 m | 612 | -37 / -73 / -17 m | -0.4 / 1.6 m | +6 / +14 m | +2.5 / 6.0 m | 88 % |
+| building 20 m, 30 m high | 0-100 m | 420 | -25 / -41 / -9 m | -0.4 / 1.6 m | +8 / +12 m | +0.2 / 8.0 m | 100 % |
+| building 20 m, 30 m high | 100-200 m | 616 | -25 / -45 / -9 m | -0.4 / 1.6 m | +8 / +12 m | +0.2 / 6.5 m | 99 % |
+| building 20 m, 30 m high | 200-300 m | 612 | -29 / -65 / -9 m | -0.4 / 10.4 m | +8 / +16 m | -0.2 / 39.8 m | 85 % |
+| building 20 m, 30 m high | 300-400 m | 531 | -49 / -101 / -21 m | -0.4 / 8.5 m | +8 / +16 m | +0.2 / 6.0 m | 88 % |
+| wall 100 m, 40 m high | 0-100 m | 420 | -25 / -89 / -9 m | +1.6 / 2.4 m | +16 / +20 m | +1.0 / 2.2 m | 100 % |
+| wall 100 m, 40 m high | 100-200 m | 616 | -25 / -97 / -13 m | +1.6 / 3.5 m | +16 / +31 m | +0.8 / 13.0 m | 98 % |
+| wall 100 m, 40 m high | 200-300 m | 600 | -45 / -101 / -13 m | +1.6 / 3.6 m | +20 / +34 m | +0.5 / 5.8 m | 96 % |
+| wall 100 m, 40 m high | 300-400 m | 524 | -97 / -141 / -37 m | -0.4 / 49.5 m | +28 / +53 m | +0.8 / 7.0 m | 91 % |
+
+### 9.3. False detections
+
+Flights without obstacles, 25 m/s, 30 to 90 m above the ground (following it), turning at up to 3 deg/s, climbing and descending, rolling up to 12 deg. A false detection is an obstacle reported (any identity, counted once); its time is the pictures in which one was reported. Pictures worked: those that passed the picture checks and went into the map (the others make the reports not valid).
+
+| Ground and light | Flight time | Pictures worked | False obstacles | Per flight hour | Pictures with one |
+|---|---|---|---|---|---|
+| flat ground, clear noon | 12 min | 100 % | 3 | 15.0 | 3.71 % |
+| hills, clear noon | 12 min | 100 % | 0 | 0.0 | 0.00 % |
+| hills, sunset | 8 min | 100 % | 0 | 0.0 | 0.00 % |
+| hills, dusk | 4 min | 0 % | 0 | 0.0 | 0.00 % |
+| hills, rain | 8 min | 100 % | 7 | 52.5 | 17.73 % |
+| hills, haze | 8 min | 100 % | 0 | 0.0 | 0.00 % |
+| all | 52 min | | 10 | 11.5 | |
+
+### 9.4. Processing time
+
+This computer's processor time (the thread's own, without the time the operating system gave to other programs) for the whole work on one picture pair (52250 pairs): median 11.7 ms, 95 % 14.8 ms, largest 20.5 ms (wall clock: median 11.8 ms, 95 % 25.3 ms, largest 305.6 ms); pictures come every 100 ms. Releases of the step processes per pair: at most 115 of the 128 the schedule has in 100 ms (8 a minor frame). One release: mean 102 us, largest 630 us against the 500 us budget of a step process (VIS_BUDGET_STEP_US); releases over 300 us: 7511, over 400 us: 178, over 500 us: 20 of 5310316 (by the wall clock: largest 285985 us, 41260 over 500 us).
+
+Processor time of one release, by stage:
+
+| Stage | Releases | Mean | Largest | Over budget |
+|---|---|---|---|---|
+| rect | 470250 | 97 us | 230 us | 0 |
+| pre | 182900 | 225 us | 443 us | 0 |
+| align | 274350 | 27 us | 254 us | 0 |
+| pyr | 228625 | 76 us | 453 us | 0 |
+| match | 3200750 | 130 us | 422 us | 0 |
+| cells | 182900 | 44 us | 630 us | 20 |
+| place | 45725 | 7 us | 241 us | 0 |
+| sight | 181204 | 34 us | 139 us | 0 |
+| fade | 181204 | 7 us | 135 us | 0 |
+| label | 181204 | 7 us | 150 us | 0 |
+| group | 181204 | 6 us | 134 us | 0 |
+
+### 9.5. What it says
+
+- **Range.** In clear air an obstacle is first reported 380 to 550 m before its near side (the
+  report limit is 400 m to the reported near side, which comes early: section 2 of the table).
+  Rain cuts that to 235 to 415 m, haze hardly changes it, sunset light little. A 1 m mast is found
+  as far as a building. The lanes need a few pictures of their own before they act on it, and
+  the report reaches them about 0.2 s after the exposure.
+- **Too dark.** At 19:36 every picture fails the picture check (no contrast): the reports say
+  NOT VALID and the lanes show VISION FAIL. There is no night capability.
+- **Errors.** The near side is reported early (negative: the safe side): a median of 5 to 50 m,
+  up to 140 m for the 100 m wall at 300 to 400 m. The box is 6 to 28 m wider than the obstacle
+  (median), the top within a few metres (95 %: 2 to 40 m). The boxes hold the obstacle in 85 to
+  100 % of the pictures; where they do not, it is mostly the near side of a wall seen obliquely
+  at long range. A long wall is often reported as several boxes side by side (1620 pictures).
+- **False detections.** None over hills at noon, at sunset or in haze in 28 minutes; 3 over flat
+  ground at noon in 12 minutes (15 per flight hour), 7 over hills in rain in 8 minutes (52.5 per
+  flight hour, in 18 % of the pictures): 11.5 per flight hour over all 52 minutes. Most last one
+  or two pictures, which the lanes' persistence removes; those that last are flown round.
+- **Time.** A picture pair costs a median 11.7 ms of processor time (95 %: 14.8 ms, largest
+  20.5 ms) against the 100 ms between pictures. No step process went over its 500 us budget in
+  processor time except 20 releases of the map's cell update (largest 630 us) in 5.3 million.
+  The wall-clock figures in brackets include the time the shared desktop gave to other programs.
 
 ## 10 The simulated unit (test equipment)
 
@@ -354,6 +463,11 @@ on distrusting it the same way.
 - **Flat ground under the aircraft.** Ground removal uses the height under the aircraft and a
   tolerance that grows with distance; steep terrain rising ahead faster than 3 % is taken for an
   obstacle (the safe side). A terrain grid on the unit would remove that.
+- **Darkness and rain.** From about 19:36 the pictures have too little contrast and the reports
+  are NOT VALID (VISION FAIL in the lanes). In rain the range falls to 235 to 415 m and false
+  obstacles appear in about 18 % of the pictures, mostly for a picture or two (section 9.5).
+- **Walls in pieces.** A long wall seen obliquely is often reported as several boxes, and its
+  near side at long range up to 140 m early; whoever uses the report has to join them.
 - **One processor's figures.** The times of section 9 are of a shared desktop processor, not of
   a target board.
 
