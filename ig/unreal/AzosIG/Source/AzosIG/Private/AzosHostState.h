@@ -2,6 +2,7 @@
 #pragma once
 
 #include "AzosIG.h"
+#include "AzosScene.h"
 #include "CigiCodec.h"
 #include "CoreMinimal.h"
 
@@ -29,6 +30,8 @@ struct FAzosHostState
 	bool bLight[AzosIG::CompSearchlight + 1] = {}; // indexed by component ID 1..4
 	bool bEngineRunning[2] = {};
 	float EngineN1[2] = {};
+	int32 EngineSwitch[2] = { AzosScene::Unknown, AzosScene::Unknown }; // the engine control switches (older simulator: Unknown)
+	int32 EngineState[2] = { AzosScene::Unknown, AzosScene::Unknown };  // the engine control states (fcs_eng_state_t)
 	bool bRotorTurning = false;
 	float RotorNrPct = 0.0f;
 	float RotorThrustN = 0.0f;
@@ -45,6 +48,18 @@ struct FAzosHostState
 	double GeoidM = 0.0;
 	AzosIG::ESimState SimState = AzosIG::ESimState::Running;
 	float SimSpeed = 1.0f;
+	// the rest of the Simulation state component: the start check asked by the simulator, whether the
+	// aircraft is on the ground, and the simulator's ground under it (docs/icd/cigi-ig.md)
+	bool bHaveSim = false;
+	AzosScene::FSimState Sim {};
+	// why the aircraft crashed (System component Crash text), for the crash screen
+	AzosScene::FCrashText Crash {};
+	// the pilot aids: engaged autopilot modes and what the simulator's menu rows can do
+	bool bHaveAids = false;
+	AzosScene::FPilotAids Aids {};
+	// the hull of the ownship: collision detection segments (index = Segment ID; body axes, z up)
+	AzosScene::FHullSegment Hull[AzosScene::MaxHullSegments] = {};
+	int32 HullCount = 0; // highest Segment ID received + 1
 	int32 HttpPort = 0; // the host's web server (cockpit display pages), 0 = not given
 
 	// View mode component

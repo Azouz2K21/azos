@@ -23,7 +23,7 @@ def main():
     exe = os.path.join(out_dir, 'cigi_codec_test' + ('.exe' if os.name == 'nt' else ''))
     cmd = [a.cxx, '-std=c++17', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', '-I', CODEC,
            '-I', os.path.join(ROOT, 'tests', 'unit'), os.path.join(HERE, 'cigi_codec_test.cpp'),
-           os.path.join(CODEC, 'CigiCodec.cpp'), '-o', exe]
+           os.path.join(CODEC, 'CigiCodec.cpp'), os.path.join(CODEC, 'AzosScene.cpp'), '-o', exe]
     print(' '.join(cmd))
     if subprocess.call(cmd) != 0:
         return 1

@@ -905,13 +905,6 @@ backup mode, and bit 11, backup available (the unit is heard, reports no fault a
 claim the actuator from a lane that drives it). `hal_mce_status_t.disc` carries them as
 `HAL_MCE_DISC_BACKUP` and `HAL_MCE_DISC_BK_LINK`.
 
-## 12. Open items
-
-- **I2C during fault-log bursts.** Each NVM write is followed by a read-back of the 1 KiB
-  pages it touched. One fault-log record (record and header pages) costs about 20 kbit; a burst
-  of records logged in consecutive 80 Hz frames would exceed the I2C capacity. The periodic
-  I2C load is 2.8 %. Options: verify only the bytes written, or limit the log write rate.
-
 ## 12. Vision computer link (HLR-HAL-100, HLR-HAL-101)
 
 The vision computer (`apps/vision`, its own processor module, DAL C) sends the sensed-obstacle
@@ -994,3 +987,10 @@ they use. Refusals are recorded as `FLT_VIS_REPORT` (282), a line without an acc
 
 At 40 Hz the longest report is 245 bytes plus 8 bytes of frame and at most a few stuffed bytes:
 about 10.4 kB/s, 10 % of the line.
+
+## 13. Open items
+
+- **I2C during fault-log bursts.** Each NVM write is followed by a read-back of the 1 KiB
+  pages it touched. One fault-log record (record and header pages) costs about 20 kbit; a burst
+  of records logged in consecutive 80 Hz frames would exceed the I2C capacity. The periodic
+  I2C load is 2.8 %. Options: verify only the bytes written, or limit the log write rate.

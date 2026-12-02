@@ -51,6 +51,8 @@ namespace AzosCigi
 		case IdHotResp: return SizeHotResp;
 		case IdHotXResp: return SizeHotXResp;
 		case IdEvent: return SizeEvent;
+		case IdCollSegDef: return SizeCollSegDef;
+		case IdCollSegNotif: return SizeCollSegNotif;
 		default: return 0;
 		}
 	}
@@ -417,6 +419,32 @@ namespace AzosCigi
 			}
 			break;
 		}
+		case IdCollSegDef:
+		{
+			FCollSegDef& C = Out.CollSegDef;
+			C.Entity = U16(P + 2);
+			C.Segment = U8(P + 4);
+			C.Enable = Bit(U8(P + 5), 0);
+			C.X1 = F32(P + 8);
+			C.Y1 = F32(P + 12);
+			C.Z1 = F32(P + 16);
+			C.X2 = F32(P + 20);
+			C.Y2 = F32(P + 24);
+			C.Z2 = F32(P + 28);
+			C.MaterialMask = U32(P + 32);
+			break;
+		}
+		case IdCollSegNotif:
+		{
+			FCollSegNotif& C = Out.CollSegNotif;
+			C.Entity = U16(P + 2);
+			C.Segment = U8(P + 4);
+			C.EntityHit = Bit(U8(P + 5), 0);
+			C.Contacted = U16(P + 6);
+			C.Material = U32(P + 8);
+			C.Distance = F32(P + 12);
+			break;
+		}
 		default:
 			break;
 		}
@@ -509,6 +537,23 @@ namespace AzosCigi
 		F32(P.NormalAz);
 		F32(P.NormalEl);
 		U32(0); // reserved
+		return EStatus::Ok;
+	}
+
+	EStatus FWriter::PutCollSegNotif(const FCollSegNotif& P)
+	{
+		if (!Room(SizeCollSegNotif))
+		{
+			return EStatus::Overflow;
+		}
+		U8(IdCollSegNotif);
+		U8(SizeCollSegNotif);
+		U16(P.Entity);
+		U8(P.Segment);
+		U8(P.EntityHit ? 1u : 0u);
+		U16(P.Contacted);
+		U32(P.Material);
+		F32(P.Distance);
 		return EStatus::Ok;
 	}
 

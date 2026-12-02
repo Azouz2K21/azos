@@ -32,9 +32,11 @@ public:
 	 */
 	int32 Poll(FAzosHostState& State, TArray<FAzosHotAsk>& HotRequests);
 
-	/** Send one IG message to the host, if known: Start of Frame, the given HOT responses (each with
-	 *  the LSN of its request's host frame) and the IG state (Event Notification). */
-	void SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& Responses, const AzosCigi::FEvent& State);
+	/** Send one IG message to the host, if known: Start of Frame, the IG state and the start check
+	 *  answer (Event Notifications), a contact of the hull with the scenery (Contact, or nullptr) and
+	 *  the given HOT responses (each with the LSN of its request's host frame). */
+	void SendFrame(uint32 IgFrame, const TArray<AzosCigi::FHotResp>& Responses, const AzosCigi::FEvent& State,
+		const AzosCigi::FEvent& Spot, const AzosCigi::FCollSegNotif* Contact);
 
 	bool IsOpen() const { return Socket != nullptr; }
 	int32 GetPort() const { return BoundPort; }
