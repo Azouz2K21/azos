@@ -72,6 +72,7 @@ typedef struct {
     azos_bool gnd_learned;                       /**< ground_elev learned from the radar altimeter. */
     azos_f32 ay_f;                               /**< Filtered lateral specific force (turn coordination), m/s^2. */
     azos_f32 phi_trim;                           /**< Bank trim learned by forward-flight heading hold, rad. */
+    azos_f32 tail_f;                             /**< Filtered tail-wind component along the heading (low-speed speed range), m/s. */
     /* Modes */
     fcs_phase_t phase;                           /**< Flight phase. */
     fcs_law_t law;                               /**< Control law. */

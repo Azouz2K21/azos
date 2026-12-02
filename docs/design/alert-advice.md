@@ -84,9 +84,9 @@ the flight computers do for that failure, and says so in its `SRC_AZOS` line:
 | `SRC_EHEST` | EHEST leaflet HE 11 | European Helicopter Safety Team (EASA), leaflet HE 11, "Training and Testing of Emergency and Abnormal Procedures in Helicopters" | https://www.easa.europa.eu (EHEST leaflets; downloads/22633), read 2026-12-01 | The four levels of urgency a flight manual's emergency section uses, in these words: land immediately, land as soon as possible, land as soon as practicable (the leaflet writes "practical"), continue flight. | 38 |
 | `SRC_TCDS` | EC135 type-certificate data sheet | UK CAA type-certificate data sheet UK.TC.R.00064 Issue 03, EC135 (the UK validation of EASA.R.009), section 15, EC135 T2+ | docs/design/assumed-data.md (what was read and where) | The limits behind the alerts: rotor speed 97 to 104 % power on, 85 to 106 % power off; engine torque, N1 and TOT limits with all engines and with one engine inoperative. | 5 |
 | `SRC_E029` | Arrius 2 type-certificate data sheet | EASA type-certificate data sheet E.029 Issue 09, Arrius 2 series engines | docs/design/assumed-data.md (what was read and where) | Engine limits: TOT at take-off, with one engine inoperative and at the start (819 deg C); oil pressure at least 130 kPa above 60 % N1. | 8 |
-| `SRC_AZOS` | AZOS design | This project: the flight software requirements in the sources (LLR tags), the parameter database (params/\*.ini) and the simulator's models (sim/) | docs/do178c/SDD-LLR.md, docs/design/parameters.md, docs/design/control-law-design.md | What this aircraft and its flight computers really do for the failure: which modes are lost, how long a part lasts, which control acts. The urgency of each alert follows from it. | 69 |
+| `SRC_AZOS` | AZOS design | This project: the flight software requirements in the sources (LLR tags), the parameter database (params/\*.ini) and the simulator's models (sim/) | docs/do178c/SDD-LLR.md, docs/design/parameters.md, docs/design/control-law-design.md | What this aircraft and its flight computers really do for the failure: which modes are lost, how long a part lasts, which control acts. The urgency of each alert follows from it. | 70 |
 
-69 entries: 16 warnings, 41 cautions, 12 advisorys.
+70 entries: 16 warnings, 41 cautions, 13 advisorys.
 
 <!-- END GENERATED: advice-sources -->
 
@@ -124,7 +124,7 @@ and CI) fail with the lines to add:
 
 ```
 gen_advice: error: apps/fcs/src/fcs_lane.c: the crew alert "TAIL ROTOR" (CAS_WARNING) has no advice entry.
-    Add to advice/cas.ini, in the group that fits (a warning):
+    Add to advice/cas.ini, in the group that fits (level: warning):
         [TAIL_ROTOR]
         message   = TAIL ROTOR
         why       = <what the aircraft has detected: one short sentence, plain words>
@@ -223,5 +223,6 @@ table once more, and the tests of the tools (`tests/tools/test_data_tools.py`) t
 | `FMS DISAGREE` | caution | The three flight computers do not agree on the mission: route, waypoint or phase. | 1. Take over: autopilot off, fly by hand. 2. Upload the route again (MISSION tab) before you engage the mission. | SRC_AZOS: LLR-FCS-CAS-603; README "Avionics buses" (the lanes share their flight-management state) | - | FLT_FMS_DISAGREE | - |
 | `OBSTACLE` | caution | The aircraft is within 15 m of a known obstacle (beside it, or less than 10 m above its top). | 1. Climb or turn away from it now. 2. If the mission was flying, it now hovers: fly clear by hand. | SRC_AZOS: LLR-FCS-CAS-604, PLN_PROX_D, PLN_PROX_V; README "How the helicopter avoids obstacles" | - | FLT_FMS_PROXIMITY | obs.closest (m, min PLN_PROX_D) |
 | `FMS NO PATH` | caution | The flight computers found no safe path round the obstacles for this route. | 1. Fly by hand: the mission cannot be engaged, or has stopped in a hover. 2. Move the route or the obstacles (MISSION tab) and upload again. | SRC_AZOS: LLR-FCS-CAS-604; README "How the helicopter avoids obstacles" (No path) | - | FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH, FLT_FMS_GA_BLOCKED | - |
+| `FCS GND SPEED` | advisory | No usable airspeed: the forward-flight law is now chosen from ground speed less the last known wind. | 1. Carry on: the handling does not change at the moment of the loss. 2. Expect the hover law to give way to forward flight at another speed than usual. 3. Look for AIR DATA FAIL; have the air data checked after landing. | SRC_AZOS: LLR-FCS-CAS-241, FLT_LAW_GND_SPEED; docs/design/control-law-design.md section 4.3 | `air * *`; `pitot * *` | FLT_LAW_GND_SPEED | fcs.ias (m/s); fcs.gs (m/s) |
 
 <!-- END GENERATED: advice-table -->

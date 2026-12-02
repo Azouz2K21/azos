@@ -16,6 +16,7 @@
  * output process drives the inceptor-feel hardware with the vote of the lanes taking part in the
  * servo vote. Requirements HLR-FCS-190 to HLR-FCS-197.
  */
+#include <math.h>
 #include <string.h>
 
 #include "fcs_cue_params.h"
@@ -97,6 +98,30 @@ static azos_f32 cue_speed(const fcs_p0_t *p0)
         v = p0->nav.gs;
     } else {
         /* no speed: hover sensitivity */
+    }
+    return v;
+}
+
+/**
+ * @brief Horizontal airspeed for the vortex-ring condition.
+ *
+ * @llr LLR-FCS-CUE-240 air_speed_h shall return the voted airspeed when air data are valid and
+ *      the airspeed is at least CUE_IAS_VALID; otherwise, with a wind estimate held, the
+ *      magnitude of the ground velocity less the estimated wind; otherwise the ground speed.
+ * @trace HLR-FCS-194, HLR-FCS-242
+ */
+static azos_f32 air_speed_h(const fcs_p0_t *p0)
+{
+    const fcs_nav_t *n = &p0->nav;
+    azos_f32 v = n->gs;
+    if (p0->v.ok[SG_AIR] && (n->ias >= CUE_IAS_VALID)) {
+        v = n->ias;
+    } else if (p0->navf.wind_init) {
+        azos_f32 an = n->vn - n->wind_n;
+        azos_f32 ae = n->ve - n->wind_e;
+        v = sqrtf((an * an) + (ae * ae));
+    } else {
+        /* no wind estimate: the ground speed */
     }
     return v;
 }
@@ -266,8 +291,8 @@ static void shake_add(hal_inceptor_cue_t *c, azos_f32 level, azos_u8 bit)
  *      condition shall ramp from CUE_NR_ONSET down to CUE_NR_FULL.
  * @llr LLR-FCS-CUE-018 With valid velocity and altitude, and the height above ground invalid or
  *      above CUE_VRS_MIN_AGL, the vortex-ring condition shall be the descent-rate ramp from
- *      CUE_VRS_SINK_ONSET to CUE_VRS_SINK_FULL times the ground-speed ramp from
- *      CUE_VRS_SPD_CLEAR down to CUE_VRS_SPD_FULL.
+ *      CUE_VRS_SINK_ONSET to CUE_VRS_SINK_FULL times the ramp of the horizontal airspeed
+ *      (LLR-FCS-CUE-240) from CUE_VRS_SPD_CLEAR down to CUE_VRS_SPD_FULL.
  * @llr LLR-FCS-CUE-019 Airborne without valid attitude or air data, the navigation-data cue fault
  *      (CUE_FLT_NAV) shall be set.
  * @llr LLR-FCS-CUE-030 Airborne, the obstacle proximity condition shall be the FMS's proximity
@@ -303,7 +328,7 @@ static void shaker(fcs_p0_t *p0, hal_inceptor_cue_t *c)
         }
         if (n->vel_ok && n->alt_ok && (!n->agl_ok || (n->agl > CUE_VRS_MIN_AGL))) {
             shake_add(c, ramp(-n->hdot, CUE_VRS_SINK_ONSET, CUE_VRS_SINK_FULL) *
-                             ramp(n->gs, CUE_VRS_SPD_CLEAR, CUE_VRS_SPD_FULL),
+                             ramp(air_speed_h(p0), CUE_VRS_SPD_CLEAR, CUE_VRS_SPD_FULL),
                       (azos_u8)HAL_CUE_SRC_VRS);
         }
         shake_add(c, p0->fms.prox_lvl, (azos_u8)HAL_CUE_SRC_OBST);

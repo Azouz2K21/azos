@@ -1272,9 +1272,10 @@ rotor (one servo).
 
 ### HLR-FCS-034 Forward-flight mode
 
-- **Requirement:** The FCS shall enter forward-flight mode when airborne above 15 m/s ground speed
-  and leave it below 10 m/s or on the ground; in this mode the longitudinal cyclic shall change
-  a speed reference held by the velocity loop and the lateral cyclic shall command bank angle.
+- **Requirement:** The FCS shall enter forward-flight mode when airborne above 15 m/s and leave
+  it below 10 m/s or on the ground, the speed being that of HLR-FCS-240 and HLR-FCS-241; in
+  this mode the longitudinal cyclic shall change a speed reference held by the velocity loop and
+  the lateral cyclic shall command bank angle.
 - **Rationale:** At speed the pilot sets a speed and a turn instead of a ground velocity.
 - **Allocation:** P0
 - **DAL:** A
@@ -1699,6 +1700,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | FMS DISAGREE | Caution | FLT_FMS_DISAGREE active (HLR-FCS-213) |
 | OBSTACLE | Caution | FLT_FMS_PROXIMITY active (HLR-FCS-148) |
 | FMS NO PATH | Caution | FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED active (HLR-FCS-147, HLR-FCS-149) |
+| FCS GND SPEED | Advisory | FLT_LAW_GND_SPEED active: airborne without usable air data, the forward-flight mode is selected on the ground speed less the last estimated wind (HLR-FCS-241) |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -2368,7 +2370,8 @@ described in `docs/design/noise-models.md`.
 
 - **Requirement:** Each lane shall estimate the horizontal wind as the GNSS-aided velocity minus
   the true airspeed along the heading, filtered with a 60 s time constant, only while the
-  airspeed is above 15 m/s, valid and consistent with the estimate.
+  airspeed is above 15 m/s, valid and consistent with the estimate; the component across the
+  heading shall follow the measured sideslip instead (HLR-FCS-243).
 - **Rationale:** The wind is needed to predict the airspeed for the airspeed monitor and for the
   crew; a failing airspeed sensor must not corrupt it.
 - **Allocation:** P0
@@ -2665,14 +2668,15 @@ described in `docs/design/noise-models.md`.
 ### HLR-FCS-135 Sideslip and heading in forward flight
 
 - **Requirement:** In forward flight the FCS shall yaw at the turn rate of the flight path
-  measured from bank and lateral acceleration, turn the nose toward the ground track, and hold
-  the heading reference without a steady error (bank trim learned by heading hold), so that
-  in calm air the sideslip stays below 3 deg and the heading within 1 deg of the reference in
-  autopilot cruise.
+  measured from bank and lateral acceleration, remove the sideslip (HLR-FCS-244; without usable
+  air data, turn the nose toward the ground track), and hold the heading reference without a
+  steady error (bank trim learned by heading hold), so that in calm air the sideslip stays below
+  3 deg and the heading within 1 deg of the reference in autopilot cruise.
 - **Rationale:** The coordinated-turn rate g tan(bank)/speed makes wings-level the only straight
   flight, while the tail rotor's side force needs a small bank: in 10 minutes of ALT/HDG/SPD
-  cruise the aircraft built 15 deg of sideslip. Without a sideslip sensor the ground track
-  is the reference; in a crosswind the nose follows the track (sideslip equals the drift).
+  cruise the aircraft built 15 deg of sideslip. The ground track is the sideslip reference only
+  without air data: in a cross wind it makes the nose follow the track (sideslip equals the
+  drift), which HLR-FCS-243 and HLR-FCS-244 removed.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -2908,3 +2912,116 @@ described in `docs/design/noise-models.md`.
   visible although it is written once.
 - **Allocation:** P2 (fcs_health, fcs_lane, fcs_maint)
 - **DAL:** B
+
+## 19 FCS: flight safety (law selection on airspeed, coordinated flight, tail rotor, hot and high)
+
+### HLR-FCS-240 Forward-flight mode on airspeed
+
+- **Requirement:** With usable air data (valid, and the airspeed not declared unreliable by
+  HLR-FCS-115), the FCS shall enter the forward-flight mode when the voted calibrated airspeed is
+  above 15 m/s and the ground speed along the heading above 5 m/s, and shall leave it when that
+  airspeed is below 10 m/s or that ground speed below 2 m/s.
+- **Rationale:** The forward-flight law (turns by bank, turn coordination, speed reference)
+  belongs to the aerodynamic regime, which the airspeed gives: on ground speed, an aircraft
+  flying at 30 m/s into a 20 m/s head wind fell back to the hover law, and one at 15 m/s of ground
+  speed in a 20 m/s tail wind flew the forward-flight law backwards through the air. The ground
+  speed floor keeps the low-speed law, which alone holds a position over the ground, for a hover
+  or an approach to the hover in a wind above 15 m/s. The two bands are hysteresis.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-241 Law selection without air data
+
+- **Requirement:** Without usable air data, the speed of HLR-FCS-240 shall be the ground
+  velocity along the heading less the estimated wind (HLR-FCS-110) when a wind estimate is held,
+  else the ground speed along the heading, and while airborne the FCS shall report it (fault
+  FLT_LAW_GND_SPEED, advisory FCS GND SPEED).
+- **Rationale:** The mode must stay available after the loss of air data. With the last wind the
+  law does not change at the moment of the loss (an aircraft at 30 m/s into a 20 m/s wind would
+  otherwise fall back to the hover law at once); the crew must know that the speed is no longer
+  measured in the air, and that after a wind change the law changes at another airspeed.
+- **Allocation:** P0, P2 (alert)
+- **DAL:** A
+
+### HLR-FCS-242 Airspeed where the air matters, ground speed where the ground does
+
+- **Requirement:** The FCS shall use: the true airspeed (ground speed along the heading without
+  usable air data) to turn the lateral acceleration into the coordinated turn rate; the
+  horizontal airspeed (the voted airspeed above 15 m/s, else the ground velocity less the
+  estimated wind, else the ground speed) for the vortex-ring cue; the ground speed for the
+  HOVER deceleration, position hold, AUTO LAND and the translational-rate command. In the
+  low-speed law, full forward cyclic shall command 18 m/s of ground speed plus the tail-wind
+  component along the heading (ground speed less voted airspeed, filtered; nothing below 3 m/s,
+  the whole component from 6 m/s, at most 30 m/s).
+- **Rationale:** A turn is coordinated in the air mass, and the rotor meets its own wake at low
+  airspeed, whatever the ground speed; stopping over a spot and landing are ground-referenced.
+  Without the extension, an aircraft accelerating down wind in a 20 m/s wind would stop at 18 m/s
+  of ground speed, below the airspeed of the forward-flight mode, and could not leave the hover
+  law.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-243 Sideslip estimate
+
+- **Requirement:** Each lane shall estimate the sideslip as the angle from the heading of the
+  ground velocity less the estimated wind. The wind component across the heading shall follow,
+  with a 5 s time constant, the sideslip measured from the balance of the side forces: the
+  lateral specific force (IMU) against the side force of the tail rotor, computed from the voted
+  tail servo position, rotor speed, yaw rate and air density, divided by the side force of the
+  fin and the tail rotor per radian of sideslip. That measurement shall be used from 15 m/s of
+  calibrated airspeed (in full from 25 m/s); below, the cross wind shall be remembered. The
+  estimate shall be valid with a wind estimate held, valid velocity, attitude and true airspeed
+  above 15 m/s, and the airspeed not declared unreliable.
+- **Rationale:** The aircraft has no sideslip sensor. The ground track gives the sideslip only
+  in calm air: in a cross wind the difference between track and heading is the drift angle, and
+  a yaw law that removes it flies with that much sideslip. The lateral specific force is what
+  the slip ball shows; the tail rotor's side force, which the rotor torque sets, has to be taken
+  out of it first, or centring the ball would fly with several degrees of sideslip.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-244 Coordinated flight in wind
+
+- **Requirement:** In forward flight the FCS shall add to the turn-rate command of HLR-FCS-135 a
+  yaw rate of 0.2 /s times the estimated sideslip (at most 3 deg/s), and the ground-track term
+  of HLR-FCS-135 only when no sideslip estimate is valid. The lateral guidance shall hold ground
+  tracks: the flight management through its bank command, and NAV through a heading reference
+  equal to the waypoint bearing less the drift angle. In a steady 10 m/s cross wind at 50 m/s
+  the sideslip shall stay below 3 deg in autopilot cruise and on a mission leg, with the heading
+  crabbed into the wind and the cross-track error of the mission leg below 30 m.
+- **Rationale:** With the nose turned to the ground track, a 10 m/s cross wind at 50 m/s gave
+  11 deg of sideslip on missions and in ALT/HDG/SPD cruise: side force on the cabin, more power,
+  less margin to the fin's stall. The aircraft should fly through the air nose first and hold
+  the track with a crab angle.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-245 Slip indication
+
+- **Requirement:** The FCS telemetry shall carry the lateral specific force, the estimated
+  sideslip and its validity, and the primary flight display shall show the slip ball (lateral
+  specific force) under the roll scale and the estimated sideslip in degrees when it is valid.
+- **Rationale:** The crew needs the conventional slip indication to judge the coordination, by
+  hand or with the autopilot, and the estimate the yaw law uses.
+- **Allocation:** P0, P3 (telemetry); ground station (display)
+- **DAL:** A
+
+### HLR-FCS-246 Coming off the collective limit
+
+- **Requirement:** While the vertical-speed law holds the collective at the collective limit
+  (HLR-FCS-040), the part of the proportional term that the limit takes off the heave integrator
+  (HLR-FCS-200) shall be given back to the integrator as the demand falls, so that the
+  collective leaves the limit by the present proportional term only; a limit that lets go while
+  the demand lasts shall cause no step. After the lever has been at the top for 8 s and is back
+  in the detent, at 30 deg C and 2000 m the aircraft shall lose less than 1 m with the rotor
+  within 99..101 % from 5 s on, and at 35 deg C and 2500 m (the hover ceiling) less than 3 m
+  with the rotor above 97 % and back at its hover speed from 30 s on.
+- **Rationale:** In a climb that the power limit does not allow, back-calculation keeps the
+  integrator below the limit by the saturated proportional term (0.24 of collective). When the
+  lever came back to the detent that term changed sign and the collective fell by twice as much,
+  to 0.30 against 0.655 in the hover: the engines ran down to 35 % torque, the aircraft sank,
+  and the recovery ran into the torque limit and the rotor-droop limit (3.1 m lost at 30 deg C
+  and 2000 m; 19.8 m at the hover ceiling, where no power is left to stop a sink, with the rotor
+  at 97.9 % for more than 30 s).
+- **Allocation:** P0 (control laws, the three lanes)
+- **DAL:** A

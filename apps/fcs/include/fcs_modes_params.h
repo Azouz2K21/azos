@@ -23,20 +23,44 @@
 /* ---- Flight phase ---------------------------------------------------------------------------- */
 
 /**
- * Ground speed along the heading above which the forward-flight mode is entered, m/s.
+ * Voted calibrated airspeed above which the forward-flight mode is entered (ground speed along the
+ * heading when air data are not usable), m/s.
  *
- * With MOD_FWD_EXIT, a 5 m/s hysteresis that stops the mode from toggling near one speed. Valid
- * range MOD_FWD_EXIT .. inf m/s. Source: design: control-law-design.md 4.3.
+ * With MOD_FWD_EXIT, a 5 m/s hysteresis that stops the mode from toggling near one speed; 15 m/s is
+ * also the lowest airspeed the software uses (rotor downwash below, HLR-FCS-109). Valid range
+ * MOD_FWD_EXIT .. inf m/s. Source: design: control-law-design.md 4.3.
  */
 #define MOD_FWD_ENTER 15.0f
 
 /**
- * Ground speed along the heading below which the forward-flight mode is left, m/s.
+ * Voted calibrated airspeed below which the forward-flight mode is left (ground speed along the
+ * heading when air data are not usable), m/s.
  *
  * Hysteresis below MOD_FWD_ENTER. Valid range 0 .. inf m/s. Source: design: control-law-design.md
  * 4.3.
  */
 #define MOD_FWD_EXIT 10.0f
+
+/**
+ * Ground speed along the heading that the forward-flight mode also needs to be entered on airspeed,
+ * m/s.
+ *
+ * Hovering over a spot in a 15 to 20 m/s head wind is a ground-referenced task: position hold and
+ * the translational-rate command stay; the forward-flight law has no lateral ground-speed loop.
+ * Valid range MOD_FWD_GS_EXIT .. inf m/s. Source: design: control-law-design.md 4.3. Status:
+ * assumed.
+ */
+#define MOD_FWD_GS_ENTER 5.0f
+
+/**
+ * Ground speed along the heading below which the forward-flight mode is left whatever the airspeed,
+ * m/s.
+ *
+ * A deceleration to the hover into a strong head wind must reach the low-speed law, which holds the
+ * position; 3 m/s of hysteresis below MOD_FWD_GS_ENTER. Valid range 0 .. inf m/s. Source: design:
+ * control-law-design.md 4.3. Status: assumed.
+ */
+#define MOD_FWD_GS_EXIT 2.0f
 
 /**
  * Height above ground that ends take-off and below which a descent is a landing, m.

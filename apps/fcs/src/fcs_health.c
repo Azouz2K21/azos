@@ -602,8 +602,9 @@ static azos_bool eng_starting(azos_u8 st)
  * @llr LLR-FCS-CAS-603 FMS DISAGREE shall be on while FLT_FMS_DISAGREE is active.
  * @llr LLR-FCS-CAS-604 OBSTACLE shall be on while FLT_FMS_PROXIMITY is active, and FMS NO PATH
  *      while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
+ * @llr LLR-FCS-CAS-241 FCS GND SPEED shall be on while FLT_LAW_GND_SPEED is active.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
- *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149
+ *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -676,6 +677,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
                             fault_active(p2, FLT_FMS_PLAN_GOAL, FCS_DETAIL_ANY) ||
                             fault_active(p2, FLT_FMS_NO_PATH, FCS_DETAIL_ANY) ||
                             fault_active(p2, FLT_FMS_GA_BLOCKED, FCS_DETAIL_ANY);
+    cond[CAS_FCS_GND_SPEED] = fault_active(p2, FLT_LAW_GND_SPEED, FCS_DETAIL_ANY);
     fcs_act_cas(l, cond);
     fcs_dt_cas(&e->dt, p2->eng_ok, cond);
 }

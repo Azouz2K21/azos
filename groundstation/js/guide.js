@@ -28,7 +28,7 @@ const SECTIONS = [
       ['Lever (collective): up to climb, down to descend; it stays', 'Right stick up / down', 'R / F'],
       ['Lift off: raise the lever above the middle', '', ''],
       ['Hold this height: lever to its detent', 'Triangle (Y)', 'C'],
-      ['Hands off: holds its place, or its speed above 30 kt', '', ''],
+      ['Hands off: holds its place, or its speed above 30 kt of airspeed', '', ''],
       ['Fine control', 'L1 (LB) held', 'Shift'],
       ['Land: HOVER, then lower the lever slowly', '', ''],
     ],

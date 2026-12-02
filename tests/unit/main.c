@@ -26,6 +26,7 @@ void suite_gtiles(void);
 void suite_bit(void);
 void suite_aural(void);
 void suite_app(void);
+void suite_safety(void);
 void suite_advice(void);
 
 int main(void)
@@ -53,6 +54,7 @@ int main(void)
     suite_bit();
     suite_aural();
     suite_app();
+    suite_safety();
     suite_advice();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;

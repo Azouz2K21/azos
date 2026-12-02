@@ -228,7 +228,7 @@
 #define CUE_VRS_SINK_FULL 7.0f
 
 /**
- * Ground speed below which the vortex-ring risk is full, m/s.
+ * Speed (airspeed when usable, else ground speed) below which the vortex-ring risk is full, m/s.
  *
  * 0.5 x the hover induced velocity (11.5 m/s); the fraction is not taken from vortex-ring data.
  * Source: assumed. Status: assumed.
@@ -236,7 +236,8 @@
 #define CUE_VRS_SPD_FULL 6.0f
 
 /**
- * Ground speed above which the wake is swept clear: no vortex-ring risk, m/s.
+ * Speed (airspeed when usable, else ground speed) above which the wake is swept clear: no
+ * vortex-ring risk, m/s.
  *
  * about the hover induced velocity. Source: analysis: about the hover induced velocity. Status:
  * imported.

@@ -147,17 +147,6 @@
  */
 #define ADVICE_BTN_AGAIN_S 3.0
 
-/* ---- Autopilot step (command "ap next", D-pad right) ----------------------------------------- */
-
-/**
- * Ground speed below which the autopilot step skips SPD (speed hold) and goes to HOVER, m/s.
- *
- * Below MOD_FWD_ENTER the flight computers fly the hover law, which holds the ground speed
- * commanded by the stick: a speed reference has nothing to hold. Valid range 5.0 .. 30.0 m/s.
- * Source: design: params/fcs_modes.ini MOD_FWD_ENTER. Status: assumed.
- */
-#define ADVICE_HOLD_SPD_MIN 15.0
-
 /* ---- Crash record (status "crash") ----------------------------------------------------------- */
 
 /**

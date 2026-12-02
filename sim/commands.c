@@ -8,7 +8,6 @@
 #include <string.h>
 
 #include "actuator_params.h"
-#include "advice_params.h"
 #include "buses.h"
 #include "commands.h"
 #include "commands_params.h"
@@ -787,7 +786,8 @@ static bool ap_hold(world_t *w, const msg_tlm_fcs_t *f, const char *what)
  * Autopilot without the panel (the controller's D-pad right, the image generator's menu):
  * `ap hold alt|hdg|spd` holds the present altitude, heading or speed (the selection is set to
  * the present value and the mode engaged); `ap next` engages the next mode of the list ALT, HDG,
- * SPD (in forward flight), HOVER, AUTO LAND, then autopilot off; on the ground it is AUTO T/O.
+ * SPD (while the forward-flight law flies), HOVER, AUTO LAND, then autopilot off; on the ground it
+ * is AUTO T/O.
  * The flight computers decide whether a mode engages: a refusal comes back as a state note
  * (sim/advice.h).
  */
@@ -817,7 +817,7 @@ static bool cmd_ap(world_t *w, char **tok, int n)
     if ((ap & (uint16_t)AP_AUTO_LAND) != 0u) return sim_command(w, "btn ap_off");
     if ((ap & (uint16_t)AP_ALT) == 0u) return ap_hold(w, f, "alt");
     if ((ap & (uint16_t)AP_HDG) == 0u) return ap_hold(w, f, "hdg");
-    if ((ap & (uint16_t)(AP_SPD | AP_HOVER)) == 0u && (double)f->nav.gs >= ADVICE_HOLD_SPD_MIN) return ap_hold(w, f, "spd");
+    if ((ap & (uint16_t)(AP_SPD | AP_HOVER)) == 0u && f->phase == (uint8_t)PH_FORWARD_FLIGHT) return ap_hold(w, f, "spd");
     if ((ap & (uint16_t)AP_HOVER) == 0u) return sim_command(w, "btn hover");
     return press_from_detent(w, "auto_land");
 }

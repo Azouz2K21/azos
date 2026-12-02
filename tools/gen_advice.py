@@ -138,7 +138,7 @@ def lines_of(sec, key):
 
 def template(text, level):
     """The lines a missing message needs, for the error message."""
-    return ("    Add to %s/cas.ini, in the group that fits (a %s):\n"
+    return ("    Add to %s/cas.ini, in the group that fits (level: %s):\n"
             "        [%s]\n"
             "        message   = %s\n"
             "        why       = <what the aircraft has detected: one short sentence, plain words>\n"

@@ -655,6 +655,17 @@ static const advice_fault_ref_t k_fault_68[] = { /* FMS NO PATH */
     { (uint16_t)FLT_FMS_NO_PATH, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
     { (uint16_t)FLT_FMS_GA_BLOCKED, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
+static const advice_cause_t k_cause_69[] = { /* FCS GND SPEED */
+    { "air * *", "No usable airspeed: the air data units have failed" },
+    { "pitot * *", "No usable airspeed: a pitot probe is blocked or its heater failed" },
+};
+static const advice_fault_ref_t k_fault_69[] = { /* FCS GND SPEED */
+    { (uint16_t)FLT_LAW_GND_SPEED, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_value_t k_value_69[] = { /* FCS GND SPEED */
+    { "IAS", "fcs.ias", "m/s", ADVICE_LIMIT_NONE, 0.0 },
+    { "GS", "fcs.gs", "m/s", ADVICE_LIMIT_NONE, 0.0 },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1002,4 +1013,9 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Fly by hand: the mission cannot be engaged, or has stopped in a hover.", "Move the route or the obstacles (MISSION tab) and upload again." }, 2u,
       "AZOS design: LLR-FCS-CAS-604; README \"How the helicopter avoids obstacles\" (No path)",
       NULL, 0u, k_fault_68, 4u, NULL, 0u },
+    { "FCS GND SPEED", /* 69, advisory */
+      "No usable airspeed: the forward-flight law is now chosen from ground speed less the last known wind.",
+      { "Carry on: the handling does not change at the moment of the loss.", "Expect the hover law to give way to forward flight at another speed than usual.", "Look for AIR DATA FAIL; have the air data checked after landing." }, 3u,
+      "AZOS design: LLR-FCS-CAS-241, FLT_LAW_GND_SPEED; docs/design/control-law-design.md section 4.3",
+      k_cause_69, 2u, k_fault_69, 1u, k_value_69, 2u },
 };

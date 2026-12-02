@@ -650,7 +650,7 @@ static void t_ap_step(void)
     f->nav.alt = 312.4f;
     f->nav.psi = 1.0f; /* rad: 57.3 deg */
     f->nav.vx = 38.2f;
-    f->nav.gs = 38.5f;
+    f->phase = (uint8_t)PH_FORWARD_FLIGHT;
     /* in flight, nothing engaged: ALT at the present altitude */
     UT_EQ(step_with(0u), HAL_BTN_AP_ALT);
     UT_NEAR(W.ck.sel_alt, 312.4, 0.06);
@@ -663,8 +663,8 @@ static void t_ap_step(void)
     UT_EQ(step_with((uint16_t)(AP_ALT | AP_HDG | AP_SPD)), HAL_BTN_HOVER);
     UT_EQ(step_with((uint16_t)(AP_ALT | AP_HDG | AP_HOVER)), HAL_BTN_AUTO_LAND);
     UT_EQ(step_with((uint16_t)(AP_HDG | AP_HOVER | AP_AUTO_LAND)), HAL_BTN_AP_OFF);
-    /* slow (the hover law flies): no speed to hold, HOVER comes after HDG */
-    f->nav.gs = (float)(ADVICE_HOLD_SPD_MIN - 5.0);
+    /* the hover law flies: no speed to hold, HOVER comes after HDG */
+    f->phase = (uint8_t)PH_HOVER;
     UT_EQ(step_with((uint16_t)(AP_ALT | AP_HDG)), HAL_BTN_HOVER);
     /* the mission flies, or AUTO T/O climbs: the step is not used and says so */
     ev = W.ev_count;

@@ -29,6 +29,7 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | FCS fault record | `tests/unit/test_fcs_faults.c` | 6 (6) | the 8-field AZOS record of an FCS detection, the logging policy, one-shot events, a full fault table, the legacy wrapper, a real detection point in closed loop and each drive-train detection from its own call site |
 | Flight management | `tests/unit/test_fms.c` | 15 (15) | route CRC and validation, cross-lane agreement, leg geometry, L1 guidance, turn planning, approach profiles, leg sequencing, stabilised-approach gates, OEI and navigation monitoring |
 | Tactile cues | `tests/unit/test_cue.c` | 8 (8) | the cues of the active inceptors and the HAL cue output |
+| Flight safety | `tests/unit/test_safety.c` | 11 (11) | forward-flight mode on airspeed with its ground-speed floor and its fall-back without air data, the speeds of the turn coordination, the vortex-ring cue and the low-speed speed range, the fault and the crew alert; the sideslip from the side-force balance, the wind across the heading, the sideslip term of the yaw law and the track hold of NAV; the heave law of the three lanes coming off the collective limit |
 | Actuators | `tests/unit/test_act.c` | 9 (5) | the actuator-bus protocol, channel records over the CCDL, status acceptance, force-fight equalisation and disengagement; 4 cases check the simulated MCE channels |
 | Drive train and fuel | `tests/unit/test_drivetrain.c` | 17 (6) | the flight software's drive-train, oil and fuel monitoring; 11 cases check the simulator's drive-train model |
 | Input conditioning and sensor models | `tests/unit/test_noise.c` | 16 (12) | the flight software's input conditioning; 4 cases check the simulated sensors against their datasheet figures (Allan deviation, power spectral density, random walk, Johnson-Nyquist noise) |
@@ -39,12 +40,14 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | BIT scenarios | `tests/scenarios/test_bit_scenarios.c` | 7 (7) | power-up BIT of healthy and failed lanes and its CCDL wait; initiated BIT acceptance, steps, failures and aborts; FCC reset count; master-lamp acknowledgement; a lane restarted in flight taking back the running engines |
 | Bus scenarios | `tests/scenarios/test_bus_faults.c` | 5 (5) | every signal carried as wire frames by the bus models; injected bus faults reported by the lane's HAL |
 | Cue scenarios | `tests/scenarios/test_cue_scenarios.c` | 4 (4) | the cues in closed loop, through to the controller feedback |
+| Flight-safety scenarios | `tests/scenarios/test_safety_scn.c` | 6 (6) | 20 m/s head and tail winds: hover, acceleration, slow forward flight, turn and HOVER with the forward-flight law on airspeed; air data lost in a head wind; a 10 m/s cross wind in autopilot cruise (steady, a wind step, gusts) and on a mission leg: sideslip, crab angle, cross-track error; hot and high with the lever through the soft stop and back, at 30 deg C / 2000 m and at the hover ceiling |
 | Drive-train scenarios | `tests/scenarios/test_drivetrain_scn.c` | 10 (10) | each drive-train, oil and fuel failure: detection time, crew alert, fault code, consequence |
 | Missions | `tests/scenarios/test_missions.c` | 9 (9) | complete routes flown by the flight management, with wind, an unstable approach, an engine failure, a pilot override and bad uploads |
 | Noise scenarios | `tests/scenarios/test_noise_scn.c` | 10 (10) | long flights at nominal and high noise without a false alarm, and raw-sensor faults detected in time ([noise-models.md](../design/noise-models.md)) |
 
-In all 288 cases (204 unit, 84 scenario); 221 name the requirements they verify. The other 67
-check the simulator and the test equipment, which the scenario results depend on.
+In all 384 cases (273 unit, 111 scenario, as the two test programs count them); 285 name the
+requirements they verify. The other 99 check the simulator and the test equipment, which the
+scenario results depend on.
 
 The inputs, expected results and pass criteria of each case are the `UT_ASSERT`, `UT_EQ` and
 `UT_NEAR` checks in its body; the comment above the case and the requirement it names are the
