@@ -353,7 +353,7 @@ static void msgs_json(jw_t *j, const world_t *w, uint8_t lane)
                         st = "STALE";
                     } else if (m->rejects > 0u) {
                         st = "REJECT";
-                    } else if ((def != (uint8_t)BC_ACT_STS2) && (def != (uint8_t)BC_ROUTE) &&
+                    } else if ((def != (uint8_t)BC_ACT_STS2) && (def != (uint8_t)BC_ROUTE) && (def != (uint8_t)BC_OBST) &&
                                ((m->data[BP_E2E_CTR_BYTE] & BP_F_VALID) == 0u)) {
                         st = "INVALID";
                     } else {
@@ -367,6 +367,13 @@ static void msgs_json(jw_t *j, const world_t *w, uint8_t lane)
                              (unsigned)drv->route.route.n);
                 } else if ((def == (uint8_t)BC_ROUTE) && m->seen) {
                     snprintf(info, sizeof(info), "no route loaded");
+                } else if ((def == (uint8_t)BC_OBST) && drv->obst.have) {
+                    snprintf(info, sizeof(info), "obstacles %u: %u obstacles", (unsigned)drv->obst.list.id,
+                             (unsigned)drv->obst.list.n);
+                } else if ((def == (uint8_t)BC_OBST) && (drv->obst.refused != (uint8_t)OBST_ICD_OK)) {
+                    snprintf(info, sizeof(info), "obstacle list refused (check %u)", (unsigned)drv->obst.refused);
+                } else if ((def == (uint8_t)BC_OBST) && m->seen) {
+                    snprintf(info, sizeof(info), "no obstacle list loaded");
                 }
             }
             jw(j, ",[\"%s\",\"%08X\",\"%s\",\"%s\",%ld,%ld,\"%s\",\"%s\"]", bus,

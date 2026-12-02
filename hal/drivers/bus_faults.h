@@ -56,6 +56,7 @@
 #define BP_FLT_NULL_NVM 0x001Cu
 #define BP_FLT_NULL_ANNUNC 0x001Du      /**< annunc_write called with a NULL argument. Detail: 0. */
 #define BP_FLT_BIT_IO 0x001Eu           /**< I/O wrap-around test failed. Detail: 0. */
+#define BP_FLT_NULL_OBST 0x001Fu        /**< obstacles_read called with a NULL output. Detail: 0. */
 #define BP_FLT_A429_PARITY 0x0101u      /**< Word with even parity. Detail: channel << 8 | label. */
 /** Word with the SDI of another installation. Detail: channel << 8 | label. */
 #define BP_FLT_A429_SDI 0x0102u
@@ -109,6 +110,21 @@
 #define BP_FLT_CAN_ROUTE 0x020Fu
 /** Route header with more than HAL_ROUTE_MAX waypoints: route not assembled. Detail: count. */
 #define BP_FLT_CAN_ROUTE_LEN 0x0210u
+/**
+ * Obstacle segment out of turn: obstacle list assembly restarted. Detail: segment << 8 | expected
+ * segment.
+ */
+#define BP_FLT_CAN_OBST 0x0211u
+/** Obstacle list header with more than HAL_OBST_MAX obstacles: list refused. Detail: count. */
+#define BP_FLT_CAN_OBST_LEN 0x0212u
+/** Obstacle list CRC-32 wrong: list refused. Detail: upload number. */
+#define BP_FLT_CAN_OBST_CRC 0x0213u
+/**
+ * Obstacle with an unknown kind, a value not finite or out of range, or a bottom not below its top:
+ * list refused. Detail: obstacle index << 8 | check (obst_icd_result_t: 3 kind, 4 position, 5 size,
+ * 6 heading, 7 heights).
+ */
+#define BP_FLT_CAN_OBST_VALUE 0x0214u
 #define BP_FLT_CCDL_FCS 0x0301u         /**< Frame check sequence wrong. Detail: sending lane. */
 #define BP_FLT_CCDL_ABORT 0x0302u       /**< Frame aborted or too long. Detail: sending lane. */
 /** Frame with the address of another lane. Detail: sending lane << 8 | address. */
@@ -240,6 +256,7 @@
       "nvm_read or nvm_write called with a NULL buffer")                                           \
     X(BP_FLT_NULL_ANNUNC, 0x001Du, AZOS_SEV_ADVISORY, "annunc_write called with a NULL argument")  \
     X(BP_FLT_BIT_IO, 0x001Eu, AZOS_SEV_CAUTION, "I/O wrap-around test failed")                     \
+    X(BP_FLT_NULL_OBST, 0x001Fu, AZOS_SEV_ADVISORY, "obstacles_read called with a NULL output")    \
     X(BP_FLT_A429_PARITY, 0x0101u, AZOS_SEV_ADVISORY, "Word with even parity")                     \
     X(BP_FLT_A429_SDI, 0x0102u, AZOS_SEV_ADVISORY, "Word with the SDI of another installation")    \
     X(BP_FLT_A429_SSM, 0x0103u, AZOS_SEV_CAUTION, "SSM failure warning or test (onset)")           \
@@ -274,6 +291,14 @@
       "Route segment out of turn or malformed: route assembly restarted")                          \
     X(BP_FLT_CAN_ROUTE_LEN, 0x0210u, AZOS_SEV_ADVISORY,                                            \
       "Route header with more than HAL_ROUTE_MAX waypoints: route not assembled")                  \
+    X(BP_FLT_CAN_OBST, 0x0211u, AZOS_SEV_ADVISORY,                                                 \
+      "Obstacle segment out of turn: obstacle list assembly restarted")                            \
+    X(BP_FLT_CAN_OBST_LEN, 0x0212u, AZOS_SEV_CAUTION,                                              \
+      "Obstacle list header with more than HAL_OBST_MAX obstacles: list refused")                  \
+    X(BP_FLT_CAN_OBST_CRC, 0x0213u, AZOS_SEV_CAUTION, "Obstacle list CRC-32 wrong: list refused")  \
+    X(BP_FLT_CAN_OBST_VALUE, 0x0214u, AZOS_SEV_CAUTION,                                            \
+      "Obstacle with an unknown kind, a value not finite or out of range, or a bottom not "        \
+      "below its top: list refused")                                                               \
     X(BP_FLT_CCDL_FCS, 0x0301u, AZOS_SEV_ADVISORY, "Frame check sequence wrong")                   \
     X(BP_FLT_CCDL_ABORT, 0x0302u, AZOS_SEV_ADVISORY, "Frame aborted or too long")                  \
     X(BP_FLT_CCDL_ADDR, 0x0303u, AZOS_SEV_ADVISORY, "Frame with the address of another lane")      \
@@ -374,6 +399,7 @@
     X(BP_FLT_NULL_NVM, 0x001Cu, "NVM NULL")                                                        \
     X(BP_FLT_NULL_ANNUNC, 0x001Du, "annunciators NULL")                                            \
     X(BP_FLT_BIT_IO, 0x001Eu, "I/O test")                                                          \
+    X(BP_FLT_NULL_OBST, 0x001Fu, "obstacles NULL")                                                 \
     X(BP_FLT_A429_PARITY, 0x0101u, "A429 parity")                                                  \
     X(BP_FLT_A429_SDI, 0x0102u, "A429 SDI")                                                        \
     X(BP_FLT_A429_SSM, 0x0103u, "A429 SSM fail")                                                   \
@@ -399,6 +425,10 @@
     X(BP_FLT_CAN_BUSERR, 0x020Eu, "CAN bus error")                                                 \
     X(BP_FLT_CAN_ROUTE, 0x020Fu, "route segment")                                                  \
     X(BP_FLT_CAN_ROUTE_LEN, 0x0210u, "route length")                                               \
+    X(BP_FLT_CAN_OBST, 0x0211u, "obstacle segment")                                                \
+    X(BP_FLT_CAN_OBST_LEN, 0x0212u, "obstacle count")                                              \
+    X(BP_FLT_CAN_OBST_CRC, 0x0213u, "obstacle CRC")                                                \
+    X(BP_FLT_CAN_OBST_VALUE, 0x0214u, "obstacle value")                                            \
     X(BP_FLT_CCDL_FCS, 0x0301u, "CCDL FCS")                                                        \
     X(BP_FLT_CCDL_ABORT, 0x0302u, "CCDL abort")                                                    \
     X(BP_FLT_CCDL_ADDR, 0x0303u, "CCDL address")                                                   \

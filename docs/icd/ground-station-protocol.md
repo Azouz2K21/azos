@@ -189,7 +189,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "unstable":false,"hold":false,"fix":false,"go_arounds":0,"dtg":10272,"eta":270,
            "xte":-0.4,"alt_tgt":309.4,"alt_dev":0.2,"spd_tgt":50.0,"wpt_dist":4120,"crs":101.3,
            "tod":4980,"draft":3,
-           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2",
+           "uploaded":{"id":3,"elev":9.4,"crc":"5c1e09a2","obst":{"id":3,"n":0,"crc":"7a1b2c3d"},
                        "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby"}]}}
 ```
 
@@ -211,7 +211,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
   active waypoint (m), `crs` course of the leg (deg true), `tod` distance to the top of descent
   (m, 0 once descending).
 - `draft`: waypoints entered with `route add` and not uploaded yet. `uploaded`: the last route
-  sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`.
+  sent to the lanes (upload number, origin elevation, CRC, waypoints) or `null`. Its `obst` is
+  the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
+  that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
+  section 3, obstacle segments).
 
 ### OS view: `os_config` (sent on connect and when a lane boots, halts or is switched off)
 

@@ -131,6 +131,10 @@ typedef struct {
     bool uploaded;       /**< A route has been uploaded. */
     uint32_t next_id;    /**< Last upload number used. */
     uint8_t corrupt;     /**< Lane bits whose copy carries a corrupted CRC (fault injection). */
+    hal_obstacles_t obst_up; /**< Obstacle list uploaded with the route (same upload number; empty
+                                  when the flight computers are not told of the obstacles). */
+    uint8_t obst_corrupt;    /**< Lane bits whose copy of the obstacle list carries a corrupted CRC
+                                  (fault injection). */
 } world_mission_t;
 
 /** Simulation step: one AZOS tick of every lane, us. */
