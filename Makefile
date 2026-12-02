@@ -12,8 +12,10 @@
 #   make rules      check the coding rules (types, constants, fault reporting) against the baseline
 #   make nosdl      build and run the unit tests with SDL3 switched off (build/nosdl)
 #   make glossary   regenerate docs/design/glossary.md from the sources
-#   make params     regenerate the parameter headers and fault catalogues from params/ and faults/
-#   make params-check  check them (in step with the databases, in range, unique) (CI)
+#   make params     regenerate the parameter headers and fault catalogues from params/ and faults/,
+#                   and the alert advice table from advice/
+#   make params-check  check them (in step with the databases, in range, unique; every crew alert
+#                   has its advice) (CI)
 #   make clean
 #
 # Native game controller: with SDL3 in third_party/SDL3 (sh tools/get_sdl3.sh, Windows MinGW-w64)
@@ -170,19 +172,22 @@ rules:
 glossary:
 	$(PYTHON) tools/gen_glossary.py
 
-# Headers, tables and documents generated from the parameter database (params/*.ini) and the
-# fault catalogue database (faults/*.ini); 'make params-check' is the CI check (in step, in
-# range, no duplicates) and also runs the tests of the tools.
+# Headers, tables and documents generated from the parameter database (params/*.ini), the fault
+# catalogue database (faults/*.ini) and the alert advice database (advice/*.ini); 'make
+# params-check' is the CI check (in step, in range, no duplicates, an advice entry for every crew
+# alert) and also runs the tests of the tools.
 params:
 	$(PYTHON) tools/gen_faults.py
 	$(PYTHON) tools/gen_params.py
 	$(PYTHON) tools/gen_func_names.py
+	$(PYTHON) tools/gen_advice.py
 
 params-check:
 	$(PYTHON) tools/gen_faults.py --check
 	$(PYTHON) tools/gen_params.py --check
 	$(PYTHON) tools/gen_func_names.py --check
 	$(PYTHON) tools/gen_aural.py --check
+	$(PYTHON) tools/gen_advice.py --check
 	$(PYTHON) tests/tools/test_data_tools.py
 
 # The simulator and the unit tests with SDL3 switched off, as CI and the WSL build see them.

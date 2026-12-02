@@ -68,3 +68,16 @@
 #tm-mis .fv.big { font-size: 18px; }
 
 .stale .tm-lanes, .stale .tm-fcc, .stale #tm-mis { opacity: .45; }
+
+/* the advice of the selected or newest alert, in the CAS panel: read from a seat */
+.tm-side .cas-advice { --u: 7px; }
+/* a crash: over the flight displays, with the reason */
+#tm-crash {
+  position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 800; max-width: min(900px, 86vw);
+  background: rgba(40, 4, 4, .94); border: 3px solid var(--red); border-radius: 6px; padding: 14px 26px 16px; text-align: center;
+  box-shadow: 0 6px 30px rgba(0, 0, 0, .7);
+}
+#tm-crash[hidden] { display: none; }
+#tm-crash .t { font: 800 40px var(--mono); letter-spacing: .14em; color: var(--red); }
+#tm-crash .r { font: 600 18px var(--sans); color: var(--white); margin-top: 4px; }
+#tm-crash .h { font: 14px var(--sans); color: var(--text); margin-top: 8px; }
