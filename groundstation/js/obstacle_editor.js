@@ -5,6 +5,10 @@
 // round them (status.mission.fms.path) is drawn on top, with its state (status.mission.fms.plan);
 // the obstacle the aircraft is too close to (status.mission.fms.prox) is marked.
 //
+// A HIDDEN obstacle (the HIDDEN tick for new shapes, or of the selected one: `hidden=1`) stands in
+// the world and can be hit, but is not sent to the flight computers with the route: they know of
+// it only when the forward cameras see it (docs/design/camera.md). It is drawn with a dashed edge.
+//
 // Map tools (MissionPanel): SELECT (click an obstacle; drag it to move it; drag the round handle to
 // turn it), BLOCK (drag a rectangle; the height comes from NEW HEIGHT), CYL (drag from the centre
 // out to the radius), WALL (drag, or click the two ends), CHANNEL (drag, or click the two ends of
@@ -29,6 +33,8 @@ export const OBSED = Object.freeze({
   DRAG_PX: 4,
   FILL: 'rgba(238, 232, 218, 0.9)', // light concrete, opaque enough to read on the map
   FILL_ROOF: 'rgba(170, 165, 155, 0.6)',
+  FILL_HIDDEN: 'rgba(255, 99, 230, 0.32)', // a hidden obstacle: not sent to the flight computers
+  EDGE_HIDDEN: '#ff63e6',
   EDGE: '#15191d',
   MIN_PX: 1.5, // a thin wall is drawn at least 2 x MIN_PX wide
   SEL: '#3ad7f5',
@@ -92,6 +98,7 @@ export class ObstacleEditor {
     u.gap = num(OBSED.GAP_DEFAULT, 2, 2000, 5, 'Gap between the walls of a new channel, m');
     u.chh = num(OBSED.CH_HEIGHT_DEFAULT, 1, 3000, 10, 'Height of the walls of a new channel, m');
     u.roof = h('input', { type: 'checkbox', title: 'A new channel has a roof (a tunnel): the planner treats it as solid' });
+    u.hidden = h('input', { type: 'checkbox', title: 'New shapes are hidden: they stand in the world and can be hit, but are not sent to the flight computers with the route (the cameras have to see them)' });
     u.props = h('div', { class: 'obs-props' });
     u.setName = h('input', { type: 'text', placeholder: 'set name', class: 'obs-setname', spellcheck: 'false', title: 'Letters, digits, - and _' });
     u.sets = h('select', { title: 'Saved obstacle sets (the simulator\'s obstacles/ folder)' });
@@ -104,7 +111,8 @@ export class ObstacleEditor {
     const c = h('div', { class: 'card obs-card' },
       h('h3', null, 'Obstacles', u.count),
       h('div', { class: 'row' }, h('label', null, 'PLANNER'), h('span', { class: 'seg' }, u.knowOn, u.knowOff), u.margin),
-      h('div', { class: 'row' }, h('label', null, 'NEW'), h('span', { class: 'hint' }, 'H'), u.h, h('span', { class: 'hint' }, 'WALL'), u.thick),
+      h('div', { class: 'row' }, h('label', null, 'NEW'), h('span', { class: 'hint' }, 'H'), u.h, h('span', { class: 'hint' }, 'WALL'), u.thick,
+        h('label', { class: 'obs-roof' }, u.hidden, ' HIDDEN')),
       h('div', { class: 'row' }, h('label', null, 'CHANNEL'), h('span', { class: 'hint' }, 'GAP'), u.gap, h('span', { class: 'hint' }, 'H'), u.chh,
         h('label', { class: 'obs-roof' }, u.roof, ' ROOF')),
       u.props,
@@ -195,7 +203,8 @@ export class ObstacleEditor {
     if (!u) return;
     const ob = this.ob;
     const list = ob && Array.isArray(ob.list) ? ob.list : [];
-    setText(u.count, ob ? `${list.length} / ${ob.max || 32}` : 'not reported by this simulator');
+    const nHid = list.filter((o) => o.hid).length;
+    setText(u.count, ob ? `${list.length} / ${ob.max || 32}${nHid ? `  (${nHid} hidden)` : ''}` : 'not reported by this simulator');
     const know = !ob || ob.know !== false;
     setClass(u.knowOn, 'btn sm' + (know ? ' on' : ''));
     setClass(u.knowOff, 'btn sm' + (!know ? ' on-amber' : ''));
@@ -318,7 +327,11 @@ export class ObstacleEditor {
         this.fields.verdict = h('div', { class: 'obs-verdict' });
         u.props.append(this.fields.verdict);
       }
-      row(...field('HEIGHT', 'height', 1, 3000, 5, 'From the bottom to the top, m'), ...field('BASE', 'base', 0, 3000, 5, 'Bottom above the ground, m'));
+      const hid = h('input', { type: 'checkbox', title: 'Hidden: not sent to the flight computers with the route' });
+      hid.addEventListener('change', () => this.p.send(`obs move ${target} hidden=${hid.checked ? 1 : 0}`));
+      this.fields.hidden = hid;
+      row(...field('HEIGHT', 'height', 1, 3000, 5, 'From the bottom to the top, m'), ...field('BASE', 'base', 0, 3000, 5, 'Bottom above the ground, m'),
+        h('label', { class: 'obs-roof' }, hid, ' HIDDEN'));
       this.fields.info = h('div', { class: 'hint' });
       u.props.append(this.fields.info);
     }
@@ -328,6 +341,7 @@ export class ObstacleEditor {
       const inp = F[k];
       if (inp && document.activeElement !== inp && isNum(v)) inp.value = String(Math.round(v * 10) / 10);
     };
+    if (F.hidden && document.activeElement !== F.hidden) F.hidden.checked = !!(s.c ? s.c.hid : s.o.hid);
     if (s.c) {
       const c = s.c;
       put('gap', c.gap);
@@ -339,7 +353,7 @@ export class ObstacleEditor {
       setText(F.verdict, v.text);
       F.verdict.style.color = v.col;
       const len = Math.hypot(c.n2 - c.n1, c.e2 - c.e1);
-      setText(F.info, `${Math.round(len)} m long, walls ${Math.round(c.top - c.gnd)} m above the ground`);
+      setText(F.info, `${Math.round(len)} m long, walls ${Math.round(c.top - c.gnd)} m above the ground${c.hid ? '; hidden: not sent to the flight computers' : ''}`);
     } else {
       const o = s.o;
       put('len', 2 * o.hl);
@@ -349,7 +363,7 @@ export class ObstacleEditor {
       put('hdg', o.hdg);
       put('height', o.top - o.bot);
       put('base', o.bot - o.gnd);
-      setText(F.info, `N ${Math.round(o.n)} E ${Math.round(o.e)}, top ${Math.round(o.top - o.gnd)} m above the ground`);
+      setText(F.info, `N ${Math.round(o.n)} E ${Math.round(o.e)}, top ${Math.round(o.top - o.gnd)} m above the ground${o.hid ? '; hidden: not sent to the flight computers' : ''}`);
     }
   }
 
@@ -568,6 +582,7 @@ export class ObstacleEditor {
           `height=${this._height(this.ui.chh, OBSED.CH_HEIGHT_DEFAULT)} roof=${this.ui.roof.checked ? 1 : 0}`;
       }
     }
+    if (this.ui.hidden.checked) cmd += ' hidden=1';
     this.expect = exp;
     this.p.send(cmd);
     this.say('');
@@ -658,7 +673,7 @@ export class ObstacleEditor {
       const s = isSel(o);
       const pv = rot && s ? rot.axis : null;
       const oo = shape(o, 0, s && moving ? moving.n : 0, s && moving ? moving.e : 0, pv ? rot.hdg : undefined, pv);
-      ctx.fillStyle = o.shape === 'roof' ? OBSED.FILL_ROOF : OBSED.FILL;
+      ctx.fillStyle = o.hid ? OBSED.FILL_HIDDEN : o.shape === 'roof' ? OBSED.FILL_ROOF : OBSED.FILL;
       ctx.fill();
       if (o.shape === 'roof') {
         ctx.save();
@@ -677,9 +692,11 @@ export class ObstacleEditor {
         shape(o, 0, s && moving ? moving.n : 0, s && moving ? moving.e : 0, pv ? rot.hdg : undefined, pv);
       }
       const prox = this.proxId && (o.id === this.proxId || (o.g && list.some((x) => x.id === this.proxId && x.g === o.g)));
-      ctx.strokeStyle = prox ? OBSED.PROX : s ? OBSED.SEL : OBSED.EDGE;
-      ctx.lineWidth = prox ? 3.5 : s ? 2.5 : 1.2;
+      ctx.strokeStyle = prox ? OBSED.PROX : s ? OBSED.SEL : o.hid ? OBSED.EDGE_HIDDEN : OBSED.EDGE;
+      ctx.lineWidth = prox ? 3.5 : s ? 2.5 : o.hid ? 1.8 : 1.2;
+      if (o.hid) ctx.setLineDash([5, 3]);
       ctx.stroke();
+      ctx.setLineDash([]);
     }
     if (this.proxId) {
       const o = list.find((x) => x.id === this.proxId);
@@ -694,12 +711,14 @@ export class ObstacleEditor {
       if (o.g) continue;
       const [x, y] = this._screen(o.n, o.e);
       this.p._label(ctx, `${Math.round(o.top - o.gnd)} m`, x - 12, y + 4, OBSED.LABEL);
+      if (o.hid) this.p._label(ctx, 'HIDDEN', x - 20, y + 17, OBSED.EDGE_HIDDEN);
     }
     for (const c of chs) {
       const [x, y] = this._screen((c.n1 + c.n2) / 2, (c.e1 + c.e2) / 2);
       const v = this.channelVerdict(c);
       this.p._label(ctx, `${Math.round(c.top - c.gnd)} m  gap ${Math.round(c.gap)} m`, x - 40, y - 4, OBSED.LABEL);
       this.p._label(ctx, c.roof ? 'ROOFED' : v.short, x - 22, y + 10, v.col);
+      if (c.hid) this.p._label(ctx, 'HIDDEN', x - 20, y + 23, OBSED.EDGE_HIDDEN);
     }
     // rotation handle of the selection
     if (sel && !moving) {

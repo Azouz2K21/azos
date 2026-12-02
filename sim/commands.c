@@ -194,6 +194,7 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         drivetrain_clear_faults(&w->dt);
         sensors_fault_clear(w);
         elec_faults_clear(&w->elec);
+        sim_camera_fault_clear(w);
         world_event(w, "INFO", "All injected faults removed");
         return true;
     }
@@ -825,6 +826,9 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "obs") == 0) {
         return sim_obstacles_command(w, tok, n);
+    }
+    if (strcmp(tok[0], "cam") == 0 && n >= CMD_WORDS_NOARG) {
+        return sim_camera_command(w, tok, n);
     }
     if (strcmp(tok[0], "env") == 0) {
         return cmd_env(w, tok, n);
