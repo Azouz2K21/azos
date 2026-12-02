@@ -240,7 +240,7 @@ static float g_lg[LG_NX * LG_NY];
  * and the fuel are enough, every lane accepts the route, and the flight is flown from the
  * automatic take-off to the landing with nothing raised.
  * @verifies HLR-FCS-250 HLR-FCS-251 HLR-FCS-252 HLR-FCS-255 HLR-FCS-256 HLR-FCS-257 HLR-FCS-258
- *           HLR-FCS-120 HLR-FCS-131
+ *           HLR-FCS-259 HLR-FCS-120 HLR-FCS-131
  */
 static void s_flight_250(void)
 {

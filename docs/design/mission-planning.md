@@ -230,9 +230,16 @@ the plan:
 
 | Cruise | Fuel flow | Route | Needed with the reserve | Margin | Landing with |
 |---|---|---|---|---|---|
-| 338 m, 75 m/s (as first entered) | 292 kg/h | 584 kg | 758 kg | 202 kg short | empty 50 km short |
-| 3218 m, 65 m/s (the minimum safe altitude, the speed the power allows) | 194 kg/h | 460 kg | 584 kg | 27 kg short | 70 kg (22 min) |
-| 4000 m, 70 m/s | 183 kg/h | 411 kg | 529 kg | 28 kg spare | 120 kg (39 min) |
+| 338 m, 75 m/s (as first entered) | 292 kg/h | 585 kg | 760 kg | 203 kg short | empty 50 km short |
+| 3218 m, 75 m/s (RAISE CRUISE: the minimum safe altitude) | 209 kg/h | 438 kg | 585 kg | 29 kg short | 76 kg (22 min) |
+| 3218 m, 65 m/s | 194 kg/h | 466 kg | 600 kg | 44 kg short | 54 kg (17 min) |
+| 3998 m, 65 m/s | 178 kg/h | 434 kg | 561 kg | 4 kg short | 85 kg (29 min) |
+| 3998 m, 70 m/s (flown in the tests) | 183 kg/h | 419 kg | 552 kg | 5 kg spare | 96 kg (31 min) |
+| 3998 m, 75 m/s | 190 kg/h | 407 kg | 548 kg | 9 kg spare | 104 kg (33 min) |
+
+("Route" is the climb, the cruise and the descent; the take-off allowance is 14 kg and the
+approach and landing 15 to 31 kg, more for the faster cruise, whose descent is longer at the
+descent speed.)
 
 The air is thinner higher up, and at these speeds most of the power goes into drag: the
 kilometre costs less fuel at 4000 m than at 3200 m, and far less than at low level.
@@ -252,7 +259,9 @@ kilometre costs less fuel at 4000 m than at 3200 m, and far less than at low lev
 
 End to end (scenario tests, `tests/scenarios/test_missions.c`): a route across a ridge is refused
 by every lane below its minimum and flown at it, 300 m over the ridge; the BELOW MSA caution in
-flight and its recovery; the DEST FUEL LOW caution with too little fuel on board and its recovery.
+flight and its recovery; the DEST FUEL LOW caution with too little fuel on board and its recovery;
+the climb at the climb speed with the gradient it gives. The whole flights of section 11
+(`tests/scenarios/test_long_flights.c`) put all of it together.
 
 ## 10 Limits
 
@@ -269,3 +278,67 @@ flight and its recovery; the DEST FUEL LOW caution with too little fuel on board
   speed.
 - A plan takes the simulator up to half a second for a route of 16 waypoints over 540 km (the
   corridor is 2.4 million terrain samples): the simulation pauses for that long and catches up.
+
+## 11 The full flights
+
+`tests/scenarios/test_long_flights.c` flies whole missions from the automatic take-off to the
+landing, with nothing but ENGAGE: the route is entered, planned by the simulator (`route plan`,
+as the MISSION tab does it), made safe as the tab's fixes make it, checked for performance and
+fuel, uploaded, and flown at the fastest rate the test program runs the lanes (the simulator's
+world steps without waiting for the clock). Each flight records its time, the fuel used, the
+largest cross-track error in the cruise (outside the turns), the least height above the terrain
+in the cruise, the least margin to the minimum that applies, the touchdown distance and sink
+rate, every lane's largest position error against the aircraft and the largest difference
+between the lanes. Every flight must show every phase in order (take-off, climb, cruise,
+descent, approach, landing, landed), touch down within 3 m of the landing point below 1 m/s,
+keep the track within 15 m, never be more than the 30 m tolerance under the minimum that
+applies, keep every lane within 10 m of the aircraft and within 0.5 m of the others, raise no
+flight-management fault and no BELOW MSA, DEST FUEL LOW or FMS DISAGREE caution, and predict, five
+minutes into the cruise, the fuel at the landing within 25 kg.
+
+| | 250 km over a mountain | Los Angeles to San Francisco |
+|---|---|---|
+| Suite | default | `long` (on demand: `make scenarios-long`) |
+| Ground | made in memory: flat at 38 m with an 1800 m mountain 4 km beside the track half way | the real terrain: the route's grids from BUILD TERRAIN |
+| Route as entered | three legs at 600 m, 65 m/s: leg 2 1802 m under its minimum of 2440 m (1838 m + 600 m, mountainous) | direct at 338 m, 75 m/s: 2872 m under its minimum of 3210 m (2608 m near Mount Pinos + 600 m), 203 kg of fuel short; refused by every lane (`ROUTE_E_TERRAIN`) |
+| Route flown | step climbs: 2440 m before and over the mountain, 340 m after | 3998 m, 70 m/s |
+| Plan | 250 km, 75 min, 424 kg with the 130 kg reserve, 557 kg on board | 541.8 km, 2 h 25 min, 553 kg with the 92 kg reserve, 557 kg on board |
+| Flight time | 72 min 00 s | 2 h 22 min 05 s |
+| Fuel used | 269 kg (288 kg usable at the landing) | 447 kg (109 kg usable at the landing) |
+| Fuel at the destination predicted in cruise | 303 kg | 121 kg |
+| Highest, fastest | 2443 m, 65.3 m/s | 4001 m, 70.3 m/s |
+| Track error in the cruise | 6.2 m | 5.8 m |
+| Least terrain clearance in the cruise | 597 m (over the mountain) | 2139 m |
+| Least margin to the minimum that applies | -1 m | -4 m |
+| Touchdown | 0.72 m from the point, 0.32 m/s | 2.08 m from the point, 0.34 m/s |
+| Position error, lanes A / B / C | 4.0 / 4.0 / 4.0 m | 4.4 / 4.4 / 4.4 m |
+| Difference between the lanes | 0.000 m (the same position code) | 0.000 m |
+| Grid convergence at the destination | -1.12 deg | -2.35 deg (magnetic variation 12.8 deg) |
+| Test time | about 5 minutes (13 on a loaded host) | 15 to 30 minutes |
+
+The position error is the receivers' (the navigation filter follows the GNSS position), the same
+at the destination as at the departure: nothing grows with the distance flown.
+
+**What flying them found**, each fixed before the flights passed:
+
+- The climb at the cruise speed (section 4): 1.5 % at 70 m/s, into the Santa Monica mountains.
+  Now the climb speed.
+- The descent at the cruise speed: down the 4 deg path a ground speed of 65 m/s asks for
+  4.5 m/s, more than the 4 m/s the flight management descends at, and the aircraft fell more
+  than 60 m behind the path (path-limit fault). Now the descent speed, 50 m/s (section 6).
+- The step down after a leg held high by its minimum: the altitude target fell by the whole
+  difference at the waypoint, 1800 m after the mountain, and the aircraft was "off its path"
+  for seven minutes. Now a ramp down the descent gradient (section 6). In the simulator at
+  `sim speed 4`, the same step had the aircraft 700 m high 2 km before San Francisco's runway: a
+  go-around and a second approach.
+- The fuel prediction during the acceleration to the cruise speed (the time to go at a speed
+  still rising) said 9 kg at the destination for a flight that landed with 110: no prediction
+  until the speed is reached.
+- The reserve at the fuel flow of the moment: in the descent and the landing hover it is not a
+  cruise's. Now the cruise's burn, kept.
+
+**At `sim speed 4` in the interactive simulator** (the user's view: `azos_sitl`, the MISSION tab
+and the steps of the README): the KLAX to KSFO flight ran at 3.8 times real time on an
+unloaded host (8418 s of flight in 37 minutes), with the ground station connected, from the
+take-off to the landing. SIM4RESULT
+

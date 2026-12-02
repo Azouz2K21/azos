@@ -6,6 +6,8 @@
 #   make scenarios  closed-loop scenarios in parallel, one case per process (tools/run_scenarios.py;
 #                   SCEN_JOBS=N sets the number of processes, default CPUs - 1)
 #   make scenarios-serial   the same cases one after the other in one process
+#   make scenarios-long     the long group, on demand: KLAX to KSFO over the real terrain (needs its
+#                   terrain grids: AZOS_TERRAIN=<folder>, default terrain_cache)
 #   make sitl       build the simulator only
 #   make coverage   build with gcov instrumentation and run the tests (needs gcovr for the report)
 #   make trace      check requirement traceability (needs Python 3)
@@ -108,7 +110,7 @@ else
 endif
 SIM_OBJ_SITL := $(filter-out $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ)) $(PAD_SITL)
 
-.PHONY: all sitl test unit scenarios scenarios-serial coverage trace rules glossary params params-check nosdl clean
+.PHONY: all sitl test unit scenarios scenarios-serial scenarios-long coverage trace rules glossary params params-check nosdl clean
 
 all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN))
 
@@ -153,6 +155,11 @@ scenarios: $(SCEN)
 
 scenarios-serial: $(SCEN)
 	$(SCEN)
+
+# Flights that take tens of minutes of test time: not in the default suite (tests/scenarios/test_long_flights.c).
+scenarios-long: export AZOS_LONG = 1
+scenarios-long: $(SCEN)
+	$(PYTHON) tools/run_scenarios.py --exe $(SCEN) --timeout 7200 long:
 
 test: unit $(if $(HAVE_SCEN),scenarios)
 

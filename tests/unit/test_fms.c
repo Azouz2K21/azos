@@ -927,7 +927,8 @@ static void msa_join(float e, float alt)
     steps(2);
 }
 
-/* @verifies LLR-FCS-FMS-260 LLR-FCS-FMS-261 LLR-FCS-FMS-262 LLR-FCS-FMS-263 HLR-FCS-256 */
+/* @verifies LLR-FCS-FMS-260 LLR-FCS-FMS-261 LLR-FCS-FMS-262 LLR-FCS-FMS-263 LLR-FCS-FMS-285 HLR-FCS-256
+             HLR-FCS-259 */
 static void t_fms_msa_floor(void)
 {
     msa_route(31u);
@@ -1140,7 +1141,8 @@ static void t_fms_msa_monitor(void)
 
 /* ---- Climb speed ------------------------------------------------------------------------------ */
 
-/* @verifies LLR-FCS-FMS-280 LLR-FCS-FMS-281 LLR-FCS-FMS-027 HLR-FCS-259 */
+/* @verifies LLR-FCS-FMS-280 LLR-FCS-FMS-281 LLR-FCS-FMS-282 LLR-FCS-FMS-283 LLR-FCS-FMS-284 LLR-FCS-FMS-027
+             HLR-FCS-259 */
 static void t_fms_climb_speed(void)
 {
     const int k4s = (int)lroundf(4.0f / FMS_DT); /* steps in 4 s: 1 m/s of grant at 0.25 m/s2 */
