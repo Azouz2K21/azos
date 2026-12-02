@@ -652,6 +652,7 @@ static void publish(fcs_lane_t *l)
     fcs_act_pack_view(&p0->act, s.act);
     s.fms = p0->fms.flt;
     s.tail = p0->tail.flags;
+    s.vis = p0->vis.flt;
     (void)memcpy(s.ccdl_rej, p0->ccdl_rej, sizeof(s.ccdl_rej));
     (void)azos_sampling_write(l->os, PORT_FCS_STATUS, &s, (azos_u16)sizeof(s));
 
@@ -707,6 +708,7 @@ static void publish(fcs_lane_t *l)
     t.pwr_away = p0->pwr.away;
     t.pwr_interrupts = p0->pwr.interrupts;
     t.backup = (azos_u8)((p0->act.backup ? 1u : 0u) | (p0->act.bk_link ? FCS_TLM_BACKUP_LINK : 0u));
+    fcs_vis_tlm(&p0->vis, &t.vis);
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (azos_u16)sizeof(t));
 }
 

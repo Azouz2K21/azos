@@ -105,7 +105,8 @@ that the letter is A to E).
 The vision computer's level C holds because it commands nothing: the lanes check every report
 (CRC, counter, age, plausibility, persistence, agreement between lanes) and a vision failure
 never removes an uploaded obstacle or makes the aircraft less careful
-([vision.md](../design/vision.md) section 1). It runs on its own processor, so FC19 does not
+([vision.md](../design/vision.md) section 1; the lanes' side and its safety argument in
+[sensed-obstacles.md](../design/sensed-obstacles.md) section 8). It runs on its own processor, so FC19 does not
 arise between it and the lanes.
 
 ## 5 Open items

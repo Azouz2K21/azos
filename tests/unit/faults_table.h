@@ -203,6 +203,13 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_PWR_REJOIN_LIMIT", (unsigned long)(FLT_PWR_REJOIN_LIMIT), 354ul, 2, "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure", "PWR REJOIN LIMIT" },
     { "fcs", "FLT_BACKUP_ACTIVE", (unsigned long)(FLT_BACKUP_ACTIVE), 360ul, 3, "The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode", "BACKUP ACTIVE" },
     { "fcs", "FLT_BACKUP_UNAVAIL", (unsigned long)(FLT_BACKUP_UNAVAIL), 361ul, 2, "The backup control unit is not heard by the MCE channels of the lane for 1 s", "BACKUP UNAVAILABLE" },
+    { "fcs", "FLT_VIS_FAIL", (unsigned long)(FLT_VIS_FAIL), 280ul, 2, "No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the vision computer, its cameras or its links have failed, or it cannot see", "VISION FAIL" },
+    { "fcs", "FLT_VIS_LINK", (unsigned long)(FLT_VIS_LINK), 281ul, 1, "This lane's link from the vision computer has carried no accepted report for 0.5 s, once one has been heard", "VISION LINK" },
+    { "fcs", "FLT_VIS_REPORT", (unsigned long)(FLT_VIS_REPORT), 282ul, 1, "A report on this lane's link from the vision computer was refused (held 2 s)", "VISION REPORT" },
+    { "fcs", "FLT_VIS_VOTE", (unsigned long)(FLT_VIS_VOTE), 283ul, 1, "The lanes have offered different sensed-obstacle reports with the same counter, or kept different sensed obstacles, for 1 s", "VISION VOTE" },
+    { "fcs", "FLT_VIS_IMPLAUSIBLE", (unsigned long)(FLT_VIS_IMPLAUSIBLE), 284ul, 1, "A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)", "VISION IMPLAUSIBLE" },
+    { "fcs", "FLT_VIS_AHEAD", (unsigned long)(FLT_VIS_AHEAD), 285ul, 2, "A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)", "OBSTACLE AHEAD" },
+    { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -235,6 +242,7 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_BIT_IO", (unsigned long)(BP_FLT_BIT_IO), 30ul, 2, "I/O wrap-around test failed", "I/O test" },
     { "hal_bus", "BP_FLT_NULL_OBST", (unsigned long)(BP_FLT_NULL_OBST), 31ul, 1, "obstacles_read called with a NULL output", "obstacles NULL" },
     { "hal_bus", "BP_FLT_NULL_ELEC", (unsigned long)(BP_FLT_NULL_ELEC), 32ul, 1, "elec_read called with a NULL output", "elec NULL" },
+    { "hal_bus", "BP_FLT_NULL_VIS", (unsigned long)(BP_FLT_NULL_VIS), 33ul, 1, "vis_recv called with a NULL output", "vision link NULL" },
     { "hal_bus", "BP_FLT_A429_PARITY", (unsigned long)(BP_FLT_A429_PARITY), 257ul, 1, "Word with even parity", "A429 parity" },
     { "hal_bus", "BP_FLT_A429_SDI", (unsigned long)(BP_FLT_A429_SDI), 258ul, 1, "Word with the SDI of another installation", "A429 SDI" },
     { "hal_bus", "BP_FLT_A429_SSM", (unsigned long)(BP_FLT_A429_SSM), 259ul, 2, "SSM failure warning or test (onset)", "A429 SSM fail" },
@@ -408,6 +416,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 378u
+#define FAULT_ROWS 386u
 
 #endif /* FAULTS_TABLE_H */

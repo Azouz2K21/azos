@@ -9,6 +9,7 @@ void suite_azos(void);
 void suite_azos_os(void);
 void suite_fcs(void);
 void suite_fcs_faults(void);
+void suite_fcs_vis(void);
 void suite_buses(void);
 void suite_obstacles(void);
 void suite_sim_obstacles(void);
@@ -46,6 +47,7 @@ int main(int argc, char **argv)
     suite_azos_os();
     suite_fcs();
     suite_fcs_faults();
+    suite_fcs_vis();
     suite_buses();
     suite_obstacles();
     suite_drivetrain();
