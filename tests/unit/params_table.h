@@ -988,6 +988,7 @@ static const prm_row_t k_param_rows[] = {
     { "FVS_AGE_MAX_MS", (double)(FVS_AGE_MAX_MS), 400.0, 100.0, 2000.0, 0 },
     { "FVS_LINK_MS", (double)(FVS_LINK_MS), 500.0, 50.0, 5000.0, 0 },
     { "FVS_FAIL_MS", (double)(FVS_FAIL_MS), 1000.0, 100.0, 10000.0, 0 },
+    { "FVS_START_MS", (double)(FVS_START_MS), 10000.0, 1000.0, 15000.0, 0 },
     { "FVS_VOTE_MS", (double)(FVS_VOTE_MS), 1000.0, 100.0, 10000.0, 0 },
     { "FVS_CONFIRM_MS", (double)(FVS_CONFIRM_MS), 300.0, 0.0, 5000.0, 0 },
     { "FVS_CONFIRM_N", (double)(FVS_CONFIRM_N), 3.0, 1.0, 255.0, 0 },
@@ -3999,6 +4000,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 3912u
+#define PRM_ROWS 3913u
 
 #endif /* PARAMS_TABLE_H */

@@ -348,6 +348,23 @@ The order of `signals` is the order of the values in every `frame` message. A si
     obstacles, the clear radius needed round the landing point's descent column, the proximity
     distance, and `roof_solid` (an obstacle with a gap under it is treated as solid down to the
     ground: the FMS never flies under it).
+- `sensed`: the sensed obstacles the flight computers keep from the vision computer's reports
+  (written by `sim/vision_unit.c` from the same lane's telemetry, one obstacle per 0.5 s in turn;
+  design in [sensed-obstacles.md](../design/sensed-obstacles.md)):
+
+```json
+"sensed":{"n":1,"tracks":2,"seen":true,"fail":false,"ahead":true,"valid":true,
+          "boxes":[{"id":4,"n":2.1,"e":1801.5,"hl":24.0,"hw":31.5,"hdg":0.0,"top":462.0,"open":true}]}
+```
+
+  - `n`: obstacles kept; `tracks`: identities followed (seen, not yet or no longer kept).
+  - `seen`: a valid report has been voted (the unit is fitted and has worked); `fail`: VISION
+    FAIL; `ahead`: OBSTACLE AHEAD from a sensed obstacle; `valid`: the last report voted said
+    valid.
+  - `boxes`: each kept obstacle gathered so far: its identity, centre (m from the simulator's
+    origin), half length and half width (m), heading of the length axis (deg from the
+    simulator's north), top (m above mean sea level) and `open` (its top was never seen: it was
+    raised by 300 m). The map draws them dashed orange with their identity and top.
 
 ### OS view: `os_config` (sent on connect and when a lane boots, halts or is switched off)
 

@@ -82,7 +82,8 @@ pass-through of raw sensor, MCE, engine-monitoring, drive-train, fuel and route 
 | Flight-management route | CAN-B | route segment | `route_read` |
 | Obstacle list | CAN-B | obstacle segment | `obstacles_read` |
 | Board temperature, rail, current, NVM | I2C | TMP117, INA226, FRAM | CBIT, `nvm_read`/`nvm_write` |
-| Other lanes' sensors and commands | CCDL | channels 0 and 1 | `ccdl_recv` |
+| Other lanes' sensors, commands and vision messages | CCDL | channels 0, 1 and 2 | `ccdl_recv` |
+| Vision computer's sensed-obstacle report | RS-422 vision link (section 12) | report | `vis_recv` |
 
 ### Bus load (HLR-HAL-066)
 
@@ -102,13 +103,13 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
 | CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 24 % |
 | CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 48.0 % | about 42 % |
-| CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 14.1 % | about 7 % |
+| CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 16.2 % | about 7 % |
 | SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
 
 An ARINC 429 word occupies 36 bit times: 32 bits plus a 4-bit gap. The CCDL figure is the two
 messages of each minor frame, 252 and 173 bytes, as frames of 520 and 362 bytes with every
-byte escaped. SPI: 88 us (IMU) and 30 us (ADC) every 6.25 ms and 120 us (MAG) every 10 ms.
+byte escaped, and the vision message of each major frame, 255 bytes, as a frame of 526 bytes. SPI: 88 us (IMU) and 30 us (ADC) every 6.25 ms and 120 us (MAG) every 10 ms.
 I2C, periodic: power rail (three register reads) every 100 ms, board temperature every 1 s and
 one 1 KiB NVM page check (16 chunks of 64 bytes) every 1 s, about 11.4 kbit/s. Note: an NVM
 write (a fault-log record, an AZOS NVM fault record) is followed by a read-back of each 1 KiB
@@ -512,7 +513,7 @@ lane.
 | Flag | 1 | 0x7E |
 | Address | 1 | 0xA0 + sending lane |
 | Control | 1 | 0x03 (unnumbered information) |
-| Channel | 1 | 0 sensors, 1 commands |
+| Channel | 1 | 0 sensors, 1 commands, 2 vision |
 | Information | 1-256 | application message (below) |
 | FCS | 4 | CRC-32 (IEEE, reflected, init and xorout 0xFFFFFFFF) over address..information, least significant byte first |
 | Flag | 1 | 0x7E |
@@ -535,7 +536,7 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Application messages, layout version 5 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231)
+### Application messages, layout version 6 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231, HLR-FCS-301)
 
 Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
 (`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
@@ -544,12 +545,14 @@ longitude, two's complement), no padding; the layout does not depend on the C st
 constants are in `apps/fcs/include/fcs_ccdl_params.h`. Version 4 replaced the three positions
 that version 3 carried as single-precision metres (GNSS, selected waypoint, position-hold
 reference) by position codes; the sizes did not change. Version 5 added the tail rotor drive
-flags at the end of the command message, which grew from 172 to 173 bytes.
+flags at the end of the command message, which grew from 172 to 173 bytes. Version 6 added
+channel 2, the vision message (`fcs_vis_msg_encode`, `apps/fcs/src/fcs_vis.c`); channels 0 and 1
+did not change.
 
 | Offset | Bytes | Header field (both messages) |
 |---|---|---|
-| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 4 |
-| 1 | 1 | Type: `'S'` (0x53) sensors, `'C'` (0x43) commands |
+| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 6 |
+| 1 | 1 | Type: `'S'` (0x53) sensors, `'C'` (0x43) commands, `'V'` (0x56) vision |
 | 2 | 1 | Sending lane (0 A, 1 B, 2 C) |
 | 3 | 1 | Sender's lane state |
 | 4 | 4 | Sequence number, u32, +1 every message |
@@ -601,21 +604,37 @@ flags at the end of the command message, which grew from 172 to 173 bytes.
 | 168 | 1 | tail rotor drive flags of the sender (u8, `TLB_*`): bit 0 tail gearbox speed low, 1 yaw not answering, 2 this lane detects the failure, 3 failure latched, 4 engines commanded to idle, 5 hover modes not available, 6 speed evidence alone |
 | 169 | 4 | CRC-32 |
 
+**Channel 2, vision message** (`fcs_vis_msg_t`, 255 bytes, every major frame, sent by the flight
+management process after its step; design in [sensed-obstacles.md](../design/sensed-obstacles.md)):
+
+| Offset | Bytes | Fields |
+|---|---|---|
+| 8 | 1 | offered: 1 when the sender accepted a report from its vision link within 150 ms (`FVS_FRESH_MS`), else 0 and the report fields are 0 |
+| 9 | 4 | the report's message counter (u32) |
+| 13 | 4 | its frame counter (u32) |
+| 17 | 4 | its exposure, ms (u32) |
+| 21 | 1 | its status bits (`HAL_VIS_ST_*`) |
+| 22 | 1 | its obstacle count (0 to 8; above 8 the message offers no report) |
+| 23 + 28 i | 28 | obstacle i (8, zero beyond the count): identity, confidence, flags, age (u8 each), latitude and longitude (position codes, s32), half length, half width, heading, top (f32): the report's fields in its order (section 12) |
+| 247 | 4 | CRC-32 of the sender's kept sensed obstacles (`fcs_vis_set_t::crc`, 0 for none) |
+| 251 | 4 | CRC-32 |
+
 | Channel | Message | Information | Wire bytes, no escapes / every byte escaped | Interval | Age |
 |---|---|---|---|---|---|
 | 0 | sensors | 252 bytes | 261 / 520 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
 | 1 | commands | 173 bytes | 182 / 362 | 6.25 ms | ≤ 1.25 ms |
+| 2 | vision | 255 bytes | 264 / 526 | 25 ms (every major frame) | one major frame: voted in the receiver's next step |
 
 ### Receive checks (HLR-FCS-211)
 
-`fcs_ccdl_sens_decode` and `fcs_ccdl_cmd_decode` check, in this order, and stop at the first
-failure; a rejected message changes nothing in the receiver:
+`fcs_ccdl_sens_decode`, `fcs_ccdl_cmd_decode` and `fcs_vis_msg_decode` check, in this order, and
+stop at the first failure; a rejected message changes nothing in the receiver:
 
 | Check | Result | FCS fault | Code |
 |---|---|---|---|
 | Length equals the message length | `FCS_CCDL_E_LENGTH` | `FLT_CCDL_LENGTH` | 300 |
 | CRC-32 trailer matches | `FCS_CCDL_E_CRC` | `FLT_CCDL_CRC` | 301 |
-| Layout version is 5 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
+| Layout version is 6 | `FCS_CCDL_E_VERSION` | `FLT_CCDL_VERSION` | 302 |
 | Type matches the channel | `FCS_CCDL_E_TYPE` | `FLT_CCDL_TYPE` | 303 |
 | Sending-lane field is the link's lane | `FCS_CCDL_E_LANE` | `FLT_CCDL_LANE` | 304 |
 
@@ -957,8 +976,19 @@ it is shorter than a header or not the length its count gives (`E_LENGTH`); the 
 (its index is given) has identity 0 or the identity of an earlier one (`E_ID`), a latitude beyond
 the poles (`E_POS`), a half size not finite, not above 0 or above 1500 m (`E_SIZE`), a heading not
 in 0 to below 180 (`E_HDG`), a top outside -1000 to 10000 m (`E_TOP`), or a confidence above 100 or
-an unknown flag (`E_CONF`). The lanes' own checks of an accepted report (fresh, counter advancing,
-plausible place, seen long enough, agreement between lanes) are theirs (PR 3).
+an unknown flag (`E_CONF`).
+
+### In the lanes (HLR-HAL-102, HLR-FCS-300)
+
+Each lane's HAL deframes its line through a receive FIFO of its own (`hal_sitl_bus.c`), keeps
+the information field of the last good frame of address `0xB0`, control `0x03`, channel 0 that is
+at most 256 bytes long, and counts such frames; `vis_recv` gives the latest report and the count.
+The flight management process reads it every major frame and decodes it with `vis_icd_decode`;
+then it refuses a report whose message counter is not ahead of the last one accepted, and a
+report that says VALID whose pictures are more than 400 ms old (`FVS_AGE_MAX_MS`). An accepted
+report is offered to the other lanes on CCDL channel 2 (section 4), and the lanes vote on what
+they use. Refusals are recorded as `FLT_VIS_REPORT` (282), a line without an accepted report for
+0.5 s as `FLT_VIS_LINK` (281); neither alerts the crew.
 
 ### Load
 

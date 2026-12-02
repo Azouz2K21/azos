@@ -2733,7 +2733,8 @@ hal_status_t hal_sitl_ccdl_recv(void *ctx, azos_u8 from, azos_u8 ch, void *buf, 
 /**
  * @brief Latest report of the vision computer.
  *
- * @llr LLR-HAL-BUS-301 hal_sitl_vis_recv shall return HAL_E_PARAM for NULL pointers; otherwise
+ * @llr LLR-HAL-BUS-301 hal_sitl_vis_recv shall report BP_FLT_NULL_VIS and return HAL_E_PARAM for
+ *      NULL pointers; otherwise
  *      service the receivers and return HAL_E_INVALID when no report has been received or (with
  *      the count) when it is larger than the buffer, and otherwise copy the latest report, give
  *      its length and the number of reports received and return HAL_OK.
@@ -2744,6 +2745,7 @@ hal_status_t hal_sitl_vis_recv(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 
     hal_sitl_io_t *r = regs(ctx);
     hal_status_t st;
     if ((buf == NULL) || (len == NULL) || (count == NULL)) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_VIS, BP_SEV_WARNING, BP_SRC_HAL, 0u);
         st = HAL_E_PARAM;
     } else {
         hal_sitl_bus_service(r);

@@ -113,7 +113,8 @@ static hal_status_t nav_read(void *ctx, azos_u8 src, hal_vis_nav_t *out)
 
 /** TE-VIS-L20: ghost_add shall, while an injected false detection lasts, add the false obstacle
     (SVU_GHOST_ID, a square of SVU_GHOST_HALF_M half sides at its place, its top SVU_GHOST_HEIGHT_M
-    above the ground there) to a valid report that has room for it and no obstacle of that
+    above the ground there, its age the pictures since the first report it was added to: the same
+    in every lane's report) to a valid report that has room for it and no obstacle of that
     identity, and write the report again with its CRC made right; it returns the new length, 0
     when the report is left as it is. */
 static azos_u16 ghost_add(world_t *w, const azos_u8 *bytes, azos_u16 len, azos_u8 *out, azos_u16 size)
@@ -132,7 +133,8 @@ static azos_u16 ghost_add(world_t *w, const azos_u8 *bytes, azos_u16 len, azos_u
     memset(o, 0, sizeof(*o));
     o->id = (azos_u8)SVU_GHOST_ID;
     o->conf = (azos_u8)SVU_GHOST_CONF;
-    o->age = (azos_u8)((v->ghost_sent < UINT8_MAX) ? v->ghost_sent + 1u : UINT8_MAX);
+    if (v->ghost_seq0 == 0u) v->ghost_seq0 = r.seq;
+    o->age = (azos_u8)((r.seq - v->ghost_seq0 < UINT8_MAX) ? r.seq - v->ghost_seq0 + 1u : UINT8_MAX);
     o->pos = world_geo(w, v->ghost_n, v->ghost_e);
     o->half_len = (float)SVU_GHOST_HALF_M;
     o->half_wid = (float)SVU_GHOST_HALF_M;
@@ -435,6 +437,7 @@ bool sim_vision_command(world_t *w, char **tok, int n)
         v->ghost_e = w->heli.pos[AX_Y] + ahead * sin(hdg);
         v->ghost_s = secs;
         v->ghost_sent = 0u;
+        v->ghost_seq0 = 0u;
         v->ghost_until_us = w->us + (uint64_t)(secs * PHYS_US_PER_S);
         world_event(w, secs > 0.0 ? "WARN" : "INFO", "Vision false obstacle %.0f m ahead for %.1f s", ahead, secs);
         return true;

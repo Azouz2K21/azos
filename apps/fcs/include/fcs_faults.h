@@ -290,9 +290,9 @@ typedef enum {
     FLT_BACKUP_UNAVAIL = 361,
     /* Sensed obstacles: the vision computer's reports in the lanes (fcs_vis.c, fcs_health.c) */
     /**
-     * No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen: the
-     * vision computer, its cameras or its links have failed. Detail: status bits of the last report
-     * voted (HAL_VIS_ST_*).
+     * No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or 10 s
+     * after the unit's first report: the vision computer, its cameras or its links have failed, or
+     * it cannot see. Detail: status bits of the last report voted (HAL_VIS_ST_*).
      */
     FLT_VIS_FAIL = 280,
     /**
@@ -302,8 +302,8 @@ typedef enum {
     FLT_VIS_LINK = 281,
     /**
      * A report on this lane's link from the vision computer was refused (held 2 s). Detail: reason:
-     * 1-10 the report check (vis_icd_result_t), 16 counter not advancing, 17 pictures too old, 18
-     * too long.
+     * 1-10 the report check (vis_icd_result_t), 11 counter not advancing, 12 pictures too old in a
+     * report that says valid, 13 not given by the HAL.
      */
     FLT_VIS_REPORT = 282,
     /**
@@ -572,8 +572,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_BACKUP_UNAVAIL, 361u, AZOS_SEV_CAUTION,                                                  \
       "The backup control unit is not heard by the MCE channels of the lane for 1 s")              \
     X(FLT_VIS_FAIL, 280u, AZOS_SEV_CAUTION,                                                        \
-      "No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen: "      \
-      "the vision computer, its cameras or its links have failed")                                 \
+      "No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or "    \
+      "10 s after the unit's first report: the vision computer, its cameras or its links have "    \
+      "failed, or it cannot see")                                                                  \
     X(FLT_VIS_LINK, 281u, AZOS_SEV_ADVISORY,                                                       \
       "This lane's link from the vision computer has carried no accepted report for 0.5 s, "       \
       "once one has been heard")                                                                   \

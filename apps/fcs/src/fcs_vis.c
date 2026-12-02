@@ -31,8 +31,11 @@ AZOS_STATIC_ASSERT(FVS_MSG_BYTES <= HAL_CCDL_MAX, vision_message_fits);
 AZOS_STATIC_ASSERT(FVS_TRK_MAX < AZOS_U8_MAX, vision_tracks_fit);
 AZOS_STATIC_ASSERT(FVS_BOX_MAX < AZOS_U8_MAX, vision_boxes_fit);
 
+/** Axes of a kept obstacle. */
+enum { FVS_AX_ALONG = 0, FVS_AX_ACROSS = FVS_AX_ALONG + 1, FVS_AXES = FVS_AX_ACROSS + 1 };
+
 /** Signs of the four corners of a box: along, across. */
-static const azos_f32 k_corner[][2] = { { -1.0f, -1.0f }, { -1.0f, 1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f } };
+static const azos_f32 k_corner[][FVS_AXES] = { { -1.0f, -1.0f }, { -1.0f, 1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f } };
 
 /**
  * @brief Set or clear one fault.
@@ -109,9 +112,10 @@ static void refuse(fcs_vis_t *v, azos_u8 why)
  *      changed), fcs_vis_link shall check it: a report the HAL did not give (longer than the
  *      buffer) is refused as FVS_REF_BIG; one failing vis_icd_decode (length, CRC, version, values) with
  *      the decoder's result; once a report has been accepted, one whose message counter is not
- *      ahead of the last accepted one (modulo 2^32) as FVS_REF_COUNTER; one whose age is above
- *      FVS_AGE_MAX_MS as FVS_REF_AGE. A report that passes shall become the lane's own report,
- *      its age 0 steps.
+ *      ahead of the last accepted one (modulo 2^32) as FVS_REF_COUNTER; one with the VALID status
+ *      bit whose age is above FVS_AGE_MAX_MS as FVS_REF_AGE (a report without it is never used
+ *      for obstacles; it may have no picture at all). A report that passes shall become the
+ *      lane's own report, its age 0 steps.
  * @llr LLR-FCS-FVS-007 Without a new accepted report the own report's age shall grow by one step;
  *      FVS_FLT_LINK shall be set while a report has been accepted since start and the age is at
  *      least FVS_LINK_MS; FVS_FLT_REPORT, with the reason, while a refusal is held.
@@ -133,7 +137,7 @@ void fcs_vis_link(fcs_vis_t *v, azos_bool got, const azos_u8 *buf, azos_u16 len,
                 refuse(v, (azos_u8)res);
             } else if (v->heard && ((azos_s32)(r.count - v->last_count) <= 0)) {
                 refuse(v, (azos_u8)FVS_REF_COUNTER);
-            } else if ((azos_u32)r.age_ms > FVS_AGE_MAX_MS) {
+            } else if (((r.status & (azos_u8)HAL_VIS_ST_VALID) != 0u) && ((azos_u32)r.age_ms > FVS_AGE_MAX_MS)) {
                 refuse(v, (azos_u8)FVS_REF_AGE);
             } else {
                 ok = AZOS_TRUE;
@@ -464,8 +468,8 @@ static azos_bool plausible(const hal_vis_obst_t *o, const fcs_vis_nav_t *nav)
  *      kept obstacle (origin its centre, along its heading).
  * @trace HLR-FCS-303
  */
-static void extent(const fcs_vis_box_t *k, hal_geo_t pos, azos_f32 hl, azos_f32 hw, azos_f32 hdg_deg, azos_f32 lo[2],
-                   azos_f32 hi[2])
+static void extent(const fcs_vis_box_t *k, hal_geo_t pos, azos_f32 hl, azos_f32 hw, azos_f32 hdg_deg, azos_f32 lo[FVS_AXES],
+                   azos_f32 hi[FVS_AXES])
 {
     azos_f32 dn = 0.0f;
     azos_f32 de = 0.0f;
@@ -554,8 +558,8 @@ static azos_f32 top_of(const hal_vis_obst_t *o)
  */
 static azos_bool grow(fcs_vis_box_t *k, const hal_vis_obst_t *o, azos_bool *fits)
 {
-    azos_f32 lo[2] = { 0.0f, 0.0f };
-    azos_f32 hi[2] = { 0.0f, 0.0f };
+    azos_f32 lo[FVS_AXES] = { 0.0f, 0.0f };
+    azos_f32 hi[FVS_AXES] = { 0.0f, 0.0f };
     azos_f32 top = top_of(o);
     azos_bool changed = AZOS_FALSE;
     azos_f32 a0;
@@ -604,8 +608,8 @@ static azos_bool grow(fcs_vis_box_t *k, const hal_vis_obst_t *o, azos_bool *fits
  */
 static azos_bool meets(const fcs_vis_box_t *k, const hal_vis_obst_t *o)
 {
-    azos_f32 lo[2] = { 0.0f, 0.0f };
-    azos_f32 hi[2] = { 0.0f, 0.0f };
+    azos_f32 lo[FVS_AXES] = { 0.0f, 0.0f };
+    azos_f32 hi[FVS_AXES] = { 0.0f, 0.0f };
     extent(k, o->pos, o->half_len, o->half_wid, o->hdg_deg, lo, hi);
     return (lo[0] <= (k->half_len + FVS_GROW_TOL_M)) && (hi[0] >= (-k->half_len - FVS_GROW_TOL_M)) &&
            (lo[1] <= (k->half_wid + FVS_GROW_TOL_M)) && (hi[1] >= (-k->half_wid - FVS_GROW_TOL_M));
@@ -878,10 +882,11 @@ static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
  *      a message counter other than the last voted one is new. A new report with the VALID status
  *      bit shall mark the unit seen and restart the time since the last valid report, and its
  *      obstacles shall be used (sense) when its frame counter differs from the last picture used.
- *      Any other step adds one to the time since the last valid report.
- * @llr LLR-FCS-FVS-032 FVS_FLT_FAIL shall be set, with the last voted status, while the unit has
- *      been seen and the time since the last valid voted report is at least FVS_FAIL_MS; the kept
- *      obstacles are not changed by it.
+ *      Any other step adds one to the time since the last valid report. Any voted report marks the
+ *      unit as talking; the time since the first one is counted.
+ * @llr LLR-FCS-FVS-032 FVS_FLT_FAIL shall be set, with the last voted status, while the time since
+ *      the last valid voted report is at least FVS_FAIL_MS and the unit has been seen, or has been
+ *      talking for at least FVS_START_MS; the kept obstacles are not changed by it.
  * @llr LLR-FCS-FVS-033 Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft
  *      (valid position) shall be forgotten (drop_box), and FVS_FLT_IMPLAUSIBLE held while its time
  *      runs; the step shall end with the check of obstacles ahead (ahead_check), and the kept
@@ -893,8 +898,12 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
     const fcs_vis_msg_t *m = vote(v, lane);
     azos_bool valid = AZOS_FALSE;
     azos_u8 i;
+    if (v->talked) {
+        inc(&v->talk);
+    }
     if ((m != NULL) && (!v->voted || (m->count != v->v_count))) {
         v->voted = AZOS_TRUE;
+        v->talked = AZOS_TRUE;
         v->v_count = m->count;
         v->v_status = m->status;
         if ((m->status & (azos_u8)HAL_VIS_ST_VALID) != 0u) {
@@ -911,7 +920,8 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
     } else {
         inc(&v->invalid);
     }
-    fault(v, FVS_FLT_FAIL, v->v_status, v->seen && (v->invalid >= (azos_u16)FMS_STEPS(FVS_FAIL_MS)));
+    fault(v, FVS_FLT_FAIL, v->v_status,
+          (v->seen || (v->talk >= (azos_u16)FMS_STEPS(FVS_START_MS))) && (v->invalid >= (azos_u16)FMS_STEPS(FVS_FAIL_MS)));
     i = 0u;
     while (nav->pos_ok && (i < v->set.n)) {
         if (box_dist(&v->set.box[i], nav) > FVS_KEEP_M) {
@@ -959,7 +969,8 @@ void fcs_vis_alert(fcs_vis_t *v, azos_bool fms_avoiding, azos_u8 left_out)
  * @brief The vision part of the lane telemetry.
  *
  * @llr LLR-FCS-FVS-035 fcs_vis_tlm shall give the number of kept obstacles and of identities
- *      followed, the flags (seen, VISION FAIL, OBSTACLE AHEAD, last voted report valid) and the
+ *      followed, the flags (seen, VISION FAIL, OBSTACLE AHEAD, the last new voted report had the
+ *      VALID status bit) and the
  *      kept obstacle of the telemetry index with that index (LLR-FCS-FVS-033).
  * @trace HLR-FCS-309
  */
@@ -978,7 +989,7 @@ void fcs_vis_tlm(const fcs_vis_t *v, fcs_vis_tlm_t *t)
     t->flags = (azos_u8)((v->seen ? FVS_TLM_SEEN : 0u) |
                          (((v->flt.active & ((azos_u32)1u << (azos_u32)FVS_FLT_FAIL)) != 0u) ? FVS_TLM_FAIL : 0u) |
                          (((v->flt.active & ((azos_u32)1u << (azos_u32)FVS_FLT_AHEAD)) != 0u) ? FVS_TLM_AHEAD : 0u) |
-                         (((v->invalid == 0u) && v->seen) ? FVS_TLM_VALID : 0u));
+                         ((v->voted && ((v->v_status & (azos_u8)HAL_VIS_ST_VALID) != 0u)) ? FVS_TLM_VALID : 0u));
     t->idx = v->tlm_idx;
     if (v->tlm_idx < v->set.n) {
         t->box = v->set.box[v->tlm_idx];

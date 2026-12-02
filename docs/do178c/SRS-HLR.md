@@ -3942,7 +3942,8 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 
 - **Requirement:** Each lane shall read the newest report of its own vision link every FMS step
   (40 Hz) and accept it only when it passes the report checks (HLR-HAL-101), its message counter
-  is ahead of the last accepted one and its pictures are at most 400 ms old (FVS_AGE_MAX_MS). A
+  is ahead of the last accepted one and, when it says valid, its pictures are at most 400 ms old
+  (FVS_AGE_MAX_MS). A
   refused report shall be recorded for 2 s (FLT_VIS_REPORT, with the reason) and a link without
   an accepted report for 0.5 s, once one has been heard, as FLT_VIS_LINK; neither alerts the crew.
 - **Rationale:** A corrupted, repeated or stale report must not reach the planner; one bad link
@@ -4042,10 +4043,12 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 ### HLR-FCS-308 VISION FAIL
 
 - **Requirement:** The caution VISION FAIL, with its aural alert, shall be on while no valid voted
-  report has been used for 1 s, once one has been (FLT_VIS_FAIL, with the last status bits). The
-  kept sensed obstacles and the uploaded ones shall stay in the map.
-- **Rationale:** The crew must know that obstacles not on the map are no longer looked for; the
-  unit is taken as fitted only once it has worked, so an aircraft without it gives no caution.
+  report has been used for 1 s, once one has been or once the unit's first report is 10 s old
+  (FLT_VIS_FAIL, with the last status bits). The kept sensed obstacles and the uploaded ones shall
+  stay in the map.
+- **Rationale:** The crew must know that obstacles not on the map are no longer looked for, also
+  when the unit cannot see from its start (too dark, a failed camera); the unit is taken as fitted
+  once it talks, so an aircraft without it gives no caution, and its start gives none either.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B
 

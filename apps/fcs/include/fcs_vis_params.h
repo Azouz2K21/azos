@@ -74,13 +74,25 @@
 #define FVS_LINK_MS 500u
 
 /**
- * No valid voted report this long, once one has been seen: VISION FAIL, ms.
+ * No valid voted report this long, once one has been seen (or the unit has talked for
+ * FVS_START_MS): VISION FAIL, ms.
  *
  * Ten pictures. Shorter would flash the caution on a single bad picture; longer leaves the crew
  * unaware while the aircraft covers 50 m a second. Valid range 100 .. 10000 ms. Source: design:
  * sensed-obstacles.md. Status: assumed.
  */
 #define FVS_FAIL_MS 1000u
+
+/**
+ * A unit whose reports have never been valid this long after its first one has failed (VISION
+ * FAIL), ms.
+ *
+ * The simulated unit gives valid reports about 2 s after its first one (calibration, first maps);
+ * 10 s covers a slow start without a caution, and a unit that cannot see from the start (too dark,
+ * a failed camera) is still announced before take-off. Valid range 1000 .. 15000 ms. Source:
+ * design: sensed-obstacles.md. Status: assumed.
+ */
+#define FVS_START_MS 10000u
 
 /**
  * Lanes offering reports without a majority this long: VIS VOTE, ms.
@@ -355,6 +367,7 @@ AZOS_STATIC_ASSERT(((FVS_FRESH_MS) >= 25u) && ((FVS_FRESH_MS) <= 1000u), prm_FVS
 AZOS_STATIC_ASSERT(((FVS_AGE_MAX_MS) >= 100u) && ((FVS_AGE_MAX_MS) <= 2000u), prm_FVS_AGE_MAX_MS);
 AZOS_STATIC_ASSERT(((FVS_LINK_MS) >= 50u) && ((FVS_LINK_MS) <= 5000u), prm_FVS_LINK_MS);
 AZOS_STATIC_ASSERT(((FVS_FAIL_MS) >= 100u) && ((FVS_FAIL_MS) <= 10000u), prm_FVS_FAIL_MS);
+AZOS_STATIC_ASSERT(((FVS_START_MS) >= 1000u) && ((FVS_START_MS) <= 15000u), prm_FVS_START_MS);
 AZOS_STATIC_ASSERT(((FVS_VOTE_MS) >= 100u) && ((FVS_VOTE_MS) <= 10000u), prm_FVS_VOTE_MS);
 AZOS_STATIC_ASSERT((FVS_CONFIRM_MS) <= 5000u, prm_FVS_CONFIRM_MS);
 AZOS_STATIC_ASSERT(((FVS_CONFIRM_N) >= 1u) && ((FVS_CONFIRM_N) <= 255u), prm_FVS_CONFIRM_N);

@@ -89,7 +89,8 @@ typedef struct {
     uint64_t ghost_until_us;                   /**< Injected false detection: added to the reports until then (0: none). */
     double ghost_n, ghost_e;                   /**< Its centre in the simulator's frame, m. */
     double ghost_s;                            /**< Its duration as commanded, s. */
-    uint32_t ghost_sent;                       /**< Reports it was added to. */
+    uint32_t ghost_sent;                       /**< Reports it was added to (all links). */
+    uint32_t ghost_seq0;                       /**< Frame counter of the first picture it was added to (0: none yet). */
 } sim_vision_t;
 
 /** Off, no injected failure. */

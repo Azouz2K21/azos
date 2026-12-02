@@ -430,6 +430,18 @@
    "text": "BACKUP FCS FAIL",
    "level": "caution",
    "words": "backup F C S fail"
+  },
+  {
+   "clip": "obstacle-ahead",
+   "text": "OBSTACLE AHEAD",
+   "level": "caution",
+   "words": "obstacle ahead"
+  },
+  {
+   "clip": "vision-fail",
+   "text": "VISION FAIL",
+   "level": "caution",
+   "words": "vision fail"
   }
  ]
 }

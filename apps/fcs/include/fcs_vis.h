@@ -18,10 +18,11 @@
 #include "fcs_vis_params.h"
 #include "hal.h"
 #include "hal_vis_report.h"
+#include "vis_icd.h"
 
 /** Faults of the vision use (bit f of fcs_vis_faults_t::active). */
 typedef enum {
-    FVS_FLT_FAIL = 0,     /**< No valid voted report for FVS_FAIL_MS once one was seen: VISION FAIL. detail: status bits of the last voted report. */
+    FVS_FLT_FAIL = 0,     /**< No valid voted report for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS: VISION FAIL. detail: status bits of the last voted report. */
     FVS_FLT_LINK,         /**< This lane's link silent for FVS_LINK_MS once heard. */
     FVS_FLT_REPORT,       /**< A report on this lane's link refused. detail: fcs_vis_refuse_t. */
     FVS_FLT_VOTE,         /**< The lanes disagree on the report or on the kept obstacles. detail: lane bits. */
@@ -33,7 +34,7 @@ typedef enum {
 
 /** Why a report was refused (detail of FVS_FLT_REPORT): the vis_icd_result_t codes 1 to 10, then these. */
 typedef enum {
-    FVS_REF_COUNTER = 16, /**< The message counter did not advance. */
+    FVS_REF_COUNTER = VIS_ICD_E_CONF + 1, /**< The message counter did not advance. */
     FVS_REF_AGE,          /**< Its pictures were older than FVS_AGE_MAX_MS. */
     FVS_REF_BIG           /**< Longer than a report. */
 } fcs_vis_refuse_t;
@@ -141,6 +142,8 @@ typedef struct {
     azos_u8 vote_lanes;         /**< Lanes disagreeing, bit per lane. */
     /* Validity */
     azos_bool seen;             /**< A valid voted report has been seen: the unit is fitted. */
+    azos_bool talked;           /**< A report has been voted (valid or not): the unit is fitted. */
+    azos_u16 talk;              /**< Steps since the first voted report (saturates). */
     azos_u16 invalid;           /**< Steps since the last valid voted report (saturates). */
     azos_u16 impl_hold;         /**< Steps the implausible fault stays. */
     azos_u8 impl_id;            /**< Identity refused last. */
