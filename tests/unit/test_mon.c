@@ -587,15 +587,17 @@ static void t_band(void)
         frame();
     }
     UT_ASSERT(!M.tripped);
-    UT_NEAR(M.trim[MON_AX_LON] / (double)MON_TRIM_ONE / MON_Q15_ONE, 0.4, 0.03);
+    UT_NEAR(M.trim[MON_AX_LON] / (double)MON_TRIM_ONE / MON_Q15_ONE, 0.4 - 0.4 * MON_TRIM_DIV / 4000.0, 0.01); /* the lag of a ramp */
     /* ... and holds while out of the band: a runaway cannot drag it */
     n = 0u;
     for (i = 0; i < 2000u && !M.tripped; i++) {
-        command(0.7, 0.4 + 0.6 * i / 200.0, -0.4, 0.4); /* 0.6 per second */
+        command(0.7, fmax(-1.0, 0.4 - 1.0 * i / 200.0), -0.4, 0.4); /* 1.0 per second, to the stop */
         frame();
         n++;
     }
-    UT_ASSERT(M.tripped && n < 200u && M.trip_axis == MON_AX_LON);
+    /* out after about (band + lag) / rate, then the persistence: a trim that followed would never trip */
+    UT_ASSERT(M.tripped && n < (unsigned)(1.5 * band * 200.0) + MON_TRIP_FRAMES && M.trip_axis == MON_AX_LON);
+    UT_ASSERT(fabs(M.trim[MON_AX_LON] / (double)MON_TRIM_ONE / MON_Q15_ONE - 0.36) < band / 2.0);
 
     /* rate damping beyond the direct law: allowed on the stabilising side only */
     armed();
@@ -619,9 +621,13 @@ static void t_band(void)
     UT_ASSERT(M.tripped && M.trip_why == MON_WHY_RATE && M.trip_axis == MON_AX_LON);
     UT_ASSERT(fabs((double)M.dev[MON_AX_LON]) < MON_BAND_LON);
 
-    /* the collective: a lever runaway beyond the band */
+    /* the collective: with the lever low, a runaway up beyond the band */
     armed();
-    command(0.5 + MON_BAND_COLL / (double)MON_Q15_ONE + 0.1, 0.0, 0.0, -0.6 * (MON_BAND_COLL / (double)MON_Q15_ONE + 0.1));
+    sticks(0.2, 0.0, 0.0, 0.0);
+    command(0.2, 0.0, 0.0, 0.6 * 0.3);
+    frames(MON_TRIM_DIV * 4u);
+    UT_ASSERT(!M.tripped);
+    command(0.2 + MON_BAND_COLL / (double)MON_Q15_ONE + 0.1, 0.0, 0.0, 0.6 * 0.3);
     n = until_trip(200u);
     UT_ASSERT(M.tripped && M.trip_axis == MON_AX_COLL);
     /* the stick moves: the centre moves with it, no trip */

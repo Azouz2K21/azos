@@ -578,12 +578,13 @@ static void arm(mon_t *m, azos_bool watch[MON_AXES])
  *      watched, the trim shall be set to the measured axis minus the centre, and the confirmation
  *      counter and the out-of-band flag cleared.
  * @llr LLR-MON-BND-004 For a watched axis the deviation shall be measured minus centre minus trim.
- *      The upper edge shall be the axis's MON_BAND_* plus the extra damping the augmentation may add
- *      when it is positive, the lower edge minus MON_BAND_* plus it when it is negative; the extra
- *      damping is MON_WQ x pitch rate (longitudinal), -MON_WP x roll rate (lateral), -MON_WR x yaw
- *      rate (pedal), each / MON_GAIN_ONE, and none for the collective. An axis inside the band shall
- *      go out above the upper or below the lower edge; an axis out shall come back only inside both
- *      edges narrowed by MON_HYST.
+ *      The upper edge shall be the axis's MON_BAND_* plus the stabilising widening when it is
+ *      positive plus the pilot's widening when it is positive, the lower edge minus MON_BAND_* plus
+ *      each when it is negative. The stabilising widening is MON_WQ x pitch rate (longitudinal),
+ *      -MON_WP x roll rate (lateral), -MON_WR x yaw rate (pedal); the pilot's widening is MON_WSTICK
+ *      x the axis's inceptor (longitudinal, lateral, pedal); each / MON_GAIN_ONE, and none for the
+ *      collective. An axis inside the band shall go out above the upper or below the lower edge;
+ *      an axis out shall come back only inside both edges narrowed by MON_HYST.
  * @llr LLR-MON-BND-005 A watched axis whose measured value minus centre moved by more than
  *      MON_RATE_MAX since the last frame shall be out on rate.
  * @llr LLR-MON-BND-006 The confirmation counter of an axis out (on size or rate) shall go up by one,
@@ -599,6 +600,7 @@ static void band(mon_t *m, const azos_bool watch[MON_AXES])
 {
     azos_s32 servo[MON_ACTS];
     azos_s32 widen[MON_AXES];
+    azos_s32 pilot[MON_AXES];
     azos_bool excursion = AZOS_FALSE;
     azos_u32 exc_axis = 0u;
     azos_u32 x;
@@ -612,13 +614,16 @@ static void band(mon_t *m, const azos_bool watch[MON_AXES])
     widen[MON_AX_LAT] = -(MON_WP * m->gyro.used[MON_GYRO_P]) / MON_GAIN_ONE;
     widen[MON_AX_PED] = -(MON_WR * m->gyro.used[MON_GYRO_R]) / MON_GAIN_ONE;
     for (x = 0u; x < (azos_u32)MON_AXES; x++) {
+        pilot[x] = (x == (azos_u32)MON_AX_COLL) ? 0 : ((MON_WSTICK * m->incept.used[x]) / MON_GAIN_ONE);
+    }
+    for (x = 0u; x < (azos_u32)MON_AXES; x++) {
         azos_s32 e = m->meas[x] - m->center[x];
         if (!watch[x] || !m->watched[x]) {
             m->settle[x] = (azos_u16)MON_SETTLE_FRAMES;
         }
         m->watched[x] = watch[x];
-        m->lim_hi[x] = k_band[x] + ((widen[x] > 0) ? widen[x] : 0);
-        m->lim_lo[x] = -k_band[x] + ((widen[x] < 0) ? widen[x] : 0);
+        m->lim_hi[x] = k_band[x] + ((widen[x] > 0) ? widen[x] : 0) + ((pilot[x] > 0) ? pilot[x] : 0);
+        m->lim_lo[x] = -k_band[x] + ((widen[x] < 0) ? widen[x] : 0) + ((pilot[x] < 0) ? pilot[x] : 0);
         if (!watch[x] || (m->settle[x] > 0u)) {
             m->settle[x] = (m->settle[x] > 0u) ? (azos_u16)(m->settle[x] - 1u) : 0u;
             m->trim[x] = e * MON_TRIM_ONE;

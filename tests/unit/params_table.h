@@ -1847,18 +1847,19 @@ static const prm_row_t k_param_rows[] = {
     { "MON_KFF", (double)(MON_KFF), 154.0, 0.0, 32767.0, 0 },
     { "MON_MIX_COLL", (double)(MON_MIX_COLL), 19660.0, 1.0, 32767.0, 0 },
     { "MON_MIX_CYC", (double)(MON_MIX_CYC), 13107.0, 2.0, 32767.0, 0 },
-    { "MON_BAND_COLL", (double)(MON_BAND_COLL), 9830.0, 0.0, 32767.0, 0 },
-    { "MON_BAND_LON", (double)(MON_BAND_LON), 8192.0, 0.0, 32767.0, 0 },
-    { "MON_BAND_LAT", (double)(MON_BAND_LAT), 8192.0, 0.0, 32767.0, 0 },
-    { "MON_BAND_PED", (double)(MON_BAND_PED), 9830.0, 0.0, 32767.0, 0 },
-    { "MON_WQ", (double)(MON_WQ), 2723.0, 0.0, 32767.0, 0 },
-    { "MON_WP", (double)(MON_WP), 688.0, 0.0, 32767.0, 0 },
-    { "MON_WR", (double)(MON_WR), 1464.0, 0.0, 32767.0, 0 },
+    { "MON_BAND_COLL", (double)(MON_BAND_COLL), 19660.0, 0.0, 32767.0, 0 },
+    { "MON_BAND_LON", (double)(MON_BAND_LON), 19660.0, 0.0, 32767.0, 0 },
+    { "MON_BAND_LAT", (double)(MON_BAND_LAT), 19660.0, 0.0, 32767.0, 0 },
+    { "MON_BAND_PED", (double)(MON_BAND_PED), 19660.0, 0.0, 32767.0, 0 },
+    { "MON_WQ", (double)(MON_WQ), 5033.0, 0.0, 32767.0, 0 },
+    { "MON_WP", (double)(MON_WP), 5033.0, 0.0, 32767.0, 0 },
+    { "MON_WR", (double)(MON_WR), 5033.0, 0.0, 32767.0, 0 },
+    { "MON_WSTICK", (double)(MON_WSTICK), 280.0, 0.0, 32767.0, 0 },
     { "MON_HYST", (double)(MON_HYST), 655.0, 0.0, 8192.0, 0 },
     { "MON_RATE_MAX", (double)(MON_RATE_MAX), 3277.0, 1.0, 32767.0, 0 },
-    { "MON_TRIM_DIV", (double)(MON_TRIM_DIV), 200.0, 1.0, 32767.0, 0 },
-    { "MON_TRIP_FRAMES", (double)(MON_TRIP_FRAMES), 40.0, 1.0, 65535.0, 0 },
-    { "MON_EXCURSION_FRAMES", (double)(MON_EXCURSION_FRAMES), 20.0, 1.0, 65535.0, 0 },
+    { "MON_TRIM_DIV", (double)(MON_TRIM_DIV), 400.0, 1.0, 32767.0, 0 },
+    { "MON_TRIP_FRAMES", (double)(MON_TRIP_FRAMES), 100.0, 1.0, 65535.0, 0 },
+    { "MON_EXCURSION_FRAMES", (double)(MON_EXCURSION_FRAMES), 50.0, 1.0, 65535.0, 0 },
     { "MON_SETTLE_FRAMES", (double)(MON_SETTLE_FRAMES), 20.0, 0.0, 65535.0, 0 },
     { "MON_AIR_FRAMES", (double)(MON_AIR_FRAMES), 400.0, 0.0, 65535.0, 0 },
     { "MON_MASK_LAW_FRAMES", (double)(MON_MASK_LAW_FRAMES), 400.0, 0.0, 65535.0, 0 },
@@ -4230,6 +4231,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4141u
+#define PRM_ROWS 4142u
 
 #endif /* PARAMS_TABLE_H */

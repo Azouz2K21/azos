@@ -278,62 +278,86 @@
 /* ---- Band: what the augmentation may add to the direct law ----------------------------------- */
 
 /**
- * Half-width of the band of the collective axis (0.30), Q15.
+ * Half-width of the band of the collective axis (0.60), Q15.
  *
- * measured in every scenario: the largest legitimate deviation from the trimmed direct law with
- * margin. Valid range 0 .. 32767 Q15. Source: design: docs/design/lane-monitor.md section 6.
- * Status: assumed.
+ * measured: the largest deviation of a correct lane from the trimmed direct law is 0.53 (the lever
+ * through the soft stop at the hover ceiling, the flight computers holding the collective down);
+ * 0.60 keeps every scenario inside. Valid range 0 .. 32767 Q15. Source: analysis:
+ * docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
-#define MON_BAND_COLL 9830
+#define MON_BAND_COLL 19660
 
 /**
- * Half-width of the band of the longitudinal axis (0.25), Q15.
+ * Half-width of the band of the longitudinal axis on the side that pushes the aircraft (0.60), Q15.
  *
- * as MON_BAND_COLL. Valid range 0 .. 32767 Q15. Source: design: docs/design/lane-monitor.md section
- * 6. Status: assumed.
+ * measured: the normal law steps its attitude reference, so a correct command leaves the direct law
+ * by up to 1.0 for up to 0.3 s (go-around, flight on the fin, a heading step); 0.60 with the trip
+ * persistence keeps every scenario inside with a margin of 1.6 in time. Valid range 0 .. 32767 Q15.
+ * Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
-#define MON_BAND_LON 8192
+#define MON_BAND_LON 19660
 
 /**
- * Half-width of the band of the lateral axis (0.25), Q15.
+ * Half-width of the band of the lateral axis on the side that pushes the aircraft (0.60), Q15.
  *
- * as MON_BAND_COLL. Valid range 0 .. 32767 Q15. Source: design: docs/design/lane-monitor.md section
- * 6. Status: assumed.
+ * measured: the normal law steps its attitude reference, so a correct command leaves the direct law
+ * by up to 1.0 for up to 0.3 s (go-around, flight on the fin, a heading step); 0.60 with the trip
+ * persistence keeps every scenario inside with a margin of 1.6 in time. Valid range 0 .. 32767 Q15.
+ * Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
-#define MON_BAND_LAT 8192
+#define MON_BAND_LAT 19660
 
 /**
- * Half-width of the band of the pedal axis (0.30), Q15.
+ * Half-width of the band of the pedal axis on the side that pushes the aircraft (0.60), Q15.
  *
- * as MON_BAND_COLL. Valid range 0 .. 32767 Q15. Source: design: docs/design/lane-monitor.md section
- * 6. Status: assumed.
+ * measured: the normal law steps its attitude reference, so a correct command leaves the direct law
+ * by up to 1.0 for up to 0.3 s (go-around, flight on the fin, a heading step); 0.60 with the trip
+ * persistence keeps every scenario inside with a margin of 1.6 in time. Valid range 0 .. 32767 Q15.
+ * Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
-#define MON_BAND_PED 9830
+#define MON_BAND_PED 19660
 
 /**
- * Pitch rate damping the normal law adds beyond the direct law: widens the band on the stabilising
- * side, 1/256.
+ * Widening of the longitudinal band on the stabilising side per pitch rate count (0.03 per deg/s),
+ * 1/256.
  *
- * (CLAW_KQ 1.43 - CLAW_KQD 0.5) s/rad x 32767 / (50 x 57.296) x 256. Valid range 0 .. 32767 1/256.
- * Source: design: docs/design/lane-monitor.md section 6.
+ * the normal law may oppose a rotation with all its authority (a yaw after an engine failure takes
+ * the pedal to its stop); at 30 deg/s the stabilising side is 0.9 wider: 0.03 x 32767 / 50 x 256.
+ * Valid range 0 .. 32767 1/256. Source: analysis: docs/design/lane-monitor.md section 13 (every
+ * scenario traced frame by frame).
  */
-#define MON_WQ 2723
+#define MON_WQ 5033
 
 /**
- * Roll rate damping the normal law adds beyond the direct law, 1/256.
+ * Widening of the lateral band on the stabilising side per roll rate count (0.03 per deg/s), 1/256.
  *
- * (CLAW_KP 0.535 - CLAW_KPD 0.3) s/rad, scaled as MON_WQ. Valid range 0 .. 32767 1/256. Source:
- * design: docs/design/lane-monitor.md section 6.
+ * the normal law may oppose a rotation with all its authority (a yaw after an engine failure takes
+ * the pedal to its stop); at 30 deg/s the stabilising side is 0.9 wider: 0.03 x 32767 / 50 x 256.
+ * Valid range 0 .. 32767 1/256. Source: analysis: docs/design/lane-monitor.md section 13 (every
+ * scenario traced frame by frame).
  */
-#define MON_WP 688
+#define MON_WP 5033
 
 /**
- * Yaw rate damping the normal law adds beyond the direct law, 1/256.
+ * Widening of the pedal band on the stabilising side per yaw rate count (0.03 per deg/s), 1/256.
  *
- * (CLAW_KR 1.0 - CLAW_KRD 0.5) s/rad, scaled as MON_WQ. Valid range 0 .. 32767 1/256. Source:
- * design: docs/design/lane-monitor.md section 6.
+ * the normal law may oppose a rotation with all its authority (a yaw after an engine failure takes
+ * the pedal to its stop); at 30 deg/s the stabilising side is 0.9 wider: 0.03 x 32767 / 50 x 256.
+ * Valid range 0 .. 32767 1/256. Source: analysis: docs/design/lane-monitor.md section 13 (every
+ * scenario traced frame by frame).
  */
-#define MON_WR 1464
+#define MON_WR 5033
+
+/**
+ * Widening of the cyclic and pedal bands on the side of the pilot's input, per inceptor count (1.0
+ * of authority per unit of travel), 1/256.
+ *
+ * what the pilot asks for, the normal law may give with all its authority (it winds up against a
+ * jammed servo); a wrong command with the pilot's hands off gets no widening: 32767 / 30000 x 256.
+ * Valid range 0 .. 32767 1/256. Source: analysis: docs/design/lane-monitor.md section 13 (every
+ * scenario traced frame by frame).
+ */
+#define MON_WSTICK 280
 
 /**
  * Hysteresis: an axis out of the band comes back in only this far inside its edge (0.02), Q15.
@@ -354,24 +378,27 @@
 
 /**
  * Time constant of the trim, frames: it follows the deviation by 1/MON_TRIM_DIV per frame while in
- * the band (1 s), frames.
+ * the band (2 s), frames.
  *
- * absorbs the trim the normal law holds (a lever, a cyclic position for the speed) and the slow
- * work of the autopilot; held while out of the band, so a runaway cannot drag it. Valid range 1 ..
- * 32767 frames. Source: design: docs/design/lane-monitor.md section 6. Status: assumed.
+ * absorbs the trim the normal law holds and the slow work of the autopilot and the integrators;
+ * held while out of the band, so a runaway cannot drag it. 2 s: a runaway faster than 0.30/s (band
+ * / time constant) is out of the band; a faster trim (1 s) gains no scenario. Valid range 1 ..
+ * 32767 frames. Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced
+ * frame by frame).
  */
-#define MON_TRIM_DIV 200
+#define MON_TRIM_DIV 400
 
 /* ---- Debounce, arming and masks -------------------------------------------------------------- */
 
 /**
- * Confirmation count that trips the monitor (200 ms out of the band), frames.
+ * Confirmation count that trips the monitor (500 ms out of the band), frames.
  *
- * up while out, down while in: a passing excursion does not add up, a lasting one trips in 200 ms.
- * Valid range 1 .. 65535 frames. Source: design: docs/design/lane-monitor.md section 7. Status:
- * assumed.
+ * up while out, down while in: the longest excursion of a correct lane counts to 61 (a go-around, a
+ * roll onto the fin); 100 keeps a margin of 1.6, and a hard-over is cut off within 0.5 s. Valid
+ * range 1 .. 65535 frames. Source: analysis: docs/design/lane-monitor.md section 13 (every scenario
+ * traced frame by frame).
  */
-#define MON_TRIP_FRAMES 40u
+#define MON_TRIP_FRAMES 100u
 
 /**
  * Confirmation count reported as an excursion (half of the trip), frames.
@@ -379,7 +406,7 @@
  * records how close a correct lane came to a trip, for the margins. Valid range 1 .. 65535 frames.
  * Source: design: docs/design/lane-monitor.md section 7.
  */
-#define MON_EXCURSION_FRAMES 20u
+#define MON_EXCURSION_FRAMES 50u
 
 /**
  * Frames an axis newly watched is re-centred before it is checked (100 ms), frames.
@@ -1027,6 +1054,7 @@ AZOS_STATIC_ASSERT(((MON_BAND_PED) >= 0) && ((MON_BAND_PED) <= 32767), prm_MON_B
 AZOS_STATIC_ASSERT(((MON_WQ) >= 0) && ((MON_WQ) <= 32767), prm_MON_WQ);
 AZOS_STATIC_ASSERT(((MON_WP) >= 0) && ((MON_WP) <= 32767), prm_MON_WP);
 AZOS_STATIC_ASSERT(((MON_WR) >= 0) && ((MON_WR) <= 32767), prm_MON_WR);
+AZOS_STATIC_ASSERT(((MON_WSTICK) >= 0) && ((MON_WSTICK) <= 32767), prm_MON_WSTICK);
 AZOS_STATIC_ASSERT(((MON_HYST) >= 0) && ((MON_HYST) <= 8192), prm_MON_HYST);
 AZOS_STATIC_ASSERT(((MON_RATE_MAX) >= 1) && ((MON_RATE_MAX) <= 32767), prm_MON_RATE_MAX);
 AZOS_STATIC_ASSERT(((MON_TRIM_DIV) >= 1) && ((MON_TRIM_DIV) <= 32767), prm_MON_TRIM_DIV);

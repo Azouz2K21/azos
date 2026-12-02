@@ -4244,15 +4244,19 @@ simulator.
 ### HLR-MON-008 Band, debounce and trip
 
 - **Requirement:** For each axis checked the monitor shall compare the read-back minus the centre
-  minus a trim with the band: MON_BAND_* either side, widened on the stabilising side by the rate
-  damping the normal law adds (MON_WQ, MON_WP, MON_WR). The trim shall follow the deviation with a
-  time constant of MON_TRIM_DIV frames, only while inside the band. An axis outside shall come back
+  minus a trim with the band: MON_BAND_* either side, widened on the stabilising side in proportion
+  to the body rate (MON_WQ, MON_WP, MON_WR) and, for the cyclic and pedal axes, on the side of the
+  pilot's input in proportion to it (MON_WSTICK). The trim shall follow the deviation with a time
+  constant of MON_TRIM_DIV frames, only while inside the band. An axis outside shall come back
   inside only MON_HYST within the edge; a change of the deviation by more than MON_RATE_MAX in one
   frame shall count as outside. A counter shall go up each frame outside and down each frame
   inside; at MON_TRIP_FRAMES the monitor shall trip and open its relay.
-- **Rationale:** The band holds what the augmentation of a correct lane may add; the trim takes the
-  slow trim of the flight condition and the autopilot; the counter, the hysteresis and the rate
-  check make a passing excursion harmless and a lasting one a trip in 200 ms.
+- **Rationale:** The band holds what the augmentation of a correct lane may add: the normal law
+  steps its attitude reference and may oppose a rotation, or follow the pilot, with all its
+  authority, so the band is tight only on the side that pushes the aircraft with the pilot's
+  hands off. The trim takes the trim of the flight condition and the slow work of the autopilot;
+  the counter, the hysteresis and the rate check make a passing excursion harmless and a lasting
+  one a trip in 500 ms (measured margins: docs/design/lane-monitor.md section 13).
 - **Allocation:** `apps/monitor` (mon)
 - **DAL:** A
 
