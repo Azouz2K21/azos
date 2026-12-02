@@ -207,7 +207,8 @@ static void wire_byte(world_t *w, svu_link_t *k, uint8_t b)
 
 /** TE-VIS-L08: wire_step shall move at most SVU_LINK_BYTES_STEP bytes of each link's transmitter
     onto its wire (1 Mbit/s, 8N1): none arrives on a cut wire, and on a corrupting one the lowest
-    bit of every SVU_CORRUPT_EVERY-th byte is flipped; each byte that arrives goes to the monitor. */
+    bit of every SVU_CORRUPT_EVERY-th byte is flipped; each byte that arrives goes to the monitor
+    and into the receive FIFO of the lane's UART. */
 static void wire_step(world_t *w)
 {
     sim_vision_t *v = &w->vis;
@@ -225,6 +226,7 @@ static void wire_step(world_t *w)
                 b ^= 1u;
             }
             wire_byte(w, k, b);
+            (void)hal_sitl_fifo_push(&w->lane[i].io.hw.vis_rx, b);
         }
         memmove(k->tx, &k->tx[n], (size_t)(k->tx_n - n));
         k->tx_n = (uint16_t)(k->tx_n - n);
