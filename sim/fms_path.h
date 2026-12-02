@@ -22,4 +22,11 @@ extern const char *const sim_plan_err_names[PLN_E_COUNT];        /**< NONE, GOAL
  */
 size_t sim_fms_path_json(const world_t *w, uint8_t lane, char *out, size_t size);
 
+/**
+ * Take the path page of the lane's latest telemetry and give the present path once every page of
+ * it has been seen (for the image generator's route line, sim/ig_host.c): its points, their number
+ * (0: no complete path), its CRC and the point flown to.
+ */
+uint8_t sim_fms_path_points(const world_t *w, uint8_t lane, const fcs_plan_pt_t **pt, uint32_t *crc, uint8_t *leg);
+
 #endif /* SIM_FMS_PATH_H */
