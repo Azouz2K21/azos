@@ -28,7 +28,7 @@
 /**
  * Fault-log header marker.
  *
- * "AZFL". Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * "AZFL". Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_MAGIC 0x4C465A41u
 
@@ -59,7 +59,7 @@
 /**
  * NVM address of the fault-log header.
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_HDR_ADDR 0u
 
@@ -67,14 +67,14 @@
  * Header: marker (4), version (2), record count (2), head (2), power cycles (2), next sequence
  * number (4) and CRC-32 of these (4) bytes, little-endian, bytes.
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_HDR_BYTES 20u
 
 /**
  * NVM address of the first fault record.
  *
- * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 2.
+ * Layout. Source: icd: avionics-buses.md NVM fault log, layout version 3.
  */
 #define LOG_REC_ADDR 64u
 
@@ -90,9 +90,9 @@
 /**
  * Fault records held.
  *
- * oldest overwritten. Sized: the records (LOG_REC_ADDR + LOG_CAP * LOG_REC_BYTES = 5664 bytes) end
- * before the AZOS fault-log window (FCS_NVM_AZOS_LOG_ADDR, 6400). Source: analysis. Status:
- * assumed.
+ * The oldest record is overwritten. Sized: the records (LOG_REC_ADDR + LOG_CAP * LOG_REC_BYTES =
+ * 5664 bytes) end before the AZOS fault-log window (FCS_NVM_AZOS_LOG_ADDR, 6400). Source: analysis.
+ * Status: assumed.
  */
 #define LOG_CAP 200u
 

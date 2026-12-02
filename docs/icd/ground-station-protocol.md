@@ -45,8 +45,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
           "ap":["ALT","HDG","HOVER"],"armed":[],"hover":"HOLD"},
  "sel":{"hdg":90.0,"alt":30.0,"spd":20.0,"wp_n":500.0,"wp_e":0.0},
  "lanes":[{"id":"A","engaged":true,"state":"OPERATE","health":"OK","pbit":"PASS",
-           "impl":"float, parallel PID","cpu_pct":11.2,"max_exec_us":140,
-           "overruns":0,"miscompares":0,"faults":0}],
+           "impl":"float, parallel PI, forward Euler","cpu_pct":11.2,"max_exec_us":140,
+           "overruns":0,"miscompares":0,"faults":0,"boots":1}],
  "engines":[{"id":1,"switch":"FLY","state":"FLY","abort":"NONE","relights":0},{"id":2,"switch":"FLY","state":"FLY","abort":"NONE","relights":0}],
  "fuel":{"valid":true,"qty_kg":412.6,"burn_kgh":238.4,"endurance_min":103.8,"low":false},
  "cas":[{"level":"WARNING","text":"ENG 1 FAIL","new":true},{"level":"CAUTION","text":"FCC LANE B","new":false}],
@@ -61,15 +61,24 @@ The order of `signals` is the order of the values in every `frame` message. A si
         "oat":15,"elev":0,"vis":3000,"cloud_base":400,"cloud_cover":0.95,"rain":0.8,"hour":17,
         "dens_alt":400,"sigma":0.962,"microburst":{"n":2739,"e":593,"radius":400,"speed":8}},
  "geo":{"lat":47.4479420,"lon":-122.3102760,"elev":119.10,"name":"KSEA RWY 16L","terrain":true},
- "os":[{"id":"A","state":"RUNNING", ...see "OS view"...}],
- "bit":{"t":12.3,"lanes":[...],"mce":[...], ...see "BIT view"...},
+ "os":[{"id":"A","state":"RUNNING"}],
+ "bit":{"t":12.3,"lanes":[],"mce":[]},
  "pad":{"backend":"sdl","enabled":true,"connected":true,"active":true,
         "name":"DualSense Wireless Controller","kind":"PS5","conn":"usb","count":1,"error":""}}
 ```
 
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
   down at 1.5 m/s^2) or `HOLD` (holding the position); `null` otherwise.
-- `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`.
+- `modes.armed`: always empty. Every AZOS autopilot mode engages when its button is pressed; none
+  waits armed for a capture condition. The field is kept so that displays written for armed modes
+  keep working.
+- `lanes[].state`: `OFF`, `BOOT`, `PBIT`, `OPERATE`, `FAILED`, `HALTED`. `PBIT`, `OPERATE` and
+  `FAILED` are the state the lane's software reports; `OFF` (lane powered off), `BOOT` (powered,
+  software not running yet or no telemetry) and `HALTED` (stopped by its kernel) are the
+  simulator's view of the processor ([control-law-design.md](../design/control-law-design.md)
+  section 2.7).
+- `lanes[].impl`: the name of the lane's control-law implementation without its lane tag ("A: ").
+- `lanes[].boots`: the number of times the lane has started since the simulator started.
 - `lanes[].health`: `OK`, `DEGRADED`, `FAILED`.
 - `injected`: the failures in place, written as the command that injected them without
   `fault`, for example `act left bypass1`, `mce fwd A coil_open`, `mce tail C isense 5`.
@@ -111,9 +120,9 @@ The order of `signals` is the order of the values in every `frame` message. A si
   `47.46380`, `-122.30800`, `132`, `KSEA`; a `--scenario` with its own origin replaces it. The
   simulation library's own default (tests, `world_init`) is `52.0`, `5.0`, `0`, `AZOS pad`.
 
-- `os`: the AZOS operating system of each lane; see "OS view" below.
+- `os`: the AZOS operating system of each lane (shortened in the example); see "OS view" below.
 - `bit`: the built-in tests of each lane beyond `os` and `bus_cbit` (flight software PBIT, IBIT
-  and CBIT, FCS faults, MCE BIT); see "BIT view" below.
+  and CBIT, FCS faults, MCE BIT; shortened in the example); see "BIT view" below.
 - `bus_cbit`: the continuous built-in test results of each lane
   (`docs/icd/avionics-buses.md` section 9). Each test has `id` (0-16), `name`, `period_ms`,
   `last_s` (simulation time of the last run), `runs`, `fails` (runs that failed), `level`

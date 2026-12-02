@@ -402,7 +402,8 @@ static void imu_model(world_t *w, uint8_t i, double t)
     if (S->a4 > 0.0 || S->a1 > 0.0) {
         double g = 1.0 + NZP_MOUNT_GAIN_SPREAD * L->u_mount_gain;
         double ph = NZP_MOUNT_PHASE_SPREAD * L->u_mount_phase;
-        double cph = cos(ph), sph = sin(ph), c2 = cos(2.0 * ph), s2 = sin(2.0 * ph); /* rules: allow MAGIC -- 8/rev = 2 x 4/rev: twice the phase */
+        /* The 8/rev phase is twice the 4/rev phase. */
+        double cph = cos(ph), sph = sin(ph), c2 = cos(2.0 * ph), s2 = sin(2.0 * ph); /* rules: allow MAGIC -- 8/rev */
         double s4 = S->s4 * cph + S->c4 * sph, c4 = S->c4 * cph - S->s4 * sph; /* 4/rev at the mount */
         double s8 = S->s8 * c2 + S->c8 * s2, c8 = S->c8 * c2 - S->s8 * s2;     /* 8/rev at the mount */
         double a = S->a4 * NZP_G * g;

@@ -64,7 +64,7 @@ static const char *const k_abort[] = { "NONE", "SWITCH", "CRANK", "NO LIGHT", "H
 static const char *const k_health[] = { "OK", "DEGRADED", "FAILED" };
 static const char *const k_lane_state[] = { "OFF", "BOOT", "PBIT", "OPERATE", "FAILED", "HALTED" };
 static const char *const k_bit[] = { "IDLE", "RUNNING", "PASS", "FAIL" };
-static const char *const k_axis[] = { "GROUND", "TRC", "ACAH", "SPEED", "ATTITUDE", "RATE", "DIRECT", "MAINT", "FLARE" };
+static const char *const k_axis[] = { "GROUND", "TRC", "ACAH", "SPEED", "ATTITUDE", "RATE", "DIRECT", "MAINT" };
 static const char *const k_yaw[] = { "GROUND", "HDG HOLD", "RATE", "COORD", "DIRECT" };
 static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV", "DIRECT" };
 static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND", "FMS" };
@@ -76,6 +76,16 @@ static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNI
 #define k_lane_fault sim_lane_fault_names
 
 #define N_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
+
+/* one status name for every value of the flight software's enumerations */
+AZOS_STATIC_ASSERT(N_OF(k_phase) == (int)PH_COUNT, phase_names);
+AZOS_STATIC_ASSERT(N_OF(k_law) == (int)LAW_COUNT, law_names);
+AZOS_STATIC_ASSERT(N_OF(k_eng) == (int)ENG_STATE_COUNT, engine_state_names);
+AZOS_STATIC_ASSERT(N_OF(k_abort) == (int)ABORT_COUNT, abort_names);
+AZOS_STATIC_ASSERT(N_OF(k_lane_state) == (int)LS_COUNT, lane_state_names);
+AZOS_STATIC_ASSERT(N_OF(k_axis) == (int)AX_COUNT, axis_mode_names);
+AZOS_STATIC_ASSERT(N_OF(k_yaw) == (int)YAW_COUNT, yaw_mode_names);
+AZOS_STATIC_ASSERT(N_OF(k_heave) == (int)HV_COUNT, heave_mode_names);
 
 /** Components of the aircraft's vectors (north, east, down or body x, y, z). */
 enum { VEC_X = 0, VEC_Y, VEC_Z };
@@ -576,11 +586,13 @@ static void send_frame(void)
 
 /* ---- Status ----------------------------------------------------------------------------------- */
 
+/** Lane state as an observer sees it: the processor's own state (OFF, BOOT, HALTED; the flight
+ *  software never reports these for itself) or, while it runs, the state its software reports. */
 static const char *lane_state_name(const sim_lane_t *L)
 {
-    if (!L->powered) return "OFF";
-    if (L->run == LP_HALTED) return "HALTED";
-    if (L->run != LP_RUNNING || !L->tlm_ok) return "BOOT";
+    if (!L->powered) return k_lane_state[LS_OFF];
+    if (L->run == LP_HALTED) return k_lane_state[LS_HALTED];
+    if (L->run != LP_RUNNING || !L->tlm_ok) return k_lane_state[LS_BOOT];
     return name_of(k_lane_state, N_OF(k_lane_state), L->tlm.fcs.lane_state);
 }
 
