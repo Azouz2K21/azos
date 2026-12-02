@@ -51,9 +51,10 @@ do not change these findings.
    or to a stuck tail rotor control, and a false detection in the hover is a hazard of its own.
 8. Found on the way and corrected: a short on the battery bus, which takes every actuator power
    stage off for 59 ms, made the first build of the backup engage with three healthy lanes.
-9. Found on the way, to be corrected next: RADALT FAIL is on for the whole of any cruise more
-   than 762 m above the ground, because the radar's "no computed data" above its range is taken
-   as a failure (gap G15).
+9. Found on the way and corrected: RADALT FAIL was on for the whole of any cruise more than
+   762 m above the ground, because the radar's "no computed data" above its range was taken as
+   a failure. Since pull request #92 it is out of range at 600 m or more above the ground, and
+   a failure is still found at any height (gap G15 closed).
 
 The gaps are listed with what is proposed for each in
 [verification-matrix.md](verification-matrix.md) section 2.

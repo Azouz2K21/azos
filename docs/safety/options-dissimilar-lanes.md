@@ -18,7 +18,7 @@ This note says what each choice buys, what it does not, and what it costs in thi
 
 ## Where the project stands
 
-- Of the 30 925 lines of airborne software of a lane (kernel, port, HAL drivers and flight
+- Of the 30 972 lines of airborne software of a lane (kernel, port, HAL drivers and flight
   software, without the generated headers), only the control laws differ between the lanes:
   978 lines, 3.2 %. The other 96.8 % is the same in all three.
 - The backup control unit ([backup-fcs.md](../design/backup-fcs.md): 985 lines of its own,
@@ -57,7 +57,7 @@ This note says what each choice buys, what it does not, and what it costs in thi
 - Costs: about three times the backup unit: some 700 lines of monitor software, about 15
   high-level and 40 low-level requirements, about 30 tests, a monitor model per lane in the
   simulator and one more engage path per lane. The band must be tuned against every test case
-  (549 today) with no false trip. In an aircraft: three more processors.
+  (553 today) with no false trip. In an aircraft: three more processors.
 
 **C. Three different flight softwares (N-version).**
 - What is built: two more complete versions of the kernel, the HAL and the flight software, by
@@ -67,8 +67,8 @@ This note says what each choice buys, what it does not, and what it costs in thi
   Experiments found that versions written apart fail together more often than chance would say
   (Knight and Leveson, 1986), so no number can be claimed for the protection. Different
   algorithms also need wider vote thresholds, which let larger errors through.
-- Costs: about 62 000 lines written and verified again, with their 1 760 requirements and
-  549 tests; every later change made three times. The dissimilar control laws already show
+- Costs: about 62 000 lines written and verified again, with their 1 765 requirements and
+  553 tests; every later change made three times. The dissimilar control laws already show
   the price at a small scale: an equalisation function was needed to keep three different
   integrators together.
 
