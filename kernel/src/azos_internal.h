@@ -59,7 +59,7 @@ void azos_fault_nvm_step(azos_t *os);
 /** Number of entries of the CRC-32 byte table: one per byte value. */
 #define AZOS_CRC32_TABLE_SIZE (AZOS_U8_MAX + 1u)
 
-/** CRC-32 of each byte value (reflected polynomial AZOS_CRC32_POLY); in azos_tables.c. */
+/** CRC-32 of each byte value (IEEE 802.3, reflected polynomial 0xEDB88320); in azos_tables.c. */
 extern const azos_u32 azos_crc32_table[AZOS_CRC32_TABLE_SIZE];
 
 #endif /* AZOS_INTERNAL_H */

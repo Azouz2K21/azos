@@ -45,7 +45,7 @@
  * simulated time when it falls further behind than this (sim/sitl_main.c), so a tick whose work
  * takes longer in real time than this deadline makes the lanes miss real time. Shorter delays, such
  * as the host giving the processor to another program for a scheduling quantum (15.6 ms on
- * Windows), are caught up without loss. Source: assumed. Status: assumed.
+ * Windows), are caught up without loss. Source: design: HLR-AZOS-072 (two major frames (50 ms)).
  */
 #define AZOS_PORT_HOST_DEADLINE_US (2u * AZOS_MAJOR_US)
 

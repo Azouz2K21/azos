@@ -32,21 +32,22 @@
 /**
  * Smallest divisor used to avoid a division by zero.
  *
- * Numerical. Source: assumed. Status: assumed.
+ * Numerical setting of the model integration. Source: assumed. Status: assumed.
  */
 #define ACT_EPS 1.0e-9
 
 /**
  * Uniform samples summed for a fast approximately normal random number.
  *
- * Numerical. Source: assumed. Status: assumed.
+ * Numerical setting of the model integration. Source: assumed. Status: assumed.
  */
 #define ACT_GAUSS_N 4
 
 /**
  * Scale of that sum (sqrt(12 / ACT_GAUSS_N)) for unit variance.
  *
- * Numerical. Source: assumed. Status: assumed.
+ * Numerical. Source: definition: sqrt(12 / ACT_GAUSS_N), the inverse standard deviation of that
+ * sum.
  */
 #define ACT_GAUSS_SCALE 1.7320508075688772
 
@@ -60,49 +61,54 @@
 /**
  * Mean of that sum.
  *
- * ACT_GAUSS_N / 2. Numerical. Source: assumed. Status: assumed.
+ * ACT_GAUSS_N / 2. Numerical. Source: definition: mean of the sum of ACT_GAUSS_N uniform numbers on
+ * [0, 1) (Irwin-Hall), N / 2.
  */
 #define ACT_GAUSS_MEAN 2.0
 
 /**
  * Fraction to percent.
  *
- * Definition. Source: assumed. Status: assumed.
+ * Definition. Source: definition: 100 % per unit.
  */
 #define ACT_PERCENT 100.0
 
 /**
  * Scale of a uniform random number on [-1, 1) to unit variance.
  *
- * sqrt(3). Numerical. Source: assumed. Status: assumed.
+ * sqrt(3). Numerical. Source: definition: sqrt(3), the inverse standard deviation of a uniform
+ * number on [-1, 1).
  */
 #define ACT_UNI_SCALE 1.7320508075688772
 
 /**
  * Scale of a 32-bit random integer to [0, 1).
  *
- * Numerical. Source: assumed. Status: assumed.
+ * Numerical. Source: definition: 2^-32, one count of a 32-bit integer on [0, 1).
  */
 #define ACT_U32_SCALE 2.3283064365386963e-10
 
 /**
- * Shifts of the xorshift32 generator.
+ * Shifts of the xorshift32 generator, bit.
  *
- * Marsaglia 2003. Source: assumed. Status: assumed.
+ * Marsaglia 2003. Source: standard: G. Marsaglia, Xorshift RNGs, Journal of Statistical Software
+ * 8(14), 2003: xorshift32 shifts 13, 17, 5.
  */
 #define ACT_XS_A 13
 
 /**
- * Shifts of the xorshift32 generator.
+ * Shifts of the xorshift32 generator, bit.
  *
- * Marsaglia 2003. Source: assumed. Status: assumed.
+ * Marsaglia 2003. Source: standard: G. Marsaglia, Xorshift RNGs, Journal of Statistical Software
+ * 8(14), 2003: xorshift32 shifts 13, 17, 5.
  */
 #define ACT_XS_B 17
 
 /**
- * Shifts of the xorshift32 generator.
+ * Shifts of the xorshift32 generator, bit.
  *
- * Marsaglia 2003. Source: assumed. Status: assumed.
+ * Marsaglia 2003. Source: standard: G. Marsaglia, Xorshift RNGs, Journal of Statistical Software
+ * 8(14), 2003: xorshift32 shifts 13, 17, 5.
  */
 #define ACT_XS_C 5
 
@@ -113,7 +119,7 @@
 /**
  * Half stroke, m: normalised position 1 = 45 mm from mid stroke.
  *
- * Typical swashplate servo. Source: design: Typical swashplate servo. Status: assumed.
+ * Typical swashplate servo. Source: assumed. Status: assumed.
  */
 #define EHSA_STROKE_M 0.045
 
@@ -162,9 +168,9 @@
 #define EHSA_SLOW_RATE 0.15
 
 /**
- * Pascals per bar.
+ * Pascals per bar, Pa/bar.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 1 bar = 100 kPa (SI brochure).
  */
 #define ACT_PA_PER_BAR 1.0e5
 
@@ -180,7 +186,7 @@
 /**
  * Spool mechanical stop, multiple of the rated opening.
  *
- * Typical. Source: design. Status: assumed.
+ * Typical direct-drive valve; no valve datasheet chosen. Source: assumed. Status: assumed.
  */
 #define DDV_STOP 1.15
 
@@ -269,8 +275,7 @@
 /**
  * Half stroke, m: normalised position 1 = 30 mm.
  *
- * Typical tail-rotor pitch actuator. Source: design: Typical tail-rotor pitch actuator. Status:
- * assumed.
+ * Typical tail-rotor pitch actuator. Source: assumed. Status: assumed.
  */
 #define EMA_STROKE_M 0.030
 
@@ -284,15 +289,14 @@
 /**
  * Gearbox reduction, motor turns per screw turn.
  *
- * Sized for 60 mm/s at 300 rad/s. Source: analysis: Sized for 60 mm/s at 300 rad/s. Status:
- * assumed.
+ * Sized for 60 mm/s at 300 rad/s. Source: assumed. Status: assumed.
  */
 #define EMA_GEAR 4.0
 
 /**
  * Mechanical efficiency of gearbox and screw.
  *
- * Typical. Source: design. Status: assumed.
+ * Typical electromechanical actuator; no datasheet chosen. Source: assumed. Status: assumed.
  */
 #define EMA_EFF 0.85
 
@@ -342,7 +346,7 @@
 /**
  * Speed below which Coulomb friction is ramped (numerical), rad/s.
  *
- * Source: assumed. Status: assumed.
+ * Typical electromechanical actuator; no datasheet chosen. Source: assumed. Status: assumed.
  */
 #define EMA_FRIC_V 2.0
 
@@ -388,14 +392,14 @@
 /**
  * Main-rotor servo load gradient with servo position (propeller moment), N per normalised unit.
  *
- * Source: assumed. Status: assumed.
+ * Generic four-blade rotor loads; no flight-test data. Source: assumed. Status: assumed.
  */
 #define LOAD_MR_STIFF_N 1500.0
 
 /**
  * 4/rev vibratory servo load, fraction of the steady load.
  *
- * Typical four-blade rotor. Source: design: Typical four-blade rotor. Status: assumed.
+ * Typical four-blade rotor. Source: assumed. Status: assumed.
  */
 #define LOAD_MR_VIB_FRAC 0.10
 
@@ -407,16 +411,16 @@
 #define LOAD_MR_BLADES 4.0
 
 /**
- * Newtons per kN.
+ * Newtons per kN, N/kN.
  *
- * Source: definition. Status: assumed.
+ * Source: definition: 1 kN = 1000 N.
  */
 #define ACT_N_PER_KN 1000.0
 
 /**
  * Tail-rotor actuator load gradient (propeller moment towards flat pitch), N per normalised unit.
  *
- * Source: assumed. Status: assumed.
+ * Generic four-blade rotor loads; no flight-test data. Source: assumed. Status: assumed.
  */
 #define LOAD_TR_STIFF_N 800.0
 
@@ -430,21 +434,21 @@
 /**
  * Position of the LEFT and RIGHT servos round the swashplate from FWD, rad.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: the left servo 90 deg round the swashplate from the forward one.
  */
 #define LOAD_AZ_LEFT_RAD 1.5707963267948966
 
 /**
  * Position of the LEFT and RIGHT servos round the swashplate from FWD, rad.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: the right servo -90 deg round the swashplate from the forward one.
  */
 #define LOAD_AZ_RIGHT_RAD (-1.5707963267948966)
 
 /**
  * Nominal rotor speed, rad/s (heli.c OMEGA0), for the speed-squared scaling of rotor loads.
  *
- * Source: assumed. Status: assumed.
+ * Generic four-blade rotor loads; no flight-test data. Source: assumed. Status: assumed.
  */
 #define LOAD_OMEGA0 41.5
 
@@ -530,14 +534,14 @@
 /**
  * Temperature coefficient of copper resistance, 1/K.
  *
- * Physics. Source: assumed. Status: assumed.
+ * Physics. Source: standard: IEC 60028, annealed copper, 0.00393 /K at 20 deg C.
  */
 #define ACT_ALPHA_CU 0.00393
 
 /**
  * Reference temperature of the coil resistances, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Typical motor control electronics; no hardware chosen. Source: assumed. Status: assumed.
  */
 #define ACT_T_REF 20.0
 
@@ -546,7 +550,8 @@
 /**
  * Current-loop crossover, rad/s (800 Hz): the PI zero cancels the coil pole.
  *
- * Sized. Source: analysis. Status: assumed.
+ * Loop setting for the modelled actuators (actuators-mce.md); no hardware. Source: assumed. Status:
+ * assumed.
  */
 #define MCE_CUR_WC 5027.0
 
@@ -555,15 +560,14 @@
  *
  * Sized: with three coils the spool settles at 61 % of its demand (spring), which gives the 40
  * rad/s actuator bandwidth of the original lag model (heli.c ACT_TAU 25 ms); 34 rad/s with two
- * coils, 22 with one. Source: analysis: Sized: with three coils the spool settles at 61 % of its
- * demand. Status: assumed.
+ * coils, 22 with one. Source: assumed. Status: assumed.
  */
 #define MCE_DDV_POS_KP 33.0
 
 /**
  * Largest spool demand, rated openings.
  *
- * the spool reaches about its rated opening. Sized. Source: analysis. Status: assumed.
+ * the spool reaches about its rated opening. Sized. Source: assumed. Status: assumed.
  */
 #define MCE_DDV_SPOOL_DEM_MAX 1.6
 
@@ -572,7 +576,7 @@
  *
  * Sized: with three coils the loop stiffness is 1.6 x the centring and flow-force springs (223 Hz),
  * and two coils at the current limit still overpower a coil stuck at full supply voltage. Source:
- * analysis: Sized: with three coils the loop stiffness is 1.6 x the centring. Status: assumed.
+ * assumed. Status: assumed.
  */
 #define MCE_DDV_SPOOL_KP 1.0
 
@@ -607,14 +611,16 @@
 /**
  * Dither current added to the demand (coil continuity and resistance monitors), A, DDV.
  *
- * Typical. Source: design. Status: assumed.
+ * Loop setting for the modelled actuators (actuators-mce.md); no hardware. Source: assumed. Status:
+ * assumed.
  */
 #define MCE_DDV_DITHER_A 0.05
 
 /**
  * Dither current, A, EMA.
  *
- * Typical. Source: design. Status: assumed.
+ * Loop setting for the modelled actuators (actuators-mce.md); no hardware. Source: assumed. Status:
+ * assumed.
  */
 #define MCE_EMA_DITHER_A 0.3
 
@@ -628,7 +634,7 @@
 /**
  * Self-test current, fraction of the current limit.
  *
- * bipolar pulse. Typical. Source: design. Status: assumed.
+ * bipolar pulse. Typical. Source: assumed. Status: assumed.
  */
 #define MCE_TEST_I_FRAC 0.1
 
@@ -666,7 +672,8 @@
 /**
  * Smallest LVDT secondary sum used to compute a position (open-winding guard), fraction.
  *
- * Source: assumed. Status: assumed.
+ * Monitor setting against the modelled actuators (actuators-mce.md); no hardware data. Source:
+ * assumed. Status: assumed.
  */
 #define MCE_LVDT_SUM_MIN 0.01
 
@@ -702,7 +709,7 @@
 /**
  * Open coil: filtered |current| below this fraction of the filtered |demand|.
  *
- * a healthy coil follows its demand, ratio near 1. Sized. Source: analysis. Status: assumed.
+ * a healthy coil follows its demand, ratio near 1. Sized. Source: assumed. Status: assumed.
  */
 #define MCE_OPEN_IFRAC 0.3
 
@@ -723,7 +730,8 @@
 /**
  * Resistance estimate below this fraction of the expected resistance means a short.
  *
- * Typical. Source: design. Status: assumed.
+ * Monitor setting against the modelled actuators (actuators-mce.md); no hardware data. Source:
+ * assumed. Status: assumed.
  */
 #define MCE_RSHORT_FRAC 0.4
 
@@ -779,21 +787,23 @@
 /**
  * Current sensor noise, A rms (DDV): 0.1 % of the 2 A range.
  *
- * Typical. Source: design. Status: assumed.
+ * Monitor setting against the modelled actuators (actuators-mce.md); no hardware data. Source:
+ * assumed. Status: assumed.
  */
 #define MCE_DDV_INOISE 0.002
 
 /**
  * Current sensor noise, A rms (EMA): 0.17 % of the 12 A range.
  *
- * Typical. Source: design. Status: assumed.
+ * Monitor setting against the modelled actuators (actuators-mce.md); no hardware data. Source:
+ * assumed. Status: assumed.
  */
 #define MCE_EMA_INOISE 0.02
 
 /**
  * Over-current trip, multiple of the current limit.
  *
- * peak in a cycle. Typical. Source: design. Status: assumed.
+ * peak in a cycle. Typical. Source: assumed. Status: assumed.
  */
 #define MCE_OVERCURRENT 1.25
 
@@ -878,14 +888,14 @@
  * Jam monitor: position error, normalised.
  *
  * Sized (three times the largest steady error from LVDT calibration and equalisation; a moving ram
- * resets the monitor). Source: analysis. Status: assumed.
+ * resets the monitor). Source: assumed. Status: assumed.
  */
 #define MCE_JAM_ERR 0.02
 
 /**
  * Jam monitor: largest ram movement over the persistence time for a jam, normalised.
  *
- * Sized (an open spool moves a free ram 0.2 in that time; LVDT noise is 3e-4). Source: analysis.
+ * Sized (an open spool moves a free ram 0.2 in that time; LVDT noise is 3e-4). Source: assumed.
  * Status: assumed.
  */
 #define MCE_JAM_MOVE 0.005
@@ -893,7 +903,7 @@
 /**
  * Jam monitor: largest difference between the commands of the engaged channels, normalised.
  *
- * a channel overpowered by the others is not jammed. Sized. Source: analysis. Status: assumed.
+ * a channel overpowered by the others is not jammed. Sized. Source: assumed. Status: assumed.
  */
 #define MCE_JAM_CMD_AGREE 0.02
 
@@ -914,7 +924,8 @@
 /**
  * Self-test coil pulse: the measured current must reach this fraction of the test current.
  *
- * Source: analysis: Self-test coil pulse: the measured current must reach this. Status: assumed.
+ * Monitor setting against the modelled actuators (actuators-mce.md); no hardware data. Source:
+ * analysis: Self-test coil pulse: the measured current must reach this. Status: assumed.
  */
 #define MCE_TEST_I_MIN 0.5
 
@@ -923,28 +934,28 @@
 /**
  * LVDT noise, normalised rms.
  *
- * Typical (0.015 mm on 45 mm). Source: design. Status: assumed.
+ * Typical (0.015 mm on 45 mm). Source: assumed. Status: assumed.
  */
 #define MCE_LVDT_NOISE 3.0e-4
 
 /**
  * Standard deviation of each channel's LVDT calibration offset, normalised.
  *
- * Typical (0.07 mm). Source: design. Status: assumed.
+ * Typical (0.07 mm). Source: assumed. Status: assumed.
  */
 #define MCE_LVDT_CAL_SD 1.5e-3
 
 /**
  * Standard deviation of each channel's spool LVDT calibration offset, rated openings.
  *
- * Typical. Source: design. Status: assumed.
+ * Typical LVDT and current sensor errors; no sensor chosen. Source: assumed. Status: assumed.
  */
 #define MCE_SPOOL_CAL_SD 0.01
 
 /**
  * Spool LVDT noise, rated openings rms (0.25 um).
  *
- * Typical. Source: design. Status: assumed.
+ * Typical LVDT and current sensor errors; no sensor chosen. Source: assumed. Status: assumed.
  */
 #define MCE_SPOOL_NOISE 5.0e-4
 
@@ -995,7 +1006,7 @@
 /**
  * Over-temperature failure: heating rate of the power stage injected by default, K/s.
  *
- * Source: assumed. Status: assumed.
+ * Size of an injected failure: a test setting. Source: assumed. Status: assumed.
  */
 #define ACT_FLT_OVERTEMP_RATE 20.0
 

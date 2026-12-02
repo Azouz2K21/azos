@@ -89,13 +89,6 @@
 #define BP_WORD32_BITS 32u
 
 /**
- * Microseconds per millisecond.
- *
- * Source: definition: SI prefixes micro and milli. Status: imported.
- */
-#define BP_US_PER_MS 1000u
-
-/**
  * Microseconds per second.
  *
  * Source: definition: SI prefix micro. Status: imported.
@@ -402,13 +395,6 @@
  * plus. Source: standard: ARINC 429 word format (integer bit = ARINC bit - 1). Status: imported.
  */
 #define BP_A429_DIS_NO 0u
-
-/**
- * Discrete and BCD SSM: no computed data.
- *
- * Source: analysis: Discrete and BCD SSM: no computed data. Status: imported.
- */
-#define BP_A429_DIS_NCD 1u
 
 /**
  * Discrete and BCD SSM: functional test.
@@ -740,20 +726,6 @@
  */
 #define BP_A825_LCC_NOC 2u
 
-/**
- * Logical channel: node service.
- *
- * Source: standard: CAN 2.0B frame format and ARINC 825 identifier. Status: imported.
- */
-#define BP_A825_LCC_NSC 4u
-
-/**
- * Logical channel: test and maintenance.
- *
- * Source: standard: CAN 2.0B frame format and ARINC 825 identifier. Status: imported.
- */
-#define BP_A825_LCC_TMC 6u
-
 /* ---- End-to-end protection (CAN payloads) ---------------------------------------------------- */
 
 /**
@@ -1063,28 +1035,28 @@
 /**
  * Receiver 0: AHRS, high speed.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: avionics-buses.md section 1 (bus load table: AHRS on receiver 0).
  */
 #define BP_A429_CH_AHRS 0u
 
 /**
  * Receiver 1: air data computer, high speed.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: avionics-buses.md section 1 (bus load table: ADC on receiver 1).
  */
 #define BP_A429_CH_ADC 1u
 
 /**
  * Receiver 2: radar altimeter, low speed.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: avionics-buses.md section 1 (bus load table: RA on receiver 2).
  */
 #define BP_A429_CH_RA 2u
 
 /**
  * Receiver 3: GNSS receiver, high speed.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: avionics-buses.md section 1 (bus load table: GNSS on receiver 3).
  */
 #define BP_A429_CH_GNSS 3u
 
@@ -1096,9 +1068,10 @@
 #define BP_A429_CH_WRAP 4u
 
 /**
- * Receivers per lane.
+ * Receivers per lane, count.
  *
- * Source: standard: ARINC 429 receivers and transmitter of a lane. Status: assumed.
+ * Source: icd: avionics-buses.md section 1 (receivers 0 to 3, and the transmitter looped to
+ * receiver 4).
  */
 #define BP_A429_RX_CH 5u
 
@@ -2193,14 +2166,6 @@
 #define BP_ROUTE_BYTES_MAX 285u
 
 /**
- * Segments of the longest route.
- *
- * Source: icd: docs/icd/avionics-buses.md section 3, route segments (16-waypoint route, 57
- * segments). Status: imported.
- */
-#define BP_ROUTE_SEGS_MAX 57u
-
-/**
  * Offset of the waypoint count in the serialised route.
  *
  * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
@@ -2461,30 +2426,6 @@
 #define BP_I16_SIGN 0x8000u
 
 /**
- * Messages received by a lane: 4 + 4 MCE, 3 x 2 EIU, 3 DMU, 2 FQU, 1 MDL.
- *
- * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (each lane receives 20
- * messages). Status: imported.
- */
-#define BP_CAN_RX_N 20u
-
-/**
- * Messages sent by a lane: 4 servo and 2 engine commands.
- *
- * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (each lane sends 6
- * messages). Status: imported.
- */
-#define BP_CAN_TX_N 6u
-
-/**
- * Message definitions.
- *
- * each with its instances. Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (3
- * CAN-A and 10 CAN-B messages). Status: imported.
- */
-#define BP_CAN_DEFS 13u
-
-/**
  * CAN controller receive FIFO, frames.
  *
  * Source: standard: CAN message catalogue Each lane has two CAN buses, both ARINC 825. Status:
@@ -2521,7 +2462,7 @@
 /**
  * UART FIFO per direction and partner, bytes.
  *
- * Source: assumed. Status: assumed.
+ * No UART part chosen; holds several of the largest CCDL frames. Source: assumed. Status: assumed.
  */
 #define BP_CCDL_FIFO 1024u
 
@@ -2549,34 +2490,11 @@
 #define BP_SPI_CS_MAG 2u
 
 /**
- * Longest SPI transfer, bytes.
- *
- * Source: assumed. Status: assumed.
- */
-#define BP_SPI_MAX 32u
-
-/**
  * Burst read command word.
  *
  * Source: icd: docs/icd/avionics-buses.md section 5 (burst command 0x6800). Status: imported.
  */
 #define BP_ADIS_CMD_BURST 0x6800u
-
-/**
- * Write GLOB_CMD low byte = 0x04: start the sensor self test.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (self-test: GLOB_CMD 0xE804,
- * 0xE900). Status: imported.
- */
-#define BP_ADIS_CMD_STEST_LO 0xE804u
-
-/**
- * Write GLOB_CMD high byte = 0x00.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (self-test: GLOB_CMD 0xE804,
- * 0xE900). Status: imported.
- */
-#define BP_ADIS_CMD_STEST_HI 0xE900u
 
 /**
  * Words after the command: DIAG_STAT, 3 gyro, 3 accel, TEMP, DATA_CNTR, CHECKSUM.
@@ -2686,44 +2604,12 @@
 #define BP_ADIS_TEMP_LSB_C 0.1f
 
 /**
- * DIAG_STAT: data path overrun.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x02 overrun). Status:
- * imported.
- */
-#define BP_ADIS_DIAG_OVERRUN 0x0002u
-
-/**
- * DIAG_STAT: SPI communication error.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x08 SPI error).
- * Status: imported.
- */
-#define BP_ADIS_DIAG_SPI 0x0008u
-
-/**
  * DIAG_STAT: sensor failure.
  *
  * also the self-test result. Source: icd: docs/icd/avionics-buses.md section 5, IMU details
  * (DIAG_STAT 0x20 sensor failure). Status: imported.
  */
 #define BP_ADIS_DIAG_SENSOR 0x0020u
-
-/**
- * DIAG_STAT: memory failure.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x40 memory). Status:
- * imported.
- */
-#define BP_ADIS_DIAG_MEMORY 0x0040u
-
-/**
- * DIAG_STAT: clock error.
- *
- * Source: icd: docs/icd/avionics-buses.md section 5, IMU details (DIAG_STAT 0x80 clock). Status:
- * imported.
- */
-#define BP_ADIS_DIAG_CLOCK 0x0080u
 
 /**
  * DIAG_STAT bits that invalidate the data, mask.
@@ -2792,13 +2678,6 @@
  * after 5 ms). Status: imported.
  */
 #define BP_IMU_STALE_US 5000u
-
-/**
- * NULL command: read the conversion data.
- *
- * Source: datasheet: TI ADS131M08, NULL command 0000h. Status: imported.
- */
-#define BP_ADS_CMD_NULL 0x0000u
 
 /**
  * Channels.
@@ -3047,21 +2926,24 @@
 /**
  * STATUS: new data.
  *
- * Source: assumed. Status: assumed.
+ * No magnetometer part chosen; the HAL driver and the simulated device share these bits. Source:
+ * assumed. Status: assumed.
  */
 #define BP_MAG_ST_DRDY 0x01u
 
 /**
  * STATUS: overflow.
  *
- * field out of range. Source: assumed. Status: assumed.
+ * Field out of range. No magnetometer part chosen; the HAL driver and the simulated device share
+ * these bits. Source: assumed. Status: assumed.
  */
 #define BP_MAG_ST_OVF 0x02u
 
 /**
  * STATUS: self-test failed.
  *
- * Source: assumed. Status: assumed.
+ * No magnetometer part chosen; the HAL driver and the simulated device share these bits. Source:
+ * assumed. Status: assumed.
  */
 #define BP_MAG_ST_FAIL 0x04u
 
@@ -3251,16 +3133,17 @@
 #define BP_REG_BYTES 2u
 
 /**
- * Messages per transaction.
+ * Messages per transaction, count.
  *
- * write register, read data. Source: assumed. Status: assumed.
+ * write register, read data. Source: standard: NXP UM10204 I2C-bus specification, combined format
+ * (write the register, repeated START, read the data).
  */
 #define BP_I2C_MSG_MAX 2u
 
 /**
  * Highest plausible bus voltage, V.
  *
- * INA226 range. Source: assumed. Status: assumed.
+ * INA226 range. Source: datasheet: TI INA226 (SBOS547), bus voltage 0 to 36 V.
  */
 #define BP_VBUS_MAX_V 36.0f
 
@@ -3275,14 +3158,14 @@
 /**
  * Lowest plausible board temperature, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: datasheet: TI TMP117 (SNOSD82), operating range -55 to 150 deg C.
  */
 #define BP_TEMP_MIN_C (-55.0f)
 
 /**
  * Highest plausible board temperature, deg C.
  *
- * Source: assumed. Status: assumed.
+ * Source: datasheet: TI TMP117 (SNOSD82), operating range -55 to 150 deg C.
  */
 #define BP_TEMP_MAX_C 150.0f
 
@@ -3569,13 +3452,6 @@
 #define BP_CB_PERSIST_2 2u
 
 /**
- * Persistence: three consecutive failing runs.
- *
- * Source: assumed. Status: assumed.
- */
-#define BP_CB_PERSIST_3 3u
-
-/**
  * ARINC 429 parity errors above this per million words fail (1 %).
  *
  * Source: icd: docs/icd/avionics-buses.md section 9 (parity errors above 1 % of words). Status:
@@ -3697,14 +3573,6 @@
 #define BP_CB_CUR_FAIL_A 3.0f
 
 /**
- * A wrap-around word must return within this many periods.
- *
- * Source: icd: docs/icd/avionics-buses.md section 9 (label 350 back within 3 intervals). Status:
- * imported.
- */
-#define BP_CB_WRAP_PERIODS 3u
-
-/**
  * Parts per million.
  *
  * Source: definition: parts per million. Status: imported.
@@ -3714,63 +3582,66 @@
 /**
  * CBIT detail: channel or partner in the high half, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: faults/hal_bus.ini (detail partner << 16 | errors).
  */
 #define BP_CB_DETAIL_SHIFT 16u
 
 /**
  * CBIT result: pass.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: CBIT results pass, warn and fail in rising order (avionics-buses.md section
+ * 9).
  */
 #define BP_CB_LEVEL_PASS 0u
 
 /**
  * CBIT result: warning limit exceeded.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: CBIT results pass, warn and fail in rising order (avionics-buses.md section
+ * 9).
  */
 #define BP_CB_LEVEL_WARN 1u
 
 /**
  * CBIT result: failure.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: CBIT results pass, warn and fail in rising order (avionics-buses.md section
+ * 9).
  */
 #define BP_CB_LEVEL_FAIL 2u
 
 /**
  * CBIT detail: the device could not be read.
  *
- * Source: assumed. Status: assumed.
+ * Source: definition: above every detail a reading gives (at most 36000 mV).
  */
 #define BP_CB_UNREADABLE 0xFFFFu
 
 /**
  * Fault detail: channel or index in bits 8-15, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: faults/hal_bus.ini (detail channel << 8 | label).
  */
 #define BP_DETAIL_CH_SHIFT 8u
 
 /**
  * Fault detail: SSM in bits 12-13, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: faults/hal_bus.ini (detail SSM << 12 | channel << 8 | label).
  */
 #define BP_DETAIL_SSM_SHIFT 12u
 
 /**
  * Fault and CBIT detail: value in bits 0-15, mask.
  *
- * with the bus index above. Source: assumed. Status: assumed.
+ * with the bus index above. Source: design: faults/hal_bus.ini (detail bus << 16 | TEC << 8 | REC).
  */
 #define BP_DETAIL_LOW_MASK 0xFFFFu
 
 /**
  * Fault and CBIT detail: CAN bus index (BP_CAN_A, BP_CAN_B) in bits 16-23, bit.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: faults/hal_bus.ini (detail bus << 16 | TEC << 8 | REC).
  */
 #define BP_DETAIL_BUS_SHIFT 16u
 
@@ -3871,28 +3742,28 @@
 /**
  * Fault code: groups 1..7, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: icd: avionics-buses.md section 8 (code groups 0x00xx to 0x07xx).
  */
 #define BP_FLT_GROUP_MASK 7u
 
 /**
  * Fault code: index in group 0..31, mask.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: fault-catalogue.md (hal_bus: index 0-31 in the low byte).
  */
 #define BP_FLT_INDEX_MASK 0x1Fu
 
 /**
- * Fault counters per group.
+ * Fault counters per group, count.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: fault-catalogue.md (hal_bus: index 0-31 in the low byte).
  */
 #define BP_FLT_GROUP_SLOTS 32u
 
 /**
- * Fault counters.
+ * Fault counters, count.
  *
- * 8 groups x 32. Source: assumed. Status: assumed.
+ * 8 groups x 32. Source: design: fault-catalogue.md (8 groups of 32 codes).
  */
 #define BP_FLT_SLOTS 256u
 

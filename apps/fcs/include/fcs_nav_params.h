@@ -23,42 +23,44 @@
 /**
  * GNSS delay compensation, frames.
  *
- * 100 ms: receiver latency 30-80 ms + half of the 10 Hz update. Source: assumed. Status: assumed.
+ * 100 ms: receiver latency 30-80 ms + half of the 10 Hz update. Source: design: noise-models.md
+ * section 4 (16-frame, 100 ms buffer).
  */
 #define FNP_DELAY 16u
 
 /**
  * Velocity correction from the velocity innovation, 1/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 4 (Kv 0.8/s).
  */
 #define FNP_KV 0.8f
 
 /**
  * Velocity correction from the position innovation, 1/s^2.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 4 (Kpv 0.1/s^2).
  */
 #define FNP_KPV 0.1f
 
 /**
  * Position correction from the position innovation, 1/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 4 (Kp 0.5/s).
  */
 #define FNP_KP 0.5f
 
 /**
  * GNSS position innovation gate, m.
  *
- * above 3 x the common-mode error at level high. Source: assumed. Status: assumed.
+ * above 3 x the common-mode error at level high. Source: design: noise-models.md section 4 (gates
+ * 30 m and 5 m/s).
  */
 #define FNP_GATE_POS 30.0f
 
 /**
  * GNSS velocity innovation gate, m/s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 4 (gates 30 m and 5 m/s).
  */
 #define FNP_GATE_VEL 5.0f
 
@@ -94,6 +96,7 @@
 /**
  * Filter states beyond this magnitude count as diverged.
  *
+ * Far beyond any real state (1000 km, 1000 km/s), so divergence is found long before an overflow.
  * Source: assumed. Status: assumed.
  */
 #define FNP_FINITE_MAX 1.0e6f
@@ -117,14 +120,15 @@
 /**
  * Barometric-minus-GNSS altitude bias estimator time constant, s.
  *
- * Source: assumed. Status: assumed.
+ * Source: design: noise-models.md section 4 (barometric bias with tau 60 s).
  */
 #define FNP_BARO_TAU 60.0f
 
 /**
  * Frames with GNSS and air data valid before the barometric bias is initialised (1 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Lets the air data and GNSS settle after power-up before the bias is taken. Source: assumed.
+ * Status: assumed.
  */
 #define FNP_BARO_INIT FCS_FRAMES(1000u)
 
@@ -138,7 +142,7 @@
 /**
  * Frames before a vertical filter started on an unbiased pressure altitude is valid, frames.
  *
- * 1 s: two FCP_RATE_TAU. Source: assumed. Status: assumed.
+ * 1 s: two FCP_RATE_TAU. Source: design: noise-models.md section 4 (valid only after 1 s).
  */
 #define FNP_V_ALIGN FCS_FRAMES(1000u)
 
@@ -162,14 +166,16 @@
  * Ground speed below which the ground elevation time constant grows as 1 / speed, m/s.
  *
  * averaging over 300 m of track; with the 30 s time constant in a hover the height followed the
- * GNSS height error, 27-40 m in a 30 m hover at level high. Source: assumed. Status: assumed.
+ * GNSS height error, 27-40 m in a 30 m hover at level high. Source: design: noise-models.md section
+ * 4 (tau 30 s at and above 10 m/s).
  */
 #define FNP_GROUND_SPEED 10.0f
 
 /**
  * Frames without radar aiding after which the ground elevation estimate restarts (2 s), frames.
  *
- * Source: assumed. Status: assumed.
+ * Same time as the radar altimeter invalid persistence (2 s, noise-models.md section 3). Source:
+ * assumed. Status: assumed.
  */
 #define FNP_RA_STALE FCS_FRAMES(2000u)
 
@@ -192,8 +198,8 @@
 /**
  * Wind estimate frozen while airspeed and predicted airspeed differ by more than this, m/s.
  *
- * half the disagreement threshold, so a failing pitot does not drag the wind along. Source:
- * assumed. Status: assumed.
+ * half the disagreement threshold, so a failing pitot does not drag the wind along. Source: design:
+ * noise-models.md section 4 (wind frozen while the difference exceeds 5 m/s).
  */
 #define FNP_WIND_FREEZE 5.0f
 
@@ -245,7 +251,8 @@
 /**
  * ... plus this fraction of the GNSS vertical speed.
  *
- * temperature deviation from ISA. Source: standard. Status: assumed.
+ * The pressure vertical speed error grows with the temperature deviation from ISA. Source: design:
+ * HLR-FCS-116 (3 m/s plus 20 %).
  */
 #define FNP_BARO_VS_REL 0.2f
 

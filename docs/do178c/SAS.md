@@ -28,13 +28,13 @@ monitoring, and every signal over its avionics bus.
 
 | Characteristic | Value |
 |---|---|
-| Airborne source (lines, including comments and the generated headers) | kernel 6934 (1819), port 903 (129), HAL 10893 (618), flight software 20546 (6468) |
+| Airborne source (lines, including comments and the generated headers) | kernel 6930 (1819), port 903 (129), HAL 10764 (618), flight software 20593 (6468) |
 | Airborne functions | 646 (220), each with at least one LLR |
 | High-level requirements | 238 (86): 199 DAL A, 36 DAL B, 3 DAL D |
 | Low-level requirements | 988 (358): kernel 222, port 30, HAL 181, flight software 555 |
-| Test code (lines) | 19418 (1853) |
+| Test code (lines) | 19385 (1853) |
 | Test cases | 204 unit test cases (37), 84 closed-loop scenario test cases (24); 221 of the 288 name the requirements they verify, the other 67 check the simulator and test equipment |
-| Verification environment (lines) | simulator 31872 (3472) (`sim/`), ground station 19733 without its third-party libraries |
+| Verification environment (lines) | simulator 32224 (3472) (`sim/`), ground station 19733 without its third-party libraries |
 | Parameters and fault codes | parameter database `params/` and fault catalogue database `faults/` (HLR-AZOS-060, 061; counts and review status in [parameters.md](../design/parameters.md) section 5 and [fault-catalogue.md](../design/fault-catalogue.md) section 4); the values are compiled in, so there is no parameter data item |
 | Execution time, memory use, timing margins on target | not measured (no target) |
 
@@ -69,7 +69,7 @@ Found while writing these documents. Each would become a problem report (SCMP.md
 | 6 | SRS-standards.md section 4 | Derived requirements are not identified and have not been given to the safety assessment |
 | 7 | PSAC.md section 4 | No hardware memory protection (kernel 1.1.0 checks buffers against the memory regions and calls an MPU hook, but the host port models the MPU in software); no partitioning analysis; no worst-case execution time analysis. The CBIT tests (HLR-AZOS-041 to 048) have only run in simulation; their periods and tolerances are not justified by a safety analysis |
 | 8 | SRS-HLR.md | The HLRs were written after the code (section 4, Requirements) |
-| 10 | [parameters.md](../design/parameters.md), [fault-catalogue.md](../design/fault-catalogue.md) | 997 of 3070 parameters and the severity of 210 of 314 fault codes are `assumed`: no source identified. 33 parameters are used nowhere |
+| 10 | [assumed-data.md](../design/assumed-data.md) | 706 of 3037 parameters and the severity of 88 of 314 fault codes are `assumed`: no document gives them (each assumed parameter has a one-line rationale). Some values differ from public type-certificate data and were kept (section 4 of that note) |
 | 11 | Simulator | The IMU error model follows a STIM300-class unit while the IMU bus model is an ADIS-style SPI device; the two describe different sensors ([noise-models.md](../design/noise-models.md), [avionics-buses.md](../icd/avionics-buses.md)) |
 | 12 | `sim/world.c` | One waiver line is 136 characters, over the 120 allowed for waivers (SCS.md section 4.1) |
 

@@ -156,6 +156,13 @@ Python 3.12.3 from a clean `git archive` of that commit:
   again: no false alarm in 2.9 lane-hours.
 - Reviews: not done.
 
+After the review of the data sources ([assumed-data.md](../design/assumed-data.md)), on
+2026-12-01: one simulator value changed (`HELI_A_TR`, 0.8 to 0.785 m², the Fenestron of the
+EC135 type-certificate data sheet) and 33 parameters used nowhere removed; no executable airborne
+code changed. Build with no warnings on both hosts; 204 unit and 84 scenario cases, 0 failed, on
+Windows; `gen_params.py --check` in step with 3037 parameters, 706 assumed, none unused;
+`gen_faults.py --check` in step with 314 fault codes, 88 assumed. Coverage was not measured again.
+
 Kernel 1.1.0 on its branch `feature/os-features`, on 2026-12-01 (before its merge, pull request
 #29): 69 unit and 33 scenario cases passed; 112 HLRs, 502 LLRs; the ground station OS tab was
 checked against `azos_sitl` in headless Microsoft Edge (all three lanes running, then an
