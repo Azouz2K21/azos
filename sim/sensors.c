@@ -867,7 +867,8 @@ static void engine_model(world_t *w, uint8_t i, double t)
         for (e = 0; e < HAL_HYD; e++) {
             L->hyd_out[e] = h->hyd[e] + hc * NZP_HYD_OFFSET * L->u_hyd_off[e] + hr * NZP_HYD_WHITE * nz_gauss(r);
         }
-        L->bus_out = NZP_BUS_V + hc * NZP_BUS_OFFSET * L->u_bus_off + hr * NZP_BUS_WHITE * nz_gauss(r);
+        /* the error of the lane's supply voltage measurement; the voltage itself is the bus's */
+        L->bus_out = hc * NZP_BUS_OFFSET * L->u_bus_off + hr * NZP_BUS_WHITE * nz_gauss(r);
         L->next[NZ_HYD] = (L->next[NZ_HYD] + dt > t) ? L->next[NZ_HYD] + dt : t + dt;
     }
     for (e = 0; e < HAL_ENGINES; e++) {
@@ -876,7 +877,12 @@ static void engine_model(world_t *w, uint8_t i, double t)
     }
     io->act_fb.hyd[0] = (float)L->hyd_out[0];
     io->act_fb.hyd[1] = (float)L->hyd_out[1];
-    io->power.bus_volts = (float)L->bus_out;
+    {
+        /* the voltage at the input of the lane's power supply (sim/elec.c), every step: the lane
+           sees a power interrupt at once, while it runs on its hold-up energy */
+        double v = elec_volts(&w->elec, i);
+        io->power.bus_volts = (float)((v > 0.0) ? fmax(v + L->bus_out, 0.0) : 0.0);
+    }
 }
 
 /* ---- Inceptors ------------------------------------------------------------------------------- */

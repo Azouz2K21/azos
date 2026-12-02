@@ -75,7 +75,9 @@ static void ccdl_reject_age(fcs_p0_t *p0)
  *      route CRC and route validation result from the flight management.
  * @llr LLR-FCS-INP-601 The input process shall pass the actuator feedback (with the MCE
  *      statuses), the received CCDL command messages and their freshness to fcs_act_input.
- * @trace HLR-FCS-010, HLR-FCS-100, HLR-FCS-122, HLR-FCS-171, HLR-FCS-172
+ * @llr LLR-FCS-INP-801 The input process shall read this lane's supply voltage through the HAL
+ *      every frame and give it, with the validity of the read, to fcs_pwr_step.
+ * @trace HLR-FCS-010, HLR-FCS-100, HLR-FCS-122, HLR-FCS-171, HLR-FCS-172, HLR-FCS-270, HLR-FCS-271
  */
 void fcs_proc_input(void *arg)
 {
@@ -115,7 +117,10 @@ void fcs_proc_input(void *arg)
     m->hyd[1] = fb.hyd[1];
     fcs_act_input(&p0->act, l->lane, &fb, p0->rx_cmd, p0->cmd_fresh);
     (void)memset(&pw, 0, sizeof(pw));
-    (void)h->power_read(c, &pw);
+    {
+        azos_bool pw_ok = (h->power_read(c, &pw) == HAL_OK);
+        fcs_pwr_step(&p0->pwr, pw.bus_volts, pw_ok);
+    }
     m->bus_volts = pw.bus_volts;
     (void)memset(&ck, 0, sizeof(ck));
     (void)h->cockpit_read(c, &ck);
@@ -341,7 +346,10 @@ static azos_bool rotor_stopped_phase(fcs_phase_t ph)
  *      stays out until an FCC reset.
  * @llr LLR-FCS-MON-004 The largest difference of each lane's command from the vote shall be
  *      recorded for telemetry.
- * @trace HLR-FCS-015
+ * @llr LLR-FCS-MON-801 Before the links are judged, each other lane's fresh command message
+ *      shall be given to fcs_pwr_peer; a lane marked away (it announced its power-down) shall
+ *      not be voted failed for its unhealthy link.
+ * @trace HLR-FCS-015, HLR-FCS-273
  */
 static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
 {
@@ -355,6 +363,11 @@ static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
         n_use = (azos_u8)(n_use + (use[j] ? 1u : 0u));
     }
     p0->ccdl_ok = 0u;
+    for (j = 0u; j < HAL_LANES; j++) {
+        if (j != l->lane) {
+            fcs_pwr_peer(&p0->pwr, j, p0->cmd_fresh[j], p0->rx_cmd[j].state, p0->rx_cmd[j].engaged != 0u);
+        }
+    }
     for (j = 0u; j < HAL_LANES; j++) {
         azos_bool link = (j == l->lane) || ((p0->sens_stale[j] < VOT_CCDL_STALE_LIMIT) &&
                                             (p0->cmd_stale[j] < VOT_CCDL_STALE_LIMIT));
@@ -381,7 +394,7 @@ static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
             p0->lane_miscount[j] = 0u;
         }
         if ((j != l->lane) && (!l->simplex) &&
-            ((p0->lane_miscount[j] >= VOT_OUTPUT_PERSIST) || !link)) {
+            ((p0->lane_miscount[j] >= VOT_OUTPUT_PERSIST) || (!link && !fcs_pwr_away(&p0->pwr, j)))) {
             p0->vote_out = (azos_u8)(p0->vote_out | (1u << j));
         }
     }
@@ -417,7 +430,12 @@ static void monitor_lanes(fcs_lane_t *l, const azos_bool use[HAL_LANES])
  * @llr LLR-FCS-ENG-004 A latched self-detected fault shall set the lane state to FAILED; an
  *      FCC reset with the power-up BIT passed shall set it back to OPERATE. A lane in PBIT shall
  *      change to OPERATE when the power-up BIT passes and to FAILED when it fails.
- * @trace HLR-FCS-003, HLR-FCS-016, HLR-FCS-018
+ * @llr LLR-FCS-ENG-801 While this lane has shut down for loss of its supply (fcs_pwr_down), its
+ *      state shall be OFF and it shall not be engaged. When its supply is back before its
+ *      hold-up ended, the state shall go from OFF to PBIT (and on as LLR-FCS-ENG-004) and the
+ *      re-engagement agreement count shall start again, so that the lane re-engages by itself
+ *      only as LLR-FCS-ENG-003.
+ * @trace HLR-FCS-003, HLR-FCS-016, HLR-FCS-018, HLR-FCS-272, HLR-FCS-274
  */
 static void decide_engage(fcs_lane_t *l)
 {
@@ -437,6 +455,10 @@ static void decide_engage(fcs_lane_t *l)
         if (p0->health.pbit == (azos_u8)BIT_PASS) {
             p0->state = LS_OPERATE;
         }
+    }
+    if ((p0->state == LS_OFF) && !fcs_pwr_down(&p0->pwr)) {
+        p0->state = LS_PBIT;
+        p0->agree_count = 0u;
     }
     if ((p0->lane_miscount[l->lane] >= VOT_OUTPUT_PERSIST) || ((p0->voted_out & me) != 0u) ||
         p0->wrap_fault) {
@@ -463,6 +485,10 @@ static void decide_engage(fcs_lane_t *l)
     p0->engaged = (p0->state == LS_OPERATE) && (p0->health.pbit == (azos_u8)BIT_PASS) &&
                   !p0->own_fault && !p0->health.force_disengage &&
                   ((p0->engaged || (p0->agree_count >= VOT_REENGAGE_FRAMES)) || !others_engaged);
+    if (fcs_pwr_down(&p0->pwr)) {
+        p0->state = LS_OFF;
+        p0->engaged = false;
+    }
 }
 
 /**
@@ -512,11 +538,16 @@ static void check_wrap(fcs_lane_t *l)
  *      mode is not engaged.
  * @llr LLR-FCS-OUT-603 The FCS status shall carry the rejected-message indications of every
  *      CCDL link and channel.
+ * @llr LLR-FCS-OUT-801 The FCS status and the P0 telemetry shall carry the supply voltage of each
+ *      lane from its fresh sensor message (0 and not fresh otherwise), this lane's supply state,
+ *      the number of supply interrupts it rode through, and the lanes away after announcing
+ *      their power-down; the FCS status also the length of the last interrupt and each lane's
+ *      rejoins.
  * @llr LLR-FCS-OUT-240 The P0 telemetry shall carry the navigation solution with the lateral
  *      specific force, the estimated sideslip with its validity and the sideslip measured from
  *      the side-force balance (slip indication).
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
- *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245
+ *        HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278
  */
 static void publish(fcs_lane_t *l)
 {
@@ -580,6 +611,17 @@ static void publish(fcs_lane_t *l)
     s.hyd[0] = p0->v.hyd[0];
     s.hyd[1] = p0->v.hyd[1];
     s.bus_volts = p0->v.bus_volts;
+    for (j = 0u; j < HAL_LANES; j++) {
+        if (p0->sens_fresh[j]) {
+            s.bus_lane[j] = p0->rx_sens[j].bus_volts;
+            s.bus_fresh = (azos_u8)(s.bus_fresh | (1u << j));
+        }
+        s.pwr_rejoins[j] = p0->pwr.rejoins[j];
+    }
+    s.pwr_state = p0->pwr.state;
+    s.pwr_away = p0->pwr.away;
+    s.pwr_interrupts = p0->pwr.interrupts;
+    s.pwr_last_frames = p0->pwr.last_frames;
     s.nr = p0->v.nr;
     s.on_ground = p0->v.wow;
     s.maint_sw = p0->v.maint_sw;
@@ -639,6 +681,12 @@ static void publish(fcs_lane_t *l)
     fcs_act_pack_view(&p0->act, t.act);
     t.fms = p0->fms.tlm;
     t.fms.why = p0->fms_why;
+    for (j = 0u; j < HAL_LANES; j++) {
+        t.bus_lane[j] = s.bus_lane[j];
+    }
+    t.pwr_state = p0->pwr.state;
+    t.pwr_away = p0->pwr.away;
+    t.pwr_interrupts = p0->pwr.interrupts;
     (void)azos_sampling_write(l->os, PORT_TLM_FCS, &t, (azos_u16)sizeof(t));
 }
 

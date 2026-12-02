@@ -333,6 +333,11 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "ACT RIGHT DEGRADED", CAS_CAUTION }, { "ACT TAIL DEGRADED", CAS_CAUTION },
     { "FMS DISAGREE", CAS_CAUTION },      { "OBSTACLE", CAS_CAUTION },
     { "FMS NO PATH", CAS_CAUTION },       { "FCS GND SPEED", CAS_ADVISORY },
+    { "GEN 1 DISCON", CAS_CAUTION },      { "GEN 2 DISCON", CAS_CAUTION },
+    { "DC BUS 1 OFF", CAS_CAUTION },      { "DC BUS 2 OFF", CAS_CAUTION },
+    { "ESS BUS OFF", CAS_CAUTION },       { "BATT ONLY", CAS_WARNING },
+    { "BATT LOW", CAS_WARNING },          { "BATT DISCON", CAS_CAUTION },
+    { "BATT DISCH", CAS_CAUTION },        { "BUS TIE OPEN", CAS_ADVISORY },
     { "BELOW MSA", CAS_CAUTION }
 };
 
@@ -343,7 +348,10 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
  *      levels indexed by fcs_cas_t.
  * @llr LLR-FCS-CAS-602 The table shall hold ACT FWD, LEFT, RIGHT and TAIL FAIL as warnings and
  *      ACT FWD, LEFT, RIGHT and TAIL DEGRADED as cautions, in actuator order.
- * @trace HLR-FCS-072, HLR-FCS-180, HLR-FCS-181
+ * @llr LLR-FCS-CAS-801 The table shall hold GEN 1 DISCON, GEN 2 DISCON, DC BUS 1 OFF, DC BUS 2 OFF,
+ *      ESS BUS OFF, BATT DISCON and BATT DISCH as cautions, BATT ONLY and BATT LOW as warnings
+ *      and BUS TIE OPEN as an advisory.
+ * @trace HLR-FCS-072, HLR-FCS-180, HLR-FCS-181, HLR-FCS-277
  */
 const fcs_cas_def_t *fcs_cas_table(void)
 {

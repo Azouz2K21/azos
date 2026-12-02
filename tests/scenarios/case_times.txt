@@ -22,6 +22,7 @@
 17.9	obstacles: point landing in a courtyard, steep approach
 14.4	height above ground at Seattle-Tacoma (132 m), above the radar range
 14.4	raw faults detected: IMU
+14.0	elec: battery only, endurance counts down to the end
 11.3	actuators: each MCE channel failure detected and isolated in flight
 11.1	obstacles: an obstacle beside the aircraft, OBSTACLE and hover
 11.1	obstacles: no path in flight, FMS NO PATH and hover
@@ -35,31 +36,41 @@
 6.0	hot and high: pull through the soft stop and back, rotor speed settles
 5.9	take-off and hover hold
 5.9	rotor governing: run-up without overtorque, hover band
+5.5	elec: power interrupts, ride-through, shutdown, restart and rejoin
 5.3	actuators: nominal force fight in hover and cruise manoeuvres
+5.0	elec: DC BUS 2 short, lane B lost, the others ride through
+4.9	elec: nominal flight, no alert, lanes on three buses
 4.6	start anywhere: trimmed at any height, heading, speed, climb
 4.5	tactile cue: soft stop at the N1 limit in a hot and high climb
 4.5	real-world terrain: on a slope, radar altimeter over a hill, landing on it
 4.2	HOVER from cruise: decelerate and hold position
 3.9	actuators: main valve slide jam and bypass valve open
+3.8	elec: battery bus short, no lane lost
 3.7	hover position and height hold in wind
 3.7	engine start to governed rotor speed
+3.6	elec: a lane that keeps losing its power is voted failed after three rejoins
 3.5	fuel leak detection
 3.4	actuators: ram jam of a swashplate servo and of the tail EMA
 3.3	actuators: IBIT channel test
 3.3	cruise speed hold, turn and heading hold
+3.3	elec: generator failure, the other carries both buses
 3.2	BIT: initiated BIT failures and abort
 3.2	obstacles: planner not told, the route flown into a wall
 3.2	hung start: abort, dry motoring
+3.1	elec: worst combination, both DC buses lost, one lane on the battery
 3.0	translational-rate command and stop
 3.0	drive train: no false alerts on the ground, in the hover and in cruise
+3.0	elec: DC BUS 1 short, lane A lost, the others ride through
 2.8	BIT: initiated BIT accepted, run and passed; rejections; reset count
 2.4	tail rotor drive failure: lower the collective, the fin holds
 2.3	hot and high: density altitude, power and TOT
+2.2	elec: essential bus short, lane C lost, the others ride through
 2.1	IBIT passes, and fails with a jammed actuator
 2.0	one engine inoperative in cruise
 2.0	engine blow-out in a low hover: OEI kept through the relight
 2.0	restart: a lane restarted in flight resumes control of the running engines
 1.9	gusts and wind shear
+1.8	elec: lane supply low on a nearly empty battery
 1.6	lane power cycle and FCC reset re-engage
 1.5	dual engine failure: autorotation entry
 1.5	lane hardover: 2oo3 disconnect, flight continues

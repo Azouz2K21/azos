@@ -77,6 +77,7 @@ pass-through of raw sensor, MCE, engine-monitoring, drive-train, fuel and route 
 | Engine monitoring: N2, fuel flow and pressure, oil temperature, chip, filter bypass | CAN-B | engine data 2 and 3 | `engine_mon_read` |
 | Drive train: gearbox oil, chips, vibration, torque | CAN-B | drive train 1 to 3 | `drivetrain_read` |
 | Fuel quantity and switches | CAN-B | fuel quantity, fuel switches | `fuel_read` |
+| Electrical power system: bus voltages, generator and battery currents, battery charge, status | CAN-B | electrical voltage (4), electrical current (3), battery charge, electrical status | `elec_read` |
 | Flight-management route | CAN-B | route segment | `route_read` |
 | Obstacle list | CAN-B | obstacle segment | `obstacles_read` |
 | Board temperature, rail, current, NVM | I2C | TMP117, INA226, FRAM | CBIT, `nvm_read`/`nvm_write` |
@@ -99,7 +100,7 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | A429 GNSS | ARINC 429 HS | 100 kbit/s | receiver 3 | 3.3 % | 3.3-3.6 % (10 or 11 fixes in a 1 s window) |
 | A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
 | CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 24 % |
-| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 46.8 % | about 41 % |
+| CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 47.9 % | about 42 % |
 | CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 14.1 % | about 7 % |
 | SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
@@ -333,7 +334,7 @@ The worst case is reached by the last instance of each message.
 | MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (2.5 ms after each command) | 1.20 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767 |
 | MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed); current int16 0.001 A |
 
-**CAN-B, 500 kbit/s** (1560 frames/s, 46.8 %)
+**CAN-B, 500 kbit/s** (1605 frames/s, 47.9 %)
 
 | Message | DOC | Inst. | Direction | DLC | Interval | Worst-case response | Flags (byte 1, bits 4-7) | Fields | HAL destination |
 |---|---|---|---|---|---|---|---|---|---|
@@ -348,6 +349,16 @@ The worst case is reached by the last instance of each message.
 | Fuel switches | 0x3D1 | 1 | FQU → FCC | 4 | 200 ms | 1.36 ms | 0x10 valid | switch word: bits 0-1 low level 1, 2; bits 2-3 boost pressure 1, 2; bits 4-5 transfer pressure 1, 2 | `hal_fuel_t.low_level`, `.boost_press`, `.xfer_press` |
 | Route segment | 0x3E0 | 1 | MDL → FCC | 8 | 5 ms | 1.68 ms | 0x10 a route is loaded | byte 2 segment index, bytes 3-7 five route bytes | `hal_route_t` (`route_read`) |
 | Obstacle segment | 0x3E1 | 1 | MDL → FCC | 8 | 10 ms | 2.00 ms | 0x10 an obstacle list is loaded | byte 2 segment index, bytes 3-7 five obstacle list bytes | `hal_obstacles_t` (`obstacles_read`) |
+| Electrical voltage | 0x3F0 + bus (0 DC BUS 1, 1 DC BUS 2, 2 ESS BUS, 3 BATT BUS) | 4 | EPM → FCC | 4 | 200 ms | 7.76 ms | 0x10 valid | voltage uint16 0.01 V | `hal_elec_t.bus_volts`, `.bat_volts` (`elec_read`) |
+| Electrical current | 0x3F8 + source (0 GEN 1, 1 GEN 2, 2 battery) | 3 | EPM → FCC | 4 | 200 ms | 8.48 ms | 0x10 valid | current int16 0.1 A (battery: positive when discharging) | `hal_elec_t.gen_amps`, `.bat_amps` |
+| Battery charge | 0x3FC | 1 | EPM → FCC | 4 | 200 ms | 8.72 ms | 0x10 valid | state of charge uint16 0.01 % | `hal_elec_t.bat_soc` |
+| Electrical status | 0x3FD | 1 | EPM → FCC | 4 | 200 ms | 8.96 ms | 0x10 valid | status word (`HAL_ELEC_ST_*`): bit 0 generator 1 on line, 1 generator 2 on line, 2 battery connected, 3 bus tie 1 closed, 4 bus tie 2 closed, 5 shed bus 1 connected, 6 shed bus 2 connected, 7 external power, 8 a contactor held open by its protection | `hal_elec_t.status` |
+
+The electrical power monitor (EPM) has the function code 124, above every other node of CAN-B,
+so its nine short frames have the lowest priority of the bus: the worst-case responses of the
+other messages are unchanged (they already count one longest frame of blocking). A function code
+of 24 (ATA 24) would put the electrical data above the engine commands and take them outside
+their 2 ms budget.
 
 Latency budgets:
 
@@ -355,10 +366,11 @@ Latency budgets:
 |---|---|
 | Commands, from FCC write to node acceptance | 2 ms |
 | MCE statuses | 2.5 ms |
+| Electrical data (EPM) | 20 ms |
 | All other messages | 5 ms |
 
 Every worst-case response above is inside its budget. Each lane sends 6 messages (4 on CAN-A,
-2 on CAN-B) and receives 21 (8 on CAN-A, 13 on CAN-B).
+2 on CAN-B) and receives 30 (8 on CAN-A, 22 on CAN-B).
 
 ### Route segments (HLR-HAL-065)
 

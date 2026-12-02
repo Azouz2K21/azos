@@ -142,6 +142,9 @@ typedef enum {
     CAS_OBSTACLE,      /**< Closer to an obstacle than PLN_PROX_D (FLT_FMS_PROXIMITY). */
     CAS_FMS_NO_PATH,   /**< No path round the obstacles for the loaded route. */
     CAS_FCS_GND_SPEED, /**< Forward-flight mode selected without air data (FLT_LAW_GND_SPEED). */
+    /* Electrical power system (fcs_elec.c) */
+    CAS_GEN1_DISCON, CAS_GEN2_DISCON, CAS_BUS1_OFF, CAS_BUS2_OFF, CAS_ESS_OFF, CAS_BATT_ONLY,
+    CAS_BATT_LOW, CAS_BATT_DISCON, CAS_BATT_DISCH, CAS_BUS_TIE_OPEN,
     CAS_BELOW_MSA,     /**< In a mission, below the minimum safe altitude of the leg (FLT_FMS_BELOW_MSA). */
     CAS_COUNT
 } fcs_cas_t;
@@ -211,7 +214,7 @@ typedef struct {
     hal_mag_t mag;                      /**< Magnetometer. */
     azos_f32 act_pos[HAL_ACTS];         /**< Servo LVDTs. */
     azos_f32 hyd[HAL_HYD];              /**< Hydraulic pressure. */
-    azos_f32 bus_volts;                 /**< Power bus. */
+    azos_f32 bus_volts;                 /**< Sender's own supply voltage (the bus that feeds it), V. */
     azos_f32 sel[SEL_COUNT];            /**< Selected heading, altitude, speed. */
     hal_geo_t wp;                       /**< Selected waypoint, WGS-84. */
     azos_u32 buttons;                   /**< Buttons pressed this frame. */
@@ -294,7 +297,7 @@ typedef struct {
     hal_mag_t mag;                       /**< Magnetometer, nT. */
     azos_f32 act_pos[HAL_ACTS];          /**< Servo positions. */
     azos_f32 hyd[HAL_HYD];               /**< Hydraulics, bar. */
-    azos_f32 bus_volts;                  /**< Lowest valid power bus, V. */
+    azos_f32 bus_volts;                  /**< This lane's own supply voltage, V (not voted: each lane has its own bus). */
     azos_f32 sel[SEL_COUNT];             /**< Autopilot selections (SEL_*). */
     hal_geo_t wp;                        /**< Selected waypoint, WGS-84 (voted). */
     azos_f32 gnss_n, gnss_e;             /**< Voted GNSS position north and east of the navigation
@@ -461,7 +464,14 @@ typedef struct {
     azos_bool own_miscompare;         /**< This lane's command differed from the vote. */
     azos_f32 act_err[HAL_ACTS];       /**< Servo position minus voted command. */
     azos_f32 hyd[HAL_HYD];            /**< Hydraulics, bar. */
-    azos_f32 bus_volts;               /**< Power, V. */
+    azos_f32 bus_volts;               /**< This lane's supply voltage, V. */
+    azos_f32 bus_lane[HAL_LANES];     /**< Supply voltage of each lane, V (0 for a lane without a fresh message). */
+    azos_u8 bus_fresh;                /**< Bit l: bus_lane[l] is from a fresh message. */
+    azos_u8 pwr_state;                /**< This lane's supply state (fcs_pwr_state_t). */
+    azos_u8 pwr_away;                 /**< Bit l: lane l announced its power-down and has not rejoined. */
+    azos_u8 pwr_rejoins[HAL_LANES];   /**< Rejoins of each lane after an announced power-down. */
+    azos_u16 pwr_interrupts;          /**< Supply interrupts this lane rode through since start. */
+    azos_u16 pwr_last_frames;         /**< Length of the last one, frames. */
     azos_f32 nr;                      /**< Rotor speed, %. */
     azos_bool on_ground;              /**< Weight on wheels. */
     azos_bool maint_sw;               /**< Maintenance switch. */
@@ -534,6 +544,10 @@ typedef struct {
     azos_u8 sens_failed[SG_COUNT];     /**< Failed sensors per group, lane bits. */
     azos_u8 act[FCS_ACT_VIEW_BYTES];   /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
     fcs_fms_tlm_t fms;                 /**< Flight management. */
+    azos_f32 bus_lane[HAL_LANES];      /**< Supply voltage of each lane, V (0 without a fresh message). */
+    azos_u8 pwr_state;                 /**< This lane's supply state (fcs_pwr_state_t). */
+    azos_u8 pwr_away;                  /**< Lanes away after announcing their power-down, bits. */
+    azos_u16 pwr_interrupts;           /**< Supply interrupts this lane rode through since start. */
 } msg_tlm_fcs_t;
 
 /** Telemetry from P1. */
@@ -547,6 +561,15 @@ typedef struct {
     azos_u8 relights[HAL_ENGINES];     /**< Automatic relight attempts since power-up. */
     fcs_dt_tlm_t dt;                   /**< Drive train, engine oil and fuel. */
 } msg_tlm_eng_t;
+
+/** Electrical power system as P2 monitors it (msg_tlm_health_t::elec, fcs_elec.c). */
+typedef struct {
+    hal_elec_t d;             /**< Last valid data of the electrical power monitor. */
+    azos_f32 endurance_min;   /**< Battery endurance, min (negative: the battery is not the only source). */
+    azos_u16 det;             /**< Bit m: monitor m (fcs_elec_mon_t, fcs_elec.h) confirmed. */
+    azos_u8 ok;               /**< The data are valid. */
+    azos_u8 pad;              /**< Alignment (zero). */
+} fcs_elec_tlm_t;
 
 /* Largest number of crew-alerting messages shown at once: FCS_CAS_MAX (fcs_core_params.h). */
 
@@ -567,6 +590,7 @@ typedef struct {
     azos_u8 master_warning;         /**< MASTER WARNING lamp on. */
     azos_u8 master_caution;         /**< MASTER CAUTION lamp on. */
     azos_u8 aural;                  /**< Aural alert: message number + 1, 0 for none. */
+    fcs_elec_tlm_t elec;            /**< Electrical power system. */
 } msg_tlm_health_t;
 
 /** Telemetry frame sent on the display data bus by P3. */

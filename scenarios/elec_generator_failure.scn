@@ -1,0 +1,8 @@
+name Generator 1 failure in cruise
+category Electrical
+order 10
+desc Cruise at 300 m and 50 m/s. Generator 1 fails after 10 s: GEN 1 DISCON. Generator 2 carries
+desc both buses through the bus ties, the shed buses stay on and no flight computer notices.
+desc Watch the ELEC tab.
+start air height=300 speed=50 hdg=90
+at 10 fault elec gen 1 fail

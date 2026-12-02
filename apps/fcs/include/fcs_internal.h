@@ -81,6 +81,10 @@ azos_bool fcs_log_read_site(fcs_lane_t *l, azos_u16 age, azos_char *line, azos_u
 void fcs_act_cbit(fcs_lane_t *l);
 void fcs_act_cas(const fcs_lane_t *l, azos_bool cond[CAS_COUNT]);
 
+/* Electrical power system monitoring (fcs_elec.c). */
+void fcs_elec_cbit(fcs_lane_t *l);
+void fcs_elec_cas(const fcs_p2_t *p2, azos_bool cond[CAS_COUNT]);
+
 /* Control-law implementations (apps/fcs/lanes). */
 extern const fcs_claw_ops_t fcs_claw_a;
 extern const fcs_claw_ops_t fcs_claw_b;

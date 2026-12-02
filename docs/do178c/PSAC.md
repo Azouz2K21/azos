@@ -23,6 +23,14 @@ starter of both engines. The lanes exchange data over a cross-channel data link 
 mechanical reversion is assumed. Failure conditions and their classification are in
 [FHA.md](FHA.md).
 
+Electrical power comes from two engine-driven generators and a battery. Each lane, with its
+sensor set and its channel of every actuator's motor control electronics, is fed from a different
+bus (lane A DC BUS 1, lane B DC BUS 2, lane C the essential bus), so that no single electrical
+failure removes more than one lane. Each lane's power supply holds it up for 200 ms; the lane
+rides through shorter interrupts, shuts down in order on a longer loss, and restarts and
+re-engages by itself when its bus is back
+([electrical-power.md](../design/electrical-power.md), HLR-FCS-270 to HLR-FCS-278).
+
 ## 3 Software overview
 
 Each lane runs the same executable (only the control-law implementation is selected by lane
@@ -33,9 +41,9 @@ identity):
 | AZOS kernel | `kernel/` | time-triggered, partitioned executive in the style of ARINC 653: static schedule tables and module schedules, tick windows, memory regions with an MPU hook, sampling and queuing ports, health monitor, central fault log with an NVM copy, continuous BIT, watchdog, stack and processor-time monitoring, integrity checks | A |
 | Processor port | `ports/host/` | clock, watchdog and reset services for a desktop host, and software models of the MPU, stack painting, code image, NVM window, reference clock and trap counter | A |
 | HAL | `hal/include/hal.h`, `hal/drivers/`, `hal/sitl/` | device interface; avionics bus drivers (ARINC 429, CAN/ARINC 825, HDLC, SPI, I2C, CRC, end-to-end protection, message layouts); software-in-the-loop implementation | A |
-| P0 FCS | `apps/fcs/src` (`fcs_p0_io.c`, `fcs_ccdl.c`, `fcs_cond.c`, `fcs_vote.c`, `fcs_nav.c`, `fcs_modes.c`, `fcs_fms.c`, `fcs_guidance.c`, `fcs_cue.c`, `fcs_control.c`, `fcs_act.c`), `apps/fcs/lanes` | cross-channel data link, input conditioning and sensor voting, navigation, modes, flight management, guidance, tactile cues, control laws, output voting, actuator commands, lane monitoring | A |
+| P0 FCS | `apps/fcs/src` (`fcs_p0_io.c`, `fcs_ccdl.c`, `fcs_cond.c`, `fcs_vote.c`, `fcs_nav.c`, `fcs_modes.c`, `fcs_fms.c`, `fcs_guidance.c`, `fcs_cue.c`, `fcs_control.c`, `fcs_act.c`, `fcs_power.c`), `apps/fcs/lanes` | cross-channel data link, input conditioning and sensor voting, navigation, modes, flight management, guidance, tactile cues, control laws, output voting, actuator commands, lane monitoring, lane power supply management | A |
 | P1 ENGINE | `apps/fcs/src/fcs_engine.c`, `fcs_drivetrain.c` | engine start, fuel control, rotor speed governing, limits, failure detection; drive-train, oil and fuel monitoring | A |
-| P2 HEALTH | `fcs_bit.c`, `fcs_health.c`, `fcs_act_health.c`, `fcs_maint.c` | BIT, fault management, actuator and MCE monitoring, crew alerting, fault log, maintenance, module schedule selection | B |
+| P2 HEALTH | `fcs_bit.c`, `fcs_health.c`, `fcs_act_health.c`, `fcs_elec.c`, `fcs_maint.c` | BIT, fault management, actuator and MCE monitoring, electrical power system monitoring, crew alerting, fault log, maintenance, module schedule selection | B |
 | P3 IO | `apps/fcs/src/fcs_io.c` | display-bus telemetry and the maintenance port | D |
 
 `apps/fcs/src/fcs_lane.c` builds the configuration of all four partitions (partitions, 16
