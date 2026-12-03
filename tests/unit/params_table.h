@@ -951,6 +951,8 @@ static const prm_row_t k_param_rows[] = {
     { "PLN_UNIT_OPS", (double)(PLN_UNIT_OPS), 516.0, 1.0, 1000000.0, 0 },
     { "PLN_INF", (double)(PLN_INF), 1.0000000150474662e+30, 1e+20, 3e+38, 1 },
     { "PLN_START_Q", (double)(PLN_START_Q), 1.0, 0.01, 10.0, 1 },
+    { "PLN_LEAD_S", (double)(PLN_LEAD_S), 2.5, 0.0, 10.0, 1 },
+    { "PLN_VEL_Q", (double)(PLN_VEL_Q), 1.0, 0.1, 5.0, 1 },
     { "PLN_WIND_Q", (double)(PLN_WIND_Q), 1.0, 0.1, 5.0, 1 },
     { "PLN_OBST_WAIT_MS", (double)(PLN_OBST_WAIT_MS), 3000.0, 100.0, 60000.0, 0 },
     { "PLN_JOIN_D", (double)(PLN_JOIN_D), 10.0, 1.0, 100.0, 1 },
@@ -4233,6 +4235,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4144u
+#define PRM_ROWS 4146u
 
 #endif /* PARAMS_TABLE_H */

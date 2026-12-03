@@ -1059,9 +1059,10 @@ static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const f
  *
  * @llr LLR-FCS-FMS-058 Before a planned fly-by turn, a reference point on the leg line beyond
  *      the turn's start shall be moved onto the turn circle, the same arc length round from the
- *      start. While turning, a reference point beyond the turn's end shall be moved onto the new
- *      leg, the same length along it from the end; past the turn's end the leg line shall be
- *      used.
+ *      start, or, when that length is beyond the turn's end (and the turn at most
+ *      FMS_ARC_AHEAD_MAX), onto the new leg, the rest of the length along it from the turn's end.
+ *      While turning, a reference point beyond the turn's end shall be moved onto the new leg,
+ *      the same length along it from the end; past the turn's end the leg line shall be used.
  * @trace HLR-FCS-124, HLR-FCS-125
  */
 static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 l1, azos_f32 *rn,
@@ -1087,12 +1088,26 @@ static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t
         if (f->pl_ok && (f->pl_r > FMS_EPS_D)) {
             azos_f32 s = ((*rn - f->from_n) * g->un) + ((*re - f->from_e) * g->ue);
             if (s > f->pl_s1) {
-                azos_f32 t1n = f->from_n + (g->un * f->pl_s1);
-                azos_f32 t1e = f->from_e + (g->ue * f->pl_s1);
-                azos_f32 th = atan2f(t1e - f->pl_ce, t1n - f->pl_cn) +
-                           (f->pl_dir * fcs_clamp((s - f->pl_s1) / f->pl_r, 0.0f, FMS_ARC_AHEAD_MAX));
-                *rn = f->pl_cn + (f->pl_r * cosf(th));
-                *re = f->pl_ce + (f->pl_r * sinf(th));
+                azos_f32 lead = g->len - f->pl_s1;
+                azos_f32 turn = 2.0f * atan2f(lead, f->pl_r); /* rules: allow MAGIC -- lead = r tan(change / 2) */
+                azos_f32 round = (s - f->pl_s1) / f->pl_r;
+                if ((round > turn) && (turn <= FMS_ARC_AHEAD_MAX)) {
+                    /* beyond the turn's end: on the next leg, as while turning */
+                    azos_f32 c = cosf(turn);
+                    azos_f32 sn = f->pl_dir * sinf(turn);
+                    azos_f32 u2n = (g->un * c) - (g->ue * sn);
+                    azos_f32 u2e = (g->ue * c) + (g->un * sn);
+                    azos_f32 ex = lead + ((round - turn) * f->pl_r);
+                    *rn = f->from_n + (g->un * g->len) + (u2n * ex);
+                    *re = f->from_e + (g->ue * g->len) + (u2e * ex);
+                } else {
+                    azos_f32 t1n = f->from_n + (g->un * f->pl_s1);
+                    azos_f32 t1e = f->from_e + (g->ue * f->pl_s1);
+                    azos_f32 th = atan2f(t1e - f->pl_ce, t1n - f->pl_cn) +
+                               (f->pl_dir * fcs_clamp(round, 0.0f, FMS_ARC_AHEAD_MAX));
+                    *rn = f->pl_cn + (f->pl_r * cosf(th));
+                    *re = f->pl_ce + (f->pl_r * sinf(th));
+                }
             }
         }
     }
@@ -1980,8 +1995,9 @@ static void reframe(fcs_fms_t *f, hal_geo_t ref)
  * @brief The aircraft in the frames of the route.
  *
  * @llr LLR-FCS-FMS-256 With a route loaded, flight_frame shall give the aircraft's position in
- *      the frame of the route's reference point and the wind in the axes of that frame at the
- *      aircraft (fcs_frame_fix, fcs_fix_vel); without one both shall be 0 and the wind as given.
+ *      the frame of the route's reference point and the wind and the ground velocity in the axes
+ *      of that frame at the aircraft (fcs_frame_fix, fcs_fix_vel); without one the position shall
+ *      be 0 and the wind and the ground velocity as given.
  * @llr LLR-FCS-FMS-257 With a path, the flight frame shall be centred on the active path point
  *      (the last one when the active point is beyond the path) whenever it is not (reframe);
  *      without a path it shall be the frame of the route's reference point, or without a route
@@ -1998,11 +2014,14 @@ static void flight_frame(fcs_fms_t *f, fcs_fms_in_t *w)
         w->upos_n = u.n;
         w->upos_e = u.e;
         fcs_fix_vel(&u, w->wind_n, w->wind_e, &w->uwind_n, &w->uwind_e);
+        fcs_fix_vel(&u, w->tvn, w->tve, &w->uvel_n, &w->uvel_e);
     } else {
         w->upos_n = 0.0f;
         w->upos_e = 0.0f;
         w->uwind_n = w->wind_n;
         w->uwind_e = w->wind_e;
+        w->uvel_n = w->tvn;
+        w->uvel_e = w->tve;
     }
     if (f->loaded && (f->np > 0u)) {
         azos_u8 k = (f->to < f->np) ? f->to : (azos_u8)(f->np - 1u);

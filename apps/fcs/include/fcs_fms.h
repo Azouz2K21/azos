@@ -276,6 +276,7 @@ typedef struct {
     azos_f32 upos_n, upos_e; /**< Position in the frame of the route's reference point (the
                               frame of the obstacle map), m. */
     azos_f32 uwind_n, uwind_e; /**< The wind in the axes of that frame at the aircraft, m/s. */
+    azos_f32 uvel_n, uvel_e; /**< The ground velocity in the axes of that frame, m/s. */
 } fcs_fms_in_t;
 
 /** Outputs of one flight-management step besides the guidance commands. */
@@ -398,6 +399,8 @@ typedef struct {
     azos_u8 ph_hold;             /**< FMS_PH_*: hover held by the FMS. */
     azos_bool replan;            /**< Plan again from the present position at the next engagement. */
     azos_bool plan_oei;          /**< One engine out when the running or last plan started. */
+    azos_bool plan_lead;         /**< The running or last plan started from a lead-in point
+                                      (fcs_fms_path.c), which the path flown may go to first. */
     fcs_pt_t path_start;         /**< Where the plan of the path started, m. */
     azos_bool steep;             /**< The active leg is the vertical descent of a steep approach. */
     fcs_plan_pt_t pt[PLN_PATH_MAX]; /**< Path flown: route waypoints and avoidance points, in

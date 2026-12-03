@@ -278,6 +278,30 @@
 #define PLN_START_Q 1.0f
 
 /**
+ * Time ahead, at the present ground velocity, of the lead-in point a plan in forward flight starts
+ * from, s.
+ *
+ * The aircraft cannot leave its present track at once: the FMS rolls to its planning bank
+ * FMS_PHI_TURN at FMS_PHI_RATE (2 s) and the attitude loop follows that ramp about 0.35 s behind.
+ * Planned from where it is, a first leg at an angle to the track was flown up to 20 m off on the
+ * side the aircraft turns from, beyond the 10 m tracking allowance of PLN_MARGIN (13-20 m inside
+ * the path in the shifted-obstacle sweep); planned from the point it reaches straight ahead in 2.5
+ * s, the turn onto the first leg is a planned fly-by turn. Valid range 0.0 .. 10.0 s. Source:
+ * analysis: obstacle-avoidance.md section 8, tools/obstacle_sweep.py.
+ */
+#define PLN_LEAD_S 2.5f
+
+/**
+ * Step to which the ground velocity giving the lead-in point is rounded, m/s.
+ *
+ * Every lane must start the plan from the same lead-in point (the lanes compare the path CRC):
+ * rounding takes away the last-bit differences of the navigation solutions; 1 m/s moves the point
+ * by at most 1.25 m along each axis at PLN_LEAD_S, small against the 25 m margin. Valid range 0.1
+ * .. 5.0 m/s. Source: design: obstacle-avoidance.md section 8.
+ */
+#define PLN_VEL_Q 1.0f
+
+/**
  * Step to which the wind components given to the planner are rounded, m/s.
  *
  * As PLN_START_Q: the into-wind final must be the same in every lane. Valid range 0.1 .. 5.0 m/s.

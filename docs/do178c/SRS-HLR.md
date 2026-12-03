@@ -2886,8 +2886,12 @@ described in `docs/design/noise-models.md`.
   end of a climb over obstacles; a steep approach's vertical descent no faster than 1.5 m/s. When
   a new route is loaded in flight the path flown shall be kept until the new path is ready. A
   change of the one-engine-inoperative state en route, or a new obstacle list for the loaded
-  route during a mission, shall start a new plan from the present position to the active
-  waypoint, the path flown being kept until it is ready. When the mission starts more than 10 m
+  route during a mission, shall start a new plan to the active waypoint, the path flown being
+  kept until it is ready. A plan made during a mission while the aircraft flies on (these, and a
+  new route's, to its first waypoint) shall start, in forward flight, from the lead-in point
+  2.5 s ahead at the ground velocity when it is clear of every margin, as is the way there, and
+  nearer than that waypoint, and the path flown shall go to it first while it is still ahead;
+  else from the present position. When the mission starts more than 10 m
   from where its path was planned, or the FMS is engaged again after a hold of its own was ended,
   the FMS shall plan again from the present position and hover until the path is ready. The FMS
   telemetry shall give the path state (OFF, PLANNING, READY, FAILED, HOLD), the active path
@@ -2897,6 +2901,11 @@ described in `docs/design/noise-models.md`.
   of the hover induced velocity).
   With one engine out the climb rate falls to 1 m/s: a climb over an obstacle planned with both
   engines may no longer be made. A first leg from far off the planned start may cut a margin.
+  In forward flight the aircraft cannot leave its track at once (2 s to roll to the planning
+  bank): a first leg at an angle to the track from the present position is flown up to 20 m off,
+  beyond the 10 m tracking allowance of the margin; from the lead-in point the turn onto it is a
+  planned fly-by turn. In a hover there is no such turn, so a plan held in a hover starts where
+  the aircraft is.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -4060,11 +4069,18 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 
 - **Requirement:** In a mission with a path, en route (climb, cruise, descent), on the approach or
   in a go-around, a change of the kept obstacles that makes the path flown cross a sensed
-  obstacle's margin within 3 km shall start a plan from the present position to the waypoint the
-  active point leads to; the path flown shall be kept until the plan is done, and the new path
-  then flown. A plan that finds no path shall hold the hover with FMS NO PATH (HLR-FCS-147).
+  obstacle's margin within 3 km shall start a plan to the waypoint the active point leads to,
+  from the lead-in point of HLR-FCS-146 in forward flight (or, while still flying to the lead-in
+  point of the path flown, from that point), else from the present position; the path flown
+  shall be kept until the plan is done, and the new path then flown, through the lead-in point
+  while it is still ahead in forward flight. A plan that finds no path shall hold the hover with
+  FMS NO PATH (HLR-FCS-147).
 - **Rationale:** The same planner and the same rounded start in every lane give the same path
-  (HLR-FCS-140); keeping the old path while planning keeps the aircraft on a known path.
+  (HLR-FCS-140); keeping the old path while planning keeps the aircraft on a known path. A sensed
+  obstacle is often close when kept (150 m ahead at 20 m/s in the close-obstacle mission):
+  planned from the present position, the roll onto a first leg at an angle took the aircraft
+  13-20 m inside its path and into the proximity hover in 8 of 27 placements of the block
+  (tools/obstacle_sweep.py).
 - **Allocation:** FCS P0 (fcs_fms_path.c)
 - **DAL:** B
 

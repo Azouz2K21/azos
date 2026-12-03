@@ -163,31 +163,98 @@ static void map_build(fcs_fms_t *f, const fcs_vis_set_t *s)
 }
 
 /**
- * @brief Start a plan from the present position.
+ * @brief Start a plan from a given start.
  *
- * @llr LLR-FCS-FMP-006 plan_begin shall start the planner job on the loaded route and the map
- *      from the present position (in the frame of the route's reference point, the frame of the
- *      map) and altitude above the reference elevation rounded to PLN_START_Q,
- *      the estimated wind (in the axes of that frame) rounded to PLN_WIND_Q, the given first route waypoint and the FMS climb
- *      rate (FMS_CLIMB_OEI with one engine inoperative, else FMS_CLIMB_MAX), note the engine
- *      state, and set the path state PLANNING.
- * @trace HLR-FCS-140, HLR-FCS-146
+ * @llr LLR-FCS-FMP-006 plan_begin_at shall start the planner job on the loaded route and the map
+ *      from the given start (in the frame of the route's reference point, the frame of the map)
+ *      and the present altitude above the reference elevation rounded to PLN_START_Q, the
+ *      estimated wind (in the axes of that frame) rounded to PLN_WIND_Q, the given first route
+ *      waypoint and the FMS climb rate (FMS_CLIMB_OEI with one engine inoperative, else
+ *      FMS_CLIMB_MAX), note whether the start is a lead-in point and the engine state, and set
+ *      the path state PLANNING.
+ * @trace HLR-FCS-140, HLR-FCS-146, HLR-FCS-305
  */
-static void plan_begin(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 first)
+static void plan_begin_at(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 first, fcs_pt_t start, azos_bool lead)
 {
     fcs_plan_req_t rq;
     (void)memset(&rq, 0, sizeof(rq));
     rq.route = f->route;
-    rq.start.n = quant(in->upos_n, PLN_START_Q);
-    rq.start.e = quant(in->upos_e, PLN_START_Q);
+    rq.start = start;
     rq.start_alt = quant(in->alt - f->route.elev, PLN_START_Q);
     rq.first = first;
     rq.wind.n = quant(in->uwind_n, PLN_WIND_Q);
     rq.wind.e = quant(in->uwind_e, PLN_WIND_Q);
     rq.climb = in->oei ? FMS_CLIMB_OEI : FMS_CLIMB_MAX;
+    f->plan_lead = lead;
     f->plan_oei = in->oei;
     fcs_plan_start(&f->plan, &rq, &f->map);
     f->pstate = (azos_u8)PATH_PLANNING;
+}
+
+/**
+ * @brief Start a plan from the present position.
+ *
+ * @llr LLR-FCS-FMP-036 plan_begin shall start a plan (plan_begin_at) from the present position
+ *      rounded to PLN_START_Q, not a lead-in point.
+ * @trace HLR-FCS-140, HLR-FCS-146
+ */
+static void plan_begin(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 first)
+{
+    fcs_pt_t s;
+    s.n = quant(in->upos_n, PLN_START_Q);
+    s.e = quant(in->upos_e, PLN_START_Q);
+    plan_begin_at(f, in, first, s, false);
+}
+
+/**
+ * @brief Start a plan in forward flight from the lead-in point ahead.
+ *
+ * @llr LLR-FCS-FMP-035 plan_ahead shall start a plan (plan_begin_at) from a lead-in point: the
+ *      present position rounded to PLN_START_Q plus PLN_LEAD_S times the ground velocity (in the
+ *      axes of the map's frame, each component rounded to PLN_VEL_Q), rounded to PLN_START_Q; or,
+ *      while the active point of the path flown is a lead-in point (PLN_F_START) still ahead
+ *      along the ground velocity, that point. The lead-in point shall be used only in forward
+ *      flight, airborne, nearer than the given first route waypoint, outside every margin of
+ *      the map and with the way to it from the present position crossing none, for obstacles
+ *      whose raised top is above the present altitude; otherwise the plan shall start from the
+ *      present position.
+ * @trace HLR-FCS-305
+ */
+static void plan_ahead(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 first)
+{
+    fcs_pt_t a;
+    fcs_pt_t b;
+    azos_f32 vn = quant(in->uvel_n, PLN_VEL_Q);
+    azos_f32 ve = quant(in->uvel_e, PLN_VEL_Q);
+    azos_f32 z = in->alt - f->map_elev;
+    azos_u32 ops = 0u;
+    azos_bool ok = in->fwd && !in->on_ground && (first < f->route.n);
+    azos_u8 i;
+    a.n = quant(in->upos_n, PLN_START_Q);
+    a.e = quant(in->upos_e, PLN_START_Q);
+    b.n = quant(a.n + (vn * PLN_LEAD_S), PLN_START_Q);
+    b.e = quant(a.e + (ve * PLN_LEAD_S), PLN_START_Q);
+    if (ok && (f->to == 0u) && (f->np > 0u) && ((f->pt[0].flags & (azos_u8)PLN_F_START) != 0u)) {
+        /* still flying to the lead-in point of the path flown: plan again from it */
+        fcs_pt_t l;
+        fcs_frame_point(&f->uf, f->gpt[0], &l.n, &l.e);
+        if ((((l.n - a.n) * vn) + ((l.e - a.e) * ve)) > 0.0f) {
+            b = l;
+        }
+    }
+    if (ok) {
+        fcs_pt_t w;
+        w.n = f->route.wpt[first].n;
+        w.e = f->route.wpt[first].e;
+        ok = fcs_pt_dist(a, b) < fcs_pt_dist(a, w);
+    }
+    for (i = 0u; ok && (i < f->map.n) && (i < (azos_u8)PLN_OBST_MAX); i++) {
+        const fcs_obst_poly_t *p = &f->map.p[i];
+        if ((p->top > z) && (fcs_obst_inside(p, b, &ops) || fcs_obst_seg_hits(p, a, b, &ops))) {
+            ok = false;
+        }
+    }
+    plan_begin_at(f, in, first, ok ? b : a, ok);
 }
 
 /**
@@ -210,7 +277,10 @@ static void route_path(fcs_fms_t *f, const fcs_fms_in_t *in)
  * @brief Fly the path of a finished plan.
  *
  * @llr LLR-FCS-FMP-008 path_load shall make the points of the finished plan after its start the
- *      path flown, each with its WGS-84 position (that of the route waypoint for a point within
+ *      path flown (from its start when the plan started from a lead-in point and, in forward
+ *      flight, the start is still ahead of the present position along the ground velocity: the
+ *      start then a fly-by point at the speed of the point after it), each with its WGS-84
+ *      position (that of the route waypoint for a point within
  *      FMS_EPS_D of it, otherwise the position of the point of the frame of the route's
  *      reference point, fcs_frame_geo), with the plan's CRC and start, compute its geometry
  *      (fcs_fms_path_geometry),
@@ -220,11 +290,14 @@ static void route_path(fcs_fms_t *f, const fcs_fms_in_t *in)
  */
 static void path_load(fcs_fms_t *f, const fcs_fms_in_t *in)
 {
-    azos_u8 n = (f->plan.n > 1u) ? (azos_u8)(f->plan.n - 1u) : 0u;
+    azos_f32 ahead = ((f->plan.path[0].n - in->upos_n) * in->uvel_n) + ((f->plan.path[0].e - in->upos_e) * in->uvel_e);
+    azos_bool lead = f->plan_lead && (f->plan.n > 1u) && in->fwd && (ahead > 0.0f);
+    azos_u8 s0 = lead ? (azos_u8)0u : (azos_u8)1u;
+    azos_u8 n = (f->plan.n > s0) ? (azos_u8)(f->plan.n - s0) : 0u;
     azos_u8 k;
     (void)memset(f->pt, 0, sizeof(f->pt));
-    for (k = 0u; (k < n) && (((azos_u32)k + 1u) < PLN_PATH_MAX); k++) {
-        const fcs_plan_pt_t *q = &f->plan.path[k + 1u];
+    for (k = 0u; (k < n) && (((azos_u32)k + s0) < PLN_PATH_MAX); k++) {
+        const fcs_plan_pt_t *q = &f->plan.path[k + s0];
         azos_u8 w = (q->wpt < f->route.n) ? q->wpt : 0u;
         fcs_pt_t a;
         fcs_pt_t b;
@@ -236,6 +309,10 @@ static void path_load(fcs_fms_t *f, const fcs_fms_in_t *in)
         f->gpt[k] = (fcs_pt_dist(a, b) < FMS_EPS_D) ? f->up.wpt[w].pos : fcs_frame_geo(&f->uf, q->n, q->e);
     }
     f->np = k;
+    if ((s0 == 0u) && (k > 1u)) {
+        f->pt[0].spd = f->pt[1].spd;
+        f->pt[0].type = (azos_u8)HAL_WPT_FLYBY;
+    }
     f->path_crc = f->plan.crc;
     f->path_start.n = f->plan.path[0].n;
     f->path_start.e = f->plan.path[0].e;
@@ -275,10 +352,11 @@ static void enter_hold(fcs_fms_t *f, const fcs_fms_in_t *in, azos_u8 why)
  *      upload number, and the map does not hold it, the list shall be put in the map
  *      (map_build) once every other fresh, operating lane reports the same upload number and
  *      CRC with a valid check. When the map replaces another list of the same route during a
- *      mission with a path, a plan shall start from the present position to the waypoint the
- *      active point leads to (plan_begin), the path flown being kept until it is done;
- *      otherwise an empty map shall make the route the path (route_path) and any other start a
- *      plan from waypoint 0.
+ *      mission with a path, a plan shall start from the lead-in point (plan_ahead) to the
+ *      waypoint the active point leads to, the path flown being kept until it is done;
+ *      otherwise an empty map shall make the route the path (route_path), in a mission (a new
+ *      route in flight) a plan shall start from the lead-in point (plan_ahead) to waypoint 0, and
+ *      any other start shall be a plan from the present position to waypoint 0 (plan_begin).
  * @llr LLR-FCS-FMP-011 Lanes disagreeing for FMS_AGREE_MS shall report FMS_FLT_OBST_MISMATCH
  *      with the disagreeing lanes.
  * @llr LLR-FCS-FMP-012 Without the agreed list of the loaded route for PLN_OBST_WAIT_MS since it
@@ -308,9 +386,11 @@ static void obst_agree(fcs_fms_t *f, const fcs_fms_in_t *in)
             f->ob_pend = 0u;
             have = true;
             if (resume) {
-                plan_begin(f, in, f->pt[f->to].wpt);
+                plan_ahead(f, in, f->pt[f->to].wpt);
             } else if (f->map.n == 0u) {
                 route_path(f, in);
+            } else if (f->started) {
+                plan_ahead(f, in, 0u);
             } else {
                 plan_begin(f, in, 0u);
             }
@@ -445,7 +525,7 @@ static void sensed_step(fcs_fms_t *f, const fcs_fms_in_t *in)
         if (on_path && (f->pstate == (azos_u8)PATH_READY)) {
             f->sen_d = sensed_cross(f, in);
             if (f->sen_d >= 0.0f) {
-                plan_begin(f, in, f->pt[f->to].wpt);
+                plan_ahead(f, in, f->pt[f->to].wpt);
                 f->sen_avoid = true;
             }
         }
@@ -515,8 +595,8 @@ void fcs_fms_path_route(fcs_fms_t *f)
  *      the planner job (plan_run); a plan is never started from a position that is not valid.
  * @llr LLR-FCS-FMP-018 With obstacles in the map of the loaded route and the path READY, a change
  *      of the one-engine-inoperative state since the plan started, in CLIMB, CRUISE or DESCENT,
- *      shall start a plan from the present position to the waypoint the active point leads to;
- *      the path flown shall be kept until it is done.
+ *      shall start a plan from the lead-in point (plan_ahead) to the waypoint the active point
+ *      leads to; the path flown shall be kept until it is done.
  * @llr LLR-FCS-FMP-019 With the path FAILED in a mission, the FMS engaged, airborne and out of
  *      TAKEOFF, the FMS shall hold a hover (enter_hold, no path); the sensed obstacles shall then
  *      be taken (sensed_step).
@@ -538,7 +618,7 @@ void fcs_fms_path_step(fcs_fms_t *f, const fcs_fms_in_t *in)
         plan_run(f, in);
         if (f->map_ok && (f->map_id == f->route.id) && (f->map.n > 0u) && f->started && (f->np > 0u) &&
             (f->pstate == (azos_u8)PATH_READY) && (in->oei != f->plan_oei) && en_route) {
-            plan_begin(f, in, f->pt[f->to].wpt);
+            plan_ahead(f, in, f->pt[f->to].wpt);
             plan_run(f, in);
         }
         if ((f->pstate == (azos_u8)PATH_FAILED) && f->started && in->engaged && !in->on_ground &&
@@ -554,8 +634,8 @@ void fcs_fms_path_step(fcs_fms_t *f, const fcs_fms_in_t *in)
  *
  * @llr LLR-FCS-FMP-020 With obstacles in the map of the loaded route, the first engagement of a
  *      mission farther than PLN_JOIN_D from the path's start, or a later engagement after a hold
- *      was ended, shall start a plan from the present position to the waypoint the active point
- *      leads to and hold a hover until it is done (enter_hold, planning). The request for a new
+ *      was ended, shall start a plan from the present position (plan_begin) to the waypoint the
+ *      active point leads to and hold a hover until it is done (enter_hold, planning). The request for a new
  *      plan shall then be cleared.
  * @trace HLR-FCS-146
  */

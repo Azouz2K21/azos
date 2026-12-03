@@ -12,6 +12,7 @@
  */
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "aural.h"
@@ -719,29 +720,26 @@ static void s_rain_descent(void)
     check_reached(&r, 0.0);
 }
 
-/**
- * @verifies HLR-FCS-310 HLR-FCS-305 HLR-FCS-306
- * A real obstacle appearing close ahead on the descent (as from behind another, or over a
- * crest): a 30 m block 160 m high appears, hidden from the flight computers, its near side 150 m
- * ahead at 20 m/s, in clear air. It comes much nearer than the unit sees at, so the lanes ask for
- * a confidence of 60 %: the unit keeps seeing it, so it is believed as soon as it would have been
- * and flown round. Pass: kept within 2 s of appearing; a plan round it; OBSTACLE AHEAD; no
- * collision; clearance at least 10 m; landed within 3 m.
- */
-static void s_close_real(void)
+/** The close-obstacle mission with the block moved d m along the route (east) and n m north. */
+static void close_real(const char *name, double d, double n)
 {
-    static const vact_t act[] = { { 0.0, 3685.0, "obs add block n=0 e=3850 len=30 wid=30 height=160 hidden=1" } };
+    static char cmd[96];
+    vact_t act[1];
     vrun_t r;
     double t_add;
+    (void)snprintf(cmd, sizeof(cmd), "obs add block n=%.1f e=%.1f len=30 wid=30 height=160 hidden=1", n, 3850.0 + d);
+    act[0].t = 0.0;
+    act[0].at_e = 3685.0 + d;
+    act[0].cmd = cmd;
     setup("clear", NULL, ROUTE_EAST);
     engage();
     vrun_reset(&r);
     r.target = true;
-    r.tgt_n = 0.0;
-    r.tgt_e = 3850.0;
+    r.tgt_n = n;
+    r.tgt_e = 3850.0 + d;
     r.tgt_half = 15.0;
     fly(&r, 500.0, act, (int)UT_COUNT(act));
-    report("an obstacle appearing close ahead on the descent", &r);
+    report(name, &r);
     t_add = r.t_act[0];
     printf("    appeared at %.1f s: kept after %.1f s (from a first sighting much nearer than expected: %s, %u pictures "
            "asked), plan after %.1f s, OBSTACLE AHEAD after %.1f s\n",
@@ -751,7 +749,38 @@ static void s_close_real(void)
     UT_ASSERT(r.kept_t >= t_add && r.kept_t - t_add <= 2.0);
     UT_ASSERT(r.avoid_t >= t_add);
     UT_ASSERT(r.ahead_t >= t_add);
-    check_reached(&r, 10.0);
+    check_reached(&r, PLN_PROX_D);
+}
+
+/**
+ * @verifies HLR-FCS-310 HLR-FCS-305 HLR-FCS-306
+ * A real obstacle appearing close ahead on the descent (as from behind another, or over a
+ * crest): a 30 m block 160 m high appears, hidden from the flight computers, its near side 150 m
+ * ahead at 20 m/s, in clear air. It comes much nearer than the unit sees at, so the lanes ask for
+ * a confidence of 60 %: the unit keeps seeing it, so it is believed as soon as it would have been
+ * and flown round. Pass: kept within 2 s of appearing; a plan round it; OBSTACLE AHEAD; no
+ * collision; clearance at least PLN_PROX_D (15 m, no proximity hover); landed within 3 m.
+ * AZOS_CLOSE_D and AZOS_CLOSE_N (m) move the block along and across the route, for
+ * tools/obstacle_sweep.py.
+ */
+static void s_close_real(void)
+{
+    const char *d = getenv("AZOS_CLOSE_D");
+    const char *n = getenv("AZOS_CLOSE_N");
+    close_real("an obstacle appearing close ahead on the descent", (d != NULL) ? strtod(d, NULL) : 0.0,
+               (n != NULL) ? strtod(n, NULL) : 0.0);
+}
+
+/**
+ * @verifies HLR-FCS-305 HLR-FCS-306 HLR-FCS-125
+ * The same, the block 8 m nearer along the route. Planned from where the aircraft was, with the
+ * L1 point before a small turn run on round the turn's circle, this one was flown 13 m inside its
+ * path and stopped in the proximity hover 10.7 m from the block (tools/obstacle_sweep.py). Pass:
+ * as the case above.
+ */
+static void s_close_nearer(void)
+{
+    close_real("an obstacle appearing close ahead on the descent, 8 m nearer", -8.0, 0.0);
 }
 
 /**
@@ -816,6 +845,7 @@ void suite_vision_missions(void)
         { "vision missions: a lasting false detection, flown round", s_ghost_persistent },
         { "vision missions: rain on the descent, a weak false obstacle close ahead", s_rain_descent },
         { "vision missions: an obstacle appearing close ahead on the descent, believed", s_close_real },
+        { "vision missions: an obstacle appearing close ahead on the descent, 8 m nearer", s_close_nearer },
         { "vision missions: a detection and the unit toggling at the thresholds", s_toggle },
     };
     (void)ut_run("Missions with the vision computer", cases, UT_COUNT(cases));

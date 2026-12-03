@@ -167,6 +167,10 @@ way.
 - The octagon is up to 8 % larger than the exact margin shape near corners.
 - The outside of a fly-over turn (overshoot) is not part of the planned path; the go-around
   climb-out is checked only when the go-around starts (section 8).
+- The go-around's turn back toward the re-entry fix is not checked: only the straight line from
+  the climb-out's end to the fix is. It is a reversal at up to 35 m/s (`FMS_FIX_SPD`) and 30 deg
+  of bank, about 220 m in radius, so an obstacle up to some 400 m beside the climb-out's end, on
+  the side of the turn, is not seen by the check. Open item.
 - At most 32 obstacles and 48 path points.
 - When the FMS stops in a hover (no path, an obstacle too close), the aircraft decelerates in the
   hover mode at 1.5 m/s²: from 30 m/s it stops about 300 m on.
@@ -211,13 +215,34 @@ waypoints. Two additions:
 | Event | Plan from | Meanwhile |
 |---|---|---|
 | Route uploaded on the ground | the departure, waypoint 0 | FMS not available |
-| Route uploaded in flight | the present position, waypoint 0 | the path flown is kept |
-| New list for the loaded route during a mission | the present position, the active waypoint | the path flown is kept |
-| One engine becomes inoperative en route (climb rate 1 m/s) | the present position, the active waypoint | the path flown is kept |
+| Route uploaded in flight | during a mission the lead-in point, else the present position; waypoint 0 | the path flown is kept |
+| New list for the loaded route during a mission | the lead-in point, the active waypoint | the path flown is kept |
+| One engine becomes inoperative en route (climb rate 1 m/s) | the lead-in point, the active waypoint | the path flown is kept |
+| The path flown crosses a sensed obstacle ([sensed-obstacles.md](sensed-obstacles.md) section 6) | the lead-in point, the active waypoint | the path flown is kept (a hover inside the stopping distance) |
 | First engagement more than `PLN_JOIN_D` (10 m) from the path's start | the present position, waypoint 0 | hover |
 | Engagement after the crew ended a hold of the FMS | the present position, the active waypoint | hover |
 
 A new plan that fails in flight stops the FMS in a hover (no-path hold).
+
+**The lead-in point.** A plan made while the aircraft flies on starts at the lead-in point, not
+where the aircraft is: the point it reaches in `PLN_LEAD_S` (2.5 s) straight ahead at its ground
+velocity (rounded to `PLN_VEL_Q`, 1 m/s, then to 1 m). The path flown goes to it first, as a
+fly-by point at the speed of the next point, then turns onto the plan's first leg with a planned
+fly-by turn. The aircraft cannot leave its track at once: rolling to the planning bank
+(`FMS_PHI_TURN`, 20 deg, at `FMS_PHI_RATE`, 10 deg/s) takes 2 s, and the attitude loop follows
+about 0.35 s behind. A first leg at 20 to 30 deg to the track, started where the aircraft is, was
+flown up to 20 m off, on the side the aircraft turns from, beyond the 10 m tracking allowance of
+the margin; that is how the aircraft came within 15 m of a sensed block and stopped in the
+proximity hover in 8 to 9 of 27 placements of it (tools/obstacle_sweep.py). While still flying
+to a lead-in point, a new plan starts from the same point. It is not used, and the plan starts
+where the aircraft is, out of forward flight, when it is inside a margin or the way there crosses
+one, or when it is not nearer than the waypoint the plan goes to; it is left out of the path
+flown when, by the time the plan is done, the aircraft has passed it or slowed out of forward
+flight. The plans made with a hover held (the engagements above) start where the aircraft is:
+from a hover it turns onto the first leg before it moves. So does a route uploaded in flight
+outside a mission, which the engagement plans again anyway from more than 10 m off. The
+go-around is not a plan: it climbs out straight ahead on the final track, then flies to the
+re-entry fix (below).
 
 **Holds.** The FMS's own hold engages the hover mode (the aircraft decelerates and holds where it
 stops), keeps the altitude where the hold began, and gives no lateral command. Three kinds, the
@@ -250,6 +275,8 @@ gathers the pages (`sim/fms_path.c`) and sends the whole path to the ground stat
 |---|---|---|
 | `PLN_START_Q` | 1 m | Rounding of the plan's start: the lanes' navigation differs by centimetres |
 | `PLN_WIND_Q` | 1 m/s | Rounding of the wind used for the final approach direction |
+| `PLN_LEAD_S` | 2.5 s | The roll to the planning bank (2 s) and the attitude loop's lag (0.35 s) |
+| `PLN_VEL_Q` | 1 m/s | Rounding of the ground velocity giving the lead-in point |
 | `PLN_OBST_WAIT_MS` | 3000 ms | The list follows the route by up to 1.94 s on CAN-B, plus margin |
 | `PLN_JOIN_D` | 10 m | A first leg from farther than this off the planned start may cut a margin |
 | `PLN_PROX_D` | 15 m | Margin less the path-tracking allowance |
