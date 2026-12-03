@@ -545,6 +545,60 @@ both halted: ENG 1 FUEL REV within 0.2 s; a unit that hears no lane: ENG 2 ECU a
 no lamp, and not while BACKUP FCS is on. FLY selected before the test: ENG n REV UNTESTED on the
 ground, no master lamp, cleared after 15 s at IDLE.
 
+### 10.5 Engine limits with the units in control: the exceedance survey
+
+Because the units hold the engines closer to their limits than the lanes' own engine control
+did, every test case is now watched (HLR-ECU-022, `tests/mon_watch.c`): while an engine delivers
+power the simulator records the largest torque, N1 and TOT above the active limit, the longest
+time above it, and the longest time above the limit + 2 % of torque. The active limit is the
+take-off (AEO) limit, and the 30 s OEI limit **from the moment the other engine stops delivering
+power**, not from the unit's OEI state: the detection takes about 0.3 s, during which the
+remaining engine already carries the load (measured against the AEO limit that moment shows
++31 % in every engine failure, which says nothing about the limiting).
+
+**What is required, and what is only guarded.** No transient torque rating of these engines or of
+the transmission is in the project's data; the engine supplier is to give one
+([assumed-data.md](assumed-data.md)). The requirement is the project's own definition of an
+exceedance: the torque does not stay above its limit + 2 % for 0.5 s. The peak is guarded at
+8 % over the limit, which is what the aircraft does today with either engine control, so that it
+does not grow unseen. A case fails if it breaks either.
+
+**Result over the whole suite (198 cases), the units in control:**
+
+- N1: held 0.2 % under its limit in the steady state (`ECU_N1_TOP_MARGIN`; on the limit itself
+  the unit rode it between 99.92 and 100.03 %). Above the limit in 6 cases, each time at a start of the simulator in the air at or near the hover
+  ceiling: at most +1.36 % (+1.59 % with the lanes' own engine control), for at most 0.75 s. In
+  one of them (`hot and high: density altitude, power and TOT`, +0.11 % for 0.75 s) the lanes log
+  their N1 exceedance fault; they log it with their own engine control too (+0.11 %, 0.76 s).
+- TOT: never above its limit.
+- Torque: no case stays above the limit + 2 % for 0.5 s except the injected runaway below. Every
+  case beyond +3 % (peak over the limit, time above the limit + 2 %):
+
+| Case | Engine control units | Lanes' own engine control (develop) |
+| --- | --- | --- |
+| `monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach` | +20.6 %, 0.53 s, overtorque fault logged | +23.5 %, 0.58 s, overtorque fault logged |
+| `raw faults detected: pitot-static` | +11.1 %, 0.37 s | +12.4 %, 0.39 s |
+| `tactile cue: soft stop at the N1 limit in a hot and high climb` | +6.7 %, 0.27 s | +7.6 %, 0.30 s |
+| `height above ground at Seattle-Tacoma (132 m), above the radar range` | +6.1 %, 0.26 s | never above the limit |
+| `terrain: a route below its minimum is refused; at its minimum it is flown over the ridge` | +5.0 %, 0.23 s | +5.2 %, 0.23 s |
+| `backup: runaway command of three lanes in the cruise, recovery by reaction time` | +3.2 %, 0.16 s | +2.5 %, 0.13 s |
+| `tail rotor drive monitor: no trip in gusts, pedal steps, engine failures, slow tail servo` | +3.1 %, 0.14 s | +2.5 %, 0.10 s |
+
+- The other 191 cases: at most +1.8 %. Longest time above the limit itself: 2.7 s at +0.09 %.
+- The lanes logged a torque exceedance fault in one case only, the injected runaway, which logs
+  it with the lanes' own engine control too.
+
+**The two cases that inject a failure** are marked in the suite with their own bounds, a little
+above today's figures, so that a regression still fails:
+
+- `monitors: common runaway from 0.05 to 2 per second`: a runaway of the three lanes' commands
+  raises the collective itself; no engine control can hold the torque through it. Bounded at
+  +22 % and 0.6 s. The consequence is recorded in the FHA (SFC-04): the lanes log the overtorque,
+  an overtorque inspection after such an event.
+- `raw faults detected: pitot-static`: the lever stepped to full travel in the cruise with the
+  static ports blocked. Bounded at +12 % and 0.45 s. A finding on the flight control side, with
+  either engine control; not fixed here (section 11, item 9).
+
 ## 11 Delivery
 
 **Pull request 1** (this note, the interface, the units in the simulator, the lanes still in
