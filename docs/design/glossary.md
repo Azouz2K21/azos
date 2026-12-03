@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 133 headers: every `typedef struct`, 292 structures with 3597 fields. Unit and meaning come from the comment of each field.
+Generated from 133 headers: every `typedef struct`, 292 structures with 3598 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1004,6 +1004,7 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3597 fie
 | `tat` | `azos_f32` | deg C | Voted air temperature probe reading |
 | `tat_ok` | `azos_bool` |  |  |
 | `hgt_n` | `azos_u32` |  | Frames without a radar track and without a height that confirms the radars out of range (LLR-FCS-NAV-351) |
+| `beam_n` | `azos_u32` |  | Frames of those beyond the radar's beam, since a radar last tracked (bounded by FNP_HGT_BEAM_HOLD) |
 | `hgt_inv` | `azos_bool` |  | Height above ground declared invalid |
 | `faults` | `azos_u16` |  | NF_\* detections this frame |
 
@@ -6015,7 +6016,7 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3597 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3674 constants.
+Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3675 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6911,6 +6912,7 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `FNP_HGT_PERSIST` | `FCS_FRAMES(2000u)` |  | frames | Time for which no radar tracks and the height without the radar does not confirm the radars out of range before the height above ground is declared invalid (2 s) |
 | `FNP_HGT_HYST` | `20.0f` |  | m | Hysteresis above FNP_RA_OOR_MIN of the height without the radar that ends a declaration of an invalid height above ground |
 | `FNP_HGT_ATT` | `0.436f` |  | rad | Bank or pitch beyond which a radar altimeter without a track is expected (its beam misses the ground) and does not count toward declaring the height above ground invalid |
+| `FNP_HGT_BEAM_HOLD` | `FCS_FRAMES(10000u)` |  | frames | Longest time for which an attitude beyond FNP_HGT_ATT keeps the height without the radar in use while no radar tracks (10 s); after it the height is declared invalid as within the beam |
 | `FNP_V_ALIGN` | `FCS_FRAMES(1000u)` |  | frames | Frames before a vertical filter started on an unbiased pressure altitude is valid |
 | `FNP_RA_AID_MAX` | `50.0f` |  | m | Radar-aided altitude below this radar height |
 | `FNP_GROUND_TAU` | `30.0f` |  | s | Ground elevation estimator time constant at and above FNP_GROUND_SPEED |

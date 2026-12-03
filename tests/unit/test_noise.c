@@ -795,7 +795,8 @@ static bool hgt_frames(fcs_lane_t *l, azos_u32 n)
 }
 
 /* No radar tracks in flight: the height without the radar is used while it confirms the radars
- * above their range (FNP_RA_OOR_MIN) or the attitude is beyond the radar's beam (FNP_HGT_ATT);
+ * above their range (FNP_RA_OOR_MIN) or the attitude is beyond the radar's beam (FNP_HGT_ATT, for
+ * FNP_HGT_BEAM_HOLD at most);
  * missing or below it for FNP_HGT_PERSIST the height is
  * declared invalid with its reason, the radars without a track logged for maintenance when the
  * reference is valid; FNP_HGT_HYST of hysteresis; a radar track or the ground ends it at once.
@@ -853,9 +854,16 @@ static void t_fcs_height_invalid(void)
     /* beyond the radar's beam (FNP_HGT_ATT of bank): no track is expected there, not counted */
     p0->ground_elev = 1700.0f;
     p0->v.ahrs.phi = FNP_HGT_ATT + 0.05f;
+    p0->v.imu.az = -FCS_G / cosf(p0->v.ahrs.phi); /* a level turn */
     for (k = 0u; k < 2u * FNP_HGT_PERSIST; k++) fcs_proc_nav(&l);
     UT_ASSERT(!p0->nav.hgt_inv && p0->nav.agl_ok);
+    /* ... for FNP_HGT_BEAM_HOLD at most: then declared as within the beam (a sustained turn) */
+    UT_ASSERT(hgt_frames(&l, FNP_HGT_BEAM_HOLD - (2u * FNP_HGT_PERSIST) + FNP_HGT_PERSIST + 1u));
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - FNP_HGT_HYST - 1.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv);
     p0->v.ahrs.phi = 0.0f;
+    p0->v.imu.az = -FCS_G;
     /* below it: a frame out of the condition restarts the count */
     p0->ground_elev = 1700.0f;
     for (k = 0u; k < FNP_HGT_PERSIST - 1u; k++) fcs_proc_nav(&l);

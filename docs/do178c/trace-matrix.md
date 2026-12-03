@@ -254,7 +254,7 @@ the LLR.
 | [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight) | Sideslip and heading in forward flight | A | 18 | 8 | 3 |
 | [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range) | Radar altimeter out of range | A | 29 | 18 | 5 |
 | [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track) | Radar altimeter without a track | A | 9 | 4 | 3 |
-| [HLR-FCS-351](SRS-HLR.md#hlr-fcs-351-height-above-ground-without-a-radar-track) | Height above ground without a radar track | A | 2 | 2 | 4 |
+| [HLR-FCS-351](SRS-HLR.md#hlr-fcs-351-height-above-ground-without-a-radar-track) | Height above ground without a radar track | A | 2 | 2 | 5 |
 | [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid) | HEIGHT INVALID | A | 33 | 27 | 3 |
 | [HLR-FCS-353](SRS-HLR.md#hlr-fcs-353-modes-that-need-the-height-above-ground) | Modes that need the height above ground | A | 11 | 4 | 3 |
 | [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route) | Obstacle list with the route | A | 37 | 34 | 8 |
@@ -2263,14 +2263,14 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 | [LLR-FCS-UTL-002](SDD-LLR.md#llr-fcs-utl-002) | [`fcs_wrap_pi`](../../apps/fcs/src/fcs_util.c#L37) (fcs_util.c) | [`t_util_wrap`](../../tests/unit/test_fcs.c#L41) |
 | [LLR-FCS-UTL-003](SDD-LLR.md#llr-fcs-utl-003) | [`fcs_wrap_2pi`](../../apps/fcs/src/fcs_util.c#L52) (fcs_util.c) | [`t_util_wrap`](../../tests/unit/test_fcs.c#L41) |
 
@@ -2280,33 +2280,33 @@ Tests naming this HLR: [`s_hover_hold_in_wind`](../../tests/scenarios/test_scena
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 
 ### HLR-FCS-022 Altitude and vertical speed
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-NAV-001](SDD-LLR.md#llr-fcs-nav-001) | [`accel_up`](../../apps/fcs/src/fcs_nav.c#L23) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-004](SDD-LLR.md#llr-fcs-nav-004) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 | [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347) |
 | [LLR-FCS-NAV-118](SDD-LLR.md#llr-fcs-nav-118) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347) |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 
 ### HLR-FCS-023 Height above ground, airspeed and load factor
 
@@ -2314,14 +2314,14 @@ Tests naming this HLR: [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_sc
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 
 ### HLR-FCS-030 Pilot inceptor shaping
 
@@ -2484,7 +2484,7 @@ Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_s
 | [LLR-FCS-MOD-202](SDD-LLR.md#llr-fcs-mod-202) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-203](SDD-LLR.md#llr-fcs-mod-203) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600) |
 | [LLR-FCS-MOD-243](SDD-LLR.md#llr-fcs-mod-243) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
+| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
 
 ### HLR-FCS-048 Automatic hover
 
@@ -2532,7 +2532,7 @@ Tests naming this HLR: [`s_auto_takeoff_landing`](../../tests/scenarios/test_sce
 | [LLR-FCS-MOD-202](SDD-LLR.md#llr-fcs-mod-202) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-203](SDD-LLR.md#llr-fcs-mod-203) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600) |
 | [LLR-FCS-MOD-243](SDD-LLR.md#llr-fcs-mod-243) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
+| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
 
 ### HLR-FCS-039 Autorotation assistance
 
@@ -4235,7 +4235,7 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 | [LLR-FCS-MOD-202](SDD-LLR.md#llr-fcs-mod-202) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-203](SDD-LLR.md#llr-fcs-mod-203) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600) |
 | [LLR-FCS-MOD-243](SDD-LLR.md#llr-fcs-mod-243) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
+| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
 | [LLR-FCS-VOT-013](SDD-LLR.md#llr-fcs-vot-013) | [`fcs_proc_vote`](../../apps/fcs/src/fcs_p0_io.c#L234) (fcs_p0_io.c) | [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L910) |
 | [LLR-FCS-VOT-014](SDD-LLR.md#llr-fcs-vot-014) | [`fcs_proc_vote`](../../apps/fcs/src/fcs_p0_io.c#L234) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-VOT-103](SDD-LLR.md#llr-fcs-vot-103) | [`fcs_proc_vote`](../../apps/fcs/src/fcs_p0_io.c#L234) (fcs_p0_io.c) | *none* |
@@ -4249,14 +4249,14 @@ Tests naming this HLR: [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L50
 | [LLR-FCS-CND-020](SDD-LLR.md#llr-fcs-cnd-020) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L599) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L502) |
 | [LLR-FCS-CND-021](SDD-LLR.md#llr-fcs-cnd-021) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L599) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L502) |
 | [LLR-FCS-CND-022](SDD-LLR.md#llr-fcs-cnd-022) | [`fcs_cond_pilot`](../../apps/fcs/src/fcs_cond.c#L599) (fcs_cond.c) | [`t_fcs_pilot_shaping`](../../tests/unit/test_noise.c#L502) |
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 | [LLR-FCS-VOT-013](SDD-LLR.md#llr-fcs-vot-013) | [`fcs_proc_vote`](../../apps/fcs/src/fcs_p0_io.c#L234) (fcs_p0_io.c) | [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L910) |
 | [LLR-FCS-VOT-014](SDD-LLR.md#llr-fcs-vot-014) | [`fcs_proc_vote`](../../apps/fcs/src/fcs_p0_io.c#L234) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-VOT-103](SDD-LLR.md#llr-fcs-vot-103) | [`fcs_proc_vote`](../../apps/fcs/src/fcs_p0_io.c#L234) (fcs_p0_io.c) | *none* |
@@ -4434,25 +4434,25 @@ Tests naming this HLR: [`n_long_nominal_hover`](../../tests/scenarios/test_noise
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-004](SDD-LLR.md#llr-fcs-nav-004) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 | [LLR-FCS-NAV-101](SDD-LLR.md#llr-fcs-nav-101) | [`accel_ne`](../../apps/fcs/src/fcs_nav.c#L41) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347) |
 | [LLR-FCS-NAV-103](SDD-LLR.md#llr-fcs-nav-103) | [`horiz_reset`](../../apps/fcs/src/fcs_nav.c#L98) (fcs_nav.c) | [`t_geo_nav_anchor`](../../tests/unit/test_geo.c#L435) |
 | [LLR-FCS-NAV-104](SDD-LLR.md#llr-fcs-nav-104) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347), [`t_geo_nav_anchor`](../../tests/unit/test_geo.c#L435) |
 | [LLR-FCS-NAV-105](SDD-LLR.md#llr-fcs-nav-105) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218) (fcs_nav.c) | [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L356), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L364), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L372) |
 | [LLR-FCS-NAV-106](SDD-LLR.md#llr-fcs-nav-106) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347) |
 | [LLR-FCS-NAV-107](SDD-LLR.md#llr-fcs-nav-107) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-116](SDD-LLR.md#llr-fcs-nav-116) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347) |
 | [LLR-FCS-NAV-117](SDD-LLR.md#llr-fcs-nav-117) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-118](SDD-LLR.md#llr-fcs-nav-118) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-119](SDD-LLR.md#llr-fcs-nav-119) | [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360) (fcs_nav.c) | [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347) |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 | [LLR-FCS-NAV-252](SDD-LLR.md#llr-fcs-nav-252) | [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218) (fcs_nav.c) | [`t_geo_nav_anchor`](../../tests/unit/test_geo.c#L435) |
 | [LLR-FCS-OUT-009](SDD-LLR.md#llr-fcs-out-009) | [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L792) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-102](SDD-LLR.md#llr-fcs-out-102) | [`equalize_guidance`](../../apps/fcs/src/fcs_p0_io.c#L792) (fcs_p0_io.c) | *none* |
@@ -4644,7 +4644,7 @@ Tests naming this HLR: [`s_mission_pilot_override`](../../tests/scenarios/test_m
 | [LLR-FCS-MOD-202](SDD-LLR.md#llr-fcs-mod-202) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-203](SDD-LLR.md#llr-fcs-mod-203) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600) |
 | [LLR-FCS-MOD-243](SDD-LLR.md#llr-fcs-mod-243) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
+| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
 
 ### HLR-FCS-216 Flight-management engagement feedback
 
@@ -4660,7 +4660,7 @@ Tests naming this HLR: [`s_engage_reasons`](../../tests/scenarios/test_missions.
 | [LLR-FCS-MOD-202](SDD-LLR.md#llr-fcs-mod-202) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-203](SDD-LLR.md#llr-fcs-mod-203) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600) |
 | [LLR-FCS-MOD-243](SDD-LLR.md#llr-fcs-mod-243) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
+| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-137](SDD-LLR.md#llr-fcs-out-137) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597) (fcs_p0_io.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_fail_high`](../../tests/scenarios/test_radalt_scn.c#L191) |
@@ -4776,7 +4776,7 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 
 ### HLR-FCS-128 Approach and automatic landing
 
-Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#L245), [`s_mission_wind`](../../tests/scenarios/test_missions.c#L391), [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L542), [`t_fms_profiles`](../../tests/unit/test_fms.c#L435)
+Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#L245), [`s_mission_wind`](../../tests/scenarios/test_missions.c#L391), [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L585), [`t_fms_profiles`](../../tests/unit/test_fms.c#L435)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -4800,7 +4800,7 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 | [LLR-FCS-FMS-281](SDD-LLR.md#llr-fcs-fms-281) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1029) (fcs_fms.c) | [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1255), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192) |
 | [LLR-FCS-FMS-284](SDD-LLR.md#llr-fcs-fms-284) | [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1029) (fcs_fms.c) | [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192) |
 | [LLR-FCS-FMS-285](SDD-LLR.md#llr-fcs-fms-285) | [`vertical`](../../apps/fcs/src/fcs_fms.c#L1243) (fcs_fms.c) | [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978) |
-| [LLR-FCS-FMS-353](SDD-LLR.md#llr-fcs-fms-353) | [`landing`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L542) |
+| [LLR-FCS-FMS-353](SDD-LLR.md#llr-fcs-fms-353) | [`landing`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L585) |
 
 ### HLR-FCS-129 Stabilised approach and go-around
 
@@ -4972,14 +4972,14 @@ Tests naming this HLR: [`s_agl_elevated_field`](../../tests/scenarios/test_missi
 | [LLR-FCS-MOD-003](SDD-LLR.md#llr-fcs-mod-003) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L42) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-004](SDD-LLR.md#llr-fcs-mod-004) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L42) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-005](SDD-LLR.md#llr-fcs-mod-005) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L42) (fcs_modes.c) | *none* |
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 
 ### HLR-FCS-135 Sideslip and heading in forward flight
 
@@ -4997,14 +4997,14 @@ Tests naming this HLR: [`s_ap_cruise_sideslip`](../../tests/scenarios/test_missi
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L309) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L309) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L309) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 
 ### HLR-FCS-136 Radar altimeter out of range
 
@@ -5021,14 +5021,14 @@ Tests naming this HLR: [`s_flight_250`](../../tests/scenarios/test_long_flights.
 | [LLR-FCS-INP-201](SDD-LLR.md#llr-fcs-inp-201) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L86) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-INP-601](SDD-LLR.md#llr-fcs-inp-601) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L86) (fcs_p0_io.c) | [`s_act_nominal_force_fight`](../../tests/scenarios/test_act_scenarios.c#L194) |
 | [LLR-FCS-INP-801](SDD-LLR.md#llr-fcs-inp-801) | [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L86) (fcs_p0_io.c) | [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c#L172) |
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-136](SDD-LLR.md#llr-fcs-out-136) | [`ra_out_of_range`](../../apps/fcs/src/fcs_p0_io.c#L551) (fcs_p0_io.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_fail_high`](../../tests/scenarios/test_radalt_scn.c#L191), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229) |
@@ -5048,28 +5048,28 @@ Tests naming this HLR: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_sc
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
-| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
-| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | *none* |
-| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-006](SDD-LLR.md#llr-fcs-nav-006) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
+| [LLR-FCS-NAV-115](SDD-LLR.md#llr-fcs-nav-115) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-136](SDD-LLR.md#llr-fcs-nav-136) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743) |
+| [LLR-FCS-NAV-201](SDD-LLR.md#llr-fcs-nav-201) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | *none* |
+| [LLR-FCS-NAV-202](SDD-LLR.md#llr-fcs-nav-202) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L880) (fcs_nav.c) | [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710) |
 | [LLR-FCS-OUT-136](SDD-LLR.md#llr-fcs-out-136) | [`ra_out_of_range`](../../apps/fcs/src/fcs_p0_io.c#L551) (fcs_p0_io.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_fail_high`](../../tests/scenarios/test_radalt_scn.c#L191), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229) |
 
 ### HLR-FCS-351 Height above ground without a radar track
 
-Tests naming this HLR: [`s_mission_descent_start`](../../tests/scenarios/test_missions.c#L464), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L802)
+Tests naming this HLR: [`s_mission_descent_start`](../../tests/scenarios/test_missions.c#L464), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`s_ra_orbit_no_track`](../../tests/scenarios/test_radalt_scn.c#L446), [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L803)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-NAV-351](SDD-LLR.md#llr-fcs-nav-351) | [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L792) (fcs_nav.c) | [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L802) |
-| [LLR-FCS-NAV-352](SDD-LLR.md#llr-fcs-nav-352) | [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L792) (fcs_nav.c) | [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L802) |
+| [LLR-FCS-NAV-351](SDD-LLR.md#llr-fcs-nav-351) | [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L795) (fcs_nav.c) | [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`s_ra_orbit_no_track`](../../tests/scenarios/test_radalt_scn.c#L446), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L803) |
+| [LLR-FCS-NAV-352](SDD-LLR.md#llr-fcs-nav-352) | [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L795) (fcs_nav.c) | [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L803) |
 
 ### HLR-FCS-352 HEIGHT INVALID
 
-Tests naming this HLR: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L802)
+Tests naming this HLR: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L803)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -5093,8 +5093,8 @@ Tests naming this HLR: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_sc
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L367) (fcs_lane.c) | *none* |
 | [LLR-FCS-CND-024](SDD-LLR.md#llr-fcs-cnd-024) | [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L677) (fcs_cond.c) | [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L573), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302) |
 | [LLR-FCS-CND-352](SDD-LLR.md#llr-fcs-cnd-352) | [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L677) (fcs_cond.c) | [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342) |
-| [LLR-FCS-NAV-351](SDD-LLR.md#llr-fcs-nav-351) | [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L792) (fcs_nav.c) | [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L802) |
-| [LLR-FCS-NAV-352](SDD-LLR.md#llr-fcs-nav-352) | [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L792) (fcs_nav.c) | [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L802) |
+| [LLR-FCS-NAV-351](SDD-LLR.md#llr-fcs-nav-351) | [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L795) (fcs_nav.c) | [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`s_ra_orbit_no_track`](../../tests/scenarios/test_radalt_scn.c#L446), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L803) |
+| [LLR-FCS-NAV-352](SDD-LLR.md#llr-fcs-nav-352) | [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L795) (fcs_nav.c) | [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L803) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-137](SDD-LLR.md#llr-fcs-out-137) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597) (fcs_p0_io.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_fail_high`](../../tests/scenarios/test_radalt_scn.c#L191) |
@@ -5109,12 +5109,12 @@ Tests naming this HLR: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_sc
 
 ### HLR-FCS-353 Modes that need the height above ground
 
-Tests naming this HLR: [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L542), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990)
+Tests naming this HLR: [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L585), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-FMS-036](SDD-LLR.md#llr-fcs-fms-036) | [`landing`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | *none* |
-| [LLR-FCS-FMS-353](SDD-LLR.md#llr-fcs-fms-353) | [`landing`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L542) |
+| [LLR-FCS-FMS-353](SDD-LLR.md#llr-fcs-fms-353) | [`landing`](../../apps/fcs/src/fcs_fms.c#L1377) (fcs_fms.c) | [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L585) |
 | [LLR-FCS-MOD-009](SDD-LLR.md#llr-fcs-mod-009) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-010](SDD-LLR.md#llr-fcs-mod-010) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-011](SDD-LLR.md#llr-fcs-mod-011) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
@@ -5123,7 +5123,7 @@ Tests naming this HLR: [`s_ra_autoland_no_height`](../../tests/scenarios/test_ra
 | [LLR-FCS-MOD-202](SDD-LLR.md#llr-fcs-mod-202) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-203](SDD-LLR.md#llr-fcs-mod-203) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600) |
 | [LLR-FCS-MOD-243](SDD-LLR.md#llr-fcs-mod-243) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
+| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
 
 ### HLR-FCS-140 Obstacle list with the route
 
@@ -5815,7 +5815,7 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-MOD-202](SDD-LLR.md#llr-fcs-mod-202) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-203](SDD-LLR.md#llr-fcs-mod-203) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600) |
 | [LLR-FCS-MOD-243](SDD-LLR.md#llr-fcs-mod-243) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
-| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L466), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
+| [LLR-FCS-MOD-353](SDD-LLR.md#llr-fcs-mod-353) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153) (fcs_modes.c) | [`s_ra_autoland_no_height`](../../tests/scenarios/test_radalt_scn.c#L509), [`t_autoland_height_invalid`](../../tests/unit/test_safety.c#L990) |
 | [LLR-FCS-TRF-005](SDD-LLR.md#llr-fcs-trf-005) | [`fcs_tail_step`](../../apps/fcs/src/fcs_tail.c#L159) (fcs_tail.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637), [`t_tail_vote_and_response`](../../tests/unit/test_safety.c#L829) |
 | [LLR-FCS-TRF-006](SDD-LLR.md#llr-fcs-trf-006) | [`fcs_tail_step`](../../apps/fcs/src/fcs_tail.c#L159) (fcs_tail.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637), [`t_tail_vote_and_response`](../../tests/unit/test_safety.c#L829) |
 | [LLR-FCS-TRF-007](SDD-LLR.md#llr-fcs-trf-007) | [`fcs_tail_step`](../../apps/fcs/src/fcs_tail.c#L159) (fcs_tail.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637), [`t_tail_vote_and_response`](../../tests/unit/test_safety.c#L829) |

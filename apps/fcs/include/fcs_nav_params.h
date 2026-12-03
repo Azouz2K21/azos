@@ -204,6 +204,18 @@
 #define FNP_HGT_ATT 0.436f
 
 /**
+ * Longest time for which an attitude beyond FNP_HGT_ATT keeps the height without the radar in use
+ * while no radar tracks (10 s); after it the height is declared invalid as within the beam, frames.
+ *
+ * The longest unusual attitude a recovery should take: an upset is recovered within a few seconds
+ * (the attitude envelope and its references, HLR-FCS-333, 334), and a steep turn held longer than
+ * that is a manoeuvre (a 30 deg orbit at 40 m/s takes 44 s). Beyond it the held height would again
+ * be the stale elevation measured elsewhere that HLR-FCS-351 does not fly on. Source: design:
+ * SRS-HLR.md HLR-FCS-351. Status: assumed.
+ */
+#define FNP_HGT_BEAM_HOLD FCS_FRAMES(10000u)
+
+/**
  * Frames before a vertical filter started on an unbiased pressure altitude is valid, frames.
  *
  * 1 s: two FCP_RATE_TAU. Source: design: noise-models.md section 4 (valid only after 1 s).

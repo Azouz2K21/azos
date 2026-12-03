@@ -2818,7 +2818,8 @@ described in `docs/design/noise-models.md`.
   data, the FCS shall use the height above ground without the radar (HLR-FCS-134) only while it
   is at least FNP_RA_OOR_MIN, which confirms the radars above their range. When that height is
   missing or below FNP_RA_OOR_MIN for FNP_HGT_PERSIST (2 s) with the attitude within the
-  radar's beam (FNP_HGT_ATT, 25 deg of bank and pitch), the height above ground shall be
+  radar's beam (FNP_HGT_ATT, 25 deg of bank and pitch; beyond it for FNP_HGT_BEAM_HOLD, 10 s,
+  at most), the height above ground shall be
   declared invalid and not used (not guessed); the declaration shall end at once when a radar
   altimeter tracks or the aircraft is on the ground, or when the height without the radar is
   at least FNP_RA_OOR_MIN + FNP_HGT_HYST (620 m).
@@ -2829,7 +2830,9 @@ described in `docs/design/noise-models.md`.
   measured elsewhere. With no height without the radar at all, the same holds. The persistence
   is the radar's own (2 s); the hysteresis keeps a climb or descent at 600 m from switching the
   declaration on and off. Beyond its beam a radar altimeter loses the ground by design (a steep
-  turn, an upset): that is no disagreement, and the height without the radar is kept.
+  turn, an upset): that is no disagreement, and the height without the radar is kept, but only
+  for the time a recovery takes: a sustained steep turn or an unrecovered upset must not bring
+  back the guessed height.
 - **Allocation:** P0
 - **DAL:** A
 

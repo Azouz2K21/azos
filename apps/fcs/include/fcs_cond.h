@@ -113,6 +113,8 @@ typedef struct {
     azos_bool tat_ok;
     azos_u32 hgt_n;                 /**< Frames without a radar track and without a height that
                                          confirms the radars out of range (LLR-FCS-NAV-351). */
+    azos_u32 beam_n;                /**< Frames of those beyond the radar's beam, since a radar last
+                                         tracked (bounded by FNP_HGT_BEAM_HOLD). */
     azos_bool hgt_inv;              /**< Height above ground declared invalid. */
     azos_u16 faults;                /**< NF_* detections this frame. */
 } fcs_navf_t;

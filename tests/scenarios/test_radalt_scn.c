@@ -439,6 +439,49 @@ static void s_ra_height_invalid(void)
     terrain_free(&W.terrain);
 }
 
+/**
+ * A sustained 30 deg orbit at 300 m (beyond the radar's beam, FNP_HGT_ATT 25 deg) when every radar
+ * stops tracking: the height learned is kept for FNP_HGT_BEAM_HOLD (10 s, the time a recovery
+ * takes), then HEIGHT INVALID after its 2 s; levelled, it stays until a radar tracks again.
+ * @verifies HLR-FCS-351 LLR-FCS-NAV-351
+ */
+static void s_ra_orbit_no_track(void)
+{
+    double t, t_dec = -1.0, min_bank = 90.0, max_agl = 0.0;
+    int k;
+    start_low();
+    UT_ASSERT(sim_command(&W, "btn ap_spd"));
+    W.ck.lat = 30.0 / 35.0; /* 30 deg of the 35 deg forward-flight bank limit */
+    run(10.0);
+    UT_ASSERT(fabs(W.heli.phi) * 57.29578 > 27.0);
+    UT_ASSERT(sim_command(&W, "bus ra A ncd"));
+    UT_ASSERT(sim_command(&W, "bus ra B ncd"));
+    UT_ASSERT(sim_command(&W, "bus ra C ncd"));
+    for (t = 0.0; t < 20.0 && t_dec < 0.0; t += 0.05) {
+        double b = fabs(W.heli.phi) * 57.29578;
+        run(0.05);
+        if (b < min_bank) min_bank = b;
+        if (world_agl(&W) > max_agl) max_agl = world_agl(&W);
+        if (W.lane[0].fcs.p0.nav.hgt_inv) t_dec = t;
+    }
+    run(0.5);
+    printf("    orbit at %.0f deg of bank (at least), %.0f m above the ground at most: radars without a track, "
+           "HEIGHT INVALID after %.1f s\n", min_bank, max_agl, t_dec);
+    UT_ASSERT(min_bank > 25.0 && max_agl < 600.0);
+    UT_ASSERT(t_dec >= 11.5 && t_dec <= 12.6);
+    check_declared(HGT_WHY_LOW);
+    /* levelled: still invalid while no radar tracks; a radar back ends it */
+    W.ck.lat = 0.0;
+    run(10.0);
+    UT_ASSERT(W.lane[0].fcs.p0.nav.hgt_inv);
+    UT_ASSERT(sim_command(&W, "bus clear"));
+    run(1.0);
+    for (k = 0; k < (int)HAL_LANES; k++) {
+        UT_ASSERT(!W.lane[k].fcs.p0.nav.hgt_inv && W.lane[k].fcs.p0.nav.agl_src == (uint8_t)AGL_RADAR);
+    }
+    UT_ASSERT(!W.heli.crashed);
+}
+
 /** Range of the true height and largest vertical speed over s seconds. */
 static void hover_band(double s, double *lo, double *hi, double *vz)
 {
@@ -595,6 +638,7 @@ void suite_radalt_scenarios(void)
         { "radar altimeter: no track without a height that confirms it: HEIGHT INVALID", s_ra_height_invalid },
         { "radar altimeter: no track in the flare of AUTO LAND: dropped, the hover held", s_ra_autoland_no_height },
         { "radar altimeter: no track at a mission's landing hover: the hover held", s_ra_mission_landing_no_height },
+        { "radar altimeter: no track in a 30 deg orbit: HEIGHT INVALID after the 10 s bound", s_ra_orbit_no_track },
     };
     (void)ut_run("Radar altimeter range", cases, UT_COUNT(cases));
 }

@@ -779,9 +779,12 @@ static void mag_heading(fcs_p0_t *p0)
  *      attitude within FNP_HGT_ATT in bank and pitch (the radar's beam), the height above
  *      ground shall be declared invalid; the declaration shall end and its count restart when
  *      the radars no longer have no track, or when that height is valid and at least
- *      FNP_RA_OOR_MIN + FNP_HGT_HYST; between FNP_RA_OOR_MIN and that, or with the attitude
- *      beyond FNP_HGT_ATT or invalid, the count shall restart and the declaration be kept as it
- *      was. While declared, the height above ground shall be 0 and
+ *      FNP_RA_OOR_MIN + FNP_HGT_HYST; between FNP_RA_OOR_MIN and that, the count shall restart
+ *      and the declaration be kept as it was. With the attitude beyond FNP_HGT_ATT or invalid,
+ *      the count shall restart and the declaration be kept as it was for at most
+ *      FNP_HGT_BEAM_HOLD such frames since a radar last tracked (or the height without the
+ *      radar was last at FNP_RA_OOR_MIN + FNP_HGT_HYST); after them the attitude shall not
+ *      matter. While declared, the height above ground shall be 0 and
  *      invalid with source AGL_INVALID, hgt_inv set, and the detection NF_HGT_NOREF (no height
  *      without the radar) or NF_HGT_LOW (that height valid) reported.
  * @llr LLR-FCS-NAV-352 While the height is declared invalid with the height without the radar
@@ -808,15 +811,19 @@ static void hgt_check(fcs_p0_t *p0)
     beam = n->att_ok && (fcs_absf(n->phi) < FNP_HGT_ATT) && (fcs_absf(n->theta) < FNP_HGT_ATT);
     if (!no_track || (n->agl_ok && (n->agl >= (FNP_RA_OOR_MIN + FNP_HGT_HYST)))) {
         f->hgt_n = 0u;
+        f->beam_n = 0u;
         f->hgt_inv = false;
-    } else if (low && beam) {
+    } else if (low && (beam || (f->beam_n >= FNP_HGT_BEAM_HOLD))) {
         if (f->hgt_n < FNP_HGT_PERSIST) {
             f->hgt_n++;
         } else {
             f->hgt_inv = true;
         }
+    } else if (low) {
+        f->beam_n++; /* beyond the radar's beam: the reference held, for FNP_HGT_BEAM_HOLD at most */
+        f->hgt_n = 0u;
     } else {
-        f->hgt_n = 0u; /* within the hysteresis, or beyond the radar's beam: as it was */
+        f->hgt_n = 0u; /* within the hysteresis: as it was */
     }
     n->hgt_inv = f->hgt_inv;
     n->ra_nt = 0u;

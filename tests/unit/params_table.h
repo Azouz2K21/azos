@@ -914,6 +914,7 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_HGT_PERSIST", (double)(FNP_HGT_PERSIST), 320.0, 0.0, 4294967295.0, 0 },
     { "FNP_HGT_HYST", (double)(FNP_HGT_HYST), 20.0, 0.0, 162.0, 1 },
     { "FNP_HGT_ATT", (double)(FNP_HGT_ATT), 0.4359999895095825, 0.0, 0.7, 1 },
+    { "FNP_HGT_BEAM_HOLD", (double)(FNP_HGT_BEAM_HOLD), 1600.0, 0.0, 4294967295.0, 0 },
     { "FNP_V_ALIGN", (double)(FNP_V_ALIGN), 160.0, 0.0, 4294967295.0, 0 },
     { "FNP_RA_AID_MAX", (double)(FNP_RA_AID_MAX), 50.0, -1.0e308, 1.0e308, 1 },
     { "FNP_GROUND_TAU", (double)(FNP_GROUND_TAU), 30.0, -1.0e308, 1.0e308, 1 },
@@ -4275,6 +4276,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4186u
+#define PRM_ROWS 4187u
 
 #endif /* PARAMS_TABLE_H */
