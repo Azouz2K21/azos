@@ -337,6 +337,34 @@ unseen back too, was inside); "false obstacles" the boxes kept over no obstacle 
 own pass criteria in that configuration; the missions that need the lidar fail without it.
 
 <!-- missions:begin -->
+| Mission | Closest, m (off / on) | Kept at, m before it (off / on) | Outside the box at first, m (off / on) | False obstacles (off / on) | Result (off / on) |
+|---|---|---|---|---|---|
+| a hidden block on the route, clear noon | 49.8 / 35.4 | 403 / 394 | 6.2 / 0.0 | 0 / 1 | pass / pass |
+| a hidden block on the route, clear noon, cameras alone | 49.8 / 49.8 | 403 / 403 | 6.2 / 6.2 | 0 / 0 | pass / pass |
+| a hidden block on the route, dusk | 38.5 / 35.5 | 364 / 388 | 65.1 / 0.0 | 1 / 1 | pass / pass |
+| a hidden block on the route, dusk, cameras alone | 38.5 / 38.5 | 364 / 364 | 65.1 / 65.1 | 1 / 1 | pass / pass |
+| a hidden block on the route, rain | 26.8 / 32.1 | 250 / 388 | 44.5 / 0.0 | 1 / 1 | pass / pass |
+| a hidden block on the route, rain, cameras alone | 26.8 / 26.8 | 250 / 250 | 44.5 / 44.5 | 1 / 1 | pass / pass |
+| a hidden block on the route, night | hit / 32.2 | never / 390 | never / 0.0 | 0 / 0 | fail / pass |
+| a hidden block on the route, rain at night | hit / 32.2 | never / 390 | never / 0.0 | 0 / 0 | fail / pass |
+| a hidden wall with a gap | 26.4 / 25.5 | - / - | - / - | 0 / 0 | pass / pass |
+| an obstacle appearing inside the stopping distance | 28.1 / 30.5 | - / - | - / - | 0 / 0 | pass / pass |
+| an obstacle appearing close ahead on the descent, believed | 23.3 / 31.9 | 130 / 130 | 18.0 / 0.0 | 0 / 0 | pass / pass |
+| an obstacle appearing close ahead on the descent, 8 m nearer | 23.4 / 31.9 | 130 / 130 | 18.0 / 0.0 | 0 / 0 | pass / pass |
+| an obstacle appearing close ahead on the descent, at night | hit / 28.1 | never / 132 | never / 0.0 | 0 / 0 | fail / pass |
+| rain on the descent, a weak false obstacle close ahead | - / - | - / - | - / - | 3 / 1 | pass / pass |
+| a brief false detection, ignored | - / - | - / - | - / - | 0 / 0 | pass / pass |
+| a lasting false detection, flown round | - / - | - / - | - / - | 1 / 1 | pass / pass |
+| a detection and the unit toggling at the thresholds | - / - | - / - | - / - | 1 / 1 | pass / pass |
+| camera failure in flight, the obstacles kept | 35.6 / 35.6 | - / - | - / - | 0 / 0 | pass / pass |
+| camera failure in flight, the lidar on | 35.6 / 34.5 | - / - | - / - | 0 / 0 | fail / pass |
+| lidar failure at night | hit / 32.0 | - / - | - / - | 0 / 0 | fail / pass |
+| a wire across the route, clear noon | 0.1 / 14.3 | never / 212 | never / 16.1 | 0 / 1 | fail / pass |
+| a wire across the route, night | 0.1 / 15.0 | never / 268 | never / 8.1 | 0 / 0 | fail / pass |
+| a hilly route at noon | - / - | - / - | - / - | 28 / 31 | pass / pass |
+| a hilly route at night | - / - | - / - | - / - | 0 / 0 | fail / pass |
+| too dark to see, VISION FAIL before take-off | - / - | - / - | - / - | - / - | pass / pass |
+| too dark for the cameras, the lidar sees | - / - | - / - | - / - | - / - | pass / pass |
 <!-- missions:end -->
 
 What the table says:
