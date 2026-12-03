@@ -4095,11 +4095,15 @@ the reasons for the level: [vision.md](../design/vision.md).
 
 - **Requirement:** An obstacle echo shall go into the obstacle map only when at least 2 of its 8
   neighbouring beams (1 beyond 60 m) have an obstacle echo within 2 m plus 1 % of its range; it
-  shall go in as a camera sighting does (HLR-VIS-030), with its top above mean sea level. Map cells
-  shall lose evidence by the seen marks and nearest sightings of both sensors of the exposure.
-  Obstacle echoes left out nearer than 50 m shall be counted.
+  shall go in as a camera sighting does (HLR-VIS-030), with its top above mean sea level, marking
+  the map from 1 m before it to 61 m behind it. Map cells shall lose evidence by the seen marks and
+  nearest sightings of both sensors of the exposure. Obstacle echoes left out nearer than 50 m
+  shall be counted.
 - **Rationale:** Rain drops and single noise echoes stand alone; a face, a mast or a wire is seen
-  in neighbouring beams. One map, one confirmation rule and one report for both sensors keep the
+  in neighbouring beams. The lidar sees only the near face; the space hidden behind it is taken as
+  occupied, as deep as the deepest obstacle the missions cross (60 m), until a later look sees
+  through it, so the planner's margin is not measured from a box as thin as the face (a 40 m block
+  was passed at 24.7 m with 21 m of hidden depth). One map, one confirmation rule and one report for both sensors keep the
   interface to the lanes (HLR-FCS-300 to HLR-FCS-311) the same.
 - **Allocation:** vision computer, partition SENSE (vis_lidar, vis_pipe)
 - **DAL:** C
@@ -4135,20 +4139,25 @@ the reasons for the level: [vision.md](../design/vision.md).
 - **Requirement:** The light shall be low for the cameras once their exposure time times gain has
   stayed at least 120 ms for 1 s, and good again once it has stayed at most 64 ms for 3 s.
 - **Rationale:** At the end of the cameras' automatic exposure the pictures darken and their noise
-  grows until the picture check fails; the hysteresis keeps the choice of sensors from toggling at
-  dusk.
+  grows until the picture check fails: low light tells the crew and maintenance that the cameras
+  are near their limit and a hand-over to the lidar alone is near (the vision status). It does not
+  choose the sensors (HLR-VIS-057); the hysteresis keeps the indication steady at dusk.
 - **Allocation:** vision computer, partition SENSE (vis_app)
 - **DAL:** C
 
 ### HLR-VIS-057 Choice of sensors
 
 - **Requirement:** The pictures of every pair shall be checked (HLR-VIS-011). They shall be matched
-  unless the light is low (HLR-VIS-056) and the lidar is usable (calibrated, not lost, its check
-  good). The lidar's echoes shall go into the map whenever its check is good and the scan's own
-  check is clean, whatever the light.
-- **Rationale:** In daylight both sensors add sightings to one map; at night the stereo matcher
-  would only find noise, so the lidar works alone; without a usable lidar the cameras are tried
-  whatever the light, as before it was fitted.
+  unless the lidar is usable (calibrated, not lost, its check good) and a camera's picture check
+  is bad (held over 2 bad and 3 good pictures, HLR-VIS-011). The lidar's echoes shall go into the
+  map whenever its check is good and the scan's own check is clean, whatever the light.
+- **Rationale:** While both sensors are valid they add sightings to one map, so an obstacle's box
+  is the union of what each sees: the cameras' boxes are deeper than the face by their range
+  error, the lidar's sharper. The cameras are dropped only when their pictures actually fail (at
+  night the stereo matcher would only find noise), not on the light alone: at dusk the light is
+  low while the pictures still pass, and dropping the cameras there narrowed the berth round a
+  hidden block from 38.5 m to 24.7 m. Without a usable lidar the cameras are tried whatever the
+  light, as before it was fitted.
 - **Allocation:** vision computer, partition SENSE (vis_app, vis_pipe)
 - **DAL:** C
 

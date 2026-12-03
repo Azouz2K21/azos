@@ -175,8 +175,9 @@ static azos_bool last_place(const vis_lidar_t *l, azos_u32 r, azos_u32 c, azos_f
  *      found, it is farther than the column's ground and above it by not more than VIS_LID_SLOPE
  *      times the distance between them plus VIS_LID_GND_TOL_M; with none found, it is above the
  *      ground under the aircraft by not more than VIS_LID_GND_FIRST times its distance plus
- *      VIS_LID_GND_TOL_M; or, either way, the next beam up the column has a placed last echo at
- *      least VIS_LID_GND_RUN_M farther and above it by not more than VIS_LID_SLOPE times the
+ *      VIS_LID_GND_TOL_M; or, either way, the next beam up the column with a placed last echo,
+ *      looking past up to VIS_LID_RUN_GAP beams without one (next_up), has it at least
+ *      VIS_LID_GND_RUN_M farther and above this one by not more than VIS_LID_SLOPE times the
  *      distance between them (the surface goes away from the lidar). A ground echo becomes the
  *      column's ground. An echo not ground and more than obst_above its range above the column's
  *      ground shall be an obstacle echo (VIS_LC_LAST). A first echo at least VIS_LID_WINDOW_M away
@@ -186,6 +187,25 @@ static azos_bool last_place(const vis_lidar_t *l, azos_u32 r, azos_u32 c, azos_f
  *      counted.
  * @trace HLR-VIS-052
  */
+/**
+ * @brief The next placed last echo up a column, past beams without one.
+ *
+ * @llr LLR-VIS-LID-017 next_up shall return the first of the rows r - 1 to r - 1 -
+ *      VIS_LID_RUN_GAP (those in the scan) whose beam in column c has a placed last echo
+ *      (last_place), giving its distance and height, and false when none has.
+ * @trace HLR-VIS-052
+ */
+static azos_bool next_up(const vis_lidar_t *l, azos_u32 r, azos_u32 c, azos_f32 *d, azos_f32 *h)
+{
+    azos_bool ok = AZOS_FALSE;
+    azos_u32 k;
+    azos_f32 rng = 0.0f;
+    for (k = 1u; (k <= (1u + (azos_u32)VIS_LID_RUN_GAP)) && (k <= r) && !ok; k++) {
+        ok = last_place(l, r - k, c, d, h, &rng);
+    }
+    return ok;
+}
+
 void vis_lid_ground_cols(vis_lidar_t *l, azos_u16 c0, azos_u16 n)
 {
     azos_u32 end = (azos_u32)c0 + (azos_u32)n;
@@ -211,7 +231,10 @@ void vis_lid_ground_cols(vis_lidar_t *l, azos_u16 c0, azos_u16 n)
             azos_bool nok = (r > 0u) && last_place(l, r - 1u, c, &nd, &nh, &nr);
             azos_u8 cls = 0u;
             if (ok) {
-                azos_bool run = nok && ((nd - d) >= VIS_LID_GND_RUN_M) && ((nh - h) <= (VIS_LID_SLOPE * (nd - d)));
+                azos_f32 ud = nd;
+                azos_f32 uh = nh;
+                azos_bool uok = nok || next_up(l, r, c, &ud, &uh);
+                azos_bool run = uok && ((ud - d) >= VIS_LID_GND_RUN_M) && ((uh - h) <= (VIS_LID_SLOPE * (ud - d)));
                 azos_bool ground = have ? ((d > g_d) && ((h - g_h) <= ((VIS_LID_SLOPE * (d - g_d)) + VIS_LID_GND_TOL_M)))
                                         : (h <= ((VIS_LID_GND_FIRST * d) + VIS_LID_GND_TOL_M));
                 count_beam(&l->st, b);

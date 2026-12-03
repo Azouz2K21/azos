@@ -682,8 +682,9 @@ route when that is a landing, as the obstacle scenarios have it (`status.obstacl
 as the other obstacles: Entity Type 204, shape 4, its half length along the span, its radius as
 the half width (OBS_WIRE_DIA_M / 2, 12.5 mm by default), the height from its bottom (the top less
 the diameter) to its top, usually not grounded and hidden from the flight computers. **Open:** the
-Unreal image generator does not draw shape 4 yet (it ignores an unknown shape); the simulator's
-camera pictures and lidar scans do draw it ([night-sensing.md](../design/night-sensing.md)).
+Unreal image generator does not draw shape 4 yet (it refuses a shape it does not know and draws
+nothing for it); in the simulator the lidar sees it as a wire and the camera pictures as a box as
+thin as the wire, which a pixel seldom hits beyond 50 m ([night-sensing.md](../design/night-sensing.md)).
 
 **Kept in step.** The simulator sends one slot in every frame (the 32 obstacle slots and the
 destination: all within 0.55 s), and every slot at once, as the frames have room, when the set's

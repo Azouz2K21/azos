@@ -1673,18 +1673,32 @@
 #define VIS_LID_GND_RUN_M 0.2f
 
 /**
- * Half the depth behind a kept lidar echo taken as occupied: each echo marks the map from
- * VIS_LID_SIGMA_M before it to twice this plus VIS_LID_SIGMA_M behind it, m.
+ * Beams without an echo the ground run rule looks past, up a column, for the next echo.
  *
- * The lidar sees only the near face of an obstacle; the space behind it is unknown. Taken as free,
- * the planner's margin is measured from a box as thin as the face, and the path round it passes the
- * unseen back of the obstacle closer than planned (the day missions: clearance at dusk 24.8 m with
- * a face-only box, 38.5 m with the cameras' deeper boxes). 21 m behind the face is the depth the
- * cameras' range error gives their boxes at 300 to 400 m; the cells are cleared when a later
- * picture sees through them. Not above VIS_BAND_MAX_M less VIS_LID_SIGMA_M. Valid range 0.0 .. 19.0
- * m. Source: design: docs/design/night-sensing.md.
+ * A beam can return nothing (a dark or wet patch, a dropout); without looking past it the lowest
+ * echo of a column on a hillside, too high above the ground under the aircraft for the first-ground
+ * rule, lost its run rule and was taken for an obstacle (a row of such beams made a false obstacle
+ * on the hilly route). Three beams (0.75 deg) bridge a dropout; beams above the horizon return
+ * nothing at all and cost only these few looks. Valid range 0 .. 8. Source: design:
+ * docs/design/night-sensing.md.
  */
-#define VIS_LID_SHADOW_HALF_M 10.0f
+#define VIS_LID_RUN_GAP 3u
+
+/**
+ * Half the depth behind a kept lidar echo taken as occupied until it is seen: each echo marks the
+ * map from VIS_LID_SIGMA_M before it to twice this plus VIS_LID_SIGMA_M behind it, m.
+ *
+ * The lidar sees only the near face of an obstacle; the space behind it is unknown and must not be
+ * taken as free, or the planner's 25 m margin is measured from a box as thin as the face and the
+ * path passes the unseen back closer (dusk, a 40 m block: 24.7 m with 21 m of depth). 61 m covers
+ * the deepest obstacle of the obstacle and vision missions (60 m blocks) and most buildings a route
+ * crosses; a deeper one is learned as its sides come into view. The depth shrinks only as it is
+ * observed: hidden cells fade slowly (VIS_EV_SLOW), a level column that sees past them clears them
+ * and one that sees ground alone fades them within VIS_FREE_RANGE_M (vis_map.c, fade_of). Not above
+ * VIS_BAND_MAX_M less VIS_LID_SIGMA_M. Valid range 0.0 .. 39.0 m. Source: design:
+ * docs/design/night-sensing.md.
+ */
+#define VIS_LID_SHADOW_HALF_M 30.0f
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
@@ -1818,5 +1832,6 @@ AZOS_STATIC_ASSERT(((VIS_REACH_OK_US) >= 100000u) && ((VIS_REACH_OK_US) <= 60000
 AZOS_STATIC_ASSERT((VIS_LIGHT_LOW_US) <= 60000000u, prm_VIS_LIGHT_LOW_US);
 AZOS_STATIC_ASSERT((VIS_LIGHT_DAY_US) <= 60000000u, prm_VIS_LIGHT_DAY_US);
 AZOS_STATIC_ASSERT((VIS_SYNC_WAIT_US) <= 100000u, prm_VIS_SYNC_WAIT_US);
+AZOS_STATIC_ASSERT((VIS_LID_RUN_GAP) <= 8u, prm_VIS_LID_RUN_GAP);
 
 #endif /* VIS_PARAMS_H */

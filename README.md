@@ -579,7 +579,7 @@ on board, the three lanes on their own and in agreement:
   plus 10 m), whoever is flying, the caution **OBSTACLE** comes on and the stick shaker runs,
   stronger as the aircraft gets closer. With the FMS flying, it stops and hovers.
 - **Limits.** The obstacles known are the uploaded ones and, with the
-  [vision computer](#vision-computer), those the forward cameras find ahead (not at night). At most 32
+  [vision computer](#vision-computer), those the forward cameras and the obstacle lidar find ahead. At most 32
   obstacles and 48 path points; the go-around's turn back is not checked against them. On each leg the planner uses two altitudes: the leg's own and one
   climb over the obstacles; a path needing more is flown round or refused. Planning takes a
   fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
@@ -650,6 +650,13 @@ that says whether it can be used (cameras, alignment, navigation, pace) and a CR
   navigation sources disagree), `vision link a off`: the report says NOT VALID and why.
 - **Numbers** (rendered pictures, measured by `make vision-eval`): see
   [docs/design/vision.md](docs/design/vision.md) section 9.
+- **At night: the obstacle lidar.** An eye-safe 1.55 µm scanning lidar under the nose (40° × 24°,
+  10 scans a second with the camera frames) gives the vision computer ranges that do not need
+  light; its echoes go into the same map, so the report and the lanes' use of it are unchanged.
+  The unit fuses both while both are valid, leaves the cameras out once their pictures fail in
+  the dark and the lidar out when fog or rain shortens its reach; LIDAR FAIL tells the crew when it is lost. It also finds 25 mm wires, which the cameras
+  do not. On by default; `lidar off`, `lidar fault fail|freeze|bloom|blind|bit` to break it
+  ([docs/design/night-sensing.md](docs/design/night-sensing.md)).
 
 **The flight computers use the reports** (since pull request #91, HLR-FCS-300 to 311). Each lane
 checks every report (CRC, counter, age, status), the three lanes exchange and vote what they
@@ -1146,9 +1153,12 @@ Each gap of the safety assessment is listed with what is proposed for it in
 
 **Flying and the flight computers**
 
-- **No vision at night.** From about 19:36 in the simulator's light the cameras' pictures fail the
-  vision computer's check and VISION FAIL comes on: only the uploaded obstacles are known then.
-  Night vision is in work.
+- **Night sensing is the lidar alone.** From about 19:36 in the simulator's light the cameras'
+  pictures fail their check and the obstacle lidar looks alone: to about 440 m for a 25 mm wire
+  at night, less in rain and fog (137 m in fog of 300 m, when the lidar is left out and LIDAR FAIL
+  comes). With the lidar off or failed at night, VISION FAIL comes on and only the uploaded
+  obstacles are known. No radar for heavy weather; the Unreal image generator does not draw wires
+  yet ([night-sensing.md](docs/design/night-sensing.md) section 12).
 - **The cameras look ahead only**, to about 400 m in clear air (330 m in rain). Rain can make
   false obstacles, which cost detours and holds, not safety. Flown by hand, the aircraft is not
   steered round a sensed obstacle; OBSTACLE AHEAD is the cue

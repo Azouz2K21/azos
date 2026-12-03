@@ -153,19 +153,24 @@ static void engage(void)
     cmd("route engage");
 }
 
-/** The missions flown with the lidar switched off, for the comparison of the day missions with and
-    without it: environment AZOS_VIS_LIDAR=off. */
-static bool lidar_env_off(void)
+/** Whether a mission flies with the obstacle lidar: as asked (lidar), or as the environment
+    AZOS_VIS_LIDAR=on|off says, for the comparison of the missions with and without it
+    (docs/design/night-sensing.md section 10). The aircraft is flown as fitted, the lidar on; a
+    few missions fly the cameras alone, as the degraded mode after a lidar failure. */
+static bool lidar_wanted(bool lidar)
 {
     const char *e = getenv("AZOS_VIS_LIDAR");
-    return e != NULL && strcmp(e, "off") == 0;
+    bool on = lidar;
+    if (e != NULL && strcmp(e, "on") == 0) on = true;
+    if (e != NULL && strcmp(e, "off") == 0) on = false;
+    return on;
 }
 
-/** On the ground, heading east, the vision computer on, light and weather of a condition
-    (clear, rain, dusk or dark, the evaluation's: tests/eval/vis_eval.c; night, 23:00 without a
-    moon; rain_night, the rain at 23:00), an uploaded obstacle (pre: its command, NULL for none),
-    the route loaded. */
-static void setup(const char *cond, const char *pre, const char *route)
+/** On the ground, heading east, the vision computer on, the lidar switched on or off
+    (lidar_wanted), light and weather of a condition (clear, rain, dusk or dark, the evaluation's:
+    tests/eval/vis_eval.c; night, 23:00 without a moon; rain_night, the rain at 23:00), an uploaded
+    obstacle (pre: its command, NULL for none), the route loaded. */
+static void setup_with(const char *cond, const char *pre, const char *route, bool lidar)
 {
     char c[256];
     world_init(&W, "");
@@ -187,10 +192,16 @@ static void setup(const char *cond, const char *pre, const char *route)
     }
     if (pre != NULL) cmd(pre);
     cmd("vision on");
-    if (lidar_env_off()) cmd("lidar off");
+    if (!lidar_wanted(lidar)) cmd("lidar off");
     (void)snprintf(c, sizeof(c), "route load %s", route);
     cmd(c);
     run(6.0); /* the unit starts and the lanes plan */
+}
+
+/** setup_with as fitted: the lidar on. */
+static void setup(const char *cond, const char *pre, const char *route)
+{
+    setup_with(cond, pre, route, true);
 }
 
 static void vrun_reset(vrun_t *r)
@@ -238,8 +249,16 @@ static uint8_t boxes_off(vrun_t *r)
             const uint8_t id = s->box[i].id;
             n++;
             if ((r->off_ids[id / 8u] & (uint8_t)(1u << (id % 8u))) == 0u) {
+                double bn, be;
                 r->off_ids[id / 8u] = (uint8_t)(r->off_ids[id / 8u] | (1u << (id % 8u)));
                 r->off_n++;
+                world_geo_local(&W, (double)s->box[i].pos.lat * SVU_DEG_PER_CODE, (double)s->box[i].pos.lon * SVU_DEG_PER_CODE,
+                                &bn, &be);
+                printf("    false obstacle %u at %.1f s: N %.0f E %.0f, %.0f x %.0f m, top %.0f m%s; aircraft N %.0f E %.0f "
+                       "at %.0f m\n",
+                       (unsigned)id, r->t, bn, be, 2.0 * (double)s->box[i].half_len, 2.0 * (double)s->box[i].half_wid,
+                       (double)s->box[i].top, s->box[i].open ? " (open)" : "", W.heli.pos[AX_X], W.heli.pos[AX_Y],
+                       -W.heli.pos[AX_Z]);
             }
         }
         if (W.vis.ghost_s > 0.0 && box_on(&s->box[i], W.vis.ghost_n, W.vis.ghost_e, SVU_GHOST_HALF_M)) r->ghost_kept = true;
@@ -457,11 +476,11 @@ static void check_reached(const vrun_t *r, double clear_min)
  * OBSTACLE AHEAD shown; no VISION FAIL; the lanes agree; landed within 3 m, without the FMS's
  * proximity hover.
  */
-static void hidden_block(const char *cond, double kept_min)
+static void hidden_block(const char *cond, double kept_min, bool lidar)
 {
     vrun_t r;
     char name[64];
-    setup(cond, NULL, ROUTE_EAST);
+    setup_with(cond, NULL, ROUTE_EAST, lidar);
     cmd("obs add block n=0 e=1800 len=40 wid=40 height=160 hidden=1");
     UT_EQ(W.mis.obst_up.n, 0);
     engage();
@@ -470,7 +489,7 @@ static void hidden_block(const char *cond, double kept_min)
     r.tgt_n = 0.0;
     r.tgt_e = 1800.0;
     r.tgt_half = 20.0;
-    (void)snprintf(name, sizeof(name), "hidden block, %s", cond);
+    (void)snprintf(name, sizeof(name), "hidden block, %s%s", cond, lidar_wanted(lidar) ? "" : ", cameras alone");
     fly(&r, 500.0, NULL, 0);
     report(name, &r);
     check_reached(&r, 20.0);
@@ -492,7 +511,7 @@ static void hidden_block(const char *cond, double kept_min)
  */
 static void s_block_clear(void)
 {
-    hidden_block("clear", 250.0);
+    hidden_block("clear", 250.0, true);
 }
 
 /**
@@ -504,7 +523,7 @@ static void s_block_clear(void)
  */
 static void s_block_rain(void)
 {
-    hidden_block("rain", 200.0);
+    hidden_block("rain", 200.0, true);
 }
 
 /**
@@ -513,7 +532,7 @@ static void s_block_rain(void)
  */
 static void s_block_dusk(void)
 {
-    hidden_block("dusk", 200.0);
+    hidden_block("dusk", 200.0, true);
 }
 
 /**
@@ -619,8 +638,8 @@ static void s_camera_fail(void)
     uint32_t crc;
     double t_fail;
     int i;
-    setup("clear", "obs add block n=-300 e=1500 len=60 wid=60 height=150", ROUTE_EAST);
-    cmd("lidar off");
+    setup_with("clear", "obs add block n=-300 e=1500 len=60 wid=60 height=150", ROUTE_EAST, false);
+    cmd("lidar off"); /* whatever AZOS_VIS_LIDAR says: the cameras' failure is the subject */
     UT_EQ(W.mis.obst_up.n, 1);
     cmd("obs add block n=0 e=2400 len=40 wid=40 height=160 hidden=1");
     engage();
@@ -739,7 +758,7 @@ static void s_rain_descent(void)
 
 /** The close-obstacle mission in a condition, the block moved d m along the route (east) and n m
     north. */
-static void close_real(const char *name, const char *cond, double d, double n)
+static void close_real(const char *name, const char *cond, double d, double n, bool lidar)
 {
     static char cmd[96];
     vact_t act[1];
@@ -749,7 +768,7 @@ static void close_real(const char *name, const char *cond, double d, double n)
     act[0].t = 0.0;
     act[0].at_e = 3685.0 + d;
     act[0].cmd = cmd;
-    setup(cond, NULL, ROUTE_EAST);
+    setup_with(cond, NULL, ROUTE_EAST, lidar);
     engage();
     vrun_reset(&r);
     r.target = true;
@@ -786,7 +805,7 @@ static void s_close_real(void)
     const char *d = getenv("AZOS_CLOSE_D");
     const char *n = getenv("AZOS_CLOSE_N");
     close_real("an obstacle appearing close ahead on the descent", "clear", (d != NULL) ? strtod(d, NULL) : 0.0,
-               (n != NULL) ? strtod(n, NULL) : 0.0);
+               (n != NULL) ? strtod(n, NULL) : 0.0, true);
 }
 
 /**
@@ -798,7 +817,7 @@ static void s_close_real(void)
  */
 static void s_close_nearer(void)
 {
-    close_real("an obstacle appearing close ahead on the descent, 8 m nearer", "clear", -8.0, 0.0);
+    close_real("an obstacle appearing close ahead on the descent, 8 m nearer", "clear", -8.0, 0.0, true);
 }
 
 /* ---- Night: the obstacle lidar (docs/design/night-sensing.md) ------------------------------------ */
@@ -810,7 +829,26 @@ static void s_close_nearer(void)
  */
 static void s_block_night(void)
 {
-    hidden_block("night", 250.0);
+    hidden_block("night", 250.0, true);
+}
+
+/**
+ * @verifies HLR-FCS-302 HLR-FCS-305
+ * Degraded mode: the hidden block at clear noon with the cameras alone (the lidar off or failed).
+ * Pass: as with both sensors.
+ */
+static void s_block_clear_cams(void)
+{
+    hidden_block("clear", 250.0, false);
+}
+
+/**
+ * @verifies HLR-FCS-302 HLR-FCS-305 HLR-FCS-310
+ * Degraded mode: the hidden block in the rain with the cameras alone. Pass: as with both sensors.
+ */
+static void s_block_rain_cams(void)
+{
+    hidden_block("rain", 200.0, false);
 }
 
 /**
@@ -821,7 +859,7 @@ static void s_block_night(void)
  */
 static void s_block_rain_night(void)
 {
-    hidden_block("rain_night", 200.0);
+    hidden_block("rain_night", 200.0, true);
 }
 
 /**
@@ -831,7 +869,7 @@ static void s_block_rain_night(void)
  */
 static void s_close_night(void)
 {
-    close_real("an obstacle appearing close ahead on the descent, at night", "night", 0.0, 0.0);
+    close_real("an obstacle appearing close ahead on the descent, at night", "night", 0.0, 0.0, true);
 }
 
 /**
@@ -878,7 +916,7 @@ static void s_camera_fail_lidar(void)
 {
     static const vact_t act[] = { { 0.0, 2150.0, "cam fault left fail" } };
     vrun_t r;
-    setup("clear", "obs add block n=-300 e=1500 len=60 wid=60 height=150", ROUTE_EAST);
+    setup_with("clear", "obs add block n=-300 e=1500 len=60 wid=60 height=150", ROUTE_EAST, true);
     cmd("obs add block n=0 e=2400 len=40 wid=40 height=160 hidden=1");
     engage();
     vrun_reset(&r);
@@ -905,7 +943,7 @@ static void s_lidar_fail_night(void)
     double t_fail, t_lid = -1.0;
     uint8_t kept;
     uint32_t crc;
-    setup("night", NULL, ROUTE_EAST);
+    setup_with("night", NULL, ROUTE_EAST, true);
     cmd("obs add block n=0 e=2400 len=40 wid=40 height=160 hidden=1");
     engage();
     vrun_reset(&r);
@@ -939,7 +977,7 @@ static void s_lidar_fail_night(void)
 static void wire_across(const char *name, const char *cond, double kept_min)
 {
     vrun_t r;
-    setup(cond, NULL, ROUTE_EAST);
+    setup_with(cond, NULL, ROUTE_EAST, true);
     cmd("obs add wire n1=-150 e1=2000 n2=150 e2=2000 height=100 hidden=1");
     engage();
     vrun_reset(&r);
@@ -1006,7 +1044,7 @@ static void hilly(const char *name, const char *cond)
             g_hg[j * HG_NX + i] = (float)h;
         }
     }
-    setup(cond, NULL, "0,3000,150,30,flyby 0,4500,0,20,land");
+    setup_with(cond, NULL, "0,3000,150,30,flyby 0,4500,0,20,land", true);
     UT_ASSERT(terrain_set(&W.terrain, HG_NX, HG_NY, HG_SP, HG_N0, HG_E0, g_hg));
     engage();
     vrun_reset(&r);
@@ -1103,6 +1141,8 @@ void suite_vision_missions(void)
         { "vision missions: an obstacle appearing close ahead on the descent, 8 m nearer", s_close_nearer },
         { "vision missions: a detection and the unit toggling at the thresholds", s_toggle },
         { "vision missions: a hidden block on the route, night", s_block_night },
+        { "vision missions: a hidden block on the route, clear noon, cameras alone", s_block_clear_cams },
+        { "vision missions: a hidden block on the route, rain, cameras alone", s_block_rain_cams },
         { "vision missions: a hidden block on the route, rain at night", s_block_rain_night },
         { "vision missions: an obstacle appearing close ahead on the descent, at night", s_close_night },
         { "vision missions: too dark for the cameras, the lidar sees", s_dark_lidar },

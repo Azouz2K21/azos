@@ -4373,10 +4373,11 @@ static const prm_row_t k_param_rows[] = {
     { "VIS_LIGHT_DAY_US", (double)(VIS_LIGHT_DAY_US), 3000000.0, 0.0, 60000000.0, 0 },
     { "VIS_SYNC_WAIT_US", (double)(VIS_SYNC_WAIT_US), 30000.0, 0.0, 100000.0, 0 },
     { "VIS_LID_GND_RUN_M", (double)(VIS_LID_GND_RUN_M), 0.20000000298023224, 0.05, 20.0, 1 },
-    { "VIS_LID_SHADOW_HALF_M", (double)(VIS_LID_SHADOW_HALF_M), 10.0, 0.0, 19.0, 1 },
+    { "VIS_LID_RUN_GAP", (double)(VIS_LID_RUN_GAP), 3.0, 0.0, 8.0, 0 },
+    { "VIS_LID_SHADOW_HALF_M", (double)(VIS_LID_SHADOW_HALF_M), 30.0, 0.0, 39.0, 1 },
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4287u
+#define PRM_ROWS 4288u
 
 #endif /* PARAMS_TABLE_H */

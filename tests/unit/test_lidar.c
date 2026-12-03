@@ -91,6 +91,42 @@ static void t_flat_ground(void)
 }
 
 /* TE-LID-002 TE-LID-003 */
+static void t_slope(void)
+{
+    static float h[81 * 81];
+    const double hl = 60.0 - LID_POS_Z_M;
+    int i, j, r, n = 0, bad = 0;
+    double amp_lo = 1e9;
+    clear_world(0);
+    /* a plane rising 25 % (14 deg) to the north */
+    for (j = 0; j < 81; j++) {
+        for (i = 0; i < 81; i++) h[j * 81 + i] = (float)(0.25 * (-2000.0 + 50.0 * j));
+    }
+    UT_ASSERT(terrain_set(&W.terrain, 81, 81, 50.0, -2000.0, -2000.0, h));
+    pose(0.0, 0.0, 60.0, 0.0, 0.0, 0.0);
+    sim_lidar_capture(&W);
+    /* the middle column: every row looking down by more than 2 deg meets the slope, facing it, at
+       (height - 0.25 x forward place) / (sin(depression) + 0.25 cos(depression)) */
+    for (r = 0; r < LID_ROWS; r++) {
+        const double dep = LID_TILT_DEG * D2R - row_el(r);
+        const hal_vis_beam_t *b = beam(r, LID_COLS / 2);
+        if (dep > 2.0 * D2R) {
+            const double want = (hl - 0.25 * LID_POS_X_M) / (sin(dep) + 0.25 * cos(dep));
+            n++;
+            if (b->last.range == 0u || fabs(range_of(&b->last) - want) > want * 0.01 + 0.5) bad++;
+            if (b->last.range != 0u && (double)b->last.amp < amp_lo) amp_lo = (double)b->last.amp;
+        }
+    }
+    printf("    a 25 %% slope facing the lidar from 60 m: %d rows of the middle column checked, %d without the right "
+           "echo, the weakest %.1f dB above the threshold\n",
+           n, bad, amp_lo / (double)HAL_VIS_LID_AMP_PER_DB);
+    UT_ASSERT(n > 40);
+    UT_EQ(bad, 0);
+    /* facing the lidar 70 to 250 m away, every beam returns well above the threshold */
+    UT_ASSERT(amp_lo >= 10.0 * (double)HAL_VIS_LID_AMP_PER_DB);
+}
+
+/* TE-LID-002 TE-LID-003 */
 static void t_block_and_wire(void)
 {
     int r, c, wire_cols = 0, near_ok = 0;
@@ -418,6 +454,7 @@ void suite_lidar(void)
     static const ut_case_t cases[] = {
         { "lidar: beams over flat ground", t_flat_ground },
         { "lidar: a block and a wire", t_block_and_wire },
+        { "lidar: a slope facing it", t_slope },
         { "lidar: haze, fog and rain at 1.55 um", t_weather },
         { "lidar: day, night and a low sun", t_day_night_and_sun },
         { "lidar: scan rate and latency with the cameras", t_timing },

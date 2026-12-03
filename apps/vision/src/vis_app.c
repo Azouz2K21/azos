@@ -561,9 +561,10 @@ static void picture_done(vis_app_t *a)
  *      and keep its frame counter as the last taken; with a scan, keep its scan counter as the
  *      last taken and its built-in test result; keep the frame counter (the pair's, else the
  *      scan's) and the exposure; start the pipeline on them with that fix (vis_pipe_start_with),
- *      the cameras used unless the light is low and the lidar is usable, the lidar trusted when
- *      its check is good and the scan's built-in test passed; and take a picture as in work when
- *      the pipeline started.
+ *      the cameras used unless the lidar is usable and a camera's picture check is bad (held over
+ *      VIS_CHK_BAD_N bad and VIS_CHK_GOOD_N good pictures: the hysteresis of the hand-over), the
+ *      lidar trusted when its check is good and the scan's built-in test passed; and take a
+ *      picture as in work when the pipeline started.
  * @trace HLR-VIS-002, HLR-VIS-003, HLR-VIS-051, HLR-VIS-057
  */
 static void start_exposure(vis_app_t *a, const hal_vis_frame_t *f, const hal_vis_scan_t *sc, azos_u64 now)
@@ -572,7 +573,7 @@ static void start_exposure(vis_app_t *a, const hal_vis_frame_t *f, const hal_vis
     vis_nav_sample_t ns;
     vis_fix_t fix;
     azos_u64 t = (f != NULL) ? f[HAL_VIS_LEFT].t_us : sc->t_us;
-    azos_bool use_cams = !(lidar_ok(s, now) && s->low.on);
+    azos_bool use_cams = !(lidar_ok(s, now) && !(s->cam[HAL_VIS_LEFT].ok && s->cam[HAL_VIS_RIGHT].ok));
     azos_bool trust = AZOS_FALSE;
     if (vis_nav_at(s->ring, s->ring_at, s->ring_n, t, &ns)) {
         s->fix_why = (azos_u8)vis_nav_choose(ns.nav, &fix);

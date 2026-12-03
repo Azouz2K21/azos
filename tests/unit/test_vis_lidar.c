@@ -29,6 +29,10 @@ void suite_vis_lidar(void);
 
 static world_t W;
 static vis_pipe_t P;
+/** Rows of the scan made to return nothing (a dropout) before the vision computer works on it:
+    drop0 to drop1, none when drop0 < 0. */
+static int g_drop0 = -1;
+static int g_drop1 = -1;
 
 /* ---- Helpers ---------------------------------------------------------------------------------- */
 
@@ -103,6 +107,12 @@ static uint8_t exposure(int pair, int use_cams, int trust)
     vis_fix_t fix;
     uint32_t guard = 0u;
     sim_lidar_capture(&W);
+    if (g_drop0 >= 0) {
+        int r;
+        for (r = g_drop0; r <= g_drop1; r++) {
+            memset(&W.lid.beam[W.lid.cur][r * (int)HAL_VIS_LID_COLS], 0, HAL_VIS_LID_COLS * sizeof(hal_vis_beam_t));
+        }
+    }
     if (pair) {
         sim_camera_capture(&W, NULL, NULL);
         f = sim_camera_frame(&W);
@@ -135,10 +145,13 @@ static void obj_place(const vis_obj_t *o, double *n, double *e)
 /**
  * @verifies HLR-VIS-052 HLR-VIS-053 LLR-VIS-LID-001 LLR-VIS-LID-002 LLR-VIS-LID-003 LLR-VIS-LID-004
  *           LLR-VIS-LID-005 LLR-VIS-LID-006 LLR-VIS-LID-007 LLR-VIS-LID-008 LLR-VIS-LID-009
- *           LLR-VIS-LID-010 LLR-VIS-LID-011 LLR-VIS-LID-014 LLR-VIS-RCT-015
+ *           LLR-VIS-LID-010 LLR-VIS-LID-011 LLR-VIS-LID-014 LLR-VIS-LID-016 LLR-VIS-RCT-015
  * Flat ground at night, 60 m up, level and banked 10 deg and pitched 5 deg down: every echo is
  * ground, no obstacle echo is kept and the map holds no obstacle. Hills (slopes up to about 30 %)
- * flown toward from 80 m up in four headings: no obstacle echo kept, no obstacle.
+ * flown toward from 80 m up in four headings: no obstacle echo kept, no obstacle. The hilly
+ * mission's ridge 200 m ahead, from 100 m up, the lowest row of the scan on its face too high for
+ * the first-ground rule: with the three rows above it returning nothing, still no obstacle echo
+ * kept (the run rule looks past them).
  */
 static void t_lid_ground(void)
 {
@@ -177,14 +190,39 @@ static void t_lid_ground(void)
         UT_EQ(kept, 0u);
         UT_EQ(P.map.n_obj, 0u);
     }
+    /* the hilly mission's ridges (tests/scenarios/test_vision_missions.c, hilly) */
+    for (j = 0; j < 121; j++) {
+        for (i = 0; i < 121; i++) {
+            const double e = -3000.0 + 50.0 * i, n = -3000.0 + 50.0 * j;
+            double v = 0.0;
+            if (e > 500.0 && e < 2900.0) {
+                v = 40.0 * (1.0 - cos(2.0 * 3.14159265358979323846 * (e - 500.0) / 800.0)) +
+                    10.0 * (1.0 + sin(2.0 * 3.14159265358979323846 * n / 700.0)) * sin(3.14159265358979323846 * (e - 500.0) / 2400.0);
+            }
+            h[j * 121 + i] = (float)v;
+        }
+    }
+    UT_ASSERT(terrain_set(&W.terrain, 121, 121, 50.0, -3000.0, -3000.0, h));
+    pose(-4.0, 581.0, 102.0, 0.0, -3.0, 90.0);
+    g_drop0 = HAL_VIS_LID_ROWS - 4;
+    g_drop1 = HAL_VIS_LID_ROWS - 2;
+    vis_map_reset(&P.map);
+    scans(4);
+    g_drop0 = -1;
+    printf("    the ridge, rows %u to %u returning nothing: %u echoes, %u ground, %u obstacle echoes, %u kept\n",
+           (unsigned)HAL_VIS_LID_ROWS - 4u, (unsigned)HAL_VIS_LID_ROWS - 2u, (unsigned)P.lid.st.echoes,
+           (unsigned)P.lid.st.ground, (unsigned)P.lid.st.obst, (unsigned)P.lid.st.kept);
+    UT_ASSERT(P.lid.st.echoes > 3000u);
+    UT_EQ(P.lid.st.kept, 0u);
+    UT_EQ(P.map.n_obj, 0u);
 }
 
 /**
  * @verifies HLR-VIS-052 HLR-VIS-053 LLR-VIS-LID-006 LLR-VIS-LID-008 LLR-VIS-LID-010 LLR-VIS-LID-011
  *           LLR-VIS-PIP-014 LLR-VIS-PIP-016 LLR-VIS-PIP-017
  * At night, 60 m up: a 40 m block 80 m high 250 m ahead is in the map, the near side of its box
- * within 6 m of the block's near face and the box reaching 15 to 25 m behind it (the hidden space
- * taken as occupied: VIS_LID_SHADOW_HALF_M), its top within 3 m; a 25 mm wire 25 m up across the
+ * within 6 m of the block's near face and the box reaching past its unseen back, 41 to 70 m behind
+ * the face (the hidden space taken as occupied: VIS_LID_SHADOW_HALF_M), its top within 3 m; a 25 mm wire 25 m up across the
  * way 300 m ahead is in the map as a long obstacle, the near side of its box within 6 m of the
  * wire, its top within 3 m.
  */
@@ -203,7 +241,7 @@ static void t_lid_block_and_wire(void)
         printf("    block: obstacle %u at N %.1f E %.1f, %.1f x %.1f m, top %.1f m MSL, range %.1f m\n", (unsigned)o->id, n, e,
                2.0 * (double)o->half_len, 2.0 * (double)o->half_wid, (double)o->top, (double)o->range);
         const double dep = (double)fminf(o->half_len, o->half_wid);
-        if (fabs(n - dep - 250.0) < 6.0 && fabs(e) < 6.0 && o->half_len > 15.0f && 2.0 * dep >= 15.0 && 2.0 * dep <= 25.0 &&
+        if (fabs(n - dep - 250.0) < 6.0 && fabs(e) < 6.0 && o->half_len > 15.0f && 2.0 * dep >= 41.0 && 2.0 * dep <= 70.0 &&
             fabs((double)o->top - (W.geo_elev + 80.0)) < 3.0) {
             found = 1;
         }
@@ -232,7 +270,8 @@ static void t_lid_block_and_wire(void)
 /**
  * @verifies HLR-VIS-053 LLR-VIS-LID-008 LLR-VIS-LID-014
  * Heavy rain at night, nothing ahead, 60 m up: the drops' echoes are obstacle echoes but none is
- * kept; they are counted as isolated; the map holds no obstacle. On the pad with the rotor turning,
+ * kept; at least four in five are counted as isolated (the rest, with a farther drop up the column within the
+ * run rule's look-past, pass as ground, kept by no rule); the map holds no obstacle. On the pad with the rotor turning,
  * in the rain mission's weather (the lidar 0.8 m above the ground, the drops close): fewer than one
  * echo a scan kept over 60 scans and no obstacle.
  */
@@ -246,7 +285,7 @@ static void t_lid_rain(void)
     printf("    heavy rain: %u beams with a drop first, %u obstacle echoes, %u kept, %u isolated\n", (unsigned)W.lid.d_rain,
            (unsigned)P.lid.st.obst, (unsigned)P.lid.st.kept, (unsigned)P.lid.st.isolated);
     UT_ASSERT(W.lid.d_rain > 100u);
-    UT_ASSERT(P.lid.st.isolated >= W.lid.d_rain * 9u / 10u);
+    UT_ASSERT(P.lid.st.isolated >= W.lid.d_rain * 8u / 10u);
     UT_EQ(P.lid.st.kept, 0u);
     UT_EQ(P.map.n_obj, 0u);
     /* on the pad, the rotor turning, in the rain mission's weather */
@@ -487,10 +526,11 @@ static int is_long(void) { return !W.vis.app.sense.shrt.on; }
  * @verifies HLR-VIS-051 HLR-VIS-055 HLR-VIS-056 HLR-VIS-057 HLR-VIS-058 LLR-VIS-APP-013 LLR-VIS-APP-014
  *           LLR-VIS-APP-015 LLR-VIS-APP-026 LLR-VIS-APP-027 LLR-VIS-APP-029 LLR-VIS-APP-030
  * The whole simulated unit on the pad: at noon both sensors are used and the report has both
- * cameras, the alignment and the lidar; at night the light is low VIS_LIGHT_LOW_US after the
- * exposure's product passes VIS_LIGHT_LOW_EG, then the lidar alone is used and the report stays
- * VALID by the lidar; back at noon the light is day VIS_LIGHT_DAY_US after the product falls to
- * VIS_LIGHT_DAY_EG and both are used again; at night with the lidar off the cameras are tried and
+ * cameras, the alignment and the lidar; at dusk (19:18), the light low but the pictures still
+ * passing their check, both are still used; at night the light is low VIS_LIGHT_LOW_US after the
+ * exposure's product passes VIS_LIGHT_LOW_EG, the pictures fail their check and the lidar alone is
+ * used, the report VALID by the lidar; back at noon the light is day VIS_LIGHT_DAY_US after the
+ * product falls to VIS_LIGHT_DAY_EG and both are used again once the pictures pass; at night with the lidar off the cameras are tried and
  * the report is not VALID; in fog of 300 m the reach is short VIS_REACH_SHORT_US after it falls
  * below VIS_REACH_SHORT_M and the lidar bit goes; in clear air again it is long VIS_REACH_OK_US
  * after it reaches VIS_REACH_OK_M and the bit comes back.
@@ -510,6 +550,16 @@ static void t_lid_select(void)
     UT_ASSERT(!s->low.on && !s->shrt.on);
     UT_EQ(s->msg.used, VIS_USED_CAMS | VIS_USED_LIDAR);
     UT_EQ(st_now() & (cams | HAL_VIS_ST_LIDAR | HAL_VIS_ST_VALID), cams | HAL_VIS_ST_LIDAR | HAL_VIS_ST_VALID);
+    /* dusk: the cameras still valid are kept, whatever the light */
+    UT_ASSERT(sim_command(&W, "env time 19.3"));
+    wrun(8.0);
+    printf("    dusk: product %.1f, light %s, cameras' checks %d %d, used %u, status 0x%02x\n", (double)s->eg,
+           s->low.on ? "low" : "day", s->cam[HAL_VIS_LEFT].ok ? 1 : 0, s->cam[HAL_VIS_RIGHT].ok ? 1 : 0, (unsigned)s->msg.used,
+           (unsigned)st_now());
+    UT_ASSERT(s->cam[HAL_VIS_LEFT].ok && s->cam[HAL_VIS_RIGHT].ok);
+    UT_EQ(s->msg.used, VIS_USED_CAMS | VIS_USED_LIDAR);
+    UT_ASSERT(sim_command(&W, "env time 12"));
+    wrun(8.0);
     /* night */
     UT_ASSERT(sim_command(&W, "env time 23"));
     a = until(eg_low, 20.0);

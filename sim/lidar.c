@@ -161,7 +161,7 @@ static double ground_hit(const world_t *w, const double o[AX_N], const double d[
         (void)terrain_sample(&w->terrain, p[AX_X], p[AX_Y], &dn, &de);
         /* normal (up positive): (-dn, -de, 1) in north, east, up; the ray's up part is -d[AX_Z] */
         nl = sqrt(dn * dn + de * de + 1.0);
-        *cosi = fabs(-d[AX_X] * dn - d[AX_Y] * de + d[AX_Z]) / nl;
+        *cosi = fabs(-d[AX_X] * dn - d[AX_Y] * de - d[AX_Z]) / nl;
     }
     return t;
 }

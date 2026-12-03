@@ -25,7 +25,7 @@ explainable geometry and counting, with bounded work; there is no learned model 
 | Report: layout, CRC, checks | `hal/include/hal_vis_report.h`, `hal/drivers/vis_icd.c`, [avionics-buses.md](../icd/avionics-buses.md) section 12 |
 | Simulated unit (test equipment) | `sim/vision_unit.c`, `sim/vision_unit.h`, `params/sim_vision.ini` |
 | Camera window: boxes and list | `groundstation/js/camera_view.js`, `groundstation/camera.css` |
-| Requirements | HLR-VIS-001 to HLR-VIS-043, HLR-HAL-100 and HLR-HAL-101 in [SRS-HLR.md](../do178c/SRS-HLR.md) |
+| Requirements | HLR-VIS-001 to HLR-VIS-043, HLR-HAL-100 and HLR-HAL-101 in [SRS-HLR.md](../do178c/SRS-HLR.md); the obstacle lidar and the choice of sensors: HLR-VIS-050 to HLR-VIS-059 ([night-sensing.md](night-sensing.md)) |
 | Tests | `tests/unit/test_vision.c`, `tests/scenarios/test_vision_flights.c` |
 | Evaluation | `tests/eval/vis_eval.c` (`make vision-eval`), section 9 |
 
@@ -451,7 +451,7 @@ on distrusting it the same way.
 - **What the simulator draws.** Ground, blocks, cylinders, walls and roofs as textured concrete,
   sky ([camera.md](camera.md) section 12). Nothing here says how the pipeline copes with trees,
   wires, water, moving things or real lighting. Wires and masts thinner than a pixel are not
-  found.
+  found by the cameras; the obstacle lidar finds wires ([night-sensing.md](night-sensing.md)).
 - **Forward only.** 51 deg wide: nothing beside or behind the aircraft, little in a tight turn.
 - **Range.** Reports stop at 400 m; beyond about 600 m a 20 m building is a few pixels and not
   found at all. In rain and haze the far contrast falls and obstacles are found later
@@ -471,8 +471,9 @@ on distrusting it the same way.
 - **Flat ground under the aircraft.** Ground removal uses the height under the aircraft and a
   tolerance that grows with distance; steep terrain rising ahead faster than 3 % is taken for an
   obstacle (the safe side). A terrain grid on the unit would remove that.
-- **Darkness and rain.** From about 19:36 the pictures have too little contrast and the reports
-  are NOT VALID (VISION FAIL in the lanes). In rain the range falls to 235 to 415 m and false
+- **Darkness and rain.** From about 19:36 the pictures have too little contrast; the obstacle
+  lidar then looks alone ([night-sensing.md](night-sensing.md)), and without it the reports are
+  NOT VALID (VISION FAIL in the lanes). In rain the range falls to 235 to 415 m and false
   obstacles appear in about 18 % of the pictures, mostly for a picture or two (section 9.5).
 - **Walls in pieces.** A long wall seen obliquely is often reported as several boxes, and its
   near side at long range up to 140 m early; whoever uses the report has to join them.

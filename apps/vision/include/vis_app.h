@@ -14,8 +14,8 @@
  * The input process reads both navigation sources into a short history, takes the newest picture
  * pair and the obstacle lidar's scan of the same frame sync when the pipeline is idle (or either
  * alone: HLR-VIS-051), finds where the aircraft was at their exposure and starts the pipeline
- * (vis_pipe.h) on them, the cameras matched unless the light is low and the lidar usable
- * (HLR-VIS-057); when a picture is finished it updates the camera, alignment, lidar and
+ * (vis_pipe.h) on them, the cameras matched unless their picture check is bad and the lidar
+ * usable (HLR-VIS-057); when a picture is finished it updates the camera, alignment, lidar and
  * navigation checks and the obstacles, and publishes them on the sampling port "sense". Each step
  * process does one release of the pipeline's work, so a picture takes at most VIS_STEPS releases
  * a minor frame. The report process reads the port, adds the check of its own (the obstacles are
