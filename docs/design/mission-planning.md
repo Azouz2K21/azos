@@ -45,6 +45,7 @@ within 18.5 km.
 - The first leg starts where the aircraft stands (a helipad or a runway end after a start at an
   airport, not the simulator's origin), and so does its corridor.
 - The leg to the landing point is the approach: it has no en-route minimum (section 3 checks it).
+  The landing point's minimum field carries the go-around terrain minimum instead (section 3).
 
 **Legs below.** A leg is below its minimum when the altitude it is flown at (its end waypoint's)
 or, after the first leg, the altitude it is entered at (the waypoint before) is under the
@@ -70,6 +71,23 @@ The two stretches the rule excepts are checked against the terrain within `RPL_T
 The plan gives the least margin of each, where, and the terrain there. A negative margin is
 terrain in the way; the MISSION tab shows it in red. These two are not sent to the flight
 computers.
+
+**Go-around terrain minimum** (HLR-FCS-343, `route_plan.c go_around()`): the flight computers fly
+a go-around as a racetrack to either side of the final ([obstacle-avoidance.md](obstacle-avoidance.md)
+section 8) and hold no terrain. The plan takes the highest terrain in the strip along the final
+from the far re-entry fix (3 km before the landing point) less a turn radius to the longest
+climb-out (1500 m beyond it) plus a radius, twice the radius plus the 25 m margin either side,
+with the radius of a `RPL_GA_WIND_MS` (20 m/s) wind (534 m: 1093 m either side); adds
+`RPL_GA_CLR_M` (50 m, the obstacle clearance of a missed approach's final phase) and rounds up
+to 10 m. With the terrain check on, it is sent as the landing point's minimum safe altitude
+(`msa_cm`, [avionics-buses.md](../icd/avionics-buses.md) section 3); the flight computers fly a
+racetrack only when its climb-out ends at or above it, else straight ahead (FMS GA STRAIGHT). When
+the grids do not hold `RPL_COVER_MIN` of the strip, or the check is off, or the route comes from
+a mission file or a manual `route add` without one, the landing point carries none: the
+racetracks are checked against the obstacles only and the flight computers say the terrain was
+not checked (an advisory and the MISSION tab's phase, no caution). The en-route clearance (300 m)
+is not used: on level ground it would put every racetrack (about 130 m above the landing point
+at its turns) below the minimum, and every go-around would be straight ahead.
 
 ## 4 Performance
 
@@ -263,6 +281,7 @@ kilometre costs less fuel at 4000 m than at 3200 m, and far less than at low lev
 | TE-PLAN-006 | With the terrain check on, the upload carries the minimum of every en-route leg and is refused when a corridor is not held by the grids; off, no minima | upload with minimum safe altitudes |
 | TE-PLAN-007 | `terrain build` runs the terrain tool in the background for the route from the origin through the aircraft's place, reports its progress, its result or its failure, and stops only that process | terrain built by the simulator (stand-in tool) |
 | TE-PLAN-008 | The fuel of a route is the take-off allowance, each en-route leg at its cruise's fuel flow in the forecast wind with the extra of its climb, the landing leg and hover, and the final reserve of 30 minutes; it is compared with the usable fuel on board | plan: fuel required |
+| TE-PLAN-009 | The landing point's minimum is the go-around terrain minimum: the highest terrain within 1093 m of the final from 3.5 km before to 2 km beyond the landing point, plus 50 m, rounded up to 10 m; none when the grids do not hold that strip | plan: climb-out and descent against the terrain; upload with minimum safe altitudes |
 
 End to end (scenario tests, `tests/scenarios/test_missions.c`): a route across a ridge is refused
 by every lane below its minimum and flown at it, 300 m over the ridge; the BELOW MSA caution in

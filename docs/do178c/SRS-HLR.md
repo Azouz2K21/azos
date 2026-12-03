@@ -2683,9 +2683,10 @@ described in `docs/design/noise-models.md`.
 - **Requirement:** Below 150 m above the landing point on the approach, an altitude off the path
   by more than the larger of 10 m and 15 % of the height, a ground speed 8 m/s above or 10 m/s
   below the target, or a cross-track error above 40 m, lasting 2 s, shall start a go-around:
-  climb to 150 m above the landing point at 30 m/s, fly to a fix 3 km out on the final track
-  and fly a new approach. After two go-arounds the FMS shall hover at the missed-approach
-  altitude and leave the landing to the crew.
+  climb to 150 m above the landing point at 30 m/s, fly back to a fix on the final track by the
+  racetrack of HLR-FCS-340 and fly a new approach. After two go-arounds the FMS shall fly the
+  climb-out and hover at its end, or at the missed-approach altitude when reached first, and
+  leave the landing to the crew.
 - **Rationale:** An unstable approach close to the ground (wind shear, microburst, a guidance
   fault) is safer flown again than continued.
 - **Allocation:** P0
@@ -2935,13 +2936,94 @@ described in `docs/design/noise-models.md`.
 
 ### HLR-FCS-149 Go-around among obstacles
 
-- **Requirement:** When a go-around starts, the FMS shall check its climb-out (1200 m along the
-  final track), the way to the re-entry fix and the final from the fix against the obstacles;
-  when one is in the way it shall instead hover, climbing to the missed-approach altitude, and
-  report the go-around blocked (caution FMS NO PATH).
+- **Requirement:** When a go-around starts, the FMS shall check its whole way back to the
+  approach against the obstacles (HLR-FCS-341); when its climb-out is in the way of one it shall
+  instead hover, climbing to the missed-approach altitude (or the go-around terrain minimum,
+  HLR-FCS-343, when higher), and report the go-around blocked (caution FMS NO PATH).
 - **Rationale:** The planned path ends at the landing point: the climb-out beyond it and the way
   back are not part of the plan. A vertical climb over the final approach stays in airspace the
   plan has cleared.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-340 Go-around racetrack
+
+- **Requirement:** A go-around shall fly a racetrack fixed when it starts: a climb-out straight
+  ahead along the final track for the distance of the climb to 20 m below the missed-approach
+  altitude at 75 % of the FMS climb rate (one engine inoperative: of its climb rate), at least
+  75 m and at most 1500 m; a half circle to one side; an outbound leg parallel to the final track;
+  and a second half circle onto the final track at the re-entry fix, from which a new approach
+  is flown at the missed-approach level. The half circles' radius shall be the larger of the
+  radius at 35 m/s and 20 deg of bank (343 m) and the radius at 35 m/s plus the wind speed and
+  30 deg. The racetrack shall be computed from the position, the altitude and the wind rounded
+  as for a plan (1 m, 1 m, 1 m/s), so that every lane flies the same.
+- **Rationale:** The old go-around turned back toward the fix at whatever bank the reference
+  point behind the aircraft gave, to a side set by noise, over ground nobody had checked (about
+  620 m off the final in the mission of tests/scenarios), and then flew a second, unplanned
+  reversal at the fix. A defined racetrack can be checked before it is flown (HLR-FCS-341) and
+  shown to the crew; 20 deg is the planning bank of the turns, and the bank limit (30 deg) holds
+  the circle with the wind behind.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-341 Go-around check and choice of the racetrack
+
+- **Requirement:** Before a go-around is flown, the FMS shall check its whole racetrack against the
+  obstacle map (uploaded and sensed obstacles, with the planner's margins: 25 m around and 15 m
+  above): the climb-out against the obstacles above the altitude at its start, the half circles
+  and the outbound leg against those above the altitude reached at the climb-out's end, and the
+  final from the fix against those above the approach path. It shall try in order the racetrack
+  to the right with the fix 3 km out, to the left, and both with the fix 2 km out, and fly the
+  first one clear; flying another than the first it shall report it (advisory, no crew alert).
+  The side tried first shall be held as route data, the right until routes can name one.
+- **Rationale:** The margins are those every planned leg has (HLR-FCS-143). Turning away from an
+  obstacle beside the final is the first way out; a nearer fix keeps the racetrack short of an
+  obstacle further out. A route that names the side (a valley, a neighbour's airspace) can later
+  set it without changing the check.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-342 Go-around with no racetrack clear
+
+- **Requirement:** When the climb-out is clear and no racetrack is, the FMS shall fly the
+  climb-out, climb to the highest raised top of the obstacles in the way of the racetracks or to
+  the go-around terrain minimum (HLR-FCS-343), when higher than the missed-approach altitude and
+  at most 300 m above the origin, hover at the climb-out's end, and show the caution FMS GA
+  STRAIGHT (with its aural alert) until a new path or mission.
+- **Rationale:** Straight ahead is the way the final approach already cleared; the hover above
+  what blocks the turns leaves the way back to the crew. The caution is not FMS NO PATH: the
+  aircraft is not stopped where the go-around began, and the crew must know it went on.
+- **Allocation:** P0, P2 (alert)
+- **DAL:** A
+
+### HLR-FCS-343 Go-around terrain minimum
+
+- **Requirement:** A route's landing point shall carry the go-around terrain minimum (its minimum
+  safe altitude field, ICD avionics-buses.md section 3): the highest terrain under any of the
+  racetracks (in a 20 m/s wind, either side of the final) plus 50 m, the obstacle clearance of a
+  missed approach's final phase. A racetrack shall be clear only when the altitude reached at the
+  climb-out's end is at or above that minimum. A route without it (manual routes, mission files,
+  terrain check off, the grids not holding the racetracks' area) shall have the racetrack checked
+  against the obstacles only, and the FMS shall report that the go-around's terrain was not
+  checked (advisory and the mission telemetry, no crew alert); its value shall be checked as any
+  minimum safe altitude (HLR-FCS-252) and shall refuse the route only out of that range.
+- **Rationale:** The flight computers hold no terrain: the ground station plans the route over
+  its terrain data and sends minima (HLR-FCS-255). The landing point's minimum was unused, so it
+  carries the go-around's without a change of the route message. The en-route clearance (300 m)
+  would put every racetrack near the ground below it, so every go-around would go straight ahead;
+  a missed approach is flown on a known path at a low speed, where ICAO PANS-OPS keeps 50 m.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-344 Go-around among sensed obstacles
+
+- **Requirement:** While a go-around's racetrack is flown, each change of the sensed obstacles
+  shall have the rest of it checked again (HLR-FCS-341); when a sensed obstacle is in the way the
+  FMS shall hover, climbing to the go-around's altitude, and report the go-around blocked. A new
+  path that ends at the same landing point shall not restart the go-around flown.
+- **Rationale:** The racetrack was clear of what was known when it started; the vision computer
+  can see more on the way. A plan begun on the approach and finished in the go-around must not
+  make the go-around start again from where the aircraft is.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -4157,10 +4239,25 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   footprint, the aircraft lower than 15 m above its top, ground speed above 3 m/s), when the FMS
   is avoiding a sensed obstacle (HLR-FCS-305, HLR-FCS-306) or when a kept obstacle is left out of
   the map (HLR-FCS-304), and end 3 s after none of these holds, with the hysteresis, minimum
-  on-time and minimum off-time of HLR-FCS-311.
+  on-time and minimum off-time of HLR-FCS-311. It shall come on once per obstacle (HLR-FCS-345).
 - **Rationale:** The crew must know at once that the aircraft is about to turn or stop, and why;
   in flight by hand it is their only cue of an obstacle not on the map.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-345 OBSTACLE AHEAD once per obstacle
+
+- **Requirement:** OBSTACLE AHEAD shall come on once for each kept sensed obstacle: not again for
+  an obstacle it has already been on for, as the obstacle's box grows (in place or into a new box
+  for the same identity) or as the FMS plans round it again; it shall come on for a kept obstacle
+  it has not been on for, and for more obstacles left out of the map than when it was last on.
+  An obstacle forgotten (2 km away) and seen again is a new one. While on, the caution stays on
+  for any obstacle ahead, avoided or left out, as HLR-FCS-307 says.
+- **Rationale:** A box grows as more of the obstacle is seen and the FMS plans again each time it
+  crosses the new path: the caution and its voice came again 11.7 s after the first for the same
+  block (docs/design/sensed-obstacles.md section 9), longer than the 1 s off-delay of
+  HLR-FCS-336 can hide. A repeated caution for the same obstacle teaches the crew to ignore it.
+- **Allocation:** FCS P0 (fcs_vis.c, fcs_fms_path.c)
 - **DAL:** B
 
 ### HLR-FCS-308 VISION FAIL

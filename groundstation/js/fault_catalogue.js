@@ -206,6 +206,9 @@ export const FAULT_CATALOGUES = Object.freeze({
       284: { name: 'FLT_VIS_IMPLAUSIBLE', sev: 'ADVISORY', text: 'A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)', detail: 'its identity', alert: '', maint: 'VISION IMPLAUSIBLE' },
       285: { name: 'FLT_VIS_AHEAD', sev: 'CAUTION', text: 'A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)', detail: 'kept sensed obstacle', alert: 'OBSTACLE AHEAD', maint: 'OBSTACLE AHEAD' },
       286: { name: 'FLT_VIS_FULL', sev: 'CAUTION', text: 'A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover', detail: 'sensed obstacles left out', alert: 'OBSTACLE AHEAD', maint: 'VISION MAP FULL' },
+      380: { name: 'FLT_FMS_GA_STRAIGHT', sev: 'CAUTION', text: 'No go-around racetrack is clear of the obstacles or the terrain: the FMS climbs straight ahead to a safe altitude and hovers there', detail: 'first obstacle in the way of a racetrack (255: the terrain)', alert: 'FMS GA STRAIGHT', maint: 'FMS GA STRAIGHT' },
+      381: { name: 'FLT_FMS_GA_OTHER', sev: 'ADVISORY', text: 'The first go-around racetrack (to the right, the re-entry fix 3 km out) is not clear: another is flown', detail: 'way flown (2 left, 3 right with the nearer fix, 4 left with the nearer fix)', alert: '', maint: 'FMS GA OTHER SIDE' },
+      382: { name: 'FLT_FMS_GA_NO_TERRAIN', sev: 'ADVISORY', text: 'Go-around flown without a terrain check: the route declares no go-around terrain minimum (manual route, or terrain check off)', detail: 'none', alert: '', maint: 'FMS GA TERRAIN NOT CHECKED' },
     }),
   }),
   hal_bus: Object.freeze({

@@ -366,13 +366,36 @@
 #define PLN_STEEP_VS 1.5f
 
 /**
- * Length of the go-around climb-out checked against the obstacles, m.
+ * Longest climb-out of a go-around before its first turn, m.
  *
- * The climb of FMS_MA_HGT (150 m) at the FMS climb rate (4 m/s) and FMS_MA_SPD (30 m/s) takes 1125
- * m along the final track. Valid range 100.0 .. 5000.0 m. Source: analysis: FMS_MA_HGT,
- * FMS_CLIMB_MAX, FMS_MA_SPD.
+ * The climb of FMS_MA_HGT (150 m) at the planner's climb, PLN_CLIMB_K (75 %) of the FMS climb rate
+ * (4 m/s), at FMS_MA_SPD (30 m/s) takes 1500 m along the final track; a slower climb (one engine
+ * out) goes on in the turns, whose obstacles are counted from the altitude reached. Valid range
+ * 100.0 .. 5000.0 m. Source: analysis: FMS_MA_HGT, FMS_CLIMB_MAX, PLN_CLIMB_K, FMS_MA_SPD,
+ * docs/design/obstacle-avoidance.md section 9.
  */
-#define PLN_GA_LEN 1200.0f
+#define PLN_GA_LEN 1500.0f
+
+/**
+ * Distance before the landing point of the nearer re-entry fix of a go-around, m.
+ *
+ * Tried when no racetrack to the fix FMS_FIX_DIST (3 km) out is clear: the second half circle 1 km
+ * nearer. Re-entered at the missed-approach level 150 m above the landing point, the approach path
+ * there is 260 m above it, so the final starts level and joins the path from below. Valid range
+ * 1000.0 .. 3000.0 m. Source: analysis: fcs_fms_app_height, FMS_MA_HGT,
+ * docs/design/obstacle-avoidance.md section 9.
+ */
+#define PLN_GA_FIX_NEAR 2000.0f
+
+/**
+ * Pieces of a go-around half circle checked against the obstacles, count.
+ *
+ * Each piece is checked as the triangle of its chord and the tangents at its ends, which holds the
+ * arc: 15 deg pieces stand out of the arc by at most 0.9 % of the radius (3 m at 343 m), inside the
+ * 5 m the margin keeps free. Valid range 4 .. 64 count. Source: analysis:
+ * docs/design/obstacle-avoidance.md section 9.
+ */
+#define PLN_GA_ARC_N 12u
 
 /**
  * Path points in one telemetry frame, count.
@@ -402,6 +425,7 @@ AZOS_STATIC_ASSERT(((PLN_OPS_STEP) >= 100u) && ((PLN_OPS_STEP) <= 1000000u), prm
 AZOS_STATIC_ASSERT((PLN_OPS_MAX) >= 1000u, prm_PLN_OPS_MAX);
 AZOS_STATIC_ASSERT(((PLN_UNIT_OPS) >= 1u) && ((PLN_UNIT_OPS) <= 1000000u), prm_PLN_UNIT_OPS);
 AZOS_STATIC_ASSERT(((PLN_OBST_WAIT_MS) >= 100u) && ((PLN_OBST_WAIT_MS) <= 60000u), prm_PLN_OBST_WAIT_MS);
+AZOS_STATIC_ASSERT(((PLN_GA_ARC_N) >= 4u) && ((PLN_GA_ARC_N) <= 64u), prm_PLN_GA_ARC_N);
 AZOS_STATIC_ASSERT(((PLN_TLM_PAGE) >= 1u) && ((PLN_TLM_PAGE) <= 48u), prm_PLN_TLM_PAGE);
 AZOS_STATIC_ASSERT(((PLN_TLM_HOLD_MS) >= 25u) && ((PLN_TLM_HOLD_MS) <= 5000u), prm_PLN_TLM_HOLD_MS);
 

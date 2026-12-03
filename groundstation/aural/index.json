@@ -460,6 +460,12 @@
    "text": "MON FAIL",
    "level": "caution",
    "words": "mon fail"
+  },
+  {
+   "clip": "fms-ga-straight",
+   "text": "FMS GA STRAIGHT",
+   "level": "caution",
+   "words": "F M S ga straight"
   }
  ]
 }

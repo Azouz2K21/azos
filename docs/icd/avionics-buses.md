@@ -397,9 +397,19 @@ the order of its CRC (`fcs_fms_route_crc`):
 | 0 | 4 | Latitude (`pos.lat`) | s32 | position code, within ±89 deg |
 | 4 | 4 | Longitude (`pos.lon`) | s32 | position code |
 | 8 | 4 | Altitude (`alt_cm`) | s32 | cm above mean sea level, −500 m to 6000 m |
-| 12 | 4 | Minimum safe altitude of the leg to this waypoint (`msa_cm`) | s32 | cm above mean sea level, −500 m to 6000 m; 0x80000000 (`HAL_ROUTE_MSA_NONE`): none declared |
+| 12 | 4 | Minimum safe altitude of the leg to this waypoint (`msa_cm`); at the landing point, the go-around terrain minimum | s32 | cm above mean sea level, −500 m to 6000 m; 0x80000000 (`HAL_ROUTE_MSA_NONE`): none declared |
 | 16 | 2 | Ground speed on the leg to this waypoint (`spd_cms`) | u16 | cm/s, 5 to 75 m/s |
 | 18 | 1 | Type (`type`) | u8 | 0 fly-by, 1 fly-over, 2 hover, 3 landing point (last) |
+
+At the landing point (type 3) `msa_cm` is not a minimum of the approach: it is the go-around
+terrain minimum, the highest terrain under any go-around racetrack the flight computers may fly
+from the final plus the go-around clearance (HLR-FCS-343; the simulator's planner fills it from
+its terrain grids with `route terrain on`, `sim/route_plan.c`). A racetrack whose turns would be
+below it is not flown: the go-around climbs straight ahead to it. `HAL_ROUTE_MSA_NONE` means the
+loader did not check the terrain there (manual routes, mission files and older loaders): the
+racetrack is flown with the obstacles checked and the status says the terrain was not
+(`FLT_FMS_GA_NO_TERRAIN`). A value out of −500 m to 6000 m refuses the route like any other
+minimum; a value in range is accepted whatever the approach's altitudes, the CRC covering it.
 
 The reference point is the departure: the centre of the frame of the route's obstacle list
 (below) and, with its elevation, the datum of the obstacle heights and the departure aerodrome

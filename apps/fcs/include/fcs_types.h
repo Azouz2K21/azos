@@ -158,6 +158,7 @@ typedef enum {
     /* Lane monitors (docs/design/lane-monitor.md) */
     CAS_MON_TRIP,      /**< A lane monitor has tripped: that lane is cut off (FLT_MON_TRIP). */
     CAS_MON_FAIL,      /**< A lane monitor is not able to check (FLT_MON_FAIL). */
+    CAS_FMS_GA_STRAIGHT, /**< No go-around racetrack clear: straight ahead to a safe altitude, then hover (FLT_FMS_GA_STRAIGHT). */
     CAS_COUNT
 } fcs_cas_t;
 

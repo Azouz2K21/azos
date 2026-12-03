@@ -95,7 +95,8 @@ typedef struct {
     hal_geo_t pos;    /**< Position, WGS-84. */
     azos_s32 alt_cm;  /**< Altitude above mean sea level, cm. */
     azos_s32 msa_cm;  /**< Minimum safe altitude of the leg to this waypoint above mean sea level,
-                           cm; HAL_ROUTE_MSA_NONE when the loader declares none. */
+                           cm; at the landing point the go-around terrain minimum (HLR-FCS-343);
+                           HAL_ROUTE_MSA_NONE when the loader declares none. */
     azos_u16 spd_cms; /**< Ground speed on the leg to this waypoint, cm/s. */
     azos_u8 type;     /**< HAL_WPT_*. */
     azos_u8 pad;      /**< Alignment (zero): the waypoint is 20 bytes. */

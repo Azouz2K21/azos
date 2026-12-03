@@ -988,7 +988,9 @@ static const prm_row_t k_param_rows[] = {
     { "PLN_PROX_V", (double)(PLN_PROX_V), 10.0, 0.0, 15.0, 1 },
     { "PLN_PROX_CUE", (double)(PLN_PROX_CUE), 0.5, 0.1, 1.0, 1 },
     { "PLN_STEEP_VS", (double)(PLN_STEEP_VS), 1.5, 0.5, 4.0, 1 },
-    { "PLN_GA_LEN", (double)(PLN_GA_LEN), 1200.0, 100.0, 5000.0, 1 },
+    { "PLN_GA_LEN", (double)(PLN_GA_LEN), 1500.0, 100.0, 5000.0, 1 },
+    { "PLN_GA_FIX_NEAR", (double)(PLN_GA_FIX_NEAR), 2000.0, 1000.0, 3000.0, 1 },
+    { "PLN_GA_ARC_N", (double)(PLN_GA_ARC_N), 12.0, 4.0, 64.0, 0 },
     { "PLN_TLM_PAGE", (double)(PLN_TLM_PAGE), 8.0, 1.0, 48.0, 0 },
     { "PLN_TLM_HOLD_MS", (double)(PLN_TLM_HOLD_MS), 500.0, 25.0, 5000.0, 0 },
     { "PWR_INT_V", (double)(PWR_INT_V), 16.0, 0.0, 28.0, 1 },
@@ -3801,6 +3803,8 @@ static const prm_row_t k_param_rows[] = {
     { "RPL_DEP_SKIP_M", (double)(RPL_DEP_SKIP_M), 1000.0, 0.0, 5000.0, 2 },
     { "RPL_APP_SKIP_M", (double)(RPL_APP_SKIP_M), 300.0, 0.0, 2000.0, 2 },
     { "RPL_PROFILE_STEP_M", (double)(RPL_PROFILE_STEP_M), 250.0, 50.0, 2000.0, 2 },
+    { "RPL_GA_CLR_M", (double)(RPL_GA_CLR_M), 50.0, 15.0, 300.0, 2 },
+    { "RPL_GA_WIND_MS", (double)(RPL_GA_WIND_MS), 20.0, 0.0, 40.0, 2 },
     { "RPL_PERF_HEIGHT_M", (double)(RPL_PERF_HEIGHT_M), 300.0, 50.0, 1000.0, 2 },
     { "RPL_HOVER_HEIGHT_M", (double)(RPL_HOVER_HEIGHT_M), 30.0, 5.0, 200.0, 2 },
     { "RPL_MARGIN_MIN", (double)(RPL_MARGIN_MIN), 5.0, 0.0, 50.0, 2 },
@@ -4273,6 +4277,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4184u
+#define PRM_ROWS 4188u
 
 #endif /* PARAMS_TABLE_H */

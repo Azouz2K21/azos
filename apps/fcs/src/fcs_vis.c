@@ -684,10 +684,10 @@ static azos_f32 box_dist(const fcs_vis_box_t *k, const fcs_vis_nav_t *nav)
 /**
  * @brief Forget a kept obstacle.
  *
- * @llr LLR-FCS-FVS-024 drop_box shall remove kept obstacle i, moving the last one into its place,
- *      and fix the identities that refer to them: those of i unconfirmed again, those of the last
- *      one to i.
- * @trace HLR-FCS-303
+ * @llr LLR-FCS-FVS-024 drop_box shall remove kept obstacle i, moving the last one into its place
+ *      with its mark of OBSTACLE AHEAD told, and fix the identities that refer to them: those of i
+ *      unconfirmed again, those of the last one to i.
+ * @trace HLR-FCS-303, HLR-FCS-345
  */
 static void drop_box(fcs_vis_t *v, azos_u8 i)
 {
@@ -696,6 +696,8 @@ static void drop_box(fcs_vis_t *v, azos_u8 i)
     azos_u32 t;
     s->box[i] = s->box[last];
     (void)memset(&s->box[last], 0, sizeof(s->box[last]));
+    v->told[i] = v->told[last];
+    v->told[last] = 0u;
     s->n = last;
     for (t = 0u; t < FVS_TRK_MAX; t++) {
         fcs_vis_trk_t *k = &v->trk[t];
@@ -714,9 +716,9 @@ static void drop_box(fcs_vis_t *v, azos_u8 i)
  *
  * @llr LLR-FCS-FVS-025 keep shall grow the first kept obstacle the report meets (meets, grow) and
  *      return it; otherwise add the report as a new kept obstacle (its top by top_of) and return
- *      it, after forgetting, when FVS_BOX_MAX are kept, the one farthest from the aircraft; a
- *      change of the set shall be recorded (set_changed).
- * @trace HLR-FCS-303
+ *      it, not told by OBSTACLE AHEAD, after forgetting, when FVS_BOX_MAX are kept, the one
+ *      farthest from the aircraft; a change of the set shall be recorded (set_changed).
+ * @trace HLR-FCS-303, HLR-FCS-345
  */
 static azos_u8 keep(fcs_vis_t *v, const hal_vis_obst_t *o, const fcs_vis_nav_t *nav)
 {
@@ -754,6 +756,7 @@ static azos_u8 keep(fcs_vis_t *v, const hal_vis_obst_t *o, const fcs_vis_nav_t *
         k->id = o->id;
         k->open = ((o->flags & (azos_u8)HAL_VIS_OF_OPEN) != 0u) ? 1u : 0u;
         idx = s->n;
+        v->told[idx] = 0u;
         s->n++;
         set_changed(s);
     }
@@ -1020,7 +1023,10 @@ static void sense(fcs_vis_t *v, const fcs_vis_msg_t *m, const fcs_vis_nav_t *nav
                         set_changed(&v->set);
                     }
                     if (!fits) {
+                        /* the same obstacle grown beyond its box: what the crew was told goes with it */
+                        azos_u8 told = v->told[k->box - 1u];
                         k->box = (azos_u8)(keep(v, o, nav) + 1u);
+                        v->told[k->box - 1u] = (azos_u8)(v->told[k->box - 1u] | told);
                     }
                 } else if (believed(k, o, meet, m->t_ms)) {
                     k->box = (azos_u8)(keep(v, o, nav) + 1u);
@@ -1065,14 +1071,15 @@ static azos_bool slab(azos_f32 p, azos_f32 d, azos_f32 half, azos_f32 *t0, azos_
 /**
  * @brief Whether a kept obstacle is ahead.
  *
- * @llr LLR-FCS-FVS-030 ahead_check shall set ahead, with the obstacle, when with a valid position
+ * @llr LLR-FCS-FVS-030 ahead_check shall set ahead, with the obstacle (the first not yet told by
+ *      OBSTACLE AHEAD, else the first), when with a valid position
  *      and altitude and a ground speed above FVS_AHEAD_V the ground track over the next
  *      FVS_AHEAD_S passes within FVS_AHEAD_D_M of a kept obstacle's footprint while the aircraft
  *      is lower than its top plus FVS_AHEAD_H_M; and clear it otherwise. While ahead is set (from
  *      the last step) the test shall use FVS_AHEAD_D_M and FVS_AHEAD_H_M larger by
  *      FVS_AHEAD_HYST_M, FVS_AHEAD_S longer by FVS_AHEAD_HYST_S and FVS_AHEAD_V lower by
  *      FVS_AHEAD_V_HYST.
- * @trace HLR-FCS-307, HLR-FCS-311
+ * @trace HLR-FCS-307, HLR-FCS-311, HLR-FCS-345
  */
 static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
 {
@@ -1090,7 +1097,7 @@ static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
     }
     v->ahead = AZOS_FALSE;
     if (nav->pos_ok && nav->alt_ok && (gs > v_min)) {
-        for (i = 0u; (i < v->set.n) && !v->ahead; i++) {
+        for (i = 0u; i < v->set.n; i++) {
             const fcs_vis_box_t *k = &v->set.box[i];
             if (nav->alt < (k->top + h_m)) {
                 azos_f32 dn = 0.0f;
@@ -1110,8 +1117,10 @@ static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
                 da = ((nav->vn * c) + (nav->ve * s)) * look;
                 dc = ((nav->ve * c) - (nav->vn * s)) * look;
                 if (slab(pa, da, k->half_len + d_m, &t0, &t1) && slab(pc, dc, k->half_wid + d_m, &t0, &t1)) {
+                    if (!v->ahead || ((v->told[v->ahead_box] != 0u) && (v->told[i] == 0u))) {
+                        v->ahead_box = i;
+                    }
                     v->ahead = AZOS_TRUE;
-                    v->ahead_box = i;
                 }
             }
         }
@@ -1199,17 +1208,37 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
  * @brief OBSTACLE AHEAD and the obstacles left out of the map, after the flight-management step.
  *
  * @llr LLR-FCS-FVS-034 fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, by a latch
- *      (latch_step) set while an obstacle is ahead (ahead_check), the flight management is avoiding
- *      a sensed obstacle or a kept obstacle was left out of the map, released when none of these
- *      has held for FVS_AHEAD_HOLD_MS, on at least FVS_AHEAD_MIN_ON_MS and off at least
- *      FVS_AHEAD_MIN_OFF_MS; and FVS_FLT_FULL, with the number left out, while any is.
- * @trace HLR-FCS-304, HLR-FCS-307, HLR-FCS-311
+ *      (latch_step) set while an obstacle not yet told is ahead (ahead_check), the flight
+ *      management is avoiding a sensed obstacle not yet told (the kept obstacle it gives; one
+ *      beyond the kept ones counts as not told) or more kept obstacles are left out of the map
+ *      than when it was last told; released when no obstacle is ahead, avoided or left out for
+ *      FVS_AHEAD_HOLD_MS, on at least FVS_AHEAD_MIN_ON_MS and off at least FVS_AHEAD_MIN_OFF_MS;
+ *      and FVS_FLT_FULL, with the number left out, while any is.
+ * @llr LLR-FCS-FVS-047 While FVS_FLT_AHEAD is on, the kept obstacle ahead and the one avoided shall
+ *      be marked told, and the number left out recorded; with none left out that number shall
+ *      be 0.
+ * @trace HLR-FCS-304, HLR-FCS-307, HLR-FCS-311, HLR-FCS-345
  */
-void fcs_vis_alert(fcs_vis_t *v, azos_bool fms_avoiding, azos_u8 left_out)
+void fcs_vis_alert(fcs_vis_t *v, azos_bool fms_avoiding, azos_u8 avoid_box, azos_u8 left_out)
 {
-    azos_bool cond = v->ahead || fms_avoiding || (left_out > 0u);
-    latch_step(&v->ahead_l, cond, !cond, (azos_u16)FMS_STEPS(FVS_AHEAD_HOLD_MS), (azos_u16)FMS_STEPS(FVS_AHEAD_MIN_ON_MS),
+    azos_bool known = avoid_box < v->set.n;
+    azos_bool any = v->ahead || fms_avoiding || (left_out > 0u);
+    azos_bool fresh = (v->ahead && (v->told[v->ahead_box] == 0u)) ||
+                      (fms_avoiding && (!known || (v->told[avoid_box] == 0u))) || (left_out > v->out_told);
+    latch_step(&v->ahead_l, fresh, !any, (azos_u16)FMS_STEPS(FVS_AHEAD_HOLD_MS), (azos_u16)FMS_STEPS(FVS_AHEAD_MIN_ON_MS),
                (azos_u16)FMS_STEPS(FVS_AHEAD_MIN_OFF_MS));
+    if (v->ahead_l.on != 0u) {
+        if (v->ahead) {
+            v->told[v->ahead_box] = 1u;
+        }
+        if (fms_avoiding && known) {
+            v->told[avoid_box] = 1u;
+        }
+        v->out_told = (left_out > v->out_told) ? left_out : v->out_told;
+    }
+    if (left_out == 0u) {
+        v->out_told = 0u;
+    }
     fault(v, FVS_FLT_AHEAD, v->ahead_box, v->ahead_l.on != 0u);
     fault(v, FVS_FLT_FULL, left_out, left_out > 0u);
 }

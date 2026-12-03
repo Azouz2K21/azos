@@ -66,12 +66,42 @@ typedef enum {
     FMS_FLT_NO_PATH,        /**< No path round or over the obstacles (or path too long, or the work
                                  limit). detail: waypoint. */
     FMS_FLT_PROXIMITY,      /**< Closer to an obstacle than PLN_PROX_D. detail: obstacle. */
-    FMS_FLT_GA_BLOCKED,     /**< Go-around climb-out blocked by an obstacle: hover. detail: obstacle. */
+    FMS_FLT_GA_BLOCKED,     /**< Go-around climb-out blocked by an obstacle (or the rest of the go-around
+                                 by a sensed one found during it): hover. detail: obstacle. */
     FMS_FLT_ROUTE_TERRAIN,  /**< Upload rejected: a leg below its minimum safe altitude. detail: waypoint. */
     FMS_FLT_BELOW_MSA,      /**< In a mission, below the minimum safe altitude of the active leg. detail: waypoint. */
     FMS_FLT_FUEL_DEST,      /**< Fuel predicted at the destination below the final reserve. */
+    FMS_FLT_GA_STRAIGHT,    /**< No go-around racetrack clear: climb straight ahead to a safe altitude
+                                 and hover there. detail: obstacle, FMS_GA_TERRAIN for the terrain. */
+    FMS_FLT_GA_OTHER,       /**< The first go-around racetrack tried was not clear: another is flown.
+                                 detail: the way flown (FMS_GA_*). */
+    FMS_FLT_GA_NO_TERRAIN,  /**< Go-around flown without a terrain check: the route declares no
+                                 go-around terrain minimum. */
     FMS_FLT_COUNT
 } fcs_fms_flt_t;
+
+/** Ways of a go-around (fcs_fms_t::ga_way), in the order they are tried (fcs_fms_ga_plan). */
+enum {
+    FMS_GA_NONE = 0,     /**< No go-around planned. */
+    FMS_GA_RIGHT,        /**< Racetrack to the right, the re-entry fix FMS_FIX_DIST out. */
+    FMS_GA_LEFT,         /**< Racetrack to the left, the same fix. */
+    FMS_GA_RIGHT_NEAR,   /**< Racetrack to the right, the re-entry fix PLN_GA_FIX_NEAR out. */
+    FMS_GA_LEFT_NEAR,    /**< Racetrack to the left, that fix. */
+    FMS_GA_STRAIGHT,     /**< No racetrack clear: straight ahead to a safe altitude, then hover. */
+    FMS_GA_BLOCKED       /**< The climb-out blocked: hover where the go-around began, climbing. */
+};
+
+/** Detail of FMS_FLT_GA_STRAIGHT and FMS_FLT_GA_BLOCKED when the terrain is in the way. */
+#define FMS_GA_TERRAIN AZOS_U8_MAX
+
+/** Segments of a go-around flown (fcs_fms_t::ga_seg). */
+enum {
+    FMS_GA_SEG_NONE = 0, /**< Not flying a go-around's segments (hover, or no go-around). */
+    FMS_GA_SEG_CLIMB,    /**< Climb-out straight ahead along the final track. */
+    FMS_GA_SEG_TURN1,    /**< First half circle, onto the outbound leg. */
+    FMS_GA_SEG_OUT,      /**< Outbound leg, parallel to the final track. */
+    FMS_GA_SEG_TURN2     /**< Second half circle, onto the final track at the re-entry fix. */
+};
 
 /** Gate bits of the unstable-approach fault detail. */
 enum {
@@ -171,7 +201,11 @@ enum {
     FMS_F2_MSA = 1u << 0,                /**< The active leg has a minimum safe altitude (msa). */
     FMS_F2_BELOW_MSA = FMS_F2_MSA << 1u, /**< Below the minimum that applies now (min_alt), tolerance and time passed. */
     FMS_F2_FUEL = FMS_F2_BELOW_MSA << 1u, /**< fuel_dest and fuel_res are a prediction. */
-    FMS_F2_FUEL_LOW = FMS_F2_FUEL << 1u  /**< The prediction is below the final reserve, time passed. */
+    FMS_F2_FUEL_LOW = FMS_F2_FUEL << 1u, /**< The prediction is below the final reserve, time passed. */
+    FMS_F2_GA_LEFT = FMS_F2_FUEL_LOW << 1u, /**< The go-around racetrack is to the left. */
+    FMS_F2_GA_NEAR = FMS_F2_GA_LEFT << 1u,  /**< Its re-entry fix is PLN_GA_FIX_NEAR out. */
+    FMS_F2_GA_STRAIGHT = FMS_F2_GA_NEAR << 1u, /**< Go-around straight ahead to a safe altitude (no racetrack clear). */
+    FMS_F2_GA_NO_TERR = FMS_F2_GA_STRAIGHT << 1u /**< The go-around's terrain was not checked (no minimum declared). */
 };
 
 /** Flight-management telemetry (part of the P0 telemetry). */
@@ -340,7 +374,26 @@ typedef struct {
     azos_f32 fix_n, fix_e;       /**< Re-entry fix, m. */
     azos_bool reentry;           /**< Final approach after a go-around (missed-approach level). */
     azos_f32 fin_un, fin_ue;     /**< Final approach track when the go-around began. */
-    azos_bool ga_hold;           /**< Last go-around flown: hover at the missed-approach level. */
+    azos_bool ga_hold;           /**< Hover in the go-around: after the last one, at the end of a
+                                      straight climb-out, or the climb-out blocked. */
+    azos_u8 ga_way;              /**< The go-around planned (FMS_GA_*). */
+    azos_u8 ga_seg;              /**< Its segment flown (FMS_GA_SEG_*). */
+    azos_f32 ga_len;             /**< Length of its climb-out, m. */
+    azos_f32 ga_r;               /**< Radius of its half circles, m. */
+    azos_f32 ga_dir;             /**< Side of its racetrack: 1 right, -1 left. */
+    azos_f32 ga_fix;             /**< Distance of its re-entry fix before the landing point, m. */
+    azos_f32 ga_alt;             /**< Its altitude target, m above mean sea level. */
+    azos_f32 ga_zb;              /**< Lowest altitude assumed after the climb-out, m above the map's
+                                      origin elevation (obstacles below it do not count there). */
+    azos_f32 ga_an, ga_ae;       /**< Start of its climb-out in the flight frame, m. */
+    hal_geo_t ga_ag;             /**< The same, WGS-84. */
+    fcs_pt_t ga_ua;              /**< The same in the frame of the route's reference point, m. */
+    azos_bool ga_tmin_ok;        /**< The route declares a go-around terrain minimum (the landing
+                                      point's msa_cm). */
+    azos_f32 ga_tmin;            /**< That minimum, m above mean sea level. */
+    azos_f32 ga_pref;            /**< Side of the first racetrack tried: 1 right. Hook for a side
+                                      the route would name; no route gives one yet. */
+    azos_u32 ga_ops;             /**< Operations of the last go-around check. */
     azos_bool oei_land;          /**< Landing hover stable with one engine out: FMS descent. */
     azos_bool elev_ok;           /**< elev valid (route loaded, elevation monitor not tripped). */
     azos_bool elev_bad;          /**< Elevation monitor tripped for the loaded route. */
@@ -418,9 +471,25 @@ typedef struct {
     azos_bool sen_avoid;         /**< Avoiding a sensed obstacle: a plan started because the path
                                       flown crossed one and not yet done, or the hold it caused. */
     azos_f32 sen_d;              /**< Distance along the path flown to the first sensed obstacle it crosses, m (-1: none). */
+    azos_u8 sen_box;             /**< The kept sensed obstacle avoided (its index in the kept set;
+                                      AZOS_U8_MAX: none known). */
     azos_u16 page_timer;         /**< Steps the telemetry page has been shown. */
     azos_u8 page;                /**< Telemetry page shown. */
 } fcs_fms_t;
+
+/** The places of a go-around racetrack (fcs_fms_ga_geo), in one frame. The climb-out runs from a
+ *  to b along the final track u; the first half circle (centre c1) ends at b2, the outbound leg
+ *  runs from b2 to f2 parallel to the final track, and the second half circle (centre c2) ends at
+ *  the re-entry fix fx on the final track, the landing point l ahead. */
+typedef struct {
+    fcs_pt_t a, b, c1, b2, f2, c2, fx, l;
+    fcs_pt_t u;        /**< Final track, unit vector. */
+    fcs_pt_t s;        /**< Unit vector across it toward the racetrack's side. */
+    azos_f32 r;        /**< Radius of the half circles, m. */
+    azos_f32 dir;      /**< 1 right, -1 left. */
+    azos_f32 len;      /**< Climb-out length, m. */
+    azos_f32 out_len;  /**< Outbound leg length, m (negative: the fix is beyond the climb-out). */
+} fcs_ga_geo_t;
 
 /** Turn plan of a fly-by waypoint (fcs_fms_turn_plan). */
 typedef struct {
@@ -458,7 +527,13 @@ void fcs_fms_path_step(fcs_fms_t *f, const fcs_fms_in_t *in);
 void fcs_fms_path_engage(fcs_fms_t *f, const fcs_fms_in_t *in, azos_bool first);
 azos_bool fcs_fms_path_hold(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out);
 void fcs_fms_prox(fcs_fms_t *f, const fcs_fms_in_t *in, azos_bool engaged);
-azos_bool fcs_fms_ga_clear(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 un, azos_f32 ue);
+azos_f32 fcs_fms_ga_radius(azos_f32 wind);
+azos_f32 fcs_fms_ga_grad(azos_bool oei);
+void fcs_fms_ga_geo(fcs_pt_t a, fcs_pt_t l, fcs_pt_t u, azos_f32 len, azos_f32 dir, azos_f32 fix, azos_f32 r,
+                    fcs_ga_geo_t *g);
+azos_f32 fcs_fms_ga_covered(fcs_pt_t c, fcs_pt_t start, azos_f32 dir, fcs_pt_t p);
+void fcs_fms_ga_plan(fcs_fms_t *f, const fcs_fms_in_t *in);
+azos_bool fcs_fms_ga_rest_clear(fcs_fms_t *f, const fcs_fms_in_t *in);
 void fcs_fms_path_tlm(fcs_fms_t *f);
 
 #endif /* FCS_FMS_H */

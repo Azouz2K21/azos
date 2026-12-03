@@ -152,6 +152,28 @@
  */
 #define RPL_PROFILE_STEP_M 250.0
 
+/**
+ * Clearance over the highest terrain under the go-around racetracks, for the go-around terrain
+ * minimum, m.
+ *
+ * The obstacle clearance of the final phase of a missed approach (ICAO PANS-OPS Doc 8168, 50 m),
+ * more than the 15 m the flight computers keep over an obstacle (PLN_V_CLR) because the terrain
+ * grids are coarser; with level ground it leaves the racetrack, 130 m above the landing point at
+ * its turns, 80 m of terrain rising under it. Valid range 15.0 .. 300.0 m. Source: assumed. Status:
+ * assumed.
+ */
+#define RPL_GA_CLR_M 50.0
+
+/**
+ * Wind assumed for the size of the go-around racetracks whose terrain is checked, m/s.
+ *
+ * The racetrack's radius grows with the wind at the go-around (fcs_fms_ga_radius), unknown when the
+ * route is planned; 20 m/s (534 m) is the strongest of the crosswinds flown in the go-around
+ * scenarios: a racetrack flown in less wind lies inside the area checked. Valid range 0.0 .. 40.0
+ * m/s. Source: assumed. Status: assumed.
+ */
+#define RPL_GA_WIND_MS 20.0
+
 /* ---- Performance ----------------------------------------------------------------------------- */
 
 /**

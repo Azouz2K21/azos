@@ -298,6 +298,20 @@ their cue.
 A unit that never talks (not fitted) gives no caution. VISION FAIL keeps everything kept and
 every uploaded obstacle; the advice says that obstacles not on the map are no longer looked for.
 
+**Once per obstacle (HLR-FCS-345).** OBSTACLE AHEAD comes on for an obstacle the crew has not
+been told of: each kept obstacle carries a mark, set while the caution is on for it (it is ahead,
+or it is the one the flight management avoids: the first the path crosses, `sen_box`). The mark
+stays with the obstacle as its box grows, also into a new box for the same identity, and moves
+with it when another is forgotten; a new obstacle starts without it, and one forgotten (2 km
+away) and seen again is new. So a box that grows across the new path and the plan round it
+again do not bring the caution back; a second obstacle does, even while the first is still in
+view. More obstacles left out of the map than when the caution was last on bring it back too.
+Once on, the caution stays on for any obstacle ahead, avoided or left out, and ends 3 s after
+none is, as before. The CAS off-delay of HLR-FCS-336 (1 s) does not hide a repeat: the latch
+keeps the caution off for at least 2 s, so any repeat comes at least 1 s after the caution has
+left the list and is a new caution with its voice (section 9 measured one 11.7 s after the
+first).
+
 ### 7.1 Debounce of the alerts and the stale-data timeouts (HLR-FCS-311)
 
 A caution that comes on is heard: the aural sequencer sounds a caution's voice message once each
@@ -533,12 +547,14 @@ position and size errors; false detections per flight hour; processing time) are
 - **The proximity hover is the crew's to end** (section 6), also for a sensed box the unit no
   longer reports: releasing it would need the unit to report places seen free, which the report
   does not carry.
-- **A caution can come again for the same obstacle** when its condition comes back after the
-  minimum off-time: OBSTACLE AHEAD for a plan round a grown box (section 9). A condition that
-  comes and goes inside a minimum off-time is not announced at all (a plan done in one step just
-  after the caution ended; a link that fails for 1 to 2 s just after VISION FAIL ended). Tying
-  the caution to the obstacle (announce each kept obstacle once) would remove the first and is
-  not done.
+- **OBSTACLE AHEAD is once per obstacle** (section 7). What it does not tie to an obstacle: an
+  obstacle forgotten and seen again is new; the obstacle the flight management avoids is taken
+  from its map, made from the kept set of the last version it read, so while a plan runs a set
+  that has since dropped an obstacle (2 km away, or the farthest when full) can name another for
+  a few steps; an obstacle beyond the map's room counts as not told. A condition that comes and
+  goes inside a minimum off-time is still not announced at all (a plan done in one step just
+  after the caution ended; a link that fails for 1 to 2 s just after VISION FAIL ended), and
+  VISION FAIL can come again for the same unit after its minimum off-time.
 - **Darkness.** From about 19:36 in the simulator's light the pictures fail the unit's check and
   VISION FAIL comes on; there is no night capability (no infrared camera).
 - **Late obstacles at speed.** The hold alone cannot stop within the stopping distance (360 m at

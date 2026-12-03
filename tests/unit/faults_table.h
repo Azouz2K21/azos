@@ -219,6 +219,9 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_IMPLAUSIBLE", (unsigned long)(FLT_VIS_IMPLAUSIBLE), 284ul, 1, "A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)", "VISION IMPLAUSIBLE" },
     { "fcs", "FLT_VIS_AHEAD", (unsigned long)(FLT_VIS_AHEAD), 285ul, 2, "A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)", "OBSTACLE AHEAD" },
     { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
+    { "fcs", "FLT_FMS_GA_STRAIGHT", (unsigned long)(FLT_FMS_GA_STRAIGHT), 380ul, 2, "No go-around racetrack is clear of the obstacles or the terrain: the FMS climbs straight ahead to a safe altitude and hovers there", "FMS GA STRAIGHT" },
+    { "fcs", "FLT_FMS_GA_OTHER", (unsigned long)(FLT_FMS_GA_OTHER), 381ul, 1, "The first go-around racetrack (to the right, the re-entry fix 3 km out) is not clear: another is flown", "FMS GA OTHER SIDE" },
+    { "fcs", "FLT_FMS_GA_NO_TERRAIN", (unsigned long)(FLT_FMS_GA_NO_TERRAIN), 382ul, 1, "Go-around flown without a terrain check: the route declares no go-around terrain minimum (manual route, or terrain check off)", "FMS GA TERRAIN NOT CHECKED" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -444,6 +447,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 413u
+#define FAULT_ROWS 416u
 
 #endif /* FAULTS_TABLE_H */
