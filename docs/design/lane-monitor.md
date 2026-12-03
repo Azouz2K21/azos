@@ -242,7 +242,7 @@ library has `monitor_runaway_cruise` (category Backup).
 
 ### 13.1 No false trip, and the margins
 
-Every scenario case (179) and every unit case (409) runs with the three monitors active, and
+Every scenario case (180) and every unit case (411) runs with the three monitors active, and
 `tests/mon_watch.c` fails any case in which a monitor trips unless the case says it expects one.
 The cases that expect a trip are the monitor scenarios themselves, the library scenario
 `monitor_runaway_cruise` and, since the band was narrowed, `backup_runaway_cruise` (the scenario
@@ -255,8 +255,10 @@ trips before the lanes stop. That is the band seeing a correct law flying a lost
 changes nothing.
 
 With `AZOS_MON_MEASURE=1` the monitors count their trips without opening a relay, and with
-`AZOS_MON_STATS=<file>` every case writes its margins. Over the 172 other scenario cases, with
-the monitors active (the narrow band, 2026-12-02; 156 of them fly long enough to be watched):
+`AZOS_MON_STATS=<file>` every case writes its margins. Over the 173 other scenario cases, with
+the monitors active (the narrow band, 2026-12-02, measured again with the FMS lead-in point of
+PR #96 on both builds, the same to 0.02 but for one rain mission; 157 of them fly long enough to
+be watched):
 
 | Axis | Largest count of a correct lane (trip at 25) | Case | Largest deviation / edge in flight without a lane failure |
 |---|---|---|---|
@@ -265,7 +267,7 @@ the monitors active (the narrow band, 2026-12-02; 156 of them fly long enough to
 | Pedal | 3 frames | tail rotor drive monitor: pedal steps, engine failures | 0.69 (mission in wind with hover points) |
 | Collective | 1 frame | vision missions: an obstacle close ahead | 0.86 (hot and high: lever through the soft stop) |
 
-33 of the 172 cases count at all, all of them on the rate check for single frames (the
+33 of the 173 cases count at all, all of them on the rate check for single frames (the
 deviation changing by up to 10 times MON_RATE_MAX in one frame when a lane is disconnected or a
 sensor fault is found); none reaches the excursion record at 12. Apart from the two hand-overs,
 no correct lane leaves the band. A jammed swashplate servo, which counted to 9 before the

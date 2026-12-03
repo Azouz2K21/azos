@@ -131,7 +131,7 @@ that does not go with the flight control lanes should be decided together with t
    direct law plus a trim limited in rate plus an augmentation limited in size, and the lanes keep
    their pitch and roll outputs inside the monitor's band about the same follower of their output
    the monitor uses (control-law-design.md section 3.10). The band is 0.2 instead of 0.6 and the
-   trip comes after 125 ms instead of 0.5 s, with no false trip in the 588 test cases. Measured:
+   trip comes after 125 ms instead of 0.5 s, with no false trip in the 591 test cases. Measured:
    - every runaway of the table is caught without the pilot: the reference one (0.05/s) at 1.22
      to 1.43 s, the backup having the actuators at 1.31 to 1.48 s with 7.4 to 7.8 deg of upset;
      from 0.2/s within 0.55 s and 1.9 deg; the scripted pilot recovers all 15 cases;
