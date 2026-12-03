@@ -65,7 +65,12 @@ static void lane_exceedance_faults(const world_t *w)
 /** The engine against its active limits while its unit governs it. */
 static void exceedances(const world_t *w, uint8_t e, const ecu_t *u)
 {
-    bool oei = (u->e.state == (uint8_t)ECU_ENG_OEI) && (u->train == (uint8_t)ECU_TRAIN_NONE);
+    /* the OEI limits apply from the moment the other engine stops delivering power (its torque
+       below ECU_ENGAGE_TQ), not only once the unit has entered its OEI state: the engine is
+       physically alone for the fraction of a second the detection takes */
+    const heli_engine_t *o = &w->heli.eng[1u - e];
+    bool oei = ((u->e.state == (uint8_t)ECU_ENG_OEI) && (u->train == (uint8_t)ECU_TRAIN_NONE)) || !o->lit ||
+               (o->torque < (double)ECU_ENGAGE_TQ);
     const double v[ECUX_N] = { w->heli.eng[e].torque, w->heli.eng[e].n1, w->heli.eng[e].tot };
     const double lim[ECUX_N] = { oei ? (double)ECU_OEI_TQ_MAX : (double)ECU_AEO_TQ_MAX,
                                  oei ? (double)ECU_OEI_N1_MAX : (double)ECU_AEO_N1_MAX,
