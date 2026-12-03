@@ -131,6 +131,7 @@ static const prm_row_t k_param_rows[] = {
     { "BCU_RESET_STUCK_FRAMES", (double)(BCU_RESET_STUCK_FRAMES), 1000.0, 1.0, 65535.0, 0 },
     { "BCU_HANDBACK_FRAMES", (double)(BCU_HANDBACK_FRAMES), 40.0, 1.0, 2000.0, 0 },
     { "BCU_RESUME_FRAMES", (double)(BCU_RESUME_FRAMES), 200.0, 1.0, 65535.0, 0 },
+    { "BCU_RESUME_CONFIRM_FRAMES", (double)(BCU_RESUME_CONFIRM_FRAMES), 4.0, 2.0, 200.0, 0 },
     { "BCU_DIN_SWITCH", (double)(BCU_DIN_SWITCH), 1.0, 1.0, 255.0, 0 },
     { "BCU_DIN_WOW", (double)(BCU_DIN_WOW), 2.0, 1.0, 255.0, 0 },
     { "BCU_DIN_RESET", (double)(BCU_DIN_RESET), 4.0, 1.0, 255.0, 0 },
@@ -4658,6 +4659,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4566u
+#define PRM_ROWS 4567u
 
 #endif /* PARAMS_TABLE_H */

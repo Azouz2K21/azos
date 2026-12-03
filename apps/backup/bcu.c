@@ -695,7 +695,8 @@ static azos_u32 first_act(azos_u32 mask)
  * @llr LLR-BCU-ENG-007 In standby, while no engagement or reset has happened since bcu_init and
  *      for at most BCU_RESUME_FRAMES frames after it, the unit shall engage again when every
  *      actuator is known and latched in backup mode (LLR-BCU-LNK-012) and none has been driven by
- *      a lane for BCU_ENGAGE_FRAMES frames (BCU_FLT_ENGAGE_RESUME, detail: the frame).
+ *      a lane for BCU_RESUME_CONFIRM_FRAMES frames in a row (BCU_FLT_ENGAGE_RESUME, detail: the
+ *      frame).
  * @llr LLR-BCU-ENG-009 In standby, while the reset flag is not sent, BCU_FLT_HANDBACK
  *      (detail: the lowest such actuator) shall be reported when a heard channel has reported
  *      itself latched in backup mode for BCU_HANDBACK_FRAMES frames in a row, and clear after
@@ -740,7 +741,7 @@ static void engage(bcu_t *b)
         } else if (b->armed && !wow && ((azos_u32)b->lost_count >= BCU_ENGAGE_FRAMES)) {
             b->state = (azos_u8)BCU_ST_ENGAGED;
             b->by_pilot = AZOS_FALSE;
-        } else if (b->resume_ok && ((azos_u32)b->resume_count >= BCU_ENGAGE_FRAMES)) {
+        } else if (b->resume_ok && ((azos_u32)b->resume_count >= BCU_RESUME_CONFIRM_FRAMES)) {
             b->state = (azos_u8)BCU_ST_ENGAGED;
             b->by_pilot = AZOS_FALSE;
         } else if ((azos_u32)b->reset_count >= BCU_RESET_FRAMES) {

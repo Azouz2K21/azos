@@ -3918,7 +3918,7 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
 - **Requirement:** Within BCU_RESUME_FRAMES (1 s) of its start, before any engagement or reset,
   the unit shall engage again when every actuator is known and has a heard channel that reports
   itself latched in backup mode (BCU_STS_F_LATCH: engaged or standing by) and none is driven by a
-  lane for BCU_ENGAGE_FRAMES (50 ms). Every engagement in that time, this one and one by the
+  lane for BCU_RESUME_CONFIRM_FRAMES (20 ms) in a row. Every engagement in that time, this one and one by the
   guarded switch, shall set the trims so that the first commands are the measured ram positions
   (HLR-BCU-010).
 - **Rationale:** The engagement is latched in the MCE (IR-MCE-05) as well as in the unit. A unit
@@ -3927,7 +3927,9 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
   drive the actuators. The first build waited for "engaged in backup mode", which a channel that
   stands by does not report: each waited for the other (review finding R1-001). The guarded
   switch is a toggle that normally stays closed after the pilot has selected the backup, and it
-  engages the unit in 20 ms, before the 50 ms of this requirement (R1-002).
+  engages the unit in the same 20 ms (R1-002). The confirmation was 50 ms at first, as for the
+  automatic engagement; nothing drives the rams meanwhile and they drift under load, so it is the
+  four frames of the switch: enough that one to three wrong status frames engage nothing.
 - **Allocation:** `apps/backup` (bcu)
 - **DAL:** A
 

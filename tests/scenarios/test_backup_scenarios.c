@@ -1024,10 +1024,9 @@ static void s_restart_engaged(void)
                      by_switch ? "by the switch (still closed)" : "by itself");
             say_restart(what, &r);
             UT_EQ(W.bcu.n_restarts, 1u);
-            /* taken back: 15 ms for the watchdog, 100 ms of reset, then 50 ms (by itself) or 20 ms
-               (the switch) */
-            UT_ASSERT(r.t_back > 0.0 && r.t_back < (by_switch ? 0.160 : 0.190));
-            UT_ASSERT(r.w.undriven_s < (by_switch ? 0.130 : 0.160));
+            /* taken back: 15 ms for the watchdog, 100 ms of reset, then 20 ms either way */
+            UT_ASSERT(r.t_back > 0.0 && r.t_back < 0.160);
+            UT_ASSERT(r.w.undriven_s < 0.130);
             UT_ASSERT(W.bcu.bcu.resumed && bcu_fault_active(&W.bcu.bcu, BCU_FLT_ENGAGE_RESUME));
             UT_ASSERT((W.bcu.bcu.by_pilot ? 1 : 0) == by_switch);
             UT_ASSERT(bcu_fault_active(&W.bcu.bcu, BCU_FLT_RESTART) && (W.bcu.io.dout & BCU_DOUT_FAULT) == 0u);
@@ -1148,7 +1147,7 @@ static void s_selftest_restarts(void)
     UT_ASSERT(bcu_host_engaged(&W));
     restart_watch(&r, "fault bcu arith1", 3.0, NULL);
     say_restart("wrong answer of the self-test in the hover, engaged", &r);
-    UT_ASSERT(W.bcu.n_restarts == 1u && r.t_back > 0.0 && r.t_back < 0.190 && r.step < 0.02 && !r.w.crashed);
+    UT_ASSERT(W.bcu.n_restarts == 1u && r.t_back > 0.0 && r.t_back < 0.160 && r.step < 0.02 && !r.w.crashed);
     UT_EQ(W.bcu.io.wdg_budget, BCU_RESTARTS_ENGAGED);
     /* engaged, a hard fault: three restarts, each fails its test before a frame is sent; then
        stopped. Every channel stays latched in backup mode and stands by: nothing drives the

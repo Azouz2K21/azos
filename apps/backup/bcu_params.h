@@ -388,6 +388,19 @@
  */
 #define BCU_RESUME_FRAMES 200u
 
+/**
+ * Frames in a row with every actuator latched in backup mode and none driven by a lane before a
+ * unit that has just started takes the engagement back (20 ms), frames.
+ *
+ * the rams are not driven while the unit is away and drift under their loads (0.065 of the half
+ * stroke at the tail in 141 ms in the hover), so every frame counts. The 50 ms of BCU_ENGAGE_FRAMES
+ * are there to outlast the 25 ms an MCE channel waits for its lane; here the channels are latched,
+ * which is not a matter of timing. Four frames, as for the guarded switch: one, two or three status
+ * frames that pass their CRC with wrong flags, from all twelve channels at once, engage nothing.
+ * Valid range 2 .. 200 frames. Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_RESUME_CONFIRM_FRAMES 4u
+
 /* ---- Discretes ------------------------------------------------------------------------------- */
 
 /**
@@ -881,6 +894,7 @@ AZOS_STATIC_ASSERT(((BCU_LINK_BAD_FRAMES) >= 1u) && ((BCU_LINK_BAD_FRAMES) <= 25
 AZOS_STATIC_ASSERT(((BCU_RESET_STUCK_FRAMES) >= 1u) && ((BCU_RESET_STUCK_FRAMES) <= 65535u), prm_BCU_RESET_STUCK_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_HANDBACK_FRAMES) >= 1u) && ((BCU_HANDBACK_FRAMES) <= 2000u), prm_BCU_HANDBACK_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_RESUME_FRAMES) >= 1u) && ((BCU_RESUME_FRAMES) <= 65535u), prm_BCU_RESUME_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_RESUME_CONFIRM_FRAMES) >= 2u) && ((BCU_RESUME_CONFIRM_FRAMES) <= 200u), prm_BCU_RESUME_CONFIRM_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_DIN_SWITCH) >= 1u) && ((BCU_DIN_SWITCH) <= 255u), prm_BCU_DIN_SWITCH);
 AZOS_STATIC_ASSERT(((BCU_DIN_WOW) >= 1u) && ((BCU_DIN_WOW) <= 255u), prm_BCU_DIN_WOW);
 AZOS_STATIC_ASSERT(((BCU_DIN_RESET) >= 1u) && ((BCU_DIN_RESET) <= 255u), prm_BCU_DIN_RESET);

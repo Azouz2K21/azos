@@ -838,7 +838,7 @@ static void t_resume(void)
     /* the unit restarts while engaged (watchdog, power): every channel waits, latched, none
        driven by its lane. It takes them back after 50 ms, its first commands where the rams are */
     start();
-    frames(BCU_ENGAGE_FRAMES - 1u, wait, pos);
+    frames(BCU_RESUME_CONFIRM_FRAMES - 1u, wait, pos);
     UT_ASSERT(!bcu_engaged(&B));
     UT_EQ(IO.wdg_budget, BCU_RESTARTS_ENGAGED); /* about to take it back: its watchdog may try as when engaged */
     frames(1, wait, pos2);
@@ -851,6 +851,20 @@ static void t_resume(void)
     /* the trims are then frozen as after any engagement */
     frames(500, BCU_STS_F_BACKUP | BCU_STS_F_LATCH, k_zero);
     for (a = 0; a < BCU_ACTS; a++) UT_NEAR(B.servo[a], pos2[a], 60);
+    /* the confirmation is 20 ms and not one frame: a unit that restarts while it stands by, the
+       lanes healthy, and one, two or three status frames in a row that say "latched, not driven"
+       on every channel (wrong flags behind a good CRC, twelve times over): no engagement, as
+       often as it happens. Nor with the latch bit alone wrong for any time: a lane drives */
+    start();
+    for (i = 0; i < 12u; i++) {
+        frames(1u + (i % 3u), wait, pos);
+        UT_ASSERT(!bcu_engaged(&B));
+        frames(1, BCU_STS_F_LANE, pos);
+        UT_ASSERT(!bcu_engaged(&B));
+    }
+    frames(BCU_RESUME_FRAMES, BCU_STS_F_LANE | BCU_STS_F_LATCH, pos);
+    UT_ASSERT(!bcu_engaged(&B) && !B.resume_ok);
+    UT_ASSERT(BCU_RESUME_CONFIRM_FRAMES > 3u);
     /* "engaged in backup mode" without the latch is not what a waiting channel sends (it cannot
        be engaged with no unit to follow) and not what the unit waits for (R1-001) */
     start();
@@ -1559,8 +1573,8 @@ static void t_real_restart_auto(void)
             printf("    restart %3.0f ms: engaged again in frame %d, command step %.4f, tail ram %.3f\n", gaps[g] * 1000.0,
                    frames_to_engage, step_size, PS.u[ACT_N - 1].x);
         }
-        /* taken back at the tenth frame (50 ms), the first commands where the rams are */
-        UT_EQ(frames_to_engage, (int)BCU_ENGAGE_FRAMES);
+        /* taken back at the fourth frame (20 ms), the first commands where the rams are */
+        UT_EQ(frames_to_engage, (int)BCU_RESUME_CONFIRM_FRAMES);
         UT_ASSERT(B.resumed && !B.by_pilot && bcu_fault_active(&B, BCU_FLT_ENGAGE_RESUME));
         UT_ASSERT(step_size < 0.02);
         p_run(0.1);
@@ -1590,8 +1604,8 @@ static void t_real_restart_switch(void)
     UT_EQ(p_backup(true), ACT_N * ACT_CH);
     for (a = 0; a < ACT_N; a++) UT_NEAR(PS.u[a].x, held[a], 0.02);
     frames_to_engage = p_restart(0.100, &step_size);
-    /* engaged by the switch at the fourth frame, before the 50 ms of the taking back; its commands
-       are the rams of that frame, not the inceptors alone (which are zero here) */
+    /* engaged by the switch at the fourth frame (the taking back needs as long: it is recorded as
+       both); its commands are the rams of that frame, not the inceptors alone (which are zero here) */
     UT_EQ(frames_to_engage, (int)BCU_SWITCH_FRAMES);
     UT_ASSERT(B.by_pilot && B.resumed);
     UT_ASSERT(step_size < 0.02);
