@@ -365,14 +365,17 @@ The order of `signals` is the order of the values in every `frame` message. A si
   design in [sensed-obstacles.md](../design/sensed-obstacles.md)):
 
 ```json
-"sensed":{"n":1,"tracks":2,"seen":true,"fail":false,"ahead":true,"valid":true,
-          "boxes":[{"id":4,"n":2.1,"e":1801.5,"hl":24.0,"hw":31.5,"hdg":0.0,"top":462.0,"open":true}]}
+"sensed":{"n":1,"tracks":2,"seen":true,"fail":false,"ahead":true,"valid":true,"cams":true,
+          "lidar":true,"lidar_fail":false,"boxes":[{"id":4,"n":2.1,"e":1801.5,"hl":24.0,"hw":31.5,"hdg":0.0,"top":462.0,"open":true}]}
 ```
 
   - `n`: obstacles kept; `tracks`: identities followed (seen, not yet or no longer kept).
   - `seen`: a valid report has been voted (the unit is fitted and has worked); `fail`: VISION
     FAIL; `ahead`: OBSTACLE AHEAD from a sensed obstacle; `valid`: the last report voted said
-    valid.
+    valid; `cams`: it had both camera bits and the alignment bit (the cameras are available);
+    `lidar`: it had the lidar bit (the obstacle lidar is available); `lidar_fail`: LIDAR FAIL as
+    the crew is told (not while no report at all is voted: then VISION FAIL alone; HLR-FCS-361
+    to HLR-FCS-363).
   - `boxes`: each kept obstacle gathered so far: its identity, centre (m from the simulator's
     origin), half length and half width (m), heading of the length axis (deg from the
     simulator's north), top (m above mean sea level) and `open` (its top was never seen: it was
@@ -1094,6 +1097,7 @@ key.
 | `obs add block n= e= len= wid= [hdg=] [height=] [base=]` (or `box`) | A box: length along the heading, width across it |
 | `obs add cyl n= e= r= [height=] [base=]` (or `cylinder`) | A vertical cylinder |
 | `obs add wall n1= e1= n2= e2= [thick=] [height=] [base=]` | A wall from point 1 to point 2, `thick` 3 m by default |
+| `obs add wire n1= e1= n2= e2= [dia=] [height=] [top_msl=]` | A wire (power line, cable) from point 1 to point 2: `dia` its diameter (25 mm by default, 3 mm to 0.2 m), `height` its top above the highest ground under it (25 m by default) or `top_msl`. It floats: nothing holds it up. Usually `hidden=1`: the cameras hardly see it, the obstacle lidar does ([night-sensing.md](../design/night-sensing.md)) |
 | `obs add channel n1= e1= n2= e2= [gap=] [thick=] [roof=0\|1] [height=] [base=]` | Two walls either side of the centreline from point 1 to point 2, `gap` between them (90 m), `thick` each (5 m); `roof=1` adds a roof 3 m thick over both (a tunnel). The walls and the roof share a group number `g` |
 | `obs move <id>\|g<k> key=value ...` | Change an obstacle or a channel: the keys of its shape, `dn= de=` to shift it; a wall also takes `n= e= len= hdg=` (about its middle), a channel `n= e=` (its middle). A channel's wall or roof number moves the whole channel |
 | `obs del <id>\|g<k>` / `obs clear` | Delete one (a channel's part deletes the channel) / every obstacle |
@@ -1152,7 +1156,11 @@ The crash banner is titled COLLISION when `collided` is true.
 
 The aircraft's forward stereo cameras, drawn by the simulator's own software renderer from its
 terrain grid, obstacles and weather (no map imagery; design and requirements:
-[camera.md](../design/camera.md)). `azos_sitl` starts with the cameras on (`--no-camera`: off).
+[camera.md](../design/camera.md)). `azos_sitl` starts with the cameras on (`--no-camera`: off)
+and with the vision computer and the obstacle lidar on (`--no-vision`: off); a scenario switches
+the vision computer off unless one of its lines says `vision on`, and it is on again when the
+scenario is stopped or another start is taken ([night-sensing.md](../design/night-sensing.md)
+section 9).
 
 ### Commands
 
@@ -1216,10 +1224,11 @@ window of its own; the ground station's CAMERA button shows it over the page.
 ## Vision computer
 
 The simulated vision computer (`sim/vision_unit.c`): the AZOS unit that runs `apps/vision` on the
-camera pictures and sends the sensed-obstacle report to the three lanes (design and
-requirements: [vision.md](../design/vision.md), report layout:
-[avionics-buses.md](avionics-buses.md) section 12). It is powered with the cameras: `vision on`
-switches both on.
+camera pictures and the obstacle lidar's scans and sends the sensed-obstacle report to the three
+lanes (design and requirements: [vision.md](../design/vision.md),
+[night-sensing.md](../design/night-sensing.md), report layout:
+[avionics-buses.md](avionics-buses.md) section 12). It is powered with the cameras and the lidar:
+`vision on` switches them on (the lidar unless it was switched off with `lidar off`).
 
 ### Commands
 
@@ -1231,6 +1240,8 @@ switches both on.
 | `vision nav <1\|2> <ok\|fail>` | Take away (or give back) the validity of a navigation source's attitude, position and height |
 | `vision nav <1\|2> hdg <deg>` | Add a heading error to a navigation source (-180 to 180) |
 | `vision link <a\|b\|c\|all> <ok\|off\|corrupt>` | Cut a link to a lane, or flip a bit of every 13th byte on it |
+| `lidar on` / `lidar off` | The obstacle lidar's switch (crew or maintenance): on by default; off, it is not powered and sends no scans (the unit records LID_LOST and the lanes show LIDAR FAIL) |
+| `lidar fault <none\|fail\|freeze\|bloom\|blind\|bit>` | Inject a lidar failure: no scans, the same scan again, every echo saturated, the window obscured, its built-in test failed. `fault clear` removes it and switches the lidar on |
 
 `fault clear` removes the injected failures too. A refused command changes nothing and is
 logged.
@@ -1244,14 +1255,17 @@ logged.
           "obst":[{"id":3,"conf":71,"age":12,"new":false,"open":false,"n":1180.4,"e":-22.0,
                    "len":28.0,"wid":24.0,"hdg":4.0,"top":131.5,"range":182.3,"brg":2.1,
                    "box":[221.0,96.5,262.4,140.0]}],
-          "pictures":548,"dropped":3,"units":115,"outcome":"mapped","cpu_ms":13.40,"faults":[],
+          "pictures":548,"dropped":3,"units":115,"outcome":"mapped","cpu_ms":13.40,
+          "sensing":{"cams_used":true,"lidar_used":true,"lidar_ready":true,"lidar_check":true,"scan":548,
+                     "reach":389,"reach_short":false,"light":"day","exp_gain":0.4,"echoes":6873,
+                     "ground":6873,"kept":0,"isolated":0},"faults":[],
           "links":[{"good":2210,"bad":0,"err":0,"fault":"ok"},{"good":2210,"bad":0,"err":0,"fault":"ok"},
                    {"good":2210,"bad":0,"err":0,"fault":"ok"}]}
 ```
 
 - `on`: the unit is powered; `running`: AZOS runs on it; `boots`: times it started.
 - `report`: a lane's monitor accepted a report (the fields up to `n` come from the newest one).
-  `status`: its status byte; `valid`, `cam_l`, `cam_r`, `align`, `nav`, `pace`, `more`: its bits.
+  `status`: its status byte; `valid`, `lidar`, `cam_l`, `cam_r`, `align`, `nav`, `pace`, `more`: its bits.
   `count`: message counter; `seq`: frame counter of the pictures its obstacles come from;
   `age_ms`: from that exposure to the report; `rpt_age_ms`: since the monitor received it;
   `n`: obstacles in it.
@@ -1265,8 +1279,17 @@ logged.
 - `pictures`, `dropped`: picture pairs worked and left out by the sensing partition; `units`:
   releases the last pair took (at most 128); `outcome`: what came of the last pair (`none`,
   `mapped`, `camera`: a picture check failed, `align`: out of alignment, `nofix`: no navigation
-  for its exposure, `place`: the map was moved or started again); `cpu_ms`: this computer's
-  processor time for the last pair.
+  for its exposure, `place`: the map was moved or started again, `lidar`: the lidar's scan
+  alone and it was not used); `cpu_ms`: this computer's processor time for the last pair.
+- `sensing`: the sensors and the choice between them (HLR-VIS-051 to HLR-VIS-058): `cams_used`,
+  `lidar_used`: whose sightings went into the map at the last exposure; `lidar_ready`: its
+  calibration was read and accepted; `lidar_check`: its scans pass their own check (held over
+  bad and good scans); `scan`: the newest scan's counter; `reach`: the reach for the reference
+  wire, m; `reach_short`: shorter than VIS_REACH_SHORT_M (the lidar bit is cleared); `light`:
+  `low` once the exposure has been long for VIS_LIGHT_LOW_US (the cameras are not matched while
+  the lidar is good), else `day`; `exp_gain`: exposure (ms) times gain of the last pair;
+  `echoes`, `ground`, `kept`, `isolated`: counts of the last scan (beams with an echo, ground,
+  obstacle echoes kept, near ones left out as rain).
 - `faults`: maintenance names of the faults the unit holds detected (`faults/vision.ini`).
 - `links`: per lane A, B, C: reports the monitor accepted and refused, the reason of the last
   refusal (`vis_icd_result_t`, 0 for a frame refused by its FCS) and the injected fault.

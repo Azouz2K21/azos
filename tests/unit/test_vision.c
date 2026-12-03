@@ -204,10 +204,15 @@ static void report_fill(hal_vis_report_t *r, azos_u8 n)
  * @verifies LLR-HAL-VIS-005 LLR-HAL-VIS-006 LLR-HAL-VIS-007 LLR-HAL-VIS-008 LLR-HAL-VIS-009
  * @verifies LLR-HAL-VIS-010 LLR-HAL-VIS-011 LLR-HAL-VIS-014
  * The layout byte by byte (little-endian, ICD avionics-buses.md section 12), the length for 0 and
- * 8 obstacles, the CRC-32 over the header and records, and a round trip of every field.
+ * 8 obstacles, the CRC-32 over the header and records, a round trip of every field, and the ICD's
+ * verified vector (version 2, the lidar bit set).
  */
 static void t_icd_layout_round_trip(void)
 {
+    static const azos_u8 vec[] = { 0x02, 0x07, 0x00, 0x00, 0x00, 0x2A, 0x00, 0x00, 0x00, 0x40, 0xE2, 0x01, 0x00, 0x96, 0x00,
+                                   0xBF, 0x01, 0x03, 0x50, 0x02, 0x05, 0x3A, 0x21, 0x6A, 0x20, 0x67, 0xEE, 0xCA, 0xA8, 0x00,
+                                   0x00, 0x48, 0x41, 0x00, 0x00, 0x80, 0x40, 0x00, 0x00, 0xB4, 0x42, 0x00, 0x00, 0xBF, 0x42,
+                                   0x5F, 0xB6, 0x18, 0xC2 };
     hal_vis_report_t r, d;
     azos_u8 buf[HAL_VIS_RPT_MAX_BYTES + 8u];
     azos_u8 bad = 0xFFu;
@@ -256,13 +261,37 @@ static void t_icd_layout_round_trip(void)
     r.n = (azos_u8)(HAL_VIS_OBST_MAX + 1u);
     UT_EQ(vis_icd_encode(&r, buf, (azos_u16)sizeof(buf)), 0u);
     UT_EQ(vis_icd_encode(NULL, buf, (azos_u16)sizeof(buf)), 0u);
+    /* the ICD's vector */
+    memset(&r, 0, sizeof(r));
+    r.version = (azos_u8)HAL_VIS_RPT_VERSION;
+    r.count = 7u;
+    r.seq = 42u;
+    r.t_ms = 123456u;
+    r.age_ms = 150u;
+    r.status = 0xBFu;
+    r.n = 1u;
+    r.obst[0].id = 3u;
+    r.obst[0].conf = 80u;
+    r.obst[0].flags = HAL_VIS_OF_NEW;
+    r.obst[0].age = 5u;
+    r.obst[0].pos.lat = 543826234;
+    r.obst[0].pos.lon = -1463095705;
+    r.obst[0].half_len = 12.5f;
+    r.obst[0].half_wid = 4.0f;
+    r.obst[0].hdg_deg = 90.0f;
+    r.obst[0].top = 95.5f;
+    r.crc = vis_icd_crc(&r);
+    len = vis_icd_encode(&r, buf, (azos_u16)sizeof(buf));
+    UT_EQ(len, (azos_u16)sizeof(vec));
+    UT_ASSERT(memcmp(buf, vec, sizeof(vec)) == 0);
 }
 
 /**
- * @verifies HLR-HAL-101 LLR-HAL-VIS-012 LLR-HAL-VIS-013 LLR-HAL-VIS-014
+ * @verifies HLR-HAL-101 HLR-FCS-360 LLR-HAL-VIS-012 LLR-HAL-VIS-013 LLR-HAL-VIS-014
  * Every one-bit error of a frame is refused (CRC-32, or the length or count it changes); a short
- * or long frame, an unknown version, too many obstacles, and each implausible field (with the
- * record it is in), each with the right reason.
+ * or long frame, an unknown version (the version 1 of a unit without the lidar bit, and 3), too
+ * many obstacles, and each implausible field (with the record it is in), each with the right
+ * reason.
  */
 static void t_icd_checks(void)
 {
@@ -300,7 +329,9 @@ static void t_icd_checks(void)
         UT_EQ(bad, rec);                                                                           \
         UT_EQ(vis_icd_check(&r, &bad), res);                                                       \
     } while (0)
-    CHECK_FIELD(r.version = 2u, VIS_ICD_E_VERSION, 0u);
+    UT_EQ(HAL_VIS_RPT_VERSION, 2u);
+    CHECK_FIELD(r.version = 1u, VIS_ICD_E_VERSION, 0u);
+    CHECK_FIELD(r.version = 3u, VIS_ICD_E_VERSION, 0u);
     CHECK_FIELD(r.obst[1].id = 0u, VIS_ICD_E_ID, 1u);
     CHECK_FIELD(r.obst[2].id = 1u, VIS_ICD_E_ID, 2u);
     CHECK_FIELD(r.obst[1].pos.lat = (azos_s32)HAL_VIS_LAT_MAX + 1, VIS_ICD_E_POS, 1u);

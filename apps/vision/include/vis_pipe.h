@@ -1,10 +1,17 @@
 /**
  * @file vis_pipe.h
- * @brief The work on one pair of pictures, from the two pictures to the obstacles, cut into
- *        releases of bounded work: rectify and check the pictures, prefilter, check the
+ * @brief The work on one exposure, from the two pictures and the lidar's scan to the obstacles,
+ *        cut into releases of bounded work: rectify and check the pictures, prefilter, check the
  *        alignment, the smaller pictures, match from the coarsest to the finest size, take the
- *        ground away, add the sightings to the map, let the map fade, and take the obstacles
- *        out.
+ *        ground away, find the lidar's ground and obstacle echoes, add the sightings of both to
+ *        the map, let the map fade, and take the obstacles out.
+ *
+ * An exposure has a camera pair, a lidar scan or both. The pictures of a pair are always
+ * rectified and checked; they are matched only when the cameras are used (the light is good, or
+ * there is no usable scan). A scan is always checked (vis_lid_check); its echoes go to the map
+ * only when the lidar is trusted and the scan's own check is clean. When the cameras' part stops
+ * (a picture or the alignment check fails, or they are not used), the scan's part goes on alone
+ * (docs/design/night-sensing.md section 7).
  *
  * A release does a fixed number of rows or columns of the present stage (VIS_Q_*), whatever the
  * pictures show, so that the time of a release and the number of releases a picture needs are
@@ -16,6 +23,7 @@
 
 #include "hal_vision.h"
 #include "vis_ground.h"
+#include "vis_lidar.h"
 #include "vis_map.h"
 #include "vis_mon.h"
 #include "vis_params.h"
@@ -35,8 +43,10 @@ typedef enum {
     VIS_ST_PYR,      /**< Half-size and quarter-size pictures and their prefilter. */
     VIS_ST_MATCH,    /**< Match, the coarsest size first. */
     VIS_ST_CELLS,    /**< Place the matched pixels and take the ground away. */
+    VIS_ST_LGND,     /**< The lidar's ground and obstacle echoes, and the scan's own check. */
     VIS_ST_PLACE,    /**< Move the map's window to the aircraft. */
-    VIS_ST_SIGHT,    /**< Add the sightings to the map. */
+    VIS_ST_SIGHT,    /**< Add the cameras' sightings to the map. */
+    VIS_ST_LSIGHT,   /**< Add the lidar's kept echoes to the map. */
     VIS_ST_FADE,     /**< Let unseen cells fade. */
     VIS_ST_LABEL,    /**< Join the confirmed cells. */
     VIS_ST_GROUP,    /**< Sum and measure the groups and take the obstacles out. */
@@ -75,7 +85,8 @@ typedef enum {
     VIS_OUT_CAMERA,   /**< Stopped after the picture check: a picture frozen or without contrast. */
     VIS_OUT_ALIGN,    /**< Stopped after the alignment check: the pair does not fit its calibration. */
     VIS_OUT_NOFIX,    /**< Stopped after matching: where the aircraft was is not known. */
-    VIS_OUT_PLACE     /**< Stopped: the map's window could not be placed (being emptied, or a jump). */
+    VIS_OUT_PLACE,    /**< Stopped: the map's window could not be placed (being emptied, or a jump). */
+    VIS_OUT_LIDAR     /**< Stopped: no camera pair was used and the scan's echoes could not be. */
 } vis_outcome_t;
 
 /** State and working memory of the pipeline. */
@@ -115,10 +126,27 @@ typedef struct {
     azos_u16 sightings;                    /**< Sightings of the present picture. */
     azos_u16 floating;                     /**< Sightings of the present picture refused as floating. */
     azos_bool mapped;                      /**< The present picture's sightings went into the map. */
+    vis_lidar_t lid;                       /**< The lidar's data and its scan in work. */
+    azos_u8 seen[VIS_UW];                  /**< Per level column: a matched pixel or a lidar echo fell in it. */
+    azos_bool pair;                        /**< The exposure in work has a camera pair. */
+    azos_bool cams;                        /**< Its pictures are matched (the cameras are used). */
+    azos_bool cams_done;                   /**< Their sightings go to the map (the cameras' part reached its table). */
+    azos_bool aligned;                     /**< The alignment of its pair was checked. */
+    azos_bool scan;                        /**< It has a lidar scan. */
+    azos_bool lid_trust;                   /**< The scan's echoes may go to the map (the lidar's check is good). */
+    azos_bool lid_use;                     /**< They do: trusted, and the scan's own check is clean. */
+    azos_bool lchk_done;                   /**< The scan was checked. */
+    azos_u8 lchk;                          /**< VIS_LCHK_* bits of that check. */
+    azos_u8 cam_out;                       /**< VIS_OUT_CAMERA or VIS_OUT_ALIGN when the cameras' part failed so (else VIS_OUT_NONE). */
+    azos_u32 lid_prev_sig;                 /**< Signature of the last scan checked. */
+    azos_bool lid_have_prev;               /**< A scan was checked before. */
 } vis_pipe_t;
 
 azos_bool vis_pipe_init(vis_pipe_t *p, const hal_vis_calib_t calib[HAL_VIS_EYES]);
+azos_bool vis_pipe_lidar(vis_pipe_t *p, const hal_vis_lid_cal_t *cal);
 void vis_pipe_start(vis_pipe_t *p, const azos_u8 *left, const azos_u8 *right, const vis_fix_t *fix);
+void vis_pipe_start_with(vis_pipe_t *p, const azos_u8 *left, const azos_u8 *right, const hal_vis_beam_t *scan,
+                         azos_bool use_cams, azos_bool lid_trust, const vis_fix_t *fix);
 azos_bool vis_pipe_step(vis_pipe_t *p);
 
 #ifdef __cplusplus

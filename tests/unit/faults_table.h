@@ -241,6 +241,9 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
     { "fcs", "FLT_HGT_INVALID", (unsigned long)(FLT_HGT_INVALID), 385ul, 2, "Height above ground declared invalid: no radar altimeter tracks and the height without the radar does not confirm them out of range", "HEIGHT INVALID" },
     { "fcs", "FLT_RA_NO_TRACK", (unsigned long)(FLT_RA_NO_TRACK), 386ul, 1, "Radar altimeter without a track where the height without the radar is within its range (logged for maintenance; the crew sees HEIGHT INVALID)", "RADALT NO TRACK" },
+    { "fcs", "FLT_VIS_LIDAR", (unsigned long)(FLT_VIS_LIDAR), 390ul, 2, "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off or sees too short in the weather", "LIDAR FAIL" },
+    { "fcs", "FLT_VIS_RESTART", (unsigned long)(FLT_VIS_RESTART), 392ul, 1, "The vision computer started again: after no accepted report for 0.5 s this lane's link carried 3 good reports in a row with message counters rising by 1 behind the last one accepted, and the lane took up the new sequence (held 2 s)", "VISION RESTART" },
+    { "fcs", "FLT_VIS_NO_REPORT", (unsigned long)(FLT_VIS_NO_REPORT), 391ul, 1, "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come: the unit is silent or every report is refused (layout version, CRC, length); held as VISION FAIL is", "VISION NO REPORT" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read or ecu_read called with a NULL output or an engine out of range", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -463,9 +466,16 @@ static const flt_row_t k_fault_rows[] = {
     { "vision", "VIS_FLT_PACE", (unsigned long)(VIS_FLT_PACE), 11ul, 2, "Obstacle list not recent", "VIS PACE" },
     { "vision", "VIS_FLT_LINK", (unsigned long)(VIS_FLT_LINK), 12ul, 2, "Link to a lane did not take the report", "VIS LINK" },
     { "vision", "VIS_FLT_ENCODE", (unsigned long)(VIS_FLT_ENCODE), 13ul, 2, "Report could not be serialised", "VIS REPORT ENCODE" },
+    { "vision", "VIS_FLT_LID_CALIB", (unsigned long)(VIS_FLT_LID_CALIB), 14ul, 2, "Lidar calibration not read or not accepted", "VIS LIDAR CALIBRATION" },
+    { "vision", "VIS_FLT_LID_LOST", (unsigned long)(VIS_FLT_LID_LOST), 15ul, 2, "No scan from the obstacle lidar", "VIS LIDAR LOST" },
+    { "vision", "VIS_FLT_LID_FROZEN", (unsigned long)(VIS_FLT_LID_FROZEN), 16ul, 2, "Obstacle lidar scan frozen", "VIS LIDAR FROZEN" },
+    { "vision", "VIS_FLT_LID_BLOOM", (unsigned long)(VIS_FLT_LID_BLOOM), 17ul, 2, "Obstacle lidar receiver saturated (bloomed)", "VIS LIDAR BLOOM" },
+    { "vision", "VIS_FLT_LID_BLIND", (unsigned long)(VIS_FLT_LID_BLIND), 18ul, 2, "Obstacle lidar window obscured", "VIS LIDAR WINDOW" },
+    { "vision", "VIS_FLT_LID_BIT", (unsigned long)(VIS_FLT_LID_BIT), 19ul, 2, "Obstacle lidar built-in test failed", "VIS LIDAR BIT" },
+    { "vision", "VIS_FLT_LID_REACH", (unsigned long)(VIS_FLT_LID_REACH), 20ul, 1, "Obstacle lidar reach short (weather)", "VIS LIDAR REACH" },
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 434u
+#define FAULT_ROWS 444u
 
 #endif /* FAULTS_TABLE_H */

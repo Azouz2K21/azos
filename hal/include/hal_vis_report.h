@@ -27,8 +27,9 @@ enum {
     HAL_VIS_ST_ALIGN = HAL_VIS_ST_CAM_R << 1u,   /**< The pictures fit the calibration (rows of the two pictures agree). */
     HAL_VIS_ST_NAV = HAL_VIS_ST_ALIGN << 1u,     /**< Attitude, position and height known and the two sources agree. */
     HAL_VIS_ST_PACE = HAL_VIS_ST_NAV << 1u,      /**< Pictures processed at the camera rate: the list is recent. */
-    HAL_VIS_ST_VALID = HAL_VIS_ST_PACE << 1u,    /**< All of the above: the obstacle list may be used. */
-    HAL_VIS_ST_MORE = HAL_VIS_ST_VALID << 1u     /**< More obstacles were found than the report holds (the nearest are sent). */
+    HAL_VIS_ST_VALID = HAL_VIS_ST_PACE << 1u,    /**< NAV and PACE, and either both cameras and ALIGN or LIDAR: the obstacle list may be used. */
+    HAL_VIS_ST_MORE = HAL_VIS_ST_VALID << 1u,    /**< More obstacles were found than the report holds (the nearest are sent). */
+    HAL_VIS_ST_LIDAR = HAL_VIS_ST_MORE << 1u     /**< Obstacle lidar healthy, its scans used, and it sees far enough (version 2). */
 };
 
 /** Flag bits of hal_vis_obst_t::flags: each the next bit up from the one before. */

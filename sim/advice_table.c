@@ -882,6 +882,9 @@ static const advice_fault_ref_t k_fault_91[] = { /* HEIGHT INVALID */
 static const advice_value_t k_value_91[] = { /* HEIGHT INVALID */
     { "ALT", "fcs.alt", "m", ADVICE_LIMIT_NONE, 0.0 },
 };
+static const advice_fault_ref_t k_fault_92[] = { /* LIDAR FAIL */
+    { (uint16_t)FLT_VIS_LIDAR, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1325,7 +1328,7 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       "AZOS design: HLR-FCS-305, HLR-FCS-306, HLR-FCS-307, FVS_AHEAD_S; docs/design/sensed-obstacles.md",
       NULL, 0u, k_fault_87, 2u, NULL, 0u, NULL, 0u },
     { "VISION FAIL", /* 88, caution */
-      "The cameras have given no usable obstacle report for 1 s: a camera, the vision computer or its links failed.",
+      "No usable obstacle report for 1 s: cameras and lidar cannot see, or the vision computer or its links failed.",
       { "Carry on: uploaded obstacles and those already found stay in the map.", "Keep clear of anything not on the map by eye; in a mission, watch the path ahead.", "Land as soon as practicable if you must fly low among unknown obstacles." }, 3u,
       "AZOS design: HLR-FCS-308, FVS_FAIL_MS; docs/design/sensed-obstacles.md; EHEST leaflet HE 11: land as soon as practicable",
       NULL, 0u, k_fault_88, 1u, NULL, 0u, NULL, 0u },
@@ -1344,4 +1347,9 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Fly by the altimeter, the safe altitude and the view outside; climb if in doubt.", "No AUTO LAND: land by hand, or descend until the radar height comes back.", "A mission holds its hover at the landing point: take over to land." }, 3u,
       "AZOS design: HLR-FCS-351 (FNP_RA_OOR_MIN 600 m, FNP_HGT_PERSIST 2 s, FNP_HGT_HYST 20 m), HLR-FCS-353 (AUTO LAND not available); docs/design/control-law-design.md section 5.6; EHEST leaflet HE 11: continue flight",
       k_cause_91, 1u, k_fault_91, 2u, k_value_91, 1u, NULL, 0u },
+    { "LIDAR FAIL", /* 92, caution */
+      "The obstacle lidar has given no usable report for 1 s: failed, switched off, or limited by weather.",
+      { "In daylight carry on: the cameras still look, but wires are seen later.", "At night, or with VISION FAIL also on: keep clear of anything not on the map by eye.", "Climb above known obstacles; land as soon as practicable if you must fly low." }, 3u,
+      "AZOS design: HLR-FCS-361, FVS_FAIL_MS; docs/design/night-sensing.md; EHEST leaflet HE 11: land as soon as practicable",
+      NULL, 0u, k_fault_92, 1u, NULL, 0u, NULL, 0u },
 };

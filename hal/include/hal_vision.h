@@ -3,7 +3,8 @@
  * @brief Hardware abstraction layer of the vision computer.
  *
  * The vision computer is a unit of its own (docs/design/vision.md): its hardware is two camera
- * inputs with a frame grabber, the calibration memory of the camera pair, receivers on the
+ * inputs with a frame grabber, the calibration memory of the camera pair, the input of the
+ * obstacle lidar (docs/design/night-sensing.md) with its calibration record, receivers on the
  * ARINC 429 lines of two attitude, satellite navigation and radar altimeter installations, and
  * one RS-422 transmitter to each lane of the flight control computer. The vision application
  * reaches all of it through one table of operations (::hal_vis_ops_t) and a context pointer,
@@ -76,6 +77,56 @@ typedef struct {
     azos_f32 gain;     /**< Sensor gain. */
 } hal_vis_frame_t;
 
+/**
+ * Calibration record of the obstacle lidar (docs/design/night-sensing.md section 4).
+ *
+ * The lidar scans cols x rows beams of step x step, tiling its field. Beam (row r, column c), row
+ * 0 at the top and column 0 on the left, points along (sin a cos e, -sin e, cos a cos e) in the
+ * lidar's axes (x right, y down, z along its boresight) with a = (c - (cols - 1) / 2) step and
+ * e = ((rows - 1) / 2 - r) step. The nominal lidar axes are those of a camera with the same tilt
+ * (hal_vis_calib_t); the lidar as built is the nominal one turned by the rotation vector rot.
+ */
+typedef struct {
+    azos_u16 cols, rows;        /**< Beams across and down. */
+    azos_f32 step;              /**< Angle between two beams, also a beam's width, rad. */
+    azos_f32 pos[HAL_VIS_AXES]; /**< Optical centre in body axes from the aircraft reference point, m. */
+    azos_f32 rot[HAL_VIS_AXES]; /**< Rotation vector from the nominal to the as-built lidar axes, rad. */
+    azos_f32 tilt;              /**< Nominal boresight below the body x axis, rad. */
+    azos_f32 r0;                /**< Range at which a surface of reflectance rho_ref filling a beam square
+                                     to it gives the detection threshold, at night in clear air, m. */
+    azos_f32 rho_ref;           /**< That reference reflectance. */
+    azos_f32 bg_k;              /**< Rise of the threshold in full daylight (background 1). */
+} hal_vis_lid_cal_t;
+
+/** One echo of a lidar beam. */
+typedef struct {
+    azos_u16 range; /**< Range in HAL_VIS_LID_LSB_M (0: no echo). */
+    azos_u8 amp;    /**< Strength above the threshold, HAL_VIS_LID_AMP_PER_DB codes per dB
+                         (HAL_VIS_LID_AMP_SAT: saturated). */
+    azos_u8 spare;  /**< 0. */
+} hal_vis_echo_t;
+
+/** The echoes of one beam: the first (nearest) and the last (farthest); the same echo twice
+    when there was only one, both empty when there was none. */
+typedef struct {
+    hal_vis_echo_t first; /**< Nearest echo. */
+    hal_vis_echo_t last;  /**< Farthest echo. */
+} hal_vis_beam_t;
+
+/** One scan of the obstacle lidar. The lidar takes a scan at every frame sync of the cameras and
+    gives every point at the sync's time, its own motion during the scan taken out. */
+typedef struct {
+    const hal_vis_beam_t *beam; /**< cols x rows beams, row by row from the top; valid until the next
+                                     lidar_read. NULL when there is no scan. */
+    azos_u32 seq;      /**< Scan counter of the lidar. */
+    azos_u64 t_us;     /**< Time of the frame sync it belongs to, on the vision computer's own clock
+                            (latched as the cameras' exposure is), us. */
+    azos_f32 sigma;    /**< Extinction of the air at the lidar's wavelength, as the lidar measures
+                            it from its own near-range return, 1/m. */
+    azos_f32 bg;       /**< Background light the receiver measures (1: a clear noon, 0: night). */
+    azos_u8 bit;       /**< The lidar's own continuous built-in test: 0 passed, else a failure. */
+} hal_vis_scan_t;
+
 /** Navigation data of one source, each value as its ARINC 429 word last carried it. */
 typedef struct {
     azos_f32 phi, theta, psi;      /**< Roll, pitch and true heading (0..2 pi), rad. */
@@ -94,6 +145,10 @@ typedef struct {
     hal_status_t (*frame_read)(void *ctx, azos_u8 eye, hal_vis_frame_t *out);
     /** Read the navigation data of a source; valid tells which parts are fresh. */
     hal_status_t (*nav_read)(void *ctx, azos_u8 src, hal_vis_nav_t *out);
+    /** Read the calibration record of the obstacle lidar. HAL_E_INVALID when its check fails. */
+    hal_status_t (*lid_calib_read)(void *ctx, hal_vis_lid_cal_t *out);
+    /** Give the newest complete scan of the obstacle lidar. HAL_E_INVALID when it sends none. */
+    hal_status_t (*lid_read)(void *ctx, hal_vis_scan_t *out);
     /** Send one report to a lane: the driver frames the bytes (HDLC, address HAL_VIS_LINK_ADDR,
         channel HAL_VIS_LINK_CH, CRC-32 FCS: avionics-buses.md section 12) and queues the frame for
         the RS-422 transmitter. HAL_E_HW when the transmitter cannot take it. */

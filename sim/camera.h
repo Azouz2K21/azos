@@ -243,5 +243,10 @@ void cam_render_rows(cam_ctx_t *c, const cam_scene_t *sc, int y0, int y1, float 
 bool cam_lens_project(const cam_lens_t *lens, const double pc[AX_N], double *px, double *py);
 /** A point of the world (north, east, down, m) in a camera's own axes. */
 void cam_view_point(const cam_view_t *v, const double ned[AX_N], double pc[AX_N]);
+/** Where a sensor mounted at pos (body axes, m) with a nominal tilt (rad) below the body x axis
+    and the rotation vector rot (rad) from its nominal axes is, and how it is turned, now. */
+void cam_mount_view(const struct world_s *w, const double pos[AX_N], const double rot[AX_N], double tilt, cam_view_t *out);
+/** Light on the ground relative to a clear noon for a sun elevation, deg. */
+double cam_daylight(double el_deg);
 
 #endif /* SIM_CAMERA_H */

@@ -85,6 +85,7 @@ Assumptions:
 | FC22 | Loss of the backup control unit not announced | all | the protection against a common error of the lanes is gone unknowingly | Major |
 | FC23 | Loss of obstacle sensing, detected (VISION FAIL) | flight | the aircraft flies by the uploaded obstacles and the pilot's lookout alone, as without the function; crew told | Minor |
 | FC24 | Erroneous obstacle sensing not detected: an obstacle ahead missed, or a false one reported | flight, near obstacles | missed: the protection the function adds is lost without the crew knowing (collision only if the pilot's lookout also fails); false: an unneeded slow-down, hover or detour, workload | Major |
+| FC25 | Loss of the obstacle lidar, detected (LIDAR FAIL) | flight | by day the cameras still look, but wires are seen late or not at all; at night obstacle sensing is lost as in FC23 (VISION FAIL comes too); crew told | Minor |
 
 ## 4 Resulting software levels
 
@@ -96,7 +97,7 @@ Assumptions:
 | P2 HEALTH | F7, F8, F9 | FC14 | B |
 | P3 IO | F10, transport for F7 and F9 | FC18 | D |
 | Backup control unit (`apps/backup`, its own computer) | F1 without the lanes | FC20, FC21 | A |
-| Vision computer | F12 | FC24 | C |
+| Vision computer | F12 | FC24, FC25 | C |
 
 These are the levels used in [SRS-HLR.md](SRS-HLR.md) and recorded in the partition table of
 `apps/fcs/src/fcs_lane.c`, where each partition carries its DAL letter (the kernel checks only

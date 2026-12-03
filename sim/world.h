@@ -15,6 +15,7 @@
 #include "azos_port_host.h"
 #include "bus_types.h"
 #include "camera.h"
+#include "lidar.h"
 #include "drivetrain.h"
 #include "ecu_host.h"
 #include "elec.h"
@@ -228,6 +229,9 @@ typedef struct world_s {
     double common_rate;            /**< CF_RAMP: runaway of the forward servo command, 1/s. */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
+    bool vis_auto;                /**< The vision computer (with the cameras and the lidar) is powered from the start and
+                                       whenever no scenario runs: the interactive simulator's default (sitl_main.c).
+                                       A scenario switches it itself. False in the tests. */
     bool scn_active;               /**< A scenario is running. */
     char scn_id[WORLD_SCN_ID_LEN]; /**< Its identifier. */
     char scn_name[WORLD_SCN_NAME_LEN]; /**< Its name. */
@@ -275,6 +279,7 @@ typedef struct world_s {
     sim_obstacles_t obs;           /**< Obstacles, collisions and scenario checks (sim/obstacles.h). */
     sim_camera_t cam;              /**< Forward stereo camera pair and its renderer (sim/camera.h). */
     sim_vision_t vis;              /**< Vision computer: obstacle detection with the cameras (sim/vision_unit.h). */
+    sim_lidar_t lid;               /**< Obstacle lidar, read by the vision computer (sim/lidar.h). */
 } world_t;
 
 

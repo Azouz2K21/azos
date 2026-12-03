@@ -159,6 +159,7 @@ typedef enum {
     CAS_MON_TRIP,      /**< A lane monitor has tripped: that lane is cut off (FLT_MON_TRIP). */
     CAS_MON_FAIL,      /**< A lane monitor is not able to check (FLT_MON_FAIL). */
     CAS_HGT_INVALID,   /**< Height above ground declared invalid: no radar tracks (FLT_HGT_INVALID). */
+    CAS_LIDAR_FAIL,    /**< No valid sensed-obstacle report with the lidar (FLT_VIS_LIDAR). */
     CAS_COUNT
 } fcs_cas_t;
 
