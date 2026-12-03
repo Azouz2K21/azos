@@ -46,10 +46,12 @@ MSYS_NO_PATHCONV=1 wsl -e sh -c "cd /mnt/d/<worktree> && make -j4 BUILD=build/ws
 **Continuous integration** (`.github/workflows/ci.yml`) runs on a self-hosted runner on the
 developer's PC (labels `self-hosted, Windows, X64, azos`): one job builds and tests on Windows
 with gcc 11.2, the other a clean `git archive` of the commit under WSL Ubuntu with gcc 13.3.
-Each runs the database checks (`gen_faults`, `gen_params`, `gen_func_names`, `gen_advice`,
-`gen_robustness`, the tool tests), `make -j8 all`, `make test`, the trace check, the coding
-rules, the glossary check, the aural clip check and (Windows job) the check of the counts the
-documents quote. Pull requests from forks do not run there.
+Each runs `make -j16 all` and then `tools/ci_tests.sh`, which runs side by side the database
+checks (`gen_faults`, `gen_params`, `gen_func_names`, `gen_advice`, `gen_robustness`, the tool
+tests), the unit tests, the scenario cases (`make scenarios`), the trace check, the coding rules,
+the glossary check, the aural clip check and (Windows job) the check of the counts the documents
+quote; it prints the output of each in its own block and a table of their results and times.
+Pull requests from forks do not run there.
 With one runner the jobs queue.
 
 ## 2 The AZOS app (Start menu, launcher, telemetry window)

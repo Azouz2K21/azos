@@ -773,9 +773,9 @@ Tests naming this HLR: [`host_port_services`](../../tests/unit/test_azos_os.c#L1
 | [LLR-PORT-HOST-002](SDD-LLR.md#llr-port-host-002) | [`host_exec_clock`](../../ports/host/azos_port_host.c#L233) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-PORT-HOST-003](SDD-LLR.md#llr-port-host-003) | [`host_wdg_kick`](../../ports/host/azos_port_host.c#L311) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
 | [LLR-PORT-HOST-004](SDD-LLR.md#llr-port-host-004) | [`host_module_reset`](../../ports/host/azos_port_host.c#L325) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-030 Module schedules
 
@@ -1084,23 +1084,23 @@ Tests naming this HLR: [`host_port_services`](../../tests/unit/test_azos_os.c#L1
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
 | [LLR-PORT-HOST-406](SDD-LLR.md#llr-port-host-406) | [`host_mpu_switch`](../../ports/host/azos_port_host.c#L339) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
 | [LLR-PORT-HOST-407](SDD-LLR.md#llr-port-host-407) | [`azos_port_host_mpu_allows`](../../ports/host/azos_port_host.c#L357) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-408](SDD-LLR.md#llr-port-host-408) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L382) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-409](SDD-LLR.md#llr-port-host-409) | [`host_stack_used`](../../ports/host/azos_port_host.c#L413) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-410](SDD-LLR.md#llr-port-host-410) | [`host_find_image`](../../ports/host/azos_port_host.c#L436) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-411](SDD-LLR.md#llr-port-host-411) | [`host_image`](../../ports/host/azos_port_host.c#L481) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-413](SDD-LLR.md#llr-port-host-413) | [`host_nvm_read`](../../ports/host/azos_port_host.c#L497) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-414](SDD-LLR.md#llr-port-host-414) | [`host_nvm_write`](../../ports/host/azos_port_host.c#L515) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-415](SDD-LLR.md#llr-port-host-415) | [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L538) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-416](SDD-LLR.md#llr-port-host-416) | [`host_ref_clock`](../../ports/host/azos_port_host.c#L558) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-417](SDD-LLR.md#llr-port-host-417) | [`host_wdg_age`](../../ports/host/azos_port_host.c#L571) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-418](SDD-LLR.md#llr-port-host-418) | [`host_trap_count`](../../ports/host/azos_port_host.c#L588) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-419](SDD-LLR.md#llr-port-host-419) | [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L600) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
-| [LLR-PORT-HOST-710](SDD-LLR.md#llr-port-host-710) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L382) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-408](SDD-LLR.md#llr-port-host-408) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L401) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-409](SDD-LLR.md#llr-port-host-409) | [`host_stack_used`](../../ports/host/azos_port_host.c#L453) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-410](SDD-LLR.md#llr-port-host-410) | [`host_find_image`](../../ports/host/azos_port_host.c#L501) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-411](SDD-LLR.md#llr-port-host-411) | [`host_image`](../../ports/host/azos_port_host.c#L546) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-413](SDD-LLR.md#llr-port-host-413) | [`host_nvm_read`](../../ports/host/azos_port_host.c#L562) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-414](SDD-LLR.md#llr-port-host-414) | [`host_nvm_write`](../../ports/host/azos_port_host.c#L580) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-415](SDD-LLR.md#llr-port-host-415) | [`azos_port_host_attach_nvm`](../../ports/host/azos_port_host.c#L603) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-416](SDD-LLR.md#llr-port-host-416) | [`host_ref_clock`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-417](SDD-LLR.md#llr-port-host-417) | [`host_wdg_age`](../../ports/host/azos_port_host.c#L636) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-418](SDD-LLR.md#llr-port-host-418) | [`host_trap_count`](../../ports/host/azos_port_host.c#L653) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-419](SDD-LLR.md#llr-port-host-419) | [`azos_port_host_trap`](../../ports/host/azos_port_host.c#L665) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-710](SDD-LLR.md#llr-port-host-710) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L401) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-053 Byte-order helpers
 
@@ -1316,15 +1316,15 @@ Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenari
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-PORT-HOST-002](SDD-LLR.md#llr-port-host-002) | [`host_exec_clock`](../../ports/host/azos_port_host.c#L233) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
-| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-408](SDD-LLR.md#llr-port-host-408) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L382) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
-| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-408](SDD-LLR.md#llr-port-host-408) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L401) (azos_port_host.c) | [`host_port_stack_nvm_clocks_traps`](../../tests/unit/test_azos_os.c#L1784) |
+| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
 | [LLR-PORT-HOST-702](SDD-LLR.md#llr-port-host-702) | [`host_cycles_per_ms`](../../ports/host/azos_port_host.c#L124) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493) |
 | [LLR-PORT-HOST-703](SDD-LLR.md#llr-port-host-703) | [`azos_port_host_cpu_us`](../../ports/host/azos_port_host.c#L154) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493) |
-| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 | [LLR-PORT-HOST-708](SDD-LLR.md#llr-port-host-708) | [`host_exec_time`](../../ports/host/azos_port_host.c#L199) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568) |
 | [LLR-PORT-HOST-709](SDD-LLR.md#llr-port-host-709) | [`host_tsc_reading`](../../ports/host/azos_port_host.c#L92) (azos_port_host.c) | [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493) |
-| [LLR-PORT-HOST-710](SDD-LLR.md#llr-port-host-710) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L382) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-710](SDD-LLR.md#llr-port-host-710) | [`host_stack_paint`](../../ports/host/azos_port_host.c#L401) (azos_port_host.c) | [`host_port_exec_clock`](../../tests/unit/test_azos_os.c#L1568), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-072 Host frame deadline
 
@@ -1332,11 +1332,11 @@ Tests naming this HLR: [`s_os_timing_faults`](../../tests/scenarios/test_scenari
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
-| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-005](SDD-LLR.md#llr-port-host-005) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
+| [LLR-PORT-HOST-412](SDD-LLR.md#llr-port-host-412) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431) |
 | [LLR-PORT-HOST-701](SDD-LLR.md#llr-port-host-701) | [`azos_port_host_wall_us`](../../ports/host/azos_port_host.c#L38) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_cpu_clock`](../../tests/unit/test_azos_os.c#L1493) |
 | [LLR-PORT-HOST-704](SDD-LLR.md#llr-port-host-704) | [`host_tick_age`](../../ports/host/azos_port_host.c#L247) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
-| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L623) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
+| [LLR-PORT-HOST-707](SDD-LLR.md#llr-port-host-707) | [`azos_port_host_init`](../../ports/host/azos_port_host.c#L688) (azos_port_host.c) | [`host_port_services`](../../tests/unit/test_azos_os.c#L1431), [`host_port_budget_and_deadline`](../../tests/unit/test_azos_os.c#L1714) |
 
 ### HLR-AZOS-073 Timing fault injection
 

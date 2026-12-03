@@ -361,6 +361,17 @@ azos_bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr,
                                            addr, len, write, NULL);
 }
 
+/* A double word of the painted area is the pattern twice, and is what azos_u64 holds. */
+AZOS_STATIC_ASSERT(((azos_u32)(AZOS_PORT_HOST_STACK_PAIR & AZOS_U32_MAX) == AZOS_PORT_HOST_STACK_PATTERN) &&
+                   ((azos_u32)(AZOS_PORT_HOST_STACK_PAIR >> AZOS_U32_BITS) == AZOS_PORT_HOST_STACK_PATTERN),
+                   host_stack_pair_is_the_pattern_twice);
+AZOS_STATIC_ASSERT(sizeof(azos_u64) == AZOS_PORT_HOST_STACK_PAIR_BYTES, host_stack_pair_is_a_u64);
+/* The paint and the scan access four double words in each step of their loops. */
+AZOS_STATIC_ASSERT(AZOS_PORT_HOST_STACK_GROUP_BYTES ==
+                       (AZOS_PORT_HOST_STACK_PAIR_BYTES + AZOS_PORT_HOST_STACK_PAIR_BYTES +
+                        AZOS_PORT_HOST_STACK_PAIR_BYTES + AZOS_PORT_HOST_STACK_PAIR_BYTES),
+                   host_stack_group_is_four_pairs);
+
 /**
  * @brief Stack service of the port: paint the host stack below the caller.
  *
@@ -369,11 +380,19 @@ azos_bool azos_port_host_mpu_allows(const azos_port_host_t *h, const void *addr,
  * size further are filled with a pattern, from the top down so that the host extends its stack
  * page by page.
  *
+ * The kernel paints and scans the whole stack budget at every release (2064 words for a process
+ * of the flight software), so the area ends on a double-word boundary and is written two words
+ * at a time, four double words in each step of the loop; a lowest word that has no partner is
+ * written by itself. Every word of the area holds the pattern afterwards, as after a
+ * word-by-word fill.
+ *
  * @llr LLR-PORT-HOST-408 The stack paint service shall fill the requested number of bytes
  *      (AZOS_PORT_HOST_STACK_WINDOW when 0 or more is requested), rounded down to whole words,
- *      of the host stack ending AZOS_PORT_HOST_STACK_MARGIN bytes below its own frame with
- *      AZOS_PORT_HOST_STACK_PATTERN, writing from the highest word down, and record the top and
- *      size of the painted area.
+ *      of the host stack ending at the double-word boundary at or next below
+ *      AZOS_PORT_HOST_STACK_MARGIN bytes below its own frame with AZOS_PORT_HOST_STACK_PATTERN
+ *      in every word, writing from the highest address down (double words holding
+ *      AZOS_PORT_HOST_STACK_PAIR, then the single word left when the number of words is odd),
+ *      and record the top and size of the painted area.
  * @llr LLR-PORT-HOST-710 The stack paint service shall also mark a release start for the
  *      execution clock (LLR-PORT-HOST-708): the kernel paints the stack just before it reads the
  *      start time of a release (LLR-AZOS-STK-001).
@@ -387,13 +406,28 @@ static void host_stack_paint(void *ctx, azos_u32 bytes)
                           ? AZOS_PORT_HOST_STACK_WINDOW
                           : (bytes & ~(AZOS_PORT_HOST_STACK_WORD - 1u));
     azos_uptr top = ((azos_uptr)&marker - AZOS_PORT_HOST_STACK_MARGIN) &
-                    ~(azos_uptr)(AZOS_PORT_HOST_STACK_WORD - 1u);
+                    ~(azos_uptr)(AZOS_PORT_HOST_STACK_PAIR_BYTES - 1u);
+    azos_uptr low = top - window;
     azos_uptr a = top;
-    azos_u32 n = window / AZOS_PORT_HOST_STACK_WORD;
-    while (n > 0u) {
+    while ((a - low) >= AZOS_PORT_HOST_STACK_GROUP_BYTES) {
+        volatile azos_u64 *p = (volatile azos_u64 *)a; /* the four double words below a, highest first */
+        p--;
+        *p = AZOS_PORT_HOST_STACK_PAIR;
+        p--;
+        *p = AZOS_PORT_HOST_STACK_PAIR;
+        p--;
+        *p = AZOS_PORT_HOST_STACK_PAIR;
+        p--;
+        *p = AZOS_PORT_HOST_STACK_PAIR;
+        a -= AZOS_PORT_HOST_STACK_GROUP_BYTES;
+    }
+    while ((a - low) >= AZOS_PORT_HOST_STACK_PAIR_BYTES) {
+        a -= AZOS_PORT_HOST_STACK_PAIR_BYTES;
+        *(volatile azos_u64 *)a = AZOS_PORT_HOST_STACK_PAIR;
+    }
+    if (a > low) { /* an odd number of words: the lowest one */
         a -= AZOS_PORT_HOST_STACK_WORD;
         *(volatile azos_u32 *)a = AZOS_PORT_HOST_STACK_PATTERN;
-        n--;
     }
     h->stack_top = top;
     h->stack_window = window;
@@ -403,6 +437,12 @@ static void host_stack_paint(void *ctx, azos_u32 bytes)
 
 /**
  * @brief Stack service of the port: bytes of stack used since the paint.
+ *
+ * The scan goes up from the bottom of the painted area, as a word-by-word scan would, but over
+ * the double words the paint wrote: a lowest word without a partner first, then the double words
+ * that still hold the pattern in both words (four of them in each step while four are left),
+ * then, in the first double word that does not, the low word. It stops at the word a
+ * word-by-word scan stops at.
  *
  * @llr LLR-PORT-HOST-409 The stack use service shall return 0 when no area is painted, and
  *      otherwise the distance from the top of the painted area to the lowest word that no
@@ -415,12 +455,37 @@ static azos_u32 host_stack_used(void *ctx)
     const azos_port_host_t *h = (const azos_port_host_t *)ctx;
     azos_u32 used = 0u;
     if (h->stack_window > 0u) {
-        azos_uptr a = h->stack_top - h->stack_window;
-        while ((a < h->stack_top) &&
-               (*(const volatile azos_u32 *)a == AZOS_PORT_HOST_STACK_PATTERN)) {
-            a += AZOS_PORT_HOST_STACK_WORD;
+        const azos_uptr top = h->stack_top; /* on a double-word boundary */
+        azos_uptr a = top - h->stack_window;
+        azos_bool same = AZOS_TRUE;
+        if ((a % AZOS_PORT_HOST_STACK_PAIR_BYTES) != 0u) { /* an odd number of words: the lowest one */
+            same = (*(const volatile azos_u32 *)a == AZOS_PORT_HOST_STACK_PATTERN);
+            a += same ? AZOS_PORT_HOST_STACK_WORD : 0u;
         }
-        used = (azos_u32)(h->stack_top - a) + AZOS_PORT_HOST_STACK_MARGIN;
+        if (same) {
+            while (same && ((top - a) >= AZOS_PORT_HOST_STACK_GROUP_BYTES)) {
+                const volatile azos_u64 *p = (const volatile azos_u64 *)a; /* the four double words from a */
+                azos_u64 diff = *p ^ AZOS_PORT_HOST_STACK_PAIR;
+                p++;
+                diff |= *p ^ AZOS_PORT_HOST_STACK_PAIR;
+                p++;
+                diff |= *p ^ AZOS_PORT_HOST_STACK_PAIR;
+                p++;
+                diff |= *p ^ AZOS_PORT_HOST_STACK_PAIR;
+                same = (diff == 0u);
+                a += same ? AZOS_PORT_HOST_STACK_GROUP_BYTES : 0u;
+            }
+            same = AZOS_TRUE;
+            while (same && ((top - a) >= AZOS_PORT_HOST_STACK_PAIR_BYTES)) {
+                same = (*(const volatile azos_u64 *)a == AZOS_PORT_HOST_STACK_PAIR);
+                a += same ? AZOS_PORT_HOST_STACK_PAIR_BYTES : 0u;
+            }
+            /* below the top, a is the lowest double word that changed: its word at a or the one above */
+            if ((a < top) && (*(const volatile azos_u32 *)a == AZOS_PORT_HOST_STACK_PATTERN)) {
+                a += AZOS_PORT_HOST_STACK_WORD;
+            }
+        }
+        used = (azos_u32)(top - a) + AZOS_PORT_HOST_STACK_MARGIN;
     }
     return used;
 }
