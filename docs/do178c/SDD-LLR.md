@@ -3757,7 +3757,7 @@ An IMU read shall first keep the processor busy for the injected processor time 
 
 - Function: [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1783)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L979)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L989)
 
 ### LLR-HAL-BUS-143
 
@@ -9031,15 +9031,15 @@ With a valid height above ground, the cushion profile shall be the rate of desce
 
 The collective limit shall be the present collective plus GUI_K_TQ_COLL per percent of engine torque margin when the margin is below GUI_TQ_MARGIN_LIM, and 1 otherwise; outside autorotation and below GUI_NR_DROOP rotor speed it shall be lowered further to the present collective minus GUI_K_NR_COLL per percent below GUI_NR_DROOP. It shall stay within GUI_COLL_MAX_MIN to 1.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L769)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L768)
 - Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-406
 
-With every engine delivering power controlled by its engine control unit, the torque term of LLR-FCS-GUI-015 shall not apply; instead, only when the torque margin is below -GUI_TQ_UNIT_OVER, the limit shall be the present collective plus GUI_K_TQ_COLL per percent of the margin plus GUI_TQ_UNIT_OVER. The rotor speed term of LLR-FCS-GUI-015 applies unchanged.
+With every engine delivering power controlled by its engine control unit, the torque margin used by LLR-FCS-GUI-015 shall be the margin from P1 plus GUI_TQ_LANE_TOP_MARGIN less GUI_TQ_UNIT_TOP_MARGIN; otherwise the margin from P1. The rotor speed term of LLR-FCS-GUI-015 applies unchanged.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L769)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L768)
 - Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395)
 
@@ -9047,7 +9047,7 @@ With every engine delivering power controlled by its engine control unit, the to
 
 With the tail rotor drive failure latched in flight without the idle command, the collective limit shall be at most the present collective plus TRF_COLL_UP, and, with a valid sideslip estimate beyond +-TRF_BETA_LIM, the present collective minus TRF_K_BETA_COLL per radian of the excess.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L769)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L768)
 - Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637)
 
@@ -9055,7 +9055,7 @@ With the tail rotor drive failure latched in flight without the idle command, th
 
 The present collective used by the protections shall be decoded from the voted servo command of the previous frame, z0 = (left + right) / 2, collective = (z0 / CLAW_MIX_COLL + 1) / CLAW_COLL_SCALE, so that every lane computes the same limit.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L769)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L768)
 - Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: *no test yet*
 
@@ -9063,7 +9063,7 @@ The present collective used by the protections shall be decoded from the voted s
 
 In NORMAL law in flight, guidance shall update the tail-wind extension (LLR-FCS-GUI-240) and run the forward-flight or the low-speed pitch and roll laws (by forward-flight mode), the yaw law and the heave law.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L835)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L170)
 
@@ -9071,7 +9071,7 @@ In NORMAL law in flight, guidance shall update the tail-wind extension (LLR-FCS-
 
 On the ground in NORMAL law, pitch, roll and yaw modes shall be GROUND with zero attitude and rate commands, the velocity integrators, holds and velocity commands reset; the heave law shall still run.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L835)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: *no test yet*
 
@@ -9079,7 +9079,7 @@ On the ground in NORMAL law, pitch, roll and yaw modes shall be GROUND with zero
 
 In DEGRADED law the cyclic shall command pitch rate (GUI_RATE_PITCH_DEG full, aft nose up), roll rate (GUI_RATE_ROLL_DEG full) and the pedals yaw rate (GUI_R_PEDAL full), with the heave mode DIRECT; in DIRECT law all modes shall be DIRECT; in maintenance the pitch and roll modes shall be MAINT and the heave mode GROUND.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L835)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: *no test yet*
 
@@ -9087,7 +9087,7 @@ In DEGRADED law the cyclic shall command pitch rate (GUI_RATE_PITCH_DEG full, af
 
 In AUTOROTATION in flight in NORMAL law, guidance shall fly the automatic autorotative landing (LLR-FCS-GUI-231 to 233). In AUTOROTATION in DEGRADED law the heave mode shall be NR_GOV with a collective bias of GUI_AR_LEVER_GAIN x the lever above the detent plus GUI_AR_CUSHION below GUI_AR_CUSHION_AGL.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L835)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918)
 
@@ -9095,7 +9095,7 @@ In AUTOROTATION in flight in NORMAL law, guidance shall fly the automatic autoro
 
 On the ground in NORMAL law directly after an automatic autorotative landing, while the ground speed is valid and above GUI_AR_SLIDE_GS and for at most GUI_AR_SLIDE_FRAMES, the slide state shall be set (attitude commands 0, LLR-FCS-GUI-017); it shall be cleared otherwise.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L835)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918)
 
@@ -9103,7 +9103,7 @@ On the ground in NORMAL law directly after an automatic autorotative landing, wh
 
 The hover phase shall be HOLD while HOVER is engaged in flight with position hold, DECEL while HOVER is engaged in flight without it, and NONE otherwise.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L835)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: *no test yet*
 
@@ -9111,7 +9111,7 @@ The hover phase shall be HOLD while HOVER is engaged in flight with position hol
 
 After the collective protections, guidance shall compute this lane's tactile cues (LLR-FCS-CUE-001).
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L835)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: *no test yet*
 
@@ -9269,7 +9269,7 @@ os_events shall read the AZOS event-log entries written since its last check (at
 
 - Function: [`os_events`](../../apps/fcs/src/fcs_health.c#L354)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log), [HLR-FCS-202](SRS-HLR.md#hlr-fcs-202-missed-frame-deadline)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L979)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L989)
 
 ### LLR-FCS-HLT-201
 

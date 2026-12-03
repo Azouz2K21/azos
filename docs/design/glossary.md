@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 135 headers: every `typedef struct`, 299 structures with 3676 fields. Unit and meaning come from the comment of each field.
+Generated from 135 headers: every `typedef struct`, 300 structures with 3679 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4717,6 +4717,14 @@ Generated from 135 headers: every `typedef struct`, 299 structures with 3676 fie
 | `reversion` | `unsigned` |  | Frames of the units with a metering unit on its reversion governor (authority on) |
 | `first` | `char[ECUH_STATS_LINE]` |  | The first disagreement: engine, channel, values, time |
 
+**`ecu_host_exceed_t`**: Exceedances of the active limits (AEO, or OEI in the OEI state) with a unit governing, since the process started, over every world (verification only).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `over` | `double[ECUX_N]` | deg C | Largest value above the active limit: %, % (0: never above) |
+| `longest_s` | `double[ECUX_N]` | s | Longest time continuously above the active limit |
+| `alert_s` | `double[ECUX_N]` |  | Longest time continuously above what the lanes report as an exceedance (torque: limit + FCS_ENG_OVERTORQUE_MARGIN) |
+
 #### `sim/elec.h`
 
 **`elec_consumer_def_t`**: Feed of one consumer: the row of the feed table (docs/design/electrical-power.md section 2).
@@ -6131,7 +6139,7 @@ Generated from 135 headers: every `typedef struct`, 299 structures with 3676 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3688 constants.
+Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3689 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6874,7 +6882,8 @@ Generated from 220 files: every `#define` at file level (include guards and macr
 | `GUI_RATE_ROLL_DEG` | `40.0f` |  | deg/s | Roll rate command at full lateral cyclic in DEGRADED law |
 | `GUI_TQ_MARGIN_LIM` | `15.0f` |  | % | Engine torque margin below which the collective limit follows the present collective |
 | `GUI_K_TQ_COLL` | `0.0005f` |  |  | Collective the limit allows above the present collective per % of torque margin, per frame, 1/% |
-| `GUI_TQ_UNIT_OVER` | `3.0f` |  | % | With the engine control units limiting the torque: torque above the active limit beyond which the collective limit lowers |
+| `GUI_TQ_LANE_TOP_MARGIN` | `2.9f` |  | % | Torque margin the lanes' own engine control left at the torque limit: the working point the collective limit (GUI_K_TQ_COLL, GUI_TQ_MARGIN_LIM) was tuned at |
+| `GUI_TQ_UNIT_TOP_MARGIN` | `0.5f` |  | % | Torque margin the engine control units leave at the torque limit |
 | `GUI_NR_DROOP` | `98.0f` |  | % | Rotor speed below which, airborne and outside autorotation, the collective limit lowers |
 | `GUI_K_NR_COLL` | `0.0002f` |  |  | Collective the limit takes off per % of rotor speed below GUI_NR_DROOP, per frame, 1/% |
 | `GUI_COLL_MAX_MIN` | `0.05f` |  |  | Lowest collective limit |
@@ -10390,7 +10399,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 135 headers: 184 enumerations with 1407 members. A member without a value in the source has the previous value plus one.
+Generated from 135 headers: 185 enumerations with 1411 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -12143,6 +12152,15 @@ Generated from 135 headers: 184 enumerations with 1407 members. A member without
 | `FMUF_HELD` | `2` | Its transfer valve stays on the reversion governor once it has gone there. |
 | `FMUF_LINE` | `3` | The line of its position switch is open: no report to the units, the lanes or the lamp. |
 | `FMUF_COUNT` | `4` | Number of members (not a value) |
+
+**(unnamed `enum`)**: Engine limits watched while a unit governs (FLY or OEI): torque, N1, TOT.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `ECUX_TQ` | `0` |  |
+| `ECUX_N1` | `1` |  |
+| `ECUX_TOT` | `2` |  |
+| `ECUX_N` | `3` |  |
 
 #### `sim/elec.h`
 

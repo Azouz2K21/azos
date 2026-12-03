@@ -431,11 +431,46 @@ things had to change in the unit and the lanes to get there; each is a finding:
 | --- | --- | --- |
 | `engine switch: FLY to IDLE through neither contact` | the hard-wired shut-off closed the valve in the 5 ms transit of the switch | the hold time of the valve's solenoid on that path (100 ms, assumed). Switch at OFF to valve shut: **100.0 ms** (97.5 ms with the lanes): the unit's debounce and the hold run side by side, not one after the other |
 | `engine blow-out in a hover: automatic relight` | a relit engine took 8 s to pick up load (10.7 m lost): its governor reference ramped from its own N2 (70 %) at the run-up rate | while its own torque is below 10 % the unit governs on the rotor speed (the other engine's N2), as P1 did with the voted NR (section 5) |
+| the same, `blow-out in a low hover`, and `hot and high: lever through the soft stop and back` | 6.1 m lost against 4.0 m, lowest height from 10 m 5.5 m against 7.4 m; after an overpull with all engines the torque dipped to 43 % against 55 %. The unit holds an engine closer to its torque limit than P1 did (all engines: 0.5 % short against 2.9 %; one inoperative: 127.8 % on average against 126 % for a limit of 128 %). The lanes' collective limit, tuned with P1, then saw no torque margin and held the collective back | with the units in control the collective limit takes the torque margin plus the difference of the two (`GUI_TQ_LANE_TOP_MARGIN` 2.9 % less `GUI_TQ_UNIT_TOP_MARGIN` 0.5 %): it works again at the point it was tuned for (HLR-FCS-406). One rule whatever the number of engines; decided by the project lead |
+| `hot and high: density altitude, power and TOT` | at 40 deg C and 2500 m the case asked for more than 2.0 m lost in 4 s; with the units 0.8 m. The units hold the N1 limit (100.0 %); P1 stopped 0.3 % short (99.7 %) and lost 5.5 m | the unit is not detuned. The case now asserts what it is for: the engines on the N1 limit and not over it, TOT and torque below theirs, and the aircraft still going down after 10 s (figures below) |
+
+**Rotor speed, before and after.** "Before" is the lanes governing, or with the lanes silent the
+fuel metering units' reversion governors (the model of today); "after" is the units governing.
+
+| Case | Before | After |
+| --- | --- | --- |
+| Collective pull of 0.15 in the hover, held 8 s | 99.52 to 100.61 | 99.52 to 100.62 |
+| Cruise, authority given to the units in flight | - | 99.93 to 100.06 |
+| Three lanes halt in the hover, 10 s untouched | 99.96 to 100.04 (reversion) | 99.86 to 100.04 (AUTONOMOUS) |
+| Backup landing from the hover | 99.7 to 106.9 (reversion) | 98.3 to 101.7 |
+| Backup landing from the approach | 96.1 to 103.4 (reversion) | 98.4 to 101.7 |
+| Backup landing from the cruise | 97.8 to 102.0 (lanes alive, guarded switch) | 97.5 to 101.7 (lanes halted) |
+
+The backup landings with the units governing touch down as the others (0.18 m/s down, under
+0.6 m/s over the ground) with no change of the pilot's workload; the units stay AUTONOMOUS from
+the halt to the engines' shutdown and the metering units never revert.
+
+**Channels** (`engine control units: change-over in the cruise, both channels lost, restart`).
+Channel A's coil open: channel B in control after 20 ms (the coil current monitor), the metering
+unit on its own governor for those 20 ms, rotor 99.96 to 100.04 %; B's caution discrete after
+200 ms. Both channels of ENG 1 lost: ENG 1 on its reversion governor, rotor 99.96 to 100.10 %.
+Both restarted: B takes the running engine back without a start, rotor 99.90 to 100.36 %. In the
+unit tests (a simple N2 model) the fuel step at a change-over is 0.0001.
+
+### 10.4 The units in control (pull request 2)
+
+All engine scenarios, the backup landings and the full suites pass with the units driving. Three
+things had to change in the unit and the lanes to get there; each is a finding:
+
+| Found by | What happened | Change |
+| --- | --- | --- |
+| `engine switch: FLY to IDLE through neither contact` | the hard-wired shut-off closed the valve in the 5 ms transit of the switch | the hold time of the valve's solenoid on that path (100 ms, assumed). Switch at OFF to valve shut: **100.0 ms** (97.5 ms with the lanes): the unit's debounce and the hold run side by side, not one after the other |
+| `engine blow-out in a hover: automatic relight` | a relit engine took 8 s to pick up load (10.7 m lost): its governor reference ramped from its own N2 (70 %) at the run-up rate | while its own torque is below 10 % the unit governs on the rotor speed (the other engine's N2), as P1 did with the voted NR (section 5) |
 | the same, and `blow-out in a low hover` | 6.1 m lost against 4.0 m, lowest height from 10 m 5.5 m against 7.4 m: the unit holds the remaining engine closer to its OEI torque limit (127.8 % on average against 126 %, limit 128 %); the lanes' collective limit then saw no torque margin and held the collective back, the rotor recovered to 99.4 to 100 % and the aircraft sank | while the units control every engine that delivers power, the collective limit follows the rotor speed only (HLR-FCS-406): the unit owns the torque topping, the lanes no longer limit it a second time, and the rotor is allowed to sag to its droop limit (98 %), as a pilot would use it. The torque lowers the limit only beyond 3 % over its limit. Decided by the project lead: one rule whatever the number of engines. A slower topping gain (0.0032) was tried and changed nothing |
 | `hot and high: lever through the soft stop and back` | the same double limiting with all engines: the collective was held at the torque limit in the pull, and the torque dipped to 43 % when the lever came back (the scenario asks 45 %) | the same rule (HLR-FCS-406); the scenario passes unchanged |
 
 **Rotor speed, before and after.** "Before": the lanes governing (pull request 1). "After": the
-units governing, with the collective limit of HLR-FCS-406 (the rotor speed, not the torque margin).
+units governing, with the collective limit calibrated for them (HLR-FCS-406).
 
 | Case | Before | After |
 | --- | --- | --- |
@@ -448,20 +483,30 @@ units governing, with the collective limit of HLR-FCS-406 (the rotor speed, not 
 | Backup landing from the approach (three lanes halt) | 96.1 to 103.4 (reversion) | 98.4 to 101.7 |
 | Backup landing from the cruise (guarded switch, lanes alive) | 97.8 to 102.0 | 97.8 to 101.9 |
 | Backup landing from the cruise, three lanes halted | - | 97.4 to 101.7 |
-| Lever through the soft stop for 8 s and back, 30 deg C, 2000 m, all engines: rotor when the lever comes back; its peak in the 3 s after; lowest torque; lowest collective; height at the return; height lost | 97.8; 99.4; 55 %; 0.52; 80.1 m; 0.0 m | 98.7; 100.5; 57 %; 0.52; 81.3 m; 0.0 m |
+| Lever through the soft stop for 8 s and back, 30 deg C, 2000 m, all engines: lowest torque after; lowest collective; height at the return; height lost; rotor from 5 s on | 55 %; 0.52; 80.1 m; 0.0 m; 99.9 to 100.3 | 54 %; 0.53; 82.9 m; 0.0 m; 99.9 to 100.3 |
+| Pull through the soft stop, hot and high preset: lowest rotor speed, 0.5 s pull; 3.5 s pull | 99.5; 96.0 | 99.5; 95.3 |
+| 40 deg C, 2500 m, beyond the hover ceiling: height lost in 4 s; N1 | 5.5 m; 99.7 % | 0.8 m; 100.0 %. In 10 s: 5.1 m, going down at 0.98 m/s, rotor 98.0 % |
 
-**Considered and not kept: the torque-margin limit left as it was with all engines.** With the
-units governing and the collective limit of before (the torque margin), the same pull gave:
-rotor 100.3 % when the lever came back (no sag in the pull: the units hold the engines 0.5 %
-under the torque limit against 2.9 %, so the limit held the collective), then an overshoot to
-101.6 % and the torque down to 43 % for 3 s; collective not below 0.50; 80.4 m; no height lost;
-rotor 99.8 to 100.4 % from 5 s on. No rotor droop in an overpull is its merit; against it, the
-pilot who pulls through the soft stop does not get what the aircraft has left, the torque is
-limited twice, and the scenario's 45 % was not met. The project lead chose one rule
-(HLR-FCS-406). The figures are kept here for a later handling review.
+**Considered and not kept.** Two other collective limits were measured with the units governing.
+The figures are kept for a later handling review.
 
-The intermediate state, the units governing with the collective limit as it was: blow-out at 30 m
-96.94 to 101.48 with 6.1 m lost; at 10 m lowest height about 5.5 m.
+| Case | Lanes governing | Units, limit as it was (torque margin) | Units, rotor speed only | Units, margin + 2.4 % (kept) |
+| --- | --- | --- | --- | --- |
+| Blow-out in the hover at 30 m: height lost | 4.0 m | 6.1 m | 3.3 m | 3.3 m |
+| The same at 10 m: lowest height | 7.4 m | about 5.5 m | 8.0 m | 8.0 m |
+| Lever through the soft stop and back: lowest torque (the scenario asks 45 %) | 55 % | **43 %**; rotor 100.3 % at the return, 101.6 % after | 57 %; rotor 98.7 % at the return, 100.5 % after | 54 % |
+| Pull through the soft stop, 0.5 s: lowest rotor speed; height lost after | 99.5 %; none | 99.5 %; none | **94.4 %, 7.6 s to settle; 21.7 m** | 99.5 %; none |
+| The same, 3.5 s | 96.0 % | 98.4 % | 92.5 % | 95.3 % |
+
+- *The limit as it was*: no rotor droop in an overpull is its merit; it holds the collective at
+  the limit, costs 2 m after an engine failure in the hover and misses the scenario's 45 %.
+- *Rotor speed only* (the torque margin not used while a unit limits the torque; the torque only
+  as a backstop 3 % over its limit): right in principle, one limiter of the torque instead of
+  two, and the best after an engine failure. But **the rotor speed term of the collective limit
+  (`GUI_NR_DROOP` 98 %, `GUI_K_NR_COLL`) is too weak to hold the rotor by itself**: after a 0.5 s
+  pull the rotor fell to 94.4 % and the aircraft lost 21.7 m. Its gain was lowered earlier after
+  an engine failure finding. **Open handling item**: a collective limit on the rotor speed that
+  can stand alone, after which the torque margin term and this calibration can go.
 
 **Both units lost as well: the reversion governors** (HLR-ECU-016; `backup: landings with both
 engine control units lost`). The three lanes halted and the four channels halted, the backup unit
@@ -510,7 +555,7 @@ exceedance monitors on the engine interface unit's data); the reversion of secti
 metering unit model with its transfer valve switch, the pre-flight test, the engine annunciator
 and the four alerts of section 8.1 with their advice entries and aural clips (the advisory has
 none); the tests with the lanes silent; all engine scenarios and the backup landings against the
-new split with the figures of section 10.4; the collective limit with the units in control
+new split with the figures of section 10.4; the collective limit calibrated for the units
 (HLR-FCS-406); FHA SFC-31, FTA events FMU, ECU and CM-ECU, the software FHA open item 6, the
 options note (G3 reduced), the verification matrix.
 
@@ -528,3 +573,6 @@ options note (G3 reduced), the verification matrix.
    assumed ([assumed-data.md](assumed-data.md)): the engine supplier's to confirm.
 5. The count of starts without a reversion test is lost at a power cycle (no non-volatile store).
 6. OEI training has no cockpit control (not approved); the function is in the units.
+7. The collective limit: its rotor speed term cannot hold the rotor alone (section 10.4,
+   "considered and not kept"), so the torque margin term stays, calibrated for the units. A
+   handling review should make the rotor speed term able to stand alone.

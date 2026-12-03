@@ -752,9 +752,8 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
  *      further to the present collective minus GUI_K_NR_COLL per percent below GUI_NR_DROOP. It
  *      shall stay within GUI_COLL_MAX_MIN to 1.
  * @llr LLR-FCS-GUI-406 With every engine delivering power controlled by its engine control unit,
- *      the torque term of LLR-FCS-GUI-015 shall not apply; instead, only when the torque margin is
- *      below -GUI_TQ_UNIT_OVER, the limit shall be the present collective plus GUI_K_TQ_COLL per
- *      percent of the margin plus GUI_TQ_UNIT_OVER. The rotor speed term of LLR-FCS-GUI-015
+ *      the torque margin used by LLR-FCS-GUI-015 shall be the margin from P1 plus
+ *      GUI_TQ_LANE_TOP_MARGIN less GUI_TQ_UNIT_TOP_MARGIN; otherwise the margin from P1. The rotor speed term of LLR-FCS-GUI-015
  *      applies unchanged.
  * @llr LLR-FCS-GUI-236 With the tail rotor drive failure latched in flight without the idle
  *      command, the collective limit shall be at most the present collective plus TRF_COLL_UP,
@@ -771,17 +770,13 @@ static void protections(fcs_p0_t *p0)
     azos_f32 z0 = UTL_HALF * (p0->servo_voted[HAL_ACT_LEFT] + p0->servo_voted[HAL_ACT_RIGHT]);
     azos_f32 c = fcs_clamp(((z0 / CLAW_MIX_COLL) + 1.0f) / CLAW_COLL_SCALE, 0.0f, 1.0f);
     azos_f32 cmax = 1.0f;
-    if (p0->eng.unit_limits) {
-        /* the engine control units hold the engines at their torque limit: the rotor speed limits
-           the collective (below), and the torque only when a unit lets it go beyond its limit */
-        azos_f32 over = p0->eng.tq_margin + GUI_TQ_UNIT_OVER;
-        if (over < 0.0f) {
-            cmax = c + (GUI_K_TQ_COLL * over);
-        }
-    } else if (p0->eng.tq_margin < GUI_TQ_MARGIN_LIM) {
-        cmax = c + (GUI_K_TQ_COLL * p0->eng.tq_margin);
-    } else {
-        /* margin enough: no torque limit of the collective */
+    /* the engine control units hold the engines closer to their torque limit than the lanes' own
+       engine control did, with which this limit was tuned: with them the margin is taken from
+       that much beyond the limit, so that the limit works at the point it was tuned for */
+    azos_f32 margin = p0->eng.tq_margin +
+                      (p0->eng.unit_limits ? (GUI_TQ_LANE_TOP_MARGIN - GUI_TQ_UNIT_TOP_MARGIN) : 0.0f);
+    if (margin < GUI_TQ_MARGIN_LIM) {
+        cmax = c + (GUI_K_TQ_COLL * margin);
     }
     if ((p0->phase != PH_AUTOROTATION) && (p0->v.nr < GUI_NR_DROOP) && !p0->v.wow) {
         azos_f32 nr_lim = c - (GUI_K_NR_COLL * (GUI_NR_DROOP - p0->v.nr));

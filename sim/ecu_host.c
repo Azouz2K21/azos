@@ -9,6 +9,7 @@
 #include "buses.h"
 #include "commands_params.h"
 #include "ecu_host.h"
+#include "fcs_engine_params.h"
 #include "world.h"
 
 /* a channel's frame is a whole number of simulator steps */
@@ -25,6 +26,36 @@ static const uint8_t k_sts_def[ECU_STS_MSGS] = { (uint8_t)BC_ECU_STS1, (uint8_t)
 
 /* comparison with the lanes (verification only): shared by every world of the process */
 static ecu_host_stats_t g_stats;
+
+/* exceedances of the engine limits while the engines deliver power, whoever governs (verification only) */
+static ecu_host_exceed_t g_exceed;
+static double g_exc_run[HAL_ENGINES][ECUX_N];   /* time continuously above the limit, s */
+static double g_exc_alert[HAL_ENGINES][ECUX_N]; /* time continuously above the alert threshold, s */
+
+const ecu_host_exceed_t *ecu_host_exceed(void)
+{
+    return &g_exceed;
+}
+
+/** The engine against its active limits while its unit governs it. */
+static void exceedances(const world_t *w, uint8_t e, const ecu_t *u)
+{
+    bool oei = (u->e.state == (uint8_t)ECU_ENG_OEI) && (u->train == (uint8_t)ECU_TRAIN_NONE);
+    const double v[ECUX_N] = { w->heli.eng[e].torque, w->heli.eng[e].n1, w->heli.eng[e].tot };
+    const double lim[ECUX_N] = { oei ? (double)ECU_OEI_TQ_MAX : (double)ECU_AEO_TQ_MAX,
+                                 oei ? (double)ECU_OEI_N1_MAX : (double)ECU_AEO_N1_MAX,
+                                 oei ? (double)ECU_OEI_TOT_MAX : (double)ECU_AEO_TOT_MAX };
+    const double alert[ECUX_N] = { (double)FCS_ENG_OVERTORQUE_MARGIN, 0.0, 0.0 };
+    int k;
+    for (k = 0; k < ECUX_N; k++) {
+        double over = v[k] - lim[k];
+        g_exc_run[e][k] = (over > 0.0) ? (g_exc_run[e][k] + (double)ECU_DT) : 0.0;
+        g_exc_alert[e][k] = (over > alert[k]) ? (g_exc_alert[e][k] + (double)ECU_DT) : 0.0;
+        if (over > g_exceed.over[k]) g_exceed.over[k] = over;
+        if (g_exc_run[e][k] > g_exceed.longest_s[k]) g_exceed.longest_s[k] = g_exc_run[e][k];
+        if (g_exc_alert[e][k] > g_exceed.alert_s[k]) g_exceed.alert_s[k] = g_exc_alert[e][k];
+    }
+}
 
 /** The partner channel's index. */
 static uint8_t other(uint8_t c)
@@ -217,6 +248,7 @@ static void measure(world_t *w, uint8_t e, uint8_t c)
     if (!drives(u) || !ecu_delivering(u->ecu.e.state)) {
         return;
     }
+    exceedances(w, e, &u->ecu);
     d = fabs((double)u->io.coil - w->ecu.fmv[e]);
     g_stats.frames++;
     g_stats.sum_dwf += d;

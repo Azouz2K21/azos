@@ -13,6 +13,7 @@
 
 #include "bcu_host.h"
 #include "commands.h"
+#include "ecu_host.h"
 #include "fcs_engine_params.h"
 #include "fcs_envelope_params.h"
 #include "fcs_guid_params.h"
@@ -24,6 +25,15 @@
 
 #define D2R (3.14159265358979323846 / 180.0)
 #define R2D (180.0 / 3.14159265358979323846)
+
+/** Position of the case name on the command line of one case ("--case NAME"). */
+#define EXCEED_ARG_NAME 2
+/** One line of the exceedance survey: largest value over the active limit, longest time over it
+    and longest time over the lanes' alert threshold, for torque, N1 and TOT, then the case. */
+#define EXCEED_PRINT(f, x, name) \
+    fprintf((f), "tq %.2f %.3f %.3f n1 %.2f %.3f %.3f tot %.1f %.3f %.3f | %s\n", (x)->over[ECUX_TQ], \
+            (x)->longest_s[ECUX_TQ], (x)->alert_s[ECUX_TQ], (x)->over[ECUX_N1], (x)->longest_s[ECUX_N1], \
+            (x)->alert_s[ECUX_N1], (x)->over[ECUX_TOT], (x)->longest_s[ECUX_TOT], (x)->alert_s[ECUX_TOT], (name))
 
 static world_t W;
 
@@ -1322,7 +1332,7 @@ static void s_timed_and_random_failures(void)
 /** Hot and high: less dense air, so more power for the same hover, and less power available. */
 static void s_hot_and_high(void)
 {
-    double p_sl, tot_sl, p_hh, tot_hh, da, h0;
+    double p_sl, tot_sl, p_hh, tot_hh, da, h0, h4, h9, h10;
     init_world();
     UT_ASSERT(sim_command(&W, "start air height=30"));
     UT_ASSERT(released());
@@ -1356,10 +1366,23 @@ static void s_hot_and_high(void)
     run(2.0);
     h0 = alt();
     run(4.0);
-    printf("    40 deg C at 2500 m: %.1f m lost in 4 s, N1 %.1f %%, TOT %.0f deg C\n", h0 - alt(),
-           W.heli.eng[0].n1, W.heli.eng[0].tot);
-    UT_ASSERT(h0 - alt() > 2.0); /* sinking (the rotor-speed protection gives height away) */
-    UT_ASSERT(W.heli.eng[0].n1 > FCS_ENG_AEO_N1_MAX - 0.5 && W.heli.eng[0].tot < FCS_ENG_AEO_TOT_MAX);
+    h4 = h0 - alt();
+    run(5.0);
+    h9 = h0 - alt();
+    run(1.0);
+    h10 = h0 - alt();
+    printf("    40 deg C at 2500 m: %.1f m lost in 4 s, %.1f m in 10 s, %.2f m/s down at the end; N1 %.1f %%, TOT %.0f deg C, "
+           "torque %.0f %%, NR %.1f %%\n", h4, h10, h10 - h9, W.heli.eng[0].n1, W.heli.eng[0].tot,
+           W.heli.eng[0].torque, heli_nr(&W.heli));
+    /* the engines sit on their N1 limit (within 0.5 %), not over it, and below the TOT and torque
+       limits */
+    UT_ASSERT(fabs(W.heli.eng[0].n1 - FCS_ENG_AEO_N1_MAX) < 0.5 && fabs(W.heli.eng[1].n1 - FCS_ENG_AEO_N1_MAX) < 0.5);
+    UT_ASSERT(W.heli.eng[0].tot < FCS_ENG_AEO_TOT_MAX && W.heli.eng[0].torque < FCS_ENG_AEO_TQ_MAX);
+    /* and the aircraft cannot hold the hover: it is still going down after 10 s, and the height
+       lost keeps growing. How fast depends on the engine control: 5.5 m in 4 s with the lanes'
+       own, which stopped 0.3 % of N1 short of the limit (99.7 %); 0.8 m in 4 s with the engine
+       control units, which hold the limit (100.0 %) */
+    UT_ASSERT(h10 > 2.0 && h10 > h4 && (h10 - h9) > 0.05);
     UT_ASSERT(sim_command(&W, "env reset"));
     UT_NEAR(W.env.oat, 15.0, 1e-9);
 }
@@ -1658,6 +1681,20 @@ void suite_bus_faults(void); /* test_bus_faults.c */
 void suite_cue_scenarios(void);
 void suite_safety_scenarios(void); /* test_safety_scn.c */
 
+/** With AZOS_ECU_EXCEED naming a file: one line added to it with the engine limit exceedances of
+    this run under the engine control units (sim/ecu_host.c), for the survey over the whole suite
+    (docs/design/engine-control-units.md section 10.5). */
+static void exceed_log(int argc, char **argv)
+{
+    const char *path = getenv("AZOS_ECU_EXCEED");
+    const ecu_host_exceed_t *x = ecu_host_exceed();
+    FILE *f = (path != NULL) ? fopen(path, "a") : NULL;
+    if (f != NULL) {
+        EXCEED_PRINT(f, x, (argc > EXCEED_ARG_NAME) ? argv[EXCEED_ARG_NAME] : "all");
+        fclose(f);
+    }
+}
+
 int main(int argc, char **argv)
 {
     static const ut_case_t cases[] = {
@@ -1725,6 +1762,7 @@ int main(int argc, char **argv)
     suite_vision_missions();
     suite_safety_scenarios();
     suite_radalt_scenarios();
+    exceed_log(argc, argv);
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

@@ -4928,16 +4928,19 @@ for comparison).
 ### HLR-FCS-406 Collective limiting with the engine control units
 
 - **Requirement:** While every engine that delivers power is controlled by its engine control
-  unit, the collective limit of HLR-FCS-040 shall not follow the torque margin: the rotor speed
-  term of that limit applies alone, and the torque only lowers the limit when it exceeds the
-  active limit by more than GUI_TQ_UNIT_OVER (3 %). With an engine not controlled by its unit
-  (its unit not heard), the limit of HLR-FCS-040 is unchanged.
-- **Rationale:** The unit owns the torque topping: it holds an engine at its limit, so a
-  collective limit that waits for a torque margin on top of it limits twice. Measured with the
-  units and the old limit: in a hover engine failure the collective was held back, the rotor
-  recovered to 100 % and the aircraft lost 6.1 m against 4.0 m; in a pull through the soft stop
-  the pilot did not get what the aircraft had left. A pilot trades rotor speed for height down to
-  the droop limit; so does the limit. One rule whatever the number of engines: decided by the
-  project lead with the authority of the units.
+  unit, the torque margin used by the collective limit of HLR-FCS-040 shall be the margin to the
+  active limit plus the difference between the margin the lanes' own engine control left at the
+  torque limit (GUI_TQ_LANE_TOP_MARGIN, 2.9 %) and the margin the units leave
+  (GUI_TQ_UNIT_TOP_MARGIN, 0.5 %). With an engine not controlled by its unit, the margin to the
+  active limit is used as before. The rule is the same with all engines operating and with one
+  inoperative.
+- **Rationale:** The collective limit was tuned with an engine control that stopped 2.9 % short
+  of the torque limit. The units hold the engines 0.5 % from it, so the same limit held the
+  collective back: 6.1 m lost in a hover engine failure against 4.0 m, and after a pull through
+  the soft stop the torque dipped to 43 % against 55 %. The calibration puts the limit back at
+  the point it was tuned for; the two margins are parameters so that it follows a retuning of
+  either. A limit on the rotor speed alone was tried and rejected: the droop term is too weak to
+  hold the rotor by itself (rotor 94.4 %, 21.7 m lost after a 0.5 s pull). Decided by the project
+  lead.
 - **Allocation:** P0, P1
 - **DAL:** A

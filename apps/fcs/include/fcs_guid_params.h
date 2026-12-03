@@ -736,16 +736,26 @@
 #define GUI_K_TQ_COLL 0.0005f
 
 /**
- * With the engine control units limiting the torque: torque above the active limit beyond which the
- * collective limit lowers, %.
+ * Torque margin the lanes' own engine control left at the torque limit: the working point the
+ * collective limit (GUI_K_TQ_COLL, GUI_TQ_MARGIN_LIM) was tuned at, %.
  *
- * the unit's topping loop holds an engine at its torque limit within about 1 % (measured peak 129.1
- * % for the OEI limit of 128 %); the collective is then limited by the rotor speed (GUI_NR_DROOP),
- * not by the missing torque margin: one limiter of the torque, not two. Beyond 3 % the unit is not
- * limiting as it should and the collective comes down. Valid range 1 .. 10 %. Source: design:
+ * measured with the lanes governing in a pull through the soft stop at 30 deg C and 2000 m (2.9 %;
+ * about 2 % with one engine inoperative). Kept as a number of its own so that the calibration of
+ * the collective limit follows if the limit is retuned. Valid range 0 .. 10 %. Source: design:
  * docs/design/engine-control-units.md section 10.4 (measured).
  */
-#define GUI_TQ_UNIT_OVER 3.0f
+#define GUI_TQ_LANE_TOP_MARGIN 2.9f
+
+/**
+ * Torque margin the engine control units leave at the torque limit, %.
+ *
+ * measured with the units governing in the same pull (0.5 %; 0.2 % with one engine inoperative).
+ * With the units in control the collective limit adds GUI_TQ_LANE_TOP_MARGIN less this value (2.4
+ * %) to the torque margin it uses, so that it works at the point it was tuned for. To be measured
+ * again if the units' topping loop (ECU_K_LIM, ECU_LIM_TQ_SCALE) is retuned. Valid range 0 .. 10 %.
+ * Source: design: docs/design/engine-control-units.md section 10.4 (measured).
+ */
+#define GUI_TQ_UNIT_TOP_MARGIN 0.5f
 
 /**
  * Rotor speed below which, airborne and outside autorotation, the collective limit lowers, %.

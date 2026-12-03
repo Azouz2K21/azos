@@ -107,6 +107,20 @@ typedef struct {
     char first[ECUH_STATS_LINE]; /**< The first disagreement: engine, channel, values, time. */
 } ecu_host_stats_t;
 
+/** Engine limits watched while a unit governs (FLY or OEI): torque, N1, TOT. */
+enum { ECUX_TQ = 0, ECUX_N1, ECUX_TOT, ECUX_N };
+
+/** Exceedances of the active limits (AEO, or OEI in the OEI state) with a unit governing, since
+    the process started, over every world (verification only). */
+typedef struct {
+    double over[ECUX_N];       /**< Largest value above the active limit: %, %, deg C (0: never above). */
+    double longest_s[ECUX_N];  /**< Longest time continuously above the active limit, s. */
+    double alert_s[ECUX_N];    /**< Longest time continuously above what the lanes report as an exceedance (torque: limit + FCS_ENG_OVERTORQUE_MARGIN). */
+} ecu_host_exceed_t;
+
+/** The exceedances so far. */
+const ecu_host_exceed_t *ecu_host_exceed(void);
+
 void ecu_host_init(struct world_s *w);
 /** A simulator start: every channel powers up again, no failure, the authority kept. */
 void ecu_host_start(struct world_s *w);
