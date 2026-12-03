@@ -1203,6 +1203,37 @@ uint8_t world_fcs_lane(const world_t *w)
     return 0;
 }
 
+static world_nan_stats_t g_nan; /* since the last world_nan_take */
+
+world_nan_stats_t world_nan_take(void)
+{
+    world_nan_stats_t s = g_nan;
+    memset(&g_nan, 0, sizeof(g_nan));
+    return s;
+}
+
+/** An event, once, when a lane begins to hold a record of a value that is not a number: an input
+    of its control law or a lane's command message (docs/design/control-law-design.md 2.9). */
+static void nan_watch(world_t *w)
+{
+    uint8_t i;
+    for (i = 0; i < HAL_LANES; i++) {
+        sim_lane_t *L = &w->lane[i];
+        const fcs_p0_t *p0 = &L->fcs.p0;
+        bool now = lane_running(L) && ((p0->in_nan_seen != 0u) || (p0->cmd_nan_seen != 0u));
+        if (now && !L->nan_seen) {
+            world_event(w, "WARN", "Lane %c: a value that is not a number (law input %u, command messages of lanes 0x%X)",
+                        'A' + i, (unsigned)p0->in_nan_seen, (unsigned)p0->cmd_nan_seen);
+            if (g_nan.count == 0u) {
+                (void)snprintf(g_nan.first, sizeof(g_nan.first), "lane %c t=%.2f law input %u, command messages 0x%X", 'A' + i,
+                               (double)w->ms / 1000.0, (unsigned)p0->in_nan_seen, (unsigned)p0->cmd_nan_seen);
+            }
+            g_nan.count++;
+        }
+        L->nan_seen = now;
+    }
+}
+
 void world_step(world_t *w)
 {
     uint8_t i;
@@ -1315,4 +1346,5 @@ void world_step(world_t *w)
         world_save_nvm(w);
         w->lane[0].nvm_saved_ms = w->ms;
     }
+    nan_watch(w);
 }

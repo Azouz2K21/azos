@@ -560,6 +560,33 @@ static void relay_faults(const fcs_lane_t *l, fcs_p2_t *p2)
 }
 
 /**
+ * @brief Maintenance records of the lane votes: values that are not numbers, and single ballots.
+ *
+ * @llr LLR-FCS-HLT-430 FLT_LANE_CMD_NAN (detail: the lane) shall be set while the FCS status
+ *      reports that a lane's command message held a value that is not finite, and
+ *      FLT_CLAW_INPUT_NAN (detail: 1 + the input, fcs_claw_input_t) while it reports a control-law
+ *      input of this lane found not finite; both until the FCC reset clears the status.
+ * @llr LLR-FCS-HLT-431 FLT_LANE_BALLOT (detail: the lane) shall be set while this lane's ballot in
+ *      the FCS status votes another lane failed, so that each ballot raised again is counted as
+ *      an occurrence (LLR-FCS-HLT-711); no crew alert shall come from it.
+ * @trace HLR-FCS-061, HLR-FCS-430, HLR-FCS-431, HLR-FCS-432
+ */
+static void vote_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
+{
+    azos_u8 j;
+    for (j = 0u; j < HAL_LANES; j++) {
+        azos_u8 bit = (azos_u8)(1u << j);
+        FCS_FAULT_IF(p2, FLT_LANE_CMD_NAN, j, (s->cmd_nan & bit) != 0u);
+        if (j != lane) {
+            FCS_FAULT_IF(p2, FLT_LANE_BALLOT, j, (s->ballot & bit) != 0u);
+        }
+    }
+    for (j = 1u; j <= (azos_u8)CLI_COUNT; j++) {
+        FCS_FAULT_IF(p2, FLT_CLAW_INPUT_NAN, j, s->in_nan == j);
+    }
+}
+
+/**
  * @brief Faults of the lanes' power supplies.
  *
  * @llr LLR-FCS-HLT-801 For each lane whose supply voltage is from a fresh message and which is
@@ -683,6 +710,7 @@ void fcs_proc_cbit(void *arg)
         }
         FCS_FAULT_IF(p2, FLT_LANE_WRAP, l->lane, s->own_wrap_fault);
         FCS_FAULT_IF(p2, FLT_LANE_MISCOMPARE, l->lane, s->own_miscompare);
+        vote_faults(p2, s, l->lane);
         fcs_cond_cbit(p2, s, l->lane);
         for (a = 0u; a < HAL_ACTS; a++) {
             azos_bool watch = s->lvdt_ok && (s->engaged != 0u) && (hyd_max > HLT_HYD_LOW_BAR) &&

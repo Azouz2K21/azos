@@ -9,12 +9,18 @@
 
 #define UT_MAX_NAMES 64 /* --case options in one command */
 
+#define UT_MAX_AFTER 4 /* checks run after every case */
+
 static int g_case_failed;
-static void (*g_after)(const char *name);
+static void (*g_after[UT_MAX_AFTER])(const char *name);
+static int g_n_after;
 
 void ut_set_after(void (*fn)(const char *name))
 {
-    g_after = fn;
+    if ((fn != NULL) && (g_n_after < UT_MAX_AFTER)) {
+        g_after[g_n_after] = fn;
+        g_n_after++;
+    }
 }
 
 static int g_failures;
@@ -132,8 +138,11 @@ int ut_run(const char *suite, const ut_case_t *cases, unsigned n)
         g_case_failed = 0;
         g_cases++;
         cases[i].fn();
-        if (g_after != NULL) {
-            g_after(cases[i].name);
+        {
+            int k;
+            for (k = 0; k < g_n_after; k++) {
+                g_after[k](cases[i].name);
+            }
         }
         printf("  %s %s\n", g_case_failed ? "FAIL" : "ok  ", cases[i].name);
         fflush(stdout);

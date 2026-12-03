@@ -132,7 +132,8 @@
 /**
  * Barometric-minus-GNSS altitude bias estimator time constant, s.
  *
- * Source: design: noise-models.md section 4 (barometric bias with tau 60 s).
+ * Valid range 1 .. 600 s. Source: design: noise-models.md section 4 (barometric bias with tau 60
+ * s).
  */
 #define FNP_BARO_TAU 60.0f
 
@@ -234,7 +235,8 @@
 /**
  * Ground elevation estimator time constant at and above FNP_GROUND_SPEED, s.
  *
- * averages GNSS height noise. Source: analysis: averages GNSS height noise. Status: imported.
+ * averages GNSS height noise. Valid range 1 .. 600 s. Source: analysis: averages GNSS height noise.
+ * Status: imported.
  */
 #define FNP_GROUND_TAU 30.0f
 
@@ -260,7 +262,7 @@
 /**
  * Wind estimator time constant, s.
  *
- * Source: design: SRS-HLR.md HLR-FCS-110.
+ * Valid range 1 .. 600 s. Source: design: SRS-HLR.md HLR-FCS-110.
  */
 #define FNP_WIND_TAU 60.0f
 

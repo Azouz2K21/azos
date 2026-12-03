@@ -12,6 +12,26 @@
 #include "fcs_util.h"
 
 /**
+ * @brief One real input of the control law, or the value held when it is not a number.
+ *
+ * @llr LLR-FCS-CTL-431 law_input shall return x when it is finite (fcs_finite); otherwise it
+ *      shall return held and, when no input was found before it in this frame, record which
+ *      input it was (1 + its fcs_claw_input_t).
+ * @trace HLR-FCS-432
+ */
+static azos_f32 law_input(fcs_claw_input_t which, azos_f32 x, azos_f32 held, azos_u8 *found)
+{
+    azos_f32 y = x;
+    if (!fcs_finite(x)) {
+        y = held;
+        if (*found == 0u) {
+            *found = (azos_u8)((azos_u8)which + 1u);
+        }
+    }
+    return y;
+}
+
+/**
  * @brief Control-law process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-CTL-001 The control-law process shall fill the control-law input from the
@@ -37,8 +57,17 @@
  *      references toward the guidance's theta_cmd and phi_cmd by at most CLAW_THETA_REF_RATE and
  *      CLAW_PHI_REF_RATE times the frame period and give them to the law as its attitude
  *      commands; otherwise it shall set the references to the guidance's commands.
+ * @llr LLR-FCS-CTL-430 Every real input of the control law (fcs_claw_input_t: the measured
+ *      attitude, rates, vertical speed and rotor speed, the commands and limits of the guidance,
+ *      the voted inceptors and the rigging commands) shall be given to the law only when it is
+ *      finite; one that is not shall be replaced by the value the law was given for it in the
+ *      frame before (0 before any; the pitch and roll references for the attitude commands of the
+ *      guidance), so that the three dissimilar laws are given the same finite input. The first
+ *      such input of the frame shall be recorded for the frame and, for maintenance, until the
+ *      next FCC reset, and the frames in a row with one shall be counted (saturating), the count
+ *      restarting on a frame without one (LLR-FCS-ENG-002).
  * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195, HLR-FCS-210, HLR-FCS-212,
- *        HLR-FCS-141, HLR-FCS-231, HLR-FCS-233, HLR-FCS-334
+ *        HLR-FCS-141, HLR-FCS-231, HLR-FCS-233, HLR-FCS-334, HLR-FCS-432
  */
 void fcs_proc_claw(void *arg)
 {
@@ -47,6 +76,9 @@ void fcs_proc_claw(void *arg)
     fcs_claw_in_t *in = &p0->claw_in;
     ccdl_cmd_msg_t *m = &p0->own_cmd;
     azos_u8 wire[FCS_CCDL_CMD_BYTES];
+    azos_f32 theta_cmd;
+    azos_f32 phi_cmd;
+    azos_u8 nan = 0u;
     azos_u8 i;
 
     in->law = p0->guid.law;
@@ -54,38 +86,51 @@ void fcs_proc_claw(void *arg)
     in->on_ground = p0->v.wow && !p0->arl.slide;
     in->rates_ok = p0->nav.rate_ok;
     in->rig_active = p0->health.rig_active;
-    in->theta = p0->nav.theta;
-    in->phi = p0->nav.phi;
-    in->p = p0->nav.p;
-    in->q = p0->nav.q;
-    in->r = p0->nav.r;
-    in->hdot = p0->nav.hdot;
-    in->nr = p0->v.nr;
+    in->theta = law_input(CLI_THETA, p0->nav.theta, in->theta, &nan);
+    in->phi = law_input(CLI_PHI, p0->nav.phi, in->phi, &nan);
+    in->p = law_input(CLI_P, p0->nav.p, in->p, &nan);
+    in->q = law_input(CLI_Q, p0->nav.q, in->q, &nan);
+    in->r = law_input(CLI_R, p0->nav.r, in->r, &nan);
+    in->hdot = law_input(CLI_HDOT, p0->nav.hdot, in->hdot, &nan);
+    in->nr = law_input(CLI_NR, p0->v.nr, in->nr, &nan);
+    theta_cmd = law_input(CLI_THETA_CMD, p0->guid.theta_cmd, p0->theta_ref, &nan);
+    phi_cmd = law_input(CLI_PHI_CMD, p0->guid.phi_cmd, p0->phi_ref, &nan);
     if ((in->law == LAW_NORMAL) && !in->on_ground) {
         /* in flight the attitude references move at a limited rate (HLR-FCS-334) */
-        p0->theta_ref += fcs_clamp(p0->guid.theta_cmd - p0->theta_ref, -CLAW_THETA_REF_RATE * FCS_DT,
+        p0->theta_ref += fcs_clamp(theta_cmd - p0->theta_ref, -CLAW_THETA_REF_RATE * FCS_DT,
                                    CLAW_THETA_REF_RATE * FCS_DT);
-        p0->phi_ref += fcs_clamp(p0->guid.phi_cmd - p0->phi_ref, -CLAW_PHI_REF_RATE * FCS_DT,
+        p0->phi_ref += fcs_clamp(phi_cmd - p0->phi_ref, -CLAW_PHI_REF_RATE * FCS_DT,
                                  CLAW_PHI_REF_RATE * FCS_DT);
     } else {
-        p0->theta_ref = p0->guid.theta_cmd;
-        p0->phi_ref = p0->guid.phi_cmd;
+        p0->theta_ref = theta_cmd;
+        p0->phi_ref = phi_cmd;
     }
     in->theta_cmd = p0->theta_ref;
     in->phi_cmd = p0->phi_ref;
-    in->p_cmd = p0->guid.p_cmd;
-    in->q_cmd = p0->guid.q_cmd;
-    in->r_cmd = p0->guid.r_cmd;
-    in->hdot_cmd = p0->guid.hdot_cmd;
-    in->stick_lon = p0->v.inc.lon;
-    in->stick_lat = p0->v.inc.lat;
-    in->pedal = p0->v.inc.ped;
-    in->lever = p0->v.inc.coll;
-    in->coll_max = p0->guid.coll_max;
-    in->coll_bias = p0->guid.coll_bias;
+    in->p_cmd = law_input(CLI_P_CMD, p0->guid.p_cmd, in->p_cmd, &nan);
+    in->q_cmd = law_input(CLI_Q_CMD, p0->guid.q_cmd, in->q_cmd, &nan);
+    in->r_cmd = law_input(CLI_R_CMD, p0->guid.r_cmd, in->r_cmd, &nan);
+    in->hdot_cmd = law_input(CLI_HDOT_CMD, p0->guid.hdot_cmd, in->hdot_cmd, &nan);
+    in->stick_lon = law_input(CLI_STICK_LON, p0->v.inc.lon, in->stick_lon, &nan);
+    in->stick_lat = law_input(CLI_STICK_LAT, p0->v.inc.lat, in->stick_lat, &nan);
+    in->pedal = law_input(CLI_PEDAL, p0->v.inc.ped, in->pedal, &nan);
+    in->lever = law_input(CLI_LEVER, p0->v.inc.coll, in->lever, &nan);
+    in->coll_max = law_input(CLI_COLL_MAX, p0->guid.coll_max, in->coll_max, &nan);
+    in->coll_bias = law_input(CLI_COLL_BIAS, p0->guid.coll_bias, in->coll_bias, &nan);
     in->yaw_off = p0->tail.fail;
     for (i = 0u; i < HAL_ACTS; i++) {
-        in->rig[i] = p0->health.rig[i];
+        in->rig[i] = law_input(CLI_RIG, p0->health.rig[i], in->rig[i], &nan);
+    }
+    p0->in_nan = nan;
+    if (nan == 0u) {
+        p0->in_nan_count = 0u;
+    } else {
+        if (p0->in_nan_seen == 0u) {
+            p0->in_nan_seen = nan;
+        }
+        if (p0->in_nan_count < AZOS_U8_MAX) {
+            p0->in_nan_count++;
+        }
     }
     p0->claw->step(p0->claw_state, in, &p0->claw_out);
 

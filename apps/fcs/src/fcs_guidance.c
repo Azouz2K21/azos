@@ -69,7 +69,11 @@ static void to_heading(azos_f32 n, azos_f32 e, azos_f32 psi, azos_f32 *x, azos_f
  *      integrate GUI_KIV times the velocity error (limited to GUI_VINT_MAX), and command
  *      pitch = -(GUI_KV ex + integral + commanded acceleration) / g and
  *      bank = (GUI_KV ey + integral + commanded acceleration) / g, each limited.
- * @trace HLR-FCS-033, HLR-FCS-040
+ * @llr LLR-FCS-GUI-434 A commanded acceleration or a velocity error that is not finite (a target,
+ *      a command or a measured velocity that is not a number) shall be taken as 0 in that frame,
+ *      so that the velocity commands and the integrators keep their values and are not set to
+ *      the end of their range by it.
+ * @trace HLR-FCS-033, HLR-FCS-040, HLR-FCS-432
  */
 static void velocity_loop(fcs_p0_t *p0, azos_f32 vx_tgt, azos_f32 vy_tgt, azos_f32 theta_lim,
                           azos_f32 phi_lim)
@@ -82,10 +86,22 @@ static void velocity_loop(fcs_p0_t *p0, azos_f32 vx_tgt, azos_f32 vy_tgt, azos_f
         fcs_clamp((vy_tgt - g->vy_cmd) / GUI_VEL_TAU, -GUI_VEL_ACC_LIM, GUI_VEL_ACC_LIM);
     azos_f32 ex;
     azos_f32 ey;
+    if (!fcs_finite(vx_tgt - g->vx_cmd)) {
+        ax_c = 0.0f;
+    }
+    if (!fcs_finite(vy_tgt - g->vy_cmd)) {
+        ay_c = 0.0f;
+    }
     g->vx_cmd += ax_c * FCS_DT;
     g->vy_cmd += ay_c * FCS_DT;
     ex = g->vx_cmd - n->vx;
     ey = g->vy_cmd - n->vy;
+    if (!fcs_finite(ex)) {
+        ex = 0.0f;
+    }
+    if (!fcs_finite(ey)) {
+        ey = 0.0f;
+    }
     p0->vx_int = fcs_clamp(p0->vx_int + (GUI_KIV * ex * FCS_DT), -GUI_VINT_MAX, GUI_VINT_MAX);
     p0->vy_int = fcs_clamp(p0->vy_int + (GUI_KIV * ey * FCS_DT), -GUI_VINT_MAX, GUI_VINT_MAX);
     g->theta_cmd = fcs_clamp(-((GUI_KV * ex) + p0->vx_int + ax_c) / FCS_G, -theta_lim, theta_lim);
@@ -115,11 +131,15 @@ static azos_f32 waypoint(const fcs_p0_t *p0, azos_f32 *bearing)
  * @llr LLR-FCS-GUI-201 The flight-management lateral and speed commands shall be used while the
  *      FMS mode is engaged and the flight management marks them valid; its vertical-speed
  *      command likewise.
- * @trace HLR-FCS-123
+ * @llr LLR-FCS-GUI-430 The flight-management lateral and speed commands shall be used only while
+ *      its velocity, speed, bank and heading commands are all finite.
+ * @trace HLR-FCS-123, HLR-FCS-432
  */
 static azos_bool fms_lat(const fcs_p0_t *p0)
 {
-    return ((p0->ap & AP_FMS) != 0u) && p0->fms.cmd.lat;
+    const fcs_fms_cmd_t *c = &p0->fms.cmd;
+    return ((p0->ap & AP_FMS) != 0u) && c->lat && fcs_finite(c->vn_cmd) && fcs_finite(c->ve_cmd) &&
+           fcs_finite(c->spd_cmd) && fcs_finite(c->phi_cmd) && fcs_finite(c->psi_cmd);
 }
 
 /**
@@ -127,11 +147,14 @@ static azos_bool fms_lat(const fcs_p0_t *p0)
  *
  * @llr LLR-FCS-GUI-202 fms_vert shall return true while the FMS mode is engaged and the
  *      flight management marks its vertical-speed command valid.
- * @trace HLR-FCS-123
+ * @llr LLR-FCS-GUI-431 fms_vert shall return true only while the vertical-speed command and the
+ *      altitude target of the flight management are finite.
+ * @trace HLR-FCS-123, HLR-FCS-432
  */
 static azos_bool fms_vert(const fcs_p0_t *p0)
 {
-    return ((p0->ap & AP_FMS) != 0u) && p0->fms.cmd.vert;
+    const fcs_fms_cmd_t *c = &p0->fms.cmd;
+    return ((p0->ap & AP_FMS) != 0u) && c->vert && fcs_finite(c->hdot_cmd) && fcs_finite(c->alt_tgt);
 }
 
 /**
@@ -142,7 +165,9 @@ static azos_bool fms_vert(const fcs_p0_t *p0)
  *      voted calibrated airspeed, filtered with the time constant GUI_TRC_TAIL_TAU; otherwise it
  *      shall be 0. The extension shall be GUI_TRC_TAIL_GAIN times the component above
  *      GUI_TRC_TAIL_DEAD, at least 0 and at most the component and GUI_TRC_TAIL_MAX.
- * @trace HLR-FCS-242
+ * @llr LLR-FCS-GUI-432 A filtered tail-wind component that is not finite shall be set to 0 (the
+ *      filter starts again), so that one sample that is not a number does not stay in it.
+ * @trace HLR-FCS-242, HLR-FCS-432
  */
 static azos_f32 tail_extension(fcs_p0_t *p0)
 {
@@ -153,6 +178,9 @@ static azos_f32 tail_extension(fcs_p0_t *p0)
         raw = n->vx - p0->v.air.ias;
     }
     p0->tail_f += (raw - p0->tail_f) * (FCS_DT / GUI_TRC_TAIL_TAU);
+    if (!fcs_finite(p0->tail_f)) {
+        p0->tail_f = 0.0f;
+    }
     hi = fcs_clamp(p0->tail_f, 0.0f, GUI_TRC_TAIL_MAX);
     return fcs_clamp(GUI_TRC_TAIL_GAIN * (p0->tail_f - GUI_TRC_TAIL_DEAD), 0.0f, hi);
 }
@@ -442,7 +470,10 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
  *      is valid; otherwise, without usable air data (true airspeed invalid or the airspeed declared
  *      unreliable), with valid velocity and the ground speed above GUI_BETA_V_MIN, the ground
  *      track minus the heading; otherwise nothing.
- * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135, HLR-FCS-242, HLR-FCS-244
+ * @llr LLR-FCS-GUI-433 In forward flight a speed v that is not a number shall be taken as
+ *      GUI_V_COORD_MIN, and a filtered lateral specific force that is not finite shall be set to 0
+ *      (the filter starts again).
+ * @trace HLR-FCS-035, HLR-FCS-037, HLR-FCS-125, HLR-FCS-135, HLR-FCS-242, HLR-FCS-244, HLR-FCS-432
  */
 static void yaw(fcs_p0_t *p0, azos_f32 ped)
 {
@@ -451,10 +482,13 @@ static void yaw(fcs_p0_t *p0, azos_f32 ped)
     if (p0->fwd_mode) {
         azos_f32 v = (n->tas_ok && !n->ias_unrel) ? n->tas : n->vx;
         azos_f32 a_lat;
-        if (v < GUI_V_COORD_MIN) {
+        if (!(v >= GUI_V_COORD_MIN)) { /* also when v is not a number */
             v = GUI_V_COORD_MIN;
         }
         p0->ay_f += GUI_K_AY * (n->ay - p0->ay_f) * FCS_DT;
+        if (!fcs_finite(p0->ay_f)) {
+            p0->ay_f = 0.0f;
+        }
         a_lat = (FCS_G * sinf(n->phi) * cosf(n->theta)) + p0->ay_f;
         g->r_cmd = (a_lat / v) + (ped * GUI_R_PEDAL_FWD);
         if (n->beta_ok) {

@@ -369,6 +369,27 @@
  */
 #define VOT_REENGAGE_FRAMES FCS_FRAMES(1000u)
 
+/**
+ * Consecutive frames a CCDL link must be healthy again before the ballot it caused is withdrawn (1
+ * s, 160 frames), frames.
+ *
+ * Two link gaps that have nothing to do with each other must not add up to a vote-out (review
+ * R1-010), while a link that flaps faster than this keeps its ballot. The same time a lane must
+ * agree before it re-engages (VOT_REENGAGE_FRAMES). Below AZOS_U16_MAX, where the counter
+ * saturates. Valid range 1 .. 65535 frames. Source: design: control-law-design.md 2.7.
+ */
+#define VOT_LINK_CONFIRM FCS_FRAMES(1000u)
+
+/**
+ * Difference from the vote recorded for a command that is not a finite number: the whole -1 .. 1
+ * servo travel.
+ *
+ * Telemetry and the re-engagement agreement need a finite number above VOT_OUTPUT_THRESHOLD; no two
+ * finite commands inside the travel differ by more. Valid range 0.1 .. 2. Source: design:
+ * control-law-design.md 2.7.
+ */
+#define VOT_MISCOMPARE_NAN 2.0f
+
 /* ---- Equalisation (control-law-design.md 2.8) ------------------------------------------------ */
 
 /**
@@ -398,6 +419,7 @@ AZOS_STATIC_ASSERT(((VOT_COMPARE_MIN) >= 2u) && ((VOT_COMPARE_MIN) <= 3u), prm_V
 AZOS_STATIC_ASSERT(((VOT_BALLOTS_OUT) >= 2u) && ((VOT_BALLOTS_OUT) <= 2u), prm_VOT_BALLOTS_OUT);
 AZOS_STATIC_ASSERT(((VOT_WRAP_PERSIST) >= 1u) && ((VOT_WRAP_PERSIST) <= 255u), prm_VOT_WRAP_PERSIST);
 AZOS_STATIC_ASSERT(((VOT_REENGAGE_FRAMES) >= 1u) && ((VOT_REENGAGE_FRAMES) <= 65535u), prm_VOT_REENGAGE_FRAMES);
+AZOS_STATIC_ASSERT(((VOT_LINK_CONFIRM) >= 1u) && ((VOT_LINK_CONFIRM) <= 65535u), prm_VOT_LINK_CONFIRM);
 AZOS_STATIC_ASSERT(((VOT_EQUALIZE_MIN) >= 2u) && ((VOT_EQUALIZE_MIN) <= 3u), prm_VOT_EQUALIZE_MIN);
 
 /* ---- Consistency checks ---------------------------------------------------------------------- */

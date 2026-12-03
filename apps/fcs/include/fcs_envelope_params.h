@@ -24,14 +24,16 @@
 /**
  * Lever position of the centre of the hold detent (zero vertical-speed command), 0..1.
  *
- * Source: design: control-law-design.md 5.1 (detent 0.45..0.55, HLR-FCS-030).
+ * Valid range 0.3 .. 0.7. Source: design: control-law-design.md 5.1 (detent 0.45..0.55,
+ * HLR-FCS-030).
  */
 #define FCS_LEVER_DETENT_POS 0.5f
 
 /**
  * Half-width of the hold detent, lever 0..1.
  *
- * Source: design: control-law-design.md 5.1 (detent 0.45..0.55, HLR-FCS-030).
+ * Valid range 0.01 .. 0.2 lever 0..1. Source: design: control-law-design.md 5.1 (detent 0.45..0.55,
+ * HLR-FCS-030).
  */
 #define FCS_LEVER_DETENT 0.05f
 

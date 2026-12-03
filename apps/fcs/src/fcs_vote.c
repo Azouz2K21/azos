@@ -79,7 +79,9 @@ static const group_def_t k_groups[SG_COUNT] = {
  *      within pi of the first used value and wrap the result to [0, 2 pi).
  * @llr LLR-FCS-VOT-003 fcs_vote_value shall give the number of values used when n_used is not
  *      NULL.
- * @trace HLR-FCS-011
+ * @llr LLR-FCS-VOT-430 The mean of two shall be half of one value plus half of the other, so that
+ *      two finite values always give a finite vote (their sum can exceed the largest number).
+ * @trace HLR-FCS-011, HLR-FCS-430
  */
 azos_f32 fcs_vote_value(const azos_f32 v[HAL_LANES], const azos_bool use[HAL_LANES], azos_bool angle,
                      azos_u8 *n_used)
@@ -101,7 +103,7 @@ azos_f32 fcs_vote_value(const azos_f32 v[HAL_LANES], const azos_bool use[HAL_LAN
     if (n == VOT_MEDIAN_VALUES) {
         out = fcs_median3(x[0], x[1], x[VOT_MEDIAN_VALUES - 1u]);
     } else if (n == VOT_MEAN_VALUES) {
-        out = UTL_HALF * (x[0] + x[1]);
+        out = (UTL_HALF * x[0]) + (UTL_HALF * x[1]);
     } else if (n == 1u) {
         out = x[0];
     } else {
@@ -308,7 +310,11 @@ static azos_bool value_compared(fcs_sensor_group_t g, azos_u8 e, const azos_f32 
  *      number of sensors used shall be recorded.
  * @llr LLR-FCS-VOT-250 Before the GNSS group is voted the navigation anchor shall be given its
  *      first position when it has none (fcs_nav_anchor).
- * @trace HLR-FCS-011, HLR-FCS-012, HLR-FCS-250
+ * @llr LLR-FCS-VOT-431 When a lane's fresh message has the valid bit of a group set and one of
+ *      the group's values is not finite, the valid bit shall be cleared in this lane's copy of
+ *      the message, so that the sensor is reported invalid (LLR-FCS-OUT-101) like one that says
+ *      so itself, and not left out of the vote without a word.
+ * @trace HLR-FCS-011, HLR-FCS-012, HLR-FCS-250, HLR-FCS-432
  */
 static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
 {
@@ -332,6 +338,11 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
         }
         for (e = 0u; ok && (e < d->n); e++) {
             ok = fcs_finite(vals[l][e]);
+        }
+        for (e = 0u; p0->sens_fresh[l] && (e < d->n); e++) {
+            if (!fcs_finite(vals[l][e])) {
+                p0->rx_sens[l].valid = (azos_u16)(p0->rx_sens[l].valid & (azos_u16)~(azos_u16)(1u << (azos_u8)g));
+            }
         }
         use[l] = ok;
     }
@@ -388,25 +399,29 @@ static void vote_group(fcs_p0_t *p0, fcs_sensor_group_t g)
  *      value, or VOT_DISCRETE_PERSIST (1 s) for a discrete or the button word, shall have that
  *      input latched failed, which excludes it from the vote; its counter shall reset on any
  *      agreeing frame.
- * @trace HLR-FCS-012, HLR-FCS-013
+ * @llr LLR-FCS-VOT-432 A lane whose fresh value of a monitored value input is not finite, and not
+ *      latched failed yet, shall be counted as miscomparing in that frame whatever the number of
+ *      lanes in the vote (a value that is not a number needs nothing to be compared with), and
+ *      latched failed after the same VOT_SENSOR_PERSIST frames.
+ * @trace HLR-FCS-012, HLR-FCS-013, HLR-FCS-432
  */
 static void input_monitor(fcs_p0_t *p0, fcs_input_t item, const azos_bool use[HAL_LANES], azos_u8 n,
-                          const azos_bool bad[HAL_LANES])
+                          const azos_bool bad[HAL_LANES], const azos_bool nan[HAL_LANES])
 {
     azos_u32 limit = ((azos_u8)item >= (azos_u8)IN_WOW) ? VOT_DISCRETE_PERSIST : VOT_SENSOR_PERSIST;
     azos_u8 l;
-    if (n == VOT_MONITOR_VALUES) {
-        for (l = 0u; l < HAL_LANES; l++) {
-            if (use[l] && bad[l]) {
-                if (p0->in_miscount[item][l] < AZOS_U8_MAX) {
-                    p0->in_miscount[item][l]++;
-                }
-                if (p0->in_miscount[item][l] >= limit) {
-                    p0->in_failed[item] = (azos_u8)(p0->in_failed[item] | (1u << l));
-                }
-            } else {
-                p0->in_miscount[item][l] = 0u;
+    for (l = 0u; l < HAL_LANES; l++) {
+        if (nan[l] || ((n == VOT_MONITOR_VALUES) && use[l] && bad[l])) {
+            if (p0->in_miscount[item][l] < AZOS_U8_MAX) {
+                p0->in_miscount[item][l]++;
             }
+            if (p0->in_miscount[item][l] >= limit) {
+                p0->in_failed[item] = (azos_u8)(p0->in_failed[item] | (1u << l));
+            }
+        } else if (n == VOT_MONITOR_VALUES) {
+            p0->in_miscount[item][l] = 0u;
+        } else {
+            /* fewer than three values: nothing tells which lane is wrong, the counts stay */
         }
     }
 }
@@ -445,6 +460,7 @@ static azos_f32 vote_value_input(fcs_p0_t *p0, fcs_input_t item, const azos_f32 
 {
     azos_bool use[HAL_LANES];
     azos_bool bad[HAL_LANES];
+    azos_bool nan[HAL_LANES];
     azos_bool angle = (item == IN_SEL_HDG);
     azos_u8 n = input_use(p0, item, v, use);
     azos_f32 out = fcs_vote_value(v, use, angle, NULL);
@@ -455,8 +471,9 @@ static azos_f32 vote_value_input(fcs_p0_t *p0, fcs_input_t item, const azos_f32 
             d = fcs_wrap_pi(d);
         }
         bad[l] = use[l] && (fcs_absf(d) > k_in_thr[item]);
+        nan[l] = p0->sens_fresh[l] && ((p0->in_failed[item] & (azos_u8)(1u << l)) == 0u) && !fcs_finite(v[l]);
     }
-    input_monitor(p0, item, use, n, bad);
+    input_monitor(p0, item, use, n, bad, nan);
     return out;
 }
 
@@ -475,6 +492,7 @@ static azos_u32 vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const azos_u
     azos_f32 f[HAL_LANES];
     azos_bool use[HAL_LANES];
     azos_bool bad[HAL_LANES];
+    azos_bool none[HAL_LANES];
     azos_bool b[HAL_LANES];
     azos_u32 out = 0u;
     azos_u8 n;
@@ -504,8 +522,9 @@ static azos_u32 vote_discrete_input(fcs_p0_t *p0, fcs_input_t item, const azos_u
     }
     for (l = 0u; l < HAL_LANES; l++) {
         bad[l] = use[l] && (v[l] != out);
+        none[l] = false; /* a discrete is always a number */
     }
-    input_monitor(p0, item, use, n, bad);
+    input_monitor(p0, item, use, n, bad, none);
     return out;
 }
 

@@ -503,8 +503,8 @@ static const prm_row_t k_param_rows[] = {
     { "CLAW_TRIM_RATE", (double)(CLAW_TRIM_RATE), 0.03500000014901161, 0.001, 1.0, 1 },
     { "CLAW_TRIM_RATE_YAW", (double)(CLAW_TRIM_RATE_YAW), 0.20000000298023224, 0.001, 2.0, 1 },
     { "CLAW_COLL_SCALE", (double)(CLAW_COLL_SCALE), 2.0, 2.0, 2.0, 1 },
-    { "CLAW_MIX_COLL", (double)(CLAW_MIX_COLL), 0.6000000238418579, 0.0, 1.0, 1 },
-    { "CLAW_MIX_CYC", (double)(CLAW_MIX_CYC), 0.4000000059604645, 0.0, 1.0, 1 },
+    { "CLAW_MIX_COLL", (double)(CLAW_MIX_COLL), 0.6000000238418579, 0.1, 1.0, 1 },
+    { "CLAW_MIX_CYC", (double)(CLAW_MIX_CYC), 0.4000000059604645, 0.1, 1.0, 1 },
     { "CLB_ONE", (double)(CLB_ONE), 65536.0, 65536.0, 65536.0, 0 },
     { "CLB_HALF_LSB", (double)(CLB_HALF_LSB), 32768.0, 32768.0, 32768.0, 0 },
     { "CLB_SCALE", (double)(CLB_SCALE), 65536.0, 65536.0, 65536.0, 1 },
@@ -699,8 +699,8 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_ENG_WF_RELIGHT_RAMP", (double)(FCS_ENG_WF_RELIGHT_RAMP), 0.10000000149011612, 0.0, 1.0, 1 },
     { "FCS_ENG_WF_RELIGHT_MAX", (double)(FCS_ENG_WF_RELIGHT_MAX), 0.6000000238418579, 0.0, 1.0, 1 },
     { "FCS_ENG_N1_STOPPED", (double)(FCS_ENG_N1_STOPPED), 8.0, 0.0, 100.0, 1 },
-    { "FCS_LEVER_DETENT_POS", (double)(FCS_LEVER_DETENT_POS), 0.5, -1.0e308, 1.0e308, 1 },
-    { "FCS_LEVER_DETENT", (double)(FCS_LEVER_DETENT), 0.05000000074505806, -1.0e308, 1.0e308, 1 },
+    { "FCS_LEVER_DETENT_POS", (double)(FCS_LEVER_DETENT_POS), 0.5, 0.3, 0.7, 1 },
+    { "FCS_LEVER_DETENT", (double)(FCS_LEVER_DETENT), 0.05000000074505806, 0.01, 0.2, 1 },
     { "FCS_LEVER_CLIMB_MAX", (double)(FCS_LEVER_CLIMB_MAX), 7.5, -1.0e308, 1.0e308, 1 },
     { "FCS_LEVER_DESC_MAX", (double)(FCS_LEVER_DESC_MAX), 5.0, -1.0e308, 1.0e308, 1 },
     { "FCS_ENV_THETA_LIM_TRC", (double)(FCS_ENV_THETA_LIM_TRC), 0.3490658402442932, -1.0e308, 1.0e308, 1 },
@@ -774,7 +774,7 @@ static const prm_row_t k_param_rows[] = {
     { "FCP_QC_MIN", (double)(FCP_QC_MIN), -500.0, -1.0e308, 1.0e308, 1 },
     { "FCP_QC_MAX", (double)(FCP_QC_MAX), 20000.0, -1.0e308, 1.0e308, 1 },
     { "FCP_PRESS_PERSIST", (double)(FCP_PRESS_PERSIST), 16.0, 0.0, 4294967295.0, 0 },
-    { "FCP_RATE_TAU", (double)(FCP_RATE_TAU), 0.5, -1.0e308, 1.0e308, 1 },
+    { "FCP_RATE_TAU", (double)(FCP_RATE_TAU), 0.5, 0.01, 10.0, 1 },
     { "FCP_TAT_MIN", (double)(FCP_TAT_MIN), -70.0, -1.0e308, 1.0e308, 1 },
     { "FCP_TAT_MAX", (double)(FCP_TAT_MAX), 100.0, -1.0e308, 1.0e308, 1 },
     { "FCP_HEAT_MIN_A", (double)(FCP_HEAT_MIN_A), 1.0, -1.0e308, 1.0e308, 1 },
@@ -1118,7 +1118,7 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_ANCHOR_D", (double)(FNP_ANCHOR_D), 500.0, 50.0, 5000.0, 1 },
     { "FNP_K_HDOT", (double)(FNP_K_HDOT), 1.2000000476837158, -1.0e308, 1.0e308, 1 },
     { "FNP_K_ALT", (double)(FNP_K_ALT), 0.800000011920929, -1.0e308, 1.0e308, 1 },
-    { "FNP_BARO_TAU", (double)(FNP_BARO_TAU), 60.0, -1.0e308, 1.0e308, 1 },
+    { "FNP_BARO_TAU", (double)(FNP_BARO_TAU), 60.0, 1.0, 600.0, 1 },
     { "FNP_BARO_INIT", (double)(FNP_BARO_INIT), 160.0, 0.0, 4294967295.0, 0 },
     { "FNP_RADALT_MAX", (double)(FNP_RADALT_MAX), 400.0, -1.0e308, 1.0e308, 1 },
     { "FNP_RA_OOR_MIN", (double)(FNP_RA_OOR_MIN), 600.0, 0.0, 762.0, 1 },
@@ -1128,10 +1128,10 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_HGT_BEAM_HOLD", (double)(FNP_HGT_BEAM_HOLD), 1600.0, 0.0, 4294967295.0, 0 },
     { "FNP_V_ALIGN", (double)(FNP_V_ALIGN), 160.0, 0.0, 4294967295.0, 0 },
     { "FNP_RA_AID_MAX", (double)(FNP_RA_AID_MAX), 50.0, -1.0e308, 1.0e308, 1 },
-    { "FNP_GROUND_TAU", (double)(FNP_GROUND_TAU), 30.0, -1.0e308, 1.0e308, 1 },
+    { "FNP_GROUND_TAU", (double)(FNP_GROUND_TAU), 30.0, 1.0, 600.0, 1 },
     { "FNP_GROUND_SPEED", (double)(FNP_GROUND_SPEED), 10.0, -1.0e308, 1.0e308, 1 },
     { "FNP_RA_STALE", (double)(FNP_RA_STALE), 320.0, 0.0, 4294967295.0, 0 },
-    { "FNP_WIND_TAU", (double)(FNP_WIND_TAU), 60.0, -1.0e308, 1.0e308, 1 },
+    { "FNP_WIND_TAU", (double)(FNP_WIND_TAU), 60.0, 1.0, 600.0, 1 },
     { "FNP_WIND_TAS_MIN", (double)(FNP_WIND_TAS_MIN), 15.0, -1.0e308, 1.0e308, 1 },
     { "FNP_WIND_FREEZE", (double)(FNP_WIND_FREEZE), 5.0, -1.0e308, 1.0e308, 1 },
     { "FNP_IAS_CHECK_MIN", (double)(FNP_IAS_CHECK_MIN), 20.0, -1.0e308, 1.0e308, 1 },
@@ -1337,6 +1337,8 @@ static const prm_row_t k_param_rows[] = {
     { "VOT_WRAP_THRESHOLD", (double)(VOT_WRAP_THRESHOLD), 0.05000000074505806, 0.0, 2.0, 1 },
     { "VOT_WRAP_PERSIST", (double)(VOT_WRAP_PERSIST), 5.0, 1.0, 255.0, 0 },
     { "VOT_REENGAGE_FRAMES", (double)(VOT_REENGAGE_FRAMES), 160.0, 1.0, 65535.0, 0 },
+    { "VOT_LINK_CONFIRM", (double)(VOT_LINK_CONFIRM), 160.0, 1.0, 65535.0, 0 },
+    { "VOT_MISCOMPARE_NAN", (double)(VOT_MISCOMPARE_NAN), 2.0, 0.1, 2.0, 1 },
     { "VOT_EQUALIZE_MIN", (double)(VOT_EQUALIZE_MIN), 2.0, 2.0, 3.0, 0 },
     { "HAL_LANES", (double)(HAL_LANES), 3.0, 3.0, 3.0, 0 },
     { "HAL_ACTS", (double)(HAL_ACTS), 4.0, 4.0, 4.0, 0 },
@@ -4630,6 +4632,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4538u
+#define PRM_ROWS 4540u
 
 #endif /* PARAMS_TABLE_H */

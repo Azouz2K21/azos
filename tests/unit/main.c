@@ -4,12 +4,14 @@
  *        Takes the case selection of ut_args (--list, --case NAME, --shard I/N).
  */
 #include "mon_watch.h"
+#include "nan_watch.h"
 #include "ut.h"
 
 void suite_azos(void);
 void suite_azos_os(void);
 void suite_fcs(void);
 void suite_fcs_faults(void);
+void suite_lane_vote(void);
 void suite_fcs_vis(void);
 void suite_buses(void);
 void suite_obstacles(void);
@@ -49,10 +51,12 @@ int main(int argc, char **argv)
         return 2;
     }
     mon_watch_install(); /* no lane monitor trips unless a case expects it */
+    nan_watch_install(); /* no lane records a value that is not a number unless a case expects it */
     suite_azos();
     suite_azos_os();
     suite_fcs();
     suite_fcs_faults();
+    suite_lane_vote();
     suite_fcs_vis();
     suite_buses();
     suite_obstacles();

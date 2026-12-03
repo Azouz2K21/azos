@@ -81,6 +81,30 @@ static void t_vote_value(void)
     UT_NEAR(fcs_vote_value(v, all, false, NULL), 2.0f, 0.0);
 }
 
+/* Review R1-007: the mean of two finite values is finite, also when their sum is beyond the
+   largest number (fcs_finite passes values up to 3e38), and it is the same number as before for
+   ordinary values.
+ * @verifies LLR-FCS-VOT-430 HLR-FCS-430 */
+static void t_vote_mean_finite(void)
+{
+    static const float k_pairs[][2] = {
+        { 0.10f, 0.12f }, { -0.3f, 0.7f }, { 1.0e-3f, 3.0e-3f }, { 123.456f, -0.001f }, { 0.1f, 0.2f }, { 1.0f / 3.0f, 0.7f }
+    };
+    bool two[3] = { true, false, true };
+    float big[3] = { 2.9e38f, 0.0f, 2.9e38f };
+    float mixed[3] = { 2.9e38f, 0.0f, -2.9e38f };
+    unsigned i;
+    UT_ASSERT(fcs_finite(big[0]));
+    UT_ASSERT(fcs_finite(fcs_vote_value(big, two, false, NULL)));
+    UT_NEAR(fcs_vote_value(big, two, false, NULL) / 2.9e38f, 1.0, 1e-6);
+    UT_NEAR(fcs_vote_value(mixed, two, false, NULL), 0.0, 0.0);
+    for (i = 0; i < UT_COUNT(k_pairs); i++) {
+        float v[3] = { k_pairs[i][0], 99.0f, k_pairs[i][1] };
+        volatile float sum = k_pairs[i][0] + k_pairs[i][1];
+        UT_ASSERT(fcs_vote_value(v, two, false, NULL) == (0.5f * sum));
+    }
+}
+
 /* @verifies LLR-FCS-VOT-002 HLR-FCS-011 */
 static void t_vote_angle(void)
 {
@@ -431,6 +455,36 @@ static void t_claw_equalize(void)
         k_claws[i]->step(g_state[i], &in, &out);
         for (k = 0; k < 4u; k++) {
             UT_NEAR(out.integ[k], integ[k], 1e-4);
+        }
+    }
+}
+
+/* Review R1-007: an equalisation with a value that is not a number changes no integrator, in each
+   of the three laws and for each of the four integrators (before, lanes A and C took the NaN and
+   lane B took it as 0).
+ * @verifies LLR-FCS-CLA-430 LLR-FCS-CLB-430 LLR-FCS-CLC-430 HLR-FCS-432 */
+static void t_claw_equalize_nan(void)
+{
+    const float integ[4] = { 0.1f, -0.2f, 0.3f, 0.55f };
+    const float bad[3] = { NAN, INFINITY, -INFINITY };
+    fcs_claw_in_t in;
+    fcs_claw_out_t out;
+    unsigned i, k, b, j;
+    for (i = 0; i < 3u; i++) {
+        for (b = 0; b < 3u; b++) {
+            for (j = 0; j < 4u; j++) {
+                float given[4] = { 0.25f, 0.25f, -0.25f, 0.8f };
+                given[j] = bad[b];
+                k_claws[i]->init(g_state[i]);
+                k_claws[i]->equalize(g_state[i], integ);
+                k_claws[i]->equalize(g_state[i], given);
+                base_input(&in); /* zero errors: the integrators must not move */
+                in.heave_mode = HV_ALT_HOLD;
+                k_claws[i]->step(g_state[i], &in, &out);
+                for (k = 0; k < 4u; k++) {
+                    UT_NEAR(out.integ[k], integ[k], 1e-4);
+                }
+            }
         }
     }
 }
@@ -947,7 +1001,7 @@ static void t_ccdl_receive_checks(void)
 }
 
 /* @verifies LLR-FCS-VOT-010 LLR-FCS-VOT-011 LLR-FCS-VOT-012 LLR-FCS-VOT-015 LLR-FCS-VOT-016
-   HLR-FCS-012 HLR-FCS-013 */
+   LLR-FCS-VOT-432 HLR-FCS-012 HLR-FCS-013 HLR-FCS-432 */
 static void t_vote_inputs_monitored(void)
 {
     static fcs_p0_t p0;
@@ -971,7 +1025,7 @@ static void t_vote_inputs_monitored(void)
         m->buttons = 0x5u;
     }
     p0.rx_sens[0].sel[0] = 6.275f;          /* heading either side of north: agrees */
-    p0.rx_sens[2].hyd[0] = NAN;             /* not finite: never voted */
+    p0.rx_sens[2].hyd[0] = NAN;             /* not finite: never voted, and counted for it */
     p0.rx_sens[1].sel[1] = 400.0f;          /* lane B's selected altitude is wrong */
     p0.rx_sens[0].wow = 0u;                 /* lane A's weight-on-wheels contact is wrong */
     p0.rx_sens[2].buttons = 0x5u | 0x8u;    /* lane C has a stuck button */
@@ -981,12 +1035,16 @@ static void t_vote_inputs_monitored(void)
         calls++;
     }
     UT_EQ(p0.in_failed[IN_SEL_ALT], 0);
+    UT_EQ(p0.in_failed[IN_HYD1], 0);
+    UT_NEAR(p0.v.hyd[0], 200.0, 1e-3);      /* NaN left out from the first vote */
     fcs_vote_sensors(&p0);
     calls++;
     UT_EQ(p0.in_failed[IN_SEL_ALT], 0x2);   /* lane B latched after 100 ms */
     UT_NEAR(p0.v.sel[1], 300.0, 1e-3);
-    UT_NEAR(p0.v.hyd[0], 200.0, 1e-3);      /* NaN left out; two lanes, so not monitored */
-    UT_EQ(p0.in_failed[IN_HYD1], 0);
+    UT_NEAR(p0.v.hyd[0], 200.0, 1e-3);
+    UT_EQ(p0.in_failed[IN_HYD1], 0x4);      /* lane C latched after 100 ms: a value that is not a number
+                                               needs no third lane to tell whose it is (review R1-007) */
+    UT_EQ(p0.in_failed[IN_HYD2], 0);
     UT_NEAR(fcs_wrap_pi(p0.v.sel[0] - 0.01f), 0.0, 0.01);
     UT_EQ(p0.in_failed[IN_SEL_HDG], 0);
     UT_EQ(p0.v.wow, true);
@@ -1129,6 +1187,7 @@ void suite_fcs(void)
         { "utilities: angle wrapping", t_util_wrap },
         { "utilities: middle of three", t_util_median },
         { "vote: middle value, mean, single, none", t_vote_value },
+        { "vote: the mean of two finite values is finite", t_vote_mean_finite },
         { "vote: angles across north", t_vote_angle },
         { "vote: discrete majority", t_vote_majority },
         { "control laws A, B, C agree in NORMAL law", t_claw_normal_agree },
@@ -1138,6 +1197,7 @@ void suite_fcs(void)
         { "control laws: pitch and roll kept inside the lane monitor's band", t_claw_monitor_band },
         { "control laws on the ground", t_claw_ground },
         { "control laws: equalisation", t_claw_equalize },
+        { "control laws: equalisation with a value that is not a number", t_claw_equalize_nan },
         { "control laws: collective limit and mixing", t_claw_limits_and_mixing },
         { "control laws: heave integrator at a moving collective limit", t_claw_heave_limit_backcalc },
         { "control laws: rigging override", t_claw_rigging },

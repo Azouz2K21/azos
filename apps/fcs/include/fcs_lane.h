@@ -130,7 +130,15 @@ typedef struct {
     azos_f32 servo_lane[HAL_LANES][HAL_ACTS];    /**< Commands of each lane. */
     azos_f32 miscompare[HAL_LANES];              /**< Largest difference from the vote. */
     azos_u8 lane_miscount[HAL_LANES];            /**< Miscompare persistence per lane. */
-    azos_u8 vote_out;                            /**< Lanes this lane votes failed. */
+    azos_u8 vote_out;                            /**< Lanes this lane votes failed (its ballot): for their command or their link. */
+    azos_u8 ballot_cmd;                          /**< Lanes this lane votes failed for their command, until an FCC reset. */
+    azos_u8 ballot_link;                         /**< Lanes this lane votes failed for their link, until the link is confirmed healthy. */
+    azos_u16 link_good[HAL_LANES];               /**< Frames in a row each link has been healthy (saturating). */
+    azos_u8 cmd_nan;                             /**< Lanes whose fresh command message holds a value that is not finite, this frame. */
+    azos_u8 cmd_nan_seen;                        /**< The same, kept until an FCC reset (maintenance). */
+    azos_u8 in_nan;                              /**< Control-law input found not finite this frame: 1 + fcs_claw_input_t, 0 for none. */
+    azos_u8 in_nan_seen;                         /**< The first one found since the last FCC reset (maintenance). */
+    azos_u8 in_nan_count;                        /**< Frames in a row with a control-law input not finite (saturating). */
     azos_u8 voted_out;                           /**< Lanes voted out by two lanes. */
     azos_u8 engaged_mask;                        /**< Lanes reporting engaged. */
     azos_bool engaged;                           /**< This lane's outputs engaged. */

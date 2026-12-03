@@ -244,6 +244,9 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_LIDAR", (unsigned long)(FLT_VIS_LIDAR), 390ul, 2, "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off or sees too short in the weather", "LIDAR FAIL" },
     { "fcs", "FLT_VIS_RESTART", (unsigned long)(FLT_VIS_RESTART), 392ul, 1, "The vision computer started again: after no accepted report for 0.5 s this lane's link carried 3 good reports in a row with message counters rising by 1 behind the last one accepted, and the lane took up the new sequence (held 2 s)", "VISION RESTART" },
     { "fcs", "FLT_VIS_NO_REPORT", (unsigned long)(FLT_VIS_NO_REPORT), 391ul, 1, "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come: the unit is silent or every report is refused (layout version, CRC, length); held as VISION FAIL is", "VISION NO REPORT" },
+    { "fcs", "FLT_LANE_CMD_NAN", (unsigned long)(FLT_LANE_CMD_NAN), 420ul, 2, "A lane's command message held a servo command, integrator or guidance state that is not a number; that lane was left out of the votes in the same frame", "LANE CMD NAN" },
+    { "fcs", "FLT_LANE_BALLOT", (unsigned long)(FLT_LANE_BALLOT), 421ul, 1, "This lane votes another lane failed, for its command or for its link: one ballot, which votes nobody out by itself", "LANE BALLOT" },
+    { "fcs", "FLT_CLAW_INPUT_NAN", (unsigned long)(FLT_CLAW_INPUT_NAN), 422ul, 2, "An input of this lane's control law was not a number; the law was given the value of the frame before in its place", "LAW INPUT NAN" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read or ecu_read called with a NULL output or an engine out of range", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -476,6 +479,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 444u
+#define FAULT_ROWS 447u
 
 #endif /* FAULTS_TABLE_H */

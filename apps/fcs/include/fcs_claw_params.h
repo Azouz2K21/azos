@@ -433,7 +433,7 @@
  * Travel of the three swashplate servos per unit symmetric collective (z0).
  *
  * Leaves 1 - CLAW_MIX_COLL = CLAW_MIX_CYC of servo travel for the cyclic; the simulator decodes the
- * same geometry (sim/heli.c heli_decode_swash). Valid range 0 .. 1. Source: design:
+ * same geometry (sim/heli.c heli_decode_swash). Valid range 0.1 .. 1. Source: design:
  * control-law-design.md 3.7.
  */
 #define CLAW_MIX_COLL 0.6f
@@ -442,7 +442,7 @@
  * Servo travel per unit cyclic axis: forward servo against the longitudinal axis, left and right
  * servos with and against the lateral axis.
  *
- * Valid range 0 .. 1. Source: design: control-law-design.md 3.7.
+ * Valid range 0.1 .. 1. Source: design: control-law-design.md 3.7.
  */
 #define CLAW_MIX_CYC 0.4f
 
