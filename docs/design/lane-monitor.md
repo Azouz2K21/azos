@@ -229,21 +229,22 @@ trips before the lanes stop. That is the band seeing a correct law flying a lost
 changes nothing.
 
 With `AZOS_MON_MEASURE=1` the monitors count their trips without opening a relay, and with
-`AZOS_MON_STATS=<file>` every case writes its margins. Over the 162 other scenario cases:
+`AZOS_MON_STATS=<file>` every case writes its margins. Over the 164 other scenario cases, with
+the monitors active (run of the merged tree, 2026-12-02):
 
-| Axis | Largest count of a correct lane (trip at 100) | Case | Largest deviation / edge |
+| Axis | Largest count of a correct lane (trip at 100) | Case | Largest deviation / edge (any case) |
 |---|---|---|---|
-| Longitudinal | 66 frames (0.33 s): margin 1.5 | law on airspeed: 20 m/s tail wind, acceleration down wind, HOVER | 2.43 (scenario library) |
+| Longitudinal | 66 frames (0.33 s): margin 1.5 | law on airspeed: 20 m/s tail wind, acceleration down wind, HOVER | 1.71 (automatic autorotative landing) |
 | Lateral | 62 frames | tail rotor drive failure in cruise: flight on the fin, AUTO LAND | 1.70 (same case) |
 | Pedal | 13 frames | tail rotor drive monitor: pedal steps, engine failures | 1.54 (same case) |
-| Collective | 1 frame | five example obstacle scenarios | 0.87 (hot and high: lever through the soft stop) |
+| Collective | 1 frame | vision missions: an obstacle close ahead | 0.87 (hot and high: lever through the soft stop) |
 
-40 of the 162 cases count at all; 13 reach 25 frames and 8 reach the excursion record at 50: the
-go-around, both tail rotor drive failures, the dual engine failure, heading changes of the
-autopilot in the cruise and the law on airspeed with a tail wind. A correct lane leaves the band
-in 19 cases (up to 2.4 times the edge, for single frames up to 0.3 s) and changes its deviation by
-more than the rate check in one frame in 40 (up to 15 times MON_RATE_MAX). The up/down counter is
-what keeps these from tripping: the band alone would not.
+64 of the 164 cases count at all; 36 reach 25 frames and 7 reach the excursion record at 50: the
+law on airspeed with a tail wind, both tail rotor drive failures, the go-around, the autopilot's
+heading changes in the cruise, the magnetometer faults and the dual engine failure. A correct lane
+leaves the band in 42 cases (up to 1.7 times the edge, for single frames up to 0.3 s) and changes
+its deviation by more than the rate check in one frame in 64 (up to 10 times MON_RATE_MAX). The
+up/down counter is what keeps these from tripping: the band alone would not.
 
 ### 13.2 How the band was chosen
 
