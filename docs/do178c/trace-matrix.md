@@ -2979,7 +2979,7 @@ Tests naming this HLR: [`s_rotor_governing`](../../tests/scenarios/test_scenario
 | [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-ENG-602](SDD-LLR.md#llr-fcs-eng-602) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646) (fcs_engine.c) | [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395) |
-| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-055 Engine failure detection
 
@@ -2996,7 +2996,7 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 | [LLR-FCS-ENG-032](SDD-LLR.md#llr-fcs-eng-032) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L236) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-240](SDD-LLR.md#llr-fcs-eng-240) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L236) (fcs_engine.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-056 One engine inoperative
 
@@ -3088,7 +3088,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 | [LLR-FCS-ENG-240](SDD-LLR.md#llr-fcs-eng-240) | [`transitions`](../../apps/fcs/src/fcs_engine.c#L236) (fcs_engine.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-ENG-242](SDD-LLR.md#llr-fcs-eng-242) | [`control`](../../apps/fcs/src/fcs_engine.c#L363) (fcs_engine.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-049 Flight idle
 
@@ -3143,7 +3143,7 @@ Tests naming this HLR: [`s_engine_relight`](../../tests/scenarios/test_scenarios
 | [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-101](SDD-LLR.md#llr-fcs-eng-101) | [`exceeded`](../../apps/fcs/src/fcs_engine.c#L753) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-HLT-003](SDD-LLR.md#llr-fcs-hlt-003) | [`tracked`](../../apps/fcs/src/fcs_health.c#L177) (fcs_health.c) | [`t_record_fields`](../../tests/unit/test_fcs_faults.c#L101) |
 | [LLR-FCS-HLT-004](SDD-LLR.md#llr-fcs-hlt-004) | [`fcs_fault_report`](../../apps/fcs/src/fcs_health.c#L237) (fcs_health.c) | [`t_record_policy`](../../tests/unit/test_fcs_faults.c#L169) |
 | [LLR-FCS-HLT-005](SDD-LLR.md#llr-fcs-hlt-005) | [`fault_active`](../../apps/fcs/src/fcs_health.c#L311) (fcs_health.c) | *none* |
@@ -3282,8 +3282,8 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-ELC-009](SDD-LLR.md#llr-fcs-elc-009) | [`fcs_elec_cas`](../../apps/fcs/src/fcs_elec.c#L165) (fcs_elec.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
 | [LLR-FCS-HLT-014](SDD-LLR.md#llr-fcs-hlt-014) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1025) (fcs_health.c) | [`t_cas_off_delay`](../../tests/unit/test_fcs_faults.c#L588) |
 | [LLR-FCS-HLT-015](SDD-LLR.md#llr-fcs-hlt-015) | [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1025) (fcs_health.c) | *none* |
@@ -3327,7 +3327,7 @@ Tests naming this HLR: [`t_cas_off_delay`](../../tests/unit/test_fcs_faults.c#L5
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-202 Missed frame deadline
 
@@ -3489,7 +3489,7 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 | [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-ENG-602](SDD-LLR.md#llr-fcs-eng-602) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646) (fcs_engine.c) | [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395) |
-| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-FUEL-001](SDD-LLR.md#llr-fcs-fuel-001) | [`qty_in_range`](../../apps/fcs/src/fcs_drivetrain.c#L203) (fcs_drivetrain.c) | [`t_fuel_state`](../../tests/unit/test_drivetrain.c#L534) |
 
 ### HLR-FCS-151 Engine oil monitoring
@@ -3704,7 +3704,7 @@ Tests naming this HLR: [`d_no_false_alerts`](../../tests/scenarios/test_drivetra
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-165 Low fuel quantity and fuel leak
 
@@ -3736,7 +3736,7 @@ Tests naming this HLR: [`d_fuel_starvation`](../../tests/scenarios/test_drivetra
 | [LLR-FCS-DRV-018](SDD-LLR.md#llr-fcs-drv-018) | [`fcs_dt_report_faults`](../../apps/fcs/src/fcs_drivetrain.c#L534) (fcs_drivetrain.c) | [`t_record_drivetrain_sites`](../../tests/unit/test_fcs_faults.c#L421) |
 | [LLR-FCS-ENG-028](SDD-LLR.md#llr-fcs-eng-028) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | *none* |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L373) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
@@ -4127,8 +4127,8 @@ Tests naming this HLR: [`s_act_channel_failures`](../../tests/scenarios/test_act
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-181 Actuator failed alert
 
@@ -4154,8 +4154,8 @@ Tests naming this HLR: [`s_act_second_and_third_channel`](../../tests/scenarios/
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-182 MCE self-test at power-up
 
@@ -5286,7 +5286,7 @@ Tests naming this HLR: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_mi
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-FMP-009](SDD-LLR.md#llr-fcs-fmp-009) | [`enter_hold`](../../apps/fcs/src/fcs_fms_path.c#L336) (fcs_fms_path.c) | [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663), [`t_fmp_sensed_stop`](../../tests/unit/test_fms_path.c#L979) |
 | [LLR-FCS-FMP-010](SDD-LLR.md#llr-fcs-fmp-010) | [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L367) (fcs_fms_path.c) | [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_crc_vectors`](../../tests/unit/test_fms_path.c#L173), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L589) |
 | [LLR-FCS-FMP-011](SDD-LLR.md#llr-fcs-fmp-011) | [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L367) (fcs_fms_path.c) | [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342) |
@@ -5329,7 +5329,7 @@ Tests naming this HLR: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-CUE-009](SDD-LLR.md#llr-fcs-cue-009) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L302) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
 | [LLR-FCS-CUE-016](SDD-LLR.md#llr-fcs-cue-016) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L302) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220), [`t_vrs_cue_airspeed`](../../tests/unit/test_safety.c#L275) |
 | [LLR-FCS-CUE-017](SDD-LLR.md#llr-fcs-cue-017) | [`shaker`](../../apps/fcs/src/fcs_cue.c#L302) (fcs_cue.c) | [`t_cue_shaker`](../../tests/unit/test_cue.c#L220) |
@@ -5373,7 +5373,7 @@ Tests naming this HLR: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L729
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-FMP-025](SDD-LLR.md#llr-fcs-fmp-025) | [`fcs_fms_ga_clear`](../../apps/fcs/src/fcs_fms_path.c#L738) (fcs_fms_path.c) | [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L729) |
 | [LLR-FCS-FMS-024](SDD-LLR.md#llr-fcs-fms-024) | [`go_around`](../../apps/fcs/src/fcs_fms.c#L902) (fcs_fms.c) | [`t_fms_gates`](../../tests/unit/test_fms.c#L652) |
 
@@ -5513,7 +5513,7 @@ Tests naming this HLR: [`s_fms_equalisation`](../../tests/scenarios/test_mission
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-FMS-064](SDD-LLR.md#llr-fcs-fms-064) | [`same_state`](../../apps/fcs/src/fcs_fms.c#L1728) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L858), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L852) |
 | [LLR-FCS-FMS-067](SDD-LLR.md#llr-fcs-fms-067) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1810) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L858), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L852) |
 | [LLR-FCS-FMS-068](SDD-LLR.md#llr-fcs-fms-068) | [`equalise`](../../apps/fcs/src/fcs_fms.c#L1810) (fcs_fms.c) | [`t_fms_equalise`](../../tests/unit/test_fms.c#L858), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L852) |
@@ -5659,7 +5659,7 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-OUT-005](SDD-LLR.md#llr-fcs-out-005) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L594) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-101](SDD-LLR.md#llr-fcs-out-101) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L594) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-OUT-137](SDD-LLR.md#llr-fcs-out-137) | [`publish`](../../apps/fcs/src/fcs_p0_io.c#L594) (fcs_p0_io.c) | [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L129), [`s_ra_fail_high`](../../tests/scenarios/test_radalt_scn.c#L189) |
@@ -5749,7 +5749,7 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-MOD-009](SDD-LLR.md#llr-fcs-mod-009) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L150) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-010](SDD-LLR.md#llr-fcs-mod-010) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L150) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-011](SDD-LLR.md#llr-fcs-mod-011) | [`autopilot`](../../apps/fcs/src/fcs_modes.c#L150) (fcs_modes.c) | *none* |
@@ -5881,7 +5881,7 @@ Tests naming this HLR: [`s_law_air_data_lost`](../../tests/scenarios/test_safety
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-CND-024](SDD-LLR.md#llr-fcs-cnd-024) | [`fcs_cond_cbit`](../../apps/fcs/src/fcs_cond.c#L673) (fcs_cond.c) | [`t_fcs_detection_codes`](../../tests/unit/test_noise.c#L572), [`t_law_speed_fault_and_alert`](../../tests/unit/test_safety.c#L302) |
 | [LLR-FCS-MOD-240](SDD-LLR.md#llr-fcs-mod-240) | [`forward_mode`](../../apps/fcs/src/fcs_modes.c#L254) (fcs_modes.c) | [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L70) |
 | [LLR-FCS-MOD-241](SDD-LLR.md#llr-fcs-mod-241) | [`forward_mode`](../../apps/fcs/src/fcs_modes.c#L254) (fcs_modes.c) | [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273), [`t_fwd_mode_fallback`](../../tests/unit/test_safety.c#L119) |
@@ -6156,7 +6156,7 @@ Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L373) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
@@ -6336,8 +6336,8 @@ Tests naming this HLR: [`s_nominal`](../../tests/scenarios/test_elec_scenarios.c
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-ELC-009](SDD-LLR.md#llr-fcs-elc-009) | [`fcs_elec_cas`](../../apps/fcs/src/fcs_elec.c#L165) (fcs_elec.c) | [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713) |
 
 ### HLR-FCS-278 Electrical telemetry
@@ -6383,8 +6383,8 @@ Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_sce
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-ENG-001](SDD-LLR.md#llr-fcs-eng-001) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L454) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-002](SDD-LLR.md#llr-fcs-eng-002) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L454) (fcs_p0_io.c) | *none* |
 | [LLR-FCS-ENG-003](SDD-LLR.md#llr-fcs-eng-003) | [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L454) (fcs_p0_io.c) | *none* |
@@ -6440,8 +6440,8 @@ Tests naming this HLR: [`s_unit_failures`](../../tests/scenarios/test_backup_sce
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L373) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
@@ -7084,7 +7084,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-FVS-029](SDD-LLR.md#llr-fcs-fvs-029) | [`slab`](../../apps/fcs/src/fcs_vis.c#L1048) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789) |
 | [LLR-FCS-FVS-030](SDD-LLR.md#llr-fcs-fvs-030) | [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L1077) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
 | [LLR-FCS-FVS-034](SDD-LLR.md#llr-fcs-fvs-034) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1208) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L789), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
@@ -7108,7 +7108,7 @@ Tests naming this HLR: [`s_too_dark`](../../tests/scenarios/test_vision_missions
 | [LLR-FCS-CAS-812](SDD-LLR.md#llr-fcs-cas-812) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720) |
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-FVS-031](SDD-LLR.md#llr-fcs-fvs-031) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L295), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L701) |
 | [LLR-FCS-FVS-032](SDD-LLR.md#llr-fcs-fvs-032) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L701), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L910) |
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1143) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L417), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L502), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1011) |
@@ -7385,8 +7385,8 @@ Tests naming this HLR: [`s_mon_runaway`](../../tests/scenarios/test_backup_scena
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L373) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
@@ -7424,8 +7424,8 @@ Tests naming this HLR: [`s_mon_failures`](../../tests/scenarios/test_backup_scen
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-HLT-008](SDD-LLR.md#llr-fcs-hlt-008) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L373) |
 | [LLR-FCS-HLT-009](SDD-LLR.md#llr-fcs-hlt-009) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
 | [LLR-FCS-HLT-010](SDD-LLR.md#llr-fcs-hlt-010) | [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617) (fcs_health.c) | *none* |
@@ -7773,7 +7773,7 @@ Tests naming this HLR: [`s_status`](../../tests/scenarios/test_ecu_scenarios.c#L
 
 ### HLR-ECU-016 Reversion of the fuel metering unit
 
-Tests naming this HLR: [`s_rev_landings`](../../tests/scenarios/test_backup_scenarios.c#L1263), [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L481), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+Tests naming this HLR: [`s_rev_landings`](../../tests/scenarios/test_backup_scenarios.c#L1263), [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L486), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7782,7 +7782,7 @@ Tests naming this HLR: [`s_rev_landings`](../../tests/scenarios/test_backup_scen
 
 ### HLR-ECU-017 Pre-flight test of the reversion
 
-Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L481), [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L566), [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L486), [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L571), [`t_reversion`](../../tests/unit/test_ecu.c#L880)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7799,7 +7799,7 @@ Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scena
 
 ### HLR-ECU-018 Caution discrete
 
-Tests naming this HLR: [`s_lanes_silent`](../../tests/scenarios/test_ecu_scenarios.c#L191), [`s_changeover`](../../tests/scenarios/test_ecu_scenarios.c#L234), [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L566), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615), [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491), [`t_changeover`](../../tests/unit/test_ecu.c#L679), [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+Tests naming this HLR: [`s_lanes_silent`](../../tests/scenarios/test_ecu_scenarios.c#L191), [`s_changeover`](../../tests/scenarios/test_ecu_scenarios.c#L234), [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L571), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620), [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491), [`t_changeover`](../../tests/unit/test_ecu.c#L679), [`t_reversion`](../../tests/unit/test_ecu.c#L880)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7823,7 +7823,7 @@ Tests naming this HLR: [`t_supervision`](../../tests/unit/test_ecu.c#L436), [`t_
 
 ### HLR-ECU-020 Engine annunciator without the lanes
 
-Tests naming this HLR: [`s_rev_landings`](../../tests/scenarios/test_backup_scenarios.c#L1263), [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L481), [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L566), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+Tests naming this HLR: [`s_rev_landings`](../../tests/scenarios/test_backup_scenarios.c#L1263), [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L486), [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L571), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7831,7 +7831,7 @@ Tests naming this HLR: [`s_rev_landings`](../../tests/scenarios/test_backup_scen
 
 ### HLR-ECU-021 Reversion not tested
 
-Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L481), [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L486), [`t_reversion`](../../tests/unit/test_ecu.c#L880)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7853,7 +7853,7 @@ Tests naming this HLR: [`s_shadow`](../../tests/scenarios/test_ecu_scenarios.c#L
 
 ### HLR-FCS-401 Engine state from the engine control units
 
-Tests naming this HLR: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+Tests naming this HLR: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7866,14 +7866,14 @@ Tests naming this HLR: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#
 | [LLR-FCS-ENG-241](SDD-LLR.md#llr-fcs-eng-241) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646) (fcs_engine.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637) |
 | [LLR-FCS-ENG-506](SDD-LLR.md#llr-fcs-eng-506) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
 | [LLR-FCS-ENG-507](SDD-LLR.md#llr-fcs-eng-507) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143) |
-| [LLR-FCS-ENG-600](SDD-LLR.md#llr-fcs-eng-600) | [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-601](SDD-LLR.md#llr-fcs-eng-601) | [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-ENG-600](SDD-LLR.md#llr-fcs-eng-600) | [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-601](SDD-LLR.md#llr-fcs-eng-601) | [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 | [LLR-FCS-ENG-602](SDD-LLR.md#llr-fcs-eng-602) | [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646) (fcs_engine.c) | [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395) |
-| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-ENG-612](SDD-LLR.md#llr-fcs-eng-612) | [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-402 ENG n FUEL REV
 
-Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L481), [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L566), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L486), [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L571), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7893,14 +7893,14 @@ Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scena
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-610](SDD-LLR.md#llr-fcs-eng-610) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-611](SDD-LLR.md#llr-fcs-eng-611) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-610](SDD-LLR.md#llr-fcs-eng-610) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-611](SDD-LLR.md#llr-fcs-eng-611) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-403 ENG n REV FAIL
 
-Tests naming this HLR: [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L566)
+Tests naming this HLR: [`s_reversion_failures`](../../tests/scenarios/test_ecu_scenarios.c#L571)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7920,14 +7920,14 @@ Tests naming this HLR: [`s_reversion_failures`](../../tests/scenarios/test_ecu_s
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-610](SDD-LLR.md#llr-fcs-eng-610) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-611](SDD-LLR.md#llr-fcs-eng-611) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-610](SDD-LLR.md#llr-fcs-eng-610) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-611](SDD-LLR.md#llr-fcs-eng-611) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-404 ENG n ECU
 
-Tests naming this HLR: [`s_ecu_backup_alerts`](../../tests/scenarios/test_backup_scenarios.c#L1271), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+Tests naming this HLR: [`s_ecu_backup_alerts`](../../tests/scenarios/test_backup_scenarios.c#L1271), [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7947,14 +7947,14 @@ Tests naming this HLR: [`s_ecu_backup_alerts`](../../tests/scenarios/test_backup
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-610](SDD-LLR.md#llr-fcs-eng-610) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-611](SDD-LLR.md#llr-fcs-eng-611) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-610](SDD-LLR.md#llr-fcs-eng-610) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-611](SDD-LLR.md#llr-fcs-eng-611) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-405 ENG n REV UNTESTED
 
-Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L481)
+Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scenarios.c#L486)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -7974,10 +7974,10 @@ Tests naming this HLR: [`s_reversion_test`](../../tests/scenarios/test_ecu_scena
 | [LLR-FCS-CAS-830](SDD-LLR.md#llr-fcs-cas-830) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | *none* |
 | [LLR-FCS-CAS-840](SDD-LLR.md#llr-fcs-cas-840) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132) |
 | [LLR-FCS-CAS-841](SDD-LLR.md#llr-fcs-cas-841) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | *none* |
-| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-610](SDD-LLR.md#llr-fcs-eng-610) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
-| [LLR-FCS-ENG-611](SDD-LLR.md#llr-fcs-eng-611) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615) |
+| [LLR-FCS-CAS-850](SDD-LLR.md#llr-fcs-cas-850) | [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781) (fcs_health.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-CAS-851](SDD-LLR.md#llr-fcs-cas-851) | [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371) (fcs_lane.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-610](SDD-LLR.md#llr-fcs-eng-610) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
+| [LLR-FCS-ENG-611](SDD-LLR.md#llr-fcs-eng-611) | [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786) (fcs_engine.c) | [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620) |
 
 ### HLR-FCS-406 Collective limiting with the engine control units
 

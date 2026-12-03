@@ -77,11 +77,24 @@
  */
 #define ECUH_TEST_HOLD_MS 4000u
 
+/**
+ * After a simulator start with an engine running: time its fuel metering unit holds its flow
+ * without reverting while the channels of its unit come up, ms.
+ *
+ * a simulator start in flight stands for a flight in progress, in which the units were already
+ * running; their power-up self-test (100 ms) at that instant is an artefact of the start and must
+ * not put the engines on their reversion governors and raise ENG n FUEL REV. Three self-test times;
+ * a unit that has not come up by then is taken as failed. Valid range 150 .. 1000 ms. Source:
+ * definition.
+ */
+#define ECUH_START_GRACE_MS 300u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((ECUH_TICKS_PER_FRAME) >= 1u) && ((ECUH_TICKS_PER_FRAME) <= 64u), prm_ECUH_TICKS_PER_FRAME);
 AZOS_STATIC_ASSERT(((ECUH_WDG_FRAMES) >= 1u) && ((ECUH_WDG_FRAMES) <= 255u), prm_ECUH_WDG_FRAMES);
 AZOS_STATIC_ASSERT(((ECUH_STATS_LINE) >= 32u) && ((ECUH_STATS_LINE) <= 256u), prm_ECUH_STATS_LINE);
 AZOS_STATIC_ASSERT(((ECUH_TEST_HOLD_MS) >= 3500u) && ((ECUH_TEST_HOLD_MS) <= 6000u), prm_ECUH_TEST_HOLD_MS);
+AZOS_STATIC_ASSERT(((ECUH_START_GRACE_MS) >= 150u) && ((ECUH_START_GRACE_MS) <= 1000u), prm_ECUH_START_GRACE_MS);
 
 #endif /* SIM_ECU_HOST_PARAMS_H */

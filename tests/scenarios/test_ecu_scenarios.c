@@ -457,11 +457,16 @@ static void s_figures(void)
         UT_ASSERT(a == 0 || alt0 - alt_lo <= 4.0);
         /* the same blow-out in a low hover, 10 m above the ground */
         world_init(&W, "");
+        g_ecu_bits = 0u;
         if (a == 0) cmd("ecu authority off");
         cmd("start air height=10");
         for (k = 0; k < 100 && W.hold; k++) run(0.1, NULL);
         UT_ASSERT(!W.hold);
         run(4.0, NULL);
+        /* a start in the air: the units come up with the engines running and the metering units
+           do not revert meanwhile (no ENG n FUEL REV at the start) */
+        UT_EQ(g_ecu_bits & (EUB_FUEL_REV | EUB_CHANNEL | EUB_NO_LANE), 0u);
+        UT_ASSERT(!W.ecu.rev[0] && !W.ecu.rev[1] && !W.fmu_reversion);
         alt_lo = heli_height(&W.heli);
         cmd("fault eng 1 blowout");
         band_reset(&b);

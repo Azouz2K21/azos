@@ -7409,7 +7409,7 @@ With an ecu_read operation of the HAL, ecu_follow shall read the status of both 
 
 - Function: [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556)
 - Parent HLRs: [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 ### LLR-FCS-ENG-601
 
@@ -7417,7 +7417,7 @@ After FCS_ENG_ECU_HOLD_FRAMES without such a status the lane shall publish those
 
 - Function: [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556)
 - Parent HLRs: [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 ### LLR-FCS-ENG-025
 
@@ -7489,7 +7489,7 @@ ecu_monitor shall give, for an engine, the bits EUB_* of its unit: HEARD while a
 
 - Function: [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786)
 - Parent HLRs: [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 ### LLR-FCS-ENG-611
 
@@ -7497,7 +7497,7 @@ CHANNEL shall be set when, for FCP_ECU_CH_PERSIST, a channel has been not heard 
 
 - Function: [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786)
 - Parent HLRs: [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 ### LLR-FCS-ENG-028
 
@@ -7521,7 +7521,7 @@ The engine states, abort reasons, relights and failure latches it uses and publi
 
 - Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845)
 - Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 ## apps/fcs/src/fcs_fms.c
 
@@ -9525,7 +9525,7 @@ For each engine n (fault detail n - 1): ENG n FUEL REV shall be on while FLT_ECU
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 ### LLR-FCS-CAS-830
 
@@ -9869,7 +9869,7 @@ The table shall hold ENG 1 and ENG 2 FUEL REV, REV FAIL and ECU as cautions and 
 
 - Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L615)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
 
 ## apps/fcs/src/fcs_maint.c
 

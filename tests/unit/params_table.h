@@ -3032,6 +3032,7 @@ static const prm_row_t k_param_rows[] = {
     { "ECUH_STATS_LINE", (double)(ECUH_STATS_LINE), 96.0, 32.0, 256.0, 0 },
     { "ECUH_SHADOW_WF_TOL", (double)(ECUH_SHADOW_WF_TOL), 0.05, 0.001, 0.5, 2 },
     { "ECUH_TEST_HOLD_MS", (double)(ECUH_TEST_HOLD_MS), 4000.0, 3500.0, 6000.0, 0 },
+    { "ECUH_START_GRACE_MS", (double)(ECUH_START_GRACE_MS), 300.0, 150.0, 1000.0, 0 },
     { "ELEC_S_PER_H", (double)(ELEC_S_PER_H), 3600.0, 3600.0, 3600.0, 2 },
     { "ELEC_PCT", (double)(ELEC_PCT), 100.0, 100.0, 100.0, 2 },
     { "ELEC_MS_PER_S", (double)(ELEC_MS_PER_S), 1000.0, 1000.0, 1000.0, 2 },
@@ -4551,6 +4552,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4460u
+#define PRM_ROWS 4461u
 
 #endif /* PARAMS_TABLE_H */

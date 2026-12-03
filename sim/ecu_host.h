@@ -93,6 +93,8 @@ typedef struct {
     ecu_lamps_t lamp[HAL_ENGINES];  /**< The engine annunciator. */
     bool master_caution;       /**< The engine annunciator's input of MASTER CAUTION. */
     bool tested[HAL_ENGINES];  /**< The simulator started with this engine running: its start, and the reversion test in it, are taken as done. */
+    bool driven[HAL_ENGINES];  /**< A channel has driven this engine's metering unit since the simulator start. */
+    uint32_t start_us[HAL_ENGINES]; /**< Time since the simulator start while no channel has driven yet, us (saturating at the grace time). */
 } ecu_host_t;
 
 /** Comparison of the units with the lanes since the last ecu_host_stats_take(), over every world. */

@@ -1156,6 +1156,15 @@ static void engine_commands(world_t *w)
             /* held */
         }
         driven = w->ecu.authority ? engine_ecu(w, e) : (n > 0u);
+        w->ecu.driven[e] = w->ecu.driven[e] || driven;
+        if (w->ecu.authority && w->ecu.tested[e] && !w->ecu.driven[e] &&
+            w->ecu.start_us[e] < ECUH_START_GRACE_MS * PHYS_US_PER_MS) {
+            /* a start of the simulator with the engine running: the metering unit holds its flow
+               while the channels of its unit come up (an artefact of the start, not a reversion) */
+            w->ecu.start_us[e] += WORLD_STEP_US;
+            w->ecu.fmv[e] = w->hin.wf[e];
+            continue;
+        }
         /* the transfer valve: spring-loaded to the reversion governor when no coil is energised.
            It is moved by fuel pressure: it goes there only with the engine running, and stays
            until a channel drives again */

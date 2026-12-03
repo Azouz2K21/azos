@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 135 headers: every `typedef struct`, 300 structures with 3679 fields. Unit and meaning come from the comment of each field.
+Generated from 135 headers: every `typedef struct`, 300 structures with 3681 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4703,6 +4703,8 @@ Generated from 135 headers: every `typedef struct`, 300 structures with 3679 fie
 | `lamp` | `ecu_lamps_t[HAL_ENGINES]` |  | The engine annunciator |
 | `master_caution` | `bool` |  | The engine annunciator's input of MASTER CAUTION |
 | `tested` | `bool[HAL_ENGINES]` |  | The simulator started with this engine running: its start, and the reversion test in it, are taken as done |
+| `driven` | `bool[HAL_ENGINES]` |  | A channel has driven this engine's metering unit since the simulator start |
+| `start_us` | `uint32_t[HAL_ENGINES]` | us | Time since the simulator start while no channel has driven yet (saturating at the grace time) |
 
 **`ecu_host_stats_t`**: Comparison of the units with the lanes since the last ecu_host_stats_take(), over every world.
 
@@ -6139,7 +6141,7 @@ Generated from 135 headers: every `typedef struct`, 300 structures with 3679 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3689 constants.
+Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3690 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8792,6 +8794,7 @@ Generated from 220 files: every `#define` at file level (include guards and macr
 | `ECUH_STATS_LINE` | `96u` |  |  | Length of the text of the first disagreement kept by the shadow statistics, characters |
 | `ECUH_SHADOW_WF_TOL` | `0.05` |  |  | Fuel demand difference between the unit in control and the lanes counted as a disagreement in shadow mode, 1 |
 | `ECUH_TEST_HOLD_MS` | `4000u` |  | ms | Longest time the TEST discrete of a channel keeps the ENG n FUEL REV lamp from lighting MASTER CAUTION (on the ground only): the timer of the engine annunciator |
+| `ECUH_START_GRACE_MS` | `300u` |  | ms | After a simulator start with an engine running: time its fuel metering unit holds its flow without reverting while the channels of its unit come up |
 
 #### `sim/elec.c`
 
