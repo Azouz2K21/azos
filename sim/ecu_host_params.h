@@ -64,6 +64,27 @@
  */
 #define ECUH_SHADOW_WF_TOL 0.05
 
+/* ---- Sensors of the unit --------------------------------------------------------------------- */
+
+/**
+ * Lag of the unit's torquemeter and its input filter, ms.
+ *
+ * the unit's torque reading is no longer ideal: first-order lag, then the white noise and the
+ * resolution of the torquemeter channel of the sensor error models (NZP_TQ_WHITE 0.3 % 1 sigma,
+ * NZP_TQ_LSB 0.1 %), at the noise level set in the simulator (off: ideal). No data of a torquemeter
+ * or of the unit's input circuit: the engine supplier's to confirm. Valid range 0 .. 100 ms.
+ * Source: assumed: docs/design/assumed-data.md (engine control units). Status: assumed.
+ */
+#define ECUH_TQ_TAU_MS 20u
+
+/**
+ * Stream number of the torquemeter noise of ENG 1 channel A; the other channels follow.
+ *
+ * a random stream of its own for each channel, apart from the lanes' sensors. Valid range 0 ..
+ * 0xFFFF. Source: definition.
+ */
+#define ECUH_TQ_STREAM 0xEC0u
+
 /* ---- Engine annunciator ---------------------------------------------------------------------- */
 
 /**
@@ -102,6 +123,8 @@
 AZOS_STATIC_ASSERT(((ECUH_TICKS_PER_FRAME) >= 1u) && ((ECUH_TICKS_PER_FRAME) <= 64u), prm_ECUH_TICKS_PER_FRAME);
 AZOS_STATIC_ASSERT(((ECUH_WDG_FRAMES) >= 1u) && ((ECUH_WDG_FRAMES) <= 255u), prm_ECUH_WDG_FRAMES);
 AZOS_STATIC_ASSERT(((ECUH_STATS_LINE) >= 32u) && ((ECUH_STATS_LINE) <= 256u), prm_ECUH_STATS_LINE);
+AZOS_STATIC_ASSERT((ECUH_TQ_TAU_MS) <= 100u, prm_ECUH_TQ_TAU_MS);
+AZOS_STATIC_ASSERT((ECUH_TQ_STREAM) <= (0xFFFF), prm_ECUH_TQ_STREAM);
 AZOS_STATIC_ASSERT(((ECUH_TEST_HOLD_MS) >= 3500u) && ((ECUH_TEST_HOLD_MS) <= 6000u), prm_ECUH_TEST_HOLD_MS);
 AZOS_STATIC_ASSERT(((ECUH_START_GRACE_MS) >= 150u) && ((ECUH_START_GRACE_MS) <= 1000u), prm_ECUH_START_GRACE_MS);
 AZOS_STATIC_ASSERT(((ECUH_LANE_SCAN) >= 1u) && ((ECUH_LANE_SCAN) <= 200u), prm_ECUH_LANE_SCAN);

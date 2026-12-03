@@ -1727,6 +1727,37 @@
 #define ECU_N1_TOP_MARGIN 0.2f
 
 /**
+ * Time constant of each of the two filter stages of the torque reading used by the torque topping
+ * loop, s.
+ *
+ * designed for the torquemeter assumed for the unit (noise 0.3 % 1 sigma at the frame rate, 0.1 %
+ * resolution, 20 ms lag; assumed-data.md). The rate is taken from the second stage, 40 ms behind
+ * the reading; the torque the loop acts on, rebuilt from that stage, the rate and the anticipation,
+ * then carries 0.5 % 1 sigma of that noise, against 0.3 % on the reading (unit test). Two stages of
+ * 50 ms were too slow: the rate lagged the pull, the torque passed its limit by 2.7 %, and 0.3 m
+ * more height was lost after an engine failure in the hover. The range is the one the sensitivity
+ * runs covered (design note section 10.6). Valid range 0.015 .. 0.04 s. Source: design:
+ * docs/design/engine-control-units.md section 5.1.
+ */
+#define ECU_TQ_TAU 0.025f
+
+/**
+ * Anticipation of the torque topping loop: the loop acts on the torque this time ahead, at its
+ * present rate, s.
+ *
+ * with the plain loop the torque passed its limit by 6 to 11 % in a fast pull (gap G16 of the
+ * verification matrix), and by 8.5 % once the torquemeter was no longer ideal: the gas generator
+ * lags the fuel by about 0.5 s, so when the torque reaches the limit the fuel already asks for much
+ * more. With this term the loop is damped: for the linear loop (gain 78 per second, lag 0.5 s)
+ * critical damping is at 0.15 s; the fuel rate limits and the torquemeter move the best value,
+ * which was measured (design note section 10.6): 0.08 s leaves +1.7 %, 0.104 s +0.2 %, 0.112 s
+ * none; from 0.136 s on the torque is still more than 1 % under the limit 0.5 s into a pull to the
+ * soft stop. Valid range 0 .. 0.5 s. Source: design: docs/design/engine-control-units.md section
+ * 5.1.
+ */
+#define ECU_TQ_LEAD_S 0.112f
+
+/**
  * Transient allowance: torque above its active limit that may not last ECU_TQ_TRANS_S, %.
  *
  * the project's own definition of a torque exceedance (the lanes report the limit + 2 % held for

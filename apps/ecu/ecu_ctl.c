@@ -17,6 +17,10 @@ enum { LIM_N1 = 0, LIM_TOT, LIM_TQ, LIM_COUNT };
 static const azos_f32 k_lim_aeo[LIM_COUNT] = { ECU_AEO_N1_MAX, ECU_AEO_TOT_MAX, ECU_AEO_TQ_MAX };
 static const azos_f32 k_lim_oei[LIM_COUNT] = { ECU_OEI_N1_MAX, ECU_OEI_TOT_MAX, ECU_OEI_TQ_MAX };
 
+/** Filter stages of the torque reading: on a steady rate the second stage is this many time
+    constants behind the reading. */
+#define ECU_TQ_LAG_STAGES 2.0f
+
 /**
  * @brief Whether an engine state delivers flight power.
  *
@@ -266,14 +270,16 @@ static azos_u8 switch_taken(const ecu_t *u)
  * @llr LLR-ECU-CTL-015 OFF: a switch at IDLE or FLY with a usable N1 at or above
  *      ECU_N1_IDLE_REACHED (an engine already running when this channel starts) shall resume control
  *      in the state of the switch: in FLY with the fuel demand at ECU_WF_FF0 + ECU_WF_FF1 x
- *      collective and the governor integrator at 0, in IDLE with the fuel demand and the governor
- *      integrator at ECU_WF_RESUME_IDLE. Otherwise a switch at IDLE or FLY without the start inhibit
+ *      collective (the governor then starts from that fuel, LLR-ECU-CTL-018), in IDLE with the fuel
+ *      demand and the governor integrator at ECU_WF_RESUME_IDLE. Otherwise a switch at IDLE or FLY
+ *      without the start inhibit
  *      and with a usable N1 shall begin a start in CRANK with no fuel, light-off not seen and no
  *      abort reason.
  * @llr LLR-ECU-CTL-016 RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above ECU_N1_IDLE_REACHED
- *      shall give FLY with the governor integrator at 0 when the switch is at FLY, or IDLE with the
- *      integrator at the present fuel; more than ECU_RELIGHT_FRAMES, or N1 below ECU_N1_RELIGHT_MIN,
- *      shall give FAILED with the failure latched.
+ *      shall give FLY when the switch is at FLY (the governor then starts from the present fuel,
+ *      LLR-ECU-CTL-018: the relit engine's fuel does not step), or IDLE with the integrator at the
+ *      present fuel; more than ECU_RELIGHT_FRAMES, or N1 below ECU_N1_RELIGHT_MIN, shall give FAILED
+ *      with the failure latched.
  * @llr LLR-ECU-CTL-017 SHUTDOWN shall become OFF when N1 falls below ECU_N1_STOPPED, or IDLE when
  *      the switch leaves OFF with N1 still at or above ECU_N1_IDLE_REACHED. MOTOR shall become ABORT
  *      after ECU_MOTOR_FRAMES, or OFF when the switch is set to OFF. FAILED and ABORT shall become
@@ -293,9 +299,16 @@ static void transitions(ecu_t *u)
     switch (e->state) {
     case ECU_ENG_OFF:
         if ((sw != (azos_u8)ECU_SW_OFF) && (n1 >= ECU_N1_IDLE_REACHED) && u->use[ECU_S_N1]) {
-            set_state(e, (sw == (azos_u8)ECU_SW_FLY) ? ECU_ENG_FLY : ECU_ENG_IDLE);
-            e->wf = (sw == (azos_u8)ECU_SW_FLY) ? (ECU_WF_FF0 + (ECU_WF_FF1 * u->coll)) : ECU_WF_RESUME_IDLE;
-            e->gov_int = (sw == (azos_u8)ECU_SW_FLY) ? 0.0f : e->wf;
+            /* in FLY the governor sets its integrator from this fuel in the same frame
+               (LLR-ECU-CTL-018); the idle loop starts from the integrator set here */
+            if (sw == (azos_u8)ECU_SW_FLY) {
+                set_state(e, ECU_ENG_FLY);
+                e->wf = ECU_WF_FF0 + (ECU_WF_FF1 * u->coll);
+            } else {
+                set_state(e, ECU_ENG_IDLE);
+                e->wf = ECU_WF_RESUME_IDLE;
+                e->gov_int = e->wf;
+            }
             e->lit = true;
         } else if ((sw != (azos_u8)ECU_SW_OFF) && !u->inhibit && u->use[ECU_S_N1]) {
             set_state(e, ECU_ENG_CRANK);
@@ -321,8 +334,12 @@ static void transitions(ecu_t *u)
         if (sw == (azos_u8)ECU_SW_OFF) {
             set_state(e, ECU_ENG_SHUTDOWN);
         } else if (n1 >= ECU_N1_IDLE_REACHED) {
-            set_state(e, (sw == (azos_u8)ECU_SW_FLY) ? ECU_ENG_FLY : ECU_ENG_IDLE);
-            e->gov_int = (sw == (azos_u8)ECU_SW_FLY) ? 0.0f : e->wf;
+            if (sw == (azos_u8)ECU_SW_FLY) {
+                set_state(e, ECU_ENG_FLY); /* the governor starts from the present fuel (LLR-ECU-CTL-018) */
+            } else {
+                set_state(e, ECU_ENG_IDLE);
+                e->gov_int = e->wf;
+            }
         } else if (((azos_u32)e->timer > ECU_RELIGHT_FRAMES) || (n1 < ECU_N1_RELIGHT_MIN)) {
             set_state(e, ECU_ENG_FAILED);
             e->failed_latched = true;
@@ -427,6 +444,49 @@ static azos_f32 governor(ecu_t *u)
 }
 
 /**
+ * @brief The torque reading through its two filter stages, and its rate.
+ *
+ * @llr LLR-ECU-CTL-030 With a usable torque reading, tq_filter shall pass it through two first-order
+ *      stages of time constant ECU_TQ_TAU, one after the other, and take the torque rate as the
+ *      change of the second stage over ECU_DT. The first usable reading shall set both stages to it
+ *      (rate 0). Without a usable reading the rate shall be 0 and the next usable reading shall
+ *      start the stages again.
+ * @trace HLR-ECU-023
+ */
+static void tq_filter(ecu_t *u)
+{
+    ecu_eng_t *e = &u->e;
+    if (!u->use[ECU_S_TQ]) {
+        e->tq_init = false;
+        e->tq_dot = 0.0f;
+    } else if (!e->tq_init) {
+        e->tq_init = true;
+        e->tq_f1 = u->val[ECU_S_TQ];
+        e->tq_f2 = u->val[ECU_S_TQ];
+        e->tq_dot = 0.0f;
+    } else {
+        azos_f32 before = e->tq_f2;
+        e->tq_f1 += (u->val[ECU_S_TQ] - e->tq_f1) * (ECU_DT / ECU_TQ_TAU);
+        e->tq_f2 += (e->tq_f1 - e->tq_f2) * (ECU_DT / ECU_TQ_TAU);
+        e->tq_dot = (e->tq_f2 - before) / ECU_DT;
+    }
+}
+
+/**
+ * @brief The torque the topping loop acts on: where the torque will be, at its present rate.
+ *
+ * @llr LLR-ECU-CTL-031 tq_ahead shall return the second filter stage of the torque (LLR-ECU-CTL-030)
+ *      plus the torque rate times twice (ECU_TQ_TAU - ECU_DT), which is how far the two stages are
+ *      behind the reading on a steady rate, plus the anticipation: the torque rate times
+ *      ECU_TQ_LEAD_S. A falling torque is anticipated as a rising one.
+ * @trace HLR-ECU-023
+ */
+static azos_f32 tq_ahead(const ecu_eng_t *e)
+{
+    return e->tq_f2 + (((ECU_TQ_LAG_STAGES * (ECU_TQ_TAU - ECU_DT)) + ECU_TQ_LEAD_S) * e->tq_dot);
+}
+
+/**
  * @brief Limits of the governed fuel (FLY, OEI).
  *
  * @llr LLR-ECU-CTL-020 The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per
@@ -435,10 +495,11 @@ static azos_f32 governor(ecu_t *u)
  *      limit, so that the steady state is below the limit and not on it), TOT and torque with the active
  *      limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the
  *      present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop
- *      only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the
+ *      only with its reading usable; the torque loop on the anticipated torque of
+ *      LLR-ECU-CTL-031), and by the N2 topping loop: for N2 above ECU_N2_TOP the
  *      present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the
  *      fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
- * @trace HLR-ECU-009, HLR-ECU-019, HLR-ECU-022
+ * @trace HLR-ECU-009, HLR-ECU-019, HLR-ECU-022, HLR-ECU-023
  */
 static azos_f32 limits(ecu_t *u, azos_f32 gov)
 {
@@ -466,7 +527,7 @@ static azos_f32 limits(ecu_t *u, azos_f32 gov)
         }
     }
     if (u->use[ECU_S_TQ]) {
-        w = e->wf + (ECU_K_LIM * (lim[LIM_TQ] - u->val[ECU_S_TQ]) * ECU_LIM_TQ_SCALE);
+        w = e->wf + (ECU_K_LIM * (lim[LIM_TQ] - tq_ahead(e)) * ECU_LIM_TQ_SCALE);
         if (w < wf) {
             wf = w;
         }
@@ -629,13 +690,15 @@ static void n2_rate(ecu_t *u)
 /**
  * @brief One frame of engine control.
  *
- * @llr LLR-ECU-CTL-027 ecu_control shall update the N2 rate, then the state transitions, the
- *      overspeed protection and the fuel demand and discretes, in this order.
- * @trace HLR-ECU-007, HLR-ECU-008, HLR-ECU-009, HLR-ECU-011
+ * @llr LLR-ECU-CTL-027 ecu_control shall update the N2 rate and the filtered torque (LLR-ECU-CTL-030),
+ *      then the state transitions, the overspeed protection and the fuel demand and discretes, in
+ *      this order.
+ * @trace HLR-ECU-007, HLR-ECU-008, HLR-ECU-009, HLR-ECU-011, HLR-ECU-023
  */
 void ecu_control(ecu_t *u)
 {
     n2_rate(u);
+    tq_filter(u);
     transitions(u);
     overspeed(u);
     fuel(u);
@@ -644,7 +707,8 @@ void ecu_control(ecu_t *u)
 /**
  * @brief Track the channel in control (standby).
  *
- * @llr LLR-ECU-CTL-028 ecu_track shall update the N2 rate, take from the partner's frame the engine
+ * @llr LLR-ECU-CTL-028 ecu_track shall update the N2 rate and the filtered torque (LLR-ECU-CTL-030,
+ *      so that a change-over finds them current), take from the partner's frame the engine
  *      state (restarting the state timer when it changes), the abort reason, the relight count, the
  *      governor reference and integrator and the start timer, set the fuel demand to the metering
  *      valve position, mark the governor on in FLY and OEI and the engine lit in any running state,
@@ -656,6 +720,7 @@ void ecu_track(ecu_t *u)
     ecu_eng_t *e = &u->e;
     const ecu_xch_t *p = &u->px;
     n2_rate(u);
+    tq_filter(u);
     if (p->state < (azos_u8)ECU_ENG_STATES) {
         set_state(e, (ecu_eng_state_t)p->state);
     }

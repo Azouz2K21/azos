@@ -4939,6 +4939,27 @@ for comparison).
 - **Allocation:** `apps/ecu` (ecu_ctl); checked after every test case (`tests/mon_watch.c`)
 - **DAL:** A
 
+### HLR-ECU-023 Torque topping: anticipation
+
+- **Requirement:** The torque topping loop of a unit shall act on the torque its engine will have
+  ECU_TQ_LEAD_S (0.112 s) ahead at its present rate, rising or falling. The rate shall be taken
+  from the unit's torque reading through two filter stages of ECU_TQ_TAU (25 ms). With it, in a
+  pull of the collective as fast as the flight control passes one (a full-lever step in the
+  cruise included) the torque shall stay within the transient band of HLR-ECU-022 for less than
+  its time, and the engine shall still reach its limit: within 1 % of it 0.5 s into a full pull
+  from the hover at 30 deg C and 2000 m.
+- **Rationale:** The gas generator lags the fuel by about 0.5 s. A loop that waits for the torque
+  to reach its limit finds the fuel already asking for much more: the torque passed the limit by
+  6 to 11 % in a fast pull (gap G16 of the verification matrix), and by 8.5 % once the unit's
+  torquemeter was modelled with its lag and noise. Acting on the torque ahead damps the loop: the
+  torque comes up to the limit and stops. A falling torque is anticipated the same way, so that
+  no fuel is taken off for a torque already coming back, and so that torquemeter noise does not
+  move the point the loop holds. Too much anticipation holds the engine under its limit when the
+  crew asks for all of it, hence the second half of the requirement. The filter is designed for
+  the torquemeter assumed (0.3 % 1 sigma of noise, 0.1 % resolution, 20 ms lag; assumed-data.md).
+- **Allocation:** `apps/ecu` (ecu_ctl)
+- **DAL:** A
+
 ### HLR-FCS-400 Supervision of the engine control units
 
 - **Requirement:** Each lane shall send, every frame on its engine bus, the supervision of each
