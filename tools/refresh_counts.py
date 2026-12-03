@@ -13,6 +13,8 @@ Usage:
     python tools/refresh_counts.py --check   exit 1 when a count is out of date (CI)
     python tools/refresh_counts.py --list    print every count without an argument
 
+Only files tracked by git are counted: a new file counts once it is added (git add).
+
 The counts:
     hlr, hlr_lanes (AZOS, HAL and FCS), hlr_added (since release 1.1.0), hlr_pre:<AZOS|HAL|FCS|BCU|MON|VIS>, hlr_dal:<A-D>
     llr, llr_tested, llr_untested, llr_tested_pct, llr_area:<area>, llr_untested_area:<area>,
@@ -211,7 +213,8 @@ def fmt(value, opts):
     return str(value)
 
 
-def refresh(path, c, today):
+def refresh(path, c, today, changes=None):
+    """The file's text before and after, and the unknown names; changes gets (name, old, new)."""
     old = text(path)
     missing = []
 
@@ -223,7 +226,10 @@ def refresh(path, c, today):
         if key not in c:
             missing.append(key)
             return m.group(0)
-        return "<!--n:%s%s%s-->%s<!--/n-->" % (name, ":" + arg if arg else "", opts, fmt(c[key], opts))
+        value = fmt(c[key], opts)
+        if changes is not None and value != cur:
+            changes.append((key, cur, value))
+        return "<!--n:%s%s%s-->%s<!--/n-->" % (name, ":" + arg if arg else "", opts, value)
     new = MARK.sub(sub, old)
     if new != old:
         new = re.sub(r"<!--n:date-->(.*?)<!--/n-->", "<!--n:date-->%s<!--/n-->" % today, new)
@@ -243,23 +249,27 @@ def main(argv):
     for rel in tracked("*.md"):
         if "<!--n:" not in text(rel):
             continue
-        old, new, missing = refresh(rel, c, today)
+        changes = []
+        old, new, missing = refresh(rel, c, today, changes)
         errors += ["%s: no count named %s" % (rel, k) for k in missing]
         if new != old:
-            stale.append(rel)
+            stale.append((rel, changes))
             if not check:
                 with open(os.path.join(ROOT, rel), "w", encoding="utf-8", newline="\n") as fh:
                     fh.write(new)
     for e in errors:
         print("refresh_counts: " + e)
     if check:
-        for rel in stale:
+        for rel, changes in stale:
             print("refresh_counts: %s quotes counts that are out of date "
                   "(run python tools/refresh_counts.py)" % rel)
+            for key, was, now in changes:
+                print("    %s: %s, now %s" % (key, was, now))
         if not stale:
             print("refresh_counts: every quoted count is up to date")
         return 1 if stale or errors else 0
-    print("refresh_counts: %d files rewritten%s" % (len(stale), ": " + ", ".join(stale) if stale else ""))
+    names = [rel for rel, _ in stale]
+    print("refresh_counts: %d files rewritten%s" % (len(names), ": " + ", ".join(names) if names else ""))
     return 1 if errors else 0
 
 
