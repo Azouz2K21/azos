@@ -331,7 +331,8 @@ Lateral is the greatest distance from the final; to touchdown and flown count fr
 In every wind the second turn rolls out on the final 88 to 123 m before the fix (the L1 point
 leads the turn's end); before, the reversal overshot the final and joined it 0.6 to 1.4 km past
 the fix, nearer the landing point than the approach was planned. The racetrack in 20 m/s is
-wider (534 m radius) and about 1.2 km longer.
+wider (534 m radius) and about 1.2 km longer. On Linux (gcc 13) the same but the 20 m/s
+crosswind from the north: 1101 m, 304 s, 8817 m, back on the final 125 m before the fix.
 
 **Telemetry.** The FMS status gives the path state (`OFF`, `PLANNING`, `READY`, `FAILED`, `HOLD`),
 the last plan's failure, the obstacles in use, the obstacle too close, the active path point, the
