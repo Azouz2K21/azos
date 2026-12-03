@@ -8,7 +8,7 @@ A software-in-the-loop simulator and a browser ground station let you fly it on 
 computer and watch every signal.
 
 ![The AZOS ground station: HOVER pressed in cruise. The FMA shows HOVER DECEL; the charts show the
-speed coming down at 1.5 m/s², the pitch held at about 8° and the altitude held.](docs/images/ground-station.png)
+altitude held and the nose coming up to about 7 degrees to slow down.](docs/images/ground-station.png)
 
 *The ground station in cruise, a few seconds after HOVER was pressed: 3D view, primary flight
 display with the flight-mode annunciator, rotor and engine gauges, crew alerting, and live signal
@@ -16,9 +16,10 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on 2026-12-02: 356 high-level and
-1486 low-level requirements, 578 test cases, 436 of them tagged with the requirements they
-verify; every requirement traced). The life-cycle data (plans,
+verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-02<!--/n-->: <!--n:hlr-->366<!--/n--> high-level and
+<!--n:llr-->1525<!--/n--> low-level requirements; <!--n:cases-->600<!--/n--> test cases, <!--n:cases_unit-->419<!--/n--> unit and <!--n:cases_scn-->181<!--/n--> closed-loop scenarios, <!--n:tagged-->451<!--/n--> of them
+tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1283<!--/n--> of the <!--n:llr-->1525<!--/n--> low-level
+requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
 A system safety assessment of the flight control system as built (functional hazard assessment,
@@ -30,12 +31,21 @@ How it works, with a glossary of every term and variable, is explained in
 [docs/design/README.md](docs/design/README.md).
 
 > **Demonstration project.** AZOS has not been reviewed by a certification authority, its
-> tools are not qualified, and it must not be used to fly anything real.
+> tools are not qualified, and it must not be used to fly anything real. What it does not do yet
+> is listed under [Known limits](#known-limits).
+
+**What you need** (all free): Windows 11 with MinGW-w64 gcc and GNU make, Python 3.9 or later
+(standard library only, nothing to install with pip), and Edge or Chrome. A PS5, PS4 or Xbox
+controller is optional (the keyboard flies too), and so is SDL3 for the controller's feedback.
+The Unreal image generator needs Unreal Engine 5.8, Visual Studio 2022 Build Tools, Cesium for
+Unreal, a DirectX 12 graphics card, about 100 GB of disk and a free Cesium ion token. Linux and
+WSL build the simulator and run every test. Versions, install steps, keys and ports:
+**[docs/SETUP.md](docs/SETUP.md)**.
 
 ## Quick start (Windows)
 
-1. Build once (`make`, see [Fly it](#fly-it)), then put AZOS in the Start menu, from the
-   repository folder:
+1. Install what [docs/SETUP.md](docs/SETUP.md) lists, build once (`make`, see [Fly it](#fly-it)),
+   then put AZOS in the Start menu, from the repository folder:
 
    ```
    powershell -ExecutionPolicy Bypass -File tools\app\install.ps1
@@ -43,7 +53,7 @@ How it works, with a glossary of every term and variable, is explained in
 
 2. Pin it: **Start > All > AZOS**, right-click, **Pin to taskbar** (Windows lets only you pin).
 3. Click **AZOS** on the taskbar. The simulator starts hidden on the first free port from 8090
-   (no console window; its output goes to `logs\`, which also says which build runs) and the
+   to 8099 (no console window; its output goes to `logs\`, which also says which build runs) and the
    **AZOS launcher** opens. Click AZOS again at any time, even twice quickly, to bring the
    launcher back: it never starts a second simulator.
 4. In the launcher, **FLY IN UNREAL** starts the Unreal image generator on your Unreal monitor
@@ -112,10 +122,15 @@ prints the address; `--port N` asks for one port and stops if it is taken). Ctrl
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
 | B, held 2 s | Guarded BACKUP FCS switch: the backup control unit takes the actuators |
 | F1 or ? | Controls and help card, on and off in every window |
+| Esc | In the Unreal image generator's window: its menu (the simulation pauses) |
 | V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
 | P | Cockpit view: glance at the panel (all five displays) and back; tap to toggle, or hold |
 
-The page must have focus for the inputs to be sent.
+The page must have focus for the inputs to be sent. In the Unreal image generator's window the
+keys are Esc (menu), F1 (help card), M (acknowledge), P (glance at the panel), H (status text) and
+1 to 5 (cockpit, chase, orbit, tower, free camera; 0 back to the simulator's view). The FCS tab has
+the buttons that are not on a key: MON RESET (clear a tripped lane monitor, on the ground),
+BACKUP RESET, FCC RESET and the lane power switches.
 
 **PS5 controller** (DualSense, by USB or Bluetooth; a PS4 or Xbox controller works the same, Xbox
 names in brackets). Use Chrome or Edge, click the page, then press any button once so the
@@ -132,13 +147,14 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | ○ (B) | Autopilot off |
 | □ (X) | Acknowledge MASTER WARNING and MASTER CAUTION |
 | △ (Y) | Collective to 0.5, the hold detent |
-| R1 (RB) | Camera |
+| R1 (RB) | Camera: the image generator's cockpit, chase, orbit, tower; without it the ground station's 3D camera |
+| R1 (RB) held + right stick | Look round (the image generator's cameras); the pedals and the lever hold meanwhile |
 | D-pad left | Cockpit view: glance at the panel and back |
 | D-pad right | Next autopilot mode. In flight: ALT, HDG, SPD (hold the height, heading and speed you have now), HOVER, AUTO LAND, then off. On the ground with the rotor at flight speed: AUTO T/O (takes off and hovers at 10 m) |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
 | Create (View), held 2 s | Guarded BACKUP FCS switch: the backup control unit takes the actuators (also key B held 2 s, or the button under its guard on the FCS tab) |
-| OPTIONS (Menu) | Pause / resume |
+| OPTIONS (Menu) | With the Unreal image generator: its menu (the simulation pauses; D-pad moves, ✕ selects, ○ goes back). Without it: pause / resume |
 
 With the controller a whole flight needs no keyboard: D-pad up twice (IDLE, then FLY once the
 engines reach IDLE), right stick up to lift off, △ to hold the height, ✕ to stop and hover. Or let
@@ -326,7 +342,7 @@ measured false-alarm rate and detection times.
 
 ![SCENARIOS tab: engine 1 failure in cruise, 11 s to the failure](docs/images/scenarios.png)
 
-![Cruise into a storm: rain, low cloud and 27 m/s of wind at 400 m](docs/images/weather.png)
+![The storm scenario on the WEATHER / SIM tab: rain, low cloud and strong wind in cruise](docs/images/weather.png)
 
 ### Missions between airports
 
@@ -562,9 +578,9 @@ on board, the three lanes on their own and in agreement:
 - **OBSTACLE.** If the aircraft comes closer than 15 m to an obstacle (beside it, below its top
   plus 10 m), whoever is flying, the caution **OBSTACLE** comes on and the stick shaker runs,
   stronger as the aircraft gets closer. With the FMS flying, it stops and hovers.
-- **Limits.** Only the obstacles uploaded are known: the flight computers do not yet use what
-  the [forward cameras](#forward-cameras) see. At most 32
-  obstacles and 48 path points. On each leg the planner uses two altitudes: the leg's own and one
+- **Limits.** The obstacles known are the uploaded ones and, with the
+  [vision computer](#vision-computer), those the forward cameras find ahead (not at night). At most 32
+  obstacles and 48 path points; the go-around's turn back is not checked against them. On each leg the planner uses two altitudes: the leg's own and one
   climb over the obstacles; a path needing more is flown round or refused. Planning takes a
   fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
   path. When the FMS stops in a hover it decelerates like the hover mode: about 300 m from
@@ -607,8 +623,8 @@ bit, so the tests draw them too.
 - **Break it.** FAIL LEFT / RIGHT in the camera window: `fail` (no picture), `freeze` (the same
   picture again and again), `blind` (flooded with light), `shift` (knocked 0.5° out of alignment).
 
-This is the first of three steps. The second is the vision computer (below) that turns the
-two pictures into obstacle reports; the third is the flight computers using those reports.
+The vision computer (below) turns the two pictures into obstacle reports, and the three flight
+computers use them: they fly round an obstacle nobody told them about.
 
 ![The camera window: the left camera's live picture. The tower and the block in front were hidden from the flight computers; the wall behind was uploaded](docs/images/camera-window.png)
 
@@ -635,8 +651,18 @@ that says whether it can be used (cameras, alignment, navigation, pace) and a CR
 - **Numbers** (rendered pictures, measured by `make vision-eval`): see
   [docs/design/vision.md](docs/design/vision.md) section 9.
 
-Until the flight computers use the reports (the next step), the aircraft still flies into a
-hidden obstacle.
+**The flight computers use the reports** (since pull request #91, HLR-FCS-300 to 311). Each lane
+checks every report (CRC, counter, age, status), the three lanes exchange and vote what they
+received, and an obstacle is believed only after it has been seen in several pictures (more when
+it is first seen much nearer than expected, as a false one in rain is). A believed obstacle goes
+into the same map as the uploaded ones: the flight management plans a new path round it, or holds
+short of it in a hover when no path is found. OBSTACLE AHEAD and VISION FAIL are cautions with
+their advice. The reports can only add obstacles, never remove an uploaded one, so a vision
+computer that fails or lies cannot make the aircraft less safe than one without it. Flown by hand
+the aircraft is not steered round a sensed obstacle; the caution is the cue. Design, measured
+clearances and limits: [docs/design/sensed-obstacles.md](docs/design/sensed-obstacles.md).
+
+![The MISSION map in cruise at 30 m/s: a hidden block, found by the cameras and kept by the lanes as SENSED 3, and the lanes' new path round it to the north (cyan)](docs/images/sensed-mission-map.png)
 
 ![The camera window with the vision computer's report: a hidden tower and block, boxed with identity and range, listed below](docs/images/vision-camera-window.png)
 
@@ -703,7 +729,8 @@ another folder; with `--out <dir>` the tool writes there, e.g. both on a big dri
 2. Under *APIs & Services > Library*, enable the **Map Tiles API**.
 3. Under *APIs & Services > Credentials*, choose *Create credentials > API key*. Restrict it:
    *API restrictions* to the Map Tiles API, and *Website restrictions* to
-   `http://localhost:8080/*` (and any other port you use).
+   `http://localhost:8080/*` and `http://localhost:8090/*` to `http://localhost:8099/*` (the
+   AZOS app's ports), and any other port you use.
 4. Give the key to the ground station in one of two ways:
    - Paste it into the **KEY** field of the World card. It stays in that browser's local
      storage only.
@@ -764,14 +791,14 @@ screen:
 
 **Telemetry.** The SIGNALS tab charts any of the simulator's signals (aircraft truth, every
 lane's flight software, engines, actuators, voting) in up to four strip charts, with freeze,
-cursor read-out and CSV export. Here engine 1 has blown out in a hover: its N1 and torque drop,
-engine 2 takes the load, the rotor droops and the aircraft sinks about 10 m, until the
-automatic relight brings engine 1 back a few seconds later and the height is recovered.
+cursor read-out and CSV export. Here engine 1 has blown out in a hover at 30 m: its torque
+drops to zero, engine 2 takes the load and the rotor speed holds at 100 %, and the automatic
+relight brings engine 1 back within about 5 s; the attitude barely moves.
 
 ![SIGNALS tab: engine 1 blow-out and automatic relight in a hover](docs/images/telemetry.png)
 
-**Engines.** Each engine's state machine as the FADEC runs it, with the active state lit: engine
-1 already in FLY, engine 2 in LIGHTOFF of its start.
+**Engines.** Each engine's state machine as the FADEC runs it, with the active state lit: both
+engines in ACCEL, 9 s after their switches went to IDLE.
 
 ![ENGINES tab: engine state machines during a start](docs/images/engines.png)
 
@@ -793,12 +820,15 @@ one-engine-inoperative rating. A warning is spoken until it is acknowledged, a c
 Click an alert for why it is on and what to do
 ([Help, state notes and alert advice](#help-state-notes-and-alert-advice)).
 
-![CAS: master warning and master caution lit](docs/images/cas.png)
+![CAS: engine 1 failed and hydraulic system 1 lost in a hover: MASTER WARNING and MASTER CAUTION lit, and the advice card of the newest alert](docs/images/cas.png)
 
-**Redundancy.** Lane B driven hard over: the other two lanes vote it out and open its engage
-relay; lanes A and C keep flying. The chart compares each lane's servo command with the voted one.
+**Redundancy.** Lane B's processor has halted in a hover: the other two lanes find it silent,
+vote it out and open its engage relay; lanes A and C keep flying, their health DEGRADED. The same
+tab shows the backup control unit (armed, hearing all twelve actuator channels, with its guarded
+BACKUP FCS switch, SWITCH OFF and BACKUP RESET) and the three lane monitors with the share of
+their band in use; lane B's has no lane to check (MON FAIL).
 
-![FCS tab: lane B failed and disengaged](docs/images/lanes.png)
+![FCS tab: lane B halted, failed and disengaged; lanes A and C fly on, the backup control unit armed, lane B's monitor without a check](docs/images/lanes.png)
 
 **Actuators.** Each servo actuator has three Motor Control Electronics (MCE) channels, one per
 lane. Each channel closes its own position and current loops and monitors itself. Here four
@@ -826,7 +856,7 @@ the warning BATT ONLY. Design, feed table and measured numbers:
 
 **Backup flight control.** The three lanes run the same software except for their control laws,
 so one error can be in all three. A small backup control unit stands against that: its own
-computer and software (985 lines in `apps/backup`, integers only, no operating system, nothing
+computer and software (<!--n:loc_backup sp-->1 256<!--/n--> lines in four files of `apps/backup`, integers only, no operating system, nothing
 shared with the lanes), its own rate gyros and inceptor sensors, its own link to the actuators'
 electronics, which decide whether to follow it. It has one law: stick to servo with rate
 damping. It engages by itself 70 ms after no lane drives the actuators any more, or when the
@@ -839,7 +869,7 @@ helicopter with no holds, and how hard that is to fly is in
 
 ![FCS tab: the three lanes halted, the backup control unit engaged with all twelve actuator channels, BACKUP FCS warning](docs/images/backup-fcs.png)
 
-**Lane monitors.** Beside each lane runs a monitor of its own (`apps/monitor`: 734 lines without
+**Lane monitors.** Beside each lane runs a monitor of its own (`apps/monitor`: <!--n:loc_monitor_code-->754<!--/n--> lines without
 comments, integers only, no operating system, nothing shared with the lanes or the backup unit),
 making each lane a command/monitor pair. The monitor reads the lane's gyros and inceptors through
 its own receivers, works out the direct law, and reads back from the actuators' electronics the
@@ -853,7 +883,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the 591 test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->600<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [docs/design/lane-monitor.md](docs/design/lane-monitor.md).
@@ -1104,9 +1134,62 @@ drawn over the picture in every view; `-AzosOverlay=0` turns it off.
 
 ![Scenery that failed to load: flat ground at the simulator's height, and a note while it lasts](docs/images/ig-scenery-not-loaded.png)
 
-![The IG's menu over the chase view: the simulation paused](docs/images/ig-menu.png)
+![The IG's menu over the chase view, in a hover at Seattle-Tacoma: the simulation paused](docs/images/ig-menu.png)
 
-![The IG's cockpit view glancing at the panel: ENG 1 FAIL on the CAS display, spoken until acknowledged](docs/images/ig-cockpit-cas.png)
+![The IG's cockpit view glancing at the panel after an engine 1 flame-out in a hover: MASTER WARNING and MASTER CAUTION lit above the PFD, ENG 1 FAIL on the CAS display (spoken until acknowledged) and its advice card over the picture](docs/images/ig-cockpit-cas.png)
+
+## Known limits
+
+AZOS is a demonstration, and these are the things it does not do, or does only in part, today.
+Each gap of the safety assessment is listed with what is proposed for it in
+[docs/safety/verification-matrix.md](docs/safety/verification-matrix.md) section 2.
+
+**Flying and the flight computers**
+
+- **No vision at night.** From about 19:36 in the simulator's light the cameras' pictures fail the
+  vision computer's check and VISION FAIL comes on: only the uploaded obstacles are known then.
+  Night vision is in work.
+- **The cameras look ahead only**, to about 400 m in clear air (330 m in rain). Rain can make
+  false obstacles, which cost detours and holds, not safety. Flown by hand, the aircraft is not
+  steered round a sensed obstacle; OBSTACLE AHEAD is the cue
+  ([sensed-obstacles.md](docs/design/sensed-obstacles.md) section 10).
+- **The lane monitors miss slow drifts.** A wrong command that the three lanes agree on is cut off
+  when it leaves the monitors' band; a drift slower than the trim (0.005 per second) or a frozen
+  command stays inside it and is still the pilot's to find (gap G1, narrowed).
+- **The engine control goes with the lanes** (gap G3): with all three lanes lost, the engines rely
+  on reversion governors of the fuel metering units that are assumed in the simulator. Being built:
+  engine control units, one per engine.
+- **Radar altimeter, residual cases.** Without a height reference (no flight plan and no ground
+  learned since power-up) the radar's "no data" above its range is still a failure, and ground
+  more than 162 m below the reference can raise RADALT FAIL in a climb or descent through the
+  range ([control-law-design.md](docs/design/control-law-design.md), radar altimeter).
+- **The go-around check does not cover the reversal turn.** The flight management checks a
+  go-around's climb-out against the obstacles, but not the turn back, which can reach about 400 m
+  beside the end of the climb-out. The lanes' map holds at most 32 obstacles and a path of 48
+  points ([obstacle-avoidance.md](docs/design/obstacle-avoidance.md) section 7).
+- **Tail rotor drive failure** in a hover between about 13 m and 280 m still ends in a hard
+  landing or a crash, and there is no response in the DIRECT law or on the backup unit (gap G14).
+- **The backup control unit** has no attitude display of its own when the three lanes are lost
+  (G2), latent failures that only a pre-flight test would find (G5, not built), and it shares the
+  essential bus with lane C (G8). The motor control electronics' firmware is common to every
+  channel and to the backup path (G4).
+- **Common sensor errors.** A wrong value common to one sensor type passes the vote (G6).
+- **The tests' pilot is a script**, not a person (G11); double and triple failures are flown only
+  where the hazard assessment names them (G12).
+
+**Software and process**
+
+- It runs on a desktop computer through the host port, not on flight hardware: no memory
+  protection unit, no worst-case execution time analysis, the same compiler for the lanes and the
+  backup (G9). The tools are not qualified and nothing has had an independent review.
+- <!--n:llr_untested-->242<!--/n--> of the <!--n:llr-->1525<!--/n--> low-level requirements are not
+  named by a test (every high-level requirement is). Structural coverage was last measured on
+  2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
+- <!--n:params_assumed-->1176<!--/n--> of the <!--n:params-->4277<!--/n--> parameters and the
+  severity of <!--n:faults_assumed-->151<!--/n--> of the <!--n:faults-->413<!--/n--> fault codes are
+  assumed: no document gives them ([assumed-data.md](docs/design/assumed-data.md)).
+- The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per
+  tile request; AZOS caps it at 900 requests a month, inside Google's free 1,000.
 
 ## What is inside
 
@@ -1269,19 +1352,26 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ## Build and test
 
+What to install first, and how CI runs (a Windows job and a WSL Ubuntu job on one self-hosted
+runner): [docs/SETUP.md](docs/SETUP.md).
+
 ```
-make            # unit tests, scenario tests and the simulator
-make test       # 411 unit test cases and 180 closed-loop scenarios (scenarios in parallel)
+make            # unit tests, scenario tests, the vision evaluation and the simulator
+make test       # <!--n:cases_unit-->419<!--/n--> unit test cases and <!--n:cases_scn-->181<!--/n--> closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only
 make coverage   # tests built with gcov instrumentation
 make trace      # requirements traceability check (Python 3)
+make rules      # coding rules (tools/check_rules.py): 0 findings
+make counts     # rewrite the counts the documents quote (CI checks them: refresh_counts.py --check)
 make params     # regenerate the parameter headers and fault catalogues from params/ and faults/,
                 # the function names of the fault records (tools/gen_func_names.py) and the
-                # alert advice table from advice/ (tools/gen_advice.py)
+                # alert advice table from advice/ (tools/gen_advice.py) and the robustness
+                # table from robustness/ (tools/gen_robustness.py)
 make params-check  # check them: in step with the databases and sources, values in range, codes unique,
-                # an advice entry for every crew alert
+                # an advice entry for every crew alert, a robustness entry for every fault code;
+                # also the aural clips and the tests of the tools
 make nosdl      # simulator and unit tests built without SDL3 (in build/nosdl), unit tests run
 ```
 
@@ -1339,6 +1429,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `apps/fcs/` | Flight control software; `lanes/` holds the three control-law implementations |
 | `apps/backup/` | Backup control unit (its own computer: integers, no operating system) |
 | `apps/monitor/` | Lane monitor, one beside each lane (integers, no operating system) |
+| `apps/vision/` | Vision computer: obstacles from the two forward cameras (a fourth AZOS instance) |
 | `sim/` | Helicopter model, simulation backplane, bus device models (`sim/devices/`), WebSocket server, `azos_sitl` |
 | `groundstation/` | Browser ground station |
 | `assets/models/` | The helicopter as glTF (`tools/export_heli_glb.py`) |
@@ -1348,9 +1439,10 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `params/` | Parameter database: every constant with type, unit, range and source (headers generated from it) |
 | `faults/` | Fault catalogue database: every fault code with severity, meaning, detection, crew alert and maintenance message |
 | `advice/` | Alert advice database: for every crew alert, why it is on, what to do and the source of the procedure (the table the simulator serves is generated from it) |
+| `robustness/` | Robustness database: every input check and monitor with its debounce, latch and reset rule, and the fault codes it covers ([docs/design/robustness.md](docs/design/robustness.md)) |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
-| `docs/` | Interface control document, design notes (`docs/design/`), DO-178C life-cycle data and the system safety assessment (`docs/safety/`) |
-| `tools/` | Traceability tool, coding-rule checker, scenario runner, obstacle sweep, glossary, parameter, fault catalogue and alert advice generators and importers, airport and terrain builders, mock ground-station server and IG |
+| `docs/` | What to install ([SETUP.md](docs/SETUP.md)), the controller ([controller.md](docs/controller.md)), interface control documents (`docs/icd/`), design notes (`docs/design/`), DO-178C life-cycle data (`docs/do178c/`) and the system safety assessment (`docs/safety/`); pictures in `docs/images/` |
+| `tools/` | Traceability tool, coding-rule checker, document counts, scenario runner, obstacle sweep, glossary, parameter, fault catalogue, alert advice, aural and robustness generators and importers, airport and terrain builders, mock ground-station server and IG, the AZOS app (`tools/app/`) |
 
 ## Licence
 

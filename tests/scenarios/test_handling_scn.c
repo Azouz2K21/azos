@@ -136,7 +136,7 @@ static void boot_cruise(void)
 }
 
 /* Hover: half forward stick (translational rate), then centred: the pitch and the speed.
-   @verifies LLR-FCS-CTL-334 HLR-FCS-334 HLR-FCS-041 */
+ * @verifies LLR-FCS-CTL-334 HLR-FCS-334 HLR-FCS-041 */
 static void s_hover_trc(void)
 {
     resp_t r;

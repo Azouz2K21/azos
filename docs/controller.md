@@ -45,14 +45,19 @@ PS5 names first, Xbox names in brackets.
 
 **In the image generator's menu** (open: the controller does not fly; stick, pedals and lever
 hold): D-pad up / down move, D-pad left / right change a value (view, volume), ✕ [A] selects,
-○ [B] goes back or closes, OPTIONS [Menu] closes. The menu: Resume, View, Open telemetry window,
-Open ground station, Sound on/off, Volume, Show status text, Quit Unreal (asks first).
+○ [B] goes back or closes, OPTIONS [Menu] closes. The menu (`ig/unreal/.../AzosMenu.h`):
+Resume, View, Engines (right or ✕: both engine switches a step up; left: a step down, on the
+ground only), Autopilot (a page: HOVER, ALT, HDG, SPD, AUTO T/O, AUTO LAND, the loaded mission,
+All off, Back), Controls and help (F1), Advice of the alerts on/off, Open telemetry window, Open
+ground station, Sound on/off, Volume, Status text (H), Quit the image generator (asks first).
+After a crash the crash screen offers Fly again from here, Fly again from the start location,
+Change location and Menu.
 
 **Keyboard** (the image generator's window): Esc the menu (mouse, arrows, Enter, Backspace work
 in it), 1-5 cockpit / chase / orbit / tower / free, 0 back to the simulator's view, C reset the
-head look, P glance, M acknowledge, H status text. In the ground station: C the lever to the
-detent, M acknowledge, P glance (also the image generator's when it shows the cockpit), B held
-2 s the guarded BACKUP FCS switch.
+head look, P glance, M acknowledge, H status text, F1 the help card. In the ground station: C the
+lever to the detent, M acknowledge, P glance (also the image generator's when it shows the
+cockpit), B held 2 s the guarded BACKUP FCS switch, F1 or ? the help card, Space autopilot off.
 
 **ENGAGE** on the MISSION tab with the simulator's controller active puts its lever in the
 detent and presses the FMS button 0.5 s later (`route engage`, HLR-FCS-216): one click. When the
