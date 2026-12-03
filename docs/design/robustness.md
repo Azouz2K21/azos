@@ -382,6 +382,11 @@ out, `s_engine_switch_transit` shuts the engine down on the FLY to IDLE transit.
   stop sooner than 0.1 s after its switch is at OFF. Advice that says "lower the lever until the
   alert goes out" stays true: the alert goes out 1 s after the value is back within its limit, on
   the safe side.
+- Five scenarios checked that an alert had gone within 0.3 s to 1 s of its condition (chip
+  lights, vibration, an actuator channel after an FCC reset, a lane rejoining after a power
+  interrupt, the FMS disagreement); they now wait out the off-delay. A sixth checks that an
+  actuator's FAIL replaces its DEGRADED: a replaced alert goes at once (LLR-FCS-CAS-011), so it
+  passes unchanged.
 - The simulator sets an engine switch to a position, not through its contacts, so the controller's
   D-pad stepping and the engines row of the Unreal menu work as before, 0.1 s later.
 - The simulator's fuel-metering reversion, without any lane, still shuts its fuel valve on the
