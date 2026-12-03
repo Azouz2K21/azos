@@ -73,7 +73,7 @@ static const ut_case_t cases[] = { ..., { "process enable rules", process_enable
 | Vision computer scenarios | `tests/scenarios/test_vision_flights.c` | <!--n:file_cases:tests/scenarios/test_vision_flights.c-->8 (8)<!--/n--> | the vision computer in closed loop: a hidden block ahead reported on every link, camera failures, navigation sources and alignment, the links to the lanes, calibration memory and power, no false detection in the wall scenario ([vision.md](../design/vision.md)) |
 | Vision missions | `tests/scenarios/test_vision_missions.c` | <!--n:file_cases:tests/scenarios/test_vision_missions.c-->26 (26)<!--/n--> | missions with obstacles hidden from the flight computers and found by the cameras: a block on the route at noon, in rain and at dusk, too dark to see (VISION FAIL before take-off), a wall with a gap, an obstacle inside the stopping distance, a camera failure in flight, brief and lasting false detections, rain and close obstacles on the descent, a detection toggling at the thresholds ([sensed-obstacles.md](../design/sensed-obstacles.md) section 9) |
 
-In all <!--n:cases-->664<!--/n--> cases (<!--n:cases_unit-->457<!--/n--> unit, <!--n:cases_scn-->207<!--/n--> scenario, as the two test programs count them); <!--n:tagged-->498<!--/n--> name the
+In all <!--n:cases-->693<!--/n--> cases (<!--n:cases_unit-->481<!--/n--> unit, <!--n:cases_scn-->212<!--/n--> scenario, as the two test programs count them); <!--n:tagged-->527<!--/n--> name the
 requirements they verify. The other <!--n:untagged-->166<!--/n--> check the simulator and the test equipment, which the
 scenario results depend on. The on-demand flight from Los Angeles to San Francisco (`make
 scenarios-long`) also names its requirements and is not counted.

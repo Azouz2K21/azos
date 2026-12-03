@@ -17,7 +17,7 @@ charts.*
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
 verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->406<!--/n--> high-level and
-<!--n:llr-->1666<!--/n--> low-level requirements; <!--n:cases-->664<!--/n--> test cases, <!--n:cases_unit-->457<!--/n--> unit and <!--n:cases_scn-->207<!--/n--> closed-loop scenarios, <!--n:tagged-->498<!--/n--> of them
+<!--n:llr-->1666<!--/n--> low-level requirements; <!--n:cases-->693<!--/n--> test cases, <!--n:cases_unit-->481<!--/n--> unit and <!--n:cases_scn-->212<!--/n--> closed-loop scenarios, <!--n:tagged-->527<!--/n--> of them
 tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1443<!--/n--> of the <!--n:llr-->1666<!--/n--> low-level
 requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
@@ -894,7 +894,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the <!--n:cases-->664<!--/n--> test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->693<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [docs/design/lane-monitor.md](docs/design/lane-monitor.md).
@@ -1375,7 +1375,7 @@ runner): [docs/SETUP.md](docs/SETUP.md).
 
 ```
 make            # unit tests, scenario tests, the vision evaluation and the simulator
-make test       # <!--n:cases_unit-->457<!--/n--> unit test cases and <!--n:cases_scn-->207<!--/n--> closed-loop scenarios (scenarios in parallel)
+make test       # <!--n:cases_unit-->481<!--/n--> unit test cases and <!--n:cases_scn-->212<!--/n--> closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only

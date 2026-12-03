@@ -336,14 +336,12 @@ void world_button(world_t *w, uint32_t button);
 void world_maint(world_t *w, uint8_t lane, const char *text);
 void world_event(world_t *w, const char *level, const char *fmt, ...);
 
-/** Length of the description of world_nan_stats_t. */
-#define WORLD_NAN_LINE 96
 /** Values that are not numbers recorded by the lanes of every world of this process (test
     equipment, tests/nan_watch.c): a control-law input or a command message, as the lanes record
     them until the FCC reset (fcs_p0_t::in_nan_seen, cmd_nan_seen). */
 typedef struct {
     unsigned count;              /**< Times a lane began to hold such a record. */
-    char first[WORLD_NAN_LINE];  /**< The first: lane, time, what. */
+    char first[WORLD_EVENT_TEXT_LEN]; /**< The first: lane, time, what. */
 } world_nan_stats_t;
 /** The records since the last call, which are then forgotten. */
 world_nan_stats_t world_nan_take(void);

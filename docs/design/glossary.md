@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 138 headers: every `typedef struct`, 307 structures with 3796 fields. Unit and meaning come from the comment of each field.
+Generated from 138 headers: every `typedef struct`, 308 structures with 3799 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6091,6 +6091,7 @@ Generated from 138 headers: every `typedef struct`, 307 structures with 3796 fie
 | `state_prev` | `uint8_t` |  | Lane state in the previous step (events) |
 | `ccdl_sent` | `uint32_t[HAL_CCDL_CHANNELS]` |  | Messages already delivered, by channel |
 | `boot_ms` | `uint64_t` |  | Time of the last boot |
+| `nan_seen` | `bool` |  | The lane holds a record of a value that is not a number (event sent) |
 
 **`cockpit_t`**: Cockpit as set by the pilot.
 
@@ -6289,13 +6290,20 @@ Generated from 138 headers: every `typedef struct`, 307 structures with 3796 fie
 | `vis` | `sim_vision_t` |  | Vision computer: obstacle detection with the cameras (sim/vision_unit.h) |
 | `lid` | `sim_lidar_t` |  | Obstacle lidar, read by the vision computer (sim/lidar.h) |
 
+**`world_nan_stats_t`**: Values that are not numbers recorded by the lanes of every world of this process (test equipment, tests/nan_watch.c): a control-law input or a command message, as the lanes record them until the FCC reset (fcs_p0_t::in_nan_seen, cmd_nan_seen).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `count` | `unsigned` |  | Times a lane began to hold such a record |
+| `first` | `char[WORLD_NAN_LINE]` |  | The first: lane, time, what |
+
 <!-- END GENERATED: structs -->
 
 ### Constants
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3790 constants.
+Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3791 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -10577,6 +10585,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `WORLD_STEP_US` | `AZOS_TICK_US` | `625` | us | Simulation step: one AZOS tick of every lane |
 | `WORLD_STEPS_PER_S` | `(PHYS_US_PER_S / WORLD_STEP_US)` | `1600` |  | Simulation steps per second (1600) |
+| `WORLD_NAN_LINE` | `96` |  |  | Length of the description of world_nan_stats_t |
 
 #### `sim/world_params.h`
 

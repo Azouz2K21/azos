@@ -1226,7 +1226,7 @@ static void nan_watch(world_t *w)
                         'A' + i, (unsigned)p0->in_nan_seen, (unsigned)p0->cmd_nan_seen);
             if (g_nan.count == 0u) {
                 (void)snprintf(g_nan.first, sizeof(g_nan.first), "lane %c t=%.2f law input %u, command messages 0x%X", 'A' + i,
-                               (double)w->ms / 1000.0, (unsigned)p0->in_nan_seen, (unsigned)p0->cmd_nan_seen);
+                               (double)(w->ms - w->epoch_ms) / PHYS_MS_PER_S, (unsigned)p0->in_nan_seen, (unsigned)p0->cmd_nan_seen);
             }
             g_nan.count++;
         }
