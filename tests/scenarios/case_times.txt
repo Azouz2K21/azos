@@ -205,3 +205,8 @@
 48.9	vision missions: a wire across the route, clear noon
 54.9	vision missions: a hilly route at night
 70.0	vision missions: a hilly route at noon
+18.4	lane votes: one lane's command not a number, each lane in turn
+29.4	lane votes: two lanes engaged, one gives a command or an integrator not a number
+2.0	lane votes: all three lanes not a number, the command held under 50 ms, backup engages
+31.5	lane votes: a sensor not a number, in lanes A and C and in all three
+4.6	lane votes: link gaps seen by one lane at a time vote nobody out

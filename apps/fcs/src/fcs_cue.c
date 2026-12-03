@@ -419,14 +419,19 @@ static azos_u8 vote_bits(const azos_u8 v[HAL_LANES], const azos_bool use[HAL_LAN
  * @llr LLR-FCS-CUE-025 It shall write the voted cue through the HAL inceptor-cue output and set
  *      the output cue fault (CUE_FLT_WRITE) when the HAL does not return HAL_OK, clearing it
  *      otherwise.
- * @trace HLR-FCS-190, HLR-FCS-195, HLR-FCS-197, HLR-HAL-050
+ * @llr LLR-FCS-CUE-430 A lane whose cue values are not all finite shall take no part in the vote
+ *      of the cues (it is not voted failed for it); with no lane taking part and this lane's own
+ *      cue not finite either, the cue written shall be no soft stop (1), no detent (-1), no
+ *      shaker (0) and not valid.
+ * @trace HLR-FCS-190, HLR-FCS-195, HLR-FCS-197, HLR-HAL-050, HLR-FCS-430
  */
-void fcs_cue_output(fcs_lane_t *l, const azos_bool use[HAL_LANES])
+void fcs_cue_output(fcs_lane_t *l, const azos_bool take[HAL_LANES])
 {
     fcs_p0_t *p0 = &l->p0;
     fcs_cue_state_t *s = &p0->cue;
     hal_inceptor_cue_t *v = &s->voted;
     azos_f32 val[CUE_V_COUNT];
+    azos_bool use[HAL_LANES];
     azos_u8 src[HAL_LANES];
     azos_u8 flg[HAL_LANES];
     azos_u8 fv;
@@ -434,6 +439,12 @@ void fcs_cue_output(fcs_lane_t *l, const azos_bool use[HAL_LANES])
     azos_u8 k;
     azos_u8 j;
 
+    for (j = 0u; j < HAL_LANES; j++) {
+        use[j] = take[j];
+        for (k = 0u; k < (azos_u8)CUE_V_COUNT; k++) {
+            use[j] = use[j] && fcs_finite(p0->rx_cmd[j].cue[k]);
+        }
+    }
     for (k = 0u; k < (azos_u8)CUE_V_COUNT; k++) {
         azos_f32 col[HAL_LANES];
         for (j = 0u; j < HAL_LANES; j++) {
@@ -443,6 +454,12 @@ void fcs_cue_output(fcs_lane_t *l, const azos_bool use[HAL_LANES])
     }
     if (n == 0u) {
         *v = s->own;
+        if (!fcs_finite(v->coll_stop) || !fcs_finite(v->coll_detent) || !fcs_finite(v->shaker)) {
+            v->coll_stop = 1.0f;
+            v->coll_detent = -1.0f;
+            v->shaker = 0.0f;
+            v->valid = false;
+        }
     } else {
         azos_f32 best = 0.0f;
         azos_bool have = false;

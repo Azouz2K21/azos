@@ -355,7 +355,11 @@ static void horiz_filter(fcs_p0_t *p0)
  *      barometric bias shall start at the pressure altitude minus the GNSS altitude and then
  *      follow that difference through a first-order lag of FNP_BARO_TAU, frozen while the
  *      pressure altitude is declared unreliable.
- * @trace HLR-FCS-022, HLR-FCS-114, HLR-FCS-116, HLR-FCS-118
+ * @llr LLR-FCS-NAV-430 An altitude or vertical-speed estimate that is not finite shall be set to
+ *      its reference (0 when the reference is not finite either), the filter shall start again
+ *      from the reference in the next frame, and NF_RESET shall be reported for FCP_EVENT_HOLD
+ *      frames, so that one value that is not a number does not stay in the two integrators.
+ * @trace HLR-FCS-022, HLR-FCS-114, HLR-FCS-116, HLR-FCS-118, HLR-FCS-432
  */
 static void vert_filter(fcs_p0_t *p0)
 {
@@ -448,6 +452,14 @@ static void vert_filter(fcs_p0_t *p0)
         }
         p0->hdot_f += (acc + (FNP_K_HDOT * (hdot_ref - hdot_prev))) * FCS_DT;
         p0->alt_f += (p0->hdot_f + (FNP_K_ALT * (alt_ref - alt_prev))) * FCS_DT;
+        if (!fcs_finite(p0->alt_f) || !fcs_finite(p0->hdot_f)) {
+            /* as the horizontal filter does: the estimate is set to the reference (0 for a
+               reference that is not a number either) and the filter starts again from it */
+            p0->alt_f = fcs_finite(alt_ref) ? alt_ref : 0.0f;
+            p0->hdot_f = fcs_finite(hdot_ref) ? hdot_ref : 0.0f;
+            p0->nav_init = false;
+            f->reset_hold = (azos_u16)FCP_EVENT_HOLD;
+        }
         n->alt = p0->alt_f;
         n->hdot = p0->hdot_f;
     }

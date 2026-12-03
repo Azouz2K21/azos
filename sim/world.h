@@ -91,6 +91,7 @@ typedef struct {
     uint8_t state_prev;           /**< Lane state in the previous step (events). */
     uint32_t ccdl_sent[HAL_CCDL_CHANNELS]; /**< Messages already delivered, by channel. */
     uint64_t boot_ms;             /**< Time of the last boot. */
+    bool nan_seen;                /**< The lane holds a record of a value that is not a number (event sent). */
 } sim_lane_t;
 
 /** Cockpit as set by the pilot. */
@@ -335,6 +336,16 @@ double world_common_cmd(const world_t *w, uint8_t act);
 void world_button(world_t *w, uint32_t button);
 void world_maint(world_t *w, uint8_t lane, const char *text);
 void world_event(world_t *w, const char *level, const char *fmt, ...);
+
+/** Values that are not numbers recorded by the lanes of every world of this process (test
+    equipment, tests/nan_watch.c): a control-law input or a command message, as the lanes record
+    them until the FCC reset (fcs_p0_t::in_nan_seen, cmd_nan_seen). */
+typedef struct {
+    unsigned count;              /**< Times a lane began to hold such a record. */
+    char first[WORLD_EVENT_TEXT_LEN]; /**< The first: lane, time, what. */
+} world_nan_stats_t;
+/** The records since the last call, which are then forgotten. */
+world_nan_stats_t world_nan_take(void);
 void world_save_nvm(world_t *w);
 uint8_t world_fcs_lane(const world_t *w);
 const char *world_sensor_name(uint8_t s);

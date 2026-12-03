@@ -54,7 +54,7 @@ void fcs_nav_delta(const fcs_p0_t *p0, hal_geo_t to, azos_f32 *dn, azos_f32 *de)
 /* Tactile cues of the active inceptors (fcs_cue.c). */
 void fcs_cue_compute(fcs_p0_t *p0);
 void fcs_cue_pack(const fcs_p0_t *p0, ccdl_cmd_msg_t *m);
-void fcs_cue_output(fcs_lane_t *l, const azos_bool use[HAL_LANES]);
+void fcs_cue_output(fcs_lane_t *l, const azos_bool take[HAL_LANES]);
 /* Input conditioning (fcs_cond.c). */
 void fcs_bq_lowpass(fcs_bq_coef_t *c, azos_f32 fc, azos_f32 fs);
 void fcs_bq_notch(fcs_bq_coef_t *c, azos_f32 f0, azos_f32 q, azos_f32 fs);

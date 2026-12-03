@@ -57,15 +57,20 @@ static void claw_a_init(void *state)
  *
  * @llr LLR-FCS-CLA-002 claw_a_equalize shall set the pitch, roll, yaw and heave integrators to
  *      the given values.
- * @trace HLR-FCS-017
+ * @llr LLR-FCS-CLA-430 claw_a_equalize shall leave the four integrators as they are when one of
+ *      the given values is not finite.
+ * @trace HLR-FCS-017, HLR-FCS-432
  */
 static void claw_a_equalize(void *state, const azos_f32 integ[INT_COUNT])
 {
     claw_a_t *s = (claw_a_t *)state;
-    s->ip = integ[INT_PITCH];
-    s->ir = integ[INT_ROLL];
-    s->iy = integ[INT_YAW];
-    s->ih = integ[INT_HEAVE];
+    if (fcs_finite(integ[INT_PITCH]) && fcs_finite(integ[INT_ROLL]) && fcs_finite(integ[INT_YAW]) &&
+        fcs_finite(integ[INT_HEAVE])) {
+        s->ip = integ[INT_PITCH];
+        s->ir = integ[INT_ROLL];
+        s->iy = integ[INT_YAW];
+        s->ih = integ[INT_HEAVE];
+    }
 }
 
 /**

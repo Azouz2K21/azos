@@ -270,7 +270,7 @@ flowchart LR
 |---|---|---|---|---|
 | `fcs_to_eng` | sampling | P0 to P1 | 30 ms | voted engine sensors, engine switches, rotor speed, collective axis command, weight on wheels, phase (`fcs_p0_io.c:publish`) |
 | `eng_to_fcs` | sampling | P1 to P0 | 30 ms | engine states, smallest torque, TOT and N1 margins, any running, any starting, all out, OEI, fuel state (`fcs_engine.c:fcs_proc_engine`) |
-| `fcs_status` | sampling | P0 to P2 | 50 ms | phase, laws, autopilot, sensor and input failures, CCDL links and rejected messages, engaged and voted-out lanes, servo errors, hydraulics, bus, buttons, conditioning, navigation, cue, actuator (MCE) and flight-management detections |
+| `fcs_status` | sampling | P0 to P2 | 50 ms | phase, laws, autopilot, sensor and input failures, CCDL links and rejected messages, engaged and voted-out lanes, this lane's ballot and the values found not to be numbers (section 2.9), servo errors, hydraulics, bus, buttons, conditioning, navigation, cue, actuator (MCE) and flight-management detections |
 | `eng_status` | sampling | P1 to P2 | 50 ms | engine states and exceedances, aborts, relights, failures, drive-train, oil and fuel detections (`fcs_engine.c:fcs_proc_eng_monitor`) |
 | `health_to_fcs` | sampling | P2 to P0 | 50 ms | PBIT status, maintenance and rigging, rig drive, auxiliary pump, reset count, IBIT relay test, IBIT channel test (one lane's MCE channels alone) |
 | `health_to_eng` | sampling | P2 to P1 | 50 ms | engine start inhibit |
@@ -391,8 +391,10 @@ flowchart TB
 ```
 
 **Output vote** (`fcs_p0_io.c:vote_outputs`). A lane's command is *used* when it is fresh, the lane
-says it is engaged, and it has not been voted out. Each servo command is the median (or mean, or
-single value) of the used commands. With no used command the lane uses its own.
+says it is engaged, it has not been voted out, and every servo command, integrator and guidance
+state of its message is a finite number (section 2.9). Each servo command is the median (or mean,
+or single value) of the used commands. With no used command the lane uses its own, and when that
+is not a number either it keeps the voted command of the frame before.
 
 **Monitoring** (`fcs_p0_io.c:monitor_lanes`). For each lane j:
 
@@ -402,11 +404,24 @@ single value) of the used commands. With no used command the lane uses its own.
   miscompare is above `VOT_OUTPUT_THRESHOLD` (0.06), and neither this lane nor lane j is in a phase
   with the rotor stopped (POWER_UP, PBIT, GROUND_OFF, MAINTENANCE, PBIT_FAIL); otherwise it
   resets;
+- a lane that says it is engaged, is not voted out and sends a message that is not all numbers
+  counts in that frame too, whatever the number of used lanes and the phase (section 2.9);
 - this lane puts lane j in its **ballot** when the counter reaches `VOT_OUTPUT_PERSIST` (8 frames,
-  50 ms) or the CCDL link to lane j is down.
+  50 ms), and keeps it there until an FCC reset (a ballot *for a command*);
+- it also puts lane j in its ballot while the CCDL link to lane j is down, and takes it out again
+  when the link has been healthy for `VOT_LINK_CONFIRM` (160 frames, 1 s) without a break (a
+  ballot *for a link*, HLR-FCS-431).
 
 A lane is **voted out** when at least two ballots from fresh messages name it. The vote-out is
-latched until an FCC reset.
+latched until an FCC reset, whatever becomes of the ballots.
+
+The ballot for a link used to be latched like the other. Lane A missing lane B for 31 ms, and
+lane C missing lane B for 31 ms two hours later, then voted lane B out and opened its relay,
+though no two lanes had ever seen it failed together (review R1-010). With the confirmation time
+the two lanes must see the link down within the same second. A lane that has stopped, or a link
+that drops more often than once a second, keeps its ballot as before. Each ballot is recorded for
+maintenance (`FLT_LANE_BALLOT`, no crew alert): the number of times it was raised shows a link
+that drops again and again before it costs a lane.
 
 **Wrap-around** (`fcs_p0_io.c:check_wrap`). While engaged, a lane reads back each actuator's
 position against the position command it sent on its actuator bus. A difference above
@@ -431,8 +446,9 @@ stateDiagram-v2
     FAILED --> OPERATE: FCC reset and PBIT passed
 ```
 
-An *own fault* is: this lane's own miscompare counter reached 8, or this lane is voted out, or it
-has a wrap fault. Then the lane is engaged (its relay closed) when **all** of these hold:
+An *own fault* is: this lane's own miscompare counter reached 8 (its command away from the vote, or
+not a number), an input of its control law has not been a number for 8 frames in a row (section
+2.9), this lane is voted out, or it has a wrap fault. Then the lane is engaged (its relay closed) when **all** of these hold:
 
 - the state is OPERATE and PBIT passed;
 - there is no own fault and P2 does not force a disengagement (IBIT relay test);
@@ -478,6 +494,65 @@ healthy lane. To prevent this, every frame, after the servos are driven
   each lane sets its integrators so that its output equals the present servo positions: the
   inverse of the mixing (`fcs_p0_io.c:track_servos`). The first lane to engage then takes over
   without a jump (*bumpless*).
+
+### 2.9 Values that are not numbers
+
+A NaN or an infinity is not a wrong value like another: comparisons with it are false, the middle
+of three values and the mean of two are not defined with it, and `fcs_clamp` (LLR-FCS-UTL-001)
+turns a NaN into the low end of the range. Review R1-007 found three consequences:
+
+- the vote of the servo commands with a NaN from one lane was NaN, which every lane then wrote
+  as -1.0 on every servo, and the miscompare monitor (`d > worst`) counted nobody;
+- a NaN integrator in one of two engaged lanes was written into the other by the equalisation in
+  the same frame;
+- lanes A and C limit a NaN input to the end of a range and kept it for good in their transition
+  offsets and band followers, while lane B's fixed-point conversion takes it as 0: one input that
+  is not a number made two lanes agree on a wrong command against the healthy third.
+
+**In a command message** (HLR-FCS-430). A message with a servo command, integrator or guidance
+state that is not finite is not used: for the servo vote, the integrator vote, the guidance vote
+and the cue vote, from that frame. Its lane, when engaged, counts as miscomparing in every such
+frame, with one lane or two in the vote and in any phase, since a value that is not a number is
+its sender's fault without anything to compare it with. After 50 ms the other lanes put it in
+their ballots and it latches its own fault. The difference recorded for it is `VOT_MISCOMPARE_NAN`
+(2.0, the whole servo travel), so telemetry and the re-engagement agreement hold a number. A lane
+whose tactile cue alone is not a number leaves the cue vote only.
+
+**No command at all.** When no lane's command can be used and this lane's own is not a number,
+the voted command of the frame before is kept. For an engaged lane this lasts at most
+`VOT_OUTPUT_PERSIST` - 1 = 7 frames (44 ms): in the 8th frame the lane has counted its own command
+8 times, latches its own fault and opens its relay in that frame. With all three lanes lost this
+way no actuator is driven by a lane any more, and the backup control unit engages by itself after
+`BCU_ENGAGE_FRAMES` (50 ms, HLR-BCU-007), from the ram positions it finds, as for any loss of the
+three lanes. Measured in the hover (`s_lanes_nan_backup`): relays open 47 ms after the first NaN,
+rams moved 0.0003 of the half stroke meanwhile, backup engaged at 95 ms.
+
+**At the inputs of the control laws** (HLR-FCS-432). `fcs_proc_claw` gives the law only finite
+inputs: one that is not finite is replaced by the value of the frame before, in the code common to
+the three lanes, so that the three dissimilar laws are given the same number. It is recorded
+(`FLT_CLAW_INPUT_NAN`, with the input), and when it lasts 50 ms the lane latches its own fault.
+The laws refuse integrators that are not finite at equalisation.
+
+**Where a value that is not a number could come from, and what stops it.** Every source of the
+laws' inputs, with the check that stops it there. "New" marks the checks added with this section.
+
+| Source | Reaches the laws as | What stops a value that is not a number | Seen as | Tests |
+|---|---|---|---|---|
+| A lane's IMU, AHRS, air data, radar altimeter, GNSS, rotor speed, engine sensors, LVDTs, magnetometer | attitude, rates, vertical speed, rotor speed, and everything the navigation and the guidance make of them | The sender: pressures not finite make its air data invalid (LLR-FCS-CND-010), a field strength not finite its magnetometer (LLR-FCS-CND-014); its filters report `CF_FILTER` (LLR-FCS-FLT-004). Every lane: a group takes part in the vote only when all its values are finite (LLR-FCS-VOT-007). **New:** its valid bit is then cleared in each lane's copy, so it is reported like a sensor that says so itself (LLR-FCS-VOT-431); before, it left the vote without a word | `FLT_SENSOR_INVALID` with the group and lane, SENSOR DEGRADED; the group's own alert and the law reversion when no lane has it | `t_vote_group`, `s_sensor_nan` |
+| A lane's inceptors | stick, pedal and lever of the laws, and the guidance | **New:** an inceptor value not finite after the filters makes the lane's inceptors invalid (LLR-FCS-CND-430). Before, the limit of the conditioning made it -1.0, valid: full deflection, and two such lanes carried the vote | as above | `t_input_stick_nan`, `s_sensor_nan` |
+| Hydraulic pressures and cockpit selections of each lane | the guidance (selected heading, altitude, speed) | A value takes part only when finite (LLR-FCS-VOT-015). **New:** its lane is counted and latched failed after 100 ms, with two lanes too (LLR-FCS-VOT-432) | `FLT_INPUT` with the input and lane | `t_vote_inputs_monitored` |
+| The navigation filters, between the vote and the laws | velocity, position, altitude, vertical speed, wind, sideslip | The horizontal filter starts again from the GNSS when an estimate is not finite (LLR-FCS-NAV-105). **New:** so does the vertical filter (LLR-FCS-NAV-430); its two integrators had no such check, and altitude and vertical speed would have stayed NaN in every lane | `NF_RESET` | `t_nav_vertical_nan` |
+| The guidance | attitude, rate and vertical-speed commands, collective limit and bias | Its limits bound every command. **New:** a velocity error or acceleration command not finite is taken as 0 and does not set the velocity integrators to the end of their range (LLR-FCS-GUI-434); the tail-wind and lateral-force filters start again from 0 (LLR-FCS-GUI-432, -433). What is left is checked at the laws' input (LLR-FCS-CTL-430) | `FLT_CLAW_INPUT_NAN`; own fault after 50 ms | `t_guidance_nan`, `t_law_input_nan` |
+| The flight management | velocity, speed, bank, heading and vertical-speed commands to the guidance | It checks its navigation data for finite values (`FMS_FLT_NAV_RANGE`, LLR-FCS-FMS-063). **New:** the guidance uses its commands only while they are finite (LLR-FCS-GUI-430, -431) | the FMS commands are not followed: the autopilot or the pilot's commands apply | `t_guidance_nan` |
+| Route and obstacle uploads, the vision computer's reports | the flight management's path | The decoders refuse a record with a value not finite (LLR-HAL-VIS-012 for the reports; `obst_icd.c` for the obstacle lists); positions are integer codes | `FLT_VIS_REPORT`, the upload refused | unit tests of the decoders |
+| The engine bus (P1) | the torque margin in the collective limit of the protections | A margin that is NaN gives no limit from the torque; the limit is kept within `GUI_COLL_MAX_MIN` to 1 (LLR-FCS-GUI-015), and checked at the laws' input | `FLT_CLAW_INPUT_NAN` if it ever were not finite | `t_law_input_nan` |
+| The states equalised over the CCDL: integrators, guidance states | the laws' integrators; a rejoining lane's guidance | **New:** a message with one not finite is not used for any vote and its lane is counted (LLR-FCS-OUT-431, LLR-FCS-MON-430); the mean of two finite values is finite (LLR-FCS-VOT-430); the laws refuse integrators not finite (LLR-FCS-CLA-430, -CLB-430, -CLC-430). The position reference is integer codes | `FLT_LANE_CMD_NAN`; FCC LANE x when the lane is out | `t_nan_integrator`, `t_claw_equalize_nan`, `s_lane_nan_two` |
+| The laws themselves | servo commands, integrators | Every integrator is limited; lane B is fixed point and cannot hold a NaN. In lanes A and C a NaN input stayed in the transition offsets and band followers: stopped at the input (LLR-FCS-CTL-430). A servo command or integrator not finite is stopped in the vote, by the lane itself too | `FLT_LANE_CMD_NAN`, own fault after 50 ms | `t_law_input_nan`, `t_nan_command_three`, `s_lane_nan_command` |
+| Parameters used as divisors | every division by a time constant or a mixing gain | The range of each is checked when the headers are generated (`make params`, in CI). **New:** `CLAW_MIX_COLL` and `CLAW_MIX_CYC` (from 0), `FCS_LEVER_DETENT_POS` and `FCS_LEVER_DETENT`, `FNP_BARO_TAU`, `FNP_GROUND_TAU`, `FNP_WIND_TAU` and `FCP_RATE_TAU` (no range) could be 0 or make a divisor 0; they have ranges that exclude it now | the build fails | `tests/tools`, `test_params.c` |
+
+Not covered: the rigging command of the maintenance partition is limited by its own parser
+(`fcs_maint.c`), which was not reviewed; it moves the servos only on the ground with the rotor
+stopped. The east scale of the navigation anchor is the cosine of the latitude, 0 at the poles.
 
 ## 3 Control laws
 
@@ -2349,7 +2424,7 @@ The control laws and logic are verified by unit tests and closed-loop scenario t
 | Voting and CCDL | `t_vote_value`, `t_vote_angle`, `t_vote_majority`, `t_ccdl_receive_checks`, `t_vote_inputs_monitored` |
 | Start-up and engines | `tests/scenarios/test_scenarios.c`: `s_power_up`, `s_engine_start`, `s_rotor_governing`, `s_engine_hung_start`, `s_flight_idle_floor`, `s_hot_and_high` |
 | Flying | `s_takeoff_and_hover`, `s_hover_hold_in_wind`, `s_translational_rate`, `s_cruise_speed_and_heading`, `s_auto_hover_from_cruise`, `s_start_anywhere`, `s_gusts_and_shear`, `s_microburst` |
-| Redundancy | `s_lane_hardover`, `s_lane_halt`, `s_lane_power_cycle_and_reset`, `s_single_sensor_bias`, `s_attitude_loss_reversion`, `s_ccdl_babble` |
+| Redundancy | `s_lane_hardover`, `s_lane_halt`, `s_lane_power_cycle_and_reset`, `s_single_sensor_bias`, `s_attitude_loss_reversion`, `s_ccdl_babble`, `s_lane_nan_command`, `s_lane_nan_two`, `s_lanes_nan_backup`, `s_sensor_nan`, `s_link_gaps_apart` |
 | Engine failures | `s_one_engine_inoperative`, `s_engine_relight`, `s_autorotation_entry`, `s_blowout_low_hover`, `s_tail_rotor_drive_failure`, `s_timed_and_random_failures` |
 | Tail rotor drive failure and autorotative landing (HLR-FCS-230 to 239) | `tests/scenarios/test_safety_scn.c`: `s_tr_cruise`, `s_tr_hover`, `s_tr_climb_out`, `s_tr_mission`, `s_tr_no_nuisance`, `s_autorotative_landing`; `tests/unit/test_safety.c`: `t_tail_evidence`, `t_tail_vote_and_response`, `t_claw_yaw_off`; pass criteria in [tail-rotor-failure.md](tail-rotor-failure.md) section 8 |
 | Health and alerting | `s_master_warning_caution`, `s_ibit`, `s_fault_log_survives_power_cycle` |

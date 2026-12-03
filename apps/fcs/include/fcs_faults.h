@@ -426,7 +426,27 @@ typedef enum {
      * FAIL is. Detail: reason of the last refusal on this lane's link while one is held (as
      * FLT_VIS_REPORT), 0 when the link is silent.
      */
-    FLT_VIS_NO_REPORT = 391
+    FLT_VIS_NO_REPORT = 391,
+    /* Lane votes: a command message or a control-law input that is not a number, and a lane's
+       single ballot (fcs_p0_io.c, fcs_control.c, fcs_health.c; review R1-007 and R1-010) */
+    /**
+     * A lane's command message held a servo command, integrator or guidance state that is not a
+     * number; that lane was left out of the votes in the same frame. Detail: lane whose message it
+     * was.
+     */
+    FLT_LANE_CMD_NAN = 420,
+    /**
+     * This lane votes another lane failed, for its command or for its link: one ballot, which votes
+     * nobody out by itself. Detail: lane voted failed.
+     */
+    FLT_LANE_BALLOT = 421,
+    /**
+     * An input of this lane's control law was not a number; the law was given the value of the
+     * frame before in its place. Detail: 1 + the input (fcs_claw_input_t: 0 pitch, 1 roll, 2 to 4
+     * rates p q r, 5 vertical speed, 6 rotor speed, 7 to 12 guidance commands, 13 to 16 inceptors,
+     * 17 collective limit, 18 collective bias, 19 rigging).
+     */
+    FLT_CLAW_INPUT_NAN = 422
 } fcs_fault_t;
 
 /**
@@ -743,7 +763,16 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_NO_REPORT, 391u, AZOS_SEV_ADVISORY,                                                  \
       "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has "      \
       "come: the unit is silent or every report is refused (layout version, CRC, length); held "   \
-      "as VISION FAIL is")
+      "as VISION FAIL is")                                                                         \
+    X(FLT_LANE_CMD_NAN, 420u, AZOS_SEV_CAUTION,                                                    \
+      "A lane's command message held a servo command, integrator or guidance state that is not "   \
+      "a number; that lane was left out of the votes in the same frame")                           \
+    X(FLT_LANE_BALLOT, 421u, AZOS_SEV_ADVISORY,                                                    \
+      "This lane votes another lane failed, for its command or for its link: one ballot, which "   \
+      "votes nobody out by itself")                                                                \
+    X(FLT_CLAW_INPUT_NAN, 422u, AZOS_SEV_CAUTION,                                                  \
+      "An input of this lane's control law was not a number; the law was given the value of "      \
+      "the frame before in its place")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -935,6 +964,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_ECU_REV_UNTESTED, 404u, "ENG REV UNTESTED")                                              \
     X(FLT_VIS_LIDAR, 390u, "LIDAR FAIL")                                                           \
     X(FLT_VIS_RESTART, 392u, "VISION RESTART")                                                     \
-    X(FLT_VIS_NO_REPORT, 391u, "VISION NO REPORT")
+    X(FLT_VIS_NO_REPORT, 391u, "VISION NO REPORT")                                                 \
+    X(FLT_LANE_CMD_NAN, 420u, "LANE CMD NAN")                                                      \
+    X(FLT_LANE_BALLOT, 421u, "LANE BALLOT")                                                        \
+    X(FLT_CLAW_INPUT_NAN, 422u, "LAW INPUT NAN")
 
 #endif /* FCS_FAULTS_H */

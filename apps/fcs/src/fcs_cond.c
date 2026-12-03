@@ -430,7 +430,11 @@ static void mag_monitor(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
  *      direction (a one-sample spike) shall count a spike; more than FCP_SPIKE_MAX spikes in a
  *      window of FCP_SPIKE_WINDOW frames shall report CF_INCEPT_SPIKE until the end of the
  *      following window.
- * @trace HLR-FCS-101, HLR-FCS-113
+ * @llr LLR-FCS-CND-430 When an inceptor value is not finite after the filters (a raw sample that
+ *      is not a number), the inceptor group of this lane's message shall be marked invalid and the
+ *      filters started again; the value shall not be limited into the inceptor's range, where a
+ *      NaN would become full deflection.
+ * @trace HLR-FCS-101, HLR-FCS-113, HLR-FCS-432
  */
 static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
 {
@@ -438,6 +442,7 @@ static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
     azos_f32 x[FCP_INC_N] = { m->inc.lon, m->inc.lat, m->inc.coll, m->inc.ped };
     azos_bool spike = false;
     azos_bool diverged = false;
+    azos_bool nan = false;
     fcs_bq_coef_t lc;
     azos_u8 k;
 
@@ -482,6 +487,20 @@ static void stick_filter(fcs_p0_t *p0, ccdl_sensor_msg_t *m)
     }
     if (diverged) {
         c->filter_hold = (azos_u16)FCP_EVENT_HOLD;
+    }
+    for (k = 0u; k < FCP_INC_N; k++) {
+        if (!fcs_finite(x[k])) {
+            nan = true;
+        }
+    }
+    if (nan) {
+        /* not a number: this lane's inceptors are invalid, not at the end of their travel */
+        m->valid = (azos_u16)(m->valid & (azos_u16)~(azos_u16)(1u << SG_INCEPT));
+        c->stick_init = false;
+        for (k = 0u; k < FCP_INC_N; k++) {
+            c->stick_lp[k].primed = false;
+        }
+        return;
     }
     m->inc.lon = fcs_clamp(x[CND_INC_LON], -1.0f, 1.0f);
     m->inc.lat = fcs_clamp(x[CND_INC_LAT], -1.0f, 1.0f);

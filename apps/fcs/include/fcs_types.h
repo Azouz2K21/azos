@@ -492,6 +492,32 @@ typedef struct {
     azos_bool yaw_off;              /**< Tail rotor drive failed: no yaw loop, tail servo at mid-travel. */
 } fcs_claw_in_t;
 
+/** Real inputs of the control law, in the order they are checked for a finite value
+    (fcs_control.c; detail of FLT_CLAW_INPUT_NAN, msg_fcs_status_t::in_nan less one). */
+typedef enum {
+    CLI_THETA = 0,  /**< Measured pitch attitude. */
+    CLI_PHI,        /**< Measured roll attitude. */
+    CLI_P,          /**< Measured roll rate. */
+    CLI_Q,          /**< Measured pitch rate. */
+    CLI_R,          /**< Measured yaw rate. */
+    CLI_HDOT,       /**< Measured vertical speed. */
+    CLI_NR,         /**< Rotor speed. */
+    CLI_THETA_CMD,  /**< Pitch attitude command of the guidance. */
+    CLI_PHI_CMD,    /**< Roll attitude command of the guidance. */
+    CLI_P_CMD,      /**< Roll-rate command. */
+    CLI_Q_CMD,      /**< Pitch-rate command. */
+    CLI_R_CMD,      /**< Yaw-rate command. */
+    CLI_HDOT_CMD,   /**< Vertical-speed command. */
+    CLI_STICK_LON,  /**< Longitudinal cyclic. */
+    CLI_STICK_LAT,  /**< Lateral cyclic. */
+    CLI_PEDAL,      /**< Pedals. */
+    CLI_LEVER,      /**< Collective lever. */
+    CLI_COLL_MAX,   /**< Collective limit of the protections. */
+    CLI_COLL_BIAS,  /**< Collective bias of the autorotation. */
+    CLI_RIG,        /**< A rigging servo command. */
+    CLI_COUNT
+} fcs_claw_input_t;
+
 /** Output of a control-law implementation. */
 typedef struct {
     azos_f32 axis[AXIS_COUNT];  /**< Collective 0..1, longitudinal, lateral, pedal -1..1. */
@@ -558,6 +584,9 @@ typedef struct {
     azos_u8 lane_states[HAL_LANES];   /**< Lane states as reported. */
     azos_bool own_wrap_fault;         /**< This lane's output stage failed its wrap-around. */
     azos_bool own_miscompare;         /**< This lane's command differed from the vote. */
+    azos_u8 ballot;                   /**< Bit l: this lane votes lane l failed now (one ballot; two vote a lane out). */
+    azos_u8 cmd_nan;                  /**< Bit l: lane l's command message held a value that is not finite (since the last FCC reset). */
+    azos_u8 in_nan;                   /**< 1 + fcs_claw_input_t of the first control-law input of this lane found not finite since the last FCC reset, 0 for none. */
     azos_f32 act_err[HAL_ACTS];       /**< Servo position minus voted command. */
     azos_f32 hyd[HAL_HYD];            /**< Hydraulics, bar. */
     azos_f32 bus_volts;               /**< This lane's supply voltage, V. */

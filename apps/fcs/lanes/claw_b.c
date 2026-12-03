@@ -202,13 +202,20 @@ static void claw_b_init(void *state)
  *
  * @llr LLR-FCS-CLB-007 claw_b_equalize shall set the four integrators to the given values
  *      converted to Q16.16.
- * @trace HLR-FCS-017
+ * @llr LLR-FCS-CLB-430 claw_b_equalize shall leave the four integrators as they are when one of
+ *      the given values is NaN or beyond the Q16.16 range (an infinity included).
+ * @trace HLR-FCS-017, HLR-FCS-432
  */
 static void claw_b_equalize(void *state, const azos_f32 integ[INT_COUNT])
 {
     claw_b_t *s = (claw_b_t *)state;
+    azos_bool ok = true;
     azos_u8 k;
     for (k = 0u; k < INT_COUNT; k++) {
+        /* written without the float helpers of the other lanes: NaN fails both comparisons */
+        ok = ok && ((integ[k] * CLB_SCALE) < CLB_SAT) && ((integ[k] * CLB_SCALE) > -CLB_SAT);
+    }
+    for (k = 0u; ok && (k < INT_COUNT); k++) {
         s->i[k] = q_from(integ[k]);
     }
 }

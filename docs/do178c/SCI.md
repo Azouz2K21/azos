@@ -122,7 +122,7 @@ an authority; input to the software FHA, not DO-178C data).
 
 ### 2.7 Changes on `develop` since release 1.1.0 (not yet in a baseline)
 
-<!--n:hlr_added-->334<!--/n--> HLRs were added (86 in release 1.1.0, <!--n:hlr-->420<!--/n--> now). Pull requests #20 to #23 were merged
+<!--n:hlr_added-->337<!--/n--> HLRs were added (86 in release 1.1.0, <!--n:hlr-->423<!--/n--> now). Pull requests #20 to #23 were merged
 locally (merge commits named after their branches); the others on GitHub.
 
 | Pull request | Change | New requirements |

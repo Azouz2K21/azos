@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->420<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->239<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->315<!--/n--> at DAL A, <!--n:hlr_dal:B-->70<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->423<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->242<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->318<!--/n--> at DAL A, <!--n:hlr_dal:B-->70<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -5337,4 +5337,64 @@ for comparison).
   hold the rotor by itself (rotor 94.4 %, 21.7 m lost after a 0.5 s pull). Decided by the project
   lead.
 - **Allocation:** P0, P1
+- **DAL:** A
+
+## 28 Robustness of the lanes' votes
+
+The findings R1-007 and R1-010 of the independent review of the lane voting
+(docs/design/control-law-design.md section 2.9): a value that is not a number in a command, in a
+control-law state or at a control law's input, and a lane's ballot.
+
+### HLR-FCS-430 Commands that are not numbers
+
+- **Requirement:** A lane whose command message holds a servo command, a control-law integrator
+  or a guidance state that is not a finite number (NaN or an infinity) shall take no part, from
+  that frame, in the vote of the servo commands, of the integrators, of the guidance states and
+  of the tactile cues, and, while it reports itself engaged, shall be counted as miscomparing
+  (HLR-FCS-015, HLR-FCS-016) whatever the number of lanes in the vote and the flight phase. The
+  vote of finite values shall be finite. With no command to take, a lane shall keep the voted
+  command of the frame before; an engaged lane shall do so for at most VOT_OUTPUT_PERSIST (50 ms),
+  after which it has latched its own fault and opened its relay. A lane's tactile cue that is not
+  finite shall leave the cue vote only.
+- **Rationale:** The middle of three values and the mean of two are not defined with a NaN among
+  them: before, one lane's NaN became the voted command, every lane limited it to -1.0 on every
+  servo, and the miscompare monitor (a comparison, false with a NaN) counted nobody. A value that
+  is not a number is the sender's fault without anything to compare it with, so two lanes are
+  enough to tell. With all three lanes lost this way the servos hold for 50 ms and the backup
+  control unit takes over (HLR-BCU-007), as for any loss of the three lanes.
+- **Allocation:** P0 (output vote, lane monitor, engagement, tactile cues)
+- **DAL:** A
+
+### HLR-FCS-431 A lane's ballot for a link
+
+- **Requirement:** The ballot a lane raises against another lane for its CCDL link (HLR-FCS-015)
+  shall be withdrawn when that link has been healthy for VOT_LINK_CONFIRM (1 s) without a break,
+  and kept until then; a ballot for a command shall stay until the FCC reset, and a lane voted
+  out shall stay out until the FCC reset (HLR-FCS-018). Each lane shall record its ballots for
+  maintenance (FLT_LANE_BALLOT, with the number of times the ballot was raised), without a crew
+  alert.
+- **Rationale:** A ballot latched on one 30 ms link gap made two gaps hours apart, seen by
+  different lanes, vote a healthy lane out and open its relay. The lanes that vote a lane out
+  must see it failed at the same time: within 1 s here, the time a lane must agree before it
+  re-engages. A lane that has stopped, or a link that drops more often than once a second, keeps
+  its ballot. The record shows maintenance a link that drops again and again before it costs a
+  lane.
+- **Allocation:** P0 (lane monitor), P2 (fault record)
+- **DAL:** A
+
+### HLR-FCS-432 Control-law inputs and states that are not numbers
+
+- **Requirement:** Each lane shall give its control law only finite inputs: an input that is not
+  a finite number shall be replaced by the value of the frame before, recorded for maintenance
+  (FLT_CLAW_INPUT_NAN), and, when it lasts VOT_OUTPUT_PERSIST (50 ms), latched as the lane's own
+  fault (HLR-FCS-016). The control laws shall not take integrators that are not finite at
+  equalisation. The guidance shall use the commands of the flight management only while they are
+  finite, and a filter state of the guidance that is not finite shall start again from 0.
+- **Rationale:** The three laws are dissimilar: given a NaN, lanes A and C limited it to the low
+  end of a range and kept it for good in their transition offsets and band followers, while lane
+  B's fixed-point conversion took it as 0, so that one input that is not a number made two lanes
+  agree on a wrong command against the third. Checked before the laws, the three are given the
+  same finite input. A lane whose inputs stay not-a-number cannot control and takes itself out;
+  when it is all three, the backup control unit takes over.
+- **Allocation:** P0 (control-law process, control laws, guidance)
 - **DAL:** A

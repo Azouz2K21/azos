@@ -663,6 +663,21 @@ range); after the link has been lost any new number is taken. A reject sets bit 
 of the link's indication, held for 16 frames (`FCS_CCDL_REJ_HOLD`) and sent to the health
 partition in the FCS status; the fault detail is channel × 16 + sending lane.
 
+**Values that are not numbers, and the ballot byte (HLR-FCS-430, HLR-FCS-431).** The reals of the
+messages are IEEE-754 bit patterns, so a NaN or an infinity passes every check above. The
+receivers deal with it by value: a sensor group with a value that is not finite is taken as
+invalid, and a command message with a servo command, integrator or guidance state that is not
+finite takes no part in any vote and counts against its sender
+(`docs/design/control-law-design.md` section 2.9). The vote-out byte of the command message is the
+sender's ballot in every frame: a bit set for a lane's link is cleared again when that link has
+been healthy for 1 s (`VOT_LINK_CONFIRM`), a bit set for a lane's command stays until the FCC
+reset. Neither changes the layout (version 7). The same ballot goes to the sender's health
+partition in the FCS status (`msg_fcs_status_t::ballot`, with `cmd_nan` and `in_nan`), which
+records it as `FLT_LANE_BALLOT` (421), `FLT_LANE_CMD_NAN` (420) and `FLT_CLAW_INPUT_NAN` (422);
+the status is a message between partitions of one lane and is on no bus. The ground station and
+the maintenance terminal show these three as any other fault of the catalogue, with the number of
+times each occurred.
+
 ### Flight-management equalisation (HLR-FCS-212, HLR-FCS-213)
 
 Each lane compares, at the start of its 40 Hz FMS step, its own active route, path (by its CRC),

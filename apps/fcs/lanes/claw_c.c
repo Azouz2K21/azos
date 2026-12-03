@@ -113,13 +113,19 @@ static void claw_c_init(void *state)
  * @brief Set lane C's integrators to the cross-lane equalised values.
  *
  * @llr LLR-FCS-CLC-002 claw_c_equalize shall set the state vector to the given integrators.
- * @trace HLR-FCS-017
+ * @llr LLR-FCS-CLC-430 claw_c_equalize shall leave the state vector as it is when one of the given
+ *      integrators is not finite.
+ * @trace HLR-FCS-017, HLR-FCS-432
  */
 static void claw_c_equalize(void *state, const azos_f32 integ[INT_COUNT])
 {
     claw_c_t *s = (claw_c_t *)state;
+    azos_bool ok = true;
     azos_u8 k;
     for (k = 0u; k < INT_COUNT; k++) {
+        ok = ok && fcs_finite(integ[k]);
+    }
+    for (k = 0u; ok && (k < INT_COUNT); k++) {
         s->x[k] = integ[k];
     }
 }

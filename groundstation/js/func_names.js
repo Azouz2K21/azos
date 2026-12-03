@@ -111,6 +111,7 @@ export const FUNC_NAMES = {
   },
   'apps/fcs/src/fcs_control.c': {
     0x432B: 'fcs_proc_claw',
+    0xEC01: 'law_input',
   },
   'apps/fcs/src/fcs_cue.c': {
     0x09DA: 'fcs_cue_output',
@@ -291,6 +292,7 @@ export const FUNC_NAMES = {
     0xE1E0: 'fcs_proc_cbit',
     0xE576: 'kernel_release',
     0xE600: 'cas_replaced_by',
+    0xEAA4: 'vote_faults',
     0xF1D7: 'fcs_fault_event',
     0xF756: 'scrub_read',
     0xFACD: 'keep_site',
@@ -368,6 +370,7 @@ export const FUNC_NAMES = {
   'apps/fcs/src/fcs_p0_io.c': {
     0x1BA3: 'equalize_guidance',
     0x1ED1: 'decide_engage',
+    0x3AE9: 'cmd_finite',
     0x6597: 'ra_out_of_range',
     0x6B68: 'check_wrap',
     0x6C66: 'ccdl_receive',
@@ -375,6 +378,7 @@ export const FUNC_NAMES = {
     0x819E: 'fcs_proc_output',
     0x8DD3: 'publish',
     0x92A9: 'ccdl_reject_age',
+    0xC39E: 'servo_finite',
     0xCE40: 'read_ports',
     0xD11A: 'vote_outputs',
     0xD156: 'rotor_stopped_phase',

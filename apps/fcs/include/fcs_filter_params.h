@@ -539,7 +539,8 @@
 /**
  * Pressure vertical-speed filter time constant, s.
  *
- * Source: design: docs/design/noise-models.md section 3. Status: imported.
+ * Valid range 0.01 .. 10 s. Source: design: docs/design/noise-models.md section 3. Status:
+ * imported.
  */
 #define FCP_RATE_TAU 0.5f
 

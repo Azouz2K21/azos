@@ -19,6 +19,7 @@
 #include "fcs_internal.h"
 #include "scenario.h"
 #include "mon_watch.h"
+#include "nan_watch.h"
 #include "ut.h"
 #include "world.h"
 
@@ -29,6 +30,7 @@ static world_t W;
 
 void suite_act_scenarios(void); /* test_act_scenarios.c */
 void suite_bit_scenarios(void); /* test_bit_scenarios.c */
+void suite_vote_scenarios(void); /* test_vote_scn.c */
 void suite_elec_scenarios(void); /* test_elec_scenarios.c */
 void suite_backup_scenarios(void); /* test_backup_scenarios.c */
 void suite_monitor_scenarios(void); /* test_backup_scenarios.c */
@@ -1715,11 +1717,13 @@ int main(int argc, char **argv)
     };
     int failures;
     mon_watch_install(); /* no lane monitor trips unless a case expects it */
+    nan_watch_install(); /* no lane records a value that is not a number unless a case expects it */
     if (ut_args(argc, argv) != 0) {
         return 2;
     }
     (void)ut_run("Closed-loop scenarios", cases, UT_COUNT(cases));
     suite_bus_faults();
+    suite_vote_scenarios();
     suite_drivetrain_scenarios();
     suite_cue_scenarios();
     suite_act_scenarios();
