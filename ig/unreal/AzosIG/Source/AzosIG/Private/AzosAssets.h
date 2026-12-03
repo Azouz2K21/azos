@@ -23,6 +23,9 @@ namespace AzosAssets
 	UMaterialInstanceDynamic* Glass(UObject* Outer);
 	/** Unlit glow for light bulbs (M_AzosEmissive), or nullptr. */
 	UMaterialInstanceDynamic* Emissive(UObject* Outer, const FLinearColor& Color, float Intensity);
+	/** Lines drawn as a display draws them, the same on the screen by day and night (M_AzosOverlay:
+	 *  Color x Intensity is the value shown); without it the glow, else paint. */
+	UMaterialInstanceDynamic* Overlay(UObject* Outer, const FLinearColor& Color, float Intensity);
 	/** Instance of a generated translucent effect material, or nullptr. */
 	UMaterialInstanceDynamic* Effect(UObject* Outer, const TCHAR* Name);
 }

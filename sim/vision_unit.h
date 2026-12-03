@@ -116,6 +116,9 @@ size_t sim_vision_json(const struct world_s *w, char *out, size_t size);
 size_t sim_vision_sensed_json(const struct world_s *w, uint8_t lane, char *out, size_t size);
 /** The last report a lane's link carried (NULL when none yet). */
 const hal_vis_report_t *sim_vision_report(const struct world_s *w, uint8_t lane);
+/** The newest report any link carried and when it ended on the wire (simulation us); NULL when none
+    (the image generator's vision camera inset draws its boxes). */
+const hal_vis_report_t *sim_vision_newest(const struct world_s *w, uint64_t *rx_us);
 /** Picture place of a sensed obstacle's box in a camera's picture: false when no corner is in
     front of the camera; x0..x1 and y0..y1 the extent of the projected corners (not limited to the
     picture). n and e: the box centre in the simulator's frame, m. */

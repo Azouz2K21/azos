@@ -45,6 +45,7 @@
  *   ig light nav|strobe|landing|search on|off|auto | ig search <pan deg> <tilt deg>
  *   ig origin <lat> <lon> <elev m> | ig geoid <m>|auto | ig tower <n> <e> <height m>
  *   ig date <yyyy-mm-dd>|today | ig menu (open or close the IG's menu) | ig ground on|off
+ *   ig camera (show or hide the IG's vision camera inset, as the controller's R3)
  *   ig collide on|off (contacts with the IG's scenery crash, default on) | ig spot on|off (start check)
  *   hot                 terrain under the aircraft from the IG (event)
  *   hot <n> <e>         ask the IG for the terrain height at a point (answer as an event)
@@ -257,6 +258,25 @@ typedef struct {
     double dest_n, dest_e;              /**< Where, m from the origin. */
     uint32_t ig_obst_drawn;             /**< Obstacles the IG draws (IG state). */
     bool ig_dest_drawn;                 /**< The IG draws the destination marker (IG state). */
+    /* the FMS route and the vision camera (docs/icd/cigi-ig.md, "Route" and "Vision camera") */
+    bool route_on;                      /**< A route is sent (its points are route_pt). */
+    uint32_t route_serial;              /**< Route serial: one more for each new set of points sent. */
+    uint32_t route_crc;                 /**< CRC of the path last sent (the change test). */
+    uint32_t route_id;                  /**< Upload number of its route. */
+    uint8_t route_n;                    /**< Its points. */
+    double route_ref_lat, route_ref_lon;/**< The reference point in the IG's frame, deg (from the origin). */
+    ig_geo_origin_t route_origin;       /**< The IG origin the points were converted with. */
+    uint32_t route_next;                /**< Next point to send. */
+    uint32_t route_burst;               /**< Points still to send at once (a new route, an IG connected). */
+    uint32_t ig_route_drawn;            /**< Route points the IG draws (IG state). */
+    bool ig_route_on;                   /**< The IG's "Show route" is on (IG state). */
+    unsigned viscam_pad;                /**< Vision camera presses on the controller (R3), set by the simulator loop. */
+    unsigned viscam_cmd;                /**< "ig camera" commands. */
+    bool ig_viscam_on;                  /**< The IG shows the vision camera inset (IG state). */
+    uint32_t sens_seq;                  /**< Report counter of the sensed boxes last sent in full. */
+    uint32_t sens_next;                 /**< Next sensed box slot to send. */
+    uint32_t sens_burst;                /**< Slots still to send at once (a new report, an IG connected). */
+    uint8_t sens_gone[HAL_VIS_OBST_MAX];/**< Destroyed sends left of a slot no longer used. */
     bool coll_armed;                    /**< The hull has been clear since the start: a contact counts. */
     double coll_clear_t;                /**< Wall time since which the hull is clear (or the start). */
     uint32_t coll_start;                /**< world_t start_serial coll_clear_t belongs to. */

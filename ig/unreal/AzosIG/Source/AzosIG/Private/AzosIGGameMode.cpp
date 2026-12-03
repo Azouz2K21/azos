@@ -14,12 +14,12 @@
 
 namespace
 {
-	constexpr float HudMarginPx = 12.0f;
-	constexpr float HudLineGap = 1.15f;
+	using AzosIG::HudBottomLines;
+	using AzosIG::HudLineGap;
+	using AzosIG::HudMarginPx;
 	const FLinearColor HudText(0.95f, 0.95f, 0.9f);
 	const FLinearColor HudShadow(0.0f, 0.0f, 0.0f, 0.8f);
 	const FLinearColor HudWarning(1.0f, 0.75f, 0.1f);
-	constexpr float HudBottomLines = 4.5f;   // clear of the providers' credits (two lines) at the bottom
 }
 
 AAzosIGGameMode::AAzosIGGameMode()

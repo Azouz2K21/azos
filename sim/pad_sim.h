@@ -46,6 +46,8 @@ void pad_sim_inputs(const world_t *w, pad_hin_t *in);
 unsigned pad_sim_camera_count(void);
 /** Glance-at-the-panel presses (D-pad left) since start (the ground station follows the count). */
 unsigned pad_sim_glance_count(void);
+/** Vision camera inset presses (R3) since start: the image generator shows or hides its inset. */
+unsigned pad_sim_viscam_count(void);
 /** The image generator's menu is open (or closed): the controller's buttons go to the menu and it
     does not fly. */
 void pad_sim_set_menu(bool open);

@@ -244,4 +244,123 @@ namespace AzosScene
 	 */
 	bool InsideObstacle(const FObstacleShape& S, const double P[3], double Margin);
 	double SegmentEntry(const FObstacleShape& S, const double A[3], const double B[3], double Margin);
+
+	// The FMS route (docs/icd/cigi-ig.md "Route"): a System component with the reference point, the
+	// route serial and the path's state, and one System component per point
+	constexpr uint16_t CompRoute = 10;
+	constexpr uint16_t CompRoutePoint = 11;      // Instance ID = the point
+	constexpr int MaxRoutePoints = 48;           // PLN_PATH_MAX
+	constexpr uint32_t RouteEngaged = 1u;        // flags (Data 6 bits 24-31): the FMS is engaged
+	constexpr uint32_t RouteUnderway = 2u;       // the mission is under way
+	constexpr uint32_t RouteTurn = 4u;           // flying the fly-by turn at the point before the active one
+	constexpr uint32_t RouteReplan = 8u;         // the points are the last path while a new one is planned
+	enum class EPathState : uint8_t
+	{
+		Off,
+		Planning,
+		Ready,
+		Failed,
+		Hold,
+	};
+	constexpr uint8_t WptFlyBy = 0;              // waypoint types (HAL_WPT_*)
+	constexpr uint8_t WptFlyOver = 1;
+	constexpr uint8_t WptHover = 2;
+	constexpr uint8_t WptLand = 3;
+	constexpr uint8_t PlanStart = 1u;            // the planner's point flags (PLN_F_*)
+	constexpr uint8_t PlanAvoid = 2u;            // round an obstacle
+	constexpr uint8_t PlanClimb = 4u;            // over obstacles (the raised altitude)
+	struct FRoute
+	{
+		bool bOn = false;          // State 1: a route is sent
+		double RefLatDeg = 0.0;    // the reference point in the IG's frame
+		double RefLonDeg = 0.0;
+		uint32_t Serial = 0;       // a new serial: a new set of points
+		int Count = 0;             // points, 0 .. MaxRoutePoints
+		int Active = 0;            // the leg flown leads to this point (from the one before)
+		EPathState PathState = EPathState::Off;
+		uint32_t Flags = 0;        // Route*
+	};
+	FRoute DecodeRoute(const AzosCigi::FComponent& C);
+	struct FRoutePoint
+	{
+		int Index = 0;             // Instance ID
+		double DLatDeg = 0.0;      // from the reference point
+		double DLonDeg = 0.0;
+		float AltMslM = 0.0f;      // in the IG's frame (as the ownship's)
+		float TurnRadiusM = 0.0f;  // the fly-by turn at the point, 0: none
+		uint8_t Type = WptFlyBy;
+		uint8_t PlanFlags = 0;
+		uint8_t Waypoint = 0;      // the route waypoint it is or leads to
+		uint32_t Serial = 0;
+		bool bValid = false;       // index in range, values finite
+	};
+	FRoutePoint DecodeRoutePoint(const AzosCigi::FComponent& C);
+
+	// The vision camera (docs/icd/cigi-ig.md "Vision camera"): View 1 components 4 (the camera) and 5
+	// (the inset presses), the vision computer's report (System component 12) and a sensed box per
+	// obstacle it reports (entities 1200 + k with an entity component 21)
+	constexpr uint16_t VisionViewId = 1;
+	constexpr uint16_t CompVisionCamera = 4;
+	constexpr uint16_t CompVisionPresses = 5;
+	constexpr uint16_t CompVisionReport = 12;
+	constexpr uint16_t CompSensedBox = 21;
+	constexpr int MaxSensed = 8;                 // HAL_VIS_OBST_MAX
+	constexpr uint16_t SensedEntityBase = 1200;
+	constexpr uint16_t SensedType = 220;
+	struct FVisionCamera
+	{
+		bool bOn = false;          // the cameras are powered
+		float XM = 0.0f;           // from the reference point: forward
+		float YM = 0.0f;           // right
+		float ZM = 0.0f;           // down
+		float PitchDeg = 0.0f;     // up positive
+		float FocalPx = 0.0f;
+		int Width = 0;             // px
+		int Height = 0;
+		int Fps = 0;
+		bool bValid = false;       // finite, a picture with a focal length
+	};
+	FVisionCamera DecodeVisionCamera(const AzosCigi::FComponent& C);
+	constexpr uint32_t VisUnitOn = 1u;           // report Data 1 flags
+	constexpr uint32_t VisReport = 2u;
+	constexpr uint32_t VisCameras = 4u;
+	constexpr uint32_t VisStCamL = 1u;           // report status (HAL_VIS_ST_*)
+	constexpr uint32_t VisStCamR = 2u;
+	constexpr uint32_t VisStAlign = 4u;
+	constexpr uint32_t VisStNav = 8u;
+	constexpr uint32_t VisStPace = 16u;
+	constexpr uint32_t VisStValid = 32u;
+	constexpr uint32_t VisStMore = 64u;
+	struct FVisionReport
+	{
+		bool bUnitOn = false;
+		bool bCamerasOn = false;
+		bool bReport = false;      // the rest is the newest report's
+		uint32_t Status = 0;       // VisSt*
+		int Count = 0;             // obstacles reported
+		uint32_t Counter = 0;      // report counter
+		uint32_t Frame = 0;        // the camera pair's frame counter of its pictures
+		uint32_t AgeMs = 0;        // from the exposure to the report
+	};
+	FVisionReport DecodeVisionReport(const AzosCigi::FComponent& C);
+	/** What a report's status says is missing, in a few words ("" when valid). */
+	const char* VisionStatusText(uint32_t Status);
+	constexpr uint8_t SensedOpen = 1u;           // box State: the top was not seen
+	constexpr uint8_t SensedNew = 2u;            // first reported with this picture
+	struct FSensedBox
+	{
+		float HalfLengthM = 0.0f;
+		float HalfWidthM = 0.0f;
+		float HeightM = 0.0f;      // from the bottom (the entity's altitude) to the top
+		bool bOpen = false;
+		bool bNew = false;
+		uint8_t Id = 0;
+		uint8_t ConfPct = 0;
+		uint8_t Age = 0;           // pictures it has been reported in
+		uint32_t Frame = 0;        // the picture of the report
+		bool bValid = false;
+	};
+	FSensedBox DecodeSensedBox(const AzosCigi::FComponent& C);
+	/** The sensed box slot of an entity (0 .. MaxSensed - 1), or -1. */
+	int SensedSlot(uint16_t EntityId);
 }

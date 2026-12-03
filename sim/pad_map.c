@@ -180,6 +180,7 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         out->act[PAD_ACT_ENG_UP] = pressed(newb, PAD_BTN_UP);
         out->act[PAD_ACT_GLANCE] = pressed(newb, PAD_BTN_LEFT);
         out->act[PAD_ACT_AP_NEXT] = pressed(newb, PAD_BTN_RIGHT);
+        out->act[PAD_ACT_VISCAM] = pressed(newb, PAD_BTN_R3); /* the IG's vision camera inset */
         if (pressed(b, PAD_BTN_DOWN)) {
             m->down_t += dt;
             if (!m->down_done && m->down_t >= PAD_ENG_DOWN_HOLD_S) {

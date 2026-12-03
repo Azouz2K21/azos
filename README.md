@@ -134,6 +134,7 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | △ (Y) | Collective to 0.5, the hold detent |
 | R1 (RB) | Camera |
 | D-pad left | Cockpit view: glance at the panel and back |
+| R3 (RS), right stick click | Unreal view: the vision camera picture on and off (also key I there) |
 | D-pad right | Next autopilot mode. In flight: ALT, HDG, SPD (hold the height, heading and speed you have now), HOVER, AUTO LAND, then off. On the ground with the rotor at flight speed: AUTO T/O (takes off and hovers at 10 m) |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
@@ -1037,13 +1038,17 @@ powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: stand
 
 In the IG: Esc (or the controller's OPTIONS) opens the menu and pauses the simulation: Resume,
 View, Engines, Autopilot, Controls and help, Advice of the alerts, Open telemetry window, Open
-ground station, Sound and volume, Show status text, Quit
+ground station, Sound and volume, Show status text, Show route, Vision camera, Quit
 (mouse, arrows and Enter, or the controller's D-pad, cross and circle). Keys: 1 cockpit, 2 chase,
 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse to look, wheel to zoom, P glance
 at the panel (cockpit), C back to the resting look, WASD/QE to fly the free camera, M acknowledge
-the warning or caution, H status text (hidden by default). The controller's R1 steps through
-cockpit, chase, orbit and tower; R1 held with the right stick looks round
-([docs/controller.md](docs/controller.md)). Warnings and cautions are spoken in the IG while it is
+the warning or caution, I the vision camera's picture (also the controller's R3), H status text
+(hidden by default). The controller's R1 steps through cockpit, chase, orbit and tower; R1 held
+with the right stick looks round ([docs/controller.md](docs/controller.md)). The IG draws the
+FMS's route in the scene (white legs, the active leg magenta, a way round an obstacle amber; Show
+route in the menu, on by default), and I or R3 shows what the aircraft's vision camera sees, with
+the boxes of the obstacles the vision computer reports, in a picture at the bottom right
+(`docs/icd/cigi-ig.md`, "Route" and "Vision camera"). Warnings and cautions are spoken in the IG while it is
 connected with its sound on, else in the ground station. The simulator's ground contact follows
 the terrain the IG draws (`docs/icd/cigi-ig.md`, "Ground contact"). `-AzosMonitor=<n>` (or
 `Monitor` in `DefaultGame.ini`) puts the IG borderless full screen on monitor n (numbered as the

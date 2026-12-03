@@ -210,6 +210,12 @@ EAzosMenuAction FAzosMenu::Change(FAzosMenuModel& M, int32 Step)
 	case ItemStatus:
 		M.bStatusText = !M.bStatusText;
 		return EAzosMenuAction::StatusChanged;
+	case ItemRoute:
+		M.bShowRoute = !M.bShowRoute;
+		return EAzosMenuAction::RouteChanged;
+	case ItemVisionCamera:
+		M.bVisionCamera = !M.bVisionCamera;
+		return EAzosMenuAction::VisionCameraChanged;
 	default:
 		return EAzosMenuAction::None;
 	}
@@ -276,6 +282,8 @@ EAzosMenuAction FAzosMenu::Select(FAzosMenuModel& M)
 	case ItemView:
 	case ItemSound:
 	case ItemStatus:
+	case ItemRoute:
+	case ItemVisionCamera:
 		return Change(M, +1);
 	case ItemVolume:
 		// up in steps, then back to silent
@@ -412,6 +420,12 @@ FString FAzosMenu::RowText(int32 Item, const FAzosMenuModel& M, FString& Out) co
 	case ItemStatus:
 		Out = M.bStatusText ? TEXT("Shown") : TEXT("Hidden");
 		return TEXT("Status text (H)");
+	case ItemRoute:
+		Out = M.bShowRoute ? TEXT("On") : TEXT("Off");
+		return TEXT("Show route");
+	case ItemVisionCamera:
+		Out = M.bVisionCamera ? TEXT("Shown") : TEXT("Hidden");
+		return TEXT("Vision camera (I, R3)");
 	case ItemQuit:
 		return TEXT("Quit the image generator");
 	case ItemEngines:

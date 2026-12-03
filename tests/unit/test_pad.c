@@ -117,9 +117,11 @@ static void t_pad_map_buttons(void)
     press(&r, PAD_BTN_UP);
     press(&r, PAD_BTN_LEFT);
     press(&r, PAD_BTN_RIGHT);
+    press(&r, PAD_BTN_R3);
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_GLANCE], true);
     UT_EQ(o.act[PAD_ACT_AP_NEXT], true); /* D-pad right: the next autopilot mode */
+    UT_EQ(o.act[PAD_ACT_VISCAM], true);  /* R3: the IG's vision camera inset */
     UT_EQ(o.act[PAD_ACT_AP_OFF], true);
     UT_EQ(o.act[PAD_ACT_ACK], true);
     UT_EQ(o.act[PAD_ACT_CAMERA], false); /* R1 acts when released (a tap) */
@@ -128,6 +130,7 @@ static void t_pad_map_buttons(void)
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_GLANCE], false); /* held: once (each press toggles the glance) */
     UT_EQ(o.act[PAD_ACT_AP_NEXT], false);
+    UT_EQ(o.act[PAD_ACT_VISCAM], false); /* held: once (each press shows or hides the inset) */
     r = raw_rest();
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_CAMERA], true); /* R1 released without looking: next camera */

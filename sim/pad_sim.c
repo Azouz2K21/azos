@@ -58,6 +58,7 @@ typedef struct {
     double test_until;               /**< `pad test` running until, s. */
     unsigned cam;                    /**< Camera presses. */
     unsigned glance;                 /**< Glance-at-the-panel presses. */
+    unsigned viscam;                 /**< Vision camera inset presses (R3). */
     bool menu;                       /**< The image generator's menu is open: menu buttons, no flying. */
     uint32_t menu_count[PAD_MENU_KEYS]; /**< Menu button presses (PAD_MENU_*). */
     double look_x, look_y;           /**< R1 + right stick, -1..1. */
@@ -195,6 +196,11 @@ unsigned pad_sim_camera_count(void)
 unsigned pad_sim_glance_count(void)
 {
     return P.glance;
+}
+
+unsigned pad_sim_viscam_count(void)
+{
+    return P.viscam;
 }
 
 void pad_sim_set_menu(bool open)
@@ -354,6 +360,7 @@ static void actions(world_t *w, const pad_map_out_t *o, pad_req_t *req)
     }
     if (o->act[PAD_ACT_CAMERA]) P.cam++;
     if (o->act[PAD_ACT_GLANCE]) P.glance++;
+    if (o->act[PAD_ACT_VISCAM]) P.viscam++;
     if (o->act[PAD_ACT_PAUSE] && req != NULL) req->pause_toggle = true;
     if (o->act[PAD_ACT_ENG_UP]) engine_step(w, 1);
     if (o->act[PAD_ACT_ENG_DOWN]) engine_step(w, -1);
