@@ -12,7 +12,10 @@
 #ifndef BUS_FAULTS_H
 #define BUS_FAULTS_H
 
-/** engine_mon_read called with a NULL output. Detail: engine. */
+/**
+ * engine_mon_read or ecu_read called with a NULL output or an engine out of range. Detail:
+ * engine_mon_read: the engine; ecu_read: 0x100 + 2 x engine + channel.
+ */
 #define BP_FLT_NULL_ENG_MON 0x0001u
 /** drivetrain_read called with a NULL output. Detail: 0. */
 #define BP_FLT_NULL_DRIVETRAIN 0x0002u
@@ -42,7 +45,8 @@
 #define BP_FLT_NULL_POWER 0x0016u       /**< power_read called with a NULL output. Detail: 0. */
 #define BP_FLT_NULL_COCKPIT 0x0017u     /**< cockpit_read called with a NULL output. Detail: 0. */
 #define BP_FLT_NULL_ACT_CMD 0x0018u     /**< act_write called with a NULL command. Detail: 0. */
-#define BP_FLT_NULL_ENGINE_CMD 0x0019u  /**< engine_write called with a NULL command. Detail: 0. */
+/** engine_write or ecu_write called with a NULL command. Detail: 0 engine_write, 1 ecu_write. */
+#define BP_FLT_NULL_ENGINE_CMD 0x0019u
 /**
  * ccdl_send called with a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above
  * HAL_CCDL_MAX. Detail: length.
@@ -219,7 +223,7 @@
  */
 #define BP_FAULTS(X)                                                                               \
     X(BP_FLT_NULL_ENG_MON, 0x0001u, AZOS_SEV_ADVISORY,                                             \
-      "engine_mon_read called with a NULL output")                                                 \
+      "engine_mon_read or ecu_read called with a NULL output or an engine out of range")           \
     X(BP_FLT_NULL_DRIVETRAIN, 0x0002u, AZOS_SEV_ADVISORY,                                          \
       "drivetrain_read called with a NULL output")                                                 \
     X(BP_FLT_NULL_FUEL, 0x0003u, AZOS_SEV_ADVISORY, "fuel_read called with a NULL output")         \
@@ -251,7 +255,7 @@
     X(BP_FLT_NULL_COCKPIT, 0x0017u, AZOS_SEV_ADVISORY, "cockpit_read called with a NULL output")   \
     X(BP_FLT_NULL_ACT_CMD, 0x0018u, AZOS_SEV_ADVISORY, "act_write called with a NULL command")     \
     X(BP_FLT_NULL_ENGINE_CMD, 0x0019u, AZOS_SEV_ADVISORY,                                          \
-      "engine_write called with a NULL command")                                                   \
+      "engine_write or ecu_write called with a NULL command")                                      \
     X(BP_FLT_CCDL_SEND_PARAM, 0x001Au, AZOS_SEV_ADVISORY,                                          \
       "ccdl_send called with a NULL message, a channel not below HAL_CCDL_CHANNELS or a length "   \
       "above HAL_CCDL_MAX")                                                                        \

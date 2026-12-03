@@ -20,6 +20,7 @@ const BUS_FAULTS = {
   ahrs: A429_FAULTS, adc: A429_FAULTS, ra: A429_FAULTS, gnss: A429_FAULTS, wrap: ['ber', 'drop', 'off'],
   can: ['ber', 'drop', 'babble', 'stuck', 'crc', 'rci', 'dlc', 'echo', 'off', 'busoff'],
   canb: ['ber', 'drop', 'babble', 'stuck', 'crc', 'rci', 'dlc', 'echo', 'off', 'busoff'],
+  cane: ['ber', 'drop', 'babble', 'stuck', 'crc', 'rci', 'dlc', 'echo', 'off', 'busoff'],
   ccdl: ['ber', 'drop', 'babble', 'off'], imu: ['ber', 'stuck', 'off'], ain: ['ber', 'off'], mag: ['ber', 'off'],
   i2c: ['ber', 'nack'], board: ['temp', 'volt', 'current', 'fram'], din: ['switch'],
 };

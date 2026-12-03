@@ -4556,3 +4556,223 @@ discretes.
   touchdown, or stuck, must not reset a tripped monitor, as for BACKUP RESET (HLR-BCU-013).
 - **Allocation:** `apps/monitor` (mon)
 - **DAL:** A
+
+## 27 Engine control units
+
+One engine control unit (ECU) per engine (`apps/ecu`), each with two channels A and B. Each
+channel is a separate small computer with its own software; it reads its own engine sensors,
+engine switch, weight-on-wheels contact and collective lever sensor, and drives one coil of the
+fuel metering unit's torque motor. The lanes supervise the units over the engine bus (CAN-E). The
+design, the interfaces and the reversion to the fuel metering unit's hydromechanical governor are
+in [engine-control-units.md](../design/engine-control-units.md) and
+[engine-bus.md](../icd/engine-bus.md). In pull request 1 the units run beside the lanes' engine
+control (partition P1) and the fuel metering unit follows the lanes; HLR-ECU-016 and HLR-ECU-017
+(the reversion governor and its pre-flight test) are reserved for pull request 2, which gives the
+units the authority.
+
+### HLR-ECU-001 Independent software
+
+- **Requirement:** The software of an engine control unit channel shall share no source file with
+  the flight software of the lanes, the AZOS kernel, the processor port, the HAL, the backup
+  control unit or the lane monitors, other than the type names of `azos_types.h` and its own
+  generated parameter and fault code headers. It shall be one cyclic function without an
+  operating system, with no dynamic memory and no recursion. The same software shall run in the
+  four channels; the engine and the channel shall come from pin-programming discretes.
+- **Rationale:** Rotor speed governing must not be lost with the flight control lanes (gap G3 of
+  options-dissimilar-lanes.md): an error in a source the units shared with the lanes would take
+  both. One image for four channels keeps one configuration to verify.
+- **Allocation:** `apps/ecu` (ecu, ecu_ctl, ecu_link)
+- **DAL:** A
+
+### HLR-ECU-002 Frame
+
+- **Requirement:** A channel shall run its cyclic function every ECU_FRAME_US (5 ms) and toggle
+  its watchdog output once per frame.
+- **Rationale:** 200 Hz is above the lanes' 160 Hz engine control; a different frame keeps the two
+  from sharing a timing error. A channel that stops toggling is reset by its watchdog and stops
+  driving.
+- **Allocation:** `apps/ecu` (ecu)
+- **DAL:** A
+
+### HLR-ECU-003 Self-test
+
+- **Requirement:** A channel shall start in PBIT and run a known-answer test of its CRC and median
+  in its first frame. It shall change to RUN after ECU_PBIT_FRAMES (100 ms) when the test passed
+  and to FAILED, never driving the coil, when it failed (ECU_FLT_KAT).
+- **Rationale:** A channel whose arithmetic is wrong must not take control; 100 ms gives its
+  sensors the time to be confirmed.
+- **Allocation:** `apps/ecu` (ecu)
+- **DAL:** A
+
+### HLR-ECU-004 Engine switch and weight on wheels
+
+- **Requirement:** A channel shall read the engine switch of its engine on its own contacts: a
+  new position taken after ECU_SW_FRAMES (100 ms) in a row; both contacts closed holding the last
+  valid position at once and recorded after ECU_SW_BOTH_FRAMES (ECU_FLT_SW_BOTH). It shall take a
+  new state of its own weight-on-wheels contact after ECU_WOW_FRAMES (50 ms) in a row, both ways.
+- **Rationale:** The same semantics as the lanes' voted switch (#98), so that the crew sees no
+  difference; the switch is hard-wired to the unit so that the engine can be started, run and
+  shut down with the lanes lost.
+- **Allocation:** `apps/ecu` (ecu)
+- **DAL:** A
+
+### HLR-ECU-005 Acceptance and selection of the supervision
+
+- **Requirement:** A channel shall take a supervision frame of a lane only when it has the
+  identifier of its engine and that lane, a length of 8 bytes, a correct CRC, a counter that moved
+  by 1 or 2, the valid flag, a collective within ECU_SUP_COLL_MIN..ECU_SUP_COLL_MAX, an NR reference
+  within ECU_NR_REF_MIN..ECU_NR_REF_MAX (95-105 %) and an OEI training selection of 0 to 2. A lane
+  shall be fresh for ECU_SUP_STALE_FRAMES (20 ms) after its last frame taken. From the fresh lanes
+  the channel shall use the median (three), the mean (two) or the one value of the collective and
+  of the NR reference, a flag set by at least half of them, and an OEI training selection only
+  when all of them send the same.
+- **Rationale:** One lane's wrong data cannot move the reference of three; a reference outside the
+  power-on range of the rotor is refused whatever the lanes agree.
+- **Allocation:** `apps/ecu` (ecu, ecu_link)
+- **DAL:** A
+
+### HLR-ECU-006 Governing alone
+
+- **Requirement:** A channel shall start AUTONOMOUS and change to SUPERVISED when a lane has been
+  fresh for ECU_LANES_BACK_FRAMES (500 ms) in a row. SUPERVISED shall change to AUTONOMOUS when no
+  lane has been fresh for ECU_LANES_LOST_FRAMES (100 ms), recording ECU_FLT_LANES_LOST, and report
+  it in its status. AUTONOMOUS, the channel shall take the collective from its own lever sensor
+  (the partner's when its own is not usable), the NR reference ECU_NR_REF_AUTO (100 %), the ground
+  from its own weight-on-wheels contact, no idle request, no start inhibit and no OEI training;
+  between the loss of the lanes and AUTONOMOUS it shall hold the last references.
+- **Rationale:** Rotor speed governing with collective anticipation goes on with every lane silent
+  (G3-B); the persistence keeps a lane restart from toggling the mode.
+- **Allocation:** `apps/ecu` (ecu)
+- **DAL:** A
+
+### HLR-ECU-007 Engine states
+
+- **Requirement:** The channel in control shall run the engine state machine of the lanes'
+  partition P1 (OFF, CRANK, LIGHTOFF, ACCEL, IDLE, FLY, OEI, RELIGHT, SHUTDOWN, MOTOR, ABORT,
+  FAILED) with the same thresholds, times and abort reasons (params/ecu.ini), on its own switch,
+  readings and ground: start and its aborts, failure detection, relight in flight, shutdown and
+  dry motoring, and resumption of an engine already running.
+- **Rationale:** Moving the engine control to the units must not change what the crew sees of a
+  start or a failure.
+- **Allocation:** `apps/ecu` (ecu_ctl)
+- **DAL:** A
+
+### HLR-ECU-008 Fuel scheduling and N2 governing
+
+- **Requirement:** In FLY and OEI the channel in control shall govern its engine's power turbine
+  speed N2 to the NR reference in use: feedforward on the collective, PI loop on N2 with rate
+  damping, torque sharing with the other engine, a reference ramp from the present N2 at the entry
+  without a step of fuel, and the fuel rate limits and minimum of the lanes' P1.
+- **Rationale:** The governor of P1, moved; collective anticipation keeps the droop of a collective
+  pull as small as with the lanes.
+- **Allocation:** `apps/ecu` (ecu_ctl)
+- **DAL:** A
+
+### HLR-ECU-009 Limits
+
+- **Requirement:** The governed fuel shall be held above the flight idle N1 and limited by
+  topping loops on N1, TOT and torque (OEI limits in OEI, AEO limits otherwise) and on N2 above
+  ECU_N2_TOP; a loop shall act only with its reading usable, and the governor integrator shall
+  follow what the loops remove.
+- **Rationale:** The limits of P1, moved with the governor that they limit.
+- **Allocation:** `apps/ecu` (ecu_ctl)
+- **DAL:** A
+
+### HLR-ECU-010 One engine inoperative and the cross-engine link
+
+- **Requirement:** The units of the two engines shall exchange, every frame, the engine state, N1,
+  torque and N2 of the channel in control on a cross-engine link. With the link fresh a channel
+  shall enter OEI as P1 does (the other engine not delivering power, or losing it) and leave it as
+  P1 does. Without it the channel shall enter OEI when its torque is above the AEO limit and N2
+  below ECU_OEI_DROOP_N2 for ECU_OEI_DROOP_FRAMES (0.5 s) in flight, leave it when N2 is back
+  within ECU_OEI_DROOP_EXIT of the reference with the torque below the AEO limit, and do no torque
+  sharing.
+- **Rationale:** OEI ratings must not depend on the lanes. Without the link, a rotor that droops at
+  the AEO torque limit needs the OEI ratings whatever the other engine does.
+- **Allocation:** `apps/ecu` (ecu, ecu_ctl, ecu_link)
+- **DAL:** A
+
+### HLR-ECU-011 N2 overspeed
+
+- **Requirement:** A channel shall shut its engine down (FAILED, latched until the switch is set to
+  OFF) when N2 stays above ECU_N2_TRIP (118 %) for ECU_N2_TRIP_FRAMES (10 ms) while fuel may flow,
+  except in flight when the other engine is not known, from a fresh cross-engine frame, to deliver
+  power.
+- **Rationale:** As P1: a free power turbine bursts before the crew can act, and the trip must
+  never shut down the last engine.
+- **Allocation:** `apps/ecu` (ecu_ctl)
+- **DAL:** A
+
+### HLR-ECU-012 Sensors and channel health
+
+- **Requirement:** A channel shall not use a reading out of its range, without a new conversion
+  for ECU_SENS_STALE_FRAMES (20 ms) or with a wire break, and use it again after
+  ECU_SENS_OK_FRAMES (100 ms) of good readings; it shall then use the partner's reading from the
+  cross-channel frame. It shall be healthy, and set its HEALTHY discrete, only in RUN with a usable
+  N1 and N2 and no coil drive fault; the coil current read back differing from the demand by more
+  than ECU_DRIVE_TOL for ECU_DRIVE_FRAMES (20 ms) while it drives shall latch the coil drive fault.
+- **Rationale:** A channel that cannot govern must say so, so that the selection passes control to
+  its partner before the engine is affected.
+- **Allocation:** `apps/ecu` (ecu)
+- **DAL:** A
+
+### HLR-ECU-013 Control by one channel
+
+- **Requirement:** A channel shall drive its coil, the shut-off valve, the starter and the
+  igniters only while it is healthy and the selection discrete has it in control. A channel that
+  takes control after it was in standby shall record ECU_FLT_CHANGEOVER.
+- **Rationale:** One channel drives at a time; the selection hardware (design section 6) gives
+  control to the healthy channel, A first, and never back automatically.
+- **Allocation:** `apps/ecu` (ecu)
+- **DAL:** A
+
+### HLR-ECU-014 Tracking by the channel in standby
+
+- **Requirement:** The channels of a unit shall exchange, every frame, their state and readings on
+  a cross-channel link. The channel in standby, with a fresh frame of its partner in control,
+  shall take its engine state, abort reason, relights, governor reference, governor integrator and
+  start time, and the fuel metering valve position as its fuel demand, so that it takes control
+  without a step of fuel.
+- **Rationale:** A change-over in flight must not disturb the rotor.
+- **Allocation:** `apps/ecu` (ecu, ecu_ctl, ecu_link)
+- **DAL:** A
+
+### HLR-ECU-015 Status and fault records
+
+- **Requirement:** A channel shall send status 1 every 10 ms and status 2 every 20 ms on each
+  lane's engine bus (docs/icd/engine-bus.md), protected end to end, and keep a record of each
+  fault it detects (time, code, severity, engine state, place, detail) in a ring of ECU_LOG_N.
+- **Rationale:** The lanes announce the units' state to the crew and record it for maintenance.
+- **Allocation:** `apps/ecu` (ecu, ecu_link)
+- **DAL:** A
+
+### HLR-ECU-018 Caution discrete
+
+- **Requirement:** A channel in RUN shall set its caution discrete while its partner's HEALTHY
+  discrete has been low for ECU_CAUTION_FRAMES (200 ms), and never for the loss of the lanes; the
+  caution discretes of the two channels and the two units shall be wired to the engine annunciator
+  so that the crew sees the loss of a channel without the lanes.
+- **Rationale:** ENG n ECU must reach the crew when the lanes are lost; the loss of the lanes is
+  already announced by BACKUP FCS and must not add two more cautions.
+- **Allocation:** `apps/ecu` (ecu)
+- **DAL:** A
+
+### HLR-ECU-019 OEI training
+
+- **Requirement:** With all fresh lanes selecting OEI training of an engine, the unit of that
+  engine shall run it at flight idle N1 (a switch at FLY taken as IDLE), and the unit of the other
+  engine shall enter OEI with the AEO limits kept and report no OEI ratings.
+- **Rationale:** OEI training without a cockpit control in this pull request: the lanes send 0;
+  the function is there for the supervision word of the ICD and is tested by the unit tests.
+- **Allocation:** `apps/ecu` (ecu, ecu_ctl)
+- **DAL:** A
+
+### HLR-FCS-400 Supervision of the engine control units
+
+- **Requirement:** Each lane shall send, every frame on its engine bus, the supervision of each
+  engine (docs/icd/engine-bus.md section 1.2): valid while its inputs are valid, the collective
+  output, the NR reference, on ground, the idle request, the start inhibit and no OEI training.
+- **Rationale:** The units govern to the lanes' references while the lanes are there; the units
+  check and select them (HLR-ECU-005).
+- **Allocation:** P1
+- **DAL:** A

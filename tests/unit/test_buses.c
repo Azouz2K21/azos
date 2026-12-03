@@ -474,6 +474,7 @@ static void t_bus_load(void)
     UT_NEAR(bus_ccdl_load_pct(k_ccdl, 2u, 0u), 0.0, 1e-9);
     UT_EQ(bus_can_bps(BP_CAN_A), 1000000u);
     UT_EQ(bus_can_bps(BP_CAN_B), 500000u);
+    UT_EQ(bus_can_bps(BP_CAN_E), 500000u);
     /* every bus within the limit */
     for (ch = 0u; ch <= BP_A429_CH_WRAP; ch++) {
         pct = bus_a429_load_pct(ch);
@@ -487,6 +488,12 @@ static void t_bus_load(void)
     pct = bus_can_load_pct(BP_CAN_B);
     printf("    CAN-B            %5.1f %%\n", (double)pct);
     UT_ASSERT(pct > 0.0f && pct <= (float)BP_BUS_LOAD_MAX_PCT);
+    pct = bus_can_load_pct(BP_CAN_E);
+    printf("    CAN-E            %5.1f %%\n", (double)pct);
+    /* docs/icd/engine-bus.md section 1.4: two supervision messages every 6.25 ms, four status 1
+       every 10 ms and four status 2 every 20 ms, 160 bits each at most, at 500 kbit/s */
+    UT_NEAR(pct, (2.0 * 160.0 * 160.0 + 4.0 * 100.0 * 160.0 + 4.0 * 50.0 * 160.0) * 100.0 / 500000.0, 1e-3);
+    UT_ASSERT(pct <= (float)BP_BUS_LOAD_MAX_PCT);
     pct = bus_ccdl_load_pct(k_ccdl, (uint8_t)UT_COUNT(k_ccdl), BP_CCDL_PERIOD_US) +
           bus_ccdl_load_pct(k_ccdl_vis, (uint8_t)UT_COUNT(k_ccdl_vis), AZOS_MAJOR_US);
     printf("    CCDL (per lane)  %5.1f %%\n", (double)pct);

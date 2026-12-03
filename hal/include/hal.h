@@ -445,6 +445,36 @@ typedef struct {
     azos_bool fuel_valve[HAL_ENGINES]; /**< Fuel shut-off valve open. */
 } hal_engine_cmd_t;
 
+/** Supervision of the engine control units by this lane (docs/icd/engine-bus.md section 1.2):
+    the same for both engines. */
+typedef struct {
+    azos_bool valid;         /**< The lane's inputs are valid. */
+    azos_bool on_ground;     /**< On ground. */
+    azos_bool idle_req;      /**< Idle request (a switch at FLY taken as IDLE). */
+    azos_bool inhibit_start; /**< Start inhibit. */
+    azos_f32 coll;           /**< Collective output, 0..1. */
+    azos_f32 nr_ref;         /**< NR reference, %. */
+    azos_u8 oei_train;       /**< OEI training: 0 none, 1 engine 1, 2 engine 2. */
+} hal_ecu_sup_t;
+
+/** Status of one engine control unit channel as this lane receives it (docs/icd/engine-bus.md
+    section 1.2). */
+typedef struct {
+    azos_bool control;    /**< The channel is in control. */
+    azos_bool healthy;    /**< The channel is healthy. */
+    azos_bool autonomous; /**< The channel governs alone (no lane heard). */
+    azos_bool limiting;   /**< A topping limit acts. */
+    azos_u8 state;        /**< Engine state (fcs_eng_state_t order). */
+    azos_u8 abort_reason; /**< Last start abort reason. */
+    azos_u8 relights;     /**< Relight attempts (saturating at 15). */
+    azos_u16 state_word;  /**< State word of status 1. */
+    azos_u16 faults;      /**< Fault word of status 2. */
+    azos_u16 info;        /**< Information word of status 2. */
+    azos_f32 wf;          /**< Fuel demand, 0..1. */
+    azos_f32 nr_ref;      /**< N2 reference in use, %. */
+    azos_f32 tq_margin;   /**< Torque margin to the limit in use, %. */
+} hal_ecu_status_t;
+
 /** Crew annunciator outputs: master lamps and aural alert generator. */
 typedef struct {
     azos_bool master_warning; /**< MASTER WARNING lamp (flashing red). */
@@ -536,6 +566,12 @@ typedef struct {
         (avionics-buses.md section 12) and the number of such frames since start (HAL_E_INVALID:
         none yet). */
     hal_status_t (*vis_recv)(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count);
+    /** Send the supervision of both engine control units on the lane's engine bus (may be NULL on
+        a platform without one). */
+    hal_status_t (*ecu_write)(void *ctx, const hal_ecu_sup_t *sup);
+    /** Status of one engine control unit channel (eng 0..1, ch 0 A, 1 B; may be NULL):
+        HAL_E_INVALID when status 1 or status 2 is not fresh or not valid. */
+    hal_status_t (*ecu_read)(void *ctx, azos_u8 eng, azos_u8 ch, hal_ecu_status_t *out);
 } hal_ops_t;
 
 /** A HAL instance: operations and their context. */
