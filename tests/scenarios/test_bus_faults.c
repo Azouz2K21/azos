@@ -170,10 +170,12 @@ static void b_nominal(void)
         /* bus loads within their budgets (design limit 50 %) */
         UT_ASSERT(d->st[BUS_CAN].load > 0.05 && d->st[BUS_CAN].load < 0.5);
         UT_ASSERT(d->st[BUS_CANB].load > 0.05 && d->st[BUS_CANB].load < 0.5);
+        UT_ASSERT(d->st[BUS_CANE].load > 0.05 && d->st[BUS_CANE].load < 0.5);
         UT_ASSERT(d->st[BUS_CCDL].load > 0.02 && d->st[BUS_CCDL].load < 0.7);
         if (i == 0) {
-            printf("    bus load lane A: CAN-A %.1f %%, CAN-B %.1f %%, CCDL %.1f %%, AHRS %.1f %%, ADC %.1f %%, RA %.1f %%, GNSS %.1f %%\n",
-                   100.0 * d->st[BUS_CAN].load, 100.0 * d->st[BUS_CANB].load, 100.0 * d->st[BUS_CCDL].load,
+            printf("    bus load lane A: CAN-A %.1f %%, CAN-B %.1f %%, CAN-E %.1f %%, CCDL %.1f %%, AHRS %.1f %%, ADC %.1f %%, RA %.1f %%, GNSS %.1f %%\n",
+                   100.0 * d->st[BUS_CAN].load, 100.0 * d->st[BUS_CANB].load, 100.0 * d->st[BUS_CANE].load,
+                   100.0 * d->st[BUS_CCDL].load,
                    100.0 * d->st[BUS_AHRS].load,
                    100.0 * d->st[BUS_ADC].load, 100.0 * d->st[BUS_RA].load, 100.0 * d->st[BUS_GNSS].load);
         }
@@ -182,6 +184,8 @@ static void b_nominal(void)
         UT_EQ(L->io.hw.can[BP_CAN_A].rec, 0);
         UT_EQ(L->io.hw.can[BP_CAN_B].tec, 0);
         UT_EQ(L->io.hw.can[BP_CAN_B].rec, 0);
+        UT_EQ(L->io.hw.can[BP_CAN_E].tec, 0);
+        UT_EQ(L->io.hw.can[BP_CAN_E].rec, 0);
     }
     /* the engines are commanded through the EIU: rotor speed governed */
     UT_ASSERT(heli_nr(&W.heli) > 98.0 && heli_nr(&W.heli) < 102.0);

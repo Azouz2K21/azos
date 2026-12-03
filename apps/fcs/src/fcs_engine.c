@@ -508,6 +508,32 @@ static void overspeed(fcs_p1_t *p1, azos_u8 i)
 }
 
 /**
+ * @brief Supervision of the engine control units.
+ *
+ * @llr LLR-ECU-FCS-001 send_supervision shall, when the HAL has an ecu_write operation, send the
+ *      supervision of both engine control units: valid while the input of P1 was read this frame,
+ *      on ground, the idle request and the collective output from that input, the start inhibit
+ *      of the health input, the NR reference FCS_ENG_NR_REF and no OEI training.
+ * @trace HLR-FCS-400
+ */
+static void send_supervision(const fcs_lane_t *l)
+{
+    const fcs_p1_t *p1 = &l->p1;
+    hal_ecu_sup_t s;
+    if (l->hal->ops->ecu_write != NULL) {
+        (void)memset(&s, 0, sizeof(s));
+        s.valid = p1->in_ok;
+        s.on_ground = p1->in.on_ground;
+        s.idle_req = p1->in.idle_req;
+        s.inhibit_start = p1->health.inhibit_start;
+        s.coll = p1->in.coll;
+        s.nr_ref = FCS_ENG_NR_REF;
+        s.oei_train = 0u;
+        (void)l->hal->ops->ecu_write(l->hal->ctx, &s);
+    }
+}
+
+/**
  * @brief Engine control process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-ENG-025 The engine process shall read the P0 input (keeping the last accepted
@@ -572,6 +598,7 @@ void fcs_proc_engine(void *arg)
         }
     }
     (void)l->hal->ops->engine_write(l->hal->ctx, &cmd);
+    send_supervision(l);
 
     (void)memset(&o, 0, sizeof(o));
     o.tq_margin = FCS_ENG_TQ_MARGIN_NONE;

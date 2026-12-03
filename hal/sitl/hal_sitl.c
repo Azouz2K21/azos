@@ -199,7 +199,7 @@ static const hal_ops_t k_ops = {
     s_maint_send, hal_sitl_nvm_read, hal_sitl_nvm_write, s_bit_ram, s_bit_rom, s_bit_wdg,
     hal_sitl_bit_io, hal_sitl_annunc_write, hal_sitl_engine_mon_read, hal_sitl_drivetrain_read,
     hal_sitl_fuel_read, s_inceptor_cue_write, hal_sitl_mag_read, hal_sitl_route_read,
-    hal_sitl_obstacles_read, hal_sitl_elec_read, hal_sitl_vis_recv
+    hal_sitl_obstacles_read, hal_sitl_elec_read, hal_sitl_vis_recv, hal_sitl_ecu_write, hal_sitl_ecu_read
 };
 
 /**

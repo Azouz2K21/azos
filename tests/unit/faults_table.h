@@ -8,6 +8,7 @@
 #define FAULTS_TABLE_H
 
 #include "bcu_faults.h"
+#include "ecu_faults.h"
 #include "fcs_faults.h"
 #include "bus_faults.h"
 #include "azos/azos_faults.h"
@@ -46,6 +47,25 @@ static const flt_row_t k_fault_rows[] = {
     { "bcu", "BCU_FLT_INCEPT_SPIKE", (unsigned long)(BCU_FLT_INCEPT_SPIKE), 16ul, 2, "Backup inceptor sensors: more than 8 samples held in 1 s", "BCU INCEPTOR SPIKE" },
     { "bcu", "BCU_FLT_HANDBACK", (unsigned long)(BCU_FLT_HANDBACK), 17ul, 2, "Backup in standby and an MCE channel still in backup mode", "BCU HANDBACK" },
     { "bcu", "BCU_FLT_ENGAGE_RESUME", (unsigned long)(BCU_FLT_ENGAGE_RESUME), 18ul, 3, "Backup engaged again after a restart: every actuator was in backup mode", "BCU ENGAGE RESUME" },
+    { "ecu", "ECU_FLT_KAT", (unsigned long)(ECU_FLT_KAT), 1ul, 4, "ECU self-test: known-answer test failed", "ECU BIT FAIL" },
+    { "ecu", "ECU_FLT_SENS_N1", (unsigned long)(ECU_FLT_SENS_N1), 2ul, 2, "ECU N1 sensor not usable", "ECU N1 SENSOR" },
+    { "ecu", "ECU_FLT_SENS_N2", (unsigned long)(ECU_FLT_SENS_N2), 3ul, 2, "ECU N2 sensor not usable", "ECU N2 SENSOR" },
+    { "ecu", "ECU_FLT_SENS_TOT", (unsigned long)(ECU_FLT_SENS_TOT), 4ul, 2, "ECU TOT sensor not usable", "ECU TOT SENSOR" },
+    { "ecu", "ECU_FLT_SENS_TQ", (unsigned long)(ECU_FLT_SENS_TQ), 5ul, 2, "ECU torque sensor not usable", "ECU TQ SENSOR" },
+    { "ecu", "ECU_FLT_SENS_LEVER", (unsigned long)(ECU_FLT_SENS_LEVER), 6ul, 2, "ECU collective lever sensor not usable", "ECU LEVER SENSOR" },
+    { "ecu", "ECU_FLT_SW_BOTH", (unsigned long)(ECU_FLT_SW_BOTH), 7ul, 2, "ECU engine switch: both contacts closed", "ECU ENG SW BOTH" },
+    { "ecu", "ECU_FLT_SUP_E2E", (unsigned long)(ECU_FLT_SUP_E2E), 8ul, 1, "ECU supervision: end-to-end check failed", "ECU SUP E2E" },
+    { "ecu", "ECU_FLT_SUP_RANGE", (unsigned long)(ECU_FLT_SUP_RANGE), 9ul, 1, "ECU supervision: value out of range or not valid", "ECU SUP RANGE" },
+    { "ecu", "ECU_FLT_LANES_LOST", (unsigned long)(ECU_FLT_LANES_LOST), 10ul, 2, "ECU: no lane heard, governing alone", "ECU LANES LOST" },
+    { "ecu", "ECU_FLT_XCH", (unsigned long)(ECU_FLT_XCH), 11ul, 2, "ECU cross-channel link lost", "ECU XCH LINK" },
+    { "ecu", "ECU_FLT_XENG", (unsigned long)(ECU_FLT_XENG), 12ul, 2, "ECU cross-engine link lost", "ECU XENG LINK" },
+    { "ecu", "ECU_FLT_DRIVE", (unsigned long)(ECU_FLT_DRIVE), 13ul, 3, "ECU coil drive: current differs from the demand", "ECU COIL DRIVE" },
+    { "ecu", "ECU_FLT_CHANGEOVER", (unsigned long)(ECU_FLT_CHANGEOVER), 14ul, 2, "ECU channel change-over: this channel took control", "ECU CHANGEOVER" },
+    { "ecu", "ECU_FLT_UNHEALTHY", (unsigned long)(ECU_FLT_UNHEALTHY), 15ul, 2, "ECU channel not healthy", "ECU UNHEALTHY" },
+    { "ecu", "ECU_FLT_PARTNER", (unsigned long)(ECU_FLT_PARTNER), 19ul, 2, "ECU partner channel not healthy", "ECU PARTNER" },
+    { "ecu", "ECU_FLT_OVERSPEED", (unsigned long)(ECU_FLT_OVERSPEED), 16ul, 3, "ECU N2 overspeed trip", "ECU N2 OVERSPEED" },
+    { "ecu", "ECU_FLT_ENG_FAIL", (unsigned long)(ECU_FLT_ENG_FAIL), 17ul, 3, "ECU engine failed", "ECU ENG FAIL" },
+    { "ecu", "ECU_FLT_START_ABORT", (unsigned long)(ECU_FLT_START_ABORT), 18ul, 0, "ECU start aborted", "ECU START ABORT" },
     { "fcs", "FLT_PBIT_CPU", (unsigned long)(FLT_PBIT_CPU), 1ul, 2, "PBIT: processor test failed", "PBIT CPU" },
     { "fcs", "FLT_PBIT_RAM", (unsigned long)(FLT_PBIT_RAM), 2ul, 2, "PBIT: RAM test failed", "PBIT RAM" },
     { "fcs", "FLT_PBIT_ROM", (unsigned long)(FLT_PBIT_ROM), 3ul, 2, "PBIT: program CRC wrong", "PBIT ROM CRC" },
@@ -221,7 +241,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
     { "fcs", "FLT_HGT_INVALID", (unsigned long)(FLT_HGT_INVALID), 385ul, 2, "Height above ground declared invalid: no radar altimeter tracks and the height without the radar does not confirm them out of range", "HEIGHT INVALID" },
     { "fcs", "FLT_RA_NO_TRACK", (unsigned long)(FLT_RA_NO_TRACK), 386ul, 1, "Radar altimeter without a track where the height without the radar is within its range (logged for maintenance; the crew sees HEIGHT INVALID)", "RADALT NO TRACK" },
-    { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
+    { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read or ecu_read called with a NULL output or an engine out of range", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
     { "hal_bus", "BP_FLT_NULL_MAG", (unsigned long)(BP_FLT_NULL_MAG), 4ul, 1, "mag_read called with a NULL output", "mag NULL" },
@@ -245,7 +265,7 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_NULL_POWER", (unsigned long)(BP_FLT_NULL_POWER), 22ul, 1, "power_read called with a NULL output", "power NULL" },
     { "hal_bus", "BP_FLT_NULL_COCKPIT", (unsigned long)(BP_FLT_NULL_COCKPIT), 23ul, 1, "cockpit_read called with a NULL output", "cockpit NULL" },
     { "hal_bus", "BP_FLT_NULL_ACT_CMD", (unsigned long)(BP_FLT_NULL_ACT_CMD), 24ul, 1, "act_write called with a NULL command", "servo command NULL" },
-    { "hal_bus", "BP_FLT_NULL_ENGINE_CMD", (unsigned long)(BP_FLT_NULL_ENGINE_CMD), 25ul, 1, "engine_write called with a NULL command", "engine command NULL" },
+    { "hal_bus", "BP_FLT_NULL_ENGINE_CMD", (unsigned long)(BP_FLT_NULL_ENGINE_CMD), 25ul, 1, "engine_write or ecu_write called with a NULL command", "engine command NULL" },
     { "hal_bus", "BP_FLT_CCDL_SEND_PARAM", (unsigned long)(BP_FLT_CCDL_SEND_PARAM), 26ul, 1, "ccdl_send called with a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX", "CCDL send arg" },
     { "hal_bus", "BP_FLT_CCDL_RECV_PARAM", (unsigned long)(BP_FLT_CCDL_RECV_PARAM), 27ul, 1, "ccdl_recv called with a NULL pointer, or a lane or channel out of range", "CCDL receive arg" },
     { "hal_bus", "BP_FLT_NULL_NVM", (unsigned long)(BP_FLT_NULL_NVM), 28ul, 1, "nvm_read or nvm_write called with a NULL buffer", "NVM NULL" },
@@ -446,6 +466,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 415u
+#define FAULT_ROWS 434u
 
 #endif /* FAULTS_TABLE_H */

@@ -161,6 +161,7 @@ export const FUNC_NAMES = {
   'apps/fcs/src/fcs_engine.c': {
     0x1D53: 'fcs_proc_eng_monitor',
     0x3246: 'exceeded',
+    0x538C: 'send_supervision',
     0x55E2: 'overspeed',
     0x5EEB: 'control',
     0x5F3C: 'abort_start',

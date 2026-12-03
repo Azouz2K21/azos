@@ -16,9 +16,9 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->370<!--/n--> high-level and
-<!--n:llr-->1533<!--/n--> low-level requirements; <!--n:cases-->607<!--/n--> test cases, <!--n:cases_unit-->421<!--/n--> unit and <!--n:cases_scn-->186<!--/n--> closed-loop scenarios, <!--n:tagged-->458<!--/n--> of them
-tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1291<!--/n--> of the <!--n:llr-->1533<!--/n--> low-level
+verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->388<!--/n--> high-level and
+<!--n:llr-->1609<!--/n--> low-level requirements; <!--n:cases-->625<!--/n--> test cases, <!--n:cases_unit-->433<!--/n--> unit and <!--n:cases_scn-->192<!--/n--> closed-loop scenarios, <!--n:tagged-->470<!--/n--> of them
+tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1362<!--/n--> of the <!--n:llr-->1609<!--/n--> low-level
 requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -883,7 +883,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the <!--n:cases-->607<!--/n--> test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->625<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [docs/design/lane-monitor.md](docs/design/lane-monitor.md).
@@ -1183,11 +1183,11 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - It runs on a desktop computer through the host port, not on flight hardware: no memory
   protection unit, no worst-case execution time analysis, the same compiler for the lanes and the
   backup (G9). The tools are not qualified and nothing has had an independent review.
-- <!--n:llr_untested-->242<!--/n--> of the <!--n:llr-->1533<!--/n--> low-level requirements are not
+- <!--n:llr_untested-->247<!--/n--> of the <!--n:llr-->1609<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
-- <!--n:params_assumed-->1180<!--/n--> of the <!--n:params-->4281<!--/n--> parameters and the
-  severity of <!--n:faults_assumed-->153<!--/n--> of the <!--n:faults-->415<!--/n--> fault codes are
+- <!--n:params_assumed-->1181<!--/n--> of the <!--n:params-->4526<!--/n--> parameters and the
+  severity of <!--n:faults_assumed-->153<!--/n--> of the <!--n:faults-->434<!--/n--> fault codes are
   assumed: no document gives them ([assumed-data.md](docs/design/assumed-data.md)).
 - The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per
   tile request; AZOS caps it at 900 requests a month, inside Google's free 1,000.
@@ -1358,7 +1358,7 @@ runner): [docs/SETUP.md](docs/SETUP.md).
 
 ```
 make            # unit tests, scenario tests, the vision evaluation and the simulator
-make test       # <!--n:cases_unit-->421<!--/n--> unit test cases and <!--n:cases_scn-->186<!--/n--> closed-loop scenarios (scenarios in parallel)
+make test       # <!--n:cases_unit-->433<!--/n--> unit test cases and <!--n:cases_scn-->192<!--/n--> closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only

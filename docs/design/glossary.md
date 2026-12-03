@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 133 headers: every `typedef struct`, 292 structures with 3598 fields. Unit and meaning come from the comment of each field.
+Generated from 135 headers: every `typedef struct`, 297 structures with 3646 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -3060,6 +3060,36 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3598 fie
 | `ignition` | `azos_bool[HAL_ENGINES]` |  | Igniters |
 | `fuel_valve` | `azos_bool[HAL_ENGINES]` |  | Fuel shut-off valve open |
 
+**`hal_ecu_sup_t`**: Supervision of the engine control units by this lane (docs/icd/engine-bus.md section 1.2): the same for both engines.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `valid` | `azos_bool` |  | The lane's inputs are valid |
+| `on_ground` | `azos_bool` |  | On ground |
+| `idle_req` | `azos_bool` |  | Idle request (a switch at FLY taken as IDLE) |
+| `inhibit_start` | `azos_bool` |  | Start inhibit |
+| `coll` | `azos_f32` | 0..1 | Collective output |
+| `nr_ref` | `azos_f32` | % | NR reference |
+| `oei_train` | `azos_u8` |  | OEI training: 0 none, 1 engine 1, 2 engine 2 |
+
+**`hal_ecu_status_t`**: Status of one engine control unit channel as this lane receives it (docs/icd/engine-bus.md section 1.2).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `control` | `azos_bool` |  | The channel is in control |
+| `healthy` | `azos_bool` |  | The channel is healthy |
+| `autonomous` | `azos_bool` |  | The channel governs alone (no lane heard) |
+| `limiting` | `azos_bool` |  | A topping limit acts |
+| `state` | `azos_u8` |  | Engine state (fcs_eng_state_t order) |
+| `abort_reason` | `azos_u8` |  | Last start abort reason |
+| `relights` | `azos_u8` |  | Relight attempts (saturating at 15) |
+| `state_word` | `azos_u16` |  | State word of status 1 |
+| `faults` | `azos_u16` |  | Fault word of status 2 |
+| `info` | `azos_u16` |  | Information word of status 2 |
+| `wf` | `azos_f32` | 0..1 | Fuel demand |
+| `nr_ref` | `azos_f32` | % | N2 reference in use |
+| `tq_margin` | `azos_f32` | % | Torque margin to the limit in use |
+
 **`hal_annunc_t`**: Crew annunciator outputs: master lamps and aural alert generator.
 
 | Field | Type | Unit | Meaning |
@@ -3119,6 +3149,8 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3598 fie
 | `obstacles_read` | `hal_status_t (*)(void *ctx, hal_obstacles_t *out)` |  | Latest obstacle list from the mission data loader, checked (HAL_E_INVALID: none uploaded, or the last upload was refused) |
 | `elec_read` | `hal_status_t (*)(void *ctx, hal_elec_t *out)` |  | Read the aircraft's electrical power system (may be NULL on a platform without a monitor) |
 | `vis_recv` | `hal_status_t (*)(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count)` |  | Latest sensed-obstacle report received from the vision computer (may be NULL on a platform without its link): the information field of the last good frame of its RS-422 link (avionics-buses.md section 12) and the number of such frames since start (HAL_E_INVALID: none yet) |
+| `ecu_write` | `hal_status_t (*)(void *ctx, const hal_ecu_sup_t *sup)` |  | Send the supervision of both engine control units on the lane's engine bus (may be NULL on a platform without one) |
+| `ecu_read` | `hal_status_t (*)(void *ctx, azos_u8 eng, azos_u8 ch, hal_ecu_status_t *out)` |  | Status of one engine control unit channel (eng 0..1, ch 0 A, 1 B; may be NULL): HAL_E_INVALID when status 1 or status 2 is not fresh or not valid |
 
 **`hal_t`**: A HAL instance: operations and their context.
 
@@ -4604,6 +4636,48 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3598 fie
 | `tr_shaft_t` | `double` | s | Time since the tail shaft bearing started to fail |
 | `tr_shaft_failed` | `bool` |  | Tail drive shaft failed |
 
+#### `sim/ecu_host.h`
+
+**`ecu_chan_t`**: One channel of an engine control unit and its computer.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `ecu` | `ecu_t` |  | The channel's software data |
+| `io` | `ecu_io_t` |  | Its device registers |
+| `powered` | `bool` |  | Powered |
+| `ticks` | `uint32_t` |  | Simulator steps since its last frame |
+| `fault` | `uint8_t` |  | ecu_host_fault_t |
+| `wdg_ok` | `bool` |  | Its watchdog has not bitten |
+| `wdg_last` | `uint8_t` |  | Watchdog output at the last frame |
+| `wdg_same` | `uint32_t` |  | Frames without a toggle |
+| `log_seen` | `uint16_t` |  | Fault records already shown as events |
+| `sts_seen` | `uint32_t[ECU_STS_MSGS]` |  | Status payloads already sent |
+| `xch_seen` | `uint32_t` |  | Cross-channel frames already passed to the partner |
+| `xeng_seen` | `uint32_t` |  | Cross-engine frames already passed to the other unit |
+| `mode_seen` | `uint8_t` |  | Mode last shown as an event |
+
+**`ecu_host_t`**: The engine control units.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `ch` | `ecu_chan_t[HAL_ENGINES][ECU_CHANNELS]` |  | [engine][A, B] |
+| `sel` | `uint8_t[HAL_ENGINES]` |  | Channel the selection hardware has in control |
+| `authority` | `bool` |  | The units drive the fuel metering units ("ecu authority") |
+| `fmv` | `double[HAL_ENGINES]` | 0..1 | Fuel metering valve position (what is metered) |
+
+**`ecu_host_stats_t`**: Comparison of the units with the lanes since the last ecu_host_stats_take(), over every world.
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `frames` | `unsigned` |  | Frames of a channel in control with the engine delivering power |
+| `max_dwf` | `double` |  | Largest \|fuel demand of the unit - fuel metered\| |
+| `sum_dwf` | `double` |  | Sum of \|fuel demand of the unit - fuel metered\| |
+| `over` | `unsigned` |  | Frames with the difference above ECUH_SHADOW_WF_TOL |
+| `changeovers` | `unsigned` |  | Changes of the selection hardware |
+| `autonomous` | `unsigned` |  | Frames of a channel in control governing alone |
+| `reversion` | `unsigned` |  | Frames of the units with a metering unit on its reversion governor (authority on) |
+| `first` | `char[ECUH_STATS_LINE]` |  | The first disagreement: engine, channel, values, time |
+
 #### `sim/elec.h`
 
 **`elec_consumer_def_t`**: Feed of one consumer: the row of the feed table (docs/design/electrical-power.md section 2).
@@ -5958,6 +6032,7 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3598 fie
 | `elec` | `elec_t` |  | Electrical power system (elec.h) |
 | `bcu` | `bcu_host_t` |  | Backup control unit and its computer (bcu_host.h) |
 | `mon` | `mon_unit_t[HAL_LANES]` |  | Lane monitors and their computers, one per lane (mon_host.h) |
+| `ecu` | `ecu_host_t` |  | Engine control units and their computers (ecu_host.h) |
 | `mon_reset_left` | `double` | s | Time MON RESET stays pressed |
 | `fmu_hold` | `double[HELI_ENGINES]` |  | Last fuel demand a lane gave each fuel metering unit |
 | `fmu_reversion` | `bool` |  | No lane commands the engines: the metering units govern by themselves |
@@ -6016,7 +6091,7 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3598 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3675 constants.
+Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3680 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8653,6 +8728,16 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `DT_INJ_TEXT` | `40` |  | bytes | Longest text of an injected failure (drivetrain_injected), with its terminating zero |
 | `DT_INJ_MAX` | `32` |  |  | Most injected failures listed at once, count |
 
+#### `sim/ecu_host_params.h`
+
+| Name | Value | Evaluates to | Unit | Meaning |
+|---|---|---|---|---|
+| `ECUH_TICKS_PER_FRAME` | `8u` |  |  | Simulator steps per frame of an engine control unit channel, steps |
+| `ECUH_WDG_FRAMES` | `3u` |  | frames | Frames without a toggle of the watchdog output after which a channel's watchdog bites |
+| `ECUH_PMA_N1` | `40.0` |  | % | N1 above which the engine's permanent-magnet alternator powers both channels of its unit |
+| `ECUH_STATS_LINE` | `96u` |  |  | Length of the text of the first disagreement kept by the shadow statistics, characters |
+| `ECUH_SHADOW_WF_TOL` | `0.05` |  |  | Fuel demand difference between the unit in control and the lanes counted as a disagreement in shadow mode, 1 |
+
 #### `sim/elec.c`
 
 | Name | Value | Evaluates to | Unit | Meaning |
@@ -10257,7 +10342,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 133 headers: 181 enumerations with 1372 members. A member without a value in the source has the previous value plus one.
+Generated from 135 headers: 182 enumerations with 1383 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -11958,6 +12043,24 @@ Generated from 133 headers: 181 enumerations with 1372 members. A member without
 | `DT_BIAS_FF` | `0` |  |
 | `DT_BIAS_QTY` | `1` |  |
 | `DT_BIAS_N` | `2` |  |
+
+#### `sim/ecu_host.h`
+
+**`ecu_host_fault_t`**: Injected failures of a channel.
+
+| Member | Value | Meaning |
+|---|---|---|
+| `ECUF_NONE` | `0` |  |
+| `ECUF_HALT` | `1` | Its processor halts: its watchdog drops its outputs. |
+| `ECUF_N1` | `2` | Its N1 input reports a wire break. |
+| `ECUF_N2` | `3` | Its N2 input reports a wire break. |
+| `ECUF_LEVER` | `4` | Its collective lever input reports a wire break. |
+| `ECUF_XCH` | `5` | Its cross-channel link is cut (both ways). |
+| `ECUF_XENG` | `6` | Its cross-engine link is cut (both ways). |
+| `ECUF_BUS` | `7` | Its engine bus transceivers are dead: it hears no lane and no lane hears it. |
+| `ECUF_SWITCH` | `8` | Both contacts of its engine switch input read closed. |
+| `ECUF_COIL` | `9` | Its coil is open: no current flows. |
+| `ECUF_COUNT` | `10` | Number of members (not a value) |
 
 #### `sim/elec.h`
 
