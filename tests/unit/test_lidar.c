@@ -15,6 +15,7 @@
 #include "azos_port_host.h"
 #include "commands.h"
 #include "lidar.h"
+#include "scenario.h"
 #include "terrain.h"
 #include "ut.h"
 #include "world.h"
@@ -449,6 +450,63 @@ static void t_time_of_a_scan(void)
     UT_ASSERT(ms_hills < 60.0);
 }
 
+/* TE-LID-010: the interactive simulator's default (world_t.vis_auto, sim/sitl_main.c) */
+static void t_fitted_default(void)
+{
+    static scenario_t sc;
+    char err[128];
+    /* the tests' world: nothing is switched on by itself, a scenario changes nothing */
+    world_init(&W, "");
+    UT_ASSERT(!W.vis_auto && !W.vis.on);
+    UT_ASSERT(scn_parse("name T\nstart air height=40\n", "t", &sc, err, sizeof(err)));
+    UT_ASSERT(sim_scenario_run(&W, &sc));
+    UT_ASSERT(!W.vis.on);
+    UT_ASSERT(sim_command(&W, "scn stop"));
+    UT_ASSERT(!W.vis.on);
+    UT_ASSERT(sim_command(&W, "vision on"));
+    UT_ASSERT(sim_scenario_run(&W, &sc));
+    UT_ASSERT(W.vis.on); /* not touched */
+    /* as the interactive simulator starts: the vision computer on, the lidar with it */
+    world_init(&W, "");
+    W.vis_auto = true;
+    UT_ASSERT(sim_command(&W, "vision on"));
+    UT_ASSERT(sim_command(&W, "start air height=60 speed=0 hdg=0"));
+    {
+        int k;
+        for (k = 0; k < (int)(2.0 * WORLD_STEPS_PER_S); k++) world_step(&W);
+    }
+    UT_ASSERT(W.vis.on && W.vis.running);
+    UT_ASSERT(W.lid.enabled && W.lid.on);
+    /* a scenario that does not say so runs without it, as the scenario tests run it */
+    UT_ASSERT(sim_scenario_run(&W, &sc));
+    UT_ASSERT(!W.vis.on);
+    /* stopped, or another start: free flying again, the vision computer on */
+    UT_ASSERT(sim_command(&W, "scn stop"));
+    UT_ASSERT(W.vis.on);
+    UT_ASSERT(sim_scenario_run(&W, &sc));
+    UT_ASSERT(!W.vis.on);
+    UT_ASSERT(sim_command(&W, "start air height=60 speed=0 hdg=0"));
+    UT_ASSERT(W.vis.on);
+    /* a scenario that asks for it has it (its line runs at the scenario's time 0) */
+    UT_ASSERT(scn_parse("name T\nstart air height=40\nvision on\n", "t", &sc, err, sizeof(err)));
+    UT_ASSERT(sim_scenario_run(&W, &sc));
+    UT_ASSERT(!W.vis.on);
+    {
+        int k;
+        W.hold = false; /* the flight released: the scenario's time runs */
+        for (k = 0; k < (int)(0.5 * WORLD_STEPS_PER_S); k++) {
+            world_step(&W);
+            sim_tick(&W);
+        }
+    }
+    UT_ASSERT(W.vis.on);
+    /* switched off by the crew in free flying: stays off (a start is not a scenario's end) */
+    UT_ASSERT(sim_command(&W, "scn stop"));
+    UT_ASSERT(sim_command(&W, "vision off"));
+    UT_ASSERT(sim_command(&W, "start air height=60 speed=0 hdg=0"));
+    UT_ASSERT(!W.vis.on);
+}
+
 void suite_lidar(void)
 {
     static const ut_case_t cases[] = {
@@ -460,6 +518,7 @@ void suite_lidar(void)
         { "lidar: scan rate and latency with the cameras", t_timing },
         { "lidar: failed, frozen, bloomed, blinded, BIT", t_failures },
         { "lidar: commands and status", t_commands_and_status },
+        { "lidar: on with the vision computer in free flying, a scenario says itself", t_fitted_default },
         { "obstacles: wires", t_wire_obstacles },
         { "lidar: time of a scan", t_time_of_a_scan },
     };

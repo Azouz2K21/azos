@@ -227,6 +227,9 @@ typedef struct world_s {
     double common_rate;            /**< CF_RAMP: runaway of the forward servo command, 1/s. */
     world_sched_t sched[WORLD_SCHED]; /**< Timed commands. */
     uint32_t n_sched;              /**< Timed commands waiting. */
+    bool vis_auto;                /**< The vision computer (with the cameras and the lidar) is powered from the start and
+                                       whenever no scenario runs: the interactive simulator's default (sitl_main.c).
+                                       A scenario switches it itself. False in the tests. */
     bool scn_active;               /**< A scenario is running. */
     char scn_id[WORLD_SCN_ID_LEN]; /**< Its identifier. */
     char scn_name[WORLD_SCN_NAME_LEN]; /**< Its name. */

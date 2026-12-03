@@ -1524,7 +1524,7 @@ static void usage(void)
     printf("usage: azos_sitl [--port N] [--root DIR] [--nvm DIR] [--reset ground|hover|cruise]\n"
            "                 [--scenarios DIR] [--scenario ID] [--terrain DIR] [--obstacles DIR]\n"
            "                 [--ig HOST:PORT] [--open] [--no-pad] [--app] [--ui PAGE]\n"
-           "                 [--pad-list] [--pad-probe] [--tile-usage FILE] [--no-camera]\n"
+           "                 [--pad-list] [--pad-probe] [--tile-usage FILE] [--no-camera] [--no-vision]\n"
            "  --nvm        folder of the lanes' NVM images (default build/nvm); the last geo origin set\n"
            "               from the ground station is kept next to it in geo_origin.cfg and is the\n"
            "               start location (KSEA when none is kept)\n"
@@ -1542,7 +1542,11 @@ static void usage(void)
            "  --app        started by the AZOS app (tools/app): app quit stops the simulator; refuses to\n"
            "               start when another simulator runs with the same NVM folder\n"
            "  --no-pad     do not use the game controller natively (the ground station reads it)\n"
-           "  --no-camera  start with the forward cameras off (cam on switches them on; sim/camera.h)\n"
+           "  --no-camera  start with the forward cameras off (cam on switches them on; sim/camera.h);\n"
+           "               the vision computer then stays off too\n"
+           "  --no-vision  start with the vision computer off (vision on switches it on). Without it the\n"
+           "               vision computer, the cameras and the obstacle lidar run from the start and\n"
+           "               whenever no scenario runs; a scenario switches them itself\n"
            "  --pad-list   list the game controllers and exit\n"
            "  --pad-probe  list them, send one mild test pulse to the preferred one, and exit\n"
            "  --tile-usage Google 3D Tiles usage file to use instead of the one shared with the Unreal IG\n"
@@ -1619,6 +1623,7 @@ int main(int argc, char **argv)
     bool open = false;
     bool pad = true;
     bool camera = true;
+    bool vision = true;
     int pad_probe = -1; /* -1 none, 0 list, 1 list and pulse */
     server_cb_t cb = { on_open, on_text, NULL, on_app };
     double last, next_frame, next_status, next_bus, next_advice, budget = 0.0;
@@ -1655,6 +1660,8 @@ int main(int argc, char **argv)
             pad = false;
         } else if (strcmp(argv[i], "--no-camera") == 0) {
             camera = false;
+        } else if (strcmp(argv[i], "--no-vision") == 0) {
+            vision = false;
         } else if (strcmp(argv[i], "--pad-list") == 0) {
             pad_probe = 0;
         } else if (strcmp(argv[i], "--pad-probe") == 0) {
@@ -1695,6 +1702,10 @@ int main(int argc, char **argv)
     world_init(&W, nvm);
     W.realtime = true; /* the lanes' frame deadline is watched (AZOS_PORT_HOST_DEADLINE_US) */
     W.cam.on = camera; /* the forward cameras are on unless --no-camera (sim/camera.h) */
+    /* the vision computer, and the obstacle lidar with it, are fitted: on from the start and
+       whenever no scenario runs, unless --no-vision or --no-camera (docs/design/night-sensing.md) */
+    W.vis_auto = vision && camera;
+    if (W.vis_auto) (void)sim_command(&W, "vision on");
     bit_track_init(&g_bit);
     if (terrain_dir != NULL) snprintf(W.terrain_dir, sizeof(W.terrain_dir), "%s", terrain_dir);
     snprintf(W.www_root, sizeof(W.www_root), "%s", root); /* the terrain tool is next to this folder */

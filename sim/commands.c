@@ -783,7 +783,8 @@ static bool cmd_at(world_t *w, char **tok, int n)
     return true;
 }
 
-void sim_scenario_clear(world_t *w)
+/** No scenario: its timed commands, its name and its checks gone. */
+static void scenario_none(world_t *w)
 {
     world_schedule_clear(w);
     w->scn_active = false;
@@ -793,13 +794,24 @@ void sim_scenario_clear(world_t *w)
     sim_obstacles_set_checks(w, NULL, 0u);
 }
 
+void sim_scenario_clear(world_t *w)
+{
+    const bool was = w->scn_active;
+    scenario_none(w);
+    /* back to free flying: the vision computer as fitted (world_t.vis_auto) */
+    if (was && w->vis_auto) (void)sim_command(w, "vision on");
+}
+
 bool sim_scenario_run(world_t *w, const scenario_t *s)
 {
     int i;
-    sim_scenario_clear(w);
+    scenario_none(w);
     env_reset(w);
     drivetrain_set_load(&w->dt, DT_FUEL_DEFAULT_KG, false); /* full tanks unless "env fuel" */
     (void)sim_command(w, "fault clear");
+    /* a scenario says itself whether the vision computer is on ("vision on" among its lines): off
+       otherwise, as the scenario tests run it, also where it is on for free flying */
+    if (w->vis_auto) (void)sim_command(w, "vision off");
     for (i = 0; i < s->n_env; i++) {
         if (strncmp(s->env[i], k_obs_word, strlen(k_obs_word)) == 0) {
             (void)sim_command(w, "obs clear"); /* a scenario with obstacles starts from none */
