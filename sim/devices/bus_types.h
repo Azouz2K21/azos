@@ -17,10 +17,10 @@
 
 /** Buses (and board devices) of a lane that faults can be injected into. The first five are the
  *  ARINC 429 receivers in BP_A429_CH_* order; BUS_CAN is CAN-A (actuator bus), BUS_CANB CAN-B
- *  (engine and airframe bus). */
+ *  (engine and airframe bus), BUS_CANE CAN-E (engine bus to the engine control units). */
 enum {
     BUS_AHRS = 0, BUS_ADC, BUS_RA, BUS_GNSS, BUS_WRAP, BUS_CAN, BUS_CANB, BUS_CCDL, BUS_IMU, BUS_AIN,
-    BUS_MAG, BUS_I2C, BUS_BOARD, BUS_DIN, BUS_N
+    BUS_MAG, BUS_I2C, BUS_BOARD, BUS_DIN, BUS_CANE, BUS_N
 };
 
 /** Bus fault kinds. */
@@ -95,7 +95,7 @@ typedef struct {
 
 /** The CAN buses of a lane and their remote nodes. */
 typedef struct {
-    dev_can_bus_t bus[BP_CAN_BUSES];       /**< [BP_CAN_A] actuator bus, [BP_CAN_B] engine and airframe bus. */
+    dev_can_bus_t bus[BP_CAN_BUSES];       /**< [BP_CAN_A] actuator bus, [BP_CAN_B] engine and airframe bus, [BP_CAN_E] engine bus. */
     uint64_t next_us[BR_N];                /**< Next transmission of each node message, us. */
     e2e_tx_t tx[BR_N];                     /**< Node message counters (the MCEs keep their own). */
     uint8_t last_ctr[BR_N];                /**< Counter of each node message's last frame (stuck sender fault). */

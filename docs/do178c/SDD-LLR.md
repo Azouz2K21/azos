@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 110 | 1525 | 1283 |
+| 115 | 1601 | 1354 |
 
 ## Contents
 
@@ -46,11 +46,16 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [hal/include/hal_params.h](#halincludehal_paramsh) (1)
 - [hal/include/hal_vision_params.h](#halincludehal_vision_paramsh) (1)
 - [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (12)
-- [hal/sitl/hal_sitl_bus.c](#halsitlhal_sitl_busc) (87)
+- [hal/sitl/hal_sitl_bus.c](#halsitlhal_sitl_busc) (89)
 - [apps/backup/bcu.c](#appsbackupbcuc) (40)
 - [apps/backup/bcu_faults.h](#appsbackupbcu_faultsh) (1)
 - [apps/backup/bcu_link.c](#appsbackupbcu_linkc) (7)
 - [apps/backup/bcu_params.h](#appsbackupbcu_paramsh) (1)
+- [apps/ecu/ecu.c](#appsecuecuc) (26)
+- [apps/ecu/ecu_ctl.c](#appsecuecu_ctlc) (26)
+- [apps/ecu/ecu_faults.h](#appsecuecu_faultsh) (1)
+- [apps/ecu/ecu_link.c](#appsecuecu_linkc) (19)
+- [apps/ecu/ecu_params.h](#appsecuecu_paramsh) (1)
 - [apps/fcs/include/fcs_act_params.h](#appsfcsincludefcs_act_paramsh) (1)
 - [apps/fcs/include/fcs_bit_params.h](#appsfcsincludefcs_bit_paramsh) (1)
 - [apps/fcs/include/fcs_ccdl_params.h](#appsfcsincludefcs_ccdl_paramsh) (1)
@@ -89,7 +94,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_cue.c](#appsfcssrcfcs_cuec) (27)
 - [apps/fcs/src/fcs_drivetrain.c](#appsfcssrcfcs_drivetrainc) (31)
 - [apps/fcs/src/fcs_elec.c](#appsfcssrcfcs_elecc) (10)
-- [apps/fcs/src/fcs_engine.c](#appsfcssrcfcs_enginec) (34)
+- [apps/fcs/src/fcs_engine.c](#appsfcssrcfcs_enginec) (35)
 - [apps/fcs/src/fcs_fms.c](#appsfcssrcfcs_fmsc) (102)
 - [apps/fcs/src/fcs_fms_path.c](#appsfcssrcfcs_fms_pathc) (33)
 - [apps/fcs/src/fcs_geo.c](#appsfcssrcfcs_geoc) (18)
@@ -2337,7 +2342,7 @@ Source: [hal/drivers/bus_faults.h](../../hal/drivers/bus_faults.h)
 
 The BP_FLT_* codes and BP_FAULTS shall define every fault of faults/hal_bus.ini with the code written there, and BP_FAULTS shall list them in its order with their severity and text. BP_FAULTS_MAINT shall list the same faults in the same order with their maintenance message.
 
-- Function: [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L220)
+- Function: [`BP_FAULTS`](../../hal/drivers/bus_faults.h#L224)
 - Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
 - Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L208), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224)
 
@@ -2349,7 +2354,7 @@ Source: [hal/drivers/bus_icd.c](../../hal/drivers/bus_icd.c)
 
 bus_a429_find shall return the index of the catalogue entry with the receiver and label given, or BA_N when there is none.
 
-- Function: [`bus_a429_find`](../../hal/drivers/bus_icd.c#L104)
+- Function: [`bus_a429_find`](../../hal/drivers/bus_icd.c#L116)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
 - Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L47)
 
@@ -2357,7 +2362,7 @@ bus_a429_find shall return the index of the catalogue entry with the receiver an
 
 bus_a429_timeout_us shall return three transmit intervals of the label, or 0 for an index not below BA_N.
 
-- Function: [`bus_a429_timeout_us`](../../hal/drivers/bus_icd.c#L123)
+- Function: [`bus_a429_timeout_us`](../../hal/drivers/bus_icd.c#L135)
 - Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
 - Verified by: [`t_a429_bcd_fields`](../../tests/unit/test_buses.c#L79)
 
@@ -2365,7 +2370,7 @@ bus_a429_timeout_us shall return three transmit intervals of the label, or 0 for
 
 bus_a429_bnr_word shall return the word of LLR-HAL-A429-003 for the label of the entry, with the value quantized to the entry's resolution and significant bits (LLR-HAL-A429-008), the SDI given when the entry carries an SDI and the SSM given; 0 for an index not below BA_N.
 
-- Function: [`bus_a429_bnr_word`](../../hal/drivers/bus_icd.c#L137)
+- Function: [`bus_a429_bnr_word`](../../hal/drivers/bus_icd.c#L149)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
 - Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L47)
 
@@ -2373,7 +2378,7 @@ bus_a429_bnr_word shall return the word of LLR-HAL-A429-003 for the label of the
 
 bus_a429_bnr shall return the BNR value of the word with the entry's significant bits and resolution, or 0 for an index not below BA_N.
 
-- Function: [`bus_a429_bnr`](../../hal/drivers/bus_icd.c#L155)
+- Function: [`bus_a429_bnr`](../../hal/drivers/bus_icd.c#L167)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces)
 - Verified by: [`t_a429_bnr`](../../tests/unit/test_buses.c#L47)
 
@@ -2381,7 +2386,7 @@ bus_a429_bnr shall return the BNR value of the word with the entry's significant
 
 bus_can_id shall return the identifier of LLR-HAL-CAN-001 with LCC normal operation, the sender's FID, LCL 1, PVT 0, DOC = the entry's DOC + instance and RCI = the lane; 0 for an entry not below BC_N.
 
-- Function: [`bus_can_id`](../../hal/drivers/bus_icd.c#L172)
+- Function: [`bus_can_id`](../../hal/drivers/bus_icd.c#L184)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
 - Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L175)
 
@@ -2389,7 +2394,7 @@ bus_can_id shall return the identifier of LLR-HAL-CAN-001 with LCC normal operat
 
 bus_can_data_id shall return (DOC + instance) | lane << 14; 0 for an entry not below BC_N.
 
-- Function: [`bus_can_data_id`](../../hal/drivers/bus_icd.c#L195)
+- Function: [`bus_can_data_id`](../../hal/drivers/bus_icd.c#L207)
 - Parent HLRs: [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection)
 - Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L175)
 
@@ -2397,7 +2402,7 @@ bus_can_data_id shall return (DOC + instance) | lane << 14; 0 for an entry not b
 
 bus_can_lookup shall find the entry whose sender FID equals the identifier's FID and whose DOC range (DOC .. DOC + instances - 1) holds the identifier's DOC, give the entry and instance and return true; it shall return false for an extended identifier with another LCC or none found.
 
-- Function: [`bus_can_lookup`](../../hal/drivers/bus_icd.c#L214)
+- Function: [`bus_can_lookup`](../../hal/drivers/bus_icd.c#L226)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
 - Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L175)
 
@@ -2405,7 +2410,7 @@ bus_can_lookup shall find the entry whose sender FID equals the identifier's FID
 
 bus_can_timeout_us shall return three transmit intervals of the entry, or 0 for an entry not below BC_N.
 
-- Function: [`bus_can_timeout_us`](../../hal/drivers/bus_icd.c#L238)
+- Function: [`bus_can_timeout_us`](../../hal/drivers/bus_icd.c#L250)
 - Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
 - Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L175)
 
@@ -2413,7 +2418,7 @@ bus_can_timeout_us shall return three transmit intervals of the entry, or 0 for 
 
 field_code shall return value / lsb rounded to the nearest integer and limited to -32768..32767 (signed) or 0..65535 (unsigned), as 16 bits.
 
-- Function: [`field_code`](../../hal/drivers/bus_icd.c#L250)
+- Function: [`field_code`](../../hal/drivers/bus_icd.c#L262)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
 - Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L175)
 
@@ -2421,7 +2426,7 @@ field_code shall return value / lsb rounded to the nearest integer and limited t
 
 bus_can_pack shall clear the data bytes of the entry's length, set the high nibble of byte 1 to the flags and store each field code (LLR-HAL-BUS-009) big-endian at bytes 2 + 2 k; the CRC and counter are left for e2e_protect.
 
-- Function: [`bus_can_pack`](../../hal/drivers/bus_icd.c#L278)
+- Function: [`bus_can_pack`](../../hal/drivers/bus_icd.c#L290)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
 - Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L175)
 
@@ -2429,15 +2434,15 @@ bus_can_pack shall clear the data bytes of the entry's length, set the high nibb
 
 bus_can_unpack shall give each field of the entry as its big-endian code (two's complement when signed) times its lsb.
 
-- Function: [`bus_can_unpack`](../../hal/drivers/bus_icd.c#L300)
+- Function: [`bus_can_unpack`](../../hal/drivers/bus_icd.c#L312)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface)
 - Verified by: [`t_arinc825`](../../tests/unit/test_buses.c#L175)
 
 ### LLR-HAL-BUS-012
 
-bus_can_bps shall return BP_CAN_A_BPS for BP_CAN_A and BP_CAN_B_BPS for any other bus.
+bus_can_bps shall return BP_CAN_A_BPS for BP_CAN_A, BP_CAN_E_BPS for BP_CAN_E and BP_CAN_B_BPS for any other bus.
 
-- Function: [`bus_can_bps`](../../hal/drivers/bus_icd.c#L323)
+- Function: [`bus_can_bps`](../../hal/drivers/bus_icd.c#L335)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
 - Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L456)
 
@@ -2445,7 +2450,7 @@ bus_can_bps shall return BP_CAN_A_BPS for BP_CAN_A and BP_CAN_B_BPS for any othe
 
 bus_can_load_pct shall return, in percent of the bus bit rate, the sum over the catalogue entries of the bus of instances x (1 s / transmit interval) x the longest extended frame of the entry's length (can_frame_bits_max: every stuff bit, the tail and the intermission).
 
-- Function: [`bus_can_load_pct`](../../hal/drivers/bus_icd.c#L337)
+- Function: [`bus_can_load_pct`](../../hal/drivers/bus_icd.c#L357)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
 - Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L456)
 
@@ -2453,7 +2458,7 @@ bus_can_load_pct shall return, in percent of the bus bit rate, the sum over the 
 
 bus_a429_bps shall return BP_A429_LS_BPS for the radar altimeter receiver BP_A429_CH_RA and BP_A429_HS_BPS for any other receiver.
 
-- Function: [`bus_a429_bps`](../../hal/drivers/bus_icd.c#L358)
+- Function: [`bus_a429_bps`](../../hal/drivers/bus_icd.c#L378)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
 - Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L456)
 
@@ -2461,7 +2466,7 @@ bus_a429_bps shall return BP_A429_LS_BPS for the radar altimeter receiver BP_A42
 
 bus_a429_load_pct shall return, in percent of the receiver's bit rate (bus_a429_bps), the sum over the catalogue labels of the receiver of (1 s / transmit interval) x BP_A429_WORD_BITS (32 bits and the 4-bit gap).
 
-- Function: [`bus_a429_load_pct`](../../hal/drivers/bus_icd.c#L371)
+- Function: [`bus_a429_load_pct`](../../hal/drivers/bus_icd.c#L391)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
 - Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L456)
 
@@ -2469,7 +2474,7 @@ bus_a429_load_pct shall return, in percent of the receiver's bit rate (bus_a429_
 
 bus_ccdl_load_pct shall return, in percent of BP_CCDL_BPS, the load of a CCDL transmitter that sends the n messages of the lengths given once per period_us, each in a frame of its longest wire length (hdlc_wire_max) at BP_CCDL_BITS_PER_BYTE bits per byte; it shall return 0 for no message or a zero interval.
 
-- Function: [`bus_ccdl_load_pct`](../../hal/drivers/bus_icd.c#L393)
+- Function: [`bus_ccdl_load_pct`](../../hal/drivers/bus_icd.c#L413)
 - Parent HLRs: [HLR-HAL-066](SRS-HLR.md#hlr-hal-066-bus-load)
 - Verified by: [`t_bus_load`](../../tests/unit/test_buses.c#L456)
 
@@ -3243,7 +3248,7 @@ bus_send shall report BP_FLT_BUS_SEND_PARAM and return HAL_E_PARAM for a NULL me
 
 - Function: [`s_bus_send`](../../hal/sitl/hal_sitl.c#L32)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
-- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-SITL-020
 
@@ -3259,7 +3264,7 @@ maint_send shall report BP_FLT_MAINT_SEND_PARAM and return HAL_E_PARAM for a NUL
 
 - Function: [`s_maint_send`](../../hal/sitl/hal_sitl.c#L72)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory)
-- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-SITL-024
 
@@ -3267,7 +3272,7 @@ bit_ram shall report BP_FLT_BIT_RAM and return HAL_E_HW when RAM failure is inje
 
 - Function: [`s_bit_ram`](../../hal/sitl/hal_sitl.c#L97)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
-- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-SITL-025
 
@@ -3275,7 +3280,7 @@ bit_rom shall report BP_FLT_BIT_ROM_PARAM and return HAL_E_PARAM for a NULL poin
 
 - Function: [`s_bit_rom`](../../hal/sitl/hal_sitl.c#L114)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
-- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-SITL-026
 
@@ -3283,7 +3288,7 @@ bit_wdg shall report BP_FLT_BIT_WDG and return HAL_E_HW when watchdog failure is
 
 - Function: [`s_bit_wdg`](../../hal/sitl/hal_sitl.c#L134)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services)
-- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-SITL-034
 
@@ -3307,7 +3312,7 @@ inceptor_cue_write shall copy the cue to its register and count the write when t
 
 - Function: [`s_inceptor_cue_write`](../../hal/sitl/hal_sitl.c#L177)
 - Parent HLRs: [HLR-HAL-050](SRS-HLR.md#hlr-hal-050-inceptor-cue-output), [HLR-HAL-051](SRS-HLR.md#hlr-hal-051-inceptor-cue-range-check-and-reporting)
-- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497), [`t_hal_cue_range`](../../tests/unit/test_cue.c#L389)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504), [`t_hal_cue_range`](../../tests/unit/test_cue.c#L389)
 
 ### LLR-HAL-SITL-028
 
@@ -3327,7 +3332,7 @@ flt_slot shall return group (bits 8-10) x 32 + index (bits 0-4) of the code.
 
 - Function: [`flt_slot`](../../hal/sitl/hal_sitl_bus.c#L56)
 - Parent HLRs: [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L422)
+- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L426)
 
 ### LLR-HAL-BUS-101
 
@@ -3335,7 +3340,7 @@ hal_sitl_bus_fault shall count the detection against its code (saturating) and, 
 
 - Function: [`hal_sitl_bus_fault`](../../hal/sitl/hal_sitl_bus.c#L71)
 - Parent HLRs: [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L422)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263), [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L426)
 
 ### LLR-HAL-BUS-102
 
@@ -3343,7 +3348,7 @@ hal_sitl_fault_count shall return the detection count of the code.
 
 - Function: [`hal_sitl_fault_count`](../../hal/sitl/hal_sitl_bus.c#L100)
 - Parent HLRs: [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-103
 
@@ -3351,7 +3356,7 @@ hal_sitl_cbit_name shall return the name of the test, or "" for an identity not 
 
 - Function: [`hal_sitl_cbit_name`](../../hal/sitl/hal_sitl_bus.c#L112)
 - Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses)
-- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L422)
+- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L426)
 
 ### LLR-HAL-BUS-104
 
@@ -3359,7 +3364,7 @@ hal_sitl_cbit_period shall return the period of the test in us, or 0 for an iden
 
 - Function: [`hal_sitl_cbit_period`](../../hal/sitl/hal_sitl_bus.c#L124)
 - Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses)
-- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L422)
+- Verified by: [`b_fault_log_records`](../../tests/scenarios/test_bus_faults.c#L426)
 
 ### LLR-HAL-BUS-105
 
@@ -3439,7 +3444,7 @@ i2c_xfer shall perform the transaction up to 1 + BP_I2C_RETRIES times until it i
 
 - Function: [`i2c_xfer`](../../hal/sitl/hal_sitl_bus.c#L303)
 - Parent HLRs: [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-115
 
@@ -3455,7 +3460,7 @@ ssm_bad shall return true for SSM failure warning or functional test of BNR and 
 
 - Function: [`ssm_bad`](../../hal/sitl/hal_sitl_bus.c#L352)
 - Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-117
 
@@ -3471,7 +3476,7 @@ a429_word_in shall count the word in the CBIT window and discard it, reporting i
 
 - Function: [`a429_word_in`](../../hal/sitl/hal_sitl_bus.c#L397)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-119
 
@@ -3487,7 +3492,7 @@ label_fresh shall return true when a word of the label arrived within three tran
 
 - Function: [`label_fresh`](../../hal/sitl/hal_sitl_bus.c#L479)
 - Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-121
 
@@ -3495,7 +3500,7 @@ label_valid shall return true when the label is fresh (LLR-HAL-BUS-120) and the 
 
 - Function: [`label_valid`](../../hal/sitl/hal_sitl_bus.c#L500)
 - Parent HLRs: [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-122
 
@@ -3519,7 +3524,7 @@ reject shall add one to the message's count of frames rejected in a row, saturat
 
 - Function: [`reject`](../../hal/sitl/hal_sitl_bus.c#L540)
 - Parent HLRs: [HLR-HAL-062](SRS-HLR.md#hlr-hal-062-actuator-bus-protocol)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-171
 
@@ -3583,15 +3588,15 @@ can_frame_in shall add the frame's bit time to the CBIT window and discard the f
 
 - Function: [`can_frame_in`](../../hal/sitl/hal_sitl_bus.c#L798)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-126
 
-can_drain shall, for each of the two CAN controllers, pass every frame waiting in its receive FIFO, oldest first, to can_frame_in with the bus index; it shall report BP_FLT_CAN_OVERRUN when the overrun count has grown, BP_FLT_CAN_BUSERR when the bus error count has grown, BP_FLT_CAN_BUSOFF once when the controller enters bus-off and BP_FLT_CAN_PASSIVE once when an error counter reaches 128 without bus-off (each re-armed when the condition ends), each detail carrying the bus index in bits 16-23.
+can_drain shall, for each of the CAN controllers (BP_CAN_BUSES), pass every frame waiting in its receive FIFO, oldest first, to can_frame_in with the bus index; it shall report BP_FLT_CAN_OVERRUN when the overrun count has grown, BP_FLT_CAN_BUSERR when the bus error count has grown, BP_FLT_CAN_BUSOFF once when the controller enters bus-off and BP_FLT_CAN_PASSIVE once when an error counter reaches 128 without bus-off (each re-armed when the condition ends), each detail carrying the bus index in bits 16-23.
 
 - Function: [`can_drain`](../../hal/sitl/hal_sitl_bus.c#L868)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L403)
 
 ### LLR-HAL-BUS-127
 
@@ -3599,7 +3604,7 @@ can_fresh shall return true when a payload of the message was accepted within th
 
 - Function: [`can_fresh`](../../hal/sitl/hal_sitl_bus.c#L913)
 - Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L403)
 
 ### LLR-HAL-BUS-128
 
@@ -3607,7 +3612,7 @@ can_valid shall return true when the message is fresh (LLR-HAL-BUS-127) and its 
 
 - Function: [`can_valid`](../../hal/sitl/hal_sitl_bus.c#L935)
 - Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-129
 
@@ -3615,7 +3620,7 @@ can_queue shall protect the payload of the message instance with e2e_protect and
 
 - Function: [`can_queue`](../../hal/sitl/hal_sitl_bus.c#L964)
 - Parent HLRs: [HLR-HAL-022](SRS-HLR.md#hlr-hal-022-can-and-arinc-825-interface), [HLR-HAL-023](SRS-HLR.md#hlr-hal-023-can-end-to-end-protection), [HLR-HAL-030](SRS-HLR.md#hlr-hal-030-command-outputs-on-the-buses), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L403)
 
 ### LLR-HAL-BUS-175
 
@@ -3631,7 +3636,7 @@ ccdl_event shall, for a good frame, report BP_FLT_CCDL_ADDR when its address is 
 
 - Function: [`ccdl_event`](../../hal/sitl/hal_sitl_bus.c#L1016)
 - Parent HLRs: [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-131
 
@@ -3655,7 +3660,7 @@ ain_sample shall, once per timer value, read a 30-byte frame from the ADC (chip 
 
 - Function: [`ain_sample`](../../hal/sitl/hal_sitl_bus.c#L1128)
 - Parent HLRs: [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-133
 
@@ -3663,7 +3668,7 @@ mag_poll shall, every 10 ms, read a 15-byte frame from the magnetometer (chip se
 
 - Function: [`mag_poll`](../../hal/sitl/hal_sitl_bus.c#L1171)
 - Parent HLRs: [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting), [HLR-HAL-039](SRS-HLR.md#hlr-hal-039-raw-sensor-and-drive-train-data)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-134
 
@@ -3671,7 +3676,7 @@ cb_run shall count the run; a result above pass shall count a fail, keep the det
 
 - Function: [`cb_run`](../../hal/sitl/hal_sitl_bus.c#L1219)
 - Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-135
 
@@ -3687,7 +3692,7 @@ cbit_a429 shall, when due: fail the parity test (BP_FLT_CB_A429_PARITY) when a r
 
 - Function: [`cbit_a429`](../../hal/sitl/hal_sitl_bus.c#L1273)
 - Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-137
 
@@ -3695,7 +3700,7 @@ cbit_can shall, when due, test both CAN controllers: fail the error-state test w
 
 - Function: [`cbit_can`](../../hal/sitl/hal_sitl_bus.c#L1350)
 - Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L403)
 
 ### LLR-HAL-BUS-138
 
@@ -3703,7 +3708,7 @@ cbit_links shall, when due, fail the CCDL test (BP_FLT_CB_CCDL) after more than 
 
 - Function: [`cbit_links`](../../hal/sitl/hal_sitl_bus.c#L1481)
 - Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-139
 
@@ -3711,7 +3716,7 @@ nvm_page_check shall read the page through the FRAM in 64-byte transactions and 
 
 - Function: [`nvm_page_check`](../../hal/sitl/hal_sitl_bus.c#L1539)
 - Parent HLRs: [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-038](SRS-HLR.md#hlr-hal-038-board-monitoring)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-140
 
@@ -3719,7 +3724,7 @@ cbit_board shall, when due: read the board temperature and fail the temperature 
 
 - Function: [`cbit_board`](../../hal/sitl/hal_sitl_bus.c#L1578)
 - Parent HLRs: [HLR-HAL-036](SRS-HLR.md#hlr-hal-036-continuous-built-in-test-of-the-buses), [HLR-HAL-038](SRS-HLR.md#hlr-hal-038-board-monitoring)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-141
 
@@ -3727,7 +3732,7 @@ maint_send shall, every 50 ms, queue label 350 with this lane's SDI, SSM normal,
 
 - Function: [`maint_send`](../../hal/sitl/hal_sitl_bus.c#L1663)
 - Parent HLRs: [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-037](SRS-HLR.md#hlr-hal-037-wrap-around-tests), [HLR-HAL-067](SRS-HLR.md#hlr-hal-067-maintenance-word-pages)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263)
 
 ### LLR-HAL-BUS-142
 
@@ -3751,7 +3756,7 @@ An IMU read shall first keep the processor busy for the injected processor time 
 
 - Function: [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1783)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L978)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L979)
 
 ### LLR-HAL-BUS-143
 
@@ -3759,7 +3764,7 @@ hal_sitl_imu_read shall report BP_FLT_NULL_IMU and return HAL_E_PARAM for a NULL
 
 - Function: [`hal_sitl_imu_read`](../../hal/sitl/hal_sitl_bus.c#L1811)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting), [HLR-HAL-064](SRS-HLR.md#hlr-hal-064-imu-status-and-magnetometer)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-176
 
@@ -3775,7 +3780,7 @@ hal_sitl_ahrs_read shall report BP_FLT_NULL_AHRS and return HAL_E_PARAM for a NU
 
 - Function: [`hal_sitl_ahrs_read`](../../hal/sitl/hal_sitl_bus.c#L1893)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-145
 
@@ -3783,7 +3788,7 @@ hal_sitl_air_read shall report BP_FLT_NULL_AIR and return HAL_E_PARAM for a NULL
 
 - Function: [`hal_sitl_air_read`](../../hal/sitl/hal_sitl_bus.c#L1930)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-063](SRS-HLR.md#hlr-hal-063-raw-air-data)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-146
 
@@ -3791,7 +3796,7 @@ hal_sitl_radalt_read shall report BP_FLT_NULL_RADALT and return HAL_E_PARAM for 
 
 - Function: [`hal_sitl_radalt_read`](../../hal/sitl/hal_sitl_bus.c#L1966)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L129), [`s_ra_fail_high`](../../tests/scenarios/test_radalt_scn.c#L189), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L129), [`s_ra_fail_high`](../../tests/scenarios/test_radalt_scn.c#L189), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-147
 
@@ -3799,7 +3804,7 @@ hal_sitl_gnss_read shall report BP_FLT_NULL_GNSS and return HAL_E_PARAM for a NU
 
 - Function: [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L2006)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-033](SRS-HLR.md#hlr-hal-033-gnss-position-words)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497), [`t_geo_simulator_far`](../../tests/unit/test_geo.c#L547)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504), [`t_geo_simulator_far`](../../tests/unit/test_geo.c#L547)
 
 ### LLR-HAL-BUS-148
 
@@ -3807,7 +3812,7 @@ hal_sitl_inceptors_read shall report BP_FLT_NULL_INCEPTORS and return HAL_E_PARA
 
 - Function: [`hal_sitl_inceptors_read`](../../hal/sitl/hal_sitl_bus.c#L2069)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-149
 
@@ -3815,7 +3820,7 @@ hal_sitl_rotor_read shall report BP_FLT_NULL_ROTOR and return HAL_E_PARAM for a 
 
 - Function: [`hal_sitl_rotor_read`](../../hal/sitl/hal_sitl_bus.c#L2113)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-150
 
@@ -3823,7 +3828,7 @@ hal_sitl_engine_read shall report BP_FLT_NULL_ENGINE and return HAL_E_PARAM for 
 
 - Function: [`hal_sitl_engine_read`](../../hal/sitl/hal_sitl_bus.c#L2150)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-151
 
@@ -3831,7 +3836,7 @@ hal_sitl_act_fb_read shall report BP_FLT_NULL_ACT_FB and return HAL_E_PARAM for 
 
 - Function: [`hal_sitl_act_fb_read`](../../hal/sitl/hal_sitl_bus.c#L2192)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-027](SRS-HLR.md#hlr-hal-027-spi-analogue-inputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-032](SRS-HLR.md#hlr-hal-032-actuator-motor-control-electronics), [HLR-HAL-041](SRS-HLR.md#hlr-hal-041-actuator-bus-statuses), [HLR-HAL-062](SRS-HLR.md#hlr-hal-062-actuator-bus-protocol)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L399), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`b_busoff_recovery`](../../tests/scenarios/test_bus_faults.c#L403), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-178
 
@@ -3847,7 +3852,7 @@ hal_sitl_power_read shall report BP_FLT_NULL_POWER and return HAL_E_PARAM for a 
 
 - Function: [`hal_sitl_power_read`](../../hal/sitl/hal_sitl_bus.c#L2241)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting), [HLR-HAL-081](SRS-HLR.md#hlr-hal-081-lane-supply-voltage)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-ELEC-002
 
@@ -3863,7 +3868,7 @@ hal_sitl_cockpit_read shall report BP_FLT_NULL_COCKPIT and return HAL_E_PARAM fo
 
 - Function: [`hal_sitl_cockpit_read`](../../hal/sitl/hal_sitl_bus.c#L2288)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-004](SRS-HLR.md#hlr-hal-004-latched-cockpit-pushbuttons), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L259), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497), [`t_sitl_engine_switch`](../../tests/unit/test_buses.c#L583)
+- Verified by: [`b_fault_injection`](../../tests/scenarios/test_bus_faults.c#L263), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504), [`t_sitl_engine_switch`](../../tests/unit/test_buses.c#L590)
 
 ### LLR-HAL-BUS-154
 
@@ -3871,7 +3876,7 @@ hal_sitl_act_write shall report BP_FLT_NULL_ACT_CMD and return HAL_E_PARAM for a
 
 - Function: [`hal_sitl_act_write`](../../hal/sitl/hal_sitl_bus.c#L2338)
 - Parent HLRs: [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs), [HLR-HAL-030](SRS-HLR.md#hlr-hal-030-command-outputs-on-the-buses), [HLR-HAL-032](SRS-HLR.md#hlr-hal-032-actuator-motor-control-electronics), [HLR-HAL-040](SRS-HLR.md#hlr-hal-040-actuator-bus-commands), [HLR-HAL-062](SRS-HLR.md#hlr-hal-062-actuator-bus-protocol)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-155
 
@@ -3879,7 +3884,7 @@ hal_sitl_engine_write shall report BP_FLT_NULL_ENGINE_CMD and return HAL_E_PARAM
 
 - Function: [`hal_sitl_engine_write`](../../hal/sitl/hal_sitl_bus.c#L2380)
 - Parent HLRs: [HLR-HAL-005](SRS-HLR.md#hlr-hal-005-actuator-and-engine-outputs), [HLR-HAL-030](SRS-HLR.md#hlr-hal-030-command-outputs-on-the-buses)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-180
 
@@ -3889,11 +3894,27 @@ hal_sitl_engine_mon_read shall report BP_FLT_NULL_ENG_MON and return HAL_E_PARAM
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
+### LLR-ECU-BUS-001
+
+hal_sitl_ecu_write shall report BP_FLT_NULL_ENGINE_CMD with detail 1 and return HAL_E_PARAM for a NULL supervision; otherwise send, for each engine, the supervision message on the engine bus (LLR-HAL-BUS-129) with the collective, the NR reference and the OEI training selection as its fields, the valid, ground, idle request and start inhibit flags (docs/icd/engine-bus.md section 1.2), and return HAL_OK.
+
+- Function: [`hal_sitl_ecu_write`](../../hal/sitl/hal_sitl_bus.c#L2454)
+- Parent HLRs: [HLR-FCS-400](SRS-HLR.md#hlr-fcs-400-supervision-of-the-engine-control-units)
+- Verified by: *no test yet*
+
+### LLR-ECU-BUS-002
+
+hal_sitl_ecu_read shall report BP_FLT_NULL_ENG_MON with detail 0x100 + 2 x engine + channel and return HAL_E_PARAM for a NULL output, an engine not below HAL_ENGINES or a channel not below BP_ECU_CH_PER_ENG; otherwise give, from status 1 and status 2 of instance 2 x engine + channel, the in control, healthy, AUTONOMOUS and topping flags, the engine state, abort reason and relight count of the state word, the state, fault and information words, the fuel demand, the N2 reference and the torque margin, and return HAL_OK when both messages are valid (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
+
+- Function: [`hal_sitl_ecu_read`](../../hal/sitl/hal_sitl_bus.c#L2493)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: *no test yet*
+
 ### LLR-HAL-BUS-181
 
 hal_sitl_drivetrain_read shall report BP_FLT_NULL_DRIVETRAIN and return HAL_E_PARAM for a NULL output; otherwise give the main gearbox oil pressure and temperature, tail gearbox oil temperature and the two chip flags from drive train 1, the three vibration levels from drive train 2 and the main gearbox torque and the tail gearbox output speed from drive train 3, and return HAL_OK when the three messages are valid with the data-valid flag (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_drivetrain_read`](../../hal/sitl/hal_sitl_bus.c#L2456)
+- Function: [`hal_sitl_drivetrain_read`](../../hal/sitl/hal_sitl_bus.c#L2546)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -3901,7 +3922,7 @@ hal_sitl_drivetrain_read shall report BP_FLT_NULL_DRIVETRAIN and return HAL_E_PA
 
 hal_sitl_fuel_read shall report BP_FLT_NULL_FUEL and return HAL_E_PARAM for a NULL output; otherwise give the three tank quantities from fuel quantity and, for each engine e, the low-level, boost-pressure and transfer-pressure switches from bits 0 + e, 2 + e and 4 + e of the fuel switch word, and return HAL_OK when both messages are valid with the data-valid flag (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_fuel_read`](../../hal/sitl/hal_sitl_bus.c#L2501)
+- Function: [`hal_sitl_fuel_read`](../../hal/sitl/hal_sitl_bus.c#L2591)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -3909,7 +3930,7 @@ hal_sitl_fuel_read shall report BP_FLT_NULL_FUEL and return HAL_E_PARAM for a NU
 
 hal_sitl_mag_read shall report BP_FLT_NULL_MAG and return HAL_E_PARAM for a NULL output; otherwise give the field of the last good magnetometer frame (LLR-HAL-BUS-133) and return HAL_OK when that frame is at most 30 ms old and the device status is not failed, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_mag_read`](../../hal/sitl/hal_sitl_bus.c#L2542)
+- Function: [`hal_sitl_mag_read`](../../hal/sitl/hal_sitl_bus.c#L2632)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors), [HLR-HAL-064](SRS-HLR.md#hlr-hal-064-imu-status-and-magnetometer)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
 
@@ -3917,7 +3938,7 @@ hal_sitl_mag_read shall report BP_FLT_NULL_MAG and return HAL_E_PARAM for a NULL
 
 hal_sitl_route_read shall report BP_FLT_NULL_ROUTE and return HAL_E_PARAM for a NULL output; otherwise give the last route assembled from the mission data loader's segments (LLR-HAL-BUS-174) and return HAL_OK while the route message is fresh (LLR-HAL-BUS-127) and a route has been assembled, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_route_read`](../../hal/sitl/hal_sitl_bus.c#L2571)
+- Function: [`hal_sitl_route_read`](../../hal/sitl/hal_sitl_bus.c#L2661)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-065](SRS-HLR.md#hlr-hal-065-flight-management-route-over-can-b), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity)
 - Verified by: [`s_route_rejection`](../../tests/scenarios/test_missions.c#L623)
 
@@ -3925,7 +3946,7 @@ hal_sitl_route_read shall report BP_FLT_NULL_ROUTE and return HAL_E_PARAM for a 
 
 hal_sitl_obstacles_read shall report BP_FLT_NULL_OBST and return HAL_E_PARAM for a NULL output; otherwise give the last obstacle list accepted from the mission data loader's segments (LLR-HAL-BUS-186) and return HAL_OK while the obstacle message is fresh (LLR-HAL-BUS-127), a list has been accepted and none refused since, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_obstacles_read`](../../hal/sitl/hal_sitl_bus.c#L2598)
+- Function: [`hal_sitl_obstacles_read`](../../hal/sitl/hal_sitl_bus.c#L2688)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-068](SRS-HLR.md#hlr-hal-068-obstacle-list-over-can-b)
 - Verified by: [`s_obstacle_uplink`](../../tests/scenarios/test_missions.c#L688), [`t_obst_hal_segments`](../../tests/unit/test_obstacles.c#L278)
 
@@ -3933,7 +3954,7 @@ hal_sitl_obstacles_read shall report BP_FLT_NULL_OBST and return HAL_E_PARAM for
 
 elec_value shall give the field of the message instance (0 until one is received) and return true when the message is valid with the data-valid flag (LLR-HAL-BUS-128).
 
-- Function: [`elec_value`](../../hal/sitl/hal_sitl_bus.c#L2623)
+- Function: [`elec_value`](../../hal/sitl/hal_sitl_bus.c#L2713)
 - Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-080](SRS-HLR.md#hlr-hal-080-electrical-power-system-data)
 - Verified by: [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371)
 
@@ -3941,7 +3962,7 @@ elec_value shall give the field of the message instance (0 until one is received
 
 hal_sitl_elec_read shall report BP_FLT_NULL_ELEC and return HAL_E_PARAM for a NULL output; otherwise give the DC BUS 1, DC BUS 2, essential bus and battery bus voltages from the four electrical voltage messages, the generator 1, generator 2 and battery currents from the three electrical current messages, the battery state of charge and the status word from their messages, and return HAL_OK when the nine messages are valid (LLR-HAL-ELEC-003) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_elec_read`](../../hal/sitl/hal_sitl_bus.c#L2643)
+- Function: [`hal_sitl_elec_read`](../../hal/sitl/hal_sitl_bus.c#L2733)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-080](SRS-HLR.md#hlr-hal-080-electrical-power-system-data)
 - Verified by: [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371)
 
@@ -3949,23 +3970,23 @@ hal_sitl_elec_read shall report BP_FLT_NULL_ELEC and return HAL_E_PARAM for a NU
 
 hal_sitl_ccdl_send shall report BP_FLT_CCDL_SEND_PARAM and return HAL_E_PARAM for a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX; otherwise keep the message in the channel's transmit mailbox (read by the vote-out hardware), frame it (LLR-HAL-HDLC-002, address 0xA0 + lane) into the UART transmit FIFO and return HAL_OK, or report BP_FLT_CCDL_TXFULL and return HAL_E_HW when the FIFO has no room for the whole frame.
 
-- Function: [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L2680)
+- Function: [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L2770)
 - Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-157
 
 hal_sitl_ccdl_recv shall report BP_FLT_CCDL_RECV_PARAM and return HAL_E_PARAM for NULL pointers or a lane or channel out of range; otherwise service the receivers and return HAL_E_INVALID when the lane's channel mailbox is empty or (reporting BP_FLT_CCDL_RX_SIZE) larger than the buffer, and otherwise copy the latest message, give its length and return HAL_OK.
 
-- Function: [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L2720)
+- Function: [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L2810)
 - Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-301
 
 hal_sitl_vis_recv shall report BP_FLT_NULL_VIS and return HAL_E_PARAM for NULL pointers; otherwise service the receivers and return HAL_E_INVALID when no report has been received or (with the count) when it is larger than the buffer, and otherwise copy the latest report, give its length and the number of reports received and return HAL_OK.
 
-- Function: [`hal_sitl_vis_recv`](../../hal/sitl/hal_sitl_bus.c#L2755)
+- Function: [`hal_sitl_vis_recv`](../../hal/sitl/hal_sitl_bus.c#L2845)
 - Parent HLRs: [HLR-HAL-102](SRS-HLR.md#hlr-hal-102-vision-link-receiver)
 - Verified by: *no test yet*
 
@@ -3973,15 +3994,15 @@ hal_sitl_vis_recv shall report BP_FLT_NULL_VIS and return HAL_E_PARAM for NULL p
 
 fram_access shall return HAL_E_PARAM for a NULL buffer or a range outside the 8 KiB FRAM (reporting BP_FLT_NULL_NVM for the buffer and BP_FLT_NVM_RANGE for the range); otherwise transfer the bytes in transactions of at most 64 bytes (LLR-HAL-I2C-002, writes copied through a local buffer) and return HAL_E_HW when a transaction fails and HAL_OK otherwise; after a write it shall read back every page it touched and learn its CRC (LLR-HAL-BUS-139).
 
-- Function: [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2787)
+- Function: [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2877)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-163
 
 hal_sitl_nvm_written shall forget the learned CRC of every NVM page that the bytes addr to addr + len - 1 touch (none for len 0 or addr outside the FRAM; the range clipped to the FRAM), so that the next check of such a page learns its CRC again (LLR-HAL-BUS-139) instead of reporting it corrupted.
 
-- Function: [`hal_sitl_nvm_written`](../../hal/sitl/hal_sitl_bus.c#L2837)
+- Function: [`hal_sitl_nvm_written`](../../hal/sitl/hal_sitl_bus.c#L2927)
 - Parent HLRs: [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-038](SRS-HLR.md#hlr-hal-038-board-monitoring)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
 
@@ -3989,7 +4010,7 @@ hal_sitl_nvm_written shall forget the learned CRC of every NVM page that the byt
 
 hal_sitl_nvm_read shall read the bytes from the FRAM (LLR-HAL-BUS-158).
 
-- Function: [`hal_sitl_nvm_read`](../../hal/sitl/hal_sitl_bus.c#L2855)
+- Function: [`hal_sitl_nvm_read`](../../hal/sitl/hal_sitl_bus.c#L2945)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram)
 - Verified by: *no test yet*
 
@@ -3997,7 +4018,7 @@ hal_sitl_nvm_read shall read the bytes from the FRAM (LLR-HAL-BUS-158).
 
 hal_sitl_nvm_write shall write the bytes to the FRAM (LLR-HAL-BUS-158).
 
-- Function: [`hal_sitl_nvm_write`](../../hal/sitl/hal_sitl_bus.c#L2866)
+- Function: [`hal_sitl_nvm_write`](../../hal/sitl/hal_sitl_bus.c#L2956)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram)
 - Verified by: *no test yet*
 
@@ -4005,17 +4026,17 @@ hal_sitl_nvm_write shall write the bytes to the FRAM (LLR-HAL-BUS-158).
 
 hal_sitl_bit_io shall return HAL_E_HW when I/O failure is injected (reporting BP_FLT_BIT_IO), the power monitor's manufacturer ID is not 0x5449 or the temperature sensor's device ID is not 0x117 (each wrong ID reporting BP_FLT_I2C_ID), or the analogue-input frame is not good (LLR-HAL-BUS-132), and HAL_OK otherwise.
 
-- Function: [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2881)
+- Function: [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2971)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services), [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ### LLR-HAL-BUS-162
 
 hal_sitl_annunc_write shall report BP_FLT_NULL_ANNUNC and return HAL_E_PARAM for a NULL argument; otherwise copy the annunciator outputs to their register, set the MASTER WARNING and MASTER CAUTION discrete outputs and return HAL_OK.
 
-- Function: [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L2913)
+- Function: [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L3003)
 - Parent HLRs: [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs)
-- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
 ## apps/backup/bcu.c
 
@@ -4423,6 +4444,610 @@ bcu_params.h shall define each parameter of params/bcu.ini with the value and ty
 
 - Function: [`BCU_PARAMS_H`](../../apps/backup/bcu_params.h#L19)
 - Parent HLRs: [HLR-AZOS-060](SRS-HLR.md#hlr-azos-060-parameter-database)
+- Verified by: *no test yet*
+
+## apps/ecu/ecu.c
+
+Source: [apps/ecu/ecu.c](../../apps/ecu/ecu.c)
+
+### LLR-ECU-FLT-001
+
+fault_def shall return the catalogue entry with the code, or NULL when the catalogue has none.
+
+- Function: [`fault_def`](../../apps/ecu/ecu.c#L47)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+
+### LLR-ECU-FLT-002
+
+ecu_fault_severity shall return the severity of the code in the catalogue, and FATAL for a code that is not in it.
+
+- Function: [`ecu_fault_severity`](../../apps/ecu/ecu.c#L66)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+
+### LLR-ECU-FLT-003
+
+ecu_fault_text shall return the text of the code in the catalogue, and an empty string for a code that is not in it.
+
+- Function: [`ecu_fault_text`](../../apps/ecu/ecu.c#L79)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+
+### LLR-ECU-FLT-004
+
+For a code below ECU_FAULT_CODES, ecu_fault shall keep whether the fault is active. When it becomes active it shall write one record into the ring of ECU_LOG_N records, over the oldest: the time (frames x ECU_FRAME_MS), the code, the catalogue severity, the engine state as source, the file, function and line given, and the detail; and count the record (saturating). While it stays active no other record is written.
+
+- Function: [`ecu_fault`](../../apps/ecu/ecu.c#L95)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+
+### LLR-ECU-FLT-005
+
+ecu_fault_active shall be true when the code is below ECU_FAULT_CODES and its fault was reported detected in its last report.
+
+- Function: [`ecu_fault_active`](../../apps/ecu/ecu.c#L130)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+
+### LLR-ECU-UTL-001
+
+ecu_clamp shall return lo for a value below lo, hi for a value above hi, and the value otherwise.
+
+- Function: [`ecu_clamp`](../../apps/ecu/ecu.c#L142)
+- Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+
+### LLR-ECU-UTL-002
+
+ecu_median3 shall return the value that is neither the smallest nor the largest of the three (one of the equal ones when two are equal).
+
+- Function: [`ecu_median3`](../../apps/ecu/ecu.c#L161)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+
+### LLR-ECU-UTL-003
+
+count_up shall add one to the count unless it is at AZOS_U16_MAX.
+
+- Function: [`count_up`](../../apps/ecu/ecu.c#L182)
+- Parent HLRs: [HLR-ECU-004](SRS-HLR.md#hlr-ecu-004-engine-switch-and-weight-on-wheels), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone), [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+
+### LLR-ECU-BIT-001
+
+In the first frame, selftest shall run the known-answer test: the end-to-end CRC (LLR-ECU-LNK-002) of ECU_KAT_PAYLOAD with the data ID ECU_KAT_DID must give ECU_KAT_CRC and the median of ECU_KAT_F must give ECU_KAT_F_MED; a failure shall be latched and recorded (ECU_FLT_KAT). After ECU_PBIT_FRAMES the channel shall change to RUN when the test passed and to FAILED otherwise.
+
+- Function: [`selftest`](../../apps/ecu/ecu.c#L199)
+- Parent HLRs: [HLR-ECU-003](SRS-HLR.md#hlr-ecu-003-self-test)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+
+### LLR-ECU-SNS-001
+
+For each sensor, sensors shall count the frames without a new conversion (the converter count unchanged); a reading is bad when it is outside its range (ECU_*_MIN..ECU_*_MAX), the converter reports a wire break, or ECU_SENS_STALE_FRAMES have passed without a new conversion. A bad reading shall make the sensor unusable at once and record ECU_FLT_SENS with the sensor x 16 + the causes (1 range, 2 stale, 4 wire break); a sensor shall become usable again, with its reading, after ECU_SENS_OK_FRAMES good readings in a row, and the record then cleared.
+
+- Function: [`sensors`](../../apps/ecu/ecu.c#L224)
+- Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+
+### LLR-ECU-INP-001
+
+switches shall read the switch contacts as OFF (neither), IDLE or FLY; both contacts closed is an invalid code: the last valid code shall be used at once, and ECU_FLT_SW_BOTH recorded when it lasts ECU_SW_BOTH_FRAMES. A new position shall be taken after it has been read ECU_SW_FRAMES in a row; the first read after a start is taken as it is.
+
+- Function: [`switches`](../../apps/ecu/ecu.c#L276)
+- Parent HLRs: [HLR-ECU-004](SRS-HLR.md#hlr-ecu-004-engine-switch-and-weight-on-wheels)
+- Verified by: [`t_switch`](../../tests/unit/test_ecu.c#L378)
+
+### LLR-ECU-INP-002
+
+A new state of the weight-on-wheels contact shall be taken after ECU_WOW_FRAMES in a row, both ways; the first read after a start is taken as it is.
+
+- Function: [`switches`](../../apps/ecu/ecu.c#L276)
+- Parent HLRs: [HLR-ECU-004](SRS-HLR.md#hlr-ecu-004-engine-switch-and-weight-on-wheels)
+- Verified by: [`t_switch`](../../tests/unit/test_ecu.c#L378)
+
+### LLR-ECU-INP-003
+
+links shall decode a new frame of the partner (ecu_xch_decode) and of the other engine's unit (ecu_xeng_decode, from the other engine only) and keep it when its sequence number differs from the last kept one; each link shall be fresh while its last kept frame is less than ECU_XCH_STALE_FRAMES (ECU_XENG_STALE_FRAMES) old. The loss of a link that was fresh shall be recorded (ECU_FLT_XCH, ECU_FLT_XENG) until it is fresh again.
+
+- Function: [`links`](../../apps/ecu/ecu.c#L334)
+- Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+
+### LLR-ECU-SUP-001
+
+For a new frame on lane l's bus whose identifier is the supervision of the channel's engine from lane l (ECU_FCC_BASE, ECU_DOC_SUP + engine), lane_frame shall check its end-to-end protection (LLR-ECU-LNK-005): a frame first seen or with the next counter shall be taken when its valid flag is set, its collective within ECU_SUP_COLL_MIN..ECU_SUP_COLL_MAX, its NR reference within ECU_NR_REF_MIN..ECU_NR_REF_MAX and its OEI training selection below ECU_TRAIN_BAD, and marked refused for its range otherwise; a repeated counter is not new data; a wrong CRC, length or counter jump shall mark it refused for its end-to-end check. A frame taken clears the mark and makes the lane's age 0. Frames with another identifier are ignored.
+
+- Function: [`lane_frame`](../../apps/ecu/ecu.c#L385)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision)
+- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L426)
+
+### LLR-ECU-SUP-002
+
+A lane shall be fresh while a frame has been taken and its age is below ECU_SUP_STALE_FRAMES. From the fresh lanes, supervision shall take the median (three), the mean (two) or the one value of the collective and of the NR reference, each flag (ground, idle request, start inhibit) when at least half of them set it, and the OEI training selection when all of them send the same, ECU_TRAIN_NONE otherwise. ECU_FLT_SUP_E2E shall be reported while the last new frame of a lane was refused for its end-to-end check, and ECU_FLT_SUP_RANGE while one was refused for its range, each with the lanes concerned (bit l) as detail.
+
+- Function: [`supervision`](../../apps/ecu/ecu.c#L447)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L426)
+
+### LLR-ECU-SUP-003
+
+The channel shall start AUTONOMOUS. SUPERVISED shall change to AUTONOMOUS when no lane has been fresh for ECU_LANES_LOST_FRAMES, recording ECU_FLT_LANES_LOST; AUTONOMOUS shall change to SUPERVISED when a lane has been fresh for ECU_LANES_BACK_FRAMES in a row, clearing that record.
+
+- Function: [`supervision`](../../apps/ecu/ecu.c#L447)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L481)
+
+### LLR-ECU-SUP-004
+
+The references used shall be: SUPERVISED with a fresh lane, those of LLR-ECU-SUP-002; SUPERVISED without one, the last ones held; AUTONOMOUS, the collective from the own lever (the partner's when the own is not usable, held when neither is), the NR reference ECU_NR_REF_AUTO, ground from the own weight-on-wheels contact, no idle request, no start inhibit, no OEI training.
+
+- Function: [`supervision`](../../apps/ecu/ecu.c#L447)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L426), [`t_lanes_lost`](../../tests/unit/test_ecu.c#L481)
+
+### LLR-ECU-SNS-002
+
+For each sensor, values shall use the own reading when it is usable, the partner's reading from a fresh cross-channel frame when that is usable, and otherwise keep the last value and mark it not usable.
+
+- Function: [`values`](../../apps/ecu/ecu.c#L538)
+- Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+
+### LLR-ECU-CHN-001
+
+The channel shall be healthy when it is in RUN (self-test passed), has a usable N1 and N2 (LLR-ECU-SNS-002) and no coil drive fault; it shall drive the coil and the engine discretes only when healthy and the selection discrete has it in control. A channel that is in RUN and not healthy shall record ECU_FLT_UNHEALTHY with the causes (1 N1, 2 N2, 4 drive), cleared when healthy again. A channel that comes into control after its first frame in RUN not in control shall record ECU_FLT_CHANGEOVER with the engine state.
+
+- Function: [`health`](../../apps/ecu/ecu.c#L565)
+- Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health), [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+
+### LLR-ECU-CHN-002
+
+While the channel drove its coil in the last frame, the current read back differing from the demand of that frame by more than ECU_DRIVE_TOL for ECU_DRIVE_FRAMES in a row shall latch the coil drive fault and record ECU_FLT_DRIVE.
+
+- Function: [`drive_monitor`](../../apps/ecu/ecu.c#L597)
+- Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+
+### LLR-ECU-STS-001
+
+fault_word shall set, per docs/icd/engine-bus.md section 1.4, the bit of each own sensor not usable, both switch contacts closed, the cross-channel and cross-engine links not fresh, AUTONOMOUS, the coil drive fault, the self-test failed and the partner not healthy.
+
+- Function: [`fault_word`](../../apps/ecu/ecu.c#L622)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L481)
+
+### LLR-ECU-STS-002
+
+Every ECU_STS1_FRAMES frames status shall write status 1 for each lane's bus and every ECU_STS2_FRAMES frames status 2, per docs/icd/engine-bus.md section 1.2, each protected (LLR-ECU-LNK-006) with the data ID of its DOC (ECU_DOC_STS1 or ECU_DOC_STS2 + 2 x engine + channel) and the lane, with its own alive counter per lane, and count the payloads written.
+
+- Function: [`status`](../../apps/ecu/ecu.c#L649)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-OUT-001
+
+link_out shall write, every frame, the cross-channel frame (in control, healthy, AUTONOMOUS, governor on, OEI, failure latched; the engine state, abort reason, relights, fuel demand, governor integrator, governor reference, the own readings and whether each is usable, the start timer in seconds) and the cross-engine frame (in control, delivering power, N1 and torque usable; the engine state, N1, torque, N2 and the engine number), each with the next sequence number, and count them.
+
+- Function: [`link_out`](../../apps/ecu/ecu.c#L724)
+- Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+
+### LLR-ECU-OUT-002
+
+outputs shall set the coil demand to the fuel demand; the DRIVE output and the shut-off valve, starter and igniter outputs (as the engine control commands them) only while the channel drives; the HEALTHY output while healthy; the caution output while the channel is in RUN and its partner has not been healthy for ECU_CAUTION_FRAMES, recording ECU_FLT_PARTNER; then the fault word, the status messages and the link frames.
+
+- Function: [`outputs`](../../apps/ecu/ecu.c#L779)
+- Parent HLRs: [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records), [HLR-ECU-018](SRS-HLR.md#hlr-ecu-018-caution-discrete)
+- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L481), [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+
+### LLR-ECU-INI-001
+
+ecu_init shall clear the channel's data, keep the device registers, start in PBIT and AUTONOMOUS with the engine OFF, the NR reference ECU_NR_REF_AUTO, take the engine number and the channel letter from the pin-programming discretes, take the frame counts of the link and supervision registers as already seen, and drive no output.
+
+- Function: [`ecu_init`](../../apps/ecu/ecu.c#L814)
+- Parent HLRs: [HLR-ECU-002](SRS-HLR.md#hlr-ecu-002-frame), [HLR-ECU-003](SRS-HLR.md#hlr-ecu-003-self-test), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+
+### LLR-ECU-STP-001
+
+ecu_step shall count the frame and toggle the watchdog output, run the self-test, read the sensors, the switches, the links and the lanes' supervision, set the values used, monitor the coil drive, decide the health and what the channel drives, then, in RUN only: driving, run the engine control; in standby with a fresh frame of the partner in control, track it (LLR-ECU-CTL-028); otherwise run the engine control on its own inputs. Last it shall write the outputs.
+
+- Function: [`ecu_step`](../../apps/ecu/ecu.c#L855)
+- Parent HLRs: [HLR-ECU-002](SRS-HLR.md#hlr-ecu-002-frame), [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+
+## apps/ecu/ecu_ctl.c
+
+Source: [apps/ecu/ecu_ctl.c](../../apps/ecu/ecu_ctl.c)
+
+### LLR-ECU-CTL-001
+
+ecu_delivering shall be true for FLY and OEI.
+
+- Function: [`ecu_delivering`](../../apps/ecu/ecu_ctl.c#L26)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-003
+
+A state change shall reset the state timer and the failure counter.
+
+- Function: [`set_state`](../../apps/ecu/ecu_ctl.c#L37)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-004
+
+An abort shall record its reason, record ECU_FLT_START_ABORT with the reason, and change to the given state: MOTOR after fuel has been injected, ABORT otherwise.
+
+- Function: [`abort_start`](../../apps/ecu/ecu_ctl.c#L53)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-005
+
+rate_limit shall return the target when it is within the step of the value, and the value moved by the step toward the target otherwise.
+
+- Function: [`rate_limit`](../../apps/ecu/ecu_ctl.c#L68)
+- Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-006
+
+CRANK shall change to LIGHTOFF when N1 reaches ECU_N1_FUEL_ON; LIGHTOFF to ACCEL at light-off (TOT above ECU_TOT_LIGHTOFF); ACCEL to IDLE when N1 reaches ECU_N1_IDLE_REACHED, with the idle governor integrator set to the present fuel.
+
+- Function: [`start_transitions`](../../apps/ecu/ecu_ctl.c#L87)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-007
+
+A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or when CRANK lasts more than ECU_CRANK_FRAMES (CRANK); to MOTOR when LIGHTOFF lasts more than ECU_LIGHTOFF_FRAMES without light-off (NO_LIGHT), when TOT exceeds ECU_TOT_START_MAX in LIGHTOFF or ACCEL (HOT), when N1 rises by less than ECU_N1_HUNG_RISE in a window of ECU_HUNG_FRAMES of ACCEL (HUNG), or when the start has lasted more than ECU_START_FRAMES (TIMEOUT).
+
+- Function: [`start_transitions`](../../apps/ecu/ecu_ctl.c#L87)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-009
+
+other_data shall be true when the cross-engine frame is fresh and flags its N1 and torque usable.
+
+- Function: [`other_data`](../../apps/ecu/ecu_ctl.c#L140)
+- Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+
+### LLR-ECU-CTL-010
+
+With fresh cross-engine data, FLY shall become OEI in flight when the other engine does not deliver power, or when it is losing power: own torque above ECU_OEI_SPLIT_TQ, the other's below ECU_OEI_SPLIT_SHARE times this engine's and its N1 at least ECU_OEI_SPLIT_N1 below this engine's. OEI shall return to FLY on the ground, or when the other engine delivers power with a torque of at least ECU_OEI_EXIT_SHARE times this engine's.
+
+- Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160)
+- Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+
+### LLR-ECU-CTL-011
+
+Without fresh cross-engine data (OEI by droop), FLY shall become OEI in flight when own torque has been above ECU_AEO_TQ_MAX and N2 below ECU_OEI_DROOP_N2 for ECU_OEI_DROOP_FRAMES; OEI shall return to FLY on the ground, or when N2 is above the reference less ECU_OEI_DROOP_EXIT and own torque below ECU_AEO_TQ_MAX.
+
+- Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160)
+- Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+
+### LLR-ECU-CTL-012
+
+IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN. FLY and OEI: switch IDLE shall give IDLE; switch OFF shall give SHUTDOWN. On entering IDLE or FLY the governor integrator shall be set to the present fuel.
+
+- Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-013
+
+IDLE, FLY and OEI: N1 below ECU_N1_RUNNING_MIN for ECU_FAIL_FRAMES shall give RELIGHT with the fuel demand cleared, counting the attempt, in flight; FAILED with the failure latched and ECU_FLT_ENG_FAIL recorded on the ground. Then the OEI transitions (LLR-ECU-CTL-010, LLR-ECU-CTL-011) apply.
+
+- Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+
+### LLR-ECU-CTL-014
+
+While the idle request is in use, or OEI training selects this engine, a switch at FLY shall be taken as a switch at IDLE.
+
+- Function: [`switch_taken`](../../apps/ecu/ecu_ctl.c#L253)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+
+### LLR-ECU-CTL-015
+
+OFF: a switch at IDLE or FLY with a usable N1 at or above ECU_N1_IDLE_REACHED (an engine already running when this channel starts) shall resume control in the state of the switch: in FLY with the fuel demand at ECU_WF_FF0 + ECU_WF_FF1 x collective and the governor integrator at 0, in IDLE with the fuel demand and the governor integrator at ECU_WF_RESUME_IDLE. Otherwise a switch at IDLE or FLY without the start inhibit and with a usable N1 shall begin a start in CRANK with no fuel, light-off not seen and no abort reason.
+
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-016
+
+RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above ECU_N1_IDLE_REACHED shall give FLY with the governor integrator at 0 when the switch is at FLY, or IDLE with the integrator at the present fuel; more than ECU_RELIGHT_FRAMES, or N1 below ECU_N1_RELIGHT_MIN, shall give FAILED with the failure latched.
+
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+
+### LLR-ECU-CTL-017
+
+SHUTDOWN shall become OFF when N1 falls below ECU_N1_STOPPED, or IDLE when the switch leaves OFF with N1 still at or above ECU_N1_IDLE_REACHED. MOTOR shall become ABORT after ECU_MOTOR_FRAMES, or OFF when the switch is set to OFF. FAILED and ABORT shall become OFF when the switch is set to OFF, clearing the latched failure and the overspeed trip.
+
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-018
+
+On entering FLY or OEI from another state, the governor reference shall start at the present N2 (at most the NR reference in use) and the governor integrator shall be set so that the fuel does not step; the reference shall then move to the NR reference in use at ECU_NR_RAMP per second.
+
+- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L382)
+- Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+
+### LLR-ECU-CTL-019
+
+The fuel shall be the feedforward ECU_WF_FF0 + ECU_WF_FF1 x collective plus a PI loop on N2 toward the governor reference (ECU_K_GOV_P, ECU_K_GOV_I, integrator within +-ECU_GOV_INT_MAX), plus ECU_K_GOV_D times the reference rate less the filtered N2 rate, plus torque sharing when both engines deliver power, the cross-engine data is usable and the other engine's N1 is at least ECU_SHARE_N1_MIN: ECU_K_SHARE x (other torque - own torque), limited to 0..ECU_SHARE_MAX; while the other engine's torque is the higher, the integrator shall also rise by ECU_K_SHARE_I x the difference (at most ECU_SHARE_DIFF_MAX) per second.
+
+- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L382)
+- Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+
+### LLR-ECU-CTL-020
+
+The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1, TOT and torque with the active limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
+
+- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L423)
+- Parent HLRs: [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+
+### LLR-ECU-CTL-021
+
+CRANK and MOTOR shall command the starter only, no fuel. LIGHTOFF shall command starter, ignition and the shut-off valve open, the fuel starting at ECU_WF_START and rising at ECU_WF_START_RAMP per second. ACCEL shall command the starter while N1 is below ECU_N1_STARTER_OFF, ignition, the valve open and fuel rising at ECU_WF_START_RAMP per second, above N1 ECU_ACCEL_N1_IDLE moved toward the idle N1 by ECU_K_IDLE_P x (ECU_N1_IDLE_REF - N1) x ECU_ACCEL_IDLE_GAIN per second.
+
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L489)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-022
+
+IDLE shall command the valve open and govern the fuel to N1 ECU_N1_IDLE_REF by a PI loop (ECU_K_IDLE_P, ECU_K_IDLE_I, integrator within ECU_IDLE_INT_MIN..ECU_IDLE_INT_MAX); in flight while the idle request is in use or OEI training selects this engine, toward ECU_N1_FLT_IDLE.
+
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L489)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-023
+
+FLY and OEI shall command the valve open and the fuel of LLR-ECU-CTL-018 to LLR-ECU-CTL-020. RELIGHT shall command ignition and the valve open without the starter, the fuel starting at ECU_WF_RELIGHT and rising at ECU_WF_RELIGHT_RAMP per second up to ECU_WF_RELIGHT_MAX. OFF, SHUTDOWN, FAILED and ABORT shall command the valve closed, no fuel, no ignition and no starter.
+
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L489)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+
+### LLR-ECU-CTL-024
+
+While running (IDLE, FLY, OEI) the fuel shall change by at most ECU_WF_ACC per second up and ECU_WF_DEC per second down and stay within ECU_WF_MIN_RUN..1; it shall always stay within 0..1. The governor shall be marked off in any state other than FLY and OEI.
+
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L489)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+
+### LLR-ECU-CTL-025
+
+The protection shall be armed while the valve may be open (LIGHTOFF, ACCEL, RELIGHT, IDLE, FLY, OEI), except in flight while the other engine is not known to deliver power (the cross-engine data not fresh, or the other engine not in FLY or OEI), so that it never shuts down the last engine delivering power. Armed, a usable N2 above ECU_N2_TRIP for ECU_N2_TRIP_FRAMES shall latch the trip, record ECU_FLT_OVERSPEED and change the engine to FAILED with the failure latched and the fuel demand cleared.
+
+- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L567)
+- Parent HLRs: [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+
+### LLR-ECU-CTL-026
+
+n2_rate shall update the filtered N2 rate with the difference of two successive N2 values over ECU_DT, filtered with the time constant ECU_NR_DOT_TAU (0 until two values have been seen).
+
+- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L599)
+- Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+
+### LLR-ECU-CTL-027
+
+ecu_control shall update the N2 rate, then the state transitions, the overspeed protection and the fuel demand and discretes, in this order.
+
+- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L616)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+
+### LLR-ECU-CTL-028
+
+ecu_track shall update the N2 rate, take from the partner's frame the engine state (restarting the state timer when it changes), the abort reason, the relight count, the governor reference and integrator and the start timer, set the fuel demand to the metering valve position, mark the governor on in FLY and OEI and the engine lit in any running state, and the failure latched in FAILED; it shall command no discrete.
+
+- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L634)
+- Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+
+## apps/ecu/ecu_faults.h
+
+Source: [apps/ecu/ecu_faults.h](../../apps/ecu/ecu_faults.h)
+
+### LLR-ECU-CAT-001
+
+The ECU_FLT_* codes and ECU_FAULTS shall define every fault of faults/ecu.ini with the code written there, and ECU_FAULTS shall list them in its order with their severity and text. ECU_FAULTS_MAINT shall list the same faults in the same order with their maintenance message.
+
+- Function: [`ECU_FAULTS`](../../apps/ecu/ecu_faults.h#L104)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: *no test yet*
+
+## apps/ecu/ecu_link.c
+
+Source: [apps/ecu/ecu_link.c](../../apps/ecu/ecu_link.c)
+
+### LLR-ECU-LNK-001
+
+ecu_crc8 shall return the CRC-8 of the bytes with the polynomial ECU_CRC_POLY, most significant bit first, from the start value given, without reflection and without final inversion (the start value for no bytes).
+
+- Function: [`ecu_crc8`](../../apps/ecu/ecu_link.c#L17)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-002
+
+ecu_e2e_crc shall return the CRC-8/SAE-J1850 (ecu_crc8 from ECU_CRC_INIT, then XOR ECU_CRC_XOROUT) of the data ID, low byte first, followed by the payload bytes from ECU_E2E_CTR_BYTE to the end; 0 for a payload shorter than ECU_E2E_DATA_BYTE.
+
+- Function: [`ecu_e2e_crc`](../../apps/ecu/ecu_link.c#L40)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-003
+
+ecu_data_id shall return the data object code (DOC + instance) OR the lane shifted left by ECU_E2E_ID_RCI_SHIFT.
+
+- Function: [`ecu_data_id`](../../apps/ecu/ecu_link.c#L62)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-004
+
+ecu_can_id shall return the sender's base plus the data object code (DOC + instance) shifted left by ECU_A825_DOC_SHIFT plus the lane.
+
+- Function: [`ecu_can_id`](../../apps/ecu/ecu_link.c#L74)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-005
+
+ecu_e2e_check shall return ECU_E2E_BAD_CRC for a length other than ECU_CAN_BYTES, an alive counter above ECU_E2E_COUNTER_MAX or a CRC (LLR-ECU-LNK-002) that does not match; otherwise ECU_E2E_INITIAL when no payload was accepted before, ECU_E2E_REPEATED when the counter equals the last accepted one, ECU_E2E_OK when it moved by 1 to ECU_E2E_MAX_DELTA (modulo ECU_E2E_COUNTER_MOD) and ECU_E2E_BAD_SEQ otherwise.
+
+- Function: [`ecu_e2e_check`](../../apps/ecu/ecu_link.c#L89)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-006
+
+ecu_e2e_protect shall write the counter (0 when above ECU_E2E_COUNTER_MAX) into the low nibble of the counter byte, keeping its flags, then the CRC of LLR-ECU-LNK-002 into the CRC byte, and advance the counter, from ECU_E2E_COUNTER_MAX back to 0.
+
+- Function: [`ecu_e2e_protect`](../../apps/ecu/ecu_link.c#L118)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-007
+
+ecu_put_u8 shall write the byte at the writer's position and advance it.
+
+- Function: [`ecu_put_u8`](../../apps/ecu/ecu_link.c#L134)
+- Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-008
+
+ecu_put_u16 shall write the high byte, then the low byte (LLR-ECU-LNK-007).
+
+- Function: [`ecu_put_u16`](../../apps/ecu/ecu_link.c#L146)
+- Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-009
+
+ecu_get_u8 shall return the byte at the reader's position and advance it.
+
+- Function: [`ecu_get_u8`](../../apps/ecu/ecu_link.c#L158)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-010
+
+ecu_get_u16 shall return the next two bytes as high and low byte.
+
+- Function: [`ecu_get_u16`](../../apps/ecu/ecu_link.c#L171)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-011
+
+ecu_code_u shall return the value divided by the LSB, rounded to the nearest count and limited to 0..ECU_U16_MAX.
+
+- Function: [`ecu_code_u`](../../apps/ecu/ecu_link.c#L185)
+- Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-012
+
+ecu_code_s shall return the value divided by the LSB, rounded to the nearest count and limited to -ECU_S16_MAX..ECU_S16_MAX, as a two's complement 16-bit code.
+
+- Function: [`ecu_code_s`](../../apps/ecu/ecu_link.c#L198)
+- Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-013
+
+ecu_value_s shall return the code read as a two's complement 16-bit number times the LSB.
+
+- Function: [`ecu_value_s`](../../apps/ecu/ecu_link.c#L212)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+
+### LLR-ECU-LNK-014
+
+ecu_sup_decode shall give the flags (high nibble of the counter byte), the collective (field 0, unsigned, ECU_SCALE_FRAC), the NR reference (field 1, unsigned, ECU_SCALE_PCT) and the selection word (field 2).
+
+- Function: [`ecu_sup_decode`](../../apps/ecu/ecu_link.c#L225)
+- Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+
+### LLR-ECU-LNK-015
+
+sens_code shall return ECU_U16_NONE for an unusable unsigned reading and ECU_S16_NONE for an unusable signed one; otherwise the code of LLR-ECU-LNK-011 or 012.
+
+- Function: [`sens_code`](../../apps/ecu/ecu_link.c#L243)
+- Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+
+### LLR-ECU-LNK-016
+
+ecu_xch_encode shall write, in the order of docs/icd/engine-bus.md section 2: the sync byte ECU_SYNC_XCH, the sequence number, the flags, the engine state, the abort reason and the relights (one nibble each), the fuel demand (ECU_SCALE_FRAC), the governor integrator (ECU_SCALE_GOV, signed), the N2 reference (ECU_SCALE_PCT), the five readings (LLR-ECU-LNK-015), the start timer, a zero byte, and the CRC-8 from ECU_CRC_INIT of the bytes before it.
+
+- Function: [`ecu_xch_encode`](../../apps/ecu/ecu_link.c#L275)
+- Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+
+### LLR-ECU-LNK-017
+
+ecu_xch_decode shall return false, leaving the output as it is, when the sync byte is not ECU_SYNC_XCH or the CRC-8 of the bytes before the last does not match the last; otherwise it shall give every field of LLR-ECU-LNK-016, a reading coded as "not usable" giving 0 and not usable, and return true.
+
+- Function: [`ecu_xch_decode`](../../apps/ecu/ecu_link.c#L307)
+- Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+
+### LLR-ECU-LNK-018
+
+ecu_xeng_encode shall write, in the order of docs/icd/engine-bus.md section 3: the sync byte ECU_SYNC_XENG, the sequence number, the flags, the engine state, N1 (ECU_SCALE_PCT), torque (ECU_SCALE_PCT, signed), N2 (ECU_SCALE_PCT), the engine number and the CRC-8 from ECU_CRC_INIT of the bytes before it.
+
+- Function: [`ecu_xeng_encode`](../../apps/ecu/ecu_link.c#L352)
+- Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+
+### LLR-ECU-LNK-019
+
+ecu_xeng_decode shall return false, leaving the output as it is, when the sync byte is not ECU_SYNC_XENG or the CRC-8 does not match; otherwise it shall give every field of LLR-ECU-LNK-018 and return true.
+
+- Function: [`ecu_xeng_decode`](../../apps/ecu/ecu_link.c#L376)
+- Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+
+## apps/ecu/ecu_params.h
+
+Source: [apps/ecu/ecu_params.h](../../apps/ecu/ecu_params.h)
+
+### LLR-ECU-PRM-001
+
+ecu_params.h shall define each parameter of params/ecu.ini with the value and type written there, and the compilation shall stop when an integer parameter is outside its min .. max range.
+
+- Function: [`ECU_PARAMS_H`](../../apps/ecu/ecu_params.h#L21)
+- Parent HLRs: [HLR-ECU-001](SRS-HLR.md#hlr-ecu-001-independent-software)
 - Verified by: *no test yet*
 
 ## apps/fcs/include/fcs_act_params.h
@@ -5223,7 +5848,7 @@ fcs_act_input shall also record, from the own channels whose status is fresh and
 
 - Function: [`fcs_act_input`](../../apps/fcs/src/fcs_act.c#L158)
 - Parent HLRs: [HLR-FCS-171](SRS-HLR.md#hlr-fcs-171-actuator-status-acceptance), [HLR-FCS-172](SRS-HLR.md#hlr-fcs-172-cause-of-a-lost-channel), [HLR-HAL-062](SRS-HLR.md#hlr-hal-062-actuator-bus-protocol), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability)
-- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544)
+- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545)
 
 ### LLR-FCS-ACT-015
 
@@ -6693,11 +7318,19 @@ A trip (LLR-FCS-ENG-502) shall change the engine to FAILED with the failure latc
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
 - Verified by: [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306)
 
+### LLR-ECU-FCS-001
+
+send_supervision shall, when the HAL has an ecu_write operation, send the supervision of both engine control units: valid while the input of P1 was read this frame, on ground, the idle request and the collective output from that input, the start inhibit of the health input, the NR reference FCS_ENG_NR_REF and no OEI training.
+
+- Function: [`send_supervision`](../../apps/fcs/src/fcs_engine.c#L519)
+- Parent HLRs: [HLR-FCS-400](SRS-HLR.md#hlr-fcs-400-supervision-of-the-engine-control-units)
+- Verified by: *no test yet*
+
 ### LLR-FCS-ENG-025
 
 The engine process shall read the P0 input (keeping the last accepted one) and the P2 interlocks; without a fresh P0 input it shall hold the fuel demands.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
 - Verified by: *no test yet*
 
@@ -6705,7 +7338,7 @@ The engine process shall read the P0 input (keeping the last accepted one) and t
 
 With a fresh input it shall update each engine's state and fuel and write the engine commands through the HAL.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
 - Verified by: *no test yet*
 
@@ -6713,7 +7346,7 @@ With a fresh input it shall update each engine's state and fuel and write the en
 
 With a fresh input it shall first update the rotor speed rate, the difference of two successive rotor speeds over the frame time filtered with the time constant FCS_ENG_NR_DOT_TAU (0 until two samples have been seen).
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
 - Verified by: *no test yet*
 
@@ -6721,7 +7354,7 @@ With a fresh input it shall first update the rotor speed rate, the difference of
 
 It shall publish to P0 the engine states, whether no engine delivers power, whether one engine is inoperative, the smallest torque margin to the active limit (100 when none delivers power), the smallest TOT and N1 margins to the active limits of the engines delivering power (0 when none does), whether any engine starts, relights or runs, and whether any engine is in a start phase; and publish telemetry with the states, switches, fuel, engine data, abort reasons and relight attempts.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
 - Verified by: *no test yet*
 
@@ -6729,7 +7362,7 @@ It shall publish to P0 the engine states, whether no engine delivers power, whet
 
 It shall publish to P0 whether the tail gearbox speed is monitored (LLR-FCS-DRV-240) and whether it is confirmed below the rotor speed (DTS_TR_SPEED).
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
 - Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637)
 
@@ -6737,7 +7370,7 @@ It shall publish to P0 whether the tail gearbox speed is monitored (LLR-FCS-DRV-
 
 Each frame it shall read the engine monitoring sensors (LLR-FCS-DRV-004) and, with a fresh input, apply the overspeed protection (LLR-FCS-ENG-504) to each engine after its state transitions and before its fuel control; it shall publish the fuel state to P0 and the drive-train telemetry (LLR-FCS-DRV-016) to P3.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L536)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -6745,7 +7378,7 @@ Each frame it shall read the engine monitoring sensors (LLR-FCS-DRV-004) and, wi
 
 An engine exceedance shall be reported only after its condition has held for its persistence (FCP_ENG_TOT_PERSIST for TOT, FCP_ENG_TQ_PERSIST for torque, FCP_ENG_N1_PERSIST for N1) in consecutive monitor frames; any frame without it shall reset the count.
 
-- Function: [`exceeded`](../../apps/fcs/src/fcs_engine.c#L638)
+- Function: [`exceeded`](../../apps/fcs/src/fcs_engine.c#L665)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-119](SRS-HLR.md#hlr-fcs-119-engine-sensor-conditioning-and-exceedance-persistence)
 - Verified by: *no test yet*
 
@@ -6753,7 +7386,7 @@ An engine exceedance shall be reported only after its condition has held for its
 
 The monitoring process shall publish to P2, per engine, the state and whether TOT, torque and N1 exceed the active limits (torque by more than 2 %) with the persistence of LLR-FCS-ENG-101, whether the start aborted (MOTOR or ABORT) and why, whether a relight is in progress and whether a failure is latched; and whether one engine is inoperative, the rotor speed and whether the aircraft is airborne.
 
-- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L665)
+- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L692)
 - Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
 - Verified by: *no test yet*
 
@@ -6761,7 +7394,7 @@ The monitoring process shall publish to P2, per engine, the state and whether TO
 
 It shall then read the transmission and fuel sensors, run the drive-train and fuel monitoring (LLR-FCS-DRV-015) with each engine's running state (IDLE, FLY or OEI), voted N1 and oil pressure, the rotor speed and their validity, and publish the detections and the fuel state to P2.
 
-- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L665)
+- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L692)
 - Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -8503,7 +9136,7 @@ os_events shall read the AZOS event-log entries written since its last check (at
 
 - Function: [`os_events`](../../apps/fcs/src/fcs_health.c#L354)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log), [HLR-FCS-202](SRS-HLR.md#hlr-fcs-202-missed-frame-deadline)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L978)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L979)
 
 ### LLR-FCS-HLT-201
 
@@ -8527,7 +9160,7 @@ ccdl_faults shall set or clear, for each sending lane and CCDL channel, the faul
 
 - Function: [`ccdl_faults`](../../apps/fcs/src/fcs_health.c#L456)
 - Parent HLRs: [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults)
-- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354)
+- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L358)
 
 ### LLR-FCS-HLT-841
 
@@ -8535,7 +9168,7 @@ For each lane, from the actuator view: FLT_MON_TRIP (detail: the lane) shall be 
 
 - Function: [`mon_faults`](../../apps/fcs/src/fcs_health.c#L484)
 - Parent HLRs: [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check)
-- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1035), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1131)
+- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132)
 
 ### LLR-FCS-HLT-842
 
@@ -8599,7 +9232,7 @@ With FCS status available, FLT_BACKUP_ACTIVE (detail: this lane) shall be set wh
 
 - Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back)
-- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L719)
+- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720)
 
 ### LLR-FCS-HLT-010
 
@@ -8663,7 +9296,7 @@ With FCS status available, CBIT shall report the flight-management faults (fms_f
 
 - Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L617)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back)
-- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354)
+- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L358)
 
 ### LLR-FCS-HLT-840
 
@@ -8743,7 +9376,7 @@ BACKUP FCS shall be on while FLT_BACKUP_ACTIVE is active and BACKUP FCS FAIL whi
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L771)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check)
-- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L719)
+- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720)
 
 ### LLR-FCS-CAS-840
 
@@ -8751,7 +9384,7 @@ MON TRIP shall be on while FLT_MON_TRIP is active and MON FAIL while FLT_MON_FAI
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L771)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check)
-- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1035), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1093), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1131)
+- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1094), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1132)
 
 ### LLR-FCS-CAS-830
 
@@ -9079,7 +9712,7 @@ The table shall hold BACKUP FCS as a warning and BACKUP FCS FAIL as a caution.
 
 - Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L364)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check)
-- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544)
+- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545)
 
 ### LLR-FCS-CAS-841
 
@@ -9923,7 +10556,7 @@ ccdl_reject_age shall count down the hold time of the rejected-message indicatio
 
 - Function: [`ccdl_reject_age`](../../apps/fcs/src/fcs_p0_io.c#L45)
 - Parent HLRs: [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults)
-- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354)
+- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L358)
 
 ### LLR-FCS-INP-001
 
@@ -9971,7 +10604,7 @@ The input process shall first age the rejected-message indications of the CCDL l
 
 - Function: [`fcs_proc_input`](../../apps/fcs/src/fcs_p0_io.c#L86)
 - Parent HLRs: [HLR-FCS-010](SRS-HLR.md#hlr-fcs-010-sensor-acquisition-and-exchange), [HLR-FCS-100](SRS-HLR.md#hlr-fcs-100-sensor-input-conditioning), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-171](SRS-HLR.md#hlr-fcs-171-actuator-status-acceptance), [HLR-FCS-172](SRS-HLR.md#hlr-fcs-172-cause-of-a-lost-channel), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-271](SRS-HLR.md#hlr-fcs-271-ride-through-of-supply-interrupts)
-- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354)
+- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L358)
 
 ### LLR-FCS-INP-201
 
@@ -10003,7 +10636,7 @@ A CCDL message shall be accepted as fresh only when the HAL returns it, it passe
 
 - Function: [`ccdl_receive`](../../apps/fcs/src/fcs_p0_io.c#L179)
 - Parent HLRs: [HLR-FCS-010](SRS-HLR.md#hlr-fcs-010-sensor-acquisition-and-exchange), [HLR-FCS-015](SRS-HLR.md#hlr-fcs-015-cross-lane-monitoring), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults)
-- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354), [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L910)
+- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L358), [`t_ccdl_receive_checks`](../../tests/unit/test_fcs.c#L910)
 
 ### LLR-FCS-CCD-002
 
@@ -10179,7 +10812,7 @@ While an own MCE channel is in backup mode (the backup control unit flies the ai
 
 - Function: [`decide_engage`](../../apps/fcs/src/fcs_p0_io.c#L454)
 - Parent HLRs: [HLR-FCS-003](SRS-HLR.md#hlr-fcs-003-lane-state), [HLR-FCS-016](SRS-HLR.md#hlr-fcs-016-lane-self-monitoring-and-output-engagement), [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-272](SRS-HLR.md#hlr-fcs-272-orderly-shutdown-on-loss-of-supply), [HLR-FCS-274](SRS-HLR.md#hlr-fcs-274-restart-in-flight-and-re-engagement), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies)
-- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L690), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L772)
+- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L691), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L773)
 
 ### LLR-FCS-WRP-001
 
@@ -10243,7 +10876,7 @@ The FCS status shall carry the rejected-message indications of every CCDL link a
 
 - Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L594)
 - Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability)
-- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L354)
+- Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L358)
 
 ### LLR-FCS-OUT-241
 
@@ -10259,7 +10892,7 @@ The FCS status and the P0 telemetry shall carry whether an own MCE channel is in
 
 - Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L594)
 - Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability)
-- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544)
+- Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545)
 
 ### LLR-FCS-OUT-801
 

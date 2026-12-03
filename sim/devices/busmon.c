@@ -115,7 +115,7 @@ static const char *const k_bus_kind[BUS_N] = { "ARINC 429 HS", "ARINC 429 HS", "
                                                "ARINC 429 HS", "CAN-A 1 Mbit/s", "CAN-B 500 kbit/s",
                                                "RS-422 HDLC 10 Mbit/s",
                                                "SPI 2 MHz", "SPI 8 MHz", "SPI 1 MHz", "I2C 400 kHz", "I2C board",
-                                               "discretes" };
+                                               "discretes", "CAN-E 500 kbit/s" };
 
 static const char *ssm_text(uint8_t fmt, uint8_t ssm)
 {
@@ -132,7 +132,7 @@ static void id_text(const busmon_rec_t *r, char *s, size_t n)
 {
     if (r->bus <= BUS_WRAP) {
         snprintf(s, n, "%03o", (unsigned)r->id);
-    } else if (r->bus == BUS_CAN || r->bus == BUS_CANB) {
+    } else if (r->bus == BUS_CAN || r->bus == BUS_CANB || r->bus == BUS_CANE) {
         snprintf(s, n, "%08X", (unsigned)r->id);
     } else if (r->bus == BUS_CCDL) {
         snprintf(s, n, "%c ch%u", 'A' + (int)((r->id >> BP_BITS_PER_BYTE) & BP_NIBBLE_MASK),
@@ -181,7 +181,7 @@ static void decode(const busmon_rec_t *r, char *s, size_t n)
                          (unsigned)a429_sdi(w), ssm);
             }
         }
-    } else if (r->bus == BUS_CAN || r->bus == BUS_CANB) {
+    } else if (r->bus == BUS_CAN || r->bus == BUS_CANB || r->bus == BUS_CANE) {
         uint8_t def = 0u, inst = 0u;
         if (r->err) {
             snprintf(s, n, "error frame");
@@ -337,7 +337,7 @@ static void msgs_json(jw_t *j, const world_t *w, uint8_t lane)
     }
     for (def = 0; def < (uint8_t)BC_N; def++) {
         const bus_can_def_t *e = &bus_can_defs[def];
-        const char *bus = buses_bus_names[(e->bus == BP_CAN_A) ? BUS_CAN : BUS_CANB];
+        const char *bus = buses_bus_names[(e->bus == BP_CAN_A) ? BUS_CAN : ((e->bus == BP_CAN_E) ? BUS_CANE : BUS_CANB)];
         for (k = 0; k < e->count; k++) {
             char name[DP_MON_TEXT];
             char info[DP_MON_TEXT] = "";
@@ -455,7 +455,7 @@ size_t busmon_json(void *world, char *buf, size_t cap)
         const hal_sitl_can_hw_t *c = &w->lane[lane].io.hw.can[b];
         jw(&j, "%s{\"name\":\"%s\",\"kbps\":%u,\"tec\":%u,\"rec\":%u,\"bus_off\":%s,\"tx_queue\":%u,"
                "\"load_design\":%.1f}",
-           b ? "," : "", (b == BP_CAN_A) ? "CAN-A" : "CAN-B", (unsigned)(bus_can_bps(b) / DP_BPS_PER_KBPS),
+           b ? "," : "", (b == BP_CAN_A) ? "CAN-A" : ((b == BP_CAN_E) ? "CAN-E" : "CAN-B"), (unsigned)(bus_can_bps(b) / DP_BPS_PER_KBPS),
            (unsigned)c->tec, (unsigned)c->rec, c->bus_off ? "true" : "false", (unsigned)c->tx_n,
            (double)bus_can_load_pct(b));
     }
