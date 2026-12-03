@@ -33,12 +33,16 @@ static void band_reset(band_t *b)
     b->lo = b->hi = heli_nr(&W.heli);
 }
 
+/** EUB_* bits lane A has published of either unit since the last boot(). */
+static unsigned g_ecu_bits;
+
 static void run(double s, band_t *b)
 {
     long n = (long)(s * WORLD_STEPS_PER_S + 0.5);
     while (n-- > 0) {
         world_step(&W);
         sim_tick(&W);
+        g_ecu_bits |= (unsigned)W.lane[0].fcs.p1.status.ecu[0] | (unsigned)W.lane[0].fcs.p1.status.ecu[1];
         if (b != NULL) {
             b->lo = fmin(b->lo, heli_nr(&W.heli));
             b->hi = fmax(b->hi, heli_nr(&W.heli));
@@ -49,6 +53,7 @@ static void run(double s, band_t *b)
 static void boot(heli_reset_t mode, bool authority)
 {
     world_init(&W, "");
+    g_ecu_bits = 0u;
     UT_ASSERT(W.ecu.authority); /* the units drive the fuel metering units by default */
     if (!authority) {
         UT_ASSERT(sim_command(&W, "ecu authority off")); /* the lanes drive, for the "before" figures */
@@ -109,7 +114,7 @@ static void pull(band_t *b)
 /* ---- Cases ------------------------------------------------------------------------------------ */
 
 /* Shadow: the lanes drive; each unit runs its start and governor beside them on the same engine.
-   @verifies HLR-ECU-001 HLR-ECU-005 HLR-ECU-007 HLR-ECU-008 HLR-FCS-400 LLR-ECU-FCS-001 LLR-ECU-BUS-001 */
+   * @verifies HLR-ECU-001 HLR-ECU-005 HLR-ECU-007 HLR-ECU-008 HLR-FCS-400 LLR-ECU-FCS-001 LLR-ECU-BUS-001 */
 static void s_shadow(void)
 {
     ecu_host_stats_t s;
@@ -151,7 +156,7 @@ static void s_shadow(void)
 }
 
 /* Authority: the units drive the fuel metering units; the rotor speed against the lanes driving.
-   @verifies HLR-ECU-008 HLR-ECU-009 HLR-ECU-010 */
+   * @verifies HLR-ECU-008 HLR-ECU-009 HLR-ECU-010 */
 static void s_authority(void)
 {
     band_t lanes_b, ecu_b, b;
@@ -183,7 +188,7 @@ static void s_authority(void)
 }
 
 /* The three lanes halt: no supervision; each unit governs alone on its own lever.
-   @verifies HLR-ECU-006 HLR-ECU-018 */
+   * @verifies HLR-ECU-006 HLR-ECU-018 */
 static void s_lanes_silent(void)
 {
     band_t b, rev;
@@ -226,7 +231,7 @@ static void s_lanes_silent(void)
 }
 
 /* A channel lost in flight, then both.
-   @verifies HLR-ECU-012 HLR-ECU-013 HLR-ECU-014 HLR-ECU-018 */
+   * @verifies HLR-ECU-012 HLR-ECU-013 HLR-ECU-014 HLR-ECU-018 */
 static void s_changeover(void)
 {
     band_t b;
@@ -271,7 +276,7 @@ static void s_changeover(void)
 }
 
 /* The lanes read the units' status on the engine bus.
-   @verifies HLR-ECU-015 LLR-ECU-BUS-002 */
+   * @verifies HLR-ECU-015 LLR-ECU-BUS-002 */
 static void s_status(void)
 {
     hal_t *h;
@@ -387,7 +392,7 @@ static void to_ground_idle(void)
    ground start, one engine inoperative in the cruise, a blow-out in the hover and in a low hover
    with its relight. The figures of pull request 1 (lanes governing, the collective limit of then)
    are in docs/design/engine-control-units.md section 10.
-   @verifies HLR-ECU-007 HLR-ECU-008 HLR-ECU-009 HLR-ECU-010 HLR-FCS-401 HLR-FCS-406 */
+   * @verifies HLR-ECU-007 HLR-ECU-008 HLR-ECU-009 HLR-ECU-010 HLR-FCS-401 HLR-FCS-406 LLR-ECU-CTL-029 LLR-FCS-ENG-602 LLR-FCS-GUI-406 */
 static void s_figures(void)
 {
     int a, k;
@@ -473,7 +478,7 @@ static void s_figures(void)
 /* The pre-flight test of the reversion at ground idle: the lamp for 3 s without a caution, the N1
    dip, no fuel step; an abort by the lever; FLY selected before the test: the advisory, cleared
    by 15 s at IDLE.
-   @verifies HLR-ECU-016 HLR-ECU-017 HLR-ECU-020 HLR-ECU-021 HLR-FCS-402 HLR-FCS-405 */
+   * @verifies HLR-ECU-016 HLR-ECU-017 HLR-ECU-020 HLR-ECU-021 HLR-FCS-402 HLR-FCS-405 */
 static void s_reversion_test(void)
 {
     seen_t s;
@@ -505,6 +510,10 @@ static void s_reversion_test(void)
     UT_ASSERT(!has_cas(0, CAS_ENG1_REV_UNTESTED) && !has_cas(0, CAS_ENG2_REV_UNTESTED));
     UT_ASSERT(!has_cas(0, CAS_ENG1_ECU) && !has_cas(0, CAS_ENG1_REV_FAIL) && !has_cas(0, CAS_ENG1_FUEL_REV));
     UT_EQ(chan(0, 0)->rev.skipped, 0u);
+    /* from power-up through the start, the test and the run-up: no alert condition of the units
+       at any step (no nuisance at power-up), only "heard" and the test's hold-off */
+    UT_EQ(g_ecu_bits & (EUB_FUEL_REV | EUB_REV_FAIL | EUB_CHANNEL | EUB_NO_LANE | EUB_UNTESTED), 0u);
+    UT_EQ(g_ecu_bits & (EUB_HEARD | EUB_TEST), EUB_HEARD | EUB_TEST);
 
     /* the lever raised 1 s into the test of engine 1: the coil current is back in the same frame */
     to_ground_idle();
@@ -539,12 +548,22 @@ static void s_reversion_test(void)
     W.ck.eng_sw[0] = W.ck.eng_sw[1] = HAL_ENG_SW_FLY;
     run(20.0, NULL);
     UT_ASSERT(!has_cas(0, CAS_ENG1_REV_UNTESTED) && !has_cas(0, CAS_ENG2_REV_UNTESTED));
+    /* shutdown: the engines run down and the units lose their alternators; no alert of the units
+       and no lamp on the way */
+    g_ecu_bits = 0u;
+    W.ck.eng_sw[0] = W.ck.eng_sw[1] = HAL_ENG_SW_OFF;
+    for (e = 0; e < 600u; e++) {
+        run(0.1, NULL);
+        UT_ASSERT(!W.ecu.lamp[0].fuel_rev && !W.ecu.lamp[1].fuel_rev && !W.ecu.lamp[0].ecu && !W.ecu.lamp[1].ecu);
+    }
+    UT_ASSERT(W.heli.eng[0].n1 < 10.0 && W.heli.eng[1].n1 < 10.0);
+    UT_EQ(g_ecu_bits & (EUB_FUEL_REV | EUB_REV_FAIL | EUB_CHANNEL | EUB_NO_LANE | EUB_UNTESTED), 0u);
 }
 
 /* The three ways the test fails, each on engine 1 with engine 2 passing: the transfer valve stuck
    (N1 falls: coil current back at once), its lamp line open (no report: the lamp never lit), the
    valve staying on the reversion governor (the full caution when the test ends).
-   @verifies HLR-ECU-017 HLR-ECU-018 HLR-ECU-020 HLR-FCS-402 HLR-FCS-403 */
+   * @verifies HLR-ECU-017 HLR-ECU-018 HLR-ECU-020 HLR-FCS-402 HLR-FCS-403 */
 static void s_reversion_failures(void)
 {
     static const char *const kind[] = { "revstuck", "revline", "revheld" };
@@ -593,7 +612,7 @@ static void s_reversion_failures(void)
 
 /* The alerts with the lanes alive and with the lanes silent: a channel lost, both channels lost
    (the metering unit reverts, at FLY with droop), the engine switch to IDLE on the reversion.
-   @verifies HLR-ECU-016 HLR-ECU-018 HLR-ECU-020 HLR-FCS-401 HLR-FCS-402 HLR-FCS-404 */
+   * @verifies HLR-ECU-016 HLR-ECU-018 HLR-ECU-020 HLR-FCS-401 HLR-FCS-402 HLR-FCS-404 LLR-FCS-ENG-600 LLR-FCS-ENG-601 LLR-FCS-ENG-610 LLR-FCS-ENG-611 LLR-FCS-ENG-612 LLR-FCS-CAS-850 LLR-FCS-CAS-851 */
 static void s_alerts(void)
 {
     seen_t s;

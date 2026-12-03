@@ -776,7 +776,8 @@ static azos_bool exceeded(azos_u16 *n, azos_bool cond, azos_u32 limit)
  * @llr LLR-FCS-ENG-611 CHANNEL shall be set when, for FCP_ECU_CH_PERSIST, a channel has been not
  *      heard or not healthy with the other heard, or neither has been heard with the engine
  *      published as running; NO_LANE when the channel in control has
- *      reported that it hears no lane for FCP_ECU_LANES_PERSIST. On the ground only: REV_FAIL
+ *      reported that it hears no lane for FCP_ECU_LANES_PERSIST while this lane's own input is
+ *      fresh (it sends a valid supervision). On the ground only: REV_FAIL
  *      while a channel reports the reversion test failed; UNTESTED when, for
  *      FCP_ECU_UNTESTED_PERSIST, the engine switch is at FLY, the engine is published as running, a
  *      channel is heard and none reports the test passed or failed.
@@ -811,7 +812,7 @@ static azos_u8 ecu_monitor(fcs_p1_t *p1, azos_u8 i)
     if (exceeded(&v->n[EUP_CHANNEL], silent || (heard && (!v->healthy[0] || !v->healthy[1])), FCP_ECU_CH_PERSIST)) {
         bits |= EUB_CHANNEL;
     }
-    if (exceeded(&v->n[EUP_NO_LANE], v->unit && v->autonomous, FCP_ECU_LANES_PERSIST)) {
+    if (exceeded(&v->n[EUP_NO_LANE], v->unit && v->autonomous && p1->in_ok, FCP_ECU_LANES_PERSIST)) {
         bits |= EUB_NO_LANE;
     }
     if (exceeded(&v->n[EUP_UNTESTED],

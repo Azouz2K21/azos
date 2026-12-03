@@ -1268,7 +1268,7 @@ static void s_rev_landings(void)
 
 /* ENG n ECU while the backup control unit flies: "no lane heard" is folded into BACKUP FCS (its
    cause is already announced); a lost channel still shows.
-   @verifies HLR-FCS-404 */
+   * @verifies HLR-FCS-404 */
 static void s_ecu_backup_alerts(void)
 {
     boot(FP_HOVER);

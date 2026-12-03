@@ -2410,7 +2410,7 @@ hal_status_t hal_sitl_engine_write(void *ctx, const hal_engine_cmd_t *cmd)
  *      and filter-bypass flags from engine data 2 of that engine, and return HAL_OK when engine data 3 is valid with the
  *      data-valid flag and engine data 2 with the monitoring-valid flag (LLR-HAL-BUS-128), and
  *      HAL_E_INVALID otherwise.
- * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-061
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-061, HLR-ECU-016
  */
 hal_status_t hal_sitl_engine_mon_read(void *ctx, azos_u8 eng, hal_engine_mon_t *out)
 {

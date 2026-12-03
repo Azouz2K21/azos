@@ -381,10 +381,13 @@ basic event of the FTA (CM-ECU, level A), answered by the reversion.
 
 ## 10 What was measured
 
-Pull request 1, on the simulator (`ecu authority off` is the default; the figures with the units in
-control use `ecu authority on`). Rotor speed is NR in percent.
+On the simulator. Rotor speed is NR in percent. Sections 10.1 to 10.3 are pull request 1 (the
+lanes drove by default, the units with `ecu authority on`); section 10.4 is pull request 2 (the
+units drive by default; `ecu authority off` gives the "before").
 
-**Shadow** (`engine control units: shadow beside the lanes, ground start, hover, cruise`). The lanes
+### 10.1 Shadow, rotor speed, channels (pull request 1)
+
+**Shadow** (`engine control units: shadow beside the lanes, ground start, hover, cruise`; since pull request 2 with `ecu authority off`). The lanes
 drive; the units run their own start and governor on the same engines. Every channel reaches FLY
 by itself in the ground start, without an abort. The fuel demand of the channel in control against
 what the lanes meter, while the engine delivers power:
@@ -419,9 +422,78 @@ unit on its own governor for those 20 ms, rotor 99.96 to 100.04 %; B's caution d
 Both restarted: B takes the running engine back without a start, rotor 99.90 to 100.36 %. In the
 unit tests (a simple N2 model) the fuel step at a change-over is 0.0001.
 
-**OEI.** The OEI logic of the units (cross-engine link, and by N2 droop without it) is tested in
-`tests/unit/test_ecu.c`; the closed-loop OEI figures come with pull request 2, when the engine
-scenarios run against the units.
+### 10.4 The units in control (pull request 2)
+
+All engine scenarios, the backup landings and the full suites pass with the units driving. Three
+things had to change in the unit and the lanes to get there; each is a finding:
+
+| Found by | What happened | Change |
+| --- | --- | --- |
+| `engine switch: FLY to IDLE through neither contact` | the hard-wired shut-off closed the valve in the 5 ms transit of the switch | the hold time of the valve's solenoid on that path (100 ms, assumed). Switch at OFF to valve shut: **100.0 ms** (97.5 ms with the lanes): the unit's debounce and the hold run side by side, not one after the other |
+| `engine blow-out in a hover: automatic relight` | a relit engine took 8 s to pick up load (10.7 m lost): its governor reference ramped from its own N2 (70 %) at the run-up rate | while its own torque is below 10 % the unit governs on the rotor speed (the other engine's N2), as P1 did with the voted NR (section 5) |
+| the same, and `blow-out in a low hover` | 6.1 m lost against 4.0 m, lowest height from 10 m 5.5 m against 7.4 m: the unit holds the remaining engine closer to its OEI torque limit (127.8 % on average against 126 %, limit 128 %); the lanes' collective limit then saw no torque margin and held the collective back, the rotor recovered to 99.4 to 100 % and the aircraft sank | while the units control every engine that delivers power, the collective limit follows the rotor speed only (HLR-FCS-406): the unit owns the torque topping, the lanes no longer limit it a second time, and the rotor is allowed to sag to its droop limit (98 %), as a pilot would use it. The torque lowers the limit only beyond 3 % over its limit. Decided by the project lead: one rule whatever the number of engines. A slower topping gain (0.0032) was tried and changed nothing |
+| `hot and high: lever through the soft stop and back` | the same double limiting with all engines: the collective was held at the torque limit in the pull, and the torque dipped to 43 % when the lever came back (the scenario asks 45 %) | the same rule (HLR-FCS-406); the scenario passes unchanged |
+
+**Rotor speed, before and after.** "Before": the lanes governing (pull request 1). "After": the
+units governing, with the collective limit of HLR-FCS-406 (the rotor speed, not the torque margin).
+
+| Case | Before | After |
+| --- | --- | --- |
+| Ground start to FLY: rotor peak; torque peak; TOT peak | 101.98; 40.5 %; 699 C | 101.95; 38.2 %; 699 C |
+| Governed on the ground after the start, 10 s | 99.95 to 100.11 | 99.96 to 100.08 |
+| Engine 1 out in the cruise, 18 s | 97.72 to 100.83, 0.3 m lost | 97.72 to 100.81, 0.3 m lost |
+| Engine 1 blow-out (0.2 s) in the hover at 30 m, relight, 15 s | 96.92 to 102.26, **4.0 m** lost | 96.94 to 102.41, **3.3 m** lost |
+| The same at 10 m, 20 s | 97.18 to 102.26, lowest height **7.4 m** | 97.21 to 102.40, lowest height **8.0 m** |
+| Backup landing from the hover (three lanes halt) | 99.7 to 106.9 (reversion) | 98.3 to 101.7 |
+| Backup landing from the approach (three lanes halt) | 96.1 to 103.4 (reversion) | 98.4 to 101.7 |
+| Backup landing from the cruise (guarded switch, lanes alive) | 97.8 to 102.0 | 97.8 to 101.9 |
+| Backup landing from the cruise, three lanes halted | - | 97.4 to 101.7 |
+| Lever through the soft stop for 8 s and back, 30 deg C, 2000 m, all engines: rotor when the lever comes back; its peak in the 3 s after; lowest torque; lowest collective; height at the return; height lost | 97.8; 99.4; 55 %; 0.52; 80.1 m; 0.0 m | 98.7; 100.5; 57 %; 0.52; 81.3 m; 0.0 m |
+
+**Considered and not kept: the torque-margin limit left as it was with all engines.** With the
+units governing and the collective limit of before (the torque margin), the same pull gave:
+rotor 100.3 % when the lever came back (no sag in the pull: the units hold the engines 0.5 %
+under the torque limit against 2.9 %, so the limit held the collective), then an overshoot to
+101.6 % and the torque down to 43 % for 3 s; collective not below 0.50; 80.4 m; no height lost;
+rotor 99.8 to 100.4 % from 5 s on. No rotor droop in an overpull is its merit; against it, the
+pilot who pulls through the soft stop does not get what the aircraft has left, the torque is
+limited twice, and the scenario's 45 % was not met. The project lead chose one rule
+(HLR-FCS-406). The figures are kept here for a later handling review.
+
+The intermediate state, the units governing with the collective limit as it was: blow-out at 30 m
+96.94 to 101.48 with 6.1 m lost; at 10 m lowest height about 5.5 m.
+
+**Both units lost as well: the reversion governors** (HLR-ECU-016; `backup: landings with both
+engine control units lost`). The three lanes halted and the four channels halted, the backup unit
+flying, both FUEL REV lamps and MASTER CAUTION lit by the annunciator:
+
+| Landing | Rotor | Limit |
+| --- | --- | --- |
+| From the hover | 99.7 to 106.9 | 94 to 110 |
+| From the cruise | 96.6 to 104.1 | 94 to 110 |
+| From the approach | 96.3 to 103.5 | 94 to 110 |
+
+In the hover with both units lost and the lanes silent: 99.92 to 100.07 %; ENG 1 then set to IDLE
+on the reversion: its flow held (not raised), engine 2 holds the rotor, 100.01 to 100.02 %; OFF
+shuts it down.
+
+**Pre-flight reversion test** (`pre-flight reversion test, lamp without caution`): both units test
+10 s after ground idle. Lamp lit 3.00 s per engine, MASTER CAUTION never, no CAS line. **N1 dip:
+0.00 % (ENG 1) and 0.11 % (ENG 2)**, N1 between 69.89 and 70.28 %; no fuel step at the end. The
+model's reversion holds the idle flow exactly, so the dip says little about a real unit: it is
+recorded at every test for trend. Failures (`reversion test failures`):
+
+| Injected | Result |
+| --- | --- |
+| Transfer valve stuck (`revstuck`) | N1 fell to 57.5 %: coil current back at the 60 % floor, the engine stayed in IDLE and recovered to 70 %; ENG 1 REV FAIL, ENG 1 ECU lamp |
+| Lamp line open (`revline`) | no report after 0.5 s: failed, the lamp never lit; ENG 1 REV FAIL |
+| Valve stays on reversion (`revheld`) | failed 0.5 s after the test; hold-off ended at 3.50 s: ENG 1 FUEL REV with MASTER CAUTION, and ENG 1 REV FAIL |
+
+**Alerts** (`alerts with the lanes alive and silent`, `ENG n ECU folded into BACKUP FCS`): a
+channel halted: the unit's lamp after 0.2 s, ENG 1 ECU in the three lanes after 1.0 to 1.3 s;
+both halted: ENG 1 FUEL REV within 0.2 s; a unit that hears no lane: ENG 2 ECU after 1.0 to 1.4 s,
+no lamp, and not while BACKUP FCS is on. FLY selected before the test: ENG n REV UNTESTED on the
+ground, no master lamp, cleared after 15 s at IDLE.
 
 ## 11 Delivery
 
@@ -432,12 +504,27 @@ message (HLR-FCS-400); `sim/ecu_host.c` with failures and the selection hardware
 shadow by default, in control with `ecu authority on`; unit tests and the shadow and authority
 scenarios; parameters, fault codes, requirements, robustness rows.
 
-**Pull request 2** (authority and safety): the units in control by default; P1 of the lanes
-reduced to supervision (the engine state for P0 and P2 from the units' status, the exceedance
-monitors on the EIU data); the reversion of section 8 in the fuel metering unit model with its
-transfer valve switch, the pre-flight test and the alerts of section 8.1 (agreed with the project
-lead), the engine annunciator lamps and their test with the lanes silent, advice entries and aural
-clips; all engine scenarios and the backup landings against the new split, with the NR figures
-before and after (cruise, hover, OEI, backup landings) sent to the project lead; FHA
-SFC-31, FTA event FMU and a new event for the units' common software, the software FHA open item
-6, the options note (G3), the verification matrix, CAS advice.
+**Pull request 2** (authority and safety, delivered): the units in control by default; P1 of the
+lanes as supervisor (section 4.1: the engine state for P0 and P2 from the units' status, the
+exceedance monitors on the engine interface unit's data); the reversion of section 8 in the fuel
+metering unit model with its transfer valve switch, the pre-flight test, the engine annunciator
+and the four alerts of section 8.1 with their advice entries and aural clips (the advisory has
+none); the tests with the lanes silent; all engine scenarios and the backup landings against the
+new split with the figures of section 10.4; the collective limit with the units in control
+(HLR-FCS-406); FHA SFC-31, FTA events FMU, ECU and CM-ECU, the software FHA open item 6, the
+options note (G3 reduced), the verification matrix.
+
+**Left open** (a pull request 3, and a supplier):
+
+1. P1 still carries the old engine control law as its model of the engine (section 4.1), with
+   its requirements (HLR-FCS-049 to 059, 155, 156) and its engine command message on CAN-B, which
+   no fuel metering unit takes. Replace it by a state observer (running, delivering, failed from
+   N1, the switch and the other engine) and retire the law, its parameters and the message.
+2. The simulator's `ecu authority off` goes with it; the "before" figures are then history.
+3. The engine annunciator lamps are in the simulator's state and events only: no lamp is drawn in
+   the ground station or the image generator. With the lanes silent the crew of the simulator
+   sees MASTER CAUTION and the event log.
+4. The reversion governor, the transfer valve, the solenoid hold and the annunciator timer are
+   assumed ([assumed-data.md](assumed-data.md)): the engine supplier's to confirm.
+5. The count of starts without a reversion test is lost at a power cycle (no non-volatile store).
+6. OEI training has no cockpit control (not approved); the function is in the units.

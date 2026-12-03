@@ -1286,7 +1286,7 @@ Header `apps/fcs/include/fcs_guid_params.h`; domain airborne, DAL A; 98 paramete
 | `GUI_RATE_ROLL_DEG` | `40.0f` |  | azos_f32 | deg/s | 0 .. 100 | design: control-law-design.md 3.3 | reviewed | Roll rate command at full lateral cyclic in DEGRADED law |
 | `GUI_TQ_MARGIN_LIM` | `15.0f` |  | azos_f32 | % | 0 .. 100 | design: control-law-design.md 5.8 | reviewed | Engine torque margin below which the collective limit follows the present collective |
 | `GUI_K_TQ_COLL` | `0.0005f` |  | azos_f32 | 1/% | 0 .. 0.01 | design: control-law-design.md 5.8 | reviewed | Collective the limit allows above the present collective per % of torque margin, per frame |
-| `GUI_TQ_OEI_OVER` | `3.0f` |  | azos_f32 | % | 1 .. 10 | design: docs/design/engine-control-units.md section 10 (measured) | reviewed | One engine inoperative with the engine control unit limiting the torque: torque above the active limit beyond which the collective limit lowers |
+| `GUI_TQ_UNIT_OVER` | `3.0f` |  | azos_f32 | % | 1 .. 10 | design: docs/design/engine-control-units.md section 10.4 (measured) | reviewed | With the engine control units limiting the torque: torque above the active limit beyond which the collective limit lowers |
 | `GUI_NR_DROOP` | `98.0f` |  | azos_f32 | % | 80 .. 100 | design: control-law-design.md 5.8 | reviewed | Rotor speed below which, airborne and outside autorotation, the collective limit lowers |
 | `GUI_K_NR_COLL` | `0.0002f` |  | azos_f32 | 1/% | 0 .. 0.01 | design: control-law-design.md 5.8 | reviewed | Collective the limit takes off per % of rotor speed below GUI_NR_DROOP, per frame |
 | `GUI_COLL_MAX_MIN` | `0.05f` |  | azos_f32 | - | 0 .. 1 | design: control-law-design.md 5.8 | reviewed | Lowest collective limit |

@@ -1156,7 +1156,9 @@ static void engine_commands(world_t *w)
             /* held */
         }
         driven = w->ecu.authority ? engine_ecu(w, e) : (n > 0u);
-        /* the transfer valve: spring-loaded to the reversion governor when no coil is energised */
+        /* the transfer valve: spring-loaded to the reversion governor when no coil is energised.
+           It is moved by fuel pressure: it goes there only with the engine running, and stays
+           until a channel drives again */
         bool held = w->ecu.fmu_fault[e] == (uint8_t)FMUF_HELD && w->ecu.rev[e];
         if (driven && !held) {
             w->ecu.rev[e] = false;

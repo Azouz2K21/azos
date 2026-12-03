@@ -460,6 +460,42 @@
    "text": "MON FAIL",
    "level": "caution",
    "words": "mon fail"
+  },
+  {
+   "clip": "eng-1-fuel-rev",
+   "text": "ENG 1 FUEL REV",
+   "level": "caution",
+   "words": "engine one fuel rev"
+  },
+  {
+   "clip": "eng-2-fuel-rev",
+   "text": "ENG 2 FUEL REV",
+   "level": "caution",
+   "words": "engine two fuel rev"
+  },
+  {
+   "clip": "eng-1-rev-fail",
+   "text": "ENG 1 REV FAIL",
+   "level": "caution",
+   "words": "engine one rev fail"
+  },
+  {
+   "clip": "eng-2-rev-fail",
+   "text": "ENG 2 REV FAIL",
+   "level": "caution",
+   "words": "engine two rev fail"
+  },
+  {
+   "clip": "eng-1-ecu",
+   "text": "ENG 1 ECU",
+   "level": "caution",
+   "words": "engine one ecu"
+  },
+  {
+   "clip": "eng-2-ecu",
+   "text": "ENG 2 ECU",
+   "level": "caution",
+   "words": "engine two ecu"
   }
  ]
 }

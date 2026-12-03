@@ -93,7 +93,6 @@ typedef struct {
     ecu_lamps_t lamp[HAL_ENGINES];  /**< The engine annunciator. */
     bool master_caution;       /**< The engine annunciator's input of MASTER CAUTION. */
     bool tested[HAL_ENGINES];  /**< The simulator started with this engine running: its start, and the reversion test in it, are taken as done. */
-    double n1_min[HAL_ENGINES]; /**< Lowest N1 of each engine while its transfer valve was on reversion on the ground (verification). */
 } ecu_host_t;
 
 /** Comparison of the units with the lanes since the last ecu_host_stats_take(), over every world. */

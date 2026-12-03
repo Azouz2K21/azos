@@ -168,13 +168,6 @@ static void annunciator(world_t *w)
         l->fuel_rev = rev;
         l->ecu = ecu;
         mc = mc || (rev && !l->hold) || ecu;
-        if (w->ecu.rev[e] && w->heli.wow && w->heli.eng[e].n1 < w->ecu.n1_min[e]) {
-            w->ecu.n1_min[e] = w->heli.eng[e].n1;
-        } else if (!w->ecu.rev[e]) {
-            w->ecu.n1_min[e] = w->heli.eng[e].n1;
-        } else {
-            /* kept */
-        }
     }
     w->ecu.master_caution = mc;
 }

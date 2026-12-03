@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->384<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->218<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->295<!--/n--> at DAL A, <!--n:hlr_dal:B-->64<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->394<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->224<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->305<!--/n--> at DAL A, <!--n:hlr_dal:B-->64<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -4901,9 +4901,11 @@ for comparison).
 
 - **Requirement:** A lane shall raise FLT_ECU_CHANNEL (detail: the engine) when, for
   FCP_ECU_CH_PERSIST (1 s), a channel of the engine's unit has been not heard or not healthy with
-  the other heard, or neither has been heard with the engine running, and FLT_ECU_NO_LANE when the channel in control has reported for FCP_ECU_LANES_PERSIST
-  (1 s) that it hears no lane. The caution ENG n ECU shall be on while FLT_ECU_CHANNEL is active,
-  or while FLT_ECU_NO_LANE is active and BACKUP FCS is not on.
+  the other heard, or neither has been heard with the engine running. It shall raise
+  FLT_ECU_NO_LANE when the channel in control has reported for FCP_ECU_LANES_PERSIST (1 s) that
+  it hears no lane while the lane itself sends a valid supervision. The caution ENG n ECU shall be
+  on while FLT_ECU_CHANNEL is active, or while FLT_ECU_NO_LANE is active and BACKUP FCS is not
+  on.
 - **Rationale:** One channel left means the next failure puts the engine on its reversion
   governor. A unit that hears no lane governs alone without the idle request and the start
   inhibit. While the backup control unit flies, the loss of the lanes is already announced
@@ -4923,17 +4925,19 @@ for comparison).
 - **Allocation:** P1, P2
 - **DAL:** A
 
-### HLR-FCS-406 Collective limiting with one engine inoperative
+### HLR-FCS-406 Collective limiting with the engine control units
 
-- **Requirement:** With one engine inoperative and every engine that delivers power controlled by
-  its engine control unit, the collective limit of HLR-FCS-040 shall not follow the torque margin:
-  the rotor speed term of that limit applies alone, and the torque only lowers the limit when it
-  exceeds the active limit by more than GUI_TQ_OEI_OVER (3 %). With all engines operating, or
-  with an engine not controlled by its unit, the limit of HLR-FCS-040 is unchanged.
-- **Rationale:** The unit holds the remaining engine at its OEI torque limit; a collective limit
-  that waits for a torque margin then never lets the collective come up, the rotor recovers to
-  100 % and the aircraft sinks (measured: 6.1 m lost in a hover engine failure against 4.0 m). A
-  pilot trades rotor speed for height down to the droop limit; so does the limit now. Asked for by
-  the project lead with the authority of the units.
+- **Requirement:** While every engine that delivers power is controlled by its engine control
+  unit, the collective limit of HLR-FCS-040 shall not follow the torque margin: the rotor speed
+  term of that limit applies alone, and the torque only lowers the limit when it exceeds the
+  active limit by more than GUI_TQ_UNIT_OVER (3 %). With an engine not controlled by its unit
+  (its unit not heard), the limit of HLR-FCS-040 is unchanged.
+- **Rationale:** The unit owns the torque topping: it holds an engine at its limit, so a
+  collective limit that waits for a torque margin on top of it limits twice. Measured with the
+  units and the old limit: in a hover engine failure the collective was held back, the rotor
+  recovered to 100 % and the aircraft lost 6.1 m against 4.0 m; in a pull through the soft stop
+  the pilot did not get what the aircraft had left. A pilot trades rotor speed for height down to
+  the droop limit; so does the limit. One rule whatever the number of engines: decided by the
+  project lead with the authority of the units.
 - **Allocation:** P0, P1
 - **DAL:** A

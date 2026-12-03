@@ -1391,6 +1391,14 @@ near the ground, and a collective limit.
 commands (the inverse of the mixing) and then:
 
 - if the torque margin $m$ (in %) is below 15: $c_{max} = c + 0.0005\,m$, otherwise $c_{max} = 1$;
+- **with the engine control units in control of every engine that delivers power** (HLR-FCS-406,
+  since 2026-12-03; the normal case): the line above does not apply; only for a torque more than
+  `GUI_TQ_UNIT_OVER` (3 %) above its limit, $c_{max} = c + 0.0005\,(m + 3)$. The unit owns the
+  torque topping and holds an engine at its limit, so there is never a margin to wait for: the
+  rotor speed term below limits the collective alone and lets the rotor sag to its droop limit,
+  as a pilot would use it. The line above remains for an engine whose unit is not heard (on its
+  reversion governor nothing else limits its torque). Measured:
+  [engine-control-units.md](engine-control-units.md) section 10.4;
 - if airborne, not in autorotation and NR below `GUI_NR_DROOP` (98 %):
   $c_{max} \leftarrow \min\big(c_{max},\ c - 0.0002\,(98 - NR)\big)$;
 

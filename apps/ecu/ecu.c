@@ -646,7 +646,7 @@ static azos_u16 fault_word(const ecu_t *u)
  *      written. Status 2 shall carry whether the reversion test has passed since power-up and
  *      whether it failed, and its information word whether the transfer valve reports the
  *      reversion and whether the test runs.
- * @trace HLR-ECU-015, HLR-ECU-017
+ * @trace HLR-ECU-015, HLR-ECU-016, HLR-ECU-017
  */
 static void status(ecu_t *u)
 {
@@ -786,7 +786,7 @@ static void link_out(ecu_t *u)
  *      the HEALTHY output while healthy; the caution output while the channel is in RUN and its
  *      partner has not been healthy for ECU_CAUTION_FRAMES (recording ECU_FLT_PARTNER) or while
  *      the reversion test has failed; then the fault word, the status messages and the link frames.
- * @trace HLR-ECU-013, HLR-ECU-015, HLR-ECU-017, HLR-ECU-018
+ * @trace HLR-ECU-013, HLR-ECU-015, HLR-ECU-017, HLR-ECU-018, HLR-ECU-020
  */
 static void outputs(ecu_t *u)
 {

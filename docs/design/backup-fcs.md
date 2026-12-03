@@ -15,7 +15,7 @@ software except for their control laws.
 | What the lanes do: stand down, alerts | `apps/fcs/src/fcs_act.c`, `fcs_p0_io.c`, `fcs_health.c` |
 | Common fault of the three lanes (failure injection) | `sim/world.c` (`world_common_fault`), `sim/devices/dev_can.c` |
 | Requirements | HLR-BCU-001 to HLR-BCU-012, HLR-FCS-279, HLR-FCS-280, HLR-HAL-082 |
-| Engines without the lanes (simulator, assumed) | `sim/world.c` (`engine_reversion`), `params/sim_world.ini` |
+| Engines without the lanes | the engine control units ([engine-control-units.md](engine-control-units.md)); behind them the reversion governors, assumed: `sim/world.c` (`engine_reversion`), `params/sim_world.ini` |
 | Tests | `tests/unit/test_bcu.c`, `tests/unit/test_act.c` (`t_mce_backup`), `tests/scenarios/test_backup_scenarios.c` |
 
 Demonstration project: the architecture follows published practice for fly-by-wire aircraft with
@@ -24,7 +24,7 @@ a dissimilar backup, but no part of it has been reviewed by an authority.
 ## 1 Why, and what "dissimilar" means here
 
 The three lanes vote, so one wrong lane is outvoted. They cannot outvote an error they share.
-The lanes' control laws are three different implementations, but that is <!--n:loc_laws sp-->1 335<!--/n--> of the <!--n:loc_lanes sp-->32 022<!--/n--> lines
+The lanes' control laws are three different implementations, but that is <!--n:loc_laws sp-->1 335<!--/n--> of the <!--n:loc_lanes sp-->32 264<!--/n--> lines
 each lane runs; the kernel, the HAL drivers, the voting, the modes, the mission functions and the
 health monitoring are the same code three times.
 
@@ -40,7 +40,7 @@ The backup control unit (BCU) shares none of it:
 | Data from other computers | CCDL, votes | none; from the MCE only "is a lane driving you" and the ram position |
 | Path to the actuators | CAN-A to its own MCE channel | the backup link to all twelve MCE channels |
 | Power | DC BUS 1, DC BUS 2, essential bus | essential bus (with lane C) |
-| Size | <!--n:loc_lanes sp-->32 022<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-03<!--/n-->) | <!--n:loc_backup sp-->1 256<!--/n--> lines in four files |
+| Size | <!--n:loc_lanes sp-->32 264<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-03<!--/n-->) | <!--n:loc_backup sp-->1 256<!--/n--> lines in four files |
 
 The check that the unit shares no source is in the build: `apps/backup` includes only its own
 headers and `azos/azos_types.h` (which brings the port's basic type names with it), and a unit
@@ -355,8 +355,14 @@ per 1 % of speed: a mechanical governor with droop), and the engine switch at OF
 fuel shut-off valve directly (`sim/world.c`, `engine_reversion`; `WORLD_FMU_REV_GAIN`,
 `WORLD_FMU_REV_WF_MIN`). With it the rotor stays between 96 and 107 % through the landings
 above. There is no start, no torque or temperature limit, and no one-engine-inoperative logic in
-that state. No such unit is defined for this aircraft; it stands for the requirement that
+that state. No such unit is defined for this aircraft; it stood for the requirement that
 **rotor speed governing must not be lost with the flight control lanes** (FHA open item 6).
+
+**Since 2026-12-03** the engines no longer go with the lanes: each has its own engine control
+unit, which governs alone when the lanes halt (rotor 97.4 to 101.7 % through the landings on the
+backup). The governor described above is now the reversion behind those units, a defined and
+tested function, used only when both channels of a unit are lost as well (rotor 96.3 to 106.9 %
+then): [engine-control-units.md](engine-control-units.md) sections 8 and 10.4.
 
 
 ## 9 Limitations and follow-ups
