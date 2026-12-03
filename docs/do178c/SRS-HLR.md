@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->406<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->228<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->18<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->301<!--/n--> at DAL A, <!--n:hlr_dal:B-->70<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->423<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->240<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->18<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->317<!--/n--> at DAL A, <!--n:hlr_dal:B-->71<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -2694,9 +2694,10 @@ described in `docs/design/noise-models.md`.
 - **Requirement:** Below 150 m above the landing point on the approach, an altitude off the path
   by more than the larger of 10 m and 15 % of the height, a ground speed 8 m/s above or 10 m/s
   below the target, or a cross-track error above 40 m, lasting 2 s, shall start a go-around:
-  climb to 150 m above the landing point at 30 m/s, fly to a fix 3 km out on the final track
-  and fly a new approach. After two go-arounds the FMS shall hover at the missed-approach
-  altitude and leave the landing to the crew.
+  climb to 150 m above the landing point at 30 m/s, fly back to a fix on the final track by the
+  racetrack of HLR-FCS-340 and fly a new approach. After two go-arounds the FMS shall fly the
+  climb-out and hover at its end, or at the missed-approach altitude when reached first, and
+  leave the landing to the crew.
 - **Rationale:** An unstable approach close to the ground (wind shear, microburst, a guidance
   fault) is safer flown again than continued.
 - **Allocation:** P0
@@ -3015,13 +3016,94 @@ described in `docs/design/noise-models.md`.
 
 ### HLR-FCS-149 Go-around among obstacles
 
-- **Requirement:** When a go-around starts, the FMS shall check its climb-out (1200 m along the
-  final track), the way to the re-entry fix and the final from the fix against the obstacles;
-  when one is in the way it shall instead hover, climbing to the missed-approach altitude, and
-  report the go-around blocked (caution FMS NO PATH).
+- **Requirement:** When a go-around starts, the FMS shall check its whole way back to the
+  approach against the obstacles (HLR-FCS-341); when its climb-out is in the way of one it shall
+  instead hover, climbing to the missed-approach altitude (or the go-around terrain minimum,
+  HLR-FCS-343, when higher), and report the go-around blocked (caution FMS NO PATH).
 - **Rationale:** The planned path ends at the landing point: the climb-out beyond it and the way
   back are not part of the plan. A vertical climb over the final approach stays in airspace the
   plan has cleared.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-340 Go-around racetrack
+
+- **Requirement:** A go-around shall fly a racetrack fixed when it starts: a climb-out straight
+  ahead along the final track for the distance of the climb to 20 m below the missed-approach
+  altitude at 75 % of the FMS climb rate (one engine inoperative: of its climb rate), at least
+  75 m and at most 1500 m; a half circle to one side; an outbound leg parallel to the final track;
+  and a second half circle onto the final track at the re-entry fix, from which a new approach
+  is flown at the missed-approach level. The half circles' radius shall be the larger of the
+  radius at 35 m/s and 20 deg of bank (343 m) and the radius at 35 m/s plus the wind speed and
+  30 deg. The racetrack shall be computed from the position, the altitude and the wind rounded
+  as for a plan (1 m, 1 m, 1 m/s), so that every lane flies the same.
+- **Rationale:** The old go-around turned back toward the fix at whatever bank the reference
+  point behind the aircraft gave, to a side set by noise, over ground nobody had checked (about
+  620 m off the final in the mission of tests/scenarios), and then flew a second, unplanned
+  reversal at the fix. A defined racetrack can be checked before it is flown (HLR-FCS-341) and
+  shown to the crew; 20 deg is the planning bank of the turns, and the bank limit (30 deg) holds
+  the circle with the wind behind.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-341 Go-around check and choice of the racetrack
+
+- **Requirement:** Before a go-around is flown, the FMS shall check its whole racetrack against the
+  obstacle map (uploaded and sensed obstacles, with the planner's margins: 25 m around and 15 m
+  above): the climb-out against the obstacles above the altitude at its start, the half circles
+  and the outbound leg against those above the altitude reached at the climb-out's end, and the
+  final from the fix against those above the approach path. It shall try in order the racetrack
+  to the right with the fix 3 km out, to the left, and both with the fix 2 km out, and fly the
+  first one clear; flying another than the first it shall report it (advisory, no crew alert).
+  The side tried first shall be held as route data, the right until routes can name one.
+- **Rationale:** The margins are those every planned leg has (HLR-FCS-143). Turning away from an
+  obstacle beside the final is the first way out; a nearer fix keeps the racetrack short of an
+  obstacle further out. A route that names the side (a valley, a neighbour's airspace) can later
+  set it without changing the check.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-342 Go-around with no racetrack clear
+
+- **Requirement:** When the climb-out is clear and no racetrack is, the FMS shall fly the
+  climb-out, climb to the highest raised top of the obstacles in the way of the racetracks or to
+  the go-around terrain minimum (HLR-FCS-343), when higher than the missed-approach altitude and
+  at most 300 m above the origin, hover at the climb-out's end, and show the caution FMS GA
+  STRAIGHT (with its aural alert) until a new path or mission.
+- **Rationale:** Straight ahead is the way the final approach already cleared; the hover above
+  what blocks the turns leaves the way back to the crew. The caution is not FMS NO PATH: the
+  aircraft is not stopped where the go-around began, and the crew must know it went on.
+- **Allocation:** P0, P2 (alert)
+- **DAL:** A
+
+### HLR-FCS-343 Go-around terrain minimum
+
+- **Requirement:** A route's landing point shall carry the go-around terrain minimum (its minimum
+  safe altitude field, ICD avionics-buses.md section 3): the highest terrain under any of the
+  racetracks (in a 20 m/s wind, either side of the final) plus 50 m, the obstacle clearance of a
+  missed approach's final phase. A racetrack shall be clear only when the altitude reached at the
+  climb-out's end is at or above that minimum. A route without it (manual routes, mission files,
+  terrain check off, the grids not holding the racetracks' area) shall have the racetrack checked
+  against the obstacles only, and the FMS shall report that the go-around's terrain was not
+  checked (advisory and the mission telemetry, no crew alert); its value shall be checked as any
+  minimum safe altitude (HLR-FCS-252) and shall refuse the route only out of that range.
+- **Rationale:** The flight computers hold no terrain: the ground station plans the route over
+  its terrain data and sends minima (HLR-FCS-255). The landing point's minimum was unused, so it
+  carries the go-around's without a change of the route message. The en-route clearance (300 m)
+  would put every racetrack near the ground below it, so every go-around would go straight ahead;
+  a missed approach is flown on a known path at a low speed, where ICAO PANS-OPS keeps 50 m.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-344 Go-around among sensed obstacles
+
+- **Requirement:** While a go-around's racetrack is flown, each change of the sensed obstacles
+  shall have the rest of it checked again (HLR-FCS-341); when a sensed obstacle is in the way the
+  FMS shall hover, climbing to the go-around's altitude, and report the go-around blocked. A new
+  path that ends at the same landing point shall not restart the go-around flown.
+- **Rationale:** The racetrack was clear of what was known when it started; the vision computer
+  can see more on the way. A plan begun on the approach and finished in the go-around must not
+  make the go-around start again from where the aircraft is.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -4448,10 +4530,25 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   footprint, the aircraft lower than 15 m above its top, ground speed above 3 m/s), when the FMS
   is avoiding a sensed obstacle (HLR-FCS-305, HLR-FCS-306) or when a kept obstacle is left out of
   the map (HLR-FCS-304), and end 3 s after none of these holds, with the hysteresis, minimum
-  on-time and minimum off-time of HLR-FCS-311.
+  on-time and minimum off-time of HLR-FCS-311. It shall come on once per obstacle (HLR-FCS-345).
 - **Rationale:** The crew must know at once that the aircraft is about to turn or stop, and why;
   in flight by hand it is their only cue of an obstacle not on the map.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-345 OBSTACLE AHEAD once per obstacle
+
+- **Requirement:** OBSTACLE AHEAD shall come on once for each kept sensed obstacle: not again for
+  an obstacle it has already been on for, as the obstacle's box grows (in place or into a new box
+  for the same identity) or as the FMS plans round it again; it shall come on for a kept obstacle
+  it has not been on for, and for more obstacles left out of the map than when it was last on.
+  An obstacle forgotten (2 km away) and seen again is a new one. While on, the caution stays on
+  for any obstacle ahead, avoided or left out, as HLR-FCS-307 says.
+- **Rationale:** A box grows as more of the obstacle is seen and the FMS plans again each time it
+  crosses the new path: the caution and its voice came again 11.7 s after the first for the same
+  block (docs/design/sensed-obstacles.md section 9), longer than the 1 s off-delay of
+  HLR-FCS-336 can hide. A repeated caution for the same obstacle teaches the crew to ignore it.
+- **Allocation:** FCS P0 (fcs_vis.c, fcs_fms_path.c)
 - **DAL:** B
 
 ### HLR-FCS-308 VISION FAIL
@@ -4931,10 +5028,12 @@ engine switch, weight-on-wheels contact and collective lever sensor, and drives 
 fuel metering unit's torque motor. The lanes supervise the units over the engine bus (CAN-E). The
 design, the interfaces and the reversion to the fuel metering unit's hydromechanical governor are
 in [engine-control-units.md](../design/engine-control-units.md) and
-[engine-bus.md](../icd/engine-bus.md). In pull request 1 the units run beside the lanes' engine
-control (partition P1) and the fuel metering unit follows the lanes; HLR-ECU-016 and HLR-ECU-017
-(the reversion governor and its pre-flight test) are reserved for pull request 2, which gives the
-units the authority.
+[engine-bus.md](../icd/engine-bus.md). The units drive the fuel metering units; partition P1 of
+the lanes supervises them, publishes the engine states they report and monitors them
+(HLR-FCS-400 to HLR-FCS-405). P1 keeps the engine control law it had as its own model of the
+engine, the source of the published engine state when a unit is not heard; that law drives
+nothing in the aircraft (in the simulator, `ecu authority off` gives it the fuel metering units
+for comparison).
 
 ### HLR-ECU-001 Independent software
 
@@ -5112,10 +5211,52 @@ units the authority.
 - **Allocation:** `apps/ecu` (ecu, ecu_link)
 - **DAL:** A
 
+### HLR-ECU-016 Reversion of the fuel metering unit
+
+- **Requirement:** With no coil of its torque motor energised, a fuel metering unit shall pass
+  the metering to its hydromechanical governor without any software: from the last metered flow,
+  fuel in proportion to the underspeed of the power turbine, never below a minimum flow, and with
+  the engine switch at IDLE the last flow held and only reduced on an overspeed; the engine
+  switch at OFF shall close the shut-off valve. With both engines on this governor the rotor
+  speed shall stay within 94 to 110 % through a landing on the backup control unit from the
+  cruise, a descent and the hover. A position switch on the transfer valve shall report the
+  reversion to both channels of the unit and to the engine interface unit.
+- **Rationale:** The answer to an error common to the four channels' software (gap G3-A): the
+  engines must stay governed by something that has no software. Assumed for this aircraft
+  (assumed-data.md): the engine supplier's to confirm.
+- **Allocation:** fuel metering unit (hardware; modelled in `sim/world.c`, `sim/ecu_host.c`)
+- **DAL:** A
+
+### HLR-ECU-017 Pre-flight test of the reversion
+
+- **Requirement:** At each start, on the ground only (its own weight-on-wheels contact and the
+  ground state in use, the collective lever below ECU_REV_LEVER_MAX, 5 %), with the engine at
+  ground idle and the engine switch at IDLE for ECU_REV_WAIT_FRAMES (10 s) and no fault of the
+  unit, the channel in control shall remove its coil current for ECU_REV_OPEN_FRAMES (3 s). The
+  test shall pass when the transfer valve reports the reversion within ECU_REV_SW_FRAMES (0.5 s)
+  on the line that lights the ENG n FUEL REV lamp, N1 stays above ECU_REV_N1_FLOOR (60 %), and the
+  valve no longer reports it within ECU_REV_SW_FRAMES after the channel drives again. The channel
+  shall restore its coil current at once and abort the test when the engine switch leaves IDLE, a
+  fault of the unit appears, the weight comes off the wheels or the lever is raised: the test
+  stays due. N1 below the floor shall restore the coil current at once and fail the test, as shall
+  a missing report of the reversion or a valve that does not come back. A failed test shall be
+  latched until a test passes or the unit is powered again, recorded (ECU_FLT_REV_TEST) and
+  reported in status 2 and by the caution discrete; a passed test shall be recorded with the N1
+  dip (ECU_FLT_REV_PASS). While the test runs the channel shall set its TEST discrete and report it
+  in status 2. The fuel shall not step when the channel drives again.
+- **Rationale:** A reversion that is never exercised is a latent failure (event FMU of the FTA,
+  50 h exposure); tested at each start its exposure is one flight. The conditions and the restore
+  at once are those agreed with the project lead: the test must never take the governing away from
+  an aircraft that is about to fly. The missing lamp report fails the test because the test is the
+  only check that lamp path gets.
+- **Allocation:** `apps/ecu` (ecu_rev, ecu)
+- **DAL:** A
+
 ### HLR-ECU-018 Caution discrete
 
 - **Requirement:** A channel in RUN shall set its caution discrete while its partner's HEALTHY
-  discrete has been low for ECU_CAUTION_FRAMES (200 ms), and never for the loss of the lanes; the
+  discrete has been low for ECU_CAUTION_FRAMES (200 ms) or while the reversion test has failed
+  (HLR-ECU-017), and never for the loss of the lanes; the
   caution discretes of the two channels and the two units shall be wired to the engine annunciator
   so that the crew sees the loss of a channel without the lanes.
 - **Rationale:** ENG n ECU must reach the crew when the lanes are lost; the loss of the lanes is
@@ -5133,6 +5274,56 @@ units the authority.
 - **Allocation:** `apps/ecu` (ecu, ecu_ctl)
 - **DAL:** A
 
+### HLR-ECU-020 Engine annunciator without the lanes
+
+- **Requirement:** The position switch of each transfer valve shall light the ENG n FUEL REV lamp
+  of the engine annunciator, and the caution discretes of the two channels of a unit its ENG n ECU
+  lamp, without any software and without the lanes; each lit lamp shall light MASTER CAUTION
+  through a hard-wired OR with the lanes' output. While a channel of the unit holds its TEST
+  discrete, on the ground, and for at most ECUH_TEST_HOLD_MS (4 s) since it set it, the ENG n FUEL
+  REV lamp shall not light MASTER CAUTION.
+- **Rationale:** The crew alerting system is in the lanes; the engine alerts must reach the crew
+  when the lanes are lost (condition of the project lead). The bounded hold-off keeps the
+  pre-flight test from raising a caution at every start without letting a unit hide a real
+  reversion.
+- **Allocation:** engine annunciator (hardware; modelled in `sim/ecu_host.c`)
+- **DAL:** A
+
+### HLR-ECU-021 Reversion not tested
+
+- **Requirement:** A channel shall report in status 2 whether a reversion test has passed since
+  its power-up. The test of a start shall be due from the moment the engine leaves OFF; when the
+  engine delivers power on the ground with the test still due, the channel shall count the start
+  (starts in a row, at most 15, cleared by a passed test) and record it (ECU_FLT_REV_SKIP, detail
+  the count). The channel in standby shall hold the same state as the channel in control.
+- **Rationale:** A crew that selects FLY before the test has run would make the reversion latent
+  again without anyone knowing: the lanes show an advisory (HLR-FCS-405) and maintenance sees how
+  many starts in a row went untested.
+- **Allocation:** `apps/ecu` (ecu_rev, ecu)
+- **DAL:** A
+
+### HLR-ECU-022 Limits: steady state and transient allowance
+
+- **Requirement:** With a unit governing, the N1 of its engine shall be held
+  ECU_N1_TOP_MARGIN (0.2 %) under its active limit in the steady state, and the torque of its
+  engine shall not stay above its active limit plus ECU_TQ_TRANS_BAND (2 %) for ECU_TQ_TRANS_S
+  (0.5 s). The active limits are the take-off (AEO) limits, and the 30 s OEI limits from the
+  moment the other engine stops delivering power (its torque below ECU_ENGAGE_TQ), whether or not
+  the unit has entered its OEI state yet.
+- **Rationale:** A loop that holds a limit itself rides it and is over it half the time; with
+  sensor noise that raises exceedance records. The torque loop keeps its small steady margin
+  (0.5 %); its transient is bounded by the project's own definition of a torque exceedance
+  (HLR-FCS-061, FCS_ENG_OVERTORQUE_MARGIN, 0.5 s). The OEI limit counts from the physical loss of
+  the other engine because the detection takes about 0.3 s, during which the remaining engine
+  already carries the load. **The peak is not a requirement:** no transient torque rating of
+  these engines or of the transmission is in the project's data, and the engine supplier is to
+  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (8 %) over the
+  limit, taken from what the aircraft does today (+7.6 % with the lanes' own engine control,
+  +6.7 % with the units, for about 0.3 s in a fast pull to the soft stop, hot and high), so that
+  it does not grow unseen. Decided by the project lead.
+- **Allocation:** `apps/ecu` (ecu_ctl); checked after every test case (`tests/mon_watch.c`)
+- **DAL:** A
+
 ### HLR-FCS-400 Supervision of the engine control units
 
 - **Requirement:** Each lane shall send, every frame on its engine bus, the supervision of each
@@ -5141,4 +5332,92 @@ units the authority.
 - **Rationale:** The units govern to the lanes' references while the lanes are there; the units
   check and select them (HLR-ECU-005).
 - **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-401 Engine state from the engine control units
+
+- **Requirement:** Each lane shall read the status of both channels of each engine control unit
+  every frame. While a valid status of a channel in control is read, the engine state, abort
+  reason, relight count, failure latch and fuel demand that the lane uses and publishes (to the
+  flight control, the health management, the crew alerts and the telemetry) shall be that
+  channel's. After FCS_ENG_ECU_HOLD_FRAMES (100 ms) without one it shall publish those of its own
+  model of the engine, started from the last state the unit reported.
+- **Rationale:** The units control the engines: the lanes must show and use the state of the
+  controller that acts, not of a model beside it. With both channels of a unit lost the engine
+  runs on its reversion governor and the lanes still need to know whether it delivers power.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-402 ENG n FUEL REV
+
+- **Requirement:** A lane shall raise FLT_ECU_FUEL_REV (detail: the engine) and the caution
+  ENG n FUEL REV when the transfer valve of the engine's fuel metering unit has been reported on
+  its reversion governor for FCP_ECU_REV_PERSIST (50 ms), by the engine interface unit or by a
+  channel of the unit, or when no channel of the unit has been heard for FCP_ECU_SILENT_PERSIST
+  (0.5 s) with the engine running and the engine interface unit's monitoring data not valid (the
+  position of the valve not known). The report of the valve shall not count while a channel reports
+  its reversion test running, on the ground, for at most FCP_ECU_TEST_HOLD (4 s) since that report
+  began.
+- **Rationale:** On the reversion governor the engine has no limits, no start, no OEI rating and
+  droops with the load: the crew must know. The pre-flight test moves the valve on purpose; the
+  hold-off is bounded so that a valve that stays there, or a report without a test, alerts at once.
+- **Allocation:** P1, P2
+- **DAL:** A
+
+### HLR-FCS-403 ENG n REV FAIL
+
+- **Requirement:** On the ground, a lane shall raise FLT_ECU_REV_FAIL (detail: the engine) and the
+  caution ENG n REV FAIL while a channel of the engine's unit reports that the reversion test
+  failed.
+- **Rationale:** No-go: the engine would not be governed if both channels of its unit were lost.
+  In flight nothing can be done about it and the test is not run.
+- **Allocation:** P1, P2
+- **DAL:** A
+
+### HLR-FCS-404 ENG n ECU
+
+- **Requirement:** A lane shall raise FLT_ECU_CHANNEL (detail: the engine) when, for
+  FCP_ECU_CH_PERSIST (1 s), a channel of the engine's unit has been not heard or not healthy with
+  the other heard, or neither has been heard with the engine running. It shall raise
+  FLT_ECU_NO_LANE when the channel in control has reported for FCP_ECU_LANES_PERSIST (1 s) that
+  it hears no lane while the lane itself sends a valid supervision. The caution ENG n ECU shall be
+  on while FLT_ECU_CHANNEL is active, or while FLT_ECU_NO_LANE is active and BACKUP FCS is not
+  on.
+- **Rationale:** One channel left means the next failure puts the engine on its reversion
+  governor. A unit that hears no lane governs alone without the idle request and the start
+  inhibit. While the backup control unit flies, the loss of the lanes is already announced
+  (condition of the project lead): two more cautions would only add workload.
+- **Allocation:** P1, P2
+- **DAL:** A
+
+### HLR-FCS-405 ENG n REV UNTESTED
+
+- **Requirement:** On the ground, a lane shall raise FLT_ECU_REV_UNTESTED (detail: the engine) and
+  the advisory ENG n REV UNTESTED when, for FCP_ECU_UNTESTED_PERSIST (0.5 s), the engine switch is
+  at FLY, the engine runs, a channel of its unit is heard and none reports that the reversion
+  test has passed since its power-up or that it failed. The advisory shall sound no aural alert
+  and light no master lamp.
+- **Rationale:** Decision of the project lead: a test skipped without a word makes the reversion
+  latent again. The crew returns to IDLE for 15 s to test, or accepts.
+- **Allocation:** P1, P2
+- **DAL:** A
+
+### HLR-FCS-406 Collective limiting with the engine control units
+
+- **Requirement:** While every engine that delivers power is controlled by its engine control
+  unit, the torque margin used by the collective limit of HLR-FCS-040 shall be the margin to the
+  active limit plus the difference between the margin the lanes' own engine control left at the
+  torque limit (GUI_TQ_LANE_TOP_MARGIN, 2.9 %) and the margin the units leave
+  (GUI_TQ_UNIT_TOP_MARGIN, 0.5 %). With an engine not controlled by its unit, the margin to the
+  active limit is used as before. The rule is the same with all engines operating and with one
+  inoperative.
+- **Rationale:** The collective limit was tuned with an engine control that stopped 2.9 % short
+  of the torque limit. The units hold the engines 0.5 % from it, so the same limit held the
+  collective back: 6.1 m lost in a hover engine failure against 4.0 m, and after a pull through
+  the soft stop the torque dipped to 43 % against 55 %. The calibration puts the limit back at
+  the point it was tuned for; the two margins are parameters so that it follows a retuning of
+  either. A limit on the rotor speed alone was tried and rejected: the droop term is too weak to
+  hold the rotor by itself (rotor 94.4 %, 21.7 m lost after a 0.5 s pull). Decided by the project
+  lead.
+- **Allocation:** P0, P1
 - **DAL:** A

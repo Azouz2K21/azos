@@ -45,7 +45,7 @@ Interval of each message, worst-case response from queueing to complete receptio
 |---|---|---|---|---|---|---|---|---|---|
 | Supervision | 0x500 + engine (0 ENG 1, 1 ENG 2) | 2 | FCC → ECU (both channels) | 8 | 6.25 ms | 0x10 valid, 0x20 on ground, 0x40 idle request, 0x80 start inhibit | collective output uint16, 1/65535 (0..1) | NR reference uint16, 0.01 % | selection word uint16: bits 0-1 OEI training (0 none, 1 ENG 1 simulated failed, 2 ENG 2 simulated failed, 3 not used); bits 2-15 0 |
 | ECU status 1 | 0x580 + 2 x engine + channel (0 A, 1 B) | 4 | ECU channel → FCC | 8 | 10 ms | 0x10 valid (channel running, self-test passed), 0x20 in control, 0x40 healthy, 0x80 AUTONOMOUS (no lane heard) | state word uint16: bits 0-3 engine state, 4-7 abort reason of the last start, 8-11 automatic relights (saturating at 15), bit 12 OEI ratings in use, 13 failure latched, 14 overspeed trip latched, 15 start inhibited | fuel demand uint16, 1/65535 of maximum | N2 reference in use uint16, 0.01 % |
-| ECU status 2 | 0x590 + 2 x engine + channel | 4 | ECU channel → FCC | 8 | 20 ms | 0x10 valid, 0x20 a topping limit acts, 0x40 reversion test passed since power-up, 0x80 reversion test failed | fault word uint16 (section 1.4) | information word uint16: bits 0-2 lanes heard (A, B, C), bits 4-5 engine switch as debounced (0 OFF, 1 IDLE, 2 FLY), bit 6 ground as used, bits 8-9 OEI training in use, bit 10 cross-channel link fresh, bit 11 cross-engine link fresh, bit 12 caution discrete set | torque margin to the active limit int16, 0.01 % (100 % when the engine does not deliver power) |
+| ECU status 2 | 0x590 + 2 x engine + channel | 4 | ECU channel → FCC | 8 | 20 ms | 0x10 valid, 0x20 a topping limit acts, 0x40 reversion test passed since power-up, 0x80 reversion test failed (until a test passes or a power cycle) | fault word uint16 (section 1.4) | information word uint16: bits 0-2 lanes heard (A, B, C), bits 4-5 engine switch as debounced (0 OFF, 1 IDLE, 2 FLY), bit 6 ground as used, bits 8-9 OEI training in use, bit 10 cross-channel link fresh, bit 11 cross-engine link fresh, bit 12 caution discrete set, bit 13 the transfer valve of the fuel metering unit reports the reversion, bit 14 the reversion test runs (coil current removed, or waiting for the valve to come back) | torque margin to the active limit int16, 0.01 % (100 % when the engine does not deliver power) |
 
 Engine states (status 1, bits 0-3): 0 OFF, 1 CRANK, 2 LIGHTOFF, 3 ACCEL, 4 IDLE, 5 FLY, 6 OEI,
 7 RELIGHT, 8 SHUTDOWN, 9 MOTOR, 10 ABORT, 11 FAILED (the order of `fcs_eng_state_t`). Abort
@@ -101,8 +101,13 @@ The lane's HAL sends the supervision of both engines with `ecu_write` (one call 
 (`hal_ecu_status_t`, valid only when fresh within three intervals and flagged valid). The lanes'
 P1 builds the supervision from its data (HLR-FCS-400): the collective output and the ground,
 idle-request and start-inhibit states it already uses, the NR reference `FCS_ENG_NR_REF`, and no
-OEI training. The engine command to the engine interface unit (CAN-B) is kept while the lanes
-control the engines (pull request 1); see the design note, section 11.
+OEI training. P1 reads the status of the four channels every frame: the engine state it
+publishes is that of the channel in control (HLR-FCS-401), and the alerts ENG n FUEL REV,
+ENG n REV FAIL, ENG n ECU and ENG n REV UNTESTED come from the flags and words above
+(HLR-FCS-402 to HLR-FCS-405; design note section 8.1). The engine command to the engine interface
+unit (CAN-B) is still sent by the lanes' own model of the engine control, but the fuel metering
+units do not take it: it is used only by the simulator's comparison configuration
+(`ecu authority off`); see the design note, sections 4.1 and 11.
 
 ## 2. Cross-channel link (inside each unit)
 
@@ -125,7 +130,7 @@ A serial link between channels A and B of one unit, one frame per channel every 
 | 17-18 | own torque int16, 0.01 % (0x7FFF: not usable) |
 | 19-20 | own lever uint16, 1/65535 (0xFFFF: not usable) |
 | 21 | start timer, s (saturating) |
-| 22 | 0 |
+| 22 | reversion test: 0x01 passed since power-up, 0x02 failed, 0x04 running, 0x08 due (the test of this start has not been done); bits 4-7 starts in a row taken to FLY without a passed test (saturating at 15) |
 | 23 | CRC-8 (polynomial 0x1D, start 0xFF, no reflection, no final inversion) of bytes 0..22 |
 
 A frame with a wrong sync byte or CRC is refused; the link is lost after `ECU_XCH_STALE_FRAMES`
@@ -166,10 +171,12 @@ Lost after `ECU_XENG_STALE_FRAMES` (20 ms) without a new frame; then section 7.3
 | Pin programming | discretes | engine number, channel letter |
 | SELECTED | discrete in | from the unit's channel selection logic: this channel is in control |
 | HEALTHY | discrete out | to the channel selection logic and the partner |
-| Torque motor coil | current out | the channel's own coil of the metering valve torque motor, 0..1 of the demand range; current read back |
+| Torque motor coil | current out | the channel's own coil of the metering valve torque motor, 0..1 of the demand range; current read back. No current in either coil: the transfer valve passes the metering to the hydromechanical governor |
+| Transfer valve position | discrete in | the position switch of the transfer valve (on the reversion governor), on the line that also lights the ENG n FUEL REV lamp and goes to the engine interface unit |
 | Metering valve position | resolver, own winding | the fuel demand actually metered, 0..1 |
-| Shut-off valve | solenoid out | through a contact of the engine switch (OFF closes the valve whatever the unit commands) |
+| Shut-off valve | solenoid out | through a contact of the engine switch: OFF closes the valve whatever the unit commands, after the hold time of the solenoid (100 ms assumed) so that the transit between FLY and IDLE does not |
 | Starter, igniters | discretes out | the channel in control only |
-| Caution | discrete out | to the engine annunciator, ORed with the partner (design note section 8.1) |
+| Caution | discrete out | to the engine annunciator, ORed with the partner: lights the ENG n ECU lamp and MASTER CAUTION (design note section 8.1) |
+| Test | discrete out | to the engine annunciator: the reversion test runs. On the ground, and for at most 4 s (the annunciator's own timer), it keeps the ENG n FUEL REV lamp from lighting MASTER CAUTION |
 | Watchdog | discrete out | toggled every frame; a channel that stops toggling for 15 ms is taken as not healthy |
 | Power | own alternator winding above 40 % N1; DC BUS 1 (channel A) or DC BUS 2 (B) below | assumed |

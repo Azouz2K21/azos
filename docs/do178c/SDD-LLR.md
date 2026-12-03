@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 116 | 1655 | 1409 |
+| 117 | 1699 | 1457 |
 
 ## Contents
 
@@ -51,11 +51,12 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/backup/bcu_faults.h](#appsbackupbcu_faultsh) (1)
 - [apps/backup/bcu_link.c](#appsbackupbcu_linkc) (7)
 - [apps/backup/bcu_params.h](#appsbackupbcu_paramsh) (1)
-- [apps/ecu/ecu.c](#appsecuecuc) (26)
-- [apps/ecu/ecu_ctl.c](#appsecuecu_ctlc) (26)
+- [apps/ecu/ecu.c](#appsecuecuc) (27)
+- [apps/ecu/ecu_ctl.c](#appsecuecu_ctlc) (27)
 - [apps/ecu/ecu_faults.h](#appsecuecu_faultsh) (1)
 - [apps/ecu/ecu_link.c](#appsecuecu_linkc) (19)
 - [apps/ecu/ecu_params.h](#appsecuecu_paramsh) (1)
+- [apps/ecu/ecu_rev.c](#appsecuecu_revc) (7)
 - [apps/fcs/include/fcs_act_params.h](#appsfcsincludefcs_act_paramsh) (1)
 - [apps/fcs/include/fcs_bit_params.h](#appsfcsincludefcs_bit_paramsh) (1)
 - [apps/fcs/include/fcs_ccdl_params.h](#appsfcsincludefcs_ccdl_paramsh) (1)
@@ -94,14 +95,14 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_cue.c](#appsfcssrcfcs_cuec) (27)
 - [apps/fcs/src/fcs_drivetrain.c](#appsfcssrcfcs_drivetrainc) (31)
 - [apps/fcs/src/fcs_elec.c](#appsfcssrcfcs_elecc) (10)
-- [apps/fcs/src/fcs_engine.c](#appsfcssrcfcs_enginec) (35)
-- [apps/fcs/src/fcs_fms.c](#appsfcssrcfcs_fmsc) (103)
-- [apps/fcs/src/fcs_fms_path.c](#appsfcssrcfcs_fms_pathc) (33)
+- [apps/fcs/src/fcs_engine.c](#appsfcssrcfcs_enginec) (41)
+- [apps/fcs/src/fcs_fms.c](#appsfcssrcfcs_fmsc) (114)
+- [apps/fcs/src/fcs_fms_path.c](#appsfcssrcfcs_fms_pathc) (46)
 - [apps/fcs/src/fcs_geo.c](#appsfcssrcfcs_geoc) (18)
-- [apps/fcs/src/fcs_guidance.c](#appsfcssrcfcs_guidancec) (43)
-- [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (71)
+- [apps/fcs/src/fcs_guidance.c](#appsfcssrcfcs_guidancec) (44)
+- [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (73)
 - [apps/fcs/src/fcs_io.c](#appsfcssrcfcs_ioc) (5)
-- [apps/fcs/src/fcs_lane.c](#appsfcssrcfcs_lanec) (21)
+- [apps/fcs/src/fcs_lane.c](#appsfcssrcfcs_lanec) (22)
 - [apps/fcs/src/fcs_maint.c](#appsfcssrcfcs_maintc) (33)
 - [apps/fcs/src/fcs_modes.c](#appsfcssrcfcs_modesc) (22)
 - [apps/fcs/src/fcs_nav.c](#appsfcssrcfcs_navc) (37)
@@ -112,7 +113,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_ser.c](#appsfcssrcfcs_serc) (18)
 - [apps/fcs/src/fcs_tail.c](#appsfcssrcfcs_tailc) (11)
 - [apps/fcs/src/fcs_util.c](#appsfcssrcfcs_utilc) (8)
-- [apps/fcs/src/fcs_vis.c](#appsfcssrcfcs_visc) (48)
+- [apps/fcs/src/fcs_vis.c](#appsfcssrcfcs_visc) (49)
 - [apps/fcs/src/fcs_vis_lane.c](#appsfcssrcfcs_vis_lanec) (2)
 - [apps/fcs/src/fcs_vote.c](#appsfcssrcfcs_votec) (21)
 - [apps/monitor/mon.c](#appsmonitormonc) (41)
@@ -2941,7 +2942,7 @@ obst_icd_encode shall return 0 and write nothing for a NULL list or buffer, a co
 
 - Function: [`obst_icd_encode`](../../hal/drivers/obst_icd.c#L173)
 - Parent HLRs: [HLR-HAL-068](SRS-HLR.md#hlr-hal-068-obstacle-list-over-can-b), [HLR-HAL-069](SRS-HLR.md#hlr-hal-069-obstacle-list-serialisation-and-checks)
-- Verified by: [`s_obstacle_uplink`](../../tests/scenarios/test_missions.c#L743), [`t_obst_round_trip`](../../tests/unit/test_obstacles.c#L60)
+- Verified by: [`s_obstacle_uplink`](../../tests/scenarios/test_missions.c#L744), [`t_obst_round_trip`](../../tests/unit/test_obstacles.c#L60)
 
 ### LLR-HAL-OBST-011
 
@@ -3533,7 +3534,7 @@ route_u32 shall return the four bytes at the offset, least significant first.
 
 - Function: [`route_u32`](../../hal/sitl/hal_sitl_bus.c#L554)
 - Parent HLRs: [HLR-HAL-065](SRS-HLR.md#hlr-hal-065-flight-management-route-over-can-b)
-- Verified by: [`s_route_rejection`](../../tests/scenarios/test_missions.c#L678)
+- Verified by: [`s_route_rejection`](../../tests/scenarios/test_missions.c#L679)
 
 ### LLR-HAL-BUS-172
 
@@ -3541,7 +3542,7 @@ route_s32 shall return the two's-complement value of route_u32 at the offset.
 
 - Function: [`route_s32`](../../hal/sitl/hal_sitl_bus.c#L571)
 - Parent HLRs: [HLR-HAL-065](SRS-HLR.md#hlr-hal-065-flight-management-route-over-can-b)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294), [`s_route_rejection`](../../tests/scenarios/test_missions.c#L678)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295), [`s_route_rejection`](../../tests/scenarios/test_missions.c#L679)
 
 ### LLR-HAL-BUS-250
 
@@ -3549,7 +3550,7 @@ route_u16 shall return the two bytes at the offset, least significant first.
 
 - Function: [`route_u16`](../../hal/sitl/hal_sitl_bus.c#L590)
 - Parent HLRs: [HLR-HAL-065](SRS-HLR.md#hlr-hal-065-flight-management-route-over-can-b)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-HAL-BUS-173
 
@@ -3557,7 +3558,7 @@ route_decode shall give the route identity, waypoint count, reference point (lat
 
 - Function: [`route_decode`](../../hal/sitl/hal_sitl_bus.c#L604)
 - Parent HLRs: [HLR-HAL-065](SRS-HLR.md#hlr-hal-065-flight-management-route-over-can-b)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294), [`s_route_rejection`](../../tests/scenarios/test_missions.c#L678)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295), [`s_route_rejection`](../../tests/scenarios/test_missions.c#L679)
 
 ### LLR-HAL-BUS-174
 
@@ -3565,7 +3566,7 @@ route_segment shall forget the route when the segment's valid flag is clear (the
 
 - Function: [`route_segment`](../../hal/sitl/hal_sitl_bus.c#L646)
 - Parent HLRs: [HLR-HAL-065](SRS-HLR.md#hlr-hal-065-flight-management-route-over-can-b)
-- Verified by: [`s_route_rejection`](../../tests/scenarios/test_missions.c#L678)
+- Verified by: [`s_route_rejection`](../../tests/scenarios/test_missions.c#L679)
 
 ### LLR-HAL-BUS-185
 
@@ -3581,7 +3582,7 @@ obst_segment shall forget the obstacle list when the segment's valid flag is cle
 
 - Function: [`obst_segment`](../../hal/sitl/hal_sitl_bus.c#L730)
 - Parent HLRs: [HLR-HAL-068](SRS-HLR.md#hlr-hal-068-obstacle-list-over-can-b), [HLR-HAL-069](SRS-HLR.md#hlr-hal-069-obstacle-list-serialisation-and-checks)
-- Verified by: [`s_obstacle_uplink`](../../tests/scenarios/test_missions.c#L743), [`t_obst_hal_segments`](../../tests/unit/test_obstacles.c#L278)
+- Verified by: [`s_obstacle_uplink`](../../tests/scenarios/test_missions.c#L744), [`t_obst_hal_segments`](../../tests/unit/test_obstacles.c#L278)
 
 ### LLR-HAL-BUS-125
 
@@ -3889,33 +3890,33 @@ hal_sitl_engine_write shall report BP_FLT_NULL_ENGINE_CMD and return HAL_E_PARAM
 
 ### LLR-HAL-BUS-180
 
-hal_sitl_engine_mon_read shall report BP_FLT_NULL_ENG_MON and return HAL_E_PARAM for a NULL output or an engine not below HAL_ENGINES; otherwise give N2, fuel flow and fuel pressure from engine data 3 and oil temperature, chip and filter-bypass flags from engine data 2 of that engine, and return HAL_OK when engine data 3 is valid with the data-valid flag and engine data 2 with the monitoring-valid flag (LLR-HAL-BUS-128), and HAL_E_INVALID otherwise.
+hal_sitl_engine_mon_read shall report BP_FLT_NULL_ENG_MON and return HAL_E_PARAM for a NULL output or an engine not below HAL_ENGINES; otherwise give N2, fuel flow, fuel pressure and the fuel reversion flag from engine data 3 and oil temperature, chip and filter-bypass flags from engine data 2 of that engine, and return HAL_OK when engine data 3 is valid with the data-valid flag and engine data 2 with the monitoring-valid flag (LLR-HAL-BUS-128), and HAL_E_INVALID otherwise.
 
 - Function: [`hal_sitl_engine_mon_read`](../../hal/sitl/hal_sitl_bus.c#L2415)
-- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
+- Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b), [HLR-ECU-016](SRS-HLR.md#hlr-ecu-016-reversion-of-the-fuel-metering-unit)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-ECU-BUS-001
 
 hal_sitl_ecu_write shall report BP_FLT_NULL_ENGINE_CMD with detail 1 and return HAL_E_PARAM for a NULL supervision; otherwise send, for each engine, the supervision message on the engine bus (LLR-HAL-BUS-129) with the collective, the NR reference and the OEI training selection as its fields, the valid, ground, idle request and start inhibit flags (docs/icd/engine-bus.md section 1.2), and return HAL_OK.
 
-- Function: [`hal_sitl_ecu_write`](../../hal/sitl/hal_sitl_bus.c#L2454)
+- Function: [`hal_sitl_ecu_write`](../../hal/sitl/hal_sitl_bus.c#L2455)
 - Parent HLRs: [HLR-FCS-400](SRS-HLR.md#hlr-fcs-400-supervision-of-the-engine-control-units)
-- Verified by: *no test yet*
+- Verified by: [`s_shadow`](../../tests/scenarios/test_ecu_scenarios.c#L117)
 
 ### LLR-ECU-BUS-002
 
-hal_sitl_ecu_read shall report BP_FLT_NULL_ENG_MON with detail 0x100 + 2 x engine + channel and return HAL_E_PARAM for a NULL output, an engine not below HAL_ENGINES or a channel not below BP_ECU_CH_PER_ENG; otherwise give, from status 1 and status 2 of instance 2 x engine + channel, the in control, healthy, AUTONOMOUS and topping flags, the engine state, abort reason and relight count of the state word, the state, fault and information words, the fuel demand, the N2 reference and the torque margin, and return HAL_OK when both messages are valid (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
+hal_sitl_ecu_read shall report BP_FLT_NULL_ENG_MON with detail 0x100 + 2 x engine + channel and return HAL_E_PARAM for a NULL output, an engine not below HAL_ENGINES or a channel not below BP_ECU_CH_PER_ENG; otherwise give, from status 1 and status 2 of instance 2 x engine + channel, the in control, healthy, AUTONOMOUS and topping flags, the reversion test passed and failed flags, the failure latch, the transfer valve and test running bits of the information word, the engine state, abort reason and relight count of the state word, the state, fault and information words, the fuel demand, the N2 reference and the torque margin, and return HAL_OK when both messages are fresh (LLR-HAL-BUS-127) and carry the valid flag (a channel that reports itself not valid is not a bus fault: none is reported for it), and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_ecu_read`](../../hal/sitl/hal_sitl_bus.c#L2493)
-- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: *no test yet*
+- Function: [`hal_sitl_ecu_read`](../../hal/sitl/hal_sitl_bus.c#L2498)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
+- Verified by: [`s_status`](../../tests/scenarios/test_ecu_scenarios.c#L279)
 
 ### LLR-HAL-BUS-181
 
 hal_sitl_drivetrain_read shall report BP_FLT_NULL_DRIVETRAIN and return HAL_E_PARAM for a NULL output; otherwise give the main gearbox oil pressure and temperature, tail gearbox oil temperature and the two chip flags from drive train 1, the three vibration levels from drive train 2 and the main gearbox torque and the tail gearbox output speed from drive train 3, and return HAL_OK when the three messages are valid with the data-valid flag (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_drivetrain_read`](../../hal/sitl/hal_sitl_bus.c#L2546)
+- Function: [`hal_sitl_drivetrain_read`](../../hal/sitl/hal_sitl_bus.c#L2559)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -3923,7 +3924,7 @@ hal_sitl_drivetrain_read shall report BP_FLT_NULL_DRIVETRAIN and return HAL_E_PA
 
 hal_sitl_fuel_read shall report BP_FLT_NULL_FUEL and return HAL_E_PARAM for a NULL output; otherwise give the three tank quantities from fuel quantity and, for each engine e, the low-level, boost-pressure and transfer-pressure switches from bits 0 + e, 2 + e and 4 + e of the fuel switch word, and return HAL_OK when both messages are valid with the data-valid flag (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_fuel_read`](../../hal/sitl/hal_sitl_bus.c#L2591)
+- Function: [`hal_sitl_fuel_read`](../../hal/sitl/hal_sitl_bus.c#L2604)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-061](SRS-HLR.md#hlr-hal-061-engine-monitoring-drive-train-and-fuel-data-over-can-b)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -3931,7 +3932,7 @@ hal_sitl_fuel_read shall report BP_FLT_NULL_FUEL and return HAL_E_PARAM for a NU
 
 hal_sitl_mag_read shall report BP_FLT_NULL_MAG and return HAL_E_PARAM for a NULL output; otherwise give the field of the last good magnetometer frame (LLR-HAL-BUS-133) and return HAL_OK when that frame is at most 30 ms old and the device status is not failed, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_mag_read`](../../hal/sitl/hal_sitl_bus.c#L2632)
+- Function: [`hal_sitl_mag_read`](../../hal/sitl/hal_sitl_bus.c#L2645)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-026](SRS-HLR.md#hlr-hal-026-spi-inertial-and-magnetic-sensors), [HLR-HAL-064](SRS-HLR.md#hlr-hal-064-imu-status-and-magnetometer)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
 
@@ -3939,23 +3940,23 @@ hal_sitl_mag_read shall report BP_FLT_NULL_MAG and return HAL_E_PARAM for a NULL
 
 hal_sitl_route_read shall report BP_FLT_NULL_ROUTE and return HAL_E_PARAM for a NULL output; otherwise give the last route assembled from the mission data loader's segments (LLR-HAL-BUS-174) and return HAL_OK while the route message is fresh (LLR-HAL-BUS-127) and a route has been assembled, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_route_read`](../../hal/sitl/hal_sitl_bus.c#L2661)
+- Function: [`hal_sitl_route_read`](../../hal/sitl/hal_sitl_bus.c#L2674)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-065](SRS-HLR.md#hlr-hal-065-flight-management-route-over-can-b), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity)
-- Verified by: [`s_route_rejection`](../../tests/scenarios/test_missions.c#L678)
+- Verified by: [`s_route_rejection`](../../tests/scenarios/test_missions.c#L679)
 
 ### LLR-HAL-BUS-187
 
 hal_sitl_obstacles_read shall report BP_FLT_NULL_OBST and return HAL_E_PARAM for a NULL output; otherwise give the last obstacle list accepted from the mission data loader's segments (LLR-HAL-BUS-186) and return HAL_OK while the obstacle message is fresh (LLR-HAL-BUS-127), a list has been accepted and none refused since, and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_obstacles_read`](../../hal/sitl/hal_sitl_bus.c#L2688)
+- Function: [`hal_sitl_obstacles_read`](../../hal/sitl/hal_sitl_bus.c#L2701)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-068](SRS-HLR.md#hlr-hal-068-obstacle-list-over-can-b)
-- Verified by: [`s_obstacle_uplink`](../../tests/scenarios/test_missions.c#L743), [`t_obst_hal_segments`](../../tests/unit/test_obstacles.c#L278)
+- Verified by: [`s_obstacle_uplink`](../../tests/scenarios/test_missions.c#L744), [`t_obst_hal_segments`](../../tests/unit/test_obstacles.c#L278)
 
 ### LLR-HAL-ELEC-003
 
 elec_value shall give the field of the message instance (0 until one is received) and return true when the message is valid with the data-valid flag (LLR-HAL-BUS-128).
 
-- Function: [`elec_value`](../../hal/sitl/hal_sitl_bus.c#L2713)
+- Function: [`elec_value`](../../hal/sitl/hal_sitl_bus.c#L2726)
 - Parent HLRs: [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-080](SRS-HLR.md#hlr-hal-080-electrical-power-system-data)
 - Verified by: [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371)
 
@@ -3963,7 +3964,7 @@ elec_value shall give the field of the message instance (0 until one is received
 
 hal_sitl_elec_read shall report BP_FLT_NULL_ELEC and return HAL_E_PARAM for a NULL output; otherwise give the DC BUS 1, DC BUS 2, essential bus and battery bus voltages from the four electrical voltage messages, the generator 1, generator 2 and battery currents from the three electrical current messages, the battery state of charge and the status word from their messages, and return HAL_OK when the nine messages are valid (LLR-HAL-ELEC-003) and HAL_E_INVALID otherwise.
 
-- Function: [`hal_sitl_elec_read`](../../hal/sitl/hal_sitl_bus.c#L2733)
+- Function: [`hal_sitl_elec_read`](../../hal/sitl/hal_sitl_bus.c#L2746)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-024](SRS-HLR.md#hlr-hal-024-can-node-data-validity), [HLR-HAL-060](SRS-HLR.md#hlr-hal-060-bus-assignment-of-each-lane), [HLR-HAL-080](SRS-HLR.md#hlr-hal-080-electrical-power-system-data)
 - Verified by: [`t_commands_and_hal`](../../tests/unit/test_elec.c#L371)
 
@@ -3971,7 +3972,7 @@ hal_sitl_elec_read shall report BP_FLT_NULL_ELEC and return HAL_E_PARAM for a NU
 
 hal_sitl_ccdl_send shall report BP_FLT_CCDL_SEND_PARAM and return HAL_E_PARAM for a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX; otherwise keep the message in the channel's transmit mailbox (read by the vote-out hardware), frame it (LLR-HAL-HDLC-002, address 0xA0 + lane) into the UART transmit FIFO and return HAL_OK, or report BP_FLT_CCDL_TXFULL and return HAL_E_HW when the FIFO has no room for the whole frame.
 
-- Function: [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L2770)
+- Function: [`hal_sitl_ccdl_send`](../../hal/sitl/hal_sitl_bus.c#L2783)
 - Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
@@ -3979,7 +3980,7 @@ hal_sitl_ccdl_send shall report BP_FLT_CCDL_SEND_PARAM and return HAL_E_PARAM fo
 
 hal_sitl_ccdl_recv shall report BP_FLT_CCDL_RECV_PARAM and return HAL_E_PARAM for NULL pointers or a lane or channel out of range; otherwise service the receivers and return HAL_E_INVALID when the lane's channel mailbox is empty or (reporting BP_FLT_CCDL_RX_SIZE) larger than the buffer, and otherwise copy the latest message, give its length and return HAL_OK.
 
-- Function: [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L2810)
+- Function: [`hal_sitl_ccdl_recv`](../../hal/sitl/hal_sitl_bus.c#L2823)
 - Parent HLRs: [HLR-HAL-006](SRS-HLR.md#hlr-hal-006-cross-channel-data-link), [HLR-HAL-025](SRS-HLR.md#hlr-hal-025-ccdl-framing)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
@@ -3987,7 +3988,7 @@ hal_sitl_ccdl_recv shall report BP_FLT_CCDL_RECV_PARAM and return HAL_E_PARAM fo
 
 hal_sitl_vis_recv shall report BP_FLT_NULL_VIS and return HAL_E_PARAM for NULL pointers; otherwise service the receivers and return HAL_E_INVALID when no report has been received or (with the count) when it is larger than the buffer, and otherwise copy the latest report, give its length and the number of reports received and return HAL_OK; either way it shall give the number of frame ends of the link refused since start.
 
-- Function: [`hal_sitl_vis_recv`](../../hal/sitl/hal_sitl_bus.c#L2846)
+- Function: [`hal_sitl_vis_recv`](../../hal/sitl/hal_sitl_bus.c#L2859)
 - Parent HLRs: [HLR-HAL-102](SRS-HLR.md#hlr-hal-102-vision-link-receiver)
 - Verified by: *no test yet*
 
@@ -3995,7 +3996,7 @@ hal_sitl_vis_recv shall report BP_FLT_NULL_VIS and return HAL_E_PARAM for NULL p
 
 fram_access shall return HAL_E_PARAM for a NULL buffer or a range outside the 8 KiB FRAM (reporting BP_FLT_NULL_NVM for the buffer and BP_FLT_NVM_RANGE for the range); otherwise transfer the bytes in transactions of at most 64 bytes (LLR-HAL-I2C-002, writes copied through a local buffer) and return HAL_E_HW when a transaction fails and HAL_OK otherwise; after a write it shall read back every page it touched and learn its CRC (LLR-HAL-BUS-139).
 
-- Function: [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2879)
+- Function: [`fram_access`](../../hal/sitl/hal_sitl_bus.c#L2892)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
 - Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
@@ -4003,7 +4004,7 @@ fram_access shall return HAL_E_PARAM for a NULL buffer or a range outside the 8 
 
 hal_sitl_nvm_written shall forget the learned CRC of every NVM page that the bytes addr to addr + len - 1 touch (none for len 0 or addr outside the FRAM; the range clipped to the FRAM), so that the next check of such a page learns its CRC again (LLR-HAL-BUS-139) instead of reporting it corrupted.
 
-- Function: [`hal_sitl_nvm_written`](../../hal/sitl/hal_sitl_bus.c#L2929)
+- Function: [`hal_sitl_nvm_written`](../../hal/sitl/hal_sitl_bus.c#L2942)
 - Parent HLRs: [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram), [HLR-HAL-038](SRS-HLR.md#hlr-hal-038-board-monitoring)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117)
 
@@ -4011,7 +4012,7 @@ hal_sitl_nvm_written shall forget the learned CRC of every NVM page that the byt
 
 hal_sitl_nvm_read shall read the bytes from the FRAM (LLR-HAL-BUS-158).
 
-- Function: [`hal_sitl_nvm_read`](../../hal/sitl/hal_sitl_bus.c#L2947)
+- Function: [`hal_sitl_nvm_read`](../../hal/sitl/hal_sitl_bus.c#L2960)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram)
 - Verified by: *no test yet*
 
@@ -4019,7 +4020,7 @@ hal_sitl_nvm_read shall read the bytes from the FRAM (LLR-HAL-BUS-158).
 
 hal_sitl_nvm_write shall write the bytes to the FRAM (LLR-HAL-BUS-158).
 
-- Function: [`hal_sitl_nvm_write`](../../hal/sitl/hal_sitl_bus.c#L2958)
+- Function: [`hal_sitl_nvm_write`](../../hal/sitl/hal_sitl_bus.c#L2971)
 - Parent HLRs: [HLR-HAL-007](SRS-HLR.md#hlr-hal-007-data-bus-maintenance-port-and-non-volatile-memory), [HLR-HAL-029](SRS-HLR.md#hlr-hal-029-non-volatile-memory-in-fram)
 - Verified by: *no test yet*
 
@@ -4027,7 +4028,7 @@ hal_sitl_nvm_write shall write the bytes to the FRAM (LLR-HAL-BUS-158).
 
 hal_sitl_bit_io shall return HAL_E_HW when I/O failure is injected (reporting BP_FLT_BIT_IO), the power monitor's manufacturer ID is not 0x5449 or the temperature sensor's device ID is not 0x117 (each wrong ID reporting BP_FLT_I2C_ID), or the analogue-input frame is not good (LLR-HAL-BUS-132), and HAL_OK otherwise.
 
-- Function: [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2973)
+- Function: [`hal_sitl_bit_io`](../../hal/sitl/hal_sitl_bus.c#L2986)
 - Parent HLRs: [HLR-HAL-003](SRS-HLR.md#hlr-hal-003-hardware-test-services), [HLR-HAL-028](SRS-HLR.md#hlr-hal-028-i2c-board-devices), [HLR-HAL-035](SRS-HLR.md#hlr-hal-035-bus-fault-reporting)
 - Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
@@ -4035,7 +4036,7 @@ hal_sitl_bit_io shall return HAL_E_HW when I/O failure is injected (reporting BP
 
 hal_sitl_annunc_write shall report BP_FLT_NULL_ANNUNC and return HAL_E_PARAM for a NULL argument; otherwise copy the annunciator outputs to their register, set the MASTER WARNING and MASTER CAUTION discrete outputs and return HAL_OK.
 
-- Function: [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L3005)
+- Function: [`hal_sitl_annunc_write`](../../hal/sitl/hal_sitl_bus.c#L3018)
 - Parent HLRs: [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs), [HLR-HAL-031](SRS-HLR.md#hlr-hal-031-discrete-inputs-and-outputs)
 - Verified by: [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L504)
 
@@ -4529,7 +4530,7 @@ fault_def shall return the catalogue entry with the code, or NULL when the catal
 
 - Function: [`fault_def`](../../apps/ecu/ecu.c#L47)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
 
 ### LLR-ECU-FLT-002
 
@@ -4537,7 +4538,7 @@ ecu_fault_severity shall return the severity of the code in the catalogue, and F
 
 - Function: [`ecu_fault_severity`](../../apps/ecu/ecu.c#L66)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
 
 ### LLR-ECU-FLT-003
 
@@ -4545,7 +4546,7 @@ ecu_fault_text shall return the text of the code in the catalogue, and an empty 
 
 - Function: [`ecu_fault_text`](../../apps/ecu/ecu.c#L79)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
 
 ### LLR-ECU-FLT-004
 
@@ -4553,7 +4554,7 @@ For a code below ECU_FAULT_CODES, ecu_fault shall keep whether the fault is acti
 
 - Function: [`ecu_fault`](../../apps/ecu/ecu.c#L95)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
 
 ### LLR-ECU-FLT-005
 
@@ -4561,7 +4562,7 @@ ecu_fault_active shall be true when the code is below ECU_FAULT_CODES and its fa
 
 - Function: [`ecu_fault_active`](../../apps/ecu/ecu.c#L130)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L805)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
 
 ### LLR-ECU-UTL-001
 
@@ -4569,7 +4570,7 @@ ecu_clamp shall return lo for a value below lo, hi for a value above hi, and the
 
 - Function: [`ecu_clamp`](../../apps/ecu/ecu.c#L142)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
-- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L360)
 
 ### LLR-ECU-UTL-002
 
@@ -4577,7 +4578,7 @@ ecu_median3 shall return the value that is neither the smallest nor the largest 
 
 - Function: [`ecu_median3`](../../apps/ecu/ecu.c#L161)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision)
-- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L360)
 
 ### LLR-ECU-UTL-003
 
@@ -4585,7 +4586,7 @@ count_up shall add one to the count unless it is at AZOS_U16_MAX.
 
 - Function: [`count_up`](../../apps/ecu/ecu.c#L182)
 - Parent HLRs: [HLR-ECU-004](SRS-HLR.md#hlr-ecu-004-engine-switch-and-weight-on-wheels), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone), [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
-- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L360)
 
 ### LLR-ECU-BIT-001
 
@@ -4593,7 +4594,7 @@ In the first frame, selftest shall run the known-answer test: the end-to-end CRC
 
 - Function: [`selftest`](../../apps/ecu/ecu.c#L199)
 - Parent HLRs: [HLR-ECU-003](SRS-HLR.md#hlr-ecu-003-self-test)
-- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L360)
 
 ### LLR-ECU-SNS-001
 
@@ -4601,7 +4602,7 @@ For each sensor, sensors shall count the frames without a new conversion (the co
 
 - Function: [`sensors`](../../apps/ecu/ecu.c#L224)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
 
 ### LLR-ECU-INP-001
 
@@ -4609,7 +4610,7 @@ switches shall read the switch contacts as OFF (neither), IDLE or FLY; both cont
 
 - Function: [`switches`](../../apps/ecu/ecu.c#L276)
 - Parent HLRs: [HLR-ECU-004](SRS-HLR.md#hlr-ecu-004-engine-switch-and-weight-on-wheels)
-- Verified by: [`t_switch`](../../tests/unit/test_ecu.c#L378)
+- Verified by: [`t_switch`](../../tests/unit/test_ecu.c#L388)
 
 ### LLR-ECU-INP-002
 
@@ -4617,7 +4618,7 @@ A new state of the weight-on-wheels contact shall be taken after ECU_WOW_FRAMES 
 
 - Function: [`switches`](../../apps/ecu/ecu.c#L276)
 - Parent HLRs: [HLR-ECU-004](SRS-HLR.md#hlr-ecu-004-engine-switch-and-weight-on-wheels)
-- Verified by: [`t_switch`](../../tests/unit/test_ecu.c#L378)
+- Verified by: [`t_switch`](../../tests/unit/test_ecu.c#L388)
 
 ### LLR-ECU-INP-003
 
@@ -4625,7 +4626,7 @@ links shall decode a new frame of the partner (ecu_xch_decode) and of the other 
 
 - Function: [`links`](../../apps/ecu/ecu.c#L334)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
 
 ### LLR-ECU-SUP-001
 
@@ -4633,7 +4634,7 @@ For a new frame on lane l's bus whose identifier is the supervision of the chann
 
 - Function: [`lane_frame`](../../apps/ecu/ecu.c#L385)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision)
-- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L426)
+- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L436)
 
 ### LLR-ECU-SUP-002
 
@@ -4641,7 +4642,7 @@ A lane shall be fresh while a frame has been taken and its age is below ECU_SUP_
 
 - Function: [`supervision`](../../apps/ecu/ecu.c#L447)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L426)
+- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L436)
 
 ### LLR-ECU-SUP-003
 
@@ -4649,7 +4650,7 @@ The channel shall start AUTONOMOUS. SUPERVISED shall change to AUTONOMOUS when n
 
 - Function: [`supervision`](../../apps/ecu/ecu.c#L447)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L481)
+- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491)
 
 ### LLR-ECU-SUP-004
 
@@ -4657,7 +4658,7 @@ The references used shall be: SUPERVISED with a fresh lane, those of LLR-ECU-SUP
 
 - Function: [`supervision`](../../apps/ecu/ecu.c#L447)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L426), [`t_lanes_lost`](../../tests/unit/test_ecu.c#L481)
+- Verified by: [`t_supervision`](../../tests/unit/test_ecu.c#L436), [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491)
 
 ### LLR-ECU-SNS-002
 
@@ -4665,7 +4666,7 @@ For each sensor, values shall use the own reading when it is usable, the partner
 
 - Function: [`values`](../../apps/ecu/ecu.c#L538)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
 
 ### LLR-ECU-CHN-001
 
@@ -4673,7 +4674,7 @@ The channel shall be healthy when it is in RUN (self-test passed), has a usable 
 
 - Function: [`health`](../../apps/ecu/ecu.c#L565)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health), [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
 
 ### LLR-ECU-CHN-002
 
@@ -4681,7 +4682,7 @@ While the channel drove its coil in the last frame, the current read back differ
 
 - Function: [`drive_monitor`](../../apps/ecu/ecu.c#L597)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
 
 ### LLR-ECU-STS-001
 
@@ -4689,47 +4690,55 @@ fault_word shall set, per docs/icd/engine-bus.md section 1.4, the bit of each ow
 
 - Function: [`fault_word`](../../apps/ecu/ecu.c#L622)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L481)
+- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491)
 
 ### LLR-ECU-STS-002
 
-Every ECU_STS1_FRAMES frames status shall write status 1 for each lane's bus and every ECU_STS2_FRAMES frames status 2, per docs/icd/engine-bus.md section 1.2, each protected (LLR-ECU-LNK-006) with the data ID of its DOC (ECU_DOC_STS1 or ECU_DOC_STS2 + 2 x engine + channel) and the lane, with its own alive counter per lane, and count the payloads written.
+Every ECU_STS1_FRAMES frames status shall write status 1 for each lane's bus and every ECU_STS2_FRAMES frames status 2, per docs/icd/engine-bus.md section 1.2, each protected (LLR-ECU-LNK-006) with the data ID of its DOC (ECU_DOC_STS1 or ECU_DOC_STS2 + 2 x engine + channel) and the lane, with its own alive counter per lane, and count the payloads written. Status 2 shall carry whether the reversion test has passed since power-up and whether it failed, and its information word whether the transfer valve reports the reversion and whether the test runs.
 
-- Function: [`status`](../../apps/ecu/ecu.c#L649)
-- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Function: [`status`](../../apps/ecu/ecu.c#L651)
+- Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records), [HLR-ECU-016](SRS-HLR.md#hlr-ecu-016-reversion-of-the-fuel-metering-unit), [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-OUT-001
 
-link_out shall write, every frame, the cross-channel frame (in control, healthy, AUTONOMOUS, governor on, OEI, failure latched; the engine state, abort reason, relights, fuel demand, governor integrator, governor reference, the own readings and whether each is usable, the start timer in seconds) and the cross-engine frame (in control, delivering power, N1 and torque usable; the engine state, N1, torque, N2 and the engine number), each with the next sequence number, and count them.
+link_out shall write, every frame, the cross-channel frame (in control, healthy, AUTONOMOUS, governor on, OEI, failure latched; the engine state, abort reason, relights, fuel demand, governor integrator, governor reference, the own readings and whether each is usable, the start timer in seconds, and the reversion byte: test passed, failed, running, due, and the skipped starts) and the cross-engine frame (in control, delivering power, N1 and torque usable; the engine state, N1, torque, N2 and the engine number), each with the next sequence number, and count them.
 
-- Function: [`link_out`](../../apps/ecu/ecu.c#L724)
+- Function: [`link_out`](../../apps/ecu/ecu.c#L731)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
 
 ### LLR-ECU-OUT-002
 
-outputs shall set the coil demand to the fuel demand; the DRIVE output and the shut-off valve, starter and igniter outputs (as the engine control commands them) only while the channel drives; the HEALTHY output while healthy; the caution output while the channel is in RUN and its partner has not been healthy for ECU_CAUTION_FRAMES, recording ECU_FLT_PARTNER; then the fault word, the status messages and the link frames.
+outputs shall set the coil demand to the fuel demand; the shut-off valve, starter and igniter outputs (as the engine control commands them) only while the channel is in control; the DRIVE output while it is in control, except while the reversion test has the coil current removed; the TEST output while it is in control and the reversion test runs; the HEALTHY output while healthy; the caution output while the channel is in RUN and its partner has not been healthy for ECU_CAUTION_FRAMES (recording ECU_FLT_PARTNER) or while the reversion test has failed; then the fault word, the status messages and the link frames.
 
-- Function: [`outputs`](../../apps/ecu/ecu.c#L779)
-- Parent HLRs: [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records), [HLR-ECU-018](SRS-HLR.md#hlr-ecu-018-caution-discrete)
-- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L481), [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+- Function: [`outputs`](../../apps/ecu/ecu.c#L791)
+- Parent HLRs: [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records), [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-018](SRS-HLR.md#hlr-ecu-018-caution-discrete), [HLR-ECU-020](SRS-HLR.md#hlr-ecu-020-engine-annunciator-without-the-lanes)
+- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491), [`t_changeover`](../../tests/unit/test_ecu.c#L679), [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+
+### LLR-ECU-REV-008
+
+The channel in standby shall run no reversion test and take from its partner's frame whether the test has passed, has failed and is due, and the count of skipped starts; a start already taken to FLY on the ground with the test due is taken as counted.
+
+- Function: [`rev_follow`](../../apps/ecu/ecu.c#L827)
+- Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
 
 ### LLR-ECU-INI-001
 
-ecu_init shall clear the channel's data, keep the device registers, start in PBIT and AUTONOMOUS with the engine OFF, the NR reference ECU_NR_REF_AUTO, take the engine number and the channel letter from the pin-programming discretes, take the frame counts of the link and supervision registers as already seen, and drive no output.
+ecu_init shall clear the channel's data, keep the device registers, start in PBIT and AUTONOMOUS with the engine OFF, the reversion test due, the NR reference ECU_NR_REF_AUTO, take the engine number and the channel letter from the pin-programming discretes, take the frame counts of the link and supervision registers as already seen, and drive no output.
 
-- Function: [`ecu_init`](../../apps/ecu/ecu.c#L814)
+- Function: [`ecu_init`](../../apps/ecu/ecu.c#L850)
 - Parent HLRs: [HLR-ECU-002](SRS-HLR.md#hlr-ecu-002-frame), [HLR-ECU-003](SRS-HLR.md#hlr-ecu-003-self-test), [HLR-ECU-006](SRS-HLR.md#hlr-ecu-006-governing-alone)
-- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L360)
 
 ### LLR-ECU-STP-001
 
-ecu_step shall count the frame and toggle the watchdog output, run the self-test, read the sensors, the switches, the links and the lanes' supervision, set the values used, monitor the coil drive, decide the health and what the channel drives, then, in RUN only: driving, run the engine control; in standby with a fresh frame of the partner in control, track it (LLR-ECU-CTL-028); otherwise run the engine control on its own inputs. Last it shall write the outputs.
+ecu_step shall count the frame and toggle the watchdog output, run the self-test, read the sensors, the switches, the links and the lanes' supervision, set the values used, monitor the coil drive, decide the health and what the channel drives, then, in RUN only: in control, run the engine control and the reversion test (LLR-ECU-REV-004); in standby with a fresh frame of the partner in control, track it (LLR-ECU-CTL-028) and take its reversion test state (LLR-ECU-REV-008); otherwise run the engine control on its own inputs with no reversion test running. Last it shall write the outputs.
 
-- Function: [`ecu_step`](../../apps/ecu/ecu.c#L855)
-- Parent HLRs: [HLR-ECU-002](SRS-HLR.md#hlr-ecu-002-frame), [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L350)
+- Function: [`ecu_step`](../../apps/ecu/ecu.c#L893)
+- Parent HLRs: [HLR-ECU-002](SRS-HLR.md#hlr-ecu-002-frame), [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion)
+- Verified by: [`t_self_test`](../../tests/unit/test_ecu.c#L360)
 
 ## apps/ecu/ecu_ctl.c
 
@@ -4741,7 +4750,7 @@ ecu_delivering shall be true for FLY and OEI.
 
 - Function: [`ecu_delivering`](../../apps/ecu/ecu_ctl.c#L26)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-003
 
@@ -4749,7 +4758,7 @@ A state change shall reset the state timer and the failure counter.
 
 - Function: [`set_state`](../../apps/ecu/ecu_ctl.c#L37)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-004
 
@@ -4757,7 +4766,7 @@ An abort shall record its reason, record ECU_FLT_START_ABORT with the reason, an
 
 - Function: [`abort_start`](../../apps/ecu/ecu_ctl.c#L53)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-005
 
@@ -4765,7 +4774,7 @@ rate_limit shall return the target when it is within the step of the value, and 
 
 - Function: [`rate_limit`](../../apps/ecu/ecu_ctl.c#L68)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-006
 
@@ -4773,7 +4782,7 @@ CRANK shall change to LIGHTOFF when N1 reaches ECU_N1_FUEL_ON; LIGHTOFF to ACCEL
 
 - Function: [`start_transitions`](../../apps/ecu/ecu_ctl.c#L87)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-007
 
@@ -4781,7 +4790,7 @@ A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or when CR
 
 - Function: [`start_transitions`](../../apps/ecu/ecu_ctl.c#L87)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-009
 
@@ -4789,7 +4798,7 @@ other_data shall be true when the cross-engine frame is fresh and flags its N1 a
 
 - Function: [`other_data`](../../apps/ecu/ecu_ctl.c#L140)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
 
 ### LLR-ECU-CTL-010
 
@@ -4797,7 +4806,7 @@ With fresh cross-engine data, FLY shall become OEI in flight when the other engi
 
 - Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
 
 ### LLR-ECU-CTL-011
 
@@ -4805,7 +4814,7 @@ Without fresh cross-engine data (OEI by droop), FLY shall become OEI in flight w
 
 - Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
 
 ### LLR-ECU-CTL-012
 
@@ -4813,7 +4822,7 @@ IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN. FLY and OEI: sw
 
 - Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-013
 
@@ -4821,7 +4830,7 @@ IDLE, FLY and OEI: N1 below ECU_N1_RUNNING_MIN for ECU_FAIL_FRAMES shall give RE
 
 - Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
 
 ### LLR-ECU-CTL-014
 
@@ -4829,7 +4838,7 @@ While the idle request is in use, or OEI training selects this engine, a switch 
 
 - Function: [`switch_taken`](../../apps/ecu/ecu_ctl.c#L253)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
 
 ### LLR-ECU-CTL-015
 
@@ -4837,7 +4846,7 @@ OFF: a switch at IDLE or FLY with a usable N1 at or above ECU_N1_IDLE_REACHED (a
 
 - Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-016
 
@@ -4845,7 +4854,7 @@ RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above ECU_N1_IDLE_REACHED shal
 
 - Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
 
 ### LLR-ECU-CTL-017
 
@@ -4853,95 +4862,103 @@ SHUTDOWN shall become OFF when N1 falls below ECU_N1_STOPPED, or IDLE when the s
 
 - Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
+
+### LLR-ECU-CTL-029
+
+governed_speed shall be the N2 in use; or, while the own torque is usable and below ECU_ENGAGE_TQ (the engine does not drive the rotor yet) and the other engine delivers power with usable cross-engine data, the other engine's N2 when it is the higher (the rotor speed, which a free turbine never exceeds).
+
+- Function: [`governed_speed`](../../apps/ecu/ecu_ctl.c#L375)
+- Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
+- Verified by: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395)
 
 ### LLR-ECU-CTL-018
 
-On entering FLY or OEI from another state, the governor reference shall start at the present N2 (at most the NR reference in use) and the governor integrator shall be set so that the fuel does not step; the reference shall then move to the NR reference in use at ECU_NR_RAMP per second.
+On entering FLY or OEI from another state, the governor reference shall start at the present governed speed (LLR-ECU-CTL-029), at most the NR reference in use, and the governor integrator shall be set so that the fuel does not step; the reference shall then move to the NR reference in use at ECU_NR_RAMP per second.
 
-- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L382)
+- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L401)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
-- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
 ### LLR-ECU-CTL-019
 
-The fuel shall be the feedforward ECU_WF_FF0 + ECU_WF_FF1 x collective plus a PI loop on N2 toward the governor reference (ECU_K_GOV_P, ECU_K_GOV_I, integrator within +-ECU_GOV_INT_MAX), plus ECU_K_GOV_D times the reference rate less the filtered N2 rate, plus torque sharing when both engines deliver power, the cross-engine data is usable and the other engine's N1 is at least ECU_SHARE_N1_MIN: ECU_K_SHARE x (other torque - own torque), limited to 0..ECU_SHARE_MAX; while the other engine's torque is the higher, the integrator shall also rise by ECU_K_SHARE_I x the difference (at most ECU_SHARE_DIFF_MAX) per second.
+The fuel shall be the feedforward ECU_WF_FF0 + ECU_WF_FF1 x collective plus a PI loop on the governed speed (LLR-ECU-CTL-029) toward the governor reference (ECU_K_GOV_P, ECU_K_GOV_I, integrator within +-ECU_GOV_INT_MAX), plus ECU_K_GOV_D times the reference rate less the filtered N2 rate, plus torque sharing when both engines deliver power, the cross-engine data is usable and the other engine's N1 is at least ECU_SHARE_N1_MIN: ECU_K_SHARE x (other torque - own torque), limited to 0..ECU_SHARE_MAX; while the other engine's torque is the higher, the integrator shall also rise by ECU_K_SHARE_I x the difference (at most ECU_SHARE_DIFF_MAX) per second.
 
-- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L382)
+- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L401)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
-- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
 ### LLR-ECU-CTL-020
 
-The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1, TOT and torque with the active limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
+The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1 (held ECU_N1_TOP_MARGIN under its limit, so that the steady state is below the limit and not on it), TOT and torque with the active limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
 
-- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L423)
-- Parent HLRs: [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L443)
+- Parent HLRs: [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training), [HLR-ECU-022](SRS-HLR.md#hlr-ecu-022-limits-steady-state-and-transient-allowance)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
 ### LLR-ECU-CTL-021
 
 CRANK and MOTOR shall command the starter only, no fuel. LIGHTOFF shall command starter, ignition and the shut-off valve open, the fuel starting at ECU_WF_START and rising at ECU_WF_START_RAMP per second. ACCEL shall command the starter while N1 is below ECU_N1_STARTER_OFF, ignition, the valve open and fuel rising at ECU_WF_START_RAMP per second, above N1 ECU_ACCEL_N1_IDLE moved toward the idle N1 by ECU_K_IDLE_P x (ECU_N1_IDLE_REF - N1) x ECU_ACCEL_IDLE_GAIN per second.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L489)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-022
 
 IDLE shall command the valve open and govern the fuel to N1 ECU_N1_IDLE_REF by a PI loop (ECU_K_IDLE_P, ECU_K_IDLE_I, integrator within ECU_IDLE_INT_MIN..ECU_IDLE_INT_MAX); in flight while the idle request is in use or OEI training selects this engine, toward ECU_N1_FLT_IDLE.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L489)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-023
 
 FLY and OEI shall command the valve open and the fuel of LLR-ECU-CTL-018 to LLR-ECU-CTL-020. RELIGHT shall command ignition and the valve open without the starter, the fuel starting at ECU_WF_RELIGHT and rising at ECU_WF_RELIGHT_RAMP per second up to ECU_WF_RELIGHT_MAX. OFF, SHUTDOWN, FAILED and ABORT shall command the valve closed, no fuel, no ignition and no starter.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L489)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
 ### LLR-ECU-CTL-024
 
 While running (IDLE, FLY, OEI) the fuel shall change by at most ECU_WF_ACC per second up and ECU_WF_DEC per second down and stay within ECU_WF_MIN_RUN..1; it shall always stay within 0..1. The governor shall be marked off in any state other than FLY and OEI.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L489)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
 ### LLR-ECU-CTL-025
 
 The protection shall be armed while the valve may be open (LIGHTOFF, ACCEL, RELIGHT, IDLE, FLY, OEI), except in flight while the other engine is not known to deliver power (the cross-engine data not fresh, or the other engine not in FLY or OEI), so that it never shuts down the last engine delivering power. Armed, a usable N2 above ECU_N2_TRIP for ECU_N2_TRIP_FRAMES shall latch the trip, record ECU_FLT_OVERSPEED and change the engine to FAILED with the failure latched and the fuel demand cleared.
 
-- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L567)
+- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L587)
 - Parent HLRs: [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L727)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
 
 ### LLR-ECU-CTL-026
 
-n2_rate shall update the filtered N2 rate with the difference of two successive N2 values over ECU_DT, filtered with the time constant ECU_NR_DOT_TAU (0 until two values have been seen).
+n2_rate shall update the filtered N2 rate with the difference of two successive values of the governed speed (LLR-ECU-CTL-029) over ECU_DT, filtered with the time constant ECU_NR_DOT_TAU (0 until two values have been seen).
 
-- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L599)
+- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L619)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
-- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L619)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
 ### LLR-ECU-CTL-027
 
 ecu_control shall update the N2 rate, then the state transitions, the overspeed protection and the fuel demand and discretes, in this order.
 
-- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L616)
+- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L636)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
-- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L535)
+- Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-028
 
 ecu_track shall update the N2 rate, take from the partner's frame the engine state (restarting the state timer when it changes), the abort reason, the relight count, the governor reference and integrator and the start timer, set the fuel demand to the metering valve position, mark the governor on in FLY and OEI and the engine lit in any running state, and the failure latched in FAILED; it shall command no discrete.
 
-- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L634)
+- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L654)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L669)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
 
 ## apps/ecu/ecu_faults.h
 
@@ -4951,7 +4968,7 @@ Source: [apps/ecu/ecu_faults.h](../../apps/ecu/ecu_faults.h)
 
 The ECU_FLT_* codes and ECU_FAULTS shall define every fault of faults/ecu.ini with the code written there, and ECU_FAULTS shall list them in its order with their severity and text. ECU_FAULTS_MAINT shall list the same faults in the same order with their maintenance message.
 
-- Function: [`ECU_FAULTS`](../../apps/ecu/ecu_faults.h#L104)
+- Function: [`ECU_FAULTS`](../../apps/ecu/ecu_faults.h#L124)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
 - Verified by: *no test yet*
 
@@ -4965,7 +4982,7 @@ ecu_crc8 shall return the CRC-8 of the bytes with the polynomial ECU_CRC_POLY, m
 
 - Function: [`ecu_crc8`](../../apps/ecu/ecu_link.c#L17)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-002
 
@@ -4973,7 +4990,7 @@ ecu_e2e_crc shall return the CRC-8/SAE-J1850 (ecu_crc8 from ECU_CRC_INIT, then X
 
 - Function: [`ecu_e2e_crc`](../../apps/ecu/ecu_link.c#L40)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-003
 
@@ -4981,7 +4998,7 @@ ecu_data_id shall return the data object code (DOC + instance) OR the lane shift
 
 - Function: [`ecu_data_id`](../../apps/ecu/ecu_link.c#L62)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-004
 
@@ -4989,7 +5006,7 @@ ecu_can_id shall return the sender's base plus the data object code (DOC + insta
 
 - Function: [`ecu_can_id`](../../apps/ecu/ecu_link.c#L74)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-005
 
@@ -4997,7 +5014,7 @@ ecu_e2e_check shall return ECU_E2E_BAD_CRC for a length other than ECU_CAN_BYTES
 
 - Function: [`ecu_e2e_check`](../../apps/ecu/ecu_link.c#L89)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-006
 
@@ -5005,7 +5022,7 @@ ecu_e2e_protect shall write the counter (0 when above ECU_E2E_COUNTER_MAX) into 
 
 - Function: [`ecu_e2e_protect`](../../apps/ecu/ecu_link.c#L118)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-007
 
@@ -5013,7 +5030,7 @@ ecu_put_u8 shall write the byte at the writer's position and advance it.
 
 - Function: [`ecu_put_u8`](../../apps/ecu/ecu_link.c#L134)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-008
 
@@ -5021,7 +5038,7 @@ ecu_put_u16 shall write the high byte, then the low byte (LLR-ECU-LNK-007).
 
 - Function: [`ecu_put_u16`](../../apps/ecu/ecu_link.c#L146)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-009
 
@@ -5029,7 +5046,7 @@ ecu_get_u8 shall return the byte at the reader's position and advance it.
 
 - Function: [`ecu_get_u8`](../../apps/ecu/ecu_link.c#L158)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-010
 
@@ -5037,7 +5054,7 @@ ecu_get_u16 shall return the next two bytes as high and low byte.
 
 - Function: [`ecu_get_u16`](../../apps/ecu/ecu_link.c#L171)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-011
 
@@ -5045,7 +5062,7 @@ ecu_code_u shall return the value divided by the LSB, rounded to the nearest cou
 
 - Function: [`ecu_code_u`](../../apps/ecu/ecu_link.c#L185)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-012
 
@@ -5053,7 +5070,7 @@ ecu_code_s shall return the value divided by the LSB, rounded to the nearest cou
 
 - Function: [`ecu_code_s`](../../apps/ecu/ecu_link.c#L198)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-013
 
@@ -5061,7 +5078,7 @@ ecu_value_s shall return the code read as a two's complement 16-bit number times
 
 - Function: [`ecu_value_s`](../../apps/ecu/ecu_link.c#L212)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L195)
+- Verified by: [`t_bus`](../../tests/unit/test_ecu.c#L205)
 
 ### LLR-ECU-LNK-014
 
@@ -5069,7 +5086,7 @@ ecu_sup_decode shall give the flags (high nibble of the counter byte), the colle
 
 - Function: [`ecu_sup_decode`](../../apps/ecu/ecu_link.c#L225)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision)
-- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L283)
 
 ### LLR-ECU-LNK-015
 
@@ -5077,15 +5094,15 @@ sens_code shall return ECU_U16_NONE for an unusable unsigned reading and ECU_S16
 
 - Function: [`sens_code`](../../apps/ecu/ecu_link.c#L243)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L283)
 
 ### LLR-ECU-LNK-016
 
-ecu_xch_encode shall write, in the order of docs/icd/engine-bus.md section 2: the sync byte ECU_SYNC_XCH, the sequence number, the flags, the engine state, the abort reason and the relights (one nibble each), the fuel demand (ECU_SCALE_FRAC), the governor integrator (ECU_SCALE_GOV, signed), the N2 reference (ECU_SCALE_PCT), the five readings (LLR-ECU-LNK-015), the start timer, a zero byte, and the CRC-8 from ECU_CRC_INIT of the bytes before it.
+ecu_xch_encode shall write, in the order of docs/icd/engine-bus.md section 2: the sync byte ECU_SYNC_XCH, the sequence number, the flags, the engine state, the abort reason and the relights (one nibble each), the fuel demand (ECU_SCALE_FRAC), the governor integrator (ECU_SCALE_GOV, signed), the N2 reference (ECU_SCALE_PCT), the five readings (LLR-ECU-LNK-015), the start timer, the reversion byte, and the CRC-8 from ECU_CRC_INIT of the bytes before it.
 
 - Function: [`ecu_xch_encode`](../../apps/ecu/ecu_link.c#L275)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L283)
 
 ### LLR-ECU-LNK-017
 
@@ -5093,23 +5110,23 @@ ecu_xch_decode shall return false, leaving the output as it is, when the sync by
 
 - Function: [`ecu_xch_decode`](../../apps/ecu/ecu_link.c#L307)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L283)
 
 ### LLR-ECU-LNK-018
 
 ecu_xeng_encode shall write, in the order of docs/icd/engine-bus.md section 3: the sync byte ECU_SYNC_XENG, the sequence number, the flags, the engine state, N1 (ECU_SCALE_PCT), torque (ECU_SCALE_PCT, signed), N2 (ECU_SCALE_PCT), the engine number and the CRC-8 from ECU_CRC_INIT of the bytes before it.
 
-- Function: [`ecu_xeng_encode`](../../apps/ecu/ecu_link.c#L352)
+- Function: [`ecu_xeng_encode`](../../apps/ecu/ecu_link.c#L353)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L283)
 
 ### LLR-ECU-LNK-019
 
 ecu_xeng_decode shall return false, leaving the output as it is, when the sync byte is not ECU_SYNC_XENG or the CRC-8 does not match; otherwise it shall give every field of LLR-ECU-LNK-018 and return true.
 
-- Function: [`ecu_xeng_decode`](../../apps/ecu/ecu_link.c#L376)
+- Function: [`ecu_xeng_decode`](../../apps/ecu/ecu_link.c#L377)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L273)
+- Verified by: [`t_links`](../../tests/unit/test_ecu.c#L283)
 
 ## apps/ecu/ecu_params.h
 
@@ -5122,6 +5139,66 @@ ecu_params.h shall define each parameter of params/ecu.ini with the value and ty
 - Function: [`ECU_PARAMS_H`](../../apps/ecu/ecu_params.h#L21)
 - Parent HLRs: [HLR-ECU-001](SRS-HLR.md#hlr-ecu-001-independent-software)
 - Verified by: *no test yet*
+
+## apps/ecu/ecu_rev.c
+
+Source: [apps/ecu/ecu_rev.c](../../apps/ecu/ecu_rev.c)
+
+### LLR-ECU-REV-001
+
+The conditions of the reversion test shall be, in this order of reporting: the channel in control, healthy, with its partner healthy, a fresh cross-channel frame and its own N1 and lever sensors usable (FAULT otherwise); the engine in IDLE with the engine switch, as debounced, at IDLE (SWITCH); the channel's own weight-on-wheels contact and the ground state in use both on the ground (WOW); the lever below ECU_REV_LEVER_MAX (LEVER).
+
+- Function: [`conditions`](../../apps/ecu/ecu_rev.c#L24)
+- Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+
+### LLR-ECU-REV-002
+
+A failed test shall end the test (the channel drives its coil again from the next output), latch the failure, leave the test of this start as done and record ECU_FLT_REV_TEST with the cause.
+
+- Function: [`fail`](../../apps/ecu/ecu_rev.c#L49)
+- Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+
+### LLR-ECU-REV-003
+
+The test of a start shall become due when the engine leaves OFF (and is due at power-up). When the engine delivers power on the ground with the test still due, the start shall be counted once (at most ECU_REV_SKIP_MAX in a row) and recorded (ECU_FLT_REV_SKIP, detail the count); a passed test clears the count.
+
+- Function: [`starts`](../../apps/ecu/ecu_rev.c#L68)
+- Parent HLRs: [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+
+### LLR-ECU-REV-004
+
+Not running: with the test due, the conditions of LLR-ECU-REV-001 holding, the engine in IDLE for ECU_REV_WAIT_FRAMES and ECU_REV_WAIT_FRAMES since the last test ended or the channel took control, the test shall begin: the coil current is removed (LLR-ECU-OUT-002) and N1 noted.
+
+- Function: [`ecu_rev_test`](../../apps/ecu/ecu_rev.c#L110)
+- Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+
+### LLR-ECU-REV-005
+
+Coil current removed: the lowest N1 shall be kept. N1 below ECU_REV_N1_FLOOR shall fail the test (N1). A condition of LLR-ECU-REV-001 lost shall abort it: the test stays due, ECU_FLT_REV_ABORT is recorded with the cause. After ECU_REV_SW_FRAMES the transfer valve not reporting the reversion shall fail it (NO_REV). After ECU_REV_OPEN_FRAMES the channel shall drive again and wait for the valve. In every one of these cases the coil current is restored in the same frame.
+
+- Function: [`ecu_rev_test`](../../apps/ecu/ecu_rev.c#L110)
+- Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+
+### LLR-ECU-REV-006
+
+Driving again: when the transfer valve no longer reports the reversion the test has passed: passed since power-up, the failure and the skipped starts cleared, the test of this start done, the N1 dip (N1 at the start less the lowest) kept and recorded (ECU_FLT_REV_PASS, detail the dip in 0.01 %). The valve still reporting it after ECU_REV_SW_FRAMES shall fail the test (NO_BACK).
+
+- Function: [`ecu_rev_test`](../../apps/ecu/ecu_rev.c#L110)
+- Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+
+### LLR-ECU-REV-007
+
+While the coil current is removed, the fuel demand and the governor integrator of the channel shall follow the metering valve position, so that the fuel does not step when it drives again.
+
+- Function: [`ecu_rev_test`](../../apps/ecu/ecu_rev.c#L110)
+- Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
 
 ## apps/fcs/include/fcs_act_params.h
 
@@ -5251,7 +5328,7 @@ Source: [apps/fcs/include/fcs_faults.h](../../apps/fcs/include/fcs_faults.h)
 
 fcs_fault_t and FCS_FAULTS shall define every fault of faults/fcs.ini with the code written there, and FCS_FAULTS shall list them in its order with their severity and text. FCS_FAULTS_MAINT shall list the same faults in the same order with their maintenance message.
 
-- Function: [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L408)
+- Function: [`FCS_FAULTS`](../../apps/fcs/include/fcs_faults.h#L454)
 - Parent HLRs: [HLR-AZOS-061](SRS-HLR.md#hlr-azos-061-fault-catalogue-database)
 - Verified by: [`t_fault_catalogues`](../../tests/unit/test_params.c#L208), [`t_fault_maint_names`](../../tests/unit/test_params.c#L224)
 
@@ -6089,7 +6166,7 @@ The processor test shall pass when the CRC-32 of "123456789" is 0xCBF43926, inte
 
 - Function: [`cpu_test`](../../apps/fcs/src/fcs_bit.c#L32)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93)
 
 ### LLR-FCS-BIT-002
 
@@ -6097,7 +6174,7 @@ ram_read shall return the given word of the lane's RAM test region.
 
 - Function: [`ram_read`](../../apps/fcs/src/fcs_bit.c#L55)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93)
 
 ### LLR-FCS-BIT-003
 
@@ -6105,7 +6182,7 @@ ram_write shall write the given word of the lane's RAM test region.
 
 - Function: [`ram_write`](../../apps/fcs/src/fcs_bit.c#L67)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93)
 
 ### LLR-FCS-BIT-004
 
@@ -6113,7 +6190,7 @@ The RAM test shall pass when the HAL RAM test passes and the March C- test of th
 
 - Function: [`ram_test`](../../apps/fcs/src/fcs_bit.c#L80)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L121)
 
 ### LLR-FCS-BIT-005
 
@@ -6121,7 +6198,7 @@ The program memory test shall pass when the HAL returns OK and the computed prog
 
 - Function: [`rom_test`](../../apps/fcs/src/fcs_bit.c#L95)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L121)
 
 ### LLR-FCS-BIT-006
 
@@ -6129,7 +6206,7 @@ The NVM test shall write the patterns 0xA5C3 0F96 and its complement to the test
 
 - Function: [`nvm_test`](../../apps/fcs/src/fcs_bit.c#L109)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93)
 
 ### LLR-FCS-BIT-007
 
@@ -6137,7 +6214,7 @@ A power-up BIT failure shall set the status FAIL, record the failing check and r
 
 - Function: [`pbit_fail`](../../apps/fcs/src/fcs_bit.c#L132)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
-- Verified by: [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120)
+- Verified by: [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L121)
 
 ### LLR-FCS-BIT-008
 
@@ -6145,7 +6222,7 @@ The power-up BIT shall run, one step each FCS_BIT_PBIT_STEP_FRAMES frames, the p
 
 - Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L153)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L121)
 
 ### LLR-FCS-BIT-009
 
@@ -6153,7 +6230,7 @@ In triplex operation the BIT shall then wait up to FCS_BIT_PBIT_WAIT_FRAMES for 
 
 - Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L153)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_ccdl_timeout`](../../tests/scenarios/test_bit_scenarios.c#L153)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93), [`s_pbit_ccdl_timeout`](../../tests/scenarios/test_bit_scenarios.c#L154)
 
 ### LLR-FCS-BIT-010
 
@@ -6161,7 +6238,7 @@ The BIT shall then wait up to FCS_BIT_PBIT_WAIT_FRAMES for this lane's IMU, AHRS
 
 - Function: [`fcs_bit_pbit_step`](../../apps/fcs/src/fcs_bit.c#L153)
 - Parent HLRs: [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L120)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93), [`s_pbit_failures`](../../tests/scenarios/test_bit_scenarios.c#L121)
 
 ### LLR-FCS-BIT-011
 
@@ -6169,7 +6246,7 @@ The initiated BIT shall start only on the ground with the rotor below 5 %, both 
 
 - Function: [`fcs_bit_ibit_start`](../../apps/fcs/src/fcs_bit.c#L215)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging)
-- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169)
+- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L170)
 
 ### LLR-FCS-BIT-012
 
@@ -6177,7 +6254,7 @@ The end of IBIT shall release the servos and the engage relay, set the result, l
 
 - Function: [`ibit_end`](../../apps/fcs/src/fcs_bit.c#L252)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit)
-- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232)
+- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L170), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L233)
 
 ### LLR-FCS-BIT-602
 
@@ -6193,7 +6270,7 @@ IBIT shall abort with FAIL if the aircraft leaves the ground or an engine leaves
 
 - Function: [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232)
+- Verified by: [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L233)
 
 ### LLR-FCS-BIT-014
 
@@ -6201,7 +6278,7 @@ Pressure step: with the auxiliary pump running, a hydraulic system shall reach F
 
 - Function: [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232)
+- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L170), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L233)
 
 ### LLR-FCS-BIT-015
 
@@ -6209,7 +6286,7 @@ Stroke step: each servo in turn shall be driven to +0.5, -0.5 and 0 for FCS_BIT_
 
 - Function: [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232)
+- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L170), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L233)
 
 ### LLR-FCS-BIT-601
 
@@ -6225,7 +6302,7 @@ Engage step: with the engage relay commanded open for FCS_BIT_IBIT_OPEN_FRAMES (
 
 - Function: [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169)
+- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L170)
 
 ### LLR-FCS-BIT-017
 
@@ -6233,7 +6310,7 @@ Memory step: the RAM and program memory tests shall pass; IBIT shall then end wi
 
 - Function: [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L232)
+- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L170), [`s_ibit_failures`](../../tests/scenarios/test_bit_scenarios.c#L233)
 
 ### LLR-FCS-BIT-018
 
@@ -6241,7 +6318,7 @@ The process shall count the frames since start and read the FCS status port.
 
 - Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409)
 - Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93)
 
 ### LLR-FCS-BIT-019
 
@@ -6249,7 +6326,7 @@ For each new FCS status (new counter): FCC RESET pressed shall add one to the re
 
 - Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409)
 - Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169)
+- Verified by: [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L170)
 
 ### LLR-FCS-BIT-020
 
@@ -6257,7 +6334,7 @@ The process shall run the power-up BIT while it runs, then the maintenance logic
 
 - Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409)
 - Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93)
 
 ### LLR-FCS-BIT-022
 
@@ -6265,7 +6342,7 @@ A fresh FCS status with the MASTER WARNING or MASTER CAUTION button pressed shal
 
 - Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409)
 - Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L293)
+- Verified by: [`s_master_ack`](../../tests/scenarios/test_bit_scenarios.c#L298)
 
 ### LLR-FCS-BIT-021
 
@@ -6273,7 +6350,7 @@ The process shall publish to P0 the power-up BIT status, maintenance mode, the s
 
 - Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409)
 - Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L92), [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L169)
+- Verified by: [`s_pbit_pass`](../../tests/scenarios/test_bit_scenarios.c#L93), [`s_ibit_pass`](../../tests/scenarios/test_bit_scenarios.c#L170)
 
 ### LLR-FCS-BIT-603
 
@@ -6621,7 +6698,7 @@ The command message shall carry this lane's flight-management state for equalisa
 
 - Function: [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L43)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-173](SRS-HLR.md#hlr-fcs-173-channel-data-exchange), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues), [HLR-FCS-210](SRS-HLR.md#hlr-fcs-210-ccdl-message-layout), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-231](SRS-HLR.md#hlr-fcs-231-tail-rotor-drive-failure-vote-and-latch), [HLR-FCS-233](SRS-HLR.md#hlr-fcs-233-tail-rotor-drive-failure-yaw-channel), [HLR-FCS-334](SRS-HLR.md#hlr-fcs-334-rate-of-the-attitude-references)
-- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L1018), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275)
+- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L1019), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L285)
 
 ### LLR-FCS-CTL-241
 
@@ -6817,7 +6894,7 @@ Airborne, the obstacle proximity condition shall be the FMS's proximity shaker l
 
 - Function: [`shaker`](../../apps/fcs/src/fcs_cue.c#L302)
 - Parent HLRs: [HLR-FCS-194](SRS-HLR.md#hlr-fcs-194-envelope-shaker), [HLR-FCS-196](SRS-HLR.md#hlr-fcs-196-cue-inhibition-and-invalid-data), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L438), [`t_cue_shaker`](../../tests/unit/test_cue.c#L220)
 
 ### LLR-FCS-CUE-020
 
@@ -7211,15 +7288,15 @@ Source: [apps/fcs/src/fcs_engine.c](../../apps/fcs/src/fcs_engine.c)
 
 The P1 initialisation shall clear the P1 data, leaving both engines OFF with no fuel.
 
-- Function: [`fcs_p1_init`](../../apps/fcs/src/fcs_engine.c#L33)
+- Function: [`fcs_p1_init`](../../apps/fcs/src/fcs_engine.c#L37)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control)
-- Verified by: [`s_lane_restart_resumes_engines`](../../tests/scenarios/test_bit_scenarios.c#L313)
+- Verified by: [`s_lane_restart_resumes_engines`](../../tests/scenarios/test_bit_scenarios.c#L318)
 
 ### LLR-FCS-ENG-011
 
 FLY and OEI shall be the power-delivering states.
 
-- Function: [`delivering`](../../apps/fcs/src/fcs_engine.c#L46)
+- Function: [`delivering`](../../apps/fcs/src/fcs_engine.c#L50)
 - Parent HLRs: [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing)
 - Verified by: *no test yet*
 
@@ -7227,7 +7304,7 @@ FLY and OEI shall be the power-delivering states.
 
 CRANK, LIGHTOFF and ACCEL shall be the start phases.
 
-- Function: [`starting`](../../apps/fcs/src/fcs_engine.c#L57)
+- Function: [`starting`](../../apps/fcs/src/fcs_engine.c#L61)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort)
 - Verified by: *no test yet*
 
@@ -7235,7 +7312,7 @@ CRANK, LIGHTOFF and ACCEL shall be the start phases.
 
 A state change shall reset the state timer and the failure counter.
 
-- Function: [`set_state`](../../apps/fcs/src/fcs_engine.c#L68)
+- Function: [`set_state`](../../apps/fcs/src/fcs_engine.c#L72)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control)
 - Verified by: *no test yet*
 
@@ -7243,7 +7320,7 @@ A state change shall reset the state timer and the failure counter.
 
 An abort shall record its reason and change to the given state: MOTOR after fuel has been injected (no light-off, hot, hung, too long), ABORT otherwise.
 
-- Function: [`abort_start`](../../apps/fcs/src/fcs_engine.c#L84)
+- Function: [`abort_start`](../../apps/fcs/src/fcs_engine.c#L88)
 - Parent HLRs: [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort)
 - Verified by: *no test yet*
 
@@ -7251,7 +7328,7 @@ An abort shall record its reason and change to the given state: MOTOR after fuel
 
 CRANK shall change to LIGHTOFF when N1 reaches 12 %; LIGHTOFF shall change to ACCEL at light-off (TOT above 300 deg C); ACCEL shall change to IDLE when N1 reaches 66 %, with the idle governor integrator set to the present fuel.
 
-- Function: [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L103)
+- Function: [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L107)
 - Parent HLRs: [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort)
 - Verified by: *no test yet*
 
@@ -7259,7 +7336,7 @@ CRANK shall change to LIGHTOFF when N1 reaches 12 %; LIGHTOFF shall change to AC
 
 A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or when CRANK lasts more than 15 s (CRANK); to MOTOR when LIGHTOFF lasts more than 10 s without light-off (NO_LIGHT), when TOT exceeds 819 deg C in LIGHTOFF or ACCEL (HOT), when N1 rises by less than 1 % in a 10 s window of ACCEL (HUNG), or when the start has lasted more than 45 s (TIMEOUT).
 
-- Function: [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L103)
+- Function: [`start_transitions`](../../apps/fcs/src/fcs_engine.c#L107)
 - Parent HLRs: [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort)
 - Verified by: *no test yet*
 
@@ -7267,7 +7344,7 @@ A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or when CR
 
 IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN. FLY and OEI: switch IDLE shall give IDLE; switch OFF shall give SHUTDOWN.
 
-- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164)
+- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L168)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
@@ -7275,7 +7352,7 @@ IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN. FLY and OEI: sw
 
 IDLE, FLY and OEI: N1 below 55 % for 0.3 s shall give RELIGHT with the fuel demand cleared, counting the attempt, when the aircraft is airborne; otherwise FAILED with the failure latched.
 
-- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164)
+- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L168)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
@@ -7283,7 +7360,7 @@ IDLE, FLY and OEI: N1 below 55 % for 0.3 s shall give RELIGHT with the fuel dema
 
 FLY shall become OEI in flight when the other engine does not deliver power, or when it is losing power: with this engine's torque above FCS_ENG_OEI_SPLIT_TQ, the other's torque below FCS_ENG_OEI_SPLIT_SHARE times this engine's and its N1 at least FCS_ENG_OEI_SPLIT_N1 below this engine's. OEI shall return to FLY on the ground, or when the other engine delivers power again with a torque of at least FCS_ENG_OEI_EXIT_SHARE times this engine's, so that the OEI limits stay while a relit engine accelerates.
 
-- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L164)
+- Function: [`running_transitions`](../../apps/fcs/src/fcs_engine.c#L168)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight)
 - Verified by: *no test yet*
 
@@ -7291,15 +7368,15 @@ FLY shall become OEI in flight when the other engine does not deliver power, or 
 
 OFF: a switch at IDLE or FLY with valid engine data showing N1 at or above 66 % (an engine already running when this computer starts) shall resume control in the state of the switch: in FLY with the fuel demand at FCS_ENG_WF_FF0 + FCS_ENG_WF_FF1 x collective and the governor integrator at 0, in IDLE with the fuel demand and the governor integrator at 0.3. Otherwise a switch at IDLE or FLY, without the maintenance start inhibit, shall begin a start in CRANK with no fuel, light-off not seen and no abort reason.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L232)
+- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L236)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
-- Verified by: [`s_lane_restart_resumes_engines`](../../tests/scenarios/test_bit_scenarios.c#L313)
+- Verified by: [`s_lane_restart_resumes_engines`](../../tests/scenarios/test_bit_scenarios.c#L318)
 
 ### LLR-FCS-ENG-032
 
 RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above 66 % shall give FLY with the governor integrator at 0 when the switch is at FLY, or IDLE with the governor integrator at the present fuel; more than 10 s, or N1 below 15 %, shall give FAILED with the failure latched.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L232)
+- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L236)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7307,7 +7384,7 @@ RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above 66 % shall give FLY with
 
 SHUTDOWN shall become OFF when N1 falls below 8 %, or IDLE when the switch leaves OFF with N1 still at or above 66 %. MOTOR shall become ABORT after 10 s, or OFF when the switch is set to OFF. FAILED and ABORT shall become OFF when the switch is set to OFF, clearing the latched failure.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L232)
+- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L236)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7315,7 +7392,7 @@ SHUTDOWN shall become OFF when N1 falls below 8 %, or IDLE when the switch leave
 
 While P0 requests idle (automatic autorotative landing), a switch at FLY shall be taken as a switch at IDLE by the state transitions of the engine.
 
-- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L232)
+- Function: [`transitions`](../../apps/fcs/src/fcs_engine.c#L236)
 - Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-051](SRS-HLR.md#hlr-fcs-051-engine-start-and-start-abort), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637)
 
@@ -7323,7 +7400,7 @@ While P0 requests idle (automatic autorotative landing), a switch at FLY shall b
 
 CRANK shall command the starter only. LIGHTOFF shall command starter, ignition and fuel, with fuel starting at FCS_ENG_WF_START and rising at FCS_ENG_WF_START_RAMP per second. ACCEL shall command the starter while N1 is below 50 %, ignition, and fuel rising at FCS_ENG_WF_START_RAMP per second, above N1 60 % moved toward the idle N1 by FCS_ENG_K_IDLE_P x (70 % - N1) x FCS_ENG_ACCEL_IDLE_GAIN per second.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7331,7 +7408,7 @@ CRANK shall command the starter only. LIGHTOFF shall command starter, ignition a
 
 IDLE: fuel shall be governed to N1 70 % by a PI loop.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7339,7 +7416,7 @@ IDLE: fuel shall be governed to N1 70 % by a PI loop.
 
 IDLE in flight while P0 requests idle (automatic autorotative landing): the N1 reference of that loop shall be the flight-idle N1 (FCS_ENG_N1_FLT_IDLE).
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637)
 
@@ -7347,7 +7424,7 @@ IDLE in flight while P0 requests idle (automatic autorotative landing): the N1 r
 
 On entering FLY or OEI from another state, the governor reference shall start at the present rotor speed (at most 100 %) and the governor integrator shall be set so that the fuel does not step; the reference shall then rise to 100 % at FCS_ENG_NR_RAMP.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7355,7 +7432,7 @@ On entering FLY or OEI from another state, the governor reference shall start at
 
 FLY and OEI: fuel shall be the feedforward FCS_ENG_WF_FF0 + FCS_ENG_WF_FF1 x collective plus a PI loop on rotor speed toward the governor reference, plus FCS_ENG_K_GOV_D times the reference rate less the filtered rotor speed rate, plus torque sharing when both engines deliver power (FLY or OEI) and the other engine's N1 is at least FCS_ENG_SHARE_N1_MIN: FCS_ENG_K_SHARE x (other torque - own torque), limited to 0..FCS_ENG_SHARE_MAX so that sharing only raises the lower engine. While the other engine's torque is the higher, the governor integrator shall also rise by FCS_ENG_K_SHARE_I x the difference (at most FCS_ENG_SHARE_DIFF_MAX) per second, so that the torques match. The governor integrator shall not be reduced by the sharing terms.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7363,7 +7440,7 @@ FLY and OEI: fuel shall be the feedforward FCS_ENG_WF_FF0 + FCS_ENG_WF_FF1 x col
 
 FLY and OEI: the governor fuel, after the rate limits of LLR-FCS-ENG-023, shall be raised to at least the present fuel plus FCS_ENG_K_LIM x FCS_ENG_LIM_N1_SCALE x (FCS_ENG_N1_FLT_IDLE - N1) (the flight-idle loop), and then limited by topping loops on N1, TOT and torque (AEO limits FCS_ENG_AEO_N1_MAX, _TOT_MAX, _TQ_MAX: 100 %, 897 deg C, 78 %; OEI limits FCS_ENG_OEI_*: 105 %, 1024 deg C, 128 %), each giving the present fuel plus FCS_ENG_K_LIM x margin x FCS_ENG_LIM_N1_SCALE, FCS_ENG_LIM_TOT_SCALE or FCS_ENG_LIM_TQ_SCALE, the smallest applying, and by the N2 topping loop (LLR-FCS-ENG-503); the governor integrator shall follow the fuel that these loops add or remove.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7371,7 +7448,7 @@ FLY and OEI: the governor fuel, after the rate limits of LLR-FCS-ENG-023, shall 
 
 While running, fuel shall change by at most FCS_ENG_WF_ACC per second up and FCS_ENG_WF_DEC per second down and stay at or above FCS_ENG_WF_MIN_RUN.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7379,7 +7456,7 @@ While running, fuel shall change by at most FCS_ENG_WF_ACC per second up and FCS
 
 RELIGHT shall command ignition and fuel without the starter, the fuel starting at FCS_ENG_WF_RELIGHT and rising at FCS_ENG_WF_RELIGHT_RAMP per second up to FCS_ENG_WF_RELIGHT_MAX. MOTOR shall command the starter only, with the fuel valve closed.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7387,7 +7464,7 @@ RELIGHT shall command ignition and fuel without the starter, the fuel starting a
 
 In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with no fuel, no ignition and no starter.
 
-- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L359)
+- Function: [`control`](../../apps/fcs/src/fcs_engine.c#L363)
 - Parent HLRs: [HLR-FCS-049](SRS-HLR.md#hlr-fcs-049-flight-idle), [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-052](SRS-HLR.md#hlr-fcs-052-fuel-scheduling), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-057](SRS-HLR.md#hlr-fcs-057-resuming-control-of-a-running-engine), [HLR-FCS-058](SRS-HLR.md#hlr-fcs-058-torque-sharing), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-156](SRS-HLR.md#hlr-fcs-156-n2-topping), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle)
 - Verified by: *no test yet*
 
@@ -7395,7 +7472,7 @@ In OFF, SHUTDOWN, FAILED and ABORT the fuel valve shall be closed, with no fuel,
 
 The overspeed protection of an engine shall be armed while its fuel valve may be open (LIGHTOFF, ACCEL, RELIGHT, IDLE, FLY, OEI), except in flight while the other engine does not deliver power (FLY or OEI), so that the protection never shuts down the last engine delivering power; its latch shall be cleared in OFF.
 
-- Function: [`overspeed`](../../apps/fcs/src/fcs_engine.c#L496)
+- Function: [`overspeed`](../../apps/fcs/src/fcs_engine.c#L500)
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
 - Verified by: [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306)
 
@@ -7403,7 +7480,7 @@ The overspeed protection of an engine shall be armed while its fuel valve may be
 
 A trip (LLR-FCS-ENG-502) shall change the engine to FAILED with the failure latched and the fuel demand cleared.
 
-- Function: [`overspeed`](../../apps/fcs/src/fcs_engine.c#L496)
+- Function: [`overspeed`](../../apps/fcs/src/fcs_engine.c#L500)
 - Parent HLRs: [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection)
 - Verified by: [`d_freewheel_overspeed`](../../tests/scenarios/test_drivetrain_scn.c#L306)
 
@@ -7411,81 +7488,129 @@ A trip (LLR-FCS-ENG-502) shall change the engine to FAILED with the failure latc
 
 send_supervision shall, when the HAL has an ecu_write operation, send the supervision of both engine control units: valid while the input of P1 was read this frame, on ground, the idle request and the collective output from that input, the start inhibit of the health input, the NR reference FCS_ENG_NR_REF and no OEI training.
 
-- Function: [`send_supervision`](../../apps/fcs/src/fcs_engine.c#L519)
+- Function: [`send_supervision`](../../apps/fcs/src/fcs_engine.c#L523)
 - Parent HLRs: [HLR-FCS-400](SRS-HLR.md#hlr-fcs-400-supervision-of-the-engine-control-units)
-- Verified by: *no test yet*
+- Verified by: [`s_shadow`](../../tests/scenarios/test_ecu_scenarios.c#L117)
+
+### LLR-FCS-ENG-600
+
+With an ecu_read operation of the HAL, ecu_follow shall read the status of both channels of the engine's unit and keep which are valid, which report themselves healthy, and whether a valid one reports the transfer valve on the reversion governor, the reversion test running, passed or failed. While a valid status of a channel in control with an engine state below ENG_STATE_COUNT is read, the engine state, abort reason, relight count, failure latch and fuel demand published shall be that channel's, with whether it hears no lane.
+
+- Function: [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556)
+- Parent HLRs: [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
+
+### LLR-FCS-ENG-601
+
+After FCS_ENG_ECU_HOLD_FRAMES without such a status the lane shall publish those of its own model, first putting the model in the last state the unit reported when the two differ (governor integrator at the present fuel, failure latch as reported, lit in a running state); until then the last values of the unit are held.
+
+- Function: [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556)
+- Parent HLRs: [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ### LLR-FCS-ENG-025
 
 The engine process shall read the P0 input (keeping the last accepted one) and the P2 interlocks; without a fresh P0 input it shall hold the fuel demands.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-026
 
 With a fresh input it shall update each engine's state and fuel and write the engine commands through the HAL.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-035
 
 With a fresh input it shall first update the rotor speed rate, the difference of two successive rotor speeds over the frame time filtered with the time constant FCS_ENG_NR_DOT_TAU (0 until two samples have been seen).
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-027
 
 It shall publish to P0 the engine states, whether no engine delivers power, whether one engine is inoperative, the smallest torque margin to the active limit (100 when none delivers power), the smallest TOT and N1 margins to the active limits of the engines delivering power (0 when none does), whether any engine starts, relights or runs, and whether any engine is in a start phase; and publish telemetry with the states, switches, fuel, engine data, abort reasons and relight attempts.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-241
 
 It shall publish to P0 whether the tail gearbox speed is monitored (LLR-FCS-DRV-240) and whether it is confirmed below the rotor speed (DTS_TR_SPEED).
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637)
 
 ### LLR-FCS-ENG-506
 
 Each frame it shall read the engine monitoring sensors (LLR-FCS-DRV-004) and, with a fresh input, apply the overspeed protection (LLR-FCS-ENG-504) to each engine after its state transitions and before its fuel control; it shall publish the fuel state to P0 and the drive-train telemetry (LLR-FCS-DRV-016) to P3.
 
-- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L562)
-- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection)
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
+
+### LLR-FCS-ENG-602
+
+After its own model it shall take the status of the engine control units (LLR-FCS-ENG-600, 601); what it publishes of each engine to P0 and in the telemetry (state, abort reason, relight count, fuel demand, and what follows from the state) shall be the published values of LLR-FCS-ENG-600. It shall tell P0 whether every engine published as delivering power has its state from its unit (the unit's topping loops limit it).
+
+- Function: [`fcs_proc_engine`](../../apps/fcs/src/fcs_engine.c#L646)
+- Parent HLRs: [HLR-FCS-050](SRS-HLR.md#hlr-fcs-050-engine-control), [HLR-FCS-053](SRS-HLR.md#hlr-fcs-053-rotor-speed-governing), [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-056](SRS-HLR.md#hlr-fcs-056-one-engine-inoperative), [HLR-FCS-083](SRS-HLR.md#hlr-fcs-083-engine-start-inhibit), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-155](SRS-HLR.md#hlr-fcs-155-n2-overspeed-protection), [HLR-FCS-167](SRS-HLR.md#hlr-fcs-167-drive-train-telemetry), [HLR-FCS-168](SRS-HLR.md#hlr-fcs-168-fuel-state-to-the-flight-management), [HLR-FCS-191](SRS-HLR.md#hlr-fcs-191-collective-soft-stop-at-the-power-limit), [HLR-FCS-230](SRS-HLR.md#hlr-fcs-230-tail-rotor-drive-failure-detection), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
+- Verified by: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395)
 
 ### LLR-FCS-ENG-101
 
 An engine exceedance shall be reported only after its condition has held for its persistence (FCP_ENG_TOT_PERSIST for TOT, FCP_ENG_TQ_PERSIST for torque, FCP_ENG_N1_PERSIST for N1) in consecutive monitor frames; any frame without it shall reset the count.
 
-- Function: [`exceeded`](../../apps/fcs/src/fcs_engine.c#L665)
+- Function: [`exceeded`](../../apps/fcs/src/fcs_engine.c#L753)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-119](SRS-HLR.md#hlr-fcs-119-engine-sensor-conditioning-and-exceedance-persistence)
 - Verified by: *no test yet*
+
+### LLR-FCS-ENG-610
+
+ecu_monitor shall give, for an engine, the bits EUB_* of its unit: HEARD while a channel sends a valid status. FUEL_REV when the transfer valve has been reported on the reversion governor (the engine interface unit's valid monitoring data, or a channel) for FCP_ECU_REV_PERSIST, or no channel has been heard for FCP_ECU_SILENT_PERSIST with the engine published as running (IDLE, FLY, OEI) and the engine interface unit's monitoring data not valid (the valve's position not known). The report of the valve shall not count while a channel reports its reversion test running, on the ground, for at most FCP_ECU_TEST_HOLD since that report began (TEST is set meanwhile).
+
+- Function: [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786)
+- Parent HLRs: [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
+
+### LLR-FCS-ENG-611
+
+CHANNEL shall be set when, for FCP_ECU_CH_PERSIST, a channel has been not heard or not healthy with the other heard, or neither has been heard with the engine published as running; NO_LANE when the channel in control has reported that it hears no lane for FCP_ECU_LANES_PERSIST while this lane's own input is fresh (it sends a valid supervision). On the ground only: REV_FAIL while a channel reports the reversion test failed; UNTESTED when, for FCP_ECU_UNTESTED_PERSIST, the engine switch is at FLY, the engine is published as running, a channel is heard and none reports the test passed or failed.
+
+- Function: [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786)
+- Parent HLRs: [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ### LLR-FCS-ENG-028
 
 The monitoring process shall publish to P2, per engine, the state and whether TOT, torque and N1 exceed the active limits (torque by more than 2 %) with the persistence of LLR-FCS-ENG-101, whether the start aborted (MOTOR or ABORT) and why, whether a relight is in progress and whether a failure is latched; and whether one engine is inoperative, the rotor speed and whether the aircraft is airborne.
 
-- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L692)
-- Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
+- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845)
+- Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
 - Verified by: *no test yet*
 
 ### LLR-FCS-ENG-507
 
 It shall then read the transmission and fuel sensors, run the drive-train and fuel monitoring (LLR-FCS-DRV-015) with each engine's running state (IDLE, FLY or OEI), voted N1 and oil pressure, the rotor speed and their validity, and publish the detections and the fuel state to P2.
 
-- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L692)
-- Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting)
+- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845)
+- Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
+
+### LLR-FCS-ENG-612
+
+The engine states, abort reasons, relights and failure latches it uses and publishes shall be the published values of LLR-FCS-ENG-600, and it shall publish the bits of LLR-FCS-ENG-610 and LLR-FCS-ENG-611 of each unit.
+
+- Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845)
+- Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ## apps/fcs/src/fcs_fms.c
 
@@ -7495,7 +7620,7 @@ Source: [apps/fcs/src/fcs_fms.c](../../apps/fcs/src/fcs_fms.c)
 
 fms_fault shall set the bit of the given fault in the FMS fault word with its detail when the fault is active, and clear the bit when it is not.
 
-- Function: [`fms_fault`](../../apps/fcs/src/fcs_fms.c#L53)
+- Function: [`fms_fault`](../../apps/fcs/src/fcs_fms.c#L54)
 - Parent HLRs: [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring)
 - Verified by: *no test yet*
 
@@ -7503,7 +7628,7 @@ fms_fault shall set the bit of the given fault in the FMS fault word with its de
 
 hyp shall return sqrt(n^2 + e^2).
 
-- Function: [`hyp`](../../apps/fcs/src/fcs_fms.c#L70)
+- Function: [`hyp`](../../apps/fcs/src/fcs_fms.c#L71)
 - Parent HLRs: [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance)
 - Verified by: *no test yet*
 
@@ -7511,7 +7636,7 @@ hyp shall return sqrt(n^2 + e^2).
 
 crc_byte shall update a reflected CRC-32 register with one byte using the polynomial FMS_CRC_POLY, one bit at a time.
 
-- Function: [`crc_byte`](../../apps/fcs/src/fcs_fms.c#L82)
+- Function: [`crc_byte`](../../apps/fcs/src/fcs_fms.c#L83)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity)
 - Verified by: [`t_fms_crc`](../../tests/unit/test_fms.c#L115)
 
@@ -7519,7 +7644,7 @@ crc_byte shall update a reflected CRC-32 register with one byte using the polyno
 
 crc_u32 shall add the four bytes of a 32-bit word to the CRC, least significant byte first.
 
-- Function: [`crc_u32`](../../apps/fcs/src/fcs_fms.c#L99)
+- Function: [`crc_u32`](../../apps/fcs/src/fcs_fms.c#L100)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity)
 - Verified by: [`t_fms_crc`](../../tests/unit/test_fms.c#L115)
 
@@ -7527,7 +7652,7 @@ crc_u32 shall add the four bytes of a 32-bit word to the CRC, least significant 
 
 crc_u16 shall add the two bytes of a 16-bit word to the CRC, least significant byte first.
 
-- Function: [`crc_u16`](../../apps/fcs/src/fcs_fms.c#L118)
+- Function: [`crc_u16`](../../apps/fcs/src/fcs_fms.c#L119)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity)
 - Verified by: [`t_fms_crc`](../../tests/unit/test_fms.c#L115)
 
@@ -7535,7 +7660,7 @@ crc_u16 shall add the two bytes of a 16-bit word to the CRC, least significant b
 
 fcs_fms_route_crc shall return the CRC-32 (initial value and final exclusive-or FMS_CRC_INIT) of the serialised route: the upload number, the waypoint count (one byte), the reference point's latitude and longitude codes and its elevation, then for each used waypoint (at most HAL_ROUTE_MAX) its latitude and longitude codes, altitude, minimum safe altitude (32 bits each), speed (16 bits) and type (one byte); words least significant byte first, signed values as their two's-complement patterns. Padding and unused waypoints shall not count.
 
-- Function: [`fcs_fms_route_crc`](../../apps/fcs/src/fcs_fms.c#L136)
+- Function: [`fcs_fms_route_crc`](../../apps/fcs/src/fcs_fms.c#L137)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-252](SRS-HLR.md#hlr-fcs-252-route-upload-as-wgs-84-positions)
 - Verified by: [`t_fms_crc`](../../tests/unit/test_fms.c#L115)
 
@@ -7543,23 +7668,23 @@ fcs_fms_route_crc shall return the CRC-32 (initial value and final exclusive-or 
 
 geo_dist shall return the length of the great circle from the first position to the second (fcs_geo_delta).
 
-- Function: [`geo_dist`](../../apps/fcs/src/fcs_fms.c#L165)
+- Function: [`geo_dist`](../../apps/fcs/src/fcs_fms.c#L166)
 - Parent HLRs: [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-FMS-251
 
 wpt_values shall return true when the waypoint's position is usable (fcs_geo_valid) and within FMS_POS_MAX of the reference point, the leg to it (after the first waypoint) is not longer than FMS_POS_MAX, its altitude and, when declared, its minimum safe altitude are within FMS_ALT_MIN to FMS_ALT_MAX, and its speed is within FMS_SPD_MIN to FMS_SPD_MAX.
 
-- Function: [`wpt_values`](../../apps/fcs/src/fcs_fms.c#L183)
+- Function: [`wpt_values`](../../apps/fcs/src/fcs_fms.c#L184)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-252](SRS-HLR.md#hlr-fcs-252-route-upload-as-wgs-84-positions)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-FMS-252
 
 A leg whose waypoint declares a minimum safe altitude and is not the landing point shall be too low when the waypoint's altitude (the level of the leg) is below the minimum, or when the altitude of the waypoint before it (the level at which the leg is entered) is below the minimum; the leg to the landing point is the approach and shall not be checked.
 
-- Function: [`leg_low`](../../apps/fcs/src/fcs_fms.c#L210)
+- Function: [`leg_low`](../../apps/fcs/src/fcs_fms.c#L211)
 - Parent HLRs: [HLR-FCS-255](SRS-HLR.md#hlr-fcs-255-minimum-safe-altitude-of-a-route-leg)
 - Verified by: [`t_fms_terrain`](../../tests/unit/test_fms.c#L262)
 
@@ -7567,7 +7692,7 @@ A leg whose waypoint declares a minimum safe altitude and is not the landing poi
 
 fcs_fms_route_check shall return, checking in this order: ROUTE_E_CRC when the CRC does not match; ROUTE_E_COUNT for 0 or more than HAL_ROUTE_MAX waypoints; ROUTE_E_VALUE for a reference point that is not usable (fcs_geo_valid) or whose elevation is outside FMS_ALT_MIN to FMS_ALT_MAX; then for each waypoint in order ROUTE_E_VALUE for values that cannot be flown (wpt_values); ROUTE_E_TYPE for an unknown type; ROUTE_E_LAND unless the last waypoint, and only the last, is a landing point; ROUTE_E_LEG for a leg shorter than FMS_LEG_MIN; ROUTE_E_FINAL for a final leg shorter than FMS_FINAL_MIN; ROUTE_E_TERRAIN for a leg below its minimum safe altitude (leg_low); and ROUTE_OK otherwise. Leg lengths are distances on the Earth (geo_dist). bad shall receive the count for ROUTE_E_COUNT, the waypoint for the per-waypoint results and 0 otherwise.
 
-- Function: [`fcs_fms_route_check`](../../apps/fcs/src/fcs_fms.c#L238)
+- Function: [`fcs_fms_route_check`](../../apps/fcs/src/fcs_fms.c#L239)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-252](SRS-HLR.md#hlr-fcs-252-route-upload-as-wgs-84-positions), [HLR-FCS-255](SRS-HLR.md#hlr-fcs-255-minimum-safe-altitude-of-a-route-leg)
 - Verified by: [`t_fms_check`](../../tests/unit/test_fms.c#L174), [`t_fms_terrain`](../../tests/unit/test_fms.c#L262)
 
@@ -7575,23 +7700,31 @@ fcs_fms_route_check shall return, checking in this order: ROUTE_E_CRC when the C
 
 fcs_fms_route_local shall centre the frame on the route's reference point (fcs_frame_set) and give the route in it: the upload number, count and CRC, the reference elevation in m, and for each used waypoint (at most HAL_ROUTE_MAX) its north and east coordinates in the frame (fcs_frame_point), its altitude above the reference elevation in m, its speed in m/s and its type; unused waypoints and padding zero.
 
-- Function: [`fcs_fms_route_local`](../../apps/fcs/src/fcs_fms.c#L292)
+- Function: [`fcs_fms_route_local`](../../apps/fcs/src/fcs_fms.c#L293)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-252](SRS-HLR.md#hlr-fcs-252-route-upload-as-wgs-84-positions)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-FMS-260
 
 fcs_fms_route_msa shall keep, for each waypoint of the route as uploaded, the minimum safe altitude its leg declares in m above mean sea level, marked present when one is declared and the waypoint is not the landing point; no leg beyond the route shall have one.
 
-- Function: [`fcs_fms_route_msa`](../../apps/fcs/src/fcs_fms.c#L320)
-- Parent HLRs: [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1125), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Function: [`fcs_fms_route_msa`](../../apps/fcs/src/fcs_fms.c#L324)
+- Parent HLRs: [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude), [HLR-FCS-343](SRS-HLR.md#hlr-fcs-343-go-around-terrain-minimum)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1127), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L1178)
+
+### LLR-FCS-FMS-286
+
+fcs_fms_route_msa shall keep the minimum safe altitude the landing point declares, in m above mean sea level, as the go-around terrain minimum, marked present when declared; and make the right the preferred side of a go-around (no route names one).
+
+- Function: [`fcs_fms_route_msa`](../../apps/fcs/src/fcs_fms.c#L324)
+- Parent HLRs: [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude), [HLR-FCS-343](SRS-HLR.md#hlr-fcs-343-go-around-terrain-minimum)
+- Verified by: [`t_fms_ga_msa_values`](../../tests/unit/test_fms.c#L727), [`t_fmp_ga_terrain`](../../tests/unit/test_fms_path.c#L902)
 
 ### LLR-FCS-FMS-072
 
-fcs_fms_path_geometry shall compute each path point's altitude above mean sea level (altitude plus the route's reference elevation), the leg lengths (the distance on the Earth between the WGS-84 positions of the points, geo_dist), the path distance from each point to the last and the missed-approach altitude (last point plus FMS_MA_HGT), make point 0 active, mark the flight frame to be set again and clear the turn, hover, re-entry fix, re-entry, go-around hover and gate states.
+fcs_fms_path_geometry shall compute each path point's altitude above mean sea level (altitude plus the route's reference elevation), the leg lengths (the distance on the Earth between the WGS-84 positions of the points, geo_dist), the path distance from each point to the last and the missed-approach altitude (last point plus FMS_MA_HGT), make point 0 active, mark the flight frame to be set again and clear the turn, hover, re-entry fix, re-entry, go-around hover, go-around segment and gate states.
 
-- Function: [`fcs_fms_path_geometry`](../../apps/fcs/src/fcs_fms.c#L343)
+- Function: [`fcs_fms_path_geometry`](../../apps/fcs/src/fcs_fms.c#L355)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end)
 - Verified by: [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382)
 
@@ -7599,31 +7732,31 @@ fcs_fms_path_geometry shall compute each path point's altitude above mean sea le
 
 fcs_fms_load shall copy the route as uploaded, put it in the frame of its reference point (fcs_fms_route_local), make it the path flown (each waypoint a path point leading to itself, at its WGS-84 position, without flags; path CRC the route CRC; path ready), mark the route loaded, compute the path geometry (fcs_fms_path_geometry), clear the go-around count and the elevation monitor; the phase shall become PREFLIGHT unless a mission is under way. It shall keep the minimum safe altitudes of the legs (fcs_fms_route_msa).
 
-- Function: [`fcs_fms_load`](../../apps/fcs/src/fcs_fms.c#L385)
+- Function: [`fcs_fms_load`](../../apps/fcs/src/fcs_fms.c#L398)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-252](SRS-HLR.md#hlr-fcs-252-route-upload-as-wgs-84-positions)
-- Verified by: [`t_fms_load`](../../tests/unit/test_fms.c#L325), [`t_fms_field_elev`](../../tests/unit/test_fms.c#L770), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200)
+- Verified by: [`t_fms_load`](../../tests/unit/test_fms.c#L325), [`t_fms_field_elev`](../../tests/unit/test_fms.c#L970), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200)
 
 ### LLR-FCS-FMS-061
 
 fcs_fms_field_elev shall return false without a loaded route; otherwise it shall give the origin elevation (the departure) before the DESCENT phase and the landing point's altitude above mean sea level (the destination) from DESCENT on, and return true unless the elevation monitor has tripped for the loaded route.
 
-- Function: [`fcs_fms_field_elev`](../../apps/fcs/src/fcs_fms.c#L426)
+- Function: [`fcs_fms_field_elev`](../../apps/fcs/src/fcs_fms.c#L439)
 - Parent HLRs: [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range)
-- Verified by: [`t_fms_field_elev`](../../tests/unit/test_fms.c#L770)
+- Verified by: [`t_fms_field_elev`](../../tests/unit/test_fms.c#L970)
 
 ### LLR-FCS-FMS-062
 
 With a route loaded and the radar height valid, within FMS_ELEV_NEAR of the departure (the route's reference point) or else of the landing point (both in the frame of the reference point), a ground elevation learned from the radar differing from that aerodrome's elevation by more than FMS_ELEV_TOL for FMS_ELEV_MS shall trip the monitor for the loaded route and report FMS_FLT_ELEV with detail 1 (departure) or 2 (destination); otherwise the persistence count shall restart.
 
-- Function: [`elev_monitor`](../../apps/fcs/src/fcs_fms.c#L448)
+- Function: [`elev_monitor`](../../apps/fcs/src/fcs_fms.c#L461)
 - Parent HLRs: [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range)
-- Verified by: [`t_fms_field_elev`](../../tests/unit/test_fms.c#L770)
+- Verified by: [`t_fms_field_elev`](../../tests/unit/test_fms.c#L970)
 
 ### LLR-FCS-FMS-006
 
 fcs_fms_leg_pos shall return the along-track distance (P - A) . u and the cross-track distance (P - A) . (-u_e, u_n), positive right of the leg.
 
-- Function: [`fcs_fms_leg_pos`](../../apps/fcs/src/fcs_fms.c#L485)
+- Function: [`fcs_fms_leg_pos`](../../apps/fcs/src/fcs_fms.c#L498)
 - Parent HLRs: [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance)
 - Verified by: [`t_fms_geometry`](../../tests/unit/test_fms.c#L354)
 
@@ -7631,7 +7764,7 @@ fcs_fms_leg_pos shall return the along-track distance (P - A) . u and the cross-
 
 fcs_fms_ref_line shall place the reference point on the leg line, ahead of the aircraft's projection by sqrt(L1^2 - x^2) for a cross-track distance |x| below FMS_ICPT_FRAC x L1 and by |x| beyond (a 45-deg intercept).
 
-- Function: [`fcs_fms_ref_line`](../../apps/fcs/src/fcs_fms.c#L502)
+- Function: [`fcs_fms_ref_line`](../../apps/fcs/src/fcs_fms.c#L515)
 - Parent HLRs: [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance)
 - Verified by: [`t_fms_geometry`](../../tests/unit/test_fms.c#L354)
 
@@ -7639,7 +7772,7 @@ fcs_fms_ref_line shall place the reference point on the leg line, ahead of the a
 
 fcs_fms_ref_arc shall place the reference point on the circle of the turn, L1 / r (at most FMS_ARC_AHEAD_MAX) further round in the turn direction than the aircraft's bearing from the centre.
 
-- Function: [`fcs_fms_ref_arc`](../../apps/fcs/src/fcs_fms.c#L524)
+- Function: [`fcs_fms_ref_arc`](../../apps/fcs/src/fcs_fms.c#L537)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance)
 - Verified by: [`t_fms_geometry`](../../tests/unit/test_fms.c#L354)
 
@@ -7647,7 +7780,7 @@ fcs_fms_ref_arc shall place the reference point on the circle of the turn, L1 / 
 
 fcs_fms_l1_accel shall return FMS_L1_GAIN V^2 sin(eta) / |los|, with V the ground speed and eta the angle from the velocity to the line of sight (positive to the right); with the line of sight behind (cos eta < 0) sin(eta) shall be taken as +-1 with the sign of the turn (right when exactly behind); with a speed or line of sight shorter than FMS_EPS_D the command shall be 0.
 
-- Function: [`fcs_fms_l1_accel`](../../apps/fcs/src/fcs_fms.c#L544)
+- Function: [`fcs_fms_l1_accel`](../../apps/fcs/src/fcs_fms.c#L557)
 - Parent HLRs: [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance)
 - Verified by: [`t_fms_l1`](../../tests/unit/test_fms.c#L390)
 
@@ -7655,7 +7788,7 @@ fcs_fms_l1_accel shall return FMS_L1_GAIN V^2 sin(eta) / |los|, with V the groun
 
 fcs_fms_turn_plan shall return false (no fly-by turn) for a track change below FMS_TURN_MIN or above FMS_TURN_MAX; otherwise it shall give the radius max(V, FMS_TURN_V_MIN)^2 / (g tan FMS_PHI_TURN), the lead distance r tan(change / 2) and the direction (1 right, -1 left), and when the lead exceeds FMS_TURN_LEAD_FRAC of either leg it shall shorten the lead to that and the radius with it, and return true.
 
-- Function: [`fcs_fms_turn_plan`](../../apps/fcs/src/fcs_fms.c#L571)
+- Function: [`fcs_fms_turn_plan`](../../apps/fcs/src/fcs_fms.c#L584)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing)
 - Verified by: [`t_fms_turn_plan`](../../tests/unit/test_fms.c#L408)
 
@@ -7663,7 +7796,7 @@ fcs_fms_turn_plan shall return false (no fly-by turn) for a track change below F
 
 fcs_fms_app_height shall return, for a distance d (0 when negative) to the landing point, FMS_HOVER_HGT + min(d, FMS_D_FAF) FMS_TAN_APP + max(d - FMS_D_FAF, 0) FMS_TAN_DESC.
 
-- Function: [`fcs_fms_app_height`](../../apps/fcs/src/fcs_fms.c#L602)
+- Function: [`fcs_fms_app_height`](../../apps/fcs/src/fcs_fms.c#L615)
 - Parent HLRs: [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing)
 - Verified by: [`t_fms_profiles`](../../tests/unit/test_fms.c#L435)
 
@@ -7671,7 +7804,7 @@ fcs_fms_app_height shall return, for a distance d (0 when negative) to the landi
 
 fcs_fms_stop_speed shall return min(sqrt(2 FMS_A_FIN d), FMS_K_STOP d) for a distance d (0 when negative).
 
-- Function: [`fcs_fms_stop_speed`](../../apps/fcs/src/fcs_fms.c#L617)
+- Function: [`fcs_fms_stop_speed`](../../apps/fcs/src/fcs_fms.c#L630)
 - Parent HLRs: [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing)
 - Verified by: [`t_fms_profiles`](../../tests/unit/test_fms.c#L435)
 
@@ -7679,7 +7812,7 @@ fcs_fms_stop_speed shall return min(sqrt(2 FMS_A_FIN d), FMS_K_STOP d) for a dis
 
 fcs_fms_app_speed shall return, for a distance d to the landing point, min(FMS_V_APP, fcs_fms_stop_speed(d)) inside FMS_D_FAF and sqrt(FMS_V_APP^2 + 2 FMS_A_SLOW (d - FMS_D_FAF)) beyond.
 
-- Function: [`fcs_fms_app_speed`](../../apps/fcs/src/fcs_fms.c#L633)
+- Function: [`fcs_fms_app_speed`](../../apps/fcs/src/fcs_fms.c#L646)
 - Parent HLRs: [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing)
 - Verified by: [`t_fms_profiles`](../../tests/unit/test_fms.c#L435)
 
@@ -7687,7 +7820,7 @@ fcs_fms_app_speed shall return, for a distance d to the landing point, min(FMS_V
 
 app_dist shall return the distance at which fcs_fms_app_height equals the given height (0 at or below FMS_HOVER_HGT).
 
-- Function: [`app_dist`](../../apps/fcs/src/fcs_fms.c#L652)
+- Function: [`app_dist`](../../apps/fcs/src/fcs_fms.c#L665)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry)
 - Verified by: *no test yet*
 
@@ -7695,7 +7828,7 @@ app_dist shall return the distance at which fcs_fms_app_height equals the given 
 
 is_stop shall return true for hover points and landing points of the path.
 
-- Function: [`is_stop`](../../apps/fcs/src/fcs_fms.c#L672)
+- Function: [`is_stop`](../../apps/fcs/src/fcs_fms.c#L685)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing)
 - Verified by: *no test yet*
 
@@ -7703,7 +7836,7 @@ is_stop shall return true for hover points and landing points of the path.
 
 leg_level shall return the missed-approach altitude on the final leg after a go-around, the previous waypoint's altitude on the leg to the landing point (the missed-approach altitude when the landing point is the only waypoint) and the waypoint's own altitude otherwise.
 
-- Function: [`leg_level`](../../apps/fcs/src/fcs_fms.c#L687)
+- Function: [`leg_level`](../../apps/fcs/src/fcs_fms.c#L700)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around)
 - Verified by: *no test yet*
 
@@ -7711,31 +7844,63 @@ leg_level shall return the missed-approach altitude on the final leg after a go-
 
 path_alt shall return the lowest of the leg level and, for every later path point (and the active one when it is the landing point), its descent ceiling: the point's altitude plus FMS_TAN_DESC times the path distance to it, or for the landing point its altitude plus fcs_fms_app_height of the distance, the distances being taken ahead by the given look-ahead (not below 0); the points after the first one, from the active one on, with the hold flag (PLN_F_HOLD, the end of a climb over obstacles) shall not count.
 
-- Function: [`path_alt`](../../apps/fcs/src/fcs_fms.c#L712)
+- Function: [`path_alt`](../../apps/fcs/src/fcs_fms.c#L725)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L790)
+- Verified by: [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L338), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L978)
 
 ### LLR-FCS-FMS-018
 
 tod_dist shall return the shortest distance ahead at which a descent ceiling of path_alt falls below the leg level (0 when the altitude target is already below the level or there is none), the points after a hold point not counting.
 
-- Function: [`tod_dist`](../../apps/fcs/src/fcs_fms.c#L740)
+- Function: [`tod_dist`](../../apps/fcs/src/fcs_fms.c#L753)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L328), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L790)
+- Verified by: [`s_obst_low_block`](../../tests/scenarios/test_obstacle_missions.c#L338), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L978)
+
+### LLR-FCS-FMS-292
+
+ga_stops shall return true after more than FMS_GA_MAX go-arounds and when the go-around planned is straight ahead (FMS_GA_STRAIGHT).
+
+- Function: [`ga_stops`](../../apps/fcs/src/fcs_fms.c#L783)
+- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear)
+- Verified by: [`t_fms_ga_stops`](../../tests/unit/test_fms.c#L834)
+
+### LLR-FCS-FMS-287
+
+ga_lf shall give the planned go-around racetrack (fcs_fms_ga_geo) in the flight frame: from the climb-out start there, the last path point, the final track of the go-around, and the planned climb-out length, side, fix and radius.
+
+- Function: [`ga_lf`](../../apps/fcs/src/fcs_fms.c#L796)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
+
+### LLR-FCS-FMS-288
+
+ga_arc shall give, for the segment flown, the centre and the start of its half circle: c1 and b for the first, c2 and the start of the second otherwise.
+
+- Function: [`ga_arc`](../../apps/fcs/src/fcs_fms.c#L817)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
+
+### LLR-FCS-FMS-289
+
+ga_rest shall return, while flying a go-around's segments, the distance left on the segment flown (the distance to go on a straight one, the angle left of a half circle times its radius) plus the later segments' lengths up to the re-entry fix (half circles pi r, the outbound leg its length); 0 otherwise.
+
+- Function: [`ga_rest`](../../apps/fcs/src/fcs_fms.c#L833)
+- Parent HLRs: [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
 
 ### LLR-FCS-FMS-019
 
-geometry shall take the leg from the leg start to the re-entry fix while flying to it and to the active waypoint otherwise, and compute its unit vector (toward the leg end from the aircraft when shorter than FMS_EPS_D), length, the aircraft's along- and cross-track distances, the distance left along the leg, the straight distance to its end, the route distance to the landing point (FMS_FIX_DIST beyond the fix while flying to it) and the ground speed, total and along the leg.
+geometry shall take the leg from the leg start to the end of the go-around segment flown (fcs_fms_t::fix) while flying one and to the active waypoint otherwise, and compute its unit vector (toward the leg end from the aircraft when shorter than FMS_EPS_D), length, the aircraft's along- and cross-track distances, the distance left along the leg, the straight distance to its end, the route distance to the landing point (the go-around's way left, ga_rest, plus the distance of its re-entry fix while flying it) and the ground speed, total and along the leg.
 
-- Function: [`geometry`](../../apps/fcs/src/fcs_fms.c#L774)
+- Function: [`geometry`](../../apps/fcs/src/fcs_fms.c#L878)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance)
-- Verified by: [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525)
+- Verified by: [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
 
 ### LLR-FCS-FMS-020
 
 sequence shall start the next leg at the waypoint just reached (its coordinates and its WGS-84 position) and make the next waypoint active.
 
-- Function: [`sequence`](../../apps/fcs/src/fcs_fms.c#L812)
+- Function: [`sequence`](../../apps/fcs/src/fcs_fms.c#L916)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing)
 - Verified by: [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525)
 
@@ -7743,7 +7908,7 @@ sequence shall start the next leg at the waypoint just reached (its coordinates 
 
 On a leg to a hover point, the FMS shall capture the hover within FMS_CAPTURE_D below FMS_CAPTURE_GS ground speed, hover for FMS_DWELL_MS and then sequence.
 
-- Function: [`sequencing`](../../apps/fcs/src/fcs_fms.c#L836)
+- Function: [`sequencing`](../../apps/fcs/src/fcs_fms.c#L940)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing)
 - Verified by: [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L616)
 
@@ -7751,7 +7916,7 @@ On a leg to a hover point, the FMS shall capture the hover within FMS_CAPTURE_D 
 
 On a leg to a fly-by waypoint with a turn plan, the FMS shall sequence and start a turn on the circle tangent to both legs when the distance left on the leg falls to the lead distance; the turn shall end when the along-track distance on the new leg reaches the lead distance.
 
-- Function: [`sequencing`](../../apps/fcs/src/fcs_fms.c#L836)
+- Function: [`sequencing`](../../apps/fcs/src/fcs_fms.c#L940)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing)
 - Verified by: [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525)
 
@@ -7759,7 +7924,7 @@ On a leg to a fly-by waypoint with a turn plan, the FMS shall sequence and start
 
 On a leg to a fly-over waypoint, or a fly-by waypoint without a turn plan, the FMS shall sequence when the along-track distance reaches the leg length.
 
-- Function: [`sequencing`](../../apps/fcs/src/fcs_fms.c#L836)
+- Function: [`sequencing`](../../apps/fcs/src/fcs_fms.c#L940)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing)
 - Verified by: [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L616)
 
@@ -7767,23 +7932,39 @@ On a leg to a fly-over waypoint, or a fly-by waypoint without a turn plan, the F
 
 The turn plan of a fly-by waypoint at the end of the active leg (centre, radius, direction and start) shall be kept for the lateral guidance until the turn starts.
 
-- Function: [`sequencing`](../../apps/fcs/src/fcs_fms.c#L836)
+- Function: [`sequencing`](../../apps/fcs/src/fcs_fms.c#L940)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing)
 - Verified by: *no test yet*
 
+### LLR-FCS-FMS-290
+
+ga_seg_start shall make the given segment the one flown, its start (in the flight frame and WGS-84) the start of the active leg and its end the end of the leg (fcs_fms_t::fix).
+
+- Function: [`ga_seg_start`](../../apps/fcs/src/fcs_fms.c#L1005)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
+
+### LLR-FCS-FMS-291
+
+ga_begin shall make the landing point the active path point, plan the go-around (fcs_fms_ga_plan), keep its climb-out start as a WGS-84 position and in the flight frame and, when the climb-out is blocked, hover (ga_hold); otherwise fly the climb-out (ga_seg_start) from its start to its end.
+
+- Function: [`ga_begin`](../../apps/fcs/src/fcs_fms.c#L1025)
+- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-341](SRS-HLR.md#hlr-fcs-341-go-around-check-and-choice-of-the-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
+
 ### LLR-FCS-FMS-024
 
-A go-around shall count itself, enter GO_AROUND, keep the final track for the climb-out, and clear the turn, re-entry and gate states; when the climb-out or the way back to the approach is blocked by an obstacle (fcs_fms_ga_clear) it shall instead hover, climbing to the missed-approach altitude.
+A go-around shall count itself, enter GO_AROUND, keep the final track for the climb-out, clear the turn, re-entry and gate states, and plan and start the go-around (ga_begin).
 
-- Function: [`go_around`](../../apps/fcs/src/fcs_fms.c#L902)
-- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles)
-- Verified by: [`t_fms_gates`](../../tests/unit/test_fms.c#L652)
+- Function: [`go_around`](../../apps/fcs/src/fcs_fms.c#L1051)
+- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fms_gates`](../../tests/unit/test_fms.c#L652), [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
 
 ### LLR-FCS-FMS-025
 
 In APPROACH, with the altitude target less than FMS_GATE_HGT above the landing point and more than FMS_GATE_D_MIN to go, the FMS shall monitor the gates: altitude off the target by more than max(FMS_GATE_H_MIN, FMS_GATE_H_K x height above the landing point), ground speed along the track above the target by more than FMS_GATE_V_FAST or below it by more than FMS_GATE_V_SLOW, and cross-track error above FMS_GATE_XT.
 
-- Function: [`gates`](../../apps/fcs/src/fcs_fms.c#L930)
+- Function: [`gates`](../../apps/fcs/src/fcs_fms.c#L1077)
 - Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around)
 - Verified by: [`t_fms_gates`](../../tests/unit/test_fms.c#L652)
 
@@ -7791,7 +7972,7 @@ In APPROACH, with the altitude target less than FMS_GATE_HGT above the landing p
 
 Outside a gate for FMS_GATE_MS the FMS shall report the unstable approach with the gates exceeded and start a go-around.
 
-- Function: [`gates`](../../apps/fcs/src/fcs_fms.c#L930)
+- Function: [`gates`](../../apps/fcs/src/fcs_fms.c#L1077)
 - Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around)
 - Verified by: [`t_fms_gates`](../../tests/unit/test_fms.c#L652)
 
@@ -7799,71 +7980,79 @@ Outside a gate for FMS_GATE_MS the FMS shall report the unstable approach with t
 
 The climb state shall be set when the altitude target of the step before is more than FMS_CLIMB_BAND above the altitude, and cleared when it is less than FMS_CLIMB_BAND_OFF above it; between the two it shall keep its value.
 
-- Function: [`climb_state`](../../apps/fcs/src/fcs_fms.c#L971)
+- Function: [`climb_state`](../../apps/fcs/src/fcs_fms.c#L1118)
 - Parent HLRs: [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed-descent-at-the-descent-speed)
-- Verified by: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1255), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
+- Verified by: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1259), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1394)
 
 ### LLR-FCS-FMS-282
 
 The speed target of a leg above FMS_V_CLIMB shall be granted by a value that is 0 while the mission climbs (LLR-FCS-FMS-280), rises at FMS_ACCEL_CRZ while the altitude target of the step before is less than FMS_ACCEL_UP_LO above the altitude, falls at the same rate while it is more than FMS_ACCEL_UP_HI above it, and stays between the two; it shall not be below 0 nor above the leg's speed target less FMS_V_CLIMB. The speed target returned shall be the lower of the one given and FMS_V_CLIMB plus the grant. While the grant rises and has not reached the leg's speed target the mission is accelerating (spd_rising).
 
-- Function: [`speed_grant`](../../apps/fcs/src/fcs_fms.c#L996)
+- Function: [`speed_grant`](../../apps/fcs/src/fcs_fms.c#L1143)
 - Parent HLRs: [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed-descent-at-the-descent-speed)
-- Verified by: [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192), [`t_fms_fuel_accel`](../../tests/unit/test_fms.c#L1437)
+- Verified by: [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1394), [`t_fms_fuel_accel`](../../tests/unit/test_fms.c#L1639)
 
 ### LLR-FCS-FMS-027
 
-The speed target shall be FMS_FIX_SPD to the re-entry fix, FMS_MA_SPD on the climb-out and 0 at a hover point; otherwise the active leg's speed limited by fcs_fms_app_speed of the distance to the landing point and, on the leg to a hover point, by fcs_fms_stop_speed of the distance left. With one engine inoperative it shall not exceed FMS_V_OEI.
+The speed target shall be, in GO_AROUND, FMS_MA_SPD on the climb-out (limited by fcs_fms_stop_speed of the distance left when the go-around stops at its end, ga_stops) and FMS_FIX_SPD on the rest of the way to the re-entry fix; 0 at a hover point; otherwise the active leg's speed limited by fcs_fms_app_speed of the distance to the landing point and, on the leg to a hover point, by fcs_fms_stop_speed of the distance left. With one engine inoperative it shall not exceed FMS_V_OEI.
 
-- Function: [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1029)
+- Function: [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1178)
 - Parent HLRs: [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed-descent-at-the-descent-speed)
-- Verified by: [`t_fms_oei`](../../tests/unit/test_fms.c#L695), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774), [`t_fms_ga_stops`](../../tests/unit/test_fms.c#L834), [`t_fms_oei`](../../tests/unit/test_fms.c#L895), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1394)
 
 ### LLR-FCS-FMS-281
 
 While the mission climbs to its altitude target (LLR-FCS-FMS-280) the speed target of a leg shall not exceed FMS_V_CLIMB; the re-entry fix, the climb-out of a go-around and a hover point keep their own speeds.
 
-- Function: [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1029)
+- Function: [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1178)
 - Parent HLRs: [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed-descent-at-the-descent-speed)
-- Verified by: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1255), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
+- Verified by: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1259), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1394)
 
 ### LLR-FCS-FMS-284
 
 In DESCENT and APPROACH the speed target of a leg shall not exceed FMS_V_DESC.
 
-- Function: [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1029)
+- Function: [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1178)
 - Parent HLRs: [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed-descent-at-the-descent-speed)
-- Verified by: [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
+- Verified by: [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1394)
 
 ### LLR-FCS-FMS-058
 
 Before a planned fly-by turn, a reference point on the leg line beyond the turn's start shall be moved onto the turn circle, the same arc length round from the start, or, when that length is beyond the turn's end (and the turn at most FMS_ARC_AHEAD_MAX), onto the new leg, the rest of the length along it from the turn's end. While turning, a reference point beyond the turn's end shall be moved onto the new leg, the same length along it from the end; past the turn's end the leg line shall be used.
 
-- Function: [`path_ref`](../../apps/fcs/src/fcs_fms.c#L1068)
+- Function: [`path_ref`](../../apps/fcs/src/fcs_fms.c#L1222)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance)
 - Verified by: [`t_fms_ref_turn_end`](../../tests/unit/test_fms.c#L571)
 
+### LLR-FCS-FMS-295
+
+On a straight segment of a go-around the reference point shall be on its line (fcs_fms_ref_line); when that point is beyond the segment's end and a half circle follows it, it shall be moved onto the half circle, the same length round from its start (at most FMS_ARC_AHEAD_MAX). On a half circle the reference point shall be on its circle (fcs_fms_ref_arc); when that point is beyond the end (pi round), it shall be moved onto the line that follows (the outbound leg, or the final track from the re-entry fix), the same length along it from the end. It shall also give the distance of the aircraft from the segment flown (from the line, or from the circle).
+
+- Function: [`ga_ref`](../../apps/fcs/src/fcs_fms.c#L1283)
+- Parent HLRs: [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
+
 ### LLR-FCS-FMS-028
 
-In forward flight the FMS shall command the bank atan(a / g) of the L1 acceleration toward the reference point of path_ref (+-FMS_PHI_TURN, a reversal turn at the planning bank, when the point is behind), with L1 = max(FMS_L1_MIN, FMS_L1_PER_V x ground speed), limited to +-FMS_PHI_MAX and to FMS_PHI_RATE, and the speed target as forward speed.
+In forward flight the FMS shall command the bank atan(a / g) of the L1 acceleration toward the reference point of path_ref, or of ga_ref while flying a go-around's segments (+-FMS_PHI_TURN, a reversal turn at the planning bank, when the point is behind), with L1 = max(FMS_L1_MIN, FMS_L1_PER_V x ground speed), limited to +-FMS_PHI_MAX and to FMS_PHI_RATE, and the speed target as forward speed.
 
-- Function: [`lateral`](../../apps/fcs/src/fcs_fms.c#L1132)
+- Function: [`lateral`](../../apps/fcs/src/fcs_fms.c#L1346)
 - Parent HLRs: [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring)
-- Verified by: [`t_fms_ref_turn_end`](../../tests/unit/test_fms.c#L571)
+- Verified by: [`t_fms_ref_turn_end`](../../tests/unit/test_fms.c#L571), [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
 
 ### LLR-FCS-FMS-029
 
 At low speed the FMS shall command the ground velocity along the leg at the speed target (toward the leg end, back when past it, at fcs_fms_stop_speed of the distance left on a leg to a stop) plus -FMS_K_XT x cross-track error across it (limited to FMS_VXT_MAX), with the heading along the leg; the velocity and the heading shall be given along true north and east at the aircraft (fcs_fix_true of the flight frame).
 
-- Function: [`lateral`](../../apps/fcs/src/fcs_fms.c#L1132)
+- Function: [`lateral`](../../apps/fcs/src/fcs_fms.c#L1346)
 - Parent HLRs: [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring)
 - Verified by: *no test yet*
 
 ### LLR-FCS-FMS-030
 
-A bank command at its limit for FMS_LIM_MS within FMS_LIM_XT of the path (the leg line, or the turn arc while turning) shall report the bank guidance limit.
+A bank command at its limit for FMS_LIM_MS within FMS_LIM_XT of the path (the leg line, the turn arc while turning, or the go-around segment flown, ga_ref) shall report the bank guidance limit.
 
-- Function: [`lateral`](../../apps/fcs/src/fcs_fms.c#L1132)
+- Function: [`lateral`](../../apps/fcs/src/fcs_fms.c#L1346)
 - Parent HLRs: [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring)
 - Verified by: *no test yet*
 
@@ -7871,47 +8060,47 @@ A bank command at its limit for FMS_LIM_MS within FMS_LIM_XT of the path (the le
 
 leg_msa shall give the minimum safe altitude of the route leg the active path point belongs to (the leg to the route waypoint it is or leads to) and return true when that leg declares one; the leg to the landing point never does.
 
-- Function: [`leg_msa`](../../apps/fcs/src/fcs_fms.c#L1184)
+- Function: [`leg_msa`](../../apps/fcs/src/fcs_fms.c#L1402)
 - Parent HLRs: [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1125), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1127), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L1178)
 
 ### LLR-FCS-FMS-262
 
 On a leg that declares a minimum safe altitude, msa_floor shall return the lower of that minimum and the approach path to the landing point (the landing point's altitude plus fcs_fms_app_height of the route distance to it, taken ahead by the given look-ahead): the descent necessary for the landing is the one way below the minimum. It shall return FMS_ALT_MIN on a leg without one.
 
-- Function: [`msa_floor`](../../apps/fcs/src/fcs_fms.c#L1208)
+- Function: [`msa_floor`](../../apps/fcs/src/fcs_fms.c#L1426)
 - Parent HLRs: [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1125), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1127), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L1178)
 
 ### LLR-FCS-FMS-285
 
 When the active leg changes, the altitude target of the step before shall be kept as the top of a descent ramp; on the new leg the altitude target shall not be below that altitude less FMS_TAN_DESC times the distance flown on the leg, until the leg's own vertical path (with its minimum safe altitude) is at or above the ramp.
 
-- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1243)
+- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1461)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Verified by: [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L1178)
 
 ### LLR-FCS-FMS-031
 
-The altitude target shall be the missed-approach altitude in GO_AROUND, the hover height above the landing point in LANDING and path_alt otherwise, and never below FMS_FLOOR_HGT above the ground under the aircraft (when the height is valid).
+The altitude target shall be the go-around's altitude (fcs_fms_t::ga_alt) in GO_AROUND, the hover height above the landing point in LANDING and path_alt otherwise, and never below FMS_FLOOR_HGT above the ground under the aircraft (when the height is valid).
 
-- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1243)
+- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1461)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
-- Verified by: *no test yet*
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774), [`t_fms_ga_stops`](../../tests/unit/test_fms.c#L834)
 
 ### LLR-FCS-FMS-032
 
 The vertical-speed command shall be the rate of change of the altitude target over FMS_T_LOOK of flight along the leg plus FMS_K_H times the altitude error, limited to -FMS_DESC_MAX and a climb rate of FMS_CLIMB_OEI with one engine inoperative, else rising from FMS_CLIMB_HOVER in the hover to FMS_CLIMB_MAX at FMS_CLIMB_V.
 
-- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1243)
+- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1461)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_oei`](../../tests/unit/test_fms.c#L695)
+- Verified by: [`t_fms_oei`](../../tests/unit/test_fms.c#L895)
 
 ### LLR-FCS-FMS-060
 
 In the FMS descent to touchdown with one engine inoperative the altitude target shall be the landing point and the vertical-speed command shall move toward -FMS_LAND_VS_OEI at FMS_LAND_VS_RAMP.
 
-- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1243)
+- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1461)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
 - Verified by: *no test yet*
 
@@ -7919,47 +8108,71 @@ In the FMS descent to touchdown with one engine inoperative the altitude target 
 
 On the vertical descent of a steep approach (fcs_fms_t::steep) the descent rate shall be limited to PLN_STEEP_VS instead of FMS_DESC_MAX.
 
-- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1243)
+- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1461)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
-- Verified by: [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L790)
+- Verified by: [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L402), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L978)
 
 ### LLR-FCS-FMS-263
 
 En route (outside GO_AROUND and LANDING) the altitude target shall not be below msa_floor: a descent toward a lower waypoint ahead waits for the leg that allows it.
 
-- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1243)
+- Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1461)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1125), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1127), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L1178)
 
 ### LLR-FCS-FMS-033
 
 On the leg to the landing point within FMS_D_FAF the phase shall be APPROACH; otherwise DESCENT while the altitude target is more than FMS_DESC_MARGIN below the leg level, on the descent ramp of LLR-FCS-FMS-285, or the aircraft more than FMS_CRZ_LEAVE above the target; CLIMB while more than FMS_CRZ_LEAVE below it (or, already climbing, more than FMS_CRZ_CAPTURE below it); and CRUISE otherwise.
 
-- Function: [`en_route_phase`](../../apps/fcs/src/fcs_fms.c#L1311)
+- Function: [`en_route_phase`](../../apps/fcs/src/fcs_fms.c#L1529)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance)
 - Verified by: [`t_fms_gates`](../../tests/unit/test_fms.c#L652)
 
+### LLR-FCS-FMS-296
+
+In GO_AROUND, while a segment is flown, its start and end shall be taken each step from the racetrack in the flight frame (ga_lf, ga_seg_start) and the leg's geometry computed again.
+
+- Function: [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1569)
+- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
+
 ### LLR-FCS-FMS-034
 
-In GO_AROUND, within FMS_MA_CAPTURE of the missed-approach altitude, the FMS shall fly direct from the present position to the re-entry fix FMS_FIX_DIST before the landing point on the final track; after more than FMS_GA_MAX go-arounds it shall instead hover there (go-around limit reported).
+In GO_AROUND, without a segment flown and not hovering (after an equalisation or a new path), the FMS shall plan and start the go-around again from the present position (ga_begin), without counting it; the final track shall be that of the last go-around, or the last path leg's when none was kept.
 
-- Function: [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1338)
-- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring)
-- Verified by: *no test yet*
+- Function: [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1569)
+- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear)
+- Verified by: [`t_fms_ga_stops`](../../tests/unit/test_fms.c#L834)
 
 ### LLR-FCS-FMS-035
 
-Passing the re-entry fix, the FMS shall start the final leg at the fix, at the missed-approach level, and clear the unstable-approach fault.
+At the climb-out's end (no distance to go) the FMS shall fly the first half circle (from its start b to its end); when the go-around stops there (ga_stops) it shall instead hover (ga_hold), as it shall at the missed-approach altitude less FMS_MA_CAPTURE after more than FMS_GA_MAX go-arounds (go-around limit reported).
 
-- Function: [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1338)
-- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring)
-- Verified by: *no test yet*
+- Function: [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1569)
+- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774), [`t_fms_ga_stops`](../../tests/unit/test_fms.c#L834)
+
+### LLR-FCS-FMS-293
+
+Round a half circle by pi (fcs_fms_ga_covered of the present position) the FMS shall fly the next segment: the outbound leg after the first, from its start to the start of the second half circle; the second half circle at the outbound leg's end (no distance to go).
+
+- Function: [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1569)
+- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
+
+### LLR-FCS-FMS-294
+
+Round the second half circle by pi, the FMS shall start the final leg at the re-entry fix, at the missed-approach level (CRUISE, re-entry), end the go-around's segments and clear the unstable-approach fault and the reports of the go-around flown (FMS_FLT_GA_OTHER, FMS_FLT_GA_NO_TERRAIN).
+
+- Function: [`missed_approach`](../../apps/fcs/src/fcs_fms.c#L1569)
+- Parent HLRs: [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear)
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
 
 ### LLR-FCS-FMS-036
 
 In LANDING the FMS shall hold the position of the landing point (its WGS-84 position) with HOVER and engage AUTO LAND once within FMS_LAND_DH of the hover height, FMS_CAPTURE_D of the point and below FMS_LAND_GS for FMS_LAND_STABLE_MS, or after FMS_LAND_WAIT_MS within FMS_LAND_WAIT_D of the point; with one engine inoperative it shall start its own descent to touchdown (LLR-FCS-FMS-060) instead of AUTO LAND.
 
-- Function: [`landing`](../../apps/fcs/src/fcs_fms.c#L1377)
+- Function: [`landing`](../../apps/fcs/src/fcs_fms.c#L1659)
 - Parent HLRs: [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-353](SRS-HLR.md#hlr-fcs-353-modes-that-need-the-height-above-ground)
 - Verified by: *no test yet*
 
@@ -7967,7 +8180,7 @@ In LANDING the FMS shall hold the position of the landing point (its WGS-84 posi
 
 While the height above ground is declared invalid (hgt_inv) the FMS shall not engage AUTO LAND: it holds the hover over the landing point.
 
-- Function: [`landing`](../../apps/fcs/src/fcs_fms.c#L1377)
+- Function: [`landing`](../../apps/fcs/src/fcs_fms.c#L1659)
 - Parent HLRs: [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-353](SRS-HLR.md#hlr-fcs-353-modes-that-need-the-height-above-ground)
 - Verified by: [`s_ra_mission_landing_no_height`](../../tests/scenarios/test_radalt_scn.c#L585)
 
@@ -7975,7 +8188,7 @@ While the height above ground is declared invalid (hgt_inv) the FMS shall not en
 
 After AUTO T/O ends the phase shall change from TAKEOFF to CLIMB; while AUTO T/O is engaged the FMS shall command nothing.
 
-- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1422)
+- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1704)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
 - Verified by: *no test yet*
 
@@ -7983,7 +8196,7 @@ After AUTO T/O ends the phase shall change from TAKEOFF to CLIMB; while AUTO T/O
 
 En route the FMS shall sequence the legs, set the phase, monitor the gates and, on the final leg in APPROACH, change to LANDING within FMS_CAPTURE_D of the landing point below FMS_CAPTURE_GS ground speed.
 
-- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1422)
+- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1704)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
 - Verified by: *no test yet*
 
@@ -7991,15 +8204,15 @@ En route the FMS shall sequence the legs, set the phase, monitor the gates and, 
 
 While hovering at a hover point, in the landing hover or in the hover after the go-around limit, the FMS shall hold the position (HOVER) and give no lateral command; otherwise it shall give lateral commands and drop HOVER.
 
-- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1422)
+- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1704)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L616)
+- Verified by: [`t_fms_sequence_flyover_hover`](../../tests/unit/test_fms.c#L616), [`t_fms_ga_stops`](../../tests/unit/test_fms.c#L834)
 
 ### LLR-FCS-FMS-040
 
 Past a hover or landing point by more than FMS_SEQ_OVERSHOOT along the track (outside a go-around) the FMS shall report a sequencing error; with the active waypoint outside the route it shall report it and make the landing point active.
 
-- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1422)
+- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1704)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
 - Verified by: *no test yet*
 
@@ -8007,7 +8220,7 @@ Past a hover or landing point by more than FMS_SEQ_OVERSHOOT along the track (ou
 
 In DESCENT and APPROACH an altitude more than FMS_PATH_DEV_MAX off the target shall report the vertical guidance limit.
 
-- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1422)
+- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1704)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
 - Verified by: *no test yet*
 
@@ -8015,15 +8228,15 @@ In DESCENT and APPROACH an altitude more than FMS_PATH_DEV_MAX off the target sh
 
 The active leg shall be the vertical descent of a steep approach when it leads to the last point of the path and the point before it has the steep flag (PLN_F_STEEP).
 
-- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1422)
+- Function: [`mission`](../../apps/fcs/src/fcs_fms.c#L1704)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L392), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L790)
+- Verified by: [`s_obst_courtyard`](../../tests/scenarios/test_obstacle_missions.c#L402), [`t_fmp_hold_steep`](../../tests/unit/test_fms_path.c#L978)
 
 ### LLR-FCS-FMS-042
 
 A route read through the HAL with a non-zero upload number and a number or CRC different from the last upload seen shall be validated with fcs_fms_route_check and, when valid, kept as the candidate; the wait for agreement shall restart.
 
-- Function: [`upload`](../../apps/fcs/src/fcs_fms.c#L1520)
+- Function: [`upload`](../../apps/fcs/src/fcs_fms.c#L1803)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route)
 - Verified by: [`t_fms_agreement`](../../tests/unit/test_fms.c#L463)
 
@@ -8031,7 +8244,7 @@ A route read through the HAL with a non-zero upload number and a number or CRC d
 
 Each validation failure shall be reported as its own fault (CRC, count, value, type, landing point, leg, final leg, minimum safe altitude) with the failing waypoint, while that upload is the latest.
 
-- Function: [`upload`](../../apps/fcs/src/fcs_fms.c#L1520)
+- Function: [`upload`](../../apps/fcs/src/fcs_fms.c#L1803)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route)
 - Verified by: [`t_fms_agreement`](../../tests/unit/test_fms.c#L463)
 
@@ -8039,159 +8252,159 @@ Each validation failure shall be reported as its own fault (CRC, count, value, t
 
 A valid candidate shall be loaded when every other fresh, operating lane reports the same upload number and CRC with a valid result; until then the status shall be PENDING and, after FMS_AGREE_MS, MISMATCH with the lane-mismatch fault reporting the disagreeing lanes. Loading shall restart the mission legs from the present position; when the HAL reads obstacle lists, the route shall be handed to the path planning (fcs_fms_path_route) instead.
 
-- Function: [`upload`](../../apps/fcs/src/fcs_fms.c#L1520)
+- Function: [`upload`](../../apps/fcs/src/fcs_fms.c#L1803)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route)
 - Verified by: [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200)
 
 ### LLR-FCS-FMS-045
 
-The time estimate shall be the distance left on the active leg over the ground speed when above FMS_ETA_FRAC of the leg speed and the leg speed otherwise (at least FMS_ETA_V_MIN) plus each later leg's length over its speed (limited to FMS_V_OEI with one engine inoperative) plus FMS_ETA_LAND.
+The time estimate shall be the distance left on the active leg (on a go-around's way, the way left to the re-entry fix, ga_rest, and then the fix's distance over FMS_V_APP) over the ground speed when above FMS_ETA_FRAC of the leg speed and the leg speed otherwise (at least FMS_ETA_V_MIN) plus each later leg's length over its speed (limited to FMS_V_OEI with one engine inoperative) plus FMS_ETA_LAND.
 
-- Function: [`eta`](../../apps/fcs/src/fcs_fms.c#L1589)
+- Function: [`eta`](../../apps/fcs/src/fcs_fms.c#L1874)
 - Parent HLRs: [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry)
-- Verified by: *no test yet*
+- Verified by: [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774)
 
 ### LLR-FCS-FMS-046
 
-The FMS telemetry shall give the phase, the route status, the route waypoint the active path point leads to, the waypoint count, the flags, the go-arounds, the failing waypoint of a rejected upload, the loaded upload number, the distance to go, the time estimate, the cross-track error (from the turn circle while turning), the altitude target and its deviation, the speed target, the distance to the active waypoint, the desired track (a true bearing at the aircraft) and the distance to the top of descent, the minimum safe altitude of the active leg, the minimum that applies now and whether the aircraft is reported below it, then the path (fcs_fms_path_tlm).
+The FMS telemetry shall give the phase, the route status, the route waypoint the active path point leads to, the waypoint count, the flags, the go-arounds, the failing waypoint of a rejected upload, the loaded upload number, the distance to go, the time estimate, the cross-track error (from the turn circle while turning), the altitude target and its deviation, the speed target, the distance to the active waypoint, the desired track (a true bearing at the aircraft) and the distance to the top of descent, the minimum safe altitude of the active leg, the minimum that applies now and whether the aircraft is reported below it, in GO_AROUND the go-around's side, its nearer fix, its straight climb and its terrain not checked (FMS_F2_GA_*), then the path (fcs_fms_path_tlm). On a half circle of a go-around the cross-track error and the desired track shall be those of its circle.
 
-- Function: [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1626)
-- Parent HLRs: [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_below_msa`](../../tests/scenarios/test_missions.c#L1199), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382)
+- Function: [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1914)
+- Parent HLRs: [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-343](SRS-HLR.md#hlr-fcs-343-go-around-terrain-minimum)
+- Verified by: [`s_below_msa`](../../tests/scenarios/test_missions.c#L1203), [`t_fms_ga_racetrack`](../../tests/unit/test_fms.c#L774), [`t_fms_ga_stops`](../../tests/unit/test_fms.c#L834), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1260), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382)
 
 ### LLR-FCS-FMS-064
 
 same_state shall return true when the other lane's active route upload number and CRC equal this lane's (0 without a loaded route), its path CRC this lane's (0 without a path) and, with a route loaded, its active path point and mission phase equal this lane's.
 
-- Function: [`same_state`](../../apps/fcs/src/fcs_fms.c#L1732)
+- Function: [`same_state`](../../apps/fcs/src/fcs_fms.c#L2043)
 - Parent HLRs: [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route)
-- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L858), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L852)
+- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L1058), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L1040)
 
 ### LLR-FCS-FMS-065
 
 peers_agree shall return true when at least FMS_EQ_MIN_PEERS other lanes are compared and each reports the active route, path, path point and phase of the first one.
 
-- Function: [`peers_agree`](../../apps/fcs/src/fcs_fms.c#L1752)
+- Function: [`peers_agree`](../../apps/fcs/src/fcs_fms.c#L2063)
 - Parent HLRs: [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation)
-- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L858), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L852)
+- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L1058), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L1040)
 
 ### LLR-FCS-FMS-066
 
-adopt shall make the other lanes' active path point (limited to the last point of the path) and mission phase this lane's, start the leg at the point before it (keeping the start of a leg to point 0), end any turn, dwell or re-entry fix in progress, mark the mission started unless the phase is PREFLIGHT or LANDED, and count one equalisation.
+adopt shall make the other lanes' active path point (limited to the last point of the path) and mission phase this lane's, start the leg at the point before it (keeping the start of a leg to point 0), end any turn, dwell, go-around segment or re-entry fix in progress, mark the mission started unless the phase is PREFLIGHT or LANDED, and count one equalisation.
 
-- Function: [`adopt`](../../apps/fcs/src/fcs_fms.c#L1774)
+- Function: [`adopt`](../../apps/fcs/src/fcs_fms.c#L2085)
 - Parent HLRs: [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation)
-- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L858)
+- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L1058)
 
 ### LLR-FCS-FMS-067
 
 equalise shall compare this lane's state, before the step, with that of every other operating lane whose command message is fresh (same_state); the disagreeing lanes shall be recorded, bit per lane.
 
-- Function: [`equalise`](../../apps/fcs/src/fcs_fms.c#L1814)
+- Function: [`equalise`](../../apps/fcs/src/fcs_fms.c#L2126)
 - Parent HLRs: [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor)
-- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L858), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L852)
+- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L1058), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L1040)
 
 ### LLR-FCS-FMS-068
 
 When this lane has a route and a path loaded, disagrees with every compared lane, and those lanes agree among themselves (peers_agree) on this lane's route and path, for FMS_EQ_MS, this lane shall take their active path point and phase (adopt) and then agree.
 
-- Function: [`equalise`](../../apps/fcs/src/fcs_fms.c#L1814)
+- Function: [`equalise`](../../apps/fcs/src/fcs_fms.c#L2126)
 - Parent HLRs: [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor)
-- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L858), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L852)
+- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L1058), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L1040)
 
 ### LLR-FCS-FMS-069
 
 A disagreement left for FMS_DISAGREE_MS shall report FMS_FLT_DISAGREE with the disagreeing lanes; the fault shall clear in the first step without disagreement.
 
-- Function: [`equalise`](../../apps/fcs/src/fcs_fms.c#L1814)
+- Function: [`equalise`](../../apps/fcs/src/fcs_fms.c#L2126)
 - Parent HLRs: [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor)
-- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L858), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L852)
+- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L1058), [`t_fmp_path_crc_compared`](../../tests/unit/test_fms_path.c#L1040)
 
 ### LLR-FCS-FMS-264
 
 In a mission (started, whoever is flying), airborne, with finite navigation and on a leg that declares a minimum safe altitude, the minimum that applies shall be the lowest of that minimum, the climb-out line (the altitude at which the mission started plus FMS_MSA_CLIMB_GRAD times the distance from where it started: the place and altitude of its first engagement, wherever the aircraft stood, or the route's reference point and elevation in a lane that took the mission from the other lanes) and the approach path (the landing point's altitude plus fcs_fms_app_height of the route distance to it); it shall be 0 (none) otherwise.
 
-- Function: [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L1866)
+- Function: [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L2178)
 - Parent HLRs: [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1125), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1199), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1127), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1203), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1260)
 
 ### LLR-FCS-FMS-265
 
 An altitude more than FMS_MSA_TOL below the minimum that applies for FMS_MSA_MS shall report FMS_FLT_BELOW_MSA with the route waypoint of the leg; the fault shall clear, and the time restart, in the first step that is not below.
 
-- Function: [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L1866)
+- Function: [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L2178)
 - Parent HLRs: [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_below_msa`](../../tests/scenarios/test_missions.c#L1199), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
+- Verified by: [`s_below_msa`](../../tests/scenarios/test_missions.c#L1203), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1260)
 
 ### LLR-FCS-FMS-270
 
 In a mission (started), airborne, with finite navigation data, in CRUISE, DESCENT or APPROACH, neither climbing (LLR-FCS-FMS-280) nor accelerating to the leg's speed (LLR-FCS-FMS-282), and with valid fuel data, the fuel predicted at the destination shall be the usable fuel on board less the present burn over the time estimate to touchdown (LLR-FCS-FMS-045), and the final reserve the cruise's burn over FMS_FUEL_RESERVE_S: the present burn in CRUISE, kept in DESCENT and APPROACH (the present one when the mission has no prediction yet). In the other phases of a mission in flight, in a climb or an acceleration, or without valid fuel data, the last prediction shall stand (the burn of a climb is not the cruise's, and the time to go at a speed still rising is too long). On the ground, before the mission starts and after it ends there shall be no prediction and no fault.
 
-- Function: [`fuel_monitor`](../../apps/fcs/src/fcs_fms.c#L1912)
+- Function: [`fuel_monitor`](../../apps/fcs/src/fcs_fms.c#L2224)
 - Parent HLRs: [HLR-FCS-258](SRS-HLR.md#hlr-fcs-258-fuel-at-the-destination)
-- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1300), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304), [`t_fms_fuel_accel`](../../tests/unit/test_fms.c#L1437)
+- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1304), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1506), [`t_fms_fuel_accel`](../../tests/unit/test_fms.c#L1639)
 
 ### LLR-FCS-FMS-271
 
 A prediction below the final reserve for FMS_FUEL_MS shall report FMS_FLT_FUEL_DEST; the fault shall clear when a prediction is at or above the reserve plus FMS_FUEL_HYST.
 
-- Function: [`fuel_monitor`](../../apps/fcs/src/fcs_fms.c#L1912)
+- Function: [`fuel_monitor`](../../apps/fcs/src/fcs_fms.c#L2224)
 - Parent HLRs: [HLR-FCS-258](SRS-HLR.md#hlr-fcs-258-fuel-at-the-destination)
-- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1300), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304)
+- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1304), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1506)
 
 ### LLR-FCS-FMS-254
 
 fcs_fms_from_here shall make the present position, as a WGS-84 position and in the flight frame, the start of the active leg.
 
-- Function: [`fcs_fms_from_here`](../../apps/fcs/src/fcs_fms.c#L1954)
+- Function: [`fcs_fms_from_here`](../../apps/fcs/src/fcs_fms.c#L2266)
 - Parent HLRs: [HLR-FCS-124](SRS-HLR.md#hlr-fcs-124-leg-sequencing), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-FMS-255
 
-reframe shall centre the flight frame on the given position, written in the coordinates of the frame of the route's reference point there (fcs_frame_align), and give in it every path point and the start of the active leg from their WGS-84 positions; the centre of a turn being flown and a re-entry fix being flown to shall be kept in place (their positions taken in the frame before, given in the frame after).
+reframe shall centre the flight frame on the given position, written in the coordinates of the frame of the route's reference point there (fcs_frame_align), and give in it every path point and the start of the active leg from their WGS-84 positions; the centre of a turn being flown and a re-entry fix being flown to shall be kept in place (their positions taken in the frame before, given in the frame after), and the start of a go-around's climb-out being flown given from its WGS-84 position.
 
-- Function: [`reframe`](../../apps/fcs/src/fcs_fms.c#L1971)
+- Function: [`reframe`](../../apps/fcs/src/fcs_fms.c#L2284)
 - Parent HLRs: [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-FMS-256
 
 With a route loaded, flight_frame shall give the aircraft's position in the frame of the route's reference point and the wind and the ground velocity in the axes of that frame at the aircraft (fcs_frame_fix, fcs_fix_vel); without one the position shall be 0 and the wind and the ground velocity as given.
 
-- Function: [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L2013)
+- Function: [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L2329)
 - Parent HLRs: [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1044)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1280)
 
 ### LLR-FCS-FMS-257
 
 With a path, the flight frame shall be centred on the active path point (the last one when the active point is beyond the path) whenever it is not (reframe); without a path it shall be the frame of the route's reference point, or without a route a frame centred on the aircraft. The aircraft's position and its velocity (given along true north and east) shall be given in the flight frame, and its fix kept for the commands of the step.
 
-- Function: [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L2013)
+- Function: [`flight_frame`](../../apps/fcs/src/fcs_fms.c#L2329)
 - Parent HLRs: [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-FMS-047
 
 Each step shall process the route upload; with a navigation input that is not finite, or a position that is not usable (fcs_geo_valid), it shall report it, drop the FMS mode with a disconnect annunciation and give no command.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L718)
+- Verified by: [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L918)
 
 ### LLR-FCS-FMS-258
 
 Each step shall work on a copy of its inputs in which the position and the velocity are those of the flight frame (flight_frame), set again after the upload and after the path planning when they changed the path. Without a valid position the route's reference point shall stand for it (the frame centre without a route).
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1125)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1127)
 
 ### LLR-FCS-FMS-048
 
 The FMS mode shall be available with a route loaded, its path ready and valid navigation: in flight, or on the ground in GROUND_RUN before the mission (phase PREFLIGHT).
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
 - Verified by: [`t_fms_agreement`](../../tests/unit/test_fms.c#L463), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200)
 
@@ -8199,39 +8412,39 @@ The FMS mode shall be available with a route loaded, its path ready and valid na
 
 With the FMS engaged and navigation invalid the FMS shall report it and drop the FMS mode with a disconnect annunciation.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L718)
+- Verified by: [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L918)
 
 ### LLR-FCS-FMS-283
 
 At every engagement the speed granted above FMS_V_CLIMB (LLR-FCS-FMS-282) shall start at the ground speed's excess over FMS_V_CLIMB (0 when slower), so that a mission joined at speed keeps it.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
+- Verified by: [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1394)
 
 ### LLR-FCS-FMS-050
 
 The first engagement of a mission shall start it from waypoint 0 at the present position, in TAKEOFF on the ground and CLIMB in flight, and keep that position and the altitude there as the start of the mission (the foot of the climb-out line of LLR-FCS-FMS-264); a later engagement shall resume the active leg.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
+- Verified by: [`t_fms_sequence_flyby`](../../tests/unit/test_fms.c#L525), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1260)
 
 ### LLR-FCS-FMS-051
 
 On the ground a mission in TAKEOFF without the FMS engaged shall return to PREFLIGHT, and a mission in any other phase shall end in LANDED, dropping FMS and HOVER.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L718)
+- Verified by: [`t_fms_nav_monitor`](../../tests/unit/test_fms.c#L918)
 
 ### LLR-FCS-FMS-052
 
 Before the mission the leg to waypoint 0 shall start at the present position. The commands shall be valid only from an airborne mission step with the FMS engaged.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
 - Verified by: *no test yet*
 
@@ -8239,47 +8452,47 @@ Before the mission the leg to waypoint 0 shall start at the present position. Th
 
 Each step shall run the elevation monitor with finite navigation data and end by giving the navigation the flight-plan aerodrome elevation and its validity.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_field_elev`](../../tests/unit/test_fms.c#L770)
+- Verified by: [`t_fms_field_elev`](../../tests/unit/test_fms.c#L970)
 
 ### LLR-FCS-FMS-272
 
 Each step shall run the fuel monitor (fuel_monitor) after the mission logic, with finite navigation data or without, and the telemetry shall carry the prediction, the reserve and their flags (FMS_F2_FUEL, FMS_F2_FUEL_LOW).
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1300), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304)
+- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1304), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1506)
 
 ### LLR-FCS-FMS-266
 
 Each step shall run the minimum safe altitude monitor (msa_monitor), with navigation data that is not finite as not below.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1125), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1199), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1127), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1203), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1260)
 
 ### LLR-FCS-FMS-070
 
 Each step shall begin with the cross-lane equalisation (equalise).
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L858)
+- Verified by: [`t_fms_equalise`](../../tests/unit/test_fms.c#L1058)
 
 ### LLR-FCS-FMS-075
 
 After the route upload each step shall run the path planning (fcs_fms_path_step); every engagement shall be given to it (fcs_fms_path_engage, the first of a mission marked), the obstacle proximity monitor shall run before the mission step (fcs_fms_prox), and an airborne mission step with the FMS engaged shall fly the FMS's own hover hold (fcs_fms_path_hold) instead of the path while there is one.
 
-- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2091)
+- Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2407)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L285), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663)
 
 ### LLR-FCS-FMS-053
 
 The FMS process shall read the route through the HAL, take the route status of every other lane whose sensor message is fresh and which is operating, and run the FMS step on the voted navigation solution, the autopilot modes, the flight phase, the law and the engine state.
 
-- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2232)
+- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2553)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
 - Verified by: *no test yet*
 
@@ -8287,7 +8500,7 @@ The FMS process shall read the route through the HAL, take the route status of e
 
 It shall then apply the step's outputs: engage and drop the autopilot modes it gives, start the AP DISCONNECT annunciation when asked, and engage position hold at the point it gives.
 
-- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2232)
+- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2553)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
 - Verified by: *no test yet*
 
@@ -8295,25 +8508,25 @@ It shall then apply the step's outputs: engage and drop the autopilot modes it g
 
 The FMS process shall take, for equalisation, the active route upload number and CRC, active path point, mission phase, latest obstacle list (upload number, CRC and check) and path CRC of every other operating lane whose command message is fresh.
 
-- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2232)
+- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2553)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
-- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L1018), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275)
+- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L1019), [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L285)
 
 ### LLR-FCS-FMS-076
 
 The FMS process shall read the obstacle list through the HAL when the HAL has the service (marking it supported) and give the step the estimated wind.
 
-- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2232)
+- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2553)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L285)
 
 ### LLR-FCS-FMS-077
 
 Before the step the FMS process shall run the vision use (fcs_vis_lane_in) and give the step the sensed obstacles kept; after it, send this lane's vision message (fcs_vis_lane_out).
 
-- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2232)
+- Function: [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2553)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-122](SRS-HLR.md#hlr-fcs-122-route-agreement-between-lanes), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-133](SRS-HLR.md#hlr-fcs-133-identical-commands-in-every-lane), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
-- Verified by: [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L932)
+- Verified by: [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L1168)
 
 ## apps/fcs/src/fcs_fms_path.c
 
@@ -8357,7 +8570,7 @@ sensed_add shall replace the obstacles of the map after the uploaded ones by the
 
 - Function: [`sensed_add`](../../apps/fcs/src/fcs_fms_path.c#L106)
 - Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
-- Verified by: [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L932)
+- Verified by: [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L1168)
 
 ### LLR-FCS-FMP-005
 
@@ -8373,7 +8586,7 @@ plan_begin_at shall start the planner job on the loaded route and the map from t
 
 - Function: [`plan_begin_at`](../../apps/fcs/src/fcs_fms_path.c#L177)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle)
-- Verified by: [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L589), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1044)
+- Verified by: [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L589), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1280)
 
 ### LLR-FCS-FMP-036
 
@@ -8389,7 +8602,7 @@ plan_ahead shall start a plan (plan_begin_at) from a lead-in point: the present 
 
 - Function: [`plan_ahead`](../../apps/fcs/src/fcs_fms_path.c#L223)
 - Parent HLRs: [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle)
-- Verified by: [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L589), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1044)
+- Verified by: [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L589), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1280)
 
 ### LLR-FCS-FMP-007
 
@@ -8401,33 +8614,33 @@ route_path shall load the loaded route as the path (fcs_fms_load), start the leg
 
 ### LLR-FCS-FMP-008
 
-path_load shall make the points of the finished plan after its start the path flown (from its start when the plan started from a lead-in point and, in forward flight, the start is still ahead of the present position along the ground velocity: the start then a fly-by point at the speed of the point after it), each with its WGS-84 position (that of the route waypoint for a point within FMS_EPS_D of it, otherwise the position of the point of the frame of the route's reference point, fcs_frame_geo), with the plan's CRC and start, compute its geometry (fcs_fms_path_geometry), start the leg at the present position, set the path state READY, end a hold kept while planning and clear the go-around blocked fault.
+path_load shall make the points of the finished plan after its start the path flown (from its start when the plan started from a lead-in point and, in forward flight, the start is still ahead of the present position along the ground velocity: the start then a fly-by point at the speed of the point after it), each with its WGS-84 position (that of the route waypoint for a point within FMS_EPS_D of it, otherwise the position of the point of the frame of the route's reference point, fcs_frame_geo), with the plan's CRC and start, compute its geometry (fcs_fms_path_geometry), start the leg at the present position, set the path state READY, end a hold kept while planning and clear the go-around blocked fault. In GO_AROUND, when the new path ends at the same landing point (fcs_geo_same), the go-around flown shall go on instead: its segment and its hover kept, the landing point active, the fault kept.
 
-- Function: [`path_load`](../../apps/fcs/src/fcs_fms_path.c#L291)
-- Parent HLRs: [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382), [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L729), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1044)
+- Function: [`path_load`](../../apps/fcs/src/fcs_fms_path.c#L293)
+- Parent HLRs: [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-344](SRS-HLR.md#hlr-fcs-344-go-around-among-sensed-obstacles)
+- Verified by: [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382), [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L781), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1280)
 
 ### LLR-FCS-FMP-009
 
 enter_hold shall, when no hold is kept, record the present position and altitude as where the hold starts, and keep the more severe of the present hold and the given one (planning, then no path, then proximity).
 
-- Function: [`enter_hold`](../../apps/fcs/src/fcs_fms_path.c#L336)
+- Function: [`enter_hold`](../../apps/fcs/src/fcs_fms_path.c#L349)
 - Parent HLRs: [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663), [`t_fmp_sensed_stop`](../../tests/unit/test_fms_path.c#L979)
+- Verified by: [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663), [`t_fmp_sensed_stop`](../../tests/unit/test_fms_path.c#L1215)
 
 ### LLR-FCS-FMP-010
 
 When this lane's latest list is valid and carries the loaded route's upload number, and the map does not hold it, the list shall be put in the map (map_build) once every other fresh, operating lane reports the same upload number and CRC with a valid check. When the map replaces another list of the same route during a mission with a path, a plan shall start from the lead-in point (plan_ahead) to the waypoint the active point leads to, the path flown being kept until it is done; otherwise an empty map shall make the route the path (route_path), in a mission (a new route in flight) a plan shall start from the lead-in point (plan_ahead) to waypoint 0, and any other start shall be a plan from the present position to waypoint 0 (plan_begin).
 
-- Function: [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L367)
+- Function: [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L380)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_crc_vectors`](../../tests/unit/test_fms_path.c#L173), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L589)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L285), [`t_fmp_crc_vectors`](../../tests/unit/test_fms_path.c#L173), [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342), [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L589)
 
 ### LLR-FCS-FMP-011
 
 Lanes disagreeing for FMS_AGREE_MS shall report FMS_FLT_OBST_MISMATCH with the disagreeing lanes.
 
-- Function: [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L367)
+- Function: [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L380)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
 - Verified by: [`t_fmp_agree`](../../tests/unit/test_fms_path.c#L342)
 
@@ -8435,7 +8648,7 @@ Lanes disagreeing for FMS_AGREE_MS shall report FMS_FLT_OBST_MISMATCH with the d
 
 Without the agreed list of the loaded route for PLN_OBST_WAIT_MS since it was loaded, the FMS shall report FMS_FLT_OBST_MISSING and a path state PLANNING shall become FAILED.
 
-- Function: [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L367)
+- Function: [`obst_agree`](../../apps/fcs/src/fcs_fms_path.c#L380)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
 - Verified by: [`t_fmp_wait`](../../tests/unit/test_fms_path.c#L266)
 
@@ -8443,55 +8656,63 @@ Without the agreed list of the loaded route for PLN_OBST_WAIT_MS since it was lo
 
 While the planner job is busy, each step shall give it PLN_OPS_STEP operations; a finished plan shall become the path (path_load); a failed plan shall set the path state FAILED and turn a hold kept while planning into a no-path hold.
 
-- Function: [`plan_run`](../../apps/fcs/src/fcs_fms_path.c#L431)
+- Function: [`plan_run`](../../apps/fcs/src/fcs_fms_path.c#L444)
 - Parent HLRs: [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L285), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382)
 
 ### LLR-FCS-FMP-014
 
 While the path state is FAILED because of a failed plan, the FMS shall report FMS_FLT_PLAN_GOAL for a waypoint or landing column inside a margin and FMS_FLT_NO_PATH otherwise, with the route waypoint at fault.
 
-- Function: [`plan_run`](../../apps/fcs/src/fcs_fms_path.c#L431)
+- Function: [`plan_run`](../../apps/fcs/src/fcs_fms_path.c#L444)
 - Parent HLRs: [HLR-FCS-144](SRS-HLR.md#hlr-fcs-144-bounded-planning-work), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path)
-- Verified by: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452)
+- Verified by: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L490), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452)
 
 ### LLR-FCS-FMP-031
 
-sensed_cross shall follow the path flown from the aircraft through the remaining path points (in the frame of the route's reference point) for at most FVS_LOOK_M, and return the distance along it to the first entry into the margin of a sensed obstacle of the map that a leg crosses for more than FVS_CLIP_MIN_M (fcs_obst_clip) while the obstacle's raised top is above the lower of the leg's start (the aircraft for the first leg) and end altitudes; -1 when none is crossed.
+sensed_cross shall follow the path flown from the aircraft through the remaining path points (in the frame of the route's reference point) for at most FVS_LOOK_M, and return the distance along it to the first entry into the margin of a sensed obstacle of the map that a leg crosses for more than FVS_CLIP_MIN_M (fcs_obst_clip) while the obstacle's raised top is above the lower of the leg's start (the aircraft for the first leg) and end altitudes; -1 when none is crossed. It shall give that obstacle's index in the kept set (its map index less the uploaded ones; AZOS_U8_MAX when none is crossed).
 
-- Function: [`sensed_cross`](../../apps/fcs/src/fcs_fms_path.c#L463)
-- Parent HLRs: [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle)
-- Verified by: [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L932)
+- Function: [`sensed_cross`](../../apps/fcs/src/fcs_fms_path.c#L477)
+- Parent HLRs: [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L1168)
 
 ### LLR-FCS-FMP-032
 
-With the agreed map of the loaded route, a version of the kept sensed set other than the map's, and the planner job not busy, the sensed part of the map shall be rebuilt (sensed_add). Then, in a mission with a ready path in CLIMB, CRUISE, DESCENT, APPROACH or GO_AROUND, when the path flown crosses a sensed obstacle (sensed_cross), a plan shall start from the present position to the waypoint the active point leads to, the path flown being kept until it is done, and the FMS shall be avoiding a sensed obstacle.
+With the agreed map of the loaded route, a version of the kept sensed set other than the map's, and the planner job not busy, the sensed part of the map shall be rebuilt (sensed_add). Then, in a mission with a ready path in CLIMB, CRUISE, DESCENT or APPROACH (a go-around is checked as a whole, LLR-FCS-FMP-353), when the path flown crosses a sensed obstacle (sensed_cross), a plan shall start from the present position to the waypoint the active point leads to, the path flown being kept until it is done, and the FMS shall be avoiding a sensed obstacle: the one crossed first (sen_box).
 
-- Function: [`sensed_step`](../../apps/fcs/src/fcs_fms_path.c#L514)
-- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle)
-- Verified by: [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L932), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1044)
+- Function: [`sensed_step`](../../apps/fcs/src/fcs_fms_path.c#L538)
+- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle), [HLR-FCS-344](SRS-HLR.md#hlr-fcs-344-go-around-among-sensed-obstacles), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L1168), [`t_fmp_sensed_lead`](../../tests/unit/test_fms_path.c#L1280)
+
+### LLR-FCS-FMP-353
+
+While flying a go-around's segments, a rebuilt sensed part of the map shall be checked against the rest of the go-around (fcs_fms_ga_rest_clear); when it is in the way the FMS shall hover in the go-around (ga_hold), ending its segments, the re-entry fix and any turn.
+
+- Function: [`sensed_step`](../../apps/fcs/src/fcs_fms_path.c#L538)
+- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle), [HLR-FCS-344](SRS-HLR.md#hlr-fcs-344-go-around-among-sensed-obstacles), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: *no test yet*
 
 ### LLR-FCS-FMP-033
 
-While avoiding and the plan runs, the FMS, engaged and airborne, shall hold a hover (enter_hold, planning) once the distance along the path flown to the crossing is within the stopping distance: the ground speed times FVS_STOP_REACT_S, plus its square over twice FVS_STOP_DECEL, plus FVS_STOP_BUF_M. Avoiding shall end when the plan is done and its path ready, or out of a mission; a failed plan keeps it (with the no-path hold).
+While avoiding and the plan runs, the FMS, engaged and airborne, shall hold a hover (enter_hold, planning) once the distance along the path flown to the crossing is within the stopping distance: the ground speed times FVS_STOP_REACT_S, plus its square over twice FVS_STOP_DECEL, plus FVS_STOP_BUF_M; the obstacle avoided shall be the one the path flown crosses first, while it crosses one. Avoiding shall end when the plan is done and its path ready, or out of a mission; a failed plan keeps it (with the no-path hold).
 
-- Function: [`sensed_step`](../../apps/fcs/src/fcs_fms_path.c#L514)
-- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle)
-- Verified by: [`t_fmp_sensed_stop`](../../tests/unit/test_fms_path.c#L979)
+- Function: [`sensed_step`](../../apps/fcs/src/fcs_fms_path.c#L538)
+- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle), [HLR-FCS-344](SRS-HLR.md#hlr-fcs-344-go-around-among-sensed-obstacles), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fmp_sensed_stop`](../../tests/unit/test_fms_path.c#L1215)
 
 ### LLR-FCS-FMP-034
 
 With sensed obstacles left out of the map, in a mission, engaged, airborne and out of TAKEOFF, the FMS shall hold a hover (enter_hold, no path).
 
-- Function: [`sensed_step`](../../apps/fcs/src/fcs_fms_path.c#L514)
-- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle)
-- Verified by: [`t_fmp_sensed_stop`](../../tests/unit/test_fms_path.c#L979)
+- Function: [`sensed_step`](../../apps/fcs/src/fcs_fms_path.c#L538)
+- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-305](SRS-HLR.md#hlr-fcs-305-plan-round-a-sensed-obstacle), [HLR-FCS-306](SRS-HLR.md#hlr-fcs-306-stop-short-of-a-sensed-obstacle), [HLR-FCS-344](SRS-HLR.md#hlr-fcs-344-go-around-among-sensed-obstacles), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fmp_sensed_stop`](../../tests/unit/test_fms_path.c#L1215)
 
 ### LLR-FCS-FMP-015
 
 fcs_fms_path_route shall load the candidate route (at most HAL_ROUTE_MAX waypoints) as uploaded and in the frame of its reference point (fcs_fms_route_local) without changing the path flown, clear the go-around count and the elevation monitor, stop the planner job, set the path state PLANNING and restart the wait for the obstacle list; before the mission it shall also drop the path (the FMS is then not available) and set the phase PREFLIGHT.
 
-- Function: [`fcs_fms_path_route`](../../apps/fcs/src/fcs_fms_path.c#L563)
+- Function: [`fcs_fms_path_route`](../../apps/fcs/src/fcs_fms_path.c#L601)
 - Parent HLRs: [HLR-FCS-121](SRS-HLR.md#hlr-fcs-121-route-upload-validation-and-integrity), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route)
 - Verified by: [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200)
 
@@ -8499,7 +8720,7 @@ fcs_fms_path_route shall load the candidate route (at most HAL_ROUTE_MAX waypoin
 
 Each step shall check the obstacle list read (obst_read) and, with the FMS not engaged, end any hold, asking for a new plan from the present position at the next engagement.
 
-- Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L605)
+- Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L643)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
 - Verified by: [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532)
 
@@ -8507,7 +8728,7 @@ Each step shall check the obstacle list read (obst_read) and, with the FMS not e
 
 With a route loaded, obstacle lists read by the HAL, a valid position and a finite position, altitude and wind, each step shall agree the list (obst_agree) and run the planner job (plan_run); a plan is never started from a position that is not valid.
 
-- Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L605)
+- Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L643)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
 - Verified by: [`t_fmp_route_as_path`](../../tests/unit/test_fms_path.c#L200)
 
@@ -8515,7 +8736,7 @@ With a route loaded, obstacle lists read by the HAL, a valid position and a fini
 
 With obstacles in the map of the loaded route and the path READY, a change of the one-engine-inoperative state since the plan started, in CLIMB, CRUISE or DESCENT, shall start a plan from the lead-in point (plan_ahead) to the waypoint the active point leads to; the path flown shall be kept until it is done.
 
-- Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L605)
+- Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L643)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
 - Verified by: [`t_fmp_replan`](../../tests/unit/test_fms_path.c#L589)
 
@@ -8523,15 +8744,15 @@ With obstacles in the map of the loaded route and the path READY, a change of th
 
 With the path FAILED in a mission, the FMS engaged, airborne and out of TAKEOFF, the FMS shall hold a hover (enter_hold, no path); the sensed obstacles shall then be taken (sensed_step).
 
-- Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L605)
+- Function: [`fcs_fms_path_step`](../../apps/fcs/src/fcs_fms_path.c#L643)
 - Parent HLRs: [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map)
-- Verified by: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452)
+- Verified by: [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L490), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452)
 
 ### LLR-FCS-FMP-020
 
 With obstacles in the map of the loaded route, the first engagement of a mission farther than PLN_JOIN_D from the path's start, or a later engagement after a hold was ended, shall start a plan from the present position (plan_begin) to the waypoint the active point leads to and hold a hover until it is done (enter_hold, planning). The request for a new plan shall then be cleared.
 
-- Function: [`fcs_fms_path_engage`](../../apps/fcs/src/fcs_fms_path.c#L642)
+- Function: [`fcs_fms_path_engage`](../../apps/fcs/src/fcs_fms_path.c#L680)
 - Parent HLRs: [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
 - Verified by: [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532)
 
@@ -8539,7 +8760,7 @@ With obstacles in the map of the loaded route, the first engagement of a mission
 
 With a hold kept, airborne and out of TAKEOFF, fcs_fms_path_hold shall engage HOVER (the guidance decelerates and holds the position where the aircraft stops), give no lateral command, command the vertical speed FMS_K_H times the error to the hold altitude (from -FMS_DESC_MAX to FMS_CLIMB_HOVER, none under AUTO LAND), a speed target of 0, and return true; otherwise it shall return false.
 
-- Function: [`fcs_fms_path_hold`](../../apps/fcs/src/fcs_fms_path.c#L665)
+- Function: [`fcs_fms_path_hold`](../../apps/fcs/src/fcs_fms_path.c#L703)
 - Parent HLRs: [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
 - Verified by: [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452), [`t_fmp_join`](../../tests/unit/test_fms_path.c#L532)
 
@@ -8547,41 +8768,137 @@ With a hold kept, airborne and out of TAKEOFF, fcs_fms_path_hold shall engage HO
 
 Airborne with valid navigation and an obstacle map, the FMS shall find the obstacle the aircraft is deepest into among those whose top plus PLN_PROX_V is above it, counting only depths beyond PLN_MARGIN - PLN_PROX_D inside the inflated octagon (fcs_obst_depth): closer than PLN_PROX_D to the obstacle.
 
-- Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L692)
+- Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L730)
 - Parent HLRs: [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L438), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663)
 
 ### LLR-FCS-FMP-023
 
 It shall report FMS_FLT_PROXIMITY with that obstacle and give a shaker level from PLN_PROX_CUE at PLN_PROX_D rising to 1 at the obstacle (0 when none).
 
-- Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L692)
+- Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L730)
 - Parent HLRs: [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L438), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663)
 
 ### LLR-FCS-FMP-024
 
 When the proximity starts with the FMS engaged in a mission, the FMS shall hold a hover (enter_hold, proximity).
 
-- Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L692)
+- Function: [`fcs_fms_prox`](../../apps/fcs/src/fcs_fms_path.c#L730)
 - Parent HLRs: [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L438), [`t_fmp_prox`](../../tests/unit/test_fms_path.c#L663)
 
-### LLR-FCS-FMP-025
+### LLR-FCS-FMP-340
 
-With an obstacle map and a path, in the frame of the route's reference point (the final track is given in the flight frame, whose axes are those of that frame at the landing point), fcs_fms_ga_clear shall return false, and report FMS_FLT_GA_BLOCKED with the obstacle, when an obstacle whose raised top is above the aircraft crosses the climb-out (PLN_GA_LEN from the present position along the final track) or the leg from its end to the re-entry fix (FMS_FIX_DIST before the landing point on the final track), or an obstacle above the approach path (landing point altitude plus fcs_fms_app_height of its distance) crosses the final from the fix; otherwise it shall return true and clear the fault.
+fcs_fms_ga_radius shall return, for the given wind speed, the larger of FMS_FIX_SPD^2 / (g tan FMS_PHI_TURN), the radius at the planning bank and the speed of the racetrack, and (FMS_FIX_SPD + wind)^2 / (g tan FMS_PHI_MAX), the radius the bank limit holds with the wind behind.
 
-- Function: [`fcs_fms_ga_clear`](../../apps/fcs/src/fcs_fms_path.c#L738)
-- Parent HLRs: [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles)
-- Verified by: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L729)
+- Function: [`fcs_fms_ga_radius`](../../apps/fcs/src/fcs_fms_path.c#L771)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fmp_ga_geometry`](../../tests/unit/test_fms_path.c#L747)
+
+### LLR-FCS-FMP-341
+
+fcs_fms_ga_grad shall return PLN_CLIMB_K times the FMS climb rate (FMS_CLIMB_OEI with one engine inoperative, else FMS_CLIMB_MAX) over FMS_MA_SPD.
+
+- Function: [`fcs_fms_ga_grad`](../../apps/fcs/src/fcs_fms_path.c#L786)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fmp_ga_geometry`](../../tests/unit/test_fms_path.c#L747)
+
+### LLR-FCS-FMP-342
+
+fcs_fms_ga_geo shall give, from the climb-out start a, the landing point l, the final track u, the climb-out length, the side (1 right, -1 left), the distance of the re-entry fix before l and the radius r: the unit vector s across u toward the side, the climb-out's end b = a + len u, the first half circle's centre b + r s and end b + 2 r s, the fix l - fix u, the second half circle's centre fix + r s and start fix + 2 r s, and the outbound leg's length (b - fix) . u.
+
+- Function: [`fcs_fms_ga_geo`](../../apps/fcs/src/fcs_fms_path.c#L802)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fmp_ga_geometry`](../../tests/unit/test_fms_path.c#L747)
+
+### LLR-FCS-FMP-343
+
+fcs_fms_ga_covered shall return the angle, in the direction of the turn, from the bearing of the half circle's start to the bearing of the point, both seen from the centre, between -pi/2 and 3 pi/2.
+
+- Function: [`fcs_fms_ga_covered`](../../apps/fcs/src/fcs_fms_path.c#L836)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fmp_ga_geometry`](../../tests/unit/test_fms_path.c#L747)
+
+### LLR-FCS-FMP-344
+
+arc_hits shall return true when the margin of the obstacle overlaps one of the PLN_GA_ARC_N triangles that hold the half circle from its start round the centre in the turn's direction: each piece's chord and the point where the tangents at its ends meet (fcs_obst_tri_hits); an obstacle whose bounding circle lies wholly inside the circle through the chords' middles or wholly outside the circle through those points shall not be tested further.
+
+- Function: [`arc_hits`](../../apps/fcs/src/fcs_fms_path.c#L858)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L781)
+
+### LLR-FCS-FMP-345
+
+race_check shall find, in the frame of the map, the obstacles in the way of a racetrack from the given segment on: crossing the climb-out from the given point to its end with a raised top above the given altitude (segment CLIMB); crossing the first half circle (from CLIMB or TURN1), the outbound leg (from the given point when OUT) or the second half circle (arc_hits, fcs_obst_seg_hits) with a raised top above the altitude reached after the climb-out (zb); crossing the final from the fix to the landing point with a raised top above the approach path (the landing point's altitude plus fcs_fms_app_height of its distance). It shall give the first obstacle found and the highest raised top of those in the turns or on the outbound leg, and count its operations.
+
+- Function: [`race_check`](../../apps/fcs/src/fcs_fms_path.c#L921)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-341](SRS-HLR.md#hlr-fcs-341-go-around-check-and-choice-of-the-racetrack)
+- Verified by: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L781)
+
+### LLR-FCS-FMP-346
+
+ga_try shall give, for the racetrack tried in the place of way k (FMS_GA_RIGHT, FMS_GA_LEFT, FMS_GA_RIGHT_NEAR, FMS_GA_LEFT_NEAR in that order), its way, its side and its fix (FMS_FIX_DIST for the first two, PLN_GA_FIX_NEAR for the others); a preferred side of -1 (left) shall swap the sides of each pair.
+
+- Function: [`ga_try`](../../apps/fcs/src/fcs_fms_path.c#L959)
+- Parent HLRs: [HLR-FCS-341](SRS-HLR.md#hlr-fcs-341-go-around-check-and-choice-of-the-racetrack)
+- Verified by: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L781)
+
+### LLR-FCS-FMP-347
+
+ga_map_geo shall give the planned racetrack (fcs_fms_ga_geo) from the climb-out start in the frame of the route's reference point, the landing point of the route, the final track of the go-around, its climb-out length, side and fix.
+
+- Function: [`ga_map_geo`](../../apps/fcs/src/fcs_fms_path.c#L985)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack)
+- Verified by: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L781)
+
+### LLR-FCS-FMP-348
+
+With the final track of the go-around set, fcs_fms_ga_plan shall take the present position (in the frame of the route's reference point) and altitude rounded to PLN_START_Q as the climb-out's start, the radius of the half circles for the estimated wind rounded to PLN_WIND_Q (0 when not finite), the climb-out length as the distance to climb from the altitude to the missed-approach altitude less FMS_MA_CAPTURE at fcs_fms_ga_grad (at least FMS_MA_SPD x PLN_LEAD_S, at most PLN_GA_LEN), and the altitude reached after it (zb) as the lower of that altitude and the climb along the climb-out; the go-around altitude shall be the missed-approach altitude.
+
+- Function: [`fcs_fms_ga_plan`](../../apps/fcs/src/fcs_fms_path.c#L1027)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-341](SRS-HLR.md#hlr-fcs-341-go-around-check-and-choice-of-the-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-343](SRS-HLR.md#hlr-fcs-343-go-around-terrain-minimum)
+- Verified by: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L781)
+
+### LLR-FCS-FMP-349
+
+With an agreed obstacle map, when the climb-out crosses an obstacle whose raised top is above the rounded altitude (fcs_obst_seg_hits), the way shall be FMS_GA_BLOCKED with FMS_FLT_GA_BLOCKED and the first such obstacle, and the go-around altitude the higher of the missed-approach altitude and a declared go-around terrain minimum. Otherwise the racetracks shall be tried in the order of ga_try (the preferred side ga_pref), the first one clear from its first half circle on (race_check), with an outbound leg not shorter than 0 and a declared terrain minimum not above zb, being the way; FMS_FLT_GA_OTHER shall report the way when it is not the first tried. Without an obstacle map only the terrain and the outbound leg's length shall decide.
+
+- Function: [`fcs_fms_ga_plan`](../../apps/fcs/src/fcs_fms_path.c#L1027)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-341](SRS-HLR.md#hlr-fcs-341-go-around-check-and-choice-of-the-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-343](SRS-HLR.md#hlr-fcs-343-go-around-terrain-minimum)
+- Verified by: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L781), [`t_fmp_ga_terrain`](../../tests/unit/test_fms_path.c#L902)
+
+### LLR-FCS-FMP-350
+
+When no racetrack is clear the way shall be FMS_GA_STRAIGHT with FMS_FLT_GA_STRAIGHT (detail: the first obstacle in the way, or FMS_GA_TERRAIN when no obstacle was and the terrain minimum is above zb), and the go-around altitude the highest of the missed-approach altitude, the terrain minimum and the highest raised top of the obstacles in the turns or on the outbound legs, at most PLN_ALT_MAX above the map's origin elevation (and not below the missed-approach altitude).
+
+- Function: [`fcs_fms_ga_plan`](../../apps/fcs/src/fcs_fms_path.c#L1027)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-341](SRS-HLR.md#hlr-fcs-341-go-around-check-and-choice-of-the-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-343](SRS-HLR.md#hlr-fcs-343-go-around-terrain-minimum)
+- Verified by: [`t_fmp_go_around`](../../tests/unit/test_fms_path.c#L781), [`t_fmp_ga_terrain`](../../tests/unit/test_fms_path.c#L902)
+
+### LLR-FCS-FMP-351
+
+FMS_FLT_GA_NO_TERRAIN shall be reported while the route declares no go-around terrain minimum; the operations of the check shall be kept (ga_ops).
+
+- Function: [`fcs_fms_ga_plan`](../../apps/fcs/src/fcs_fms_path.c#L1027)
+- Parent HLRs: [HLR-FCS-340](SRS-HLR.md#hlr-fcs-340-go-around-racetrack), [HLR-FCS-341](SRS-HLR.md#hlr-fcs-341-go-around-check-and-choice-of-the-racetrack), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-343](SRS-HLR.md#hlr-fcs-343-go-around-terrain-minimum)
+- Verified by: [`t_fmp_ga_terrain`](../../tests/unit/test_fms_path.c#L902)
+
+### LLR-FCS-FMP-352
+
+fcs_fms_ga_rest_clear shall check (race_check) the planned racetrack from the segment flown on, the climb-out and the outbound leg from the present position (in the frame of the route's reference point), the climb-out against the obstacles above the present altitude; when an obstacle is in the way it shall report FMS_FLT_GA_BLOCKED with it and return false, otherwise return true.
+
+- Function: [`fcs_fms_ga_rest_clear`](../../apps/fcs/src/fcs_fms_path.c#L1131)
+- Parent HLRs: [HLR-FCS-344](SRS-HLR.md#hlr-fcs-344-go-around-among-sensed-obstacles)
+- Verified by: *no test yet*
 
 ### LLR-FCS-FMP-026
 
 The FMS telemetry shall give the path state (HOLD while a no-path or proximity hold is kept), the path's point count, active point and CRC (0 without a path), the last plan's failure, the obstacles in the map and the obstacle too close, and one page of PLN_TLM_PAGE path points (in the frame of the route's reference point; zero beyond the path); each page shall be shown for PLN_TLM_HOLD_MS, the pages following each other through the path and starting again.
 
-- Function: [`fcs_fms_path_tlm`](../../apps/fcs/src/fcs_fms_path.c#L786)
+- Function: [`fcs_fms_path_tlm`](../../apps/fcs/src/fcs_fms_path.c#L1162)
 - Parent HLRs: [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path)
-- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L275), [`t_fmp_wait`](../../tests/unit/test_fms_path.c#L266), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452)
+- Verified by: [`s_obst_wall`](../../tests/scenarios/test_obstacle_missions.c#L285), [`t_fmp_wait`](../../tests/unit/test_fms_path.c#L266), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382), [`t_fmp_no_path`](../../tests/unit/test_fms_path.c#L452)
 
 ## apps/fcs/src/fcs_geo.c
 
@@ -8837,7 +9154,7 @@ The position-hold reference shall be a WGS-84 position: the navigation position 
 
 - Function: [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191)
 - Parent HLRs: [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-242](SRS-HLR.md#hlr-fcs-242-airspeed-where-the-air-matters-ground-speed-where-the-ground-does), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-GUI-203
 
@@ -9003,31 +9320,39 @@ With a valid height above ground, the cushion profile shall be the rate of desce
 
 The collective limit shall be the present collective plus GUI_K_TQ_COLL per percent of engine torque margin when the margin is below GUI_TQ_MARGIN_LIM, and 1 otherwise; outside autorotation and below GUI_NR_DROOP rotor speed it shall be lowered further to the present collective minus GUI_K_NR_COLL per percent below GUI_NR_DROOP. It shall stay within GUI_COLL_MAX_MIN to 1.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L764)
-- Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L768)
+- Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: *no test yet*
+
+### LLR-FCS-GUI-406
+
+With every engine delivering power controlled by its engine control unit, the torque margin used by LLR-FCS-GUI-015 shall be the margin from P1 plus GUI_TQ_LANE_TOP_MARGIN less GUI_TQ_UNIT_TOP_MARGIN; otherwise the margin from P1. The rotor speed term of LLR-FCS-GUI-015 applies unchanged.
+
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L768)
+- Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
+- Verified by: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395)
 
 ### LLR-FCS-GUI-236
 
 With the tail rotor drive failure latched in flight without the idle command, the collective limit shall be at most the present collective plus TRF_COLL_UP, and, with a valid sideslip estimate beyond +-TRF_BETA_LIM, the present collective minus TRF_K_BETA_COLL per radian of the excess.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L764)
-- Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L768)
+- Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637)
 
 ### LLR-FCS-GUI-020
 
 The present collective used by the protections shall be decoded from the voted servo command of the previous frame, z0 = (left + right) / 2, collective = (z0 / CLAW_MIX_COLL + 1) / CLAW_COLL_SCALE, so that every lane computes the same limit.
 
-- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L764)
-- Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power)
+- Function: [`protections`](../../apps/fcs/src/fcs_guidance.c#L768)
+- Parent HLRs: [HLR-FCS-040](SRS-HLR.md#hlr-fcs-040-flight-envelope-protections), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-406](SRS-HLR.md#hlr-fcs-406-collective-limiting-with-the-engine-control-units)
 - Verified by: *no test yet*
 
 ### LLR-FCS-GUI-016
 
 In NORMAL law in flight, guidance shall update the tail-wind extension (LLR-FCS-GUI-240) and run the forward-flight or the low-speed pitch and roll laws (by forward-flight mode), the yaw law and the heave law.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L821)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L170)
 
@@ -9035,7 +9360,7 @@ In NORMAL law in flight, guidance shall update the tail-wind extension (LLR-FCS-
 
 On the ground in NORMAL law, pitch, roll and yaw modes shall be GROUND with zero attitude and rate commands, the velocity integrators, holds and velocity commands reset; the heave law shall still run.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L821)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: *no test yet*
 
@@ -9043,7 +9368,7 @@ On the ground in NORMAL law, pitch, roll and yaw modes shall be GROUND with zero
 
 In DEGRADED law the cyclic shall command pitch rate (GUI_RATE_PITCH_DEG full, aft nose up), roll rate (GUI_RATE_ROLL_DEG full) and the pedals yaw rate (GUI_R_PEDAL full), with the heave mode DIRECT; in DIRECT law all modes shall be DIRECT; in maintenance the pitch and roll modes shall be MAINT and the heave mode GROUND.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L821)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: *no test yet*
 
@@ -9051,7 +9376,7 @@ In DEGRADED law the cyclic shall command pitch rate (GUI_RATE_PITCH_DEG full, af
 
 In AUTOROTATION in flight in NORMAL law, guidance shall fly the automatic autorotative landing (LLR-FCS-GUI-231 to 233). In AUTOROTATION in DEGRADED law the heave mode shall be NR_GOV with a collective bias of GUI_AR_LEVER_GAIN x the lever above the detent plus GUI_AR_CUSHION below GUI_AR_CUSHION_AGL.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L821)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918)
 
@@ -9059,7 +9384,7 @@ In AUTOROTATION in flight in NORMAL law, guidance shall fly the automatic autoro
 
 On the ground in NORMAL law directly after an automatic autorotative landing, while the ground speed is valid and above GUI_AR_SLIDE_GS and for at most GUI_AR_SLIDE_FRAMES, the slide state shall be set (attitude commands 0, LLR-FCS-GUI-017); it shall be cleared otherwise.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L821)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L918)
 
@@ -9067,7 +9392,7 @@ On the ground in NORMAL law directly after an automatic autorotative landing, wh
 
 The hover phase shall be HOLD while HOVER is engaged in flight with position hold, DECEL while HOVER is engaged in flight without it, and NONE otherwise.
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L821)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: *no test yet*
 
@@ -9075,7 +9400,7 @@ The hover phase shall be HOLD while HOVER is engaged in flight with position hol
 
 After the collective protections, guidance shall compute this lane's tactile cues (LLR-FCS-CUE-001).
 
-- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L821)
+- Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L830)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
 - Verified by: *no test yet*
 
@@ -9249,13 +9574,13 @@ fms_faults shall set or clear each flight-management fault (FLT_FMS_*) from the 
 
 - Function: [`fms_faults`](../../apps/fcs/src/fcs_health.c#L417)
 - Parent HLRs: [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L438), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L490)
 
 ### LLR-FCS-HLT-205
 
 vis_faults shall set or clear each fault of the vision use (FLT_VIS_*) from the matching bit of the vision fault word in the FCS status, with its detail (word_fault).
 
-- Function: [`vis_faults`](../../apps/fcs/src/fcs_health.c#L461)
+- Function: [`vis_faults`](../../apps/fcs/src/fcs_health.c#L464)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
 - Verified by: *no test yet*
 
@@ -9263,7 +9588,7 @@ vis_faults shall set or clear each fault of the vision use (FLT_VIS_*) from the 
 
 ccdl_faults shall set or clear, for each sending lane and CCDL channel, the fault of each receive check (FLT_CCDL_LENGTH, FLT_CCDL_CRC, FLT_CCDL_VERSION, FLT_CCDL_TYPE, FLT_CCDL_LANE) from the matching bit of the rejected-message indication in the FCS status, with the detail channel * FCS_CCDL_DETAIL_STRIDE + lane.
 
-- Function: [`ccdl_faults`](../../apps/fcs/src/fcs_health.c#L486)
+- Function: [`ccdl_faults`](../../apps/fcs/src/fcs_health.c#L489)
 - Parent HLRs: [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults)
 - Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L358)
 
@@ -9271,15 +9596,15 @@ ccdl_faults shall set or clear, for each sending lane and CCDL channel, the faul
 
 For each lane, from the actuator view: FLT_MON_TRIP (detail: the lane) shall be set while a channel of the lane with a valid status (FCS_CH_TEST to FCS_CH_FAILED) reports HAL_MCE_DISC_MON_TRIP; FLT_MON_FAIL (detail: the lane) when for HLT_PERSIST_MON an engaged channel of the lane (FCS_CH_ENGAGED), not in backup mode, does not report HAL_MCE_DISC_MON_OK.
 
-- Function: [`mon_faults`](../../apps/fcs/src/fcs_health.c#L514)
+- Function: [`mon_faults`](../../apps/fcs/src/fcs_health.c#L517)
 - Parent HLRs: [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check)
-- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1403), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1499)
+- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1403), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1506)
 
 ### LLR-FCS-HLT-842
 
 FLT_ENGAGE_RB (detail: this lane) shall be set when, for HLT_PERSIST_RELAY runs, a channel of this lane with a valid status (FCS_CH_TEST to FCS_CH_FAILED) sees the lane's engage discrete (HAL_MCE_DISC_ENGAGE_IN) other than this lane's engaged state, unless this lane is voted out or a channel of this lane reports its monitor tripped (HAL_MCE_DISC_MON_TRIP): both open the engage line by design.
 
-- Function: [`relay_faults`](../../apps/fcs/src/fcs_health.c#L545)
+- Function: [`relay_faults`](../../apps/fcs/src/fcs_health.c#L548)
 - Parent HLRs: [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back)
 - Verified by: [`t_engage_readback`](../../tests/unit/test_fcs_faults.c#L507)
 
@@ -9287,7 +9612,7 @@ FLT_ENGAGE_RB (detail: this lane) shall be set when, for HLT_PERSIST_RELAY runs,
 
 For each lane whose supply voltage is from a fresh message and which is not away, a supply below HLT_BUS_LOW_V for HLT_PERSIST_POWER (0.2 s) shall set FLT_POWER_LOW with the lane as detail.
 
-- Function: [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L579)
+- Function: [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L582)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-271](SRS-HLR.md#hlr-fcs-271-ride-through-of-supply-interrupts), [HLR-FCS-272](SRS-HLR.md#hlr-fcs-272-orderly-shutdown-on-loss-of-supply), [HLR-FCS-273](SRS-HLR.md#hlr-fcs-273-lane-away-for-loss-of-supply), [HLR-FCS-274](SRS-HLR.md#hlr-fcs-274-restart-in-flight-and-re-engagement)
 - Verified by: [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L527)
 
@@ -9295,7 +9620,7 @@ For each lane whose supply voltage is from a fresh message and which is not away
 
 FLT_PWR_SHUTDOWN (detail: this lane) shall be set while this lane's supply state is DOWN, FLT_PWR_LANE_AWAY (detail: the lane) while a lane is away after announcing its power-down, and FLT_PWR_REJOIN_LIMIT (detail: the lane) while a lane has rejoined PWR_REJOIN_MAX times or more.
 
-- Function: [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L579)
+- Function: [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L582)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-271](SRS-HLR.md#hlr-fcs-271-ride-through-of-supply-interrupts), [HLR-FCS-272](SRS-HLR.md#hlr-fcs-272-orderly-shutdown-on-loss-of-supply), [HLR-FCS-273](SRS-HLR.md#hlr-fcs-273-lane-away-for-loss-of-supply), [HLR-FCS-274](SRS-HLR.md#hlr-fcs-274-restart-in-flight-and-re-engagement)
 - Verified by: [`s_bus1_short`](../../tests/scenarios/test_elec_scenarios.c#L271)
 
@@ -9303,7 +9628,7 @@ FLT_PWR_SHUTDOWN (detail: this lane) shall be set while this lane's supply state
 
 Each new supply interrupt this lane rode through shall be recorded once as the event FLT_PWR_INTERRUPT with its length in frames (at most 255) as detail, and each new rejoin of a lane once as the event FLT_PWR_REJOIN with the lane as detail.
 
-- Function: [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L579)
+- Function: [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L582)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-271](SRS-HLR.md#hlr-fcs-271-ride-through-of-supply-interrupts), [HLR-FCS-272](SRS-HLR.md#hlr-fcs-272-orderly-shutdown-on-loss-of-supply), [HLR-FCS-273](SRS-HLR.md#hlr-fcs-273-lane-away-for-loss-of-supply), [HLR-FCS-274](SRS-HLR.md#hlr-fcs-274-restart-in-flight-and-re-engagement)
 - Verified by: [`s_interrupts`](../../tests/scenarios/test_elec_scenarios.c#L390)
 
@@ -9311,7 +9636,7 @@ Each new supply interrupt this lane rode through shall be recorded once as the e
 
 CBIT shall read the engine status port and, with FCS status available, set the sensor faults (latched miscompare, per group and lane), the input faults (latched input miscompare, per input and lane), the CCDL link faults (triplex only), the voted-out lane faults, and this lane's wrap-around and miscompare faults.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`t_record_closed_loop`](../../tests/unit/test_fcs_faults.c#L373)
 
@@ -9319,7 +9644,7 @@ CBIT shall read the engine status port and, with FCS status available, set the s
 
 With FCS status available, CBIT shall set FLT_SENSOR_INVALID per group and lane while the status reports the lane's group invalid for its persistence time, and report the conditioning and navigation detections with fcs_cond_cbit.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
@@ -9327,7 +9652,7 @@ With FCS status available, CBIT shall set FLT_SENSOR_INVALID per group and lane 
 
 With servo positions valid, a lane engaged, hydraulic pressure available and neither rigging nor IBIT active, a servo tracking error above HLT_ACT_TRACK_ERR for 0.5 s shall set the actuator fault of that servo.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
@@ -9335,7 +9660,7 @@ With servo positions valid, a lane engaged, hydraulic pressure available and nei
 
 With FCS status available, FLT_BACKUP_ACTIVE (detail: this lane) shall be set while an own MCE channel is in backup mode, and FLT_BACKUP_UNAVAIL (detail: this lane) when for HLT_PERSIST_BACKUP (1 s) the own channels have a fresh status, none is in backup mode, and the backup is not heard: by none of them, or by no known channel of an actuator (LLR-FCS-ACT-812).
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720), [`s_link_open`](../../tests/scenarios/test_backup_scenarios.c#L1189)
 
@@ -9343,7 +9668,7 @@ With FCS status available, FLT_BACKUP_ACTIVE (detail: this lane) shall be set wh
 
 With FCS status available, FLT_BACKUP_DEGRADED (detail: actuator x FCS_ACT_BK_ID + lane of the channel) shall be set for each known MCE channel that does not hear the backup control unit (LLR-FCS-ACT-812) once, for HLT_PERSIST_BACKUP (1 s), the own channels have had a fresh status, none in backup mode, and there has been such a channel; it shall not be set while FLT_BACKUP_UNAVAIL is active.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_link_open`](../../tests/scenarios/test_backup_scenarios.c#L1189)
 
@@ -9351,7 +9676,7 @@ With FCS status available, FLT_BACKUP_DEGRADED (detail: actuator x FCS_ACT_BK_ID
 
 With the rotor above HLT_HYD_DRIVEN_NR, a hydraulic system below HLT_HYD_LOW_BAR for 0.2 s shall set its fault. The lane power faults shall be reported by pwr_faults and the electrical power system faults by fcs_elec_cbit.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
@@ -9359,7 +9684,7 @@ With the rotor above HLT_HYD_DRIVEN_NR, a hydraulic system below HLT_HYD_LOW_BAR
 
 Airborne, rotor speed for 0.5 s below HLT_NR_LOW while an engine delivers power (FLY or OEI) or the engine status is not available, or below HLT_NR_LOW_OFF while no engine delivers power, shall set the rotor-low fault; rotor speed above HLT_NR_HIGH for 0.2 s shall set the rotor-high fault.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
@@ -9367,7 +9692,7 @@ Airborne, rotor speed for 0.5 s below HLT_NR_LOW while an engine delivers power 
 
 The sensed law DEGRADED or DIRECT shall set the matching law fault.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
@@ -9375,7 +9700,7 @@ The sensed law DEGRADED or DIRECT shall set the matching law fault.
 
 With engine status available, the engine failure, start abort, over-temperature, over-torque and N1 exceedance indications shall set the matching engine faults.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
@@ -9383,7 +9708,7 @@ With engine status available, the engine failure, start abort, over-temperature,
 
 With FCS status available, the tactile cue fault bits CUE_FLT_WRITE, CUE_FLT_ENG and CUE_FLT_NAV shall set the faults FLT_CUE_WRITE, FLT_CUE_ENG_DATA and FLT_CUE_NAV_DATA of this lane.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
@@ -9391,7 +9716,7 @@ With FCS status available, the tactile cue fault bits CUE_FLT_WRITE, CUE_FLT_ENG
 
 With engine status available, CBIT shall report the drive-train, engine oil and fuel detections as faults (LLR-FCS-HLT-501).
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
@@ -9399,7 +9724,7 @@ With engine status available, CBIT shall report the drive-train, engine oil and 
 
 With FCS status available, CBIT shall set the actuator and MCE channel faults of fcs_act_cbit.
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273)
 
@@ -9407,7 +9732,7 @@ With FCS status available, CBIT shall set the actuator and MCE channel faults of
 
 With FCS status available, CBIT shall report the flight-management faults (fms_faults) and the CCDL message rejections (ccdl_faults).
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`b_ccdl_message_checks`](../../tests/scenarios/test_bus_faults.c#L358)
 
@@ -9415,7 +9740,7 @@ With FCS status available, CBIT shall report the flight-management faults (fms_f
 
 With FCS status available, CBIT shall report the lane monitor faults (mon_faults) and the read-back of this lane's engage relay (relay_faults).
 
-- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L653)
+- Function: [`fcs_proc_cbit`](../../apps/fcs/src/fcs_health.c#L656)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-179](SRS-HLR.md#hlr-fcs-179-actuator-fault-codes), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-275](SRS-HLR.md#hlr-fcs-275-electrical-power-system-monitoring), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-337](SRS-HLR.md#hlr-fcs-337-engage-relay-read-back), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`t_engage_readback`](../../tests/unit/test_fcs_faults.c#L507)
 
@@ -9423,7 +9748,7 @@ With FCS status available, CBIT shall report the lane monitor faults (mon_faults
 
 The OS-health process shall run once per major frame and record the AZOS health-monitor events written since its last run as in LLR-FCS-HLT-007.
 
-- Function: [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L751)
+- Function: [`fcs_proc_os_health`](../../apps/fcs/src/fcs_health.c#L759)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log)
 - Verified by: *no test yet*
 
@@ -9431,7 +9756,7 @@ The OS-health process shall run once per major frame and record the AZOS health-
 
 cas_add shall append the message to the active list when the condition holds and fewer than FCS_CAS_MAX messages are listed.
 
-- Function: [`cas_add`](../../apps/fcs/src/fcs_health.c#L763)
+- Function: [`cas_add`](../../apps/fcs/src/fcs_health.c#L771)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting)
 - Verified by: *no test yet*
 
@@ -9439,7 +9764,7 @@ cas_add shall append the message to the active list when the condition holds and
 
 eng_starting shall be true for the states CRANK, LIGHTOFF and ACCEL.
 
-- Function: [`eng_starting`](../../apps/fcs/src/fcs_health.c#L777)
+- Function: [`eng_starting`](../../apps/fcs/src/fcs_health.c#L785)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting)
 - Verified by: *no test yet*
 
@@ -9447,111 +9772,127 @@ eng_starting shall be true for the states CRANK, LIGHTOFF and ACCEL.
 
 The crew alerts shall be evaluated each fault-management frame from the FCS status, the engine status and the active faults, with the conditions given in the CAS table of the SRS (HLR-FCS-072), and listed warnings first, then cautions, then advisories.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
 ### LLR-FCS-CAS-601
 
 The actuator alerts shall be set by fcs_act_cas.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273)
 
 ### LLR-FCS-CAS-503
 
 The drive-train, engine oil and fuel alerts shall be evaluated last (LLR-FCS-CAS-501, 502) from the engine status.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`d_no_false_alerts`](../../tests/scenarios/test_drivetrain_scn.c#L143)
 
 ### LLR-FCS-CAS-603
 
 FMS DISAGREE shall be on while FLT_FMS_DISAGREE is active.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
-- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L1018)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Verified by: [`s_fms_equalisation`](../../tests/scenarios/test_missions.c#L1019)
 
 ### LLR-FCS-CAS-604
 
 OBSTACLE shall be on while FLT_FMS_PROXIMITY is active, and FMS NO PATH while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
-- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L428), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L480)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Verified by: [`s_obst_proximity`](../../tests/scenarios/test_obstacle_missions.c#L438), [`s_obst_no_path`](../../tests/scenarios/test_obstacle_missions.c#L490)
 
 ### LLR-FCS-CAS-812
 
 BACKUP FCS shall be on while FLT_BACKUP_ACTIVE is active and BACKUP FCS FAIL while FLT_BACKUP_UNAVAIL is active.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L720), [`s_link_open`](../../tests/scenarios/test_backup_scenarios.c#L1189)
 
 ### LLR-FCS-CAS-814
 
 BACKUP FCS DEGR shall be on while FLT_BACKUP_DEGRADED is active with any detail and BACKUP FCS FAIL is not on.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_link_open`](../../tests/scenarios/test_backup_scenarios.c#L1189)
 
 ### LLR-FCS-CAS-840
 
 MON TRIP shall be on while FLT_MON_TRIP is active and MON FAIL while FLT_MON_FAIL is active.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
-- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1403), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1461), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1499)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1403), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1468), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1506)
+
+### LLR-FCS-CAS-842
+
+FMS GA STRAIGHT shall be on while FLT_FMS_GA_STRAIGHT is active.
+
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Verified by: *no test yet*
+
+### LLR-FCS-CAS-850
+
+For each engine n (fault detail n - 1): ENG n FUEL REV shall be on while FLT_ECU_FUEL_REV is active, ENG n REV FAIL while FLT_ECU_REV_FAIL is, ENG n REV UNTESTED while FLT_ECU_REV_UNTESTED is, and ENG n ECU while FLT_ECU_CHANNEL is active, or FLT_ECU_NO_LANE is active and BACKUP FCS is not on.
+
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ### LLR-FCS-CAS-830
 
 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD is active (its latch already covers an obstacle left out of the map, FLT_VIS_FULL), VISION FAIL while FLT_VIS_FAIL is, and LIDAR FAIL while FLT_VIS_LIDAR is and FLT_VIS_NO_REPORT is not (LLR-FCS-CAS-010: without a report VISION FAIL alone tells the crew).
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_no_report`](../../tests/scenarios/test_vision_flights.c#L289)
 
 ### LLR-FCS-CAS-802
 
 FCC POWER shall be on while FLT_POWER_LOW, FLT_PWR_SHUTDOWN or FLT_PWR_LANE_AWAY is active; the electrical power system alerts shall be set by fcs_elec_cas.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L527)
 
 ### LLR-FCS-CAS-241
 
 FCS GND SPEED shall be on while FLT_LAW_GND_SPEED is active.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_law_air_data_lost`](../../tests/scenarios/test_safety_scn.c#L273)
 
 ### LLR-FCS-CAS-242
 
 TAIL ROTOR shall be on while FLT_TR_DRIVE_FAIL is active or the tail gearbox speed is confirmed low (LLR-FCS-CAS-501, DTS_TR_SPEED), HOVER UNAVAIL while FLT_TR_NO_HOVER is, and AUTOROT LAND while FLT_TR_AUTOROT is; DUAL ENG OUT shall not be shown while the flight computers command the engines to idle.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L637)
 
 ### LLR-FCS-CAS-352
 
 HEIGHT INVALID shall be on while FLT_HGT_INVALID is active with any detail; FLT_RA_NO_TRACK shall raise no alert.
 
-- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L821)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L835)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342)
 
 ### LLR-FCS-CAS-010
 
 cas_inhibited shall be true for a lane alert during POWER_UP and PBIT or without FCS status, and for another lane's alert in simplex operation; for DUAL ENG OUT on the ground or without FCS status; for FCC FAULT LOGGED in flight, in maintenance mode or without FCS status; for LIDAR FAIL while FLT_VIS_NO_REPORT is active (no report of the vision computer is voted: the lidar's state is not known and VISION FAIL tells the crew); for BACKUP FCS DEGR while FLT_BACKUP_UNAVAIL is active (BACKUP FCS FAIL tells the crew: one message for the backup at a time); and false otherwise.
 
-- Function: [`cas_inhibited`](../../apps/fcs/src/fcs_health.c#L928)
+- Function: [`cas_inhibited`](../../apps/fcs/src/fcs_health.c#L951)
 - Parent HLRs: [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_link_open`](../../tests/scenarios/test_backup_scenarios.c#L1189), [`s_no_report`](../../tests/scenarios/test_vision_flights.c#L289), [`t_cas_off_delay`](../../tests/unit/test_fcs_faults.c#L588)
 
@@ -9559,7 +9900,7 @@ cas_inhibited shall be true for a lane alert during POWER_UP and PBIT or without
 
 cas_replaced_by shall give, for an actuator's DEGRADED alert, the FAIL alert of the same actuator; for FCS DEGRADED, FCS DIRECT; for FCS DIRECT, FCS DEGRADED; and CAS_COUNT for every other alert.
 
-- Function: [`cas_replaced_by`](../../apps/fcs/src/fcs_health.c#L957)
+- Function: [`cas_replaced_by`](../../apps/fcs/src/fcs_health.c#L980)
 - Parent HLRs: [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L350)
 
@@ -9567,7 +9908,7 @@ cas_replaced_by shall give, for an actuator's DEGRADED alert, the FAIL alert of 
 
 A crew alert whose condition is true shall start its hold at CAS_OFF_DELAY runs. An alert whose condition is false while its hold is not zero, it is not inhibited (LLR-FCS-CAS-010) and the alert that replaces it (LLR-FCS-CAS-011) has a false condition shall be taken as true for this run and its hold counted down; otherwise it shall lose its hold at once. So an alert goes out CAS_OFF_DELAY runs after its condition clears, a condition back within them continues the alert without a new annunciation, and an alert replaced by another goes at once.
 
-- Function: [`cas_hold`](../../apps/fcs/src/fcs_health.c#L984)
+- Function: [`cas_hold`](../../apps/fcs/src/fcs_health.c#L1007)
 - Parent HLRs: [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: [`t_cas_off_delay`](../../tests/unit/test_fcs_faults.c#L588)
 
@@ -9575,7 +9916,7 @@ A crew alert whose condition is true shall start its hold at CAS_OFF_DELAY runs.
 
 A pending acknowledgement of the warnings (cautions) shall mark every warning (caution) acknowledged and be cleared, before new alerts are taken.
 
-- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L1017)
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L1040)
 - Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
@@ -9583,7 +9924,7 @@ A pending acknowledgement of the warnings (cautions) shall mark every warning (c
 
 A warning or caution whose condition has become true since the last frame shall be unacknowledged; an alert whose condition is false shall be acknowledged.
 
-- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L1017)
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L1040)
 - Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
@@ -9591,7 +9932,7 @@ A warning or caution whose condition has become true since the last frame shall 
 
 MASTER WARNING (MASTER CAUTION) shall be on while any warning (caution) is unacknowledged; the aural alert shall be the first unacknowledged warning in the order of the CAS table, as its message number + 1, or 0 when there is none.
 
-- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L1017)
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L1040)
 - Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
@@ -9599,7 +9940,7 @@ MASTER WARNING (MASTER CAUTION) shall be on while any warning (caution) is unack
 
 The annunciator outputs shall be written through the HAL every fault-management frame, independently of the display path through P3.
 
-- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L1017)
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L1040)
 - Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
@@ -9607,7 +9948,7 @@ The annunciator outputs shall be written through the HAL every fault-management 
 
 The fault-management process shall list the active crew alerts by level (LLR-FCS-CAS-003), after their off-delay (LLR-FCS-CAS-009), and update the master warning, master caution and aural alert (LLR-FCS-CAS-005 to 008).
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1067)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1090)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: [`t_cas_off_delay`](../../tests/unit/test_fcs_faults.c#L588)
 
@@ -9615,7 +9956,7 @@ The fault-management process shall list the active crew alerts by level (LLR-FCS
 
 The lane health shall be FAILED when the power-up BIT failed or this lane's state is FAILED, DEGRADED when any tracked fault is active, and OK otherwise.
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1067)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1090)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: *no test yet*
 
@@ -9623,7 +9964,7 @@ The lane health shall be FAILED when the power-up BIT failed or this lane's stat
 
 The process shall write at most one queued fault record to the fault log and publish the health telemetry, with the unacknowledged alerts, the master lamps and the aural alert.
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1067)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1090)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: *no test yet*
 
@@ -9631,7 +9972,7 @@ The process shall write at most one queued fault record to the fault log and pub
 
 scrub_read shall return the given word of the lane's test region.
 
-- Function: [`scrub_read`](../../apps/fcs/src/fcs_health.c#L1135)
+- Function: [`scrub_read`](../../apps/fcs/src/fcs_health.c#L1158)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit)
 - Verified by: *no test yet*
 
@@ -9639,7 +9980,7 @@ scrub_read shall return the given word of the lane's test region.
 
 scrub_write shall write the given word of the lane's test region.
 
-- Function: [`scrub_write`](../../apps/fcs/src/fcs_health.c#L1147)
+- Function: [`scrub_write`](../../apps/fcs/src/fcs_health.c#L1170)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit)
 - Verified by: *no test yet*
 
@@ -9647,7 +9988,7 @@ scrub_write shall write the given word of the lane's test region.
 
 Each slack step shall alternately run the March C- test over the lane's background test region and the AZOS configuration CRC check; a RAM test failure shall be reported to the AZOS health monitor as a hardware error (the configuration check reports its own error). The step shall return false (no more work in this window).
 
-- Function: [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L1162)
+- Function: [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L1185)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: *no test yet*
 
@@ -9815,57 +10156,65 @@ fcs_lane_init shall return the result of azos_init with this configuration.
 
 fcs_cas_table shall return the table of CAS_COUNT message texts and levels indexed by fcs_cas_t.
 
-- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L370)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L377)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
 ### LLR-FCS-CAS-602
 
 The table shall hold ACT FWD, LEFT, RIGHT and TAIL FAIL as warnings and ACT FWD, LEFT, RIGHT and TAIL DEGRADED as cautions, in actuator order.
 
-- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L370)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L377)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_act_channel_failures`](../../tests/scenarios/test_act_scenarios.c#L273)
 
 ### LLR-FCS-CAS-801
 
 The table shall hold GEN 1 DISCON, GEN 2 DISCON, DC BUS 1 OFF, DC BUS 2 OFF, ESS BUS OFF, BATT DISCON and BATT DISCH as cautions, BATT ONLY and BATT LOW as warnings and BUS TIE OPEN as an advisory.
 
-- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L370)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L377)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`t_alerts_and_telemetry`](../../tests/unit/test_elec.c#L713)
 
 ### LLR-FCS-CAS-811
 
 The table shall hold BACKUP FCS as a warning and BACKUP FCS FAIL as a caution.
 
-- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L370)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L377)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L545)
 
 ### LLR-FCS-CAS-813
 
 The table shall hold BACKUP FCS DEGR as an advisory.
 
-- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L370)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L377)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_link_open`](../../tests/scenarios/test_backup_scenarios.c#L1189)
 
 ### LLR-FCS-CAS-841
 
 The table shall hold MON TRIP and MON FAIL as cautions.
 
-- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L370)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L377)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: *no test yet*
 
 ### LLR-FCS-CAS-353
 
 The table shall hold HEIGHT INVALID as a caution.
 
-- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L370)
-- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L377)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
 - Verified by: [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342)
+
+### LLR-FCS-CAS-851
+
+The table shall hold ENG 1 and ENG 2 FUEL REV, REV FAIL and ECU as cautions and ENG 1 and ENG 2 REV UNTESTED as advisories, in engine order.
+
+- Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L377)
+- Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested), [HLR-FCS-450](SRS-HLR.md#hlr-fcs-450-backup-degraded)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ## apps/fcs/src/fcs_maint.c
 
@@ -10265,7 +10614,7 @@ The modes process shall report why the FMS mode is not engaged after the crew tr
 
 - Function: [`autopilot`](../../apps/fcs/src/fcs_modes.c#L153)
 - Parent HLRs: [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-038](SRS-HLR.md#hlr-fcs-038-automatic-take-off-and-landing), [HLR-FCS-101](SRS-HLR.md#hlr-fcs-101-pilot-inceptor-conditioning), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-353](SRS-HLR.md#hlr-fcs-353-modes-that-need-the-height-above-ground)
-- Verified by: [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600)
+- Verified by: [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L601)
 
 ### LLR-FCS-MOD-353
 
@@ -10333,7 +10682,7 @@ The north and east accelerations shall be the north and east components of the b
 
 - Function: [`accel_ne`](../../apps/fcs/src/fcs_nav.c#L41)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
 
 ### LLR-FCS-NAV-102
 
@@ -10341,7 +10690,7 @@ A declaration shall be set when its condition has held for the set count of cons
 
 - Function: [`declare`](../../apps/fcs/src/fcs_nav.c#L64)
 - Parent HLRs: [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L461)
 
 ### LLR-FCS-NAV-103
 
@@ -10381,7 +10730,7 @@ The horizontal filter shall start (LLR-FCS-NAV-103) on the first frame with the 
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347), [`t_geo_nav_anchor`](../../tests/unit/test_geo.c#L435)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348), [`t_geo_nav_anchor`](../../tests/unit/test_geo.c#L435)
 
 ### LLR-FCS-NAV-105
 
@@ -10389,7 +10738,7 @@ A GNSS sample whose position innovation exceeds FNP_GATE_POS or whose velocity i
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes)
-- Verified by: [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L356), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L364), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L372)
+- Verified by: [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L357), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L365), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L373)
 
 ### LLR-FCS-NAV-106
 
@@ -10397,7 +10746,7 @@ Velocity and position shall be valid while the filter runs and the GNSS has been
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
 
 ### LLR-FCS-NAV-117
 
@@ -10429,7 +10778,7 @@ With GNSS valid and the radar-altimeter height valid and below FNP_RA_AID_MAX, t
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
 
 ### LLR-FCS-NAV-119
 
@@ -10437,7 +10786,7 @@ Altitude and vertical speed shall be valid while a reference is available and th
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
 
 ### LLR-FCS-NAV-118
 
@@ -10453,7 +10802,7 @@ With GNSS and air data valid for FNP_BARO_INIT consecutive frames, the barometri
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
 
 ### LLR-FCS-NAV-108
 
@@ -10461,7 +10810,7 @@ The air temperature shall be voted (LLR-FCS-VOT-001) from the lanes whose messag
 
 - Function: [`tat_vote`](../../apps/fcs/src/fcs_nav.c#L466)
 - Parent HLRs: [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
-- Verified by: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L434)
+- Verified by: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L435)
 
 ### LLR-FCS-NAV-109
 
@@ -10469,7 +10818,7 @@ With air data valid, the static pressure shall be recovered from the voted press
 
 - Function: [`air_data`](../../apps/fcs/src/fcs_nav.c#L508)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L461)
 
 ### LLR-FCS-NAV-240
 
@@ -10493,7 +10842,7 @@ With true airspeed, velocity and attitude valid, the horizontal filter settled (
 
 - Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L626)
 - Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate)
-- Verified by: [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L364), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L372), [`t_slip_wind_estimate`](../../tests/unit/test_safety.c#L500)
+- Verified by: [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L365), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L373), [`t_slip_wind_estimate`](../../tests/unit/test_safety.c#L500)
 
 ### LLR-FCS-NAV-241
 
@@ -10509,7 +10858,7 @@ The predicted airspeed shall be the component along the heading of the velocity 
 
 - Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L626)
 - Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L461)
 
 ### LLR-FCS-NAV-112
 
@@ -10517,7 +10866,7 @@ With GNSS and air data valid and a barometric bias held, a pressure altitude min
 
 - Function: [`baro_monitor`](../../apps/fcs/src/fcs_nav.c#L702)
 - Parent HLRs: [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L461)
 
 ### LLR-FCS-NAV-113
 
@@ -10525,7 +10874,7 @@ The magnetic variation shall be the voted GNSS variation of the last frame with 
 
 - Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L738)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L447), [`t_geo_simulator_far`](../../tests/unit/test_geo.c#L547), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
+- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L448), [`t_geo_simulator_far`](../../tests/unit/test_geo.c#L547), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
 
 ### LLR-FCS-NAV-114
 
@@ -10533,7 +10882,7 @@ A magnetic heading that differs from the AHRS heading by more than FNP_HDG_DIFF 
 
 - Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L738)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L447), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
+- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L448), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
 
 ### LLR-FCS-NAV-351
 
@@ -11045,7 +11394,7 @@ The FCS status shall carry the flight-management faults and the P0 telemetry the
 
 - Function: [`publish`](../../apps/fcs/src/fcs_p0_io.c#L597)
 - Parent HLRs: [HLR-FCS-001](SRS-HLR.md#hlr-fcs-001-partitioned-lane-software), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-103](SRS-HLR.md#hlr-fcs-103-sensor-invalid-persistence), [HLR-FCS-112](SRS-HLR.md#hlr-fcs-112-detection-reporting), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-184](SRS-HLR.md#hlr-fcs-184-actuator-data-in-status-and-telemetry), [HLR-FCS-197](SRS-HLR.md#hlr-fcs-197-cue-fault-reporting), [HLR-FCS-211](SRS-HLR.md#hlr-fcs-211-ccdl-message-checks-and-faults), [HLR-FCS-216](SRS-HLR.md#hlr-fcs-216-flight-management-engagement-feedback), [HLR-FCS-245](SRS-HLR.md#hlr-fcs-245-slip-indication), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-239](SRS-HLR.md#hlr-fcs-239-engines-to-idle), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid)
-- Verified by: [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L600)
+- Verified by: [`s_engage_reasons`](../../tests/scenarios/test_missions.c#L601)
 
 ### LLR-FCS-OUT-603
 
@@ -11609,7 +11958,7 @@ fcs_wr_s32 shall write the two's-complement pattern of the value as fcs_wr_u32.
 
 - Function: [`fcs_wr_s32`](../../apps/fcs/src/fcs_ser.c#L98)
 - Parent HLRs: [HLR-FCS-210](SRS-HLR.md#hlr-fcs-210-ccdl-message-layout), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-SER-004
 
@@ -11681,7 +12030,7 @@ fcs_rd_s32 shall return the signed value whose two's-complement pattern is fcs_r
 
 - Function: [`fcs_rd_s32`](../../apps/fcs/src/fcs_ser.c#L232)
 - Parent HLRs: [HLR-FCS-210](SRS-HLR.md#hlr-fcs-210-ccdl-message-layout), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L295)
 
 ### LLR-FCS-SER-009
 
@@ -11885,7 +12234,7 @@ inc shall add one to the counter below AZOS_U16_MAX and leave it there.
 
 - Function: [`inc`](../../apps/fcs/src/fcs_vis.c#L68)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L155)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L164)
 
 ### LLR-FCS-FVS-003
 
@@ -11893,7 +12242,7 @@ dec shall take one from a counter above 0.
 
 - Function: [`dec`](../../apps/fcs/src/fcs_vis.c#L81)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L155)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L164)
 
 ### LLR-FCS-FVS-045
 
@@ -11901,7 +12250,7 @@ latch_step shall count the steps since the alert last changed. Off, it shall com
 
 - Function: [`latch_step`](../../apps/fcs/src/fcs_vis.c#L98)
 - Parent HLRs: [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L155), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L873), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1200), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1321)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L164), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373)
 
 ### LLR-FCS-FVS-004
 
@@ -11909,7 +12258,7 @@ fcs_vis_init shall clear the whole state: nothing heard, voted or kept, no fault
 
 - Function: [`fcs_vis_init`](../../apps/fcs/src/fcs_vis.c#L129)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L155)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L164)
 
 ### LLR-FCS-FVS-005
 
@@ -11917,7 +12266,7 @@ refuse shall record why and hold the report-refused fault for FVS_HOLD_MS.
 
 - Function: [`refuse`](../../apps/fcs/src/fcs_vis.c#L146)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L155)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L164)
 
 ### LLR-FCS-FVS-006
 
@@ -11925,7 +12274,7 @@ fcs_vis_link shall add one step to the time since the unit first talked and to t
 
 - Function: [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L186)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L155), [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L288), [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L980)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L164), [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989)
 
 ### LLR-FCS-FVS-049
 
@@ -11933,7 +12282,7 @@ A report that passes vis_icd_decode with a message counter not ahead of the last
 
 - Function: [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L186)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L980)
+- Verified by: [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989)
 
 ### LLR-FCS-FVS-007
 
@@ -11941,7 +12290,7 @@ Without a new accepted report the own report's age shall grow by one step; FVS_F
 
 - Function: [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L186)
 - Parent HLRs: [HLR-FCS-300](SRS-HLR.md#hlr-fcs-300-report-reception-and-checks), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L155)
+- Verified by: [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L164)
 
 ### LLR-FCS-FVS-008
 
@@ -11949,7 +12298,7 @@ obst_wr shall write identity, confidence, flags and age (one byte each), the lat
 
 - Function: [`obst_wr`](../../apps/fcs/src/fcs_vis.c#L265)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L384)
+- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L393)
 
 ### LLR-FCS-FVS-009
 
@@ -11957,7 +12306,7 @@ obst_rd shall read the fields in the order of LLR-FCS-FVS-008.
 
 - Function: [`obst_rd`](../../apps/fcs/src/fcs_vis.c#L285)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L384)
+- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L393)
 
 ### LLR-FCS-FVS-010
 
@@ -11965,7 +12314,7 @@ fcs_vis_msg_encode shall write the CCDL header (FCS_CCDL_VERSION, type FVS_MSG_T
 
 - Function: [`fcs_vis_msg_encode`](../../apps/fcs/src/fcs_vis.c#L309)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L384)
+- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L393)
 
 ### LLR-FCS-FVS-011
 
@@ -11973,7 +12322,7 @@ fcs_vis_msg_decode shall return, in this order: FCS_CCDL_E_LENGTH when the lengt
 
 - Function: [`fcs_vis_msg_decode`](../../apps/fcs/src/fcs_vis.c#L345)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L384)
+- Verified by: [`t_fvs_codec`](../../tests/unit/test_fcs_vis.c#L393)
 
 ### LLR-FCS-FVS-012
 
@@ -11981,7 +12330,7 @@ fcs_vis_peer shall keep a decoded message of another lane as that lane's latest 
 
 - Function: [`fcs_vis_peer`](../../apps/fcs/src/fcs_vis.c#L393)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L467)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476)
 
 ### LLR-FCS-FVS-013
 
@@ -11989,7 +12338,7 @@ fcs_vis_offer shall fill the message with the lane, its state, the next sequence
 
 - Function: [`fcs_vis_offer`](../../apps/fcs/src/fcs_vis.c#L417)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L467)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476)
 
 ### LLR-FCS-FVS-014
 
@@ -11997,7 +12346,7 @@ same_report shall return true when the two messages carry the same message count
 
 - Function: [`same_report`](../../apps/fcs/src/fcs_vis.c#L448)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L467)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476)
 
 ### LLR-FCS-FVS-015
 
@@ -12005,7 +12354,7 @@ offers shall give, by lane, this lane's message of the last step and each other 
 
 - Function: [`offers`](../../apps/fcs/src/fcs_vis.c#L467)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L467)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476)
 
 ### LLR-FCS-FVS-016
 
@@ -12013,7 +12362,7 @@ vote shall choose, among the offers, the report offered by the most lanes; on a 
 
 - Function: [`vote`](../../apps/fcs/src/fcs_vis.c#L495)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts)
-- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L467)
+- Verified by: [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476)
 
 ### LLR-FCS-FVS-017
 
@@ -12021,7 +12370,7 @@ plausible shall return false for an obstacle whose centre is farther than FVS_PL
 
 - Function: [`plausible`](../../apps/fcs/src/fcs_vis.c#L549)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle)
-- Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L589)
+- Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598)
 
 ### LLR-FCS-FVS-018
 
@@ -12029,7 +12378,7 @@ extent shall give the smallest and largest along and across coordinates of the f
 
 - Function: [`extent`](../../apps/fcs/src/fcs_vis.c#L572)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L631)
+- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L640)
 
 ### LLR-FCS-FVS-019
 
@@ -12037,7 +12386,7 @@ set_changed shall add one to the set's version and compute its CRC: azos_crc32 o
 
 - Function: [`set_changed`](../../apps/fcs/src/fcs_vis.c#L614)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L543)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L552)
 
 ### LLR-FCS-FVS-020
 
@@ -12045,7 +12394,7 @@ top_of shall give the reported top, raised by FVS_OPEN_TOP_M when the report say
 
 - Function: [`top_of`](../../apps/fcs/src/fcs_vis.c#L644)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L631)
+- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L640)
 
 ### LLR-FCS-FVS-021
 
@@ -12053,7 +12402,7 @@ grow shall, when the reported box passes the kept one (in the kept one's axes, e
 
 - Function: [`grow`](../../apps/fcs/src/fcs_vis.c#L660)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L631)
+- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L640)
 
 ### LLR-FCS-FVS-022
 
@@ -12061,7 +12410,7 @@ meets shall return true when the reported box's extent in the kept obstacle's ax
 
 - Function: [`meets`](../../apps/fcs/src/fcs_vis.c#L710)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L631)
+- Verified by: [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L640)
 
 ### LLR-FCS-FVS-023
 
@@ -12069,191 +12418,199 @@ box_dist shall return the horizontal distance from the aircraft to the kept obst
 
 - Function: [`box_dist`](../../apps/fcs/src/fcs_vis.c#L726)
 - Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L674)
+- Verified by: [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683)
 
 ### LLR-FCS-FVS-024
 
-drop_box shall remove kept obstacle i, moving the last one into its place, and fix the identities that refer to them: those of i unconfirmed again, those of the last one to i.
+drop_box shall remove kept obstacle i, moving the last one into its place with its mark of OBSTACLE AHEAD told, and fix the identities that refer to them: those of i unconfirmed again, those of the last one to i.
 
 - Function: [`drop_box`](../../apps/fcs/src/fcs_vis.c#L746)
-- Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L674)
+- Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209)
 
 ### LLR-FCS-FVS-025
 
-keep shall grow the first kept obstacle the report meets (meets, grow) and return it; otherwise add the report as a new kept obstacle (its top by top_of) and return it, after forgetting, when FVS_BOX_MAX are kept, the one farthest from the aircraft; a change of the set shall be recorded (set_changed).
+keep shall grow the first kept obstacle the report meets (meets, grow) and return it; otherwise add the report as a new kept obstacle (its top by top_of) and return it, not told by OBSTACLE AHEAD, after forgetting, when FVS_BOX_MAX are kept, the one farthest from the aircraft; a change of the set shall be recorded (set_changed).
 
-- Function: [`keep`](../../apps/fcs/src/fcs_vis.c#L775)
-- Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L543), [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L631), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L674)
+- Function: [`keep`](../../apps/fcs/src/fcs_vis.c#L777)
+- Parent HLRs: [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L552), [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L640), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209)
 
 ### LLR-FCS-FVS-036
 
 way_step shall, every FVS_WAY_MS, write the position, the heading and whether both are valid into the next of the FVS_WAY_N records, over the oldest.
 
-- Function: [`way_step`](../../apps/fcs/src/fcs_vis.c#L824)
+- Function: [`way_step`](../../apps/fcs/src/fcs_vis.c#L827)
 - Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753)
 
 ### LLR-FCS-FVS-037
 
 in_view shall return true when the record is valid, the obstacle's near side (the distance to its centre less its larger half size) is within FVS_SEE_M of the record's position and its centre within FVS_SEE_HALF_DEG of the record's heading.
 
-- Function: [`in_view`](../../apps/fcs/src/fcs_vis.c#L852)
+- Function: [`in_view`](../../apps/fcs/src/fcs_vis.c#L855)
 - Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753)
 
 ### LLR-FCS-FVS-038
 
 unexpected shall return true when the way holds its FVS_WAY_N records and the obstacle was in view, within FVS_SEE_M, from every one of them (in_view): for the FVS_SEE_LATE_MS before its first report the unit should already have seen it.
 
-- Function: [`unexpected`](../../apps/fcs/src/fcs_vis.c#L876)
+- Function: [`unexpected`](../../apps/fcs/src/fcs_vis.c#L879)
 - Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753)
 
 ### LLR-FCS-FVS-046
 
 ask shall set the pictures and the time an identity must be counted in and span: FVS_CONFIRM_N and FVS_CONFIRM_MS, and for one first sighted much nearer than expected (close) E pictures and E times FVS_PIC_MS more, E being the whole number of FVS_CLOSE_STEP_M its centre (from the newest record of the way) is inside FVS_SEE_M, at most FVS_CLOSE_EXTRA_N.
 
-- Function: [`ask`](../../apps/fcs/src/fcs_vis.c#L896)
+- Function: [`ask`](../../apps/fcs/src/fcs_vis.c#L899)
 - Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753)
 
 ### LLR-FCS-FVS-039
 
 foot_of shall give the reported obstacle's centre, half sizes, heading, top (top_of) and identity as a box.
 
-- Function: [`foot_of`](../../apps/fcs/src/fcs_vis.c#L925)
+- Function: [`foot_of`](../../apps/fcs/src/fcs_vis.c#L928)
 - Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753)
 
 ### LLR-FCS-FVS-042
 
 on_kept shall return true when the reported obstacle meets a kept one (meets).
 
-- Function: [`on_kept`](../../apps/fcs/src/fcs_vis.c#L943)
+- Function: [`on_kept`](../../apps/fcs/src/fcs_vis.c#L946)
 - Parent HLRs: [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753)
 
 ### LLR-FCS-FVS-043
 
 believed shall return true when the identity has been counted in at least FVS_CONFIRM_N pictures spanning at least FVS_CONFIRM_MS (meet: its report meets a kept obstacle, on_kept, or it is not close); else when it has been counted in at least the pictures and the time asked of it (ask) and the report's confidence is at least FVS_CLOSE_CONF_ON.
 
-- Function: [`believed`](../../apps/fcs/src/fcs_vis.c#L963)
+- Function: [`believed`](../../apps/fcs/src/fcs_vis.c#L966)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753)
 
 ### LLR-FCS-FVS-026
 
 track_of shall return the slot following the identity; otherwise a free slot, else the slot not seen for the longest time (preferring one not yet confirmed), started for the identity at the picture's exposure.
 
-- Function: [`track_of`](../../apps/fcs/src/fcs_vis.c#L983)
+- Function: [`track_of`](../../apps/fcs/src/fcs_vis.c#L986)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L543)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L552)
 
 ### LLR-FCS-FVS-027
 
 sense shall, for each obstacle of the report: refuse it when it is not plausible (holding FVS_FLT_IMPLAUSIBLE with its identity for FVS_HOLD_MS); otherwise count the picture in its identity's slot (track_of, LLR-FCS-FVS-044), grow its kept obstacle when the identity is confirmed (grow; a report that no longer fits is kept as another obstacle), and confirm it (keep) once it is believed (believed). A confirmed identity stays confirmed: no report takes back its kept obstacle.
 
-- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L1036)
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L1039)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L543), [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L552), [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753)
 
 ### LLR-FCS-FVS-044
 
 At an identity's first picture sense shall record whether it comes much nearer than expected (unexpected: close), the confirmation asked of it (ask) and its footprint (foot_of). A report of a close identity not yet confirmed that meets no kept obstacle (on_kept) shall start its count again from this picture, with this footprint, when it no longer meets that footprint (meets: it did not stay where it was while the aircraft moved), and shall not be counted when its confidence is below FVS_CLOSE_CONF_OFF (its count starting again). Any other report is counted.
 
-- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L1036)
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L1039)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L744), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1321)
+- Verified by: [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373)
 
 ### LLR-FCS-FVS-028
 
 Identities not confirmed and not in a picture for FVS_DROP_MS shall be forgotten; confirmed ones too, their kept obstacle staying.
 
-- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L1036)
+- Function: [`sense`](../../apps/fcs/src/fcs_vis.c#L1039)
 - Parent HLRs: [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected)
-- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L543)
+- Verified by: [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L552)
 
 ### LLR-FCS-FVS-029
 
 slab shall narrow [t0, t1] to the parameters t of p + t d within -half to half, and return false when none is (for d = 0: when p is outside).
 
-- Function: [`slab`](../../apps/fcs/src/fcs_vis.c#L1102)
+- Function: [`slab`](../../apps/fcs/src/fcs_vis.c#L1108)
 - Parent HLRs: [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
-- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1200)
+- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209)
 
 ### LLR-FCS-FVS-030
 
-ahead_check shall set ahead, with the obstacle, when with a valid position and altitude and a ground speed above FVS_AHEAD_V the ground track over the next FVS_AHEAD_S passes within FVS_AHEAD_D_M of a kept obstacle's footprint while the aircraft is lower than its top plus FVS_AHEAD_H_M; and clear it otherwise. While ahead is set (from the last step) the test shall use FVS_AHEAD_D_M and FVS_AHEAD_H_M larger by FVS_AHEAD_HYST_M, FVS_AHEAD_S longer by FVS_AHEAD_HYST_S and FVS_AHEAD_V lower by FVS_AHEAD_V_HYST.
+ahead_check shall set ahead, with the obstacle (the first not yet told by OBSTACLE AHEAD, else the first), when with a valid position and altitude and a ground speed above FVS_AHEAD_V the ground track over the next FVS_AHEAD_S passes within FVS_AHEAD_D_M of a kept obstacle's footprint while the aircraft is lower than its top plus FVS_AHEAD_H_M; and clear it otherwise. While ahead is set (from the last step) the test shall use FVS_AHEAD_D_M and FVS_AHEAD_H_M larger by FVS_AHEAD_HYST_M, FVS_AHEAD_S longer by FVS_AHEAD_HYST_S and FVS_AHEAD_V lower by FVS_AHEAD_V_HYST.
 
-- Function: [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L1131)
-- Parent HLRs: [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts)
-- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1200), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1321)
+- Function: [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L1138)
+- Parent HLRs: [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373)
 
 ### LLR-FCS-FVS-031
 
 fcs_vis_step shall vote the report of the step (vote); a voted report with a message counter other than the last voted one is new. A new report with the VALID status bit shall mark the unit seen; when its frame counter differs from the last picture used, its obstacles shall be used (sense) and the time since the last valid report of a new picture restarted. Any other step adds one to that time. Any voted report marks the unit as talking, as a frame on the lane's own link does (LLR-FCS-FVS-006, which counts the time since it first talked and since the last new voted report); a new voted report restarts the latter.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1220)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L288), [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L467), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L873)
+- Verified by: [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882)
 
 ### LLR-FCS-FVS-050
 
 A new voted report whose message counter is behind the last voted one (modulo 2^32), coming at least FVS_FRESH_MS after it, is the first of a unit that started again: before it is used fcs_vis_step shall forget every identity followed (their counts, their confirmations and their kept obstacle: the unit numbers its obstacles anew) and take its picture as a new one whatever its frame counter; and it shall take the lidar as not yet seen, start the time the unit has talked again and put LIDAR FAIL's latch off as at the lane's start: a unit that starts has FVS_START_MS to report its lidar, as at power-up, so its start shows VISION FAIL alone (when no valid report comes for FVS_FAIL_MS). The kept obstacles shall stay; the unit's obstacles are confirmed again from their first picture and then grow the kept obstacle they meet, by position (keep). (The lanes vote the same reports, so they do this at the same step.)
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1220)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L980)
+- Verified by: [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989)
 
 ### LLR-FCS-FVS-032
 
 FVS_FLT_FAIL, with the last voted status, shall follow a latch (latch_step) set while the time since the last valid report of a new picture is at least FVS_FAIL_MS and the unit has been seen, or has been talking for at least FVS_START_MS; released once that time has stayed below FVS_FAIL_OK_MS for FVS_FAIL_CLEAR_MS; on at least FVS_FAIL_MIN_ON_MS and off at least FVS_FAIL_MIN_OFF_MS. The kept obstacles are not changed by it.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1220)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L288), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L873), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1321)
+- Verified by: [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373)
 
 ### LLR-FCS-FVS-047
 
 FVS_FLT_LIDAR, with the last voted status, shall follow a latch (latch_step) as FVS_FLT_FAIL's (the same times), counting the time since the last valid voted report of a new picture with the lidar bit (HAL_VIS_ST_LIDAR), the lidar taken as seen with the first such report.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1220)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1124)
+- Verified by: [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133)
 
 ### LLR-FCS-FVS-048
 
 FVS_FLT_NOREP shall follow a latch (latch_step) as FVS_FLT_FAIL's (the same times), set while the unit has talked and the time since the last new voted report is at least FVS_FAIL_MS, released once that time has stayed below FVS_FAIL_OK_MS for FVS_FAIL_CLEAR_MS; its detail the reason of the refusal held on this lane's link, else FVS_REF_FRAME while the HAL's refusal of a frame end is held, else 0 (the link is silent).
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1220)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L288)
+- Verified by: [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297)
 
 ### LLR-FCS-FVS-033
 
 Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft (valid position) shall be forgotten (drop_box), and FVS_FLT_IMPLAUSIBLE held while its time runs; the way shall be recorded (way_step); the step shall end with the check of obstacles ahead (ahead_check), and the kept obstacle given in the telemetry shall move to the next one every FVS_TLM_HOLD_MS.
 
-- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1220)
+- Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
-- Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L589), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L674), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1422)
+- Verified by: [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474)
 
 ### LLR-FCS-FVS-034
 
-fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, by a latch (latch_step) set while an obstacle is ahead (ahead_check), the flight management is avoiding a sensed obstacle or a kept obstacle was left out of the map, released when none of these has held for FVS_AHEAD_HOLD_MS, on at least FVS_AHEAD_MIN_ON_MS and off at least FVS_AHEAD_MIN_OFF_MS; and FVS_FLT_FULL, with the number left out, while any is.
+fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, by a latch (latch_step) set while an obstacle not yet told is ahead (ahead_check), the flight management is avoiding a sensed obstacle not yet told (the kept obstacle it gives; one beyond the kept ones counts as not told) or more kept obstacles are left out of the map than when it was last told; released when no obstacle is ahead, avoided or left out for FVS_AHEAD_HOLD_MS, on at least FVS_AHEAD_MIN_ON_MS and off at least FVS_AHEAD_MIN_OFF_MS; and FVS_FLT_FULL, with the number left out, while any is.
 
-- Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1315)
-- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts)
-- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1200), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1321)
+- Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329)
+- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373)
+
+### LLR-FCS-FVS-051
+
+While FVS_FLT_AHEAD is on, the kept obstacle ahead and the one avoided shall be marked told, and the number left out recorded; with none left out that number shall be 0.
+
+- Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329)
+- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209)
 
 ### LLR-FCS-FVS-035
 
 fcs_vis_tlm shall give the number of kept obstacles and of identities followed, the flags (seen, VISION FAIL, OBSTACLE AHEAD, the last new voted report had the VALID status bit; it had both camera bits and the alignment bit; it had the lidar bit; LIDAR FAIL as the crew is told: FVS_FLT_LIDAR without FVS_FLT_NOREP) and the kept obstacle of the telemetry index with that index (LLR-FCS-FVS-033).
 
-- Function: [`fcs_vis_tlm`](../../apps/fcs/src/fcs_vis.c#L1334)
+- Function: [`fcs_vis_tlm`](../../apps/fcs/src/fcs_vis.c#L1363)
 - Parent HLRs: [HLR-FCS-309](SRS-HLR.md#hlr-fcs-309-sensed-obstacles-in-the-telemetry), [HLR-FCS-362](SRS-HLR.md#hlr-fcs-362-sensing-state-for-the-crew), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted)
-- Verified by: [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L288), [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1124), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1422)
+- Verified by: [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474)
 
 ## apps/fcs/src/fcs_vis_lane.c
 
@@ -12269,7 +12626,7 @@ fcs_vis_lane_in shall read this lane's vision link through the HAL (none when th
 
 ### LLR-FCS-FVS-041
 
-fcs_vis_lane_out shall set the alerts from the flight management's avoidance of a sensed obstacle and the kept obstacles it left out of its map (fcs_vis_alert), make this lane's message (fcs_vis_offer) and send it on CCDL channel 2 (not in simplex mode).
+fcs_vis_lane_out shall set the alerts from the flight management's avoidance of a sensed obstacle (and which, sen_box) and the kept obstacles it left out of its map (fcs_vis_alert), make this lane's message (fcs_vis_offer) and send it on CCDL channel 2 (not in simplex mode).
 
 - Function: [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L86)
 - Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead)
@@ -12333,7 +12690,7 @@ The radar-altimeter miscompare threshold shall be the group threshold plus FCP_R
 
 - Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L282)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
 
 ### LLR-FCS-VOT-102
 
@@ -12341,7 +12698,7 @@ With the voted airspeed below FCP_AIR_LOWSPEED the airspeed and pressure vertica
 
 - Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L282)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
 
 ### LLR-FCS-VOT-007
 

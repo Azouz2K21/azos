@@ -351,7 +351,7 @@ The worst case is reached by the last instance of each message.
 | Engine command | 0x300 + engine | 2 | FCC → EIU | 4 | 6.25 ms | 1.43 ms | 0x10 starter, 0x20 igniters, 0x40 fuel shut-off valve open | fuel demand uint16, 1/65535 of maximum | EIU fuel metering |
 | Engine data 1 | 0x380 + engine | 2 | EIU → FCC | 8 | 5 ms | 3.56 ms | 0x10 valid | N1 uint16 0.01 %; TOT int16 0.1 deg C; torque int16 0.01 % | `hal_engine_sens_t` |
 | Engine data 2 | 0x390 + engine | 2 | EIU → FCC | 6 | 20 ms | 4.12 ms | 0x10 valid, 0x20 chip, 0x40 filter impending bypass, 0x80 monitoring valid | oil pressure uint16 0.01 bar; oil temperature int16 0.1 deg C | `hal_engine_sens_t.oil_press`; `hal_engine_mon_t.oil_temp`, `.chip`, `.filter_bypass` |
-| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.76 ms | 0x10 valid | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press` |
+| Engine data 3 | 0x3A0 + engine | 2 | EIU → FCC | 8 | 5 ms | 4.76 ms | 0x10 valid, 0x20 fuel metering unit on its reversion governor (position switch of the transfer valve) | N2 uint16 0.01 %; fuel flow uint16 0.1 kg/h; fuel pressure uint16 0.01 bar | `hal_engine_mon_t.n2`, `.fuel_flow`, `.fuel_press`, `.fuel_rev` |
 | Drive train 1 | 0x3C0 | 1 | DMU → FCC | 8 | 100 ms | 2.32 ms | 0x10 valid, 0x20 MGB chip, 0x40 TGB chip | MGB oil pressure uint16 0.01 bar; MGB oil temperature int16 0.1 deg C; TGB oil temperature int16 0.1 deg C | `hal_drivetrain_t` |
 | Drive train 2 | 0x3C1 | 1 | DMU → FCC | 8 | 100 ms | 2.64 ms | 0x10 valid | main rotor 1/rev, n/rev and tail shaft vibration, uint16 0.001 in/s | `hal_drivetrain_t.vib_*` |
 | Drive train 3 | 0x3C2 | 1 | DMU → FCC | 6 | 100 ms | 2.92 ms | 0x10 valid | MGB torque int16 0.01 %; tail gearbox output speed uint16 0.01 % (of its speed at 100 % NR) | `hal_drivetrain_t.mgb_torque`, `.tr_speed` |
@@ -402,9 +402,19 @@ the order of its CRC (`fcs_fms_route_crc`):
 | 0 | 4 | Latitude (`pos.lat`) | s32 | position code, within ±89 deg |
 | 4 | 4 | Longitude (`pos.lon`) | s32 | position code |
 | 8 | 4 | Altitude (`alt_cm`) | s32 | cm above mean sea level, −500 m to 6000 m |
-| 12 | 4 | Minimum safe altitude of the leg to this waypoint (`msa_cm`) | s32 | cm above mean sea level, −500 m to 6000 m; 0x80000000 (`HAL_ROUTE_MSA_NONE`): none declared |
+| 12 | 4 | Minimum safe altitude of the leg to this waypoint (`msa_cm`); at the landing point, the go-around terrain minimum | s32 | cm above mean sea level, −500 m to 6000 m; 0x80000000 (`HAL_ROUTE_MSA_NONE`): none declared |
 | 16 | 2 | Ground speed on the leg to this waypoint (`spd_cms`) | u16 | cm/s, 5 to 75 m/s |
 | 18 | 1 | Type (`type`) | u8 | 0 fly-by, 1 fly-over, 2 hover, 3 landing point (last) |
+
+At the landing point (type 3) `msa_cm` is not a minimum of the approach: it is the go-around
+terrain minimum, the highest terrain under any go-around racetrack the flight computers may fly
+from the final plus the go-around clearance (HLR-FCS-343; the simulator's planner fills it from
+its terrain grids with `route terrain on`, `sim/route_plan.c`). A racetrack whose turns would be
+below it is not flown: the go-around climbs straight ahead to it. `HAL_ROUTE_MSA_NONE` means the
+loader did not check the terrain there (manual routes, mission files and older loaders): the
+racetrack is flown with the obstacles checked and the status says the terrain was not
+(`FLT_FMS_GA_NO_TERRAIN`). A value out of −500 m to 6000 m refuses the route like any other
+minimum; a value in range is accepted whatever the approach's altitudes, the CRC covering it.
 
 The reference point is the departure: the centre of the frame of the route's obstacle list
 (below) and, with its elevation, the datum of the obstacle heights and the departure aerodrome

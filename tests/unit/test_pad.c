@@ -117,9 +117,11 @@ static void t_pad_map_buttons(void)
     press(&r, PAD_BTN_UP);
     press(&r, PAD_BTN_LEFT);
     press(&r, PAD_BTN_RIGHT);
+    press(&r, PAD_BTN_R3);
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_GLANCE], true);
     UT_EQ(o.act[PAD_ACT_AP_NEXT], true); /* D-pad right: the next autopilot mode */
+    UT_EQ(o.act[PAD_ACT_VISCAM], true);  /* R3: the IG's vision camera inset */
     UT_EQ(o.act[PAD_ACT_AP_OFF], true);
     UT_EQ(o.act[PAD_ACT_ACK], true);
     UT_EQ(o.act[PAD_ACT_CAMERA], false); /* R1 acts when released (a tap) */
@@ -128,6 +130,7 @@ static void t_pad_map_buttons(void)
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_GLANCE], false); /* held: once (each press toggles the glance) */
     UT_EQ(o.act[PAD_ACT_AP_NEXT], false);
+    UT_EQ(o.act[PAD_ACT_VISCAM], false); /* held: once (each press shows or hides the inset) */
     r = raw_rest();
     pad_map_step(&m, &r, PAD_COLL_STICK, NULL, 0.01, true, 0.0, &o);
     UT_EQ(o.act[PAD_ACT_CAMERA], true); /* R1 released without looking: next camera */
@@ -712,7 +715,7 @@ static void t_pad_mapping_matches_input_js(void)
     UT_NEAR(js_const(src, "ENG_DOWN_HOLD_MS") / 1000.0, PAD_ENG_DOWN_HOLD_S, 1e-12);
     UT_NEAR(js_const(src, "BACKUP_HOLD_MS") / 1000.0, PAD_BACKUP_HOLD_S, 1e-12);
     UT_ASSERT(strstr(src, "CREATE: 8") != NULL && PAD_BTN_SHARE == 8); /* the BACKUP FCS hold button */
-    UT_ASSERT(strstr(src, "CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13") != NULL);
+    UT_ASSERT(strstr(src, "CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, R3: 11, UP: 12, DOWN: 13") != NULL);
     UT_EQ(PAD_BTN_OPTIONS, 9);
     UT_EQ(PAD_BTN_UP, 12);
     UT_EQ(PAD_BTN_DOWN, 13);

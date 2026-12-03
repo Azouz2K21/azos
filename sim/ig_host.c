@@ -34,6 +34,7 @@
 
 #include "cigi.h"
 #include "commands.h"
+#include "fms_path.h"
 
 /* ---- Sockets -------------------------------------------------------------------------------- */
 
@@ -407,6 +408,11 @@ static void forget_ig(ig_host_t *ig, world_t *w)
     ig->ig_obst_drawn = 0u;
     ig->ig_dest_drawn = false;
     ig->obst_burst = IG_OBST_SLOTS; /* a new IG has no obstacles */
+    ig->route_burst = ig->route_n;  /* nor the route */
+    ig->sens_burst = HAL_VIS_OBST_MAX;
+    ig->ig_route_drawn = 0u;
+    ig->ig_route_on = false;
+    ig->ig_viscam_on = false;
     ig->coll_armed = false;
     ig->coll_clear_t = ig->now_s;
     ig->terrain_t = -1.0;
@@ -1148,6 +1154,32 @@ static unsigned glance_count(const ig_host_t *ig)
     return ig->glance_pad + ig->glance_cmd;
 }
 
+/** Vision camera inset presses (controller R3 and "ig camera"): each one shows or hides the IG's
+    picture of the vision camera. */
+static unsigned viscam_count(const ig_host_t *ig)
+{
+    return ig->viscam_pad + ig->viscam_cmd;
+}
+
+/** The vision camera (10 Hz; the left camera of the forward pair, sim/camera_params.h): its place,
+    pitch, focal length, picture size and rate, whether it is powered; and the inset presses. */
+static void put_viscam(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
+{
+    cigi_component_ctrl_t c;
+    c = component(CIGI_CLASS_VIEW, IG_VISCAM_VIEW_ID, IG_COMP_VIEW_VISCAM, w->cam.on ? 1u : 0u);
+    c.data[IG_WORD_A] = cigi_word_from_float((float)CAM_POS_X_M);
+    c.data[IG_WORD_B] = cigi_word_from_float((float)(-CAM_HALF * CAM_BASELINE_M));
+    c.data[IG_WORD_C] = cigi_word_from_float((float)CAM_POS_Z_M);
+    c.data[IG_WORD_D] = cigi_word_from_float((float)(-CAM_TILT_DEG));
+    c.data[IG_WORD_E] = cigi_word_from_float((float)CAM_F_PX);
+    c.data[IG_WORD_F] = ((uint32_t)CAM_W & IG_VISCAM_SIZE_MASK) | (((uint32_t)CAM_H & IG_VISCAM_SIZE_MASK) << IG_VISCAM_H_SHIFT) |
+                        ((uint32_t)(WORLD_STEPS_PER_S / CAM_PERIOD_STEPS) << IG_VISCAM_FPS_SHIFT);
+    (void)cigi_put_component_ctrl(wr, &c);
+    c = component(CIGI_CLASS_VIEW, IG_VISCAM_VIEW_ID, IG_COMP_VIEW_VISCAM_PRESS, 1u);
+    c.data[IG_WORD_A] = viscam_count(ig);
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
 static void put_view(ig_host_t *ig, cigi_writer_t *wr)
 {
     cigi_view_def_t d;
@@ -1367,6 +1399,243 @@ static void put_obstacle_set(const world_t *w, cigi_writer_t *wr)
     (void)cigi_put_component_ctrl(wr, &c);
 }
 
+/* ---- The FMS route and the vision computer's sensed obstacles ------------------------------- */
+
+/** The path the FMS flies, from the lane whose telemetry the ground station shows (sim/fms_path.c):
+    false when there is none. */
+static bool route_path(const world_t *w, const fcs_plan_pt_t **pt, uint8_t *n, uint32_t *crc, bool *current)
+{
+    return sim_fms_path_points(w, world_fcs_lane(w), pt, n, crc, current);
+}
+
+/** The FMS's frame: the route's reference point (fcs_fms_route_local) and elevation. */
+static void route_frame(const world_t *w, ig_geo_origin_t *o)
+{
+    ig_geo_set_origin(o, (double)w->mis.up.ref.lat * IG_DEG_PER_GEO_CODE, (double)w->mis.up.ref.lon * IG_DEG_PER_GEO_CODE,
+                      (double)w->mis.up.ref_elev_cm / IG_CM_PER_M);
+}
+
+/** A place of the FMS's frame (m from the route's reference point) in the IG's, deg: through the
+    simulator's frame, as the aircraft and the obstacles are sent. */
+static void route_geo(const ig_host_t *ig, const world_t *w, const ig_geo_origin_t *rf, double n, double e, double *lat,
+                      double *lon)
+{
+    double wn, we;
+    ig_geo_to_geo(rf, n, e, lat, lon);
+    world_geo_local(w, *lat, *lon, &wn, &we);
+    ig_geo_to_geo(&ig->origin, wn, we, lat, lon);
+}
+
+/** Longitude difference a - b, deg, -180 to 180. */
+static double lon_diff(double a, double b)
+{
+    return wrap360(a - b + IG_HALF_CIRCLE_DEG) - IG_HALF_CIRCLE_DEG;
+}
+
+/** Follow the FMS's path: a new route serial and every point at once when it changed (a new path or
+    route, a new IG origin), and when it ends. */
+static void route_update(ig_host_t *ig, const world_t *w)
+{
+    const fcs_plan_pt_t *pt = NULL;
+    uint8_t n = 0u;
+    uint32_t crc = 0u;
+    bool current = false;
+    bool on = route_path(w, &pt, &n, &crc, &current);
+    uint32_t id = on ? w->lane[world_fcs_lane(w)].tlm.fcs.fms.route_id : 0u;
+    bool moved = (ig->route_origin.lat != ig->origin.lat) || (ig->route_origin.lon != ig->origin.lon) ||
+                 (ig->route_origin.elev != ig->origin.elev);
+    if ((on != ig->route_on) || (on && ((crc != ig->route_crc) || (n != ig->route_n) || (id != ig->route_id) || moved))) {
+        ig_geo_origin_t rf;
+        ig->route_on = on;
+        ig->route_crc = crc;
+        ig->route_n = n;
+        ig->route_id = id;
+        ig->route_origin = ig->origin;
+        ig->route_serial++;
+        ig->route_next = 0u;
+        ig->route_burst = on ? n : 0u;
+        if (on) {
+            route_frame(w, &rf);
+            route_geo(ig, w, &rf, 0.0, 0.0, &ig->route_ref_lat, &ig->route_ref_lon);
+        }
+    }
+}
+
+/** The fly-by turn radius at point k as the FMS plans it (fcs_fms_turn_plan) at the speed of the leg
+    to it, m; 0 where the point is flown over, is an end or the track hardly changes. */
+static double route_turn(const fcs_plan_pt_t *pt, uint8_t n, uint32_t k)
+{
+    fcs_fms_turn_t t = { 0.0f, 0.0f, 0.0f };
+    double n1, e1, n2, e2, l1, l2;
+    if ((k == 0u) || ((k + 1u) >= (uint32_t)n) || (pt[k].type != (uint8_t)HAL_WPT_FLYBY)) {
+        return 0.0;
+    }
+    n1 = (double)pt[k].n - (double)pt[k - 1u].n;
+    e1 = (double)pt[k].e - (double)pt[k - 1u].e;
+    n2 = (double)pt[k + 1u].n - (double)pt[k].n;
+    e2 = (double)pt[k + 1u].e - (double)pt[k].e;
+    l1 = sqrt(n1 * n1 + e1 * e1);
+    l2 = sqrt(n2 * n2 + e2 * e2);
+    if ((l1 <= 0.0) || (l2 <= 0.0) ||
+        !fcs_fms_turn_plan((azos_f32)(n1 / l1), (azos_f32)(e1 / l1), (azos_f32)(n2 / l2), (azos_f32)(e2 / l2), pt[k].spd,
+                           (azos_f32)l1, (azos_f32)l2, &t)) {
+        return 0.0;
+    }
+    return (double)t.radius;
+}
+
+/** The route (10 Hz): its reference point in the IG's frame, serial, points, active point, path state
+    and flags; State 0 when there is none. */
+static void put_route(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
+{
+    const sim_lane_t *L = &w->lane[world_fcs_lane(w)];
+    const fcs_fms_tlm_t *t = &L->tlm.fcs.fms;
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_ROUTE, ig->route_on ? 1u : 0u);
+    c.data[IG_WORD_E] = ig->route_serial;
+    if (ig->route_on) {
+        const fcs_plan_pt_t *pt = NULL;
+        uint8_t n = 0u;
+        uint32_t crc = 0u, flags;
+        bool current = false;
+        (void)route_path(w, &pt, &n, &crc, &current);
+        flags = (((t->flags & (uint8_t)FMS_F_ENGAGED) != 0u) ? IG_ROUTE_FLAG_ENGAGED : 0u) |
+                (((t->phase != (uint8_t)FMS_PREFLIGHT) && (t->phase != (uint8_t)FMS_LANDED)) ? IG_ROUTE_FLAG_UNDERWAY : 0u) |
+                (((t->flags & (uint8_t)FMS_F_TURN) != 0u) ? IG_ROUTE_FLAG_TURN : 0u) | (current ? 0u : IG_ROUTE_FLAG_REPLAN);
+        cigi_words_from_double(ig->route_ref_lat, &c.data[IG_WORD_A], &c.data[IG_WORD_B]);
+        cigi_words_from_double(ig->route_ref_lon, &c.data[IG_WORD_C], &c.data[IG_WORD_D]);
+        c.data[IG_WORD_F] = (uint32_t)ig->route_n | ((uint32_t)t->path_leg << IG_ROUTE_ACTIVE_SHIFT) |
+                            ((uint32_t)t->path_state << IG_ROUTE_STATE_SHIFT) | (flags << IG_ROUTE_FLAGS_SHIFT);
+    }
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** Point k of the route: from the reference point, deg; altitude above mean sea level in the IG's
+    frame; fly-by turn radius; type, planner flags and route waypoint; the route serial. */
+static void put_route_point(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr, const fcs_plan_pt_t *pt, uint8_t n,
+                            uint32_t k)
+{
+    const fcs_plan_pt_t *p = &pt[k];
+    ig_geo_origin_t rf;
+    double lat, lon;
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, k, IG_COMP_SYS_ROUTE_PT, 1u);
+    route_frame(w, &rf);
+    route_geo(ig, w, &rf, (double)p->n, (double)p->e, &lat, &lon);
+    c.data[IG_WORD_A] = cigi_word_from_float((float)(lat - ig->route_ref_lat));
+    c.data[IG_WORD_B] = cigi_word_from_float((float)lon_diff(lon, ig->route_ref_lon));
+    c.data[IG_WORD_C] = cigi_word_from_float((float)(ig->origin.elev + (rf.elev + (double)p->alt - w->geo_elev)));
+    c.data[IG_WORD_D] = cigi_word_from_float((float)route_turn(pt, n, k));
+    c.data[IG_WORD_E] = (uint32_t)p->type | ((uint32_t)p->flags << IG_RPT_FLAGS_SHIFT) | ((uint32_t)p->wpt << IG_RPT_WPT_SHIFT);
+    c.data[IG_WORD_F] = ig->route_serial;
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** The route's points: one in every frame in turn, all at once after a change or for a new IG, as the
+    frame has room. */
+static void fill_route(ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
+{
+    const fcs_plan_pt_t *pt = NULL;
+    uint8_t n = 0u;
+    uint32_t crc = 0u, todo;
+    bool current = false;
+    if (!ig->route_on || !route_path(w, &pt, &n, &crc, &current) || (n != ig->route_n)) {
+        return;
+    }
+    todo = (ig->route_burst > 0u) ? ig->route_burst : IG_ROUTE_FILL_STEADY;
+    while ((todo > 0u) && fits(wr, CIGI_SIZE_COMPONENT_CTRL)) {
+        uint32_t k = ig->route_next % (uint32_t)n;
+        ig->route_next = (k + 1u) % (uint32_t)n;
+        put_route_point(ig, w, wr, pt, n, k);
+        todo--;
+        if (ig->route_burst > 0u) {
+            ig->route_burst--;
+        }
+    }
+}
+
+/** The vision computer (10 Hz): powered, cameras powered, its newest report's status, obstacles,
+    counters and age; the IG's vision camera inset shows them. */
+static void put_vision(const world_t *w, cigi_writer_t *wr)
+{
+    const hal_vis_report_t *r = sim_vision_newest(w, NULL);
+    cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_VISION, (r != NULL) ? 1u : 0u);
+    c.data[IG_WORD_A] = (w->vis.on ? IG_VIS_FLAG_ON : 0u) | ((r != NULL) ? IG_VIS_FLAG_REPORT : 0u) |
+                        (w->cam.on ? IG_VIS_FLAG_CAMERAS : 0u);
+    if (r != NULL) {
+        c.data[IG_WORD_B] = r->status;
+        c.data[IG_WORD_C] = r->n;
+        c.data[IG_WORD_D] = r->count;
+        c.data[IG_WORD_E] = r->seq;
+        c.data[IG_WORD_F] = r->age_ms;
+    }
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** Sensed obstacle k of the vision computer's newest report: its entity (the centre of the bottom of
+    its box, on the simulator's ground, its length axis from true north) and its box component. */
+static void put_sensed(const ig_host_t *ig, const world_t *w, cigi_writer_t *wr, const hal_vis_report_t *r, uint32_t k)
+{
+    const hal_vis_obst_t *o = &r->obst[k];
+    ig_geo_origin_t wo;
+    cigi_entity_ctrl_t e;
+    cigi_component_ctrl_t c;
+    double n, e_m, ground, top;
+    world_geo_local(w, (double)o->pos.lat * IG_DEG_PER_GEO_CODE, (double)o->pos.lon * IG_DEG_PER_GEO_CODE, &n, &e_m);
+    ig_geo_set_origin(&wo, w->geo_lat, w->geo_lon, w->geo_elev);
+    ground = world_ground(w, n, e_m);
+    top = (double)o->top - w->geo_elev; /* above the simulator's zero, as the ground */
+    memset(&e, 0, sizeof(e));
+    e.entity_id = (uint16_t)(IG_SENSED_ENTITY_BASE + k);
+    e.state = CIGI_ENTITY_ACTIVE;
+    e.alpha = IG_ALPHA_OPAQUE;
+    e.entity_type = (uint16_t)IG_SENSED_TYPE;
+    e.yaw = (float)wrap360((double)o->hdg_deg - ig_geo_grid_convergence(&wo, n, e_m) + ig_geo_grid_convergence(&ig->origin, n, e_m));
+    ig_geo_to_geo(&ig->origin, n, e_m, &e.lat, &e.lon);
+    e.alt = ig->origin.elev + ground;
+    (void)cigi_put_entity_ctrl(wr, &e);
+    c = component(CIGI_CLASS_ENTITY, IG_SENSED_ENTITY_BASE + k, IG_COMP_SENSED_BOX,
+                  (((o->flags & (uint8_t)HAL_VIS_OF_OPEN) != 0u) ? IG_SENSED_FLAG_OPEN : 0u) |
+                      (((o->flags & (uint8_t)HAL_VIS_OF_NEW) != 0u) ? IG_SENSED_FLAG_NEW : 0u));
+    c.data[IG_WORD_A] = cigi_word_from_float(o->half_len);
+    c.data[IG_WORD_B] = cigi_word_from_float(o->half_wid);
+    c.data[IG_WORD_C] = cigi_word_from_float((float)((top - ground > IG_SENSED_MIN_HEIGHT_M) ? top - ground : IG_SENSED_MIN_HEIGHT_M));
+    c.data[IG_WORD_D] = (uint32_t)o->id | ((uint32_t)o->conf << IG_SENSED_CONF_SHIFT) | ((uint32_t)o->age << IG_SENSED_AGE_SHIFT);
+    c.data[IG_WORD_E] = r->seq;
+    (void)cigi_put_component_ctrl(wr, &c);
+}
+
+/** The sensed boxes: every slot at once for each new report or a new IG, one in every frame in turn
+    otherwise; a slot no longer used is destroyed IG_OBST_GONE_SENDS times, then left alone. */
+static void fill_sensed(ig_host_t *ig, const world_t *w, cigi_writer_t *wr)
+{
+    const hal_vis_report_t *r = sim_vision_newest(w, NULL);
+    uint32_t n = (r != NULL) ? (uint32_t)r->n : 0u;
+    uint32_t seq = (r != NULL) ? r->count : 0u;
+    uint32_t todo;
+    if (n > (uint32_t)HAL_VIS_OBST_MAX) {
+        n = HAL_VIS_OBST_MAX;
+    }
+    if (seq != ig->sens_seq) {
+        ig->sens_seq = seq;
+        ig->sens_burst = HAL_VIS_OBST_MAX;
+    }
+    todo = (ig->sens_burst > 0u) ? ig->sens_burst : IG_FILL_STEADY;
+    while ((todo > 0u) && fits(wr, CIGI_SIZE_ENTITY_CTRL + CIGI_SIZE_COMPONENT_CTRL)) {
+        uint32_t k = ig->sens_next;
+        ig->sens_next = (k + 1u) % (uint32_t)HAL_VIS_OBST_MAX;
+        if (k < n) {
+            put_sensed(ig, w, wr, r, k);
+            ig->sens_gone[k] = (uint8_t)IG_OBST_GONE_SENDS;
+        } else if (ig->sens_gone[k] > 0u) {
+            put_entity_gone(wr, IG_SENSED_ENTITY_BASE + k);
+            ig->sens_gone[k]--;
+        }
+        todo--;
+        if (ig->sens_burst > 0u) {
+            ig->sens_burst--;
+        }
+    }
+}
+
 size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_t *buf, size_t cap)
 {
     cigi_writer_t wr;
@@ -1417,6 +1686,10 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     }
     if ((f % IG_COMPONENT_EVERY) == IG_AIDS_PHASE) {
         put_aids(ig, w, &wr);
+        route_update(ig, w);
+        put_route(ig, w, &wr);
+        put_vision(w, &wr);
+        put_viscam(ig, w, &wr);
     }
     if (((f % IG_COMPONENT_EVERY) == IG_COMPONENT_PHASE) || menu_changed(ig)) {
         put_menu(ig, &wr);
@@ -1436,6 +1709,8 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     ig->frame_overflow = wr.overflow;
     fill_hull(ig, &wr);      /* in the room left: never an overflow */
     fill_obstacles(ig, w, &wr);
+    fill_route(ig, w, &wr);
+    fill_sensed(ig, w, &wr);
     ig->tx_time[f % IG_TX_HISTORY] = now_s;
     ig->host_frame = f + 1u;
     return wr.len;
@@ -1856,6 +2131,9 @@ static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
     ig->ig_no_scenery = (f & IG_EVT_NO_SCENERY) != 0u;
     ig->ig_obst_drawn = (f >> IG_EVT_OBST_SHIFT) & IG_EVT_OBST_MASK;
     ig->ig_dest_drawn = (f & IG_EVT_DEST_DRAWN) != 0u;
+    ig->ig_route_on = (f & IG_EVT_ROUTE_ON) != 0u;
+    ig->ig_viscam_on = (f & IG_EVT_VISCAM_ON) != 0u;
+    ig->ig_route_drawn = (f >> IG_EVT_ROUTE_SHIFT) & IG_EVT_ROUTE_MASK;
     view = (int)((f >> IG_EVT_VIEW_SHIFT) & IG_EVT_VIEW_MASK);
     if (view == (int)ig->view) {
         ig->view_wait = 0u; /* the IG shows the host's view */
@@ -2253,6 +2531,10 @@ bool ig_host_command(ig_host_t *ig, world_t *w, const char *line)
         ig->glance_cmd++; /* sent at once (ig_host_build_frame) */
         return true;
     }
+    if ((strcmp(tok[1], "camera") == 0) && (n == IG_ARGS_SUB)) {
+        ig->viscam_cmd++; /* the IG shows or hides its vision camera inset; sent at once */
+        return true;
+    }
     if ((strcmp(tok[1], "fov") == 0) && (n == IG_ARGS_SUB1) && parse_num(tok[IG_TOK_A], &a)) {
         ig->fov_deg = clampd(a, IG_FOV_MIN_DEG, IG_FOV_MAX_DEG);
         ig->view_dirty = true;
@@ -2333,7 +2615,7 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              "\"origin\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f},"
              "\"ground\":{\"source\":\"%s\",\"corr\":%.2f,\"target\":%.2f,\"answers\":%u},"
              "\"menu\":{\"avail\":%s,\"open\":%s},\"sound\":%s,\"volume\":%.2f,\"ig_view\":\"%s\",\"no_scenery\":%s,"
-             "\"drawn\":{\"obstacles\":%u,\"dest\":%s},"
+             "\"drawn\":{\"obstacles\":%u,\"dest\":%s,\"route\":%u,\"route_on\":%s,\"camera\":%s},"
              "\"solid\":{\"ig\":%s,\"collide\":%s,\"armed\":%s,\"segments\":%u,\"contacts\":%u,\"crashes\":%u,"
              "\"spot\":{\"check\":%s,\"pending\":%s,\"result\":\"%s\",\"moved\":%.1f}}}",
              ig->enabled ? "true" : "false", ig->enabled ? ig->addr_text : "", (unsigned)ig->local_port,
@@ -2350,7 +2632,8 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              (ig->connected && ig->ig_menu_open) ? "true" : "false", ig_host_plays_aural(ig) ? "true" : "false",
              ig->ig_volume, (ig->ig_view >= 0) ? ig_host_view_name((ig_view_mode_t)ig->ig_view) : "",
              (ig->connected && ig->ig_no_scenery) ? "true" : "false", ig->connected ? (unsigned)ig->ig_obst_drawn : 0u,
-             (ig->connected && ig->ig_dest_drawn) ? "true" : "false",
+             (ig->connected && ig->ig_dest_drawn) ? "true" : "false", ig->connected ? (unsigned)ig->ig_route_drawn : 0u,
+             (ig->connected && ig->ig_route_on) ? "true" : "false", (ig->connected && ig->ig_viscam_on) ? "true" : "false",
              (ig->connected && ig->ig_solid) ? "true" : "false", ig->collide_off ? "false" : "true",
              ig->coll_armed ? "true" : "false", (unsigned)ig->hull_n, (unsigned)ig->contacts, (unsigned)ig->scenery_crashes,
              ig->spot_off ? "false" : "true", ig->spot_pending ? "true" : "false",

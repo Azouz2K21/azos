@@ -26,6 +26,8 @@ struct FAzosMenuModel
 	bool bSound = true;
 	float Volume = 0.8f; // 0..1
 	bool bStatusText = false;
+	bool bShowRoute = true;     // the FMS's route drawn in the scene
+	bool bVisionCamera = false; // the vision camera's picture (inset)
 	bool bHostLive = false; // a simulator is connected: it is paused while the menu is open
 	bool bCrashed = false;  // the simulator reports a crash: the crash screen
 	bool bCollision = false; // something was hit (COLLISION), else CRASHED
@@ -48,6 +50,8 @@ enum class EAzosMenuAction : uint8
 	ViewChanged,
 	SoundChanged,      // sound on/off or volume
 	StatusChanged,
+	RouteChanged,      // Show route on/off
+	VisionCameraChanged, // the vision camera's picture shown or hidden
 	OpenTelemetry,     // "ui open telemetry" through the simulator
 	OpenGroundStation, // "ui open groundstation"
 	Quit,              // confirmed
@@ -113,6 +117,8 @@ public:
 		ItemSound,
 		ItemVolume,
 		ItemStatus,
+		ItemRoute,
+		ItemVisionCamera,
 		ItemQuit,
 		ItemCount
 	};

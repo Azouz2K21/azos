@@ -64,10 +64,46 @@
  */
 #define ECUH_SHADOW_WF_TOL 0.05
 
+/* ---- Engine annunciator ---------------------------------------------------------------------- */
+
+/**
+ * Longest time the TEST discrete of a channel keeps the ENG n FUEL REV lamp from lighting MASTER
+ * CAUTION (on the ground only): the timer of the engine annunciator, ms.
+ *
+ * agreed with the project lead: the test (3 s without coil current, at most 0.5 s for the valve to
+ * come back) plus 0.5 s; a channel that holds its TEST discrete longer does not hide a reversion.
+ * Valid range 3500 .. 6000 ms. Source: assumed: docs/design/assumed-data.md (engine control units).
+ * Status: assumed.
+ */
+#define ECUH_TEST_HOLD_MS 4000u
+
+/**
+ * After a simulator start with an engine running: time its fuel metering unit holds its flow
+ * without reverting while the channels of its unit come up, ms.
+ *
+ * a simulator start in flight stands for a flight in progress, in which the units were already
+ * running; their power-up self-test (100 ms) at that instant is an artefact of the start and must
+ * not put the engines on their reversion governors and raise ENG n FUEL REV. Three self-test times;
+ * a unit that has not come up by then is taken as failed. Valid range 150 .. 1000 ms. Source:
+ * definition.
+ */
+#define ECUH_START_GRACE_MS 300u
+
+/**
+ * Frames of a channel between two looks at the lanes' fault logs for an engine exceedance fault
+ * (the exceedance survey of the test suite), frames.
+ *
+ * every 100 ms: a logged fault stays in the log. Valid range 1 .. 200 frames. Source: definition.
+ */
+#define ECUH_LANE_SCAN 20u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((ECUH_TICKS_PER_FRAME) >= 1u) && ((ECUH_TICKS_PER_FRAME) <= 64u), prm_ECUH_TICKS_PER_FRAME);
 AZOS_STATIC_ASSERT(((ECUH_WDG_FRAMES) >= 1u) && ((ECUH_WDG_FRAMES) <= 255u), prm_ECUH_WDG_FRAMES);
 AZOS_STATIC_ASSERT(((ECUH_STATS_LINE) >= 32u) && ((ECUH_STATS_LINE) <= 256u), prm_ECUH_STATS_LINE);
+AZOS_STATIC_ASSERT(((ECUH_TEST_HOLD_MS) >= 3500u) && ((ECUH_TEST_HOLD_MS) <= 6000u), prm_ECUH_TEST_HOLD_MS);
+AZOS_STATIC_ASSERT(((ECUH_START_GRACE_MS) >= 150u) && ((ECUH_START_GRACE_MS) <= 1000u), prm_ECUH_START_GRACE_MS);
+AZOS_STATIC_ASSERT(((ECUH_LANE_SCAN) >= 1u) && ((ECUH_LANE_SCAN) <= 200u), prm_ECUH_LANE_SCAN);
 
 #endif /* SIM_ECU_HOST_PARAMS_H */

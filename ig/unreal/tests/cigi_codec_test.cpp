@@ -550,6 +550,74 @@ static void Obstacles()
 	NEAR(SegmentEntry(S, Va, Vb, 0.0), (60.0 - 25.0) / 60.0, 1e-12);
 }
 
+static void RouteAndCamera()
+{
+	using namespace AzosScene;
+	const std::vector<uint8_t> M = Cat({ PART(g_ig_ctrl), PART(g_comp_route), PART(g_comp_route_pt), PART(g_comp_viscam),
+		PART(g_comp_vision), PART(g_comp_sensed_box) });
+	FReader R;
+	FPacket P;
+	CHECK(R.Begin(M.data(), M.size(), IdIgCtrl) == EStatus::Ok);
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdIgCtrl);
+
+	// the route: reference point 47.5 N 122.25 W, serial 3, 4 points, active point 2, READY, the FMS
+	// engaged and turning
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 13 && P.Component.Id == CompRoute);
+	const FRoute Rt = DecodeRoute(P.Component);
+	CHECK(Rt.bOn && Rt.Serial == 3u && Rt.Count == 4 && Rt.Active == 2 && Rt.PathState == EPathState::Ready);
+	CHECK(Rt.Flags == (RouteEngaged | RouteTurn));
+	NEAR(Rt.RefLatDeg, 47.5, 0.0);
+	NEAR(Rt.RefLonDeg, -122.25, 0.0);
+	// point 1: 0.0078125 deg N, 0.015625 deg W of it, 187.5 m MSL, a fly-by turn of 252 m, waypoint 1
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 13 && P.Component.Id == CompRoutePoint);
+	const FRoutePoint Pt = DecodeRoutePoint(P.Component);
+	CHECK(Pt.bValid && Pt.Index == 1 && Pt.Type == WptFlyBy && Pt.PlanFlags == 0 && Pt.Waypoint == 1 && Pt.Serial == 3u);
+	NEAR(Pt.DLatDeg, 0.0078125, 0.0);
+	NEAR(Pt.DLonDeg, -0.015625, 0.0);
+	NEAR(Pt.AltMslM, 187.5, 0.0);
+	NEAR(Pt.TurnRadiusM, 252.0, 0.0);
+	// the vision camera: 2 m ahead, 1 m left, 0.9 m below, 3 deg down, 500 px, 480 x 270 at 10 Hz
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 1 && P.Component.Instance == VisionViewId &&
+		P.Component.Id == CompVisionCamera);
+	const FVisionCamera Cam = DecodeVisionCamera(P.Component);
+	CHECK(Cam.bValid && Cam.bOn && Cam.Width == 480 && Cam.Height == 270 && Cam.Fps == 10);
+	NEAR(Cam.XM, 2.0, 0.0);
+	NEAR(Cam.YM, -1.0, 0.0);
+	NEAR(Cam.ZM, 0.9, 1e-6);
+	NEAR(Cam.PitchDeg, -3.0, 0.0);
+	NEAR(Cam.FocalPx, 500.0, 0.0);
+	// the report: unit, cameras, valid, 1 obstacle, report 9 of picture 42, 85 ms old
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 13 && P.Component.Id == CompVisionReport);
+	const FVisionReport Rep = DecodeVisionReport(P.Component);
+	CHECK(Rep.bUnitOn && Rep.bCamerasOn && Rep.bReport && Rep.Status == 63u && Rep.Count == 1 && Rep.Counter == 9u && Rep.Frame == 42u &&
+		Rep.AgeMs == 85u);
+	CHECK(std::strcmp(VisionStatusText(Rep.Status), "") == 0 && std::strcmp(VisionStatusText(VisStCamL), "CAMERA FAULT") == 0 &&
+		std::strcmp(VisionStatusText(VisStCamL | VisStCamR | VisStAlign), "NO NAVIGATION") == 0);
+	// a sensed box of entity 1200: 12 x 8 m, at least 30 m high (top not seen), new, identity 5, 80 %
+	CHECK(R.Next(P) == EStatus::Ok && P.Id == IdComponent && P.Component.Class == 0 && P.Component.Id == CompSensedBox);
+	CHECK(SensedSlot(P.Component.Instance) == 0 && SensedSlot(1199) == -1 && SensedSlot(1207) == 7 && SensedSlot(1208) == -1);
+	const FSensedBox B = DecodeSensedBox(P.Component);
+	CHECK(B.bValid && B.bOpen && B.bNew && B.Id == 5 && B.ConfPct == 80 && B.Age == 1 && B.Frame == 42u);
+	NEAR(B.HalfLengthM, 6.0, 0.0);
+	NEAR(B.HalfWidthM, 4.0, 0.0);
+	NEAR(B.HeightM, 30.0, 0.0);
+	CHECK(R.Next(P) == EStatus::End);
+	// no route, a count beyond the points, a point out of range or not finite: nothing drawn
+	AzosCigi::FComponent C = {};
+	CHECK(!DecodeRoute(C).bOn && DecodeRoute(C).Count == 0);
+	C.State = 1;
+	C.Data[5] = 49u;
+	CHECK(!DecodeRoute(C).bOn);
+	C = {};
+	C.Instance = 48;
+	CHECK(!DecodeRoutePoint(C).bValid);
+	C.Instance = 0;
+	C.Data[2] = 0x7FC00000u; // NaN
+	CHECK(!DecodeRoutePoint(C).bValid);
+	C = {};
+	CHECK(!DecodeVisionCamera(C).bValid && !DecodeSensedBox(C).bValid);
+}
+
 int main()
 {
 	DecodeHostMessage();
@@ -560,6 +628,7 @@ int main()
 	SolidScenery();
 	PilotAids();
 	Obstacles();
+	RouteAndCamera();
 	std::printf("IG CIGI codec: %d checks, %d failed\n", GChecks, GFailures);
 	return GFailures == 0 ? 0 : 1;
 }

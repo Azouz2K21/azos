@@ -1322,7 +1322,7 @@ static void s_timed_and_random_failures(void)
 /** Hot and high: less dense air, so more power for the same hover, and less power available. */
 static void s_hot_and_high(void)
 {
-    double p_sl, tot_sl, p_hh, tot_hh, da, h0;
+    double p_sl, tot_sl, p_hh, tot_hh, da, h0, h4, h9, h10;
     init_world();
     UT_ASSERT(sim_command(&W, "start air height=30"));
     UT_ASSERT(released());
@@ -1356,10 +1356,23 @@ static void s_hot_and_high(void)
     run(2.0);
     h0 = alt();
     run(4.0);
-    printf("    40 deg C at 2500 m: %.1f m lost in 4 s, N1 %.1f %%, TOT %.0f deg C\n", h0 - alt(),
-           W.heli.eng[0].n1, W.heli.eng[0].tot);
-    UT_ASSERT(h0 - alt() > 2.0); /* sinking (the rotor-speed protection gives height away) */
-    UT_ASSERT(W.heli.eng[0].n1 > FCS_ENG_AEO_N1_MAX - 0.5 && W.heli.eng[0].tot < FCS_ENG_AEO_TOT_MAX);
+    h4 = h0 - alt();
+    run(5.0);
+    h9 = h0 - alt();
+    run(1.0);
+    h10 = h0 - alt();
+    printf("    40 deg C at 2500 m: %.1f m lost in 4 s, %.1f m in 10 s, %.2f m/s down at the end; N1 %.1f %%, TOT %.0f deg C, "
+           "torque %.0f %%, NR %.1f %%\n", h4, h10, h10 - h9, W.heli.eng[0].n1, W.heli.eng[0].tot,
+           W.heli.eng[0].torque, heli_nr(&W.heli));
+    /* the engines sit on their N1 limit (within 0.5 %), not over it, and below the TOT and torque
+       limits */
+    UT_ASSERT(fabs(W.heli.eng[0].n1 - FCS_ENG_AEO_N1_MAX) < 0.5 && fabs(W.heli.eng[1].n1 - FCS_ENG_AEO_N1_MAX) < 0.5);
+    UT_ASSERT(W.heli.eng[0].tot < FCS_ENG_AEO_TOT_MAX && W.heli.eng[0].torque < FCS_ENG_AEO_TQ_MAX);
+    /* and the aircraft cannot hold the hover: it is still going down after 10 s, and the height
+       lost keeps growing. How fast depends on the engine control: 5.5 m in 4 s with the lanes'
+       own, which stopped 0.3 % of N1 short of the limit (99.7 %); 0.8 m in 4 s with the engine
+       control units, which hold the limit (100.0 %) */
+    UT_ASSERT(h10 > 2.0 && h10 > h4 && (h10 - h9) > 0.05);
     UT_ASSERT(sim_command(&W, "env reset"));
     UT_NEAR(W.env.oat, 15.0, 1e-9);
 }

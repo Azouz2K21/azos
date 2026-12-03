@@ -45,6 +45,8 @@ the ownship between host frames from Rate Control. Slow packets are spread over 
 | Component Control (system web server) | `f % 60 == 5` (1 Hz) |
 | Component Control (menu input, aural alert and its text) | `f % 6 == 1` (10 Hz), and at once on a controller press or a new alert |
 | Component Control (view look) | every frame while the controller looks round, once more at rest |
+| Component Control (route, vision report, vision camera and its presses) | `f % 6 == 5` (10 Hz) |
+| Component Control (route points), Entity Control and Component Control (sensed boxes) | as the frames have room: all at once on a new path or report, else one a frame in turn |
 
 The IG answers every host message with one message that starts with Start of Frame and
 carries the IG state and its start check answer (two Event Notifications), a contact of the hull
@@ -108,6 +110,11 @@ Start of Frame arrived within the last 1.0 s.
 
 One Entity Control per obstacle of the simulator's set (entities 1000 to 1031, slot k = 1000 + k)
 and one for the mission destination (entity 1100); see [Obstacles](#obstacles).
+
+### Entity Control (2, 48 bytes) and Component Control: the vision computer's boxes
+
+One Entity Control per obstacle of the vision computer's newest report (entities 1200 to 1207,
+slot k = 1200 + k, Entity Type 220) with its Sensed box component; see [Vision camera](#vision-camera).
 
 ### Rate Control (8, 32 bytes), every frame
 
@@ -206,6 +213,12 @@ first (the bit pattern split in two).
 | 13 System | 0 | 6 Aural text | 1 | the alert's CAS text, 4 ASCII characters a word, the first in the high byte, ending at a zero (at most 24) |
 | 0 Entity | obstacle entity 1000 + k | 20 Obstacle shape (with its entity) | shape: 0 block, 1 cylinder, 2 wall, 3 a channel's roof, 4 wire | 1: half length m (a cylinder's radius), 2: half width m (a wire's radius), 3: height m from the entity's altitude to the top (floats); 4: flags: bit 0 it stands on the ground, bit 1 hidden from the flight computers; 5: the obstacle's number (bits 0-15) and its channel group (bits 16-31) |
 | 13 System | 0 | 9 Obstacle set (`f % 6 == 3`) | 1 | 1: the set's revision (`status.obstacles.rev`), 2: obstacles in the set (slots 0 .. n-1 are used, the rest not), 3: the obstacle of the flight computers' proximity alert (its number, 0: none), 4: the obstacle hit (0: none), 5: flags: bit 0 the destination is marked (unsigned integers) |
+| 13 System | 0 | 10 Route (`f % 6 == 5`) | 1 when a route is sent (the FMS has a path), 0 none | 1-2: latitude of the reference point deg (double), 3-4: its longitude deg (double), the IG origin's frame; 5: the points' serial (unsigned integer: a new one is a new set of points); 6: points n (bits 0-7), the active point (bits 8-15: the point the FMS flies to, from the one before; to point 0 straight from where the aircraft is, as after a new path), the path state (bits 16-23: 0 off, 1 planning, 2 ready, 3 failed, 4 hold), flags (bits 24-31): bit 0 the FMS is engaged, bit 1 the mission is under way, bit 2 flying the fly-by turn at the point before the active one, bit 3 the points are the last path while a new one is planned (a replan) |
+| 13 System | point k (0 .. n-1) | 11 Route point (as the frames have room) | 1 | 1: latitude deg from the reference point, 2: longitude deg from it (floats), 3: altitude m MSL (float, the IG origin's frame as the ownship's), 4: radius m of the fly-by turn the FMS flies at the point (float, 0: none: an end, another type or a turn it does not round), 5: the waypoint type (bits 0-7: 0 fly-by, 1 fly-over, 2 hover, 3 land), the planner's flags (bits 8-15, `PLN_F_*` of `apps/fcs/include/fcs_plan.h`: bit 0 the start of the path (after a replan, the lead-in point the FMS flies to first), bit 1 a point round an obstacle, bit 2 a point over obstacles (their raised altitude)) and the route waypoint it is or leads to (bits 16-23), 6: the serial of the set |
+| 13 System | 0 | 12 Vision report (`f % 6 == 5`) | 1 when the vision computer has a report | 1: flags: bit 0 the vision computer is on, bit 1 words 2-6 are its newest report's, bit 2 the cameras are on; 2: the report's status (bit 0 left camera, 1 right camera, 2 aligned, 3 navigation, 4 on pace, 5 valid, 6 more obstacles than reported); 3: obstacles reported; 4: report counter; 5: the camera pair's frame of its pictures; 6: age ms from the exposure to the report (unsigned integers) |
+| 1 View | 1 | 4 Vision camera (`f % 6 == 5`) | 1 when the cameras are on | the left camera of the forward stereo pair: 1: x m forward, 2: y m right, 3: z m down from the reference point, 4: pitch deg (up positive), 5: focal length px (floats); 6: picture width px (bits 0-11), height px (bits 12-23), pictures a second (bits 24-31) |
+| 1 View | 1 | 5 Vision camera presses (`f % 6 == 5`) | 1 | 1: presses that show or hide the IG's vision camera picture (the controller's R3 and `ig camera`, counted since the start; unsigned integer) |
+| 0 Entity | sensed box entity 1200 + k | 21 Sensed box (with its entity) | bit 0 open (its top was not seen), bit 1 new (first reported in this picture) | 1: half length m, 2: half width m, 3: height m from the entity's altitude to the top (floats); 4: the vision computer's obstacle number (bits 0-7), its confidence % (bits 8-15) and the pictures it has been reported in (bits 16-23), 5: the camera pair's frame of the report |
 | 13 System | 0 | 8 Pilot aids (`f % 6 == 5`) | 1 | 1: the engaged autopilot modes, the flight computers' bits: 0 ALT, 1 HDG, 2 SPD, 3 NAV, 4 HOVER, 5 AUTO T/O, 6 AUTO LAND, 7 FMS; 2: flags: bit 0 the simulator takes the menu's requests 9-21, bit 1 word 1 is the flight computers' (their telemetry is there), bit 2 the pilot guidance is there (advice and the help card), bit 3 its advice is on, bit 4 the help card is shown, bit 5 the MASTER WARNING lamp is lit (the IG flashes it, 0.7 s period), bit 6 the MASTER CAUTION lamp is lit (unsigned integers) |
 | 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float), 6: view serial (unsigned integer: each view command of the host, the same view again included, has a new one) |
 | 1 View | 0 | 3 Look | 1 while the controller looks round (R1 held + right stick) | 1: x right, 2: y up (-1..1), 3: rate deg/s at full deflection (floats) |
@@ -317,7 +330,7 @@ Event ID 1. Three data words (unsigned integers unless noted):
 
 | Word | Content |
 |---|---|
-| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bit 6 its scenery has not loaded where the aircraft is (it draws flat ground at the simulator's height there and shows a note; `status.ig.no_scenery`), bit 4 it draws the destination marker, bits 8-11 the view it shows (0 cockpit .. 4 free), bits 16-23 the obstacles it draws (`status.ig.drawn`) |
+| 1 | bit 0 menu open (also its crash screen), bit 1 sound on, bit 2 the IG has a menu, bit 5 the IG has solid scenery (it reports contacts of the hull and checks start spots), bit 6 its scenery has not loaded where the aircraft is (it draws flat ground at the simulator's height there and shows a note; `status.ig.no_scenery`), bit 4 it draws the destination marker, bits 8-11 the view it shows (0 cockpit .. 4 free), bits 16-23 the obstacles it draws (`status.ig.drawn`), bit 3 its Show route is on, bits 24-31 the route points it draws, bit 7 it shows the vision camera picture (`status.ig.drawn.route`, `route_on`, `camera`) |
 | 2 | sound volume 0..1 (float) |
 | 3 | request: serial (low 16 bits; a new serial is a new request) and code (bits 16-23): 1 open the telemetry window, 2 open the ground station, 3 open the mission page, 4 open the launcher (`ui open telemetry\|groundstation\|mission\|launcher`), 5 acknowledge MASTER WARNING and MASTER CAUTION (`btn mw_ack`, `btn mc_ack`), 6 the IG quits from its menu, 7 fly again from here (`start ground_run n=.. e=.. hdg=..` where the aircraft is), 8 fly again from the start location (`start ground_run hdg=..` at the origin, with the heading of the last ground start there); the pilot aids (below): 9 engines one step up, 10 one step down, 11 HOVER, 12 ALT, 13 HDG, 14 SPD, 15 AUTO T/O, 16 AUTO LAND, 17 autopilot off, 18 the mission (FMS) engaged or disengaged, 19 the help card shown or hidden, 20 advice on, 21 advice off |
 
@@ -563,6 +576,7 @@ ig off | ig status
 ig view cockpit|chase|orbit|tower|free|next
 ig fov <deg>
 ig glance            the IG's cockpit view: glance at the panel, or back
+ig camera            show or hide the IG's vision camera picture (as the controller's R3)
 ig menu              open or close the IG's menu (the controller's OPTIONS does it)
 ig menu <key>        one press of up|down|select|back|left|right|toggle in the IG's menu or crash
                      screen, as the controller's buttons give them
@@ -589,13 +603,15 @@ The status message to the ground station carries an `ig` object:
       "origin":{"lat":52.3105000,"lon":4.7683000,"elev":-3.00},
       "ground":{"source":"ig","corr":-18.40,"target":-18.40,"answers":312},
       "menu":{"avail":true,"open":false},"sound":true,"volume":0.80,"ig_view":"chase","no_scenery":false,
-      "drawn":{"obstacles":5,"dest":true},
+      "drawn":{"obstacles":5,"dest":true,"route":6,"route_on":true,"camera":false},
       "solid":{"ig":true,"collide":true,"armed":true,"segments":33,"contacts":0,"crashes":0,
                "spot":{"check":true,"pending":false,"result":"clear","moved":0.0}}}
 ```
 
 `drawn`: what the IG draws of the simulator's obstacles and destination (IG state, see
-[Obstacles](#obstacles)); 0 and false for an IG that does not draw them.
+[Obstacles](#obstacles)), the route points it draws and whether its Show route is on
+([Route](#route)), and whether it shows the vision camera picture ([Vision camera](#vision-camera));
+0 and false for an IG that does not draw them.
 `no_scenery`: the IG's scenery has not loaded where the aircraft is (IG state bit 6): it draws
 flat ground at the simulator's height there; the overlay page without `ig=1` then shows a note.
 `solid.ig`: the IG has solid scenery; `armed`: the hull has been clear since the start, a contact
@@ -657,10 +673,17 @@ then every 600th time (per kind, counted afresh at each connect):
   also as an IG with solid scenery: segments received, start check answered and a start moved, a
   contact with a building and with the terrain, the crash reason, the crash screen's requests, the
   drawn terrain above the skids.
+- `tests/unit/test_cigi.c`, route and vision camera: the route, route point, vision camera,
+  vision report and sensed box packets against the golden bytes; no route without a path; the
+  points against the FMS's path (1e-7 deg, the altitude in the IG's frame, the turn radius as the
+  FMS plans it); a replan (the flag, then the new points with a new serial round an obstacle);
+  `ig origin` (a new serial); telemetry lost (no route); the presses of R3 and `ig camera`; a
+  sensed box placed and destroyed; the IG state's bits in `status.ig.drawn`. The worst-case frames
+  stay within one datagram.
 - `ig/unreal/AzosIG/Source/AzosIG/Private/Cigi/`: the IG's decoder and what the AZOS packets mean
   (`AzosScene`: simulation state, crash text, hull segments, start check answer, contact filter,
-  the search for a clear spot), also tested against the golden bytes with a stand-alone C++ build
-  (`ig/unreal/tests`).
+  the search for a clear spot, the route and the vision camera), also tested against the golden
+  bytes with a stand-alone C++ build (`ig/unreal/tests`).
 
 ## Obstacles
 
@@ -712,4 +735,81 @@ camera go over the top of one they would be inside. The cockpit view is the airc
 16-23) and whether it draws the destination (bit 4): `status.ig.drawn` = `{"obstacles":n,"dest":
 true}`.
 
-Not drawn: the planner's danger margin (the ground station's 3D view shows it) and the planned route.
+Not drawn: the planner's danger margin (the ground station's 3D view shows it). The planned route
+is: see [Route](#route).
+
+## Route
+
+The IG draws the path the flight computers' FMS flies, as the ground station's 3D view and
+navigation display show it: the uploaded route, or the planner's way round or over the obstacles it
+was told of or the vision computer found (a replan).
+
+**What is sent.** The points are those of the path in the FMS's telemetry (`sim/fms_path.c`: the
+pages reassembled, the newest complete path of the route; the planner's frame is the route's
+reference point, [mission-planning.md](../design/mission-planning.md)). The simulator turns each into the IG origin's frame as it
+does the ownship (latitude and longitude from the route's reference, the altitude from the route's
+elevation and the IG origin's), and sends them relative to a reference point near the IG origin, so
+that floats keep them to centimetres. With each point goes the radius of the fly-by turn the FMS
+flies there (`fcs_fms_turn_plan`: at the point's speed, 20 deg of bank) and what the
+planner made of it. A set of points has a serial; a new path, a replan, `ig origin` and an IG that
+connects give a new one and all points at once; then one point a frame keeps the IG in step. While
+the FMS plans again the last path is sent with the replan flag; without the FMS's telemetry, or
+with no path, the route component's State is 0 and the IG draws nothing.
+
+**Look.** Legs are lines along the Earth at the points' altitudes; a fly-by turn is drawn as the
+arc of the FMS's radius from where the turn leaves the leg before to where it joins the next (no
+arc where the change of track is under 1 deg or over 120 deg; the turn starts at most halfway into
+either leg). Each point is a small diamond; a point that is not the planner's own (start, round, over) has a
+thin line down to the IG's terrain under it (traced as the tiles load, again and again). White
+legs; the active leg (to the point the FMS flies to, with the turn it starts with; to point 0 the
+line from the aircraft) and its point magenta, as on the navigation display; the planner's points
+round or over an obstacle amber. A replan dims the route
+until the new set is complete. The IG draws a set only when all its points have come; until then
+the last complete one stays. The lines keep about 3 px (the active leg 5 px) on the screen near
+and far, unlit, the same by day and by night (`M_AzosOverlay`: the colour divided by the eye
+adaptation); no collision and no shadow (the IG's traces never see them), and the vision camera
+does not see them.
+
+**Toggle.** Show route in the IG's menu (default on; `ShowRoute` in `Config/DefaultGame.ini`,
+`-AzosShowRoute=0`). The IG state says whether it is on (bit 3) and how many points it draws
+(bits 24-31): `status.ig.drawn.route`, `route_on`.
+
+## Vision camera
+
+The IG shows what the aircraft's vision camera sees ([vision.md](../design/vision.md)): a picture
+in the picture at the bottom right of the window, with the boxes of the obstacles the vision
+computer reports.
+
+**The camera.** The View 1 component Vision camera gives the left camera of the forward stereo pair
+as the simulator models it (`params/sim_camera.ini`: 2.0 m ahead of the reference point, 1.0 m left of
+the centre line (half the 2.0 m baseline), 0.9 m down, 3 deg down; focal length 500 px, 480 x 270
+px, 10 pictures a second: 51.3 deg wide). The IG takes a monochrome picture of its own scenery from
+there at that rate and size (a scene capture without the aircraft, the route or the destination
+marker), with a Cesium camera of that view so that the tiles it sees load whatever the main view
+looks at. With the cameras off the last picture is dimmed and says CAMERAS OFF.
+
+**The boxes.** For each obstacle of the newest report the simulator sends a sensed box entity
+(1200 + k): Latitude and Longitude of the centre of its footprint, Altitude of the simulator's
+ground there (m MSL, the IG origin's frame), Yaw the heading of its length (true, deg), and the
+Sensed box component with its sizes, height to the reported top, number, confidence and age. A
+slot no longer used is sent as Destroyed three times. The IG projects each box's eight corners
+with the camera's pinhole model and frames them in the picture: cyan with a valid report, amber
+when the report says it is not valid, a thicker line for one first seen in this picture, its
+number and range above it ("top?" when its top was not seen). The title line says what is missing
+instead of the count: NO VISION CAMERA (an older simulator), CAMERAS OFF, VISION COMPUTER OFF, NO
+REPORT (none for 1 s), NOT VALID: CAMERA FAULT, NOT ALIGNED, NO NAVIGATION, SLOW.
+
+**Place.** The inset is a quarter of the window's height (270 px at 1080: the camera's own size;
+at most a third of its width), at the bottom right above the status text's bottom line and the
+providers' credits, and above the IG's note when that note is wide enough to reach it. The pilot
+guidance (advice, notes) is drawn over it. It is not drawn while the menu, the crash screen, the
+loading cover or the help card is up.
+
+**Toggle.** The IG's I key, the controller's R3 (`ig camera`: View 1 component 5 counts the presses;
+a new or silent simulator's count is not a press) and Vision camera in the IG's menu; off by
+default (`VisionCamera` in `Config/DefaultGame.ini`, `-AzosVisionCamera=1`). The IG state says
+whether it is shown (bit 7): `status.ig.drawn.camera`.
+
+**More sensors.** The picture has layers drawn with the camera's projection
+(`AAzosVisionCamera::SetLayer`, `FAzosVisionView::Project`); the boxes are one. A lidar's returns
+can be another, with the points sent the same way as the boxes.

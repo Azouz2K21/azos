@@ -1083,6 +1083,7 @@ export class Panels {
       ['△  (Y)', 'Collective to 0.5 (hold height)'],
       ['R1  (RB)', 'Cycle camera'],
       ['D-pad ←', 'Cockpit view: glance at the panel and back'],
+      ['R3  (RS)', 'Image generator: vision camera picture on and off (ig camera; key I in its window)'],
       ['D-pad →', 'Next autopilot mode (ap next): ALT, HDG, SPD hold what the aircraft has now, then HOVER, AUTO LAND, off; on the ground AUTO T/O'],
       ['D-pad ↑', 'Engine switches one step up: OFF → IDLE → FLY'],
       ['D-pad ↓ held 1 s', 'On the ground: engine switches one step down: FLY → IDLE → OFF (in flight use the ENGINES tab)'],

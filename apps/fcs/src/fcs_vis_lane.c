@@ -78,7 +78,7 @@ void fcs_vis_lane_in(fcs_lane_t *l)
  * @brief Alerts and this lane's message after the flight-management step.
  *
  * @llr LLR-FCS-FVS-041 fcs_vis_lane_out shall set the alerts from the flight management's
- *      avoidance of a sensed obstacle and the kept obstacles it left out of its map
+ *      avoidance of a sensed obstacle (and which, sen_box) and the kept obstacles it left out of its map
  *      (fcs_vis_alert), make this lane's message (fcs_vis_offer) and send it on CCDL channel 2
  *      (not in simplex mode).
  * @trace HLR-FCS-301, HLR-FCS-304, HLR-FCS-307
@@ -88,7 +88,7 @@ void fcs_vis_lane_out(fcs_lane_t *l)
     fcs_p0_t *p0 = &l->p0;
     fcs_vis_msg_t m;
     azos_u8 wire[FVS_MSG_BYTES];
-    fcs_vis_alert(&p0->vis, p0->fms.sen_avoid, p0->fms.sen_out);
+    fcs_vis_alert(&p0->vis, p0->fms.sen_avoid, p0->fms.sen_box, p0->fms.sen_out);
     fcs_vis_offer(&p0->vis, l->lane, (azos_u8)p0->state, &m);
     if (!l->simplex) {
         (void)l->hal->ops->ccdl_send(l->hal->ctx, (azos_u8)CCDL_CH_VISION, wire, fcs_vis_msg_encode(&m, wire));

@@ -801,14 +801,20 @@ void AAzosIGDirector::DrawOverlay(UCanvas* Canvas)
 		Flash.BlendMode = SE_BLEND_Translucent;
 		Canvas->DrawItem(Flash);
 	}
-	// the pilot guidance (advice, state notes, the help card) under the IG's own notes
-	DrawGuidePage(Canvas);
 	// while the scenery under the aircraft is missing the picture says so, for as long as it lasts
 	const FString Shown = bFallbackGround ? FString(TEXT("SCENERY NOT LOADED here (network): flat ground at the simulator's height")) : Note;
-	if (Font != nullptr && (bFallbackGround || Now < NoteUntil) && !Shown.IsEmpty())
+	const bool bNote = Font != nullptr && (bFallbackGround || Now < NoteUntil) && !Shown.IsEmpty();
+	const float NoteW = bNote ? TextWidth(Canvas, Font, Shown, NotePx * S) + NotePx * S * 2.0f : 0.0f;
+	const float NoteH = NotePx * S * 2.0f;
+	const FBox2D NoteRect(FVector2D(Canvas->ClipX * 0.5f - NoteW * 0.5f, Canvas->ClipY * 0.80f), FVector2D(Canvas->ClipX * 0.5f + NoteW * 0.5f, Canvas->ClipY * 0.80f + NoteH));
+	// the vision camera's picture, under the pilot guidance and the notes (it keeps clear of them)
+	DrawVisionInset(Canvas, Font, S, Now, bNote ? &NoteRect : nullptr);
+	// the pilot guidance (advice, state notes, the help card) under the IG's own notes
+	DrawGuidePage(Canvas);
+	if (bNote)
 	{
-		const float W = TextWidth(Canvas, Font, Shown, NotePx * S) + NotePx * S * 2.0f;
-		const float H = NotePx * S * 2.0f;
+		const float W = NoteW;
+		const float H = NoteH;
 		const float X = Canvas->ClipX * 0.5f;
 		const float Y = Canvas->ClipY * 0.80f;
 		FCanvasTileItem Back(FVector2D(X - W * 0.5f, Y), FVector2D(W, H), NoteBack);

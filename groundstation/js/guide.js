@@ -59,6 +59,8 @@ const SECTIONS = [
       ['Next view: cockpit, chase, orbit, tower', 'R1 (RB)', 'V; in Unreal 1 2 3 4'],
       ['Look round', 'R1 held + right stick', 'Mouse'],
       ['Glance at the instrument panel and back', 'D-pad left', 'P'],
+      ['Vision camera picture: what the obstacle cameras see, with the obstacles found', 'R3 (RS)', 'I in Unreal'],
+      ['Planned route in the scene, on and off', 'Menu: Show route', 'Menu in Unreal'],
       ['Menu (pauses); fly again after a crash', 'OPTIONS (Menu)', 'Esc in Unreal'],
       ['This card on and off', 'Menu: Help', 'F1 or ?'],
     ],

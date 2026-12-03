@@ -2070,6 +2070,13 @@
 #define BP_F_ENG_FILTER 0x40u
 
 /**
+ * Engine data 3: the transfer valve of the fuel metering unit is on its reversion governor.
+ *
+ * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (engine data 3 flags).
+ */
+#define BP_F_ENG_REV 0x20u
+
+/**
  * Engine data 2: monitoring data (oil temperature, chip, filter) valid.
  *
  * Source: icd: docs/icd/avionics-buses.md section 3, message catalogue (engine data 2 flags).
@@ -4356,6 +4363,20 @@
 #define BP_F_ECU_LIMIT 0x20u
 
 /**
+ * Status 2 flag: the reversion test has passed since power-up.
+ *
+ * Valid range 0x40 .. 0x40. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_REV_PASS 0x40u
+
+/**
+ * Status 2 flag: the reversion test failed.
+ *
+ * Valid range 0x80 .. 0x80. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_REV_FAIL 0x80u
+
+/**
  * State word of status 1: bits of the engine state.
  *
  * Valid range 0x0F .. 0x0F. Source: icd: docs/icd/engine-bus.md section 1.2.
@@ -4403,6 +4424,20 @@
  * Valid range 0x8000 .. 0x8000. Source: icd: docs/icd/engine-bus.md section 1.2.
  */
 #define BP_ECU_SW_INHIBIT 0x8000u
+
+/**
+ * Information word of status 2: the transfer valve reports the reversion.
+ *
+ * Valid range 0x2000 .. 0x2000. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_INFO_REV 0x2000u
+
+/**
+ * Information word of status 2: the reversion test runs.
+ *
+ * Valid range 0x4000 .. 0x4000. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_INFO_TEST 0x4000u
 
 /**
  * Field of the supervision that holds the selection word (OEI training in bits 0-1).
@@ -4510,6 +4545,8 @@ AZOS_STATIC_ASSERT(((BP_F_ECU_CONTROL) >= (0x20)) && ((BP_F_ECU_CONTROL) <= (0x2
 AZOS_STATIC_ASSERT(((BP_F_ECU_HEALTHY) >= (0x40)) && ((BP_F_ECU_HEALTHY) <= (0x40)), prm_BP_F_ECU_HEALTHY);
 AZOS_STATIC_ASSERT(((BP_F_ECU_AUTO) >= (0x80)) && ((BP_F_ECU_AUTO) <= (0x80)), prm_BP_F_ECU_AUTO);
 AZOS_STATIC_ASSERT(((BP_F_ECU_LIMIT) >= (0x20)) && ((BP_F_ECU_LIMIT) <= (0x20)), prm_BP_F_ECU_LIMIT);
+AZOS_STATIC_ASSERT(((BP_F_ECU_REV_PASS) >= (0x40)) && ((BP_F_ECU_REV_PASS) <= (0x40)), prm_BP_F_ECU_REV_PASS);
+AZOS_STATIC_ASSERT(((BP_F_ECU_REV_FAIL) >= (0x80)) && ((BP_F_ECU_REV_FAIL) <= (0x80)), prm_BP_F_ECU_REV_FAIL);
 AZOS_STATIC_ASSERT(((BP_ECU_STATE_MASK) >= (0x0F)) && ((BP_ECU_STATE_MASK) <= (0x0F)), prm_BP_ECU_STATE_MASK);
 AZOS_STATIC_ASSERT(((BP_ECU_ABORT_SHIFT) >= 4u) && ((BP_ECU_ABORT_SHIFT) <= 4u), prm_BP_ECU_ABORT_SHIFT);
 AZOS_STATIC_ASSERT(((BP_ECU_RELIGHT_SHIFT) >= 8u) && ((BP_ECU_RELIGHT_SHIFT) <= 8u), prm_BP_ECU_RELIGHT_SHIFT);
@@ -4517,6 +4554,8 @@ AZOS_STATIC_ASSERT(((BP_ECU_SW_OEI) >= (0x1000)) && ((BP_ECU_SW_OEI) <= (0x1000)
 AZOS_STATIC_ASSERT(((BP_ECU_SW_FAILED) >= (0x2000)) && ((BP_ECU_SW_FAILED) <= (0x2000)), prm_BP_ECU_SW_FAILED);
 AZOS_STATIC_ASSERT(((BP_ECU_SW_OSP) >= (0x4000)) && ((BP_ECU_SW_OSP) <= (0x4000)), prm_BP_ECU_SW_OSP);
 AZOS_STATIC_ASSERT(((BP_ECU_SW_INHIBIT) >= (0x8000)) && ((BP_ECU_SW_INHIBIT) <= (0x8000)), prm_BP_ECU_SW_INHIBIT);
+AZOS_STATIC_ASSERT(((BP_ECU_INFO_REV) >= (0x2000)) && ((BP_ECU_INFO_REV) <= (0x2000)), prm_BP_ECU_INFO_REV);
+AZOS_STATIC_ASSERT(((BP_ECU_INFO_TEST) >= (0x4000)) && ((BP_ECU_INFO_TEST) <= (0x4000)), prm_BP_ECU_INFO_TEST);
 AZOS_STATIC_ASSERT(((BP_ECU_SUP_F_SEL) >= 2u) && ((BP_ECU_SUP_F_SEL) <= 2u), prm_BP_ECU_SUP_F_SEL);
 AZOS_STATIC_ASSERT((BP_ECU_STS_F_WORD) <= 0u, prm_BP_ECU_STS_F_WORD);
 AZOS_STATIC_ASSERT(((BP_ECU_STS_F_WF) >= 1u) && ((BP_ECU_STS_F_WF) <= 1u), prm_BP_ECU_STS_F_WF);

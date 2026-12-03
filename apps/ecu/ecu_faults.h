@@ -92,6 +92,26 @@
  */
 #define ECU_FLT_START_ABORT 18u
 
+/* ---- Reversion ------------------------------------------------------------------------------- */
+
+/**
+ * ECU reversion test failed. Detail: cause (5 N1 below the floor, 6 the transfer valve or its lamp
+ * line did not report the reversion, 7 the transfer valve did not come back).
+ */
+#define ECU_FLT_REV_TEST 20u
+/** ECU reversion test passed. Detail: N1 dip during the test, 0.01 %. */
+#define ECU_FLT_REV_PASS 21u
+/**
+ * ECU reversion test aborted. Detail: cause (1 engine switch left IDLE, 2 fault of the unit, 3
+ * weight off wheels, 4 lever raised).
+ */
+#define ECU_FLT_REV_ABORT 22u
+/**
+ * ECU start taken to FLY without a reversion test. Detail: starts in a row taken to FLY on the
+ * ground without a passed test (at most 15).
+ */
+#define ECU_FLT_REV_SKIP 23u
+
 /**
  * The codes above as X(name, code, severity, text).
  *
@@ -122,7 +142,11 @@
     X(ECU_FLT_PARTNER, 19u, AZOS_SEV_CAUTION, "ECU partner channel not healthy")                   \
     X(ECU_FLT_OVERSPEED, 16u, AZOS_SEV_WARNING, "ECU N2 overspeed trip")                           \
     X(ECU_FLT_ENG_FAIL, 17u, AZOS_SEV_WARNING, "ECU engine failed")                                \
-    X(ECU_FLT_START_ABORT, 18u, AZOS_SEV_INFO, "ECU start aborted")
+    X(ECU_FLT_START_ABORT, 18u, AZOS_SEV_INFO, "ECU start aborted")                                \
+    X(ECU_FLT_REV_TEST, 20u, AZOS_SEV_CAUTION, "ECU reversion test failed")                        \
+    X(ECU_FLT_REV_PASS, 21u, AZOS_SEV_INFO, "ECU reversion test passed")                           \
+    X(ECU_FLT_REV_ABORT, 22u, AZOS_SEV_INFO, "ECU reversion test aborted")                         \
+    X(ECU_FLT_REV_SKIP, 23u, AZOS_SEV_INFO, "ECU start taken to FLY without a reversion test")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -147,6 +171,10 @@
     X(ECU_FLT_PARTNER, 19u, "ECU PARTNER")                                                         \
     X(ECU_FLT_OVERSPEED, 16u, "ECU N2 OVERSPEED")                                                  \
     X(ECU_FLT_ENG_FAIL, 17u, "ECU ENG FAIL")                                                       \
-    X(ECU_FLT_START_ABORT, 18u, "ECU START ABORT")
+    X(ECU_FLT_START_ABORT, 18u, "ECU START ABORT")                                                 \
+    X(ECU_FLT_REV_TEST, 20u, "ECU REV TEST")                                                       \
+    X(ECU_FLT_REV_PASS, 21u, "ECU REV PASS")                                                       \
+    X(ECU_FLT_REV_ABORT, 22u, "ECU REV ABORT")                                                     \
+    X(ECU_FLT_REV_SKIP, 23u, "ECU REV SKIPPED")
 
 #endif /* ECU_FAULTS_H */

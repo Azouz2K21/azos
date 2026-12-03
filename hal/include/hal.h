@@ -95,7 +95,8 @@ typedef struct {
     hal_geo_t pos;    /**< Position, WGS-84. */
     azos_s32 alt_cm;  /**< Altitude above mean sea level, cm. */
     azos_s32 msa_cm;  /**< Minimum safe altitude of the leg to this waypoint above mean sea level,
-                           cm; HAL_ROUTE_MSA_NONE when the loader declares none. */
+                           cm; at the landing point the go-around terrain minimum (HLR-FCS-343);
+                           HAL_ROUTE_MSA_NONE when the loader declares none. */
     azos_u16 spd_cms; /**< Ground speed on the leg to this waypoint, cm/s. */
     azos_u8 type;     /**< HAL_WPT_*. */
     azos_u8 pad;      /**< Alignment (zero): the waypoint is 20 bytes. */
@@ -246,6 +247,7 @@ typedef struct {
     azos_f32 oil_temp;       /**< Engine oil temperature, deg C. */
     azos_bool chip;          /**< Engine magnetic chip detector bridged by debris. */
     azos_bool filter_bypass; /**< Fuel filter impending-bypass switch (differential pressure high). */
+    azos_bool fuel_rev;      /**< Transfer valve of the fuel metering unit on its reversion governor (position switch). */
 } hal_engine_mon_t;
 
 /** Transmission sensors: gearbox oil systems, chip detectors, torque and vibration. */
@@ -464,6 +466,11 @@ typedef struct {
     azos_bool healthy;    /**< The channel is healthy. */
     azos_bool autonomous; /**< The channel governs alone (no lane heard). */
     azos_bool limiting;   /**< A topping limit acts. */
+    azos_bool failed;     /**< Engine failure latched (state word). */
+    azos_bool rev_pass;   /**< The reversion test has passed since power-up. */
+    azos_bool rev_fail;   /**< The reversion test failed. */
+    azos_bool rev;        /**< The transfer valve reports the reversion to this channel. */
+    azos_bool rev_test;   /**< The reversion test runs. */
     azos_u8 state;        /**< Engine state (fcs_eng_state_t order). */
     azos_u8 abort_reason; /**< Last start abort reason. */
     azos_u8 relights;     /**< Relight attempts (saturating at 15). */

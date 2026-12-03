@@ -448,6 +448,9 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
                   (a & (1u << FMS_FLT_ROUTE_TERRAIN)) != 0u);
     word_fault(p2, FLT_FMS_BELOW_MSA, d[FMS_FLT_BELOW_MSA], (a & (1u << FMS_FLT_BELOW_MSA)) != 0u);
     word_fault(p2, FLT_FMS_FUEL_DEST, d[FMS_FLT_FUEL_DEST], (a & (1u << FMS_FLT_FUEL_DEST)) != 0u);
+    word_fault(p2, FLT_FMS_GA_STRAIGHT, d[FMS_FLT_GA_STRAIGHT], (a & (1u << FMS_FLT_GA_STRAIGHT)) != 0u);
+    word_fault(p2, FLT_FMS_GA_OTHER, d[FMS_FLT_GA_OTHER], (a & (1u << FMS_FLT_GA_OTHER)) != 0u);
+    word_fault(p2, FLT_FMS_GA_NO_TERRAIN, d[FMS_FLT_GA_NO_TERRAIN], (a & (1u << FMS_FLT_GA_NO_TERRAIN)) != 0u);
 }
 
 /**
@@ -736,6 +739,11 @@ void fcs_proc_cbit(void *arg)
             FCS_FAULT_IF(p2, FLT_ENG_OVERTORQUE, j, p2->eng.overtorque[j]);
             FCS_FAULT_IF(p2, FLT_ENG_N1_HIGH, j, p2->eng.n1_high[j]);
             FCS_FAULT_IF(p2, FLT_ENG_FLAMEOUT, j, p2->eng.relight[j]);
+            FCS_FAULT_IF(p2, FLT_ECU_FUEL_REV, j, (p2->eng.ecu[j] & EUB_FUEL_REV) != 0u);
+            FCS_FAULT_IF(p2, FLT_ECU_REV_FAIL, j, (p2->eng.ecu[j] & EUB_REV_FAIL) != 0u);
+            FCS_FAULT_IF(p2, FLT_ECU_CHANNEL, j, (p2->eng.ecu[j] & EUB_CHANNEL) != 0u);
+            FCS_FAULT_IF(p2, FLT_ECU_NO_LANE, j, (p2->eng.ecu[j] & EUB_NO_LANE) != 0u);
+            FCS_FAULT_IF(p2, FLT_ECU_REV_UNTESTED, j, (p2->eng.ecu[j] & EUB_UNTESTED) != 0u);
         }
         fcs_dt_report_faults(p2, &p2->eng.dt);
     }
@@ -799,6 +807,11 @@ static azos_bool eng_starting(azos_u8 st)
  *      detail and BACKUP FCS FAIL is not on.
  * @llr LLR-FCS-CAS-840 MON TRIP shall be on while FLT_MON_TRIP is active and MON FAIL while
  *      FLT_MON_FAIL is active.
+ * @llr LLR-FCS-CAS-842 FMS GA STRAIGHT shall be on while FLT_FMS_GA_STRAIGHT is active.
+ * @llr LLR-FCS-CAS-850 For each engine n (fault detail n - 1): ENG n FUEL REV shall be on while
+ *      FLT_ECU_FUEL_REV is active, ENG n REV FAIL while FLT_ECU_REV_FAIL is, ENG n REV UNTESTED
+ *      while FLT_ECU_REV_UNTESTED is, and ENG n ECU while FLT_ECU_CHANNEL is active, or
+ *      FLT_ECU_NO_LANE is active and BACKUP FCS is not on.
  * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD is active (its latch
  *      already covers an obstacle left out of the map, FLT_VIS_FULL), VISION FAIL while
  *      FLT_VIS_FAIL is, and LIDAR FAIL while FLT_VIS_LIDAR is and FLT_VIS_NO_REPORT is not
@@ -816,7 +829,8 @@ static azos_bool eng_starting(azos_u8 st)
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
  *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331,
- *        HLR-FCS-352, HLR-FCS-361, HLR-FCS-363, HLR-FCS-450
+ *        HLR-FCS-342, HLR-FCS-352, HLR-FCS-361, HLR-FCS-363, HLR-FCS-402, HLR-FCS-403, HLR-FCS-404, HLR-FCS-405,
+ *        HLR-FCS-450
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -907,6 +921,15 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_BACKUP_DEGR] = fault_active(p2, FLT_BACKUP_DEGRADED, FCS_DETAIL_ANY) && !cond[CAS_BACKUP_FAIL];
     cond[CAS_MON_TRIP] = fault_active(p2, FLT_MON_TRIP, FCS_DETAIL_ANY);
     cond[CAS_MON_FAIL] = fault_active(p2, FLT_MON_FAIL, FCS_DETAIL_ANY);
+    cond[CAS_FMS_GA_STRAIGHT] = fault_active(p2, FLT_FMS_GA_STRAIGHT, FCS_DETAIL_ANY);
+    for (j = 0u; j < HAL_ENGINES; j++) {
+        /* "no lane heard" is folded into BACKUP FCS: its cause is already announced */
+        azos_bool no_lane = fault_active(p2, FLT_ECU_NO_LANE, j) && !cond[CAS_BACKUP_FCS];
+        cond[(azos_u8)CAS_ENG1_FUEL_REV + j] = fault_active(p2, FLT_ECU_FUEL_REV, j);
+        cond[(azos_u8)CAS_ENG1_REV_FAIL + j] = fault_active(p2, FLT_ECU_REV_FAIL, j);
+        cond[(azos_u8)CAS_ENG1_ECU + j] = fault_active(p2, FLT_ECU_CHANNEL, j) || no_lane;
+        cond[(azos_u8)CAS_ENG1_REV_UNTESTED + j] = fault_active(p2, FLT_ECU_REV_UNTESTED, j);
+    }
     cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY);
     cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
     cond[CAS_HGT_INVALID] = fault_active(p2, FLT_HGT_INVALID, FCS_DETAIL_ANY);

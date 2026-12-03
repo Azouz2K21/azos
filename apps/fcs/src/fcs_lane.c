@@ -346,8 +346,13 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "DEST FUEL LOW", CAS_CAUTION },
     { "OBSTACLE AHEAD", CAS_CAUTION },    { "VISION FAIL", CAS_CAUTION },
     { "MON TRIP", CAS_CAUTION },          { "MON FAIL", CAS_CAUTION },
+    { "FMS GA STRAIGHT", CAS_CAUTION },
     { "HEIGHT INVALID", CAS_CAUTION },
-    { "LIDAR FAIL", CAS_CAUTION }
+    { "LIDAR FAIL", CAS_CAUTION },
+    { "ENG 1 FUEL REV", CAS_CAUTION },    { "ENG 2 FUEL REV", CAS_CAUTION },
+    { "ENG 1 REV FAIL", CAS_CAUTION },    { "ENG 2 REV FAIL", CAS_CAUTION },
+    { "ENG 1 ECU", CAS_CAUTION },         { "ENG 2 ECU", CAS_CAUTION },
+    { "ENG 1 REV UNTESTED", CAS_ADVISORY }, { "ENG 2 REV UNTESTED", CAS_ADVISORY }
 };
 
 /**
@@ -364,8 +369,10 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
  * @llr LLR-FCS-CAS-813 The table shall hold BACKUP FCS DEGR as an advisory.
  * @llr LLR-FCS-CAS-841 The table shall hold MON TRIP and MON FAIL as cautions.
  * @llr LLR-FCS-CAS-353 The table shall hold HEIGHT INVALID as a caution.
+ * @llr LLR-FCS-CAS-851 The table shall hold ENG 1 and ENG 2 FUEL REV, REV FAIL and ECU as cautions
+ *      and ENG 1 and ENG 2 REV UNTESTED as advisories, in engine order.
  * @trace HLR-FCS-072, HLR-FCS-180, HLR-FCS-181, HLR-FCS-277, HLR-FCS-279, HLR-FCS-280, HLR-FCS-330, HLR-FCS-331,
- *        HLR-FCS-352, HLR-FCS-450
+ *        HLR-FCS-352, HLR-FCS-402, HLR-FCS-403, HLR-FCS-404, HLR-FCS-405, HLR-FCS-450
  */
 const fcs_cas_def_t *fcs_cas_table(void)
 {
