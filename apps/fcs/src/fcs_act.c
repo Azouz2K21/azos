@@ -153,7 +153,14 @@ static azos_u8 classify_lost(azos_u8 lane, azos_u8 a, const ccdl_cmd_msg_t rx[HA
  * @llr LLR-FCS-ACT-811 fcs_act_input shall also record, from the own channels whose status is
  *      fresh and intact: whether one is in backup mode (HAL_MCE_DISC_BACKUP), whether one hears
  *      the backup control unit (HAL_MCE_DISC_BK_LINK), and whether there is such a channel at all.
- * @trace HLR-FCS-171, HLR-FCS-172, HLR-HAL-062, HLR-FCS-279, HLR-FCS-280
+ * @llr LLR-FCS-ACT-812 A channel is known when its record is in an MCE state (TEST, STANDBY,
+ *      ENGAGED or FAILED): the own channels from this frame's status, the other lanes' from their
+ *      records of the frame before (NO_DATA without a fresh message, LLR-FCS-ACT-021). fcs_act_input
+ *      shall record, as bit actuator x FCS_ACT_BK_ID + lane, every known channel that does not hear
+ *      the backup control unit, and shall record that the backup is not heard (as when no own
+ *      channel hears it) when an actuator has no known channel that hears it. A channel that is
+ *      not known is neither recorded nor taken as hearing.
+ * @trace HLR-FCS-171, HLR-FCS-172, HLR-HAL-062, HLR-FCS-279, HLR-FCS-280, HLR-FCS-450
  */
 void fcs_act_input(fcs_act_p0_t *A, azos_u8 lane, const hal_act_fb_t *fb, const ccdl_cmd_msg_t rx[HAL_LANES],
                    const azos_bool fresh[HAL_LANES])
@@ -195,6 +202,25 @@ void fcs_act_input(fcs_act_p0_t *A, azos_u8 lane, const hal_act_fb_t *fb, const 
             A->bk_known = AZOS_TRUE;
             A->backup = A->backup || ((s->disc & HAL_MCE_DISC_BACKUP) != 0u);
             A->bk_link = A->bk_link || ((s->disc & HAL_MCE_DISC_BK_LINK) != 0u);
+        }
+    }
+    A->bk_deaf = 0u;
+    for (a = 0u; a < HAL_ACTS; a++) {
+        azos_bool hears = AZOS_FALSE;
+        azos_u8 j;
+        for (j = 0u; j < HAL_LANES; j++) {
+            const fcs_act_chan_t *c = &A->ch[a][j];
+            azos_bool known = (c->state >= FCS_CH_TEST) && (c->state <= FCS_CH_FAILED);
+            if (known && ((c->disc & HAL_MCE_DISC_BK_LINK) != 0u)) {
+                hears = AZOS_TRUE;
+            } else if (known) {
+                A->bk_deaf = (azos_u16)(A->bk_deaf | (azos_u16)(1u << ((a * FCS_ACT_BK_ID) + j)));
+            } else {
+                /* not known: neither deaf nor hearing */
+            }
+        }
+        if (!hears) {
+            A->bk_link = AZOS_FALSE; /* the backup cannot reach this actuator, as far as this lane knows */
         }
     }
 }

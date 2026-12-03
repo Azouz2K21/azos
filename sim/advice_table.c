@@ -841,48 +841,57 @@ static const advice_value_t k_value_84[] = { /* BACKUP FCS */
     { "NR", "fcs.nr", "%", ADVICE_LIMIT_MIN, (double)(HLT_NR_LOW) },
 };
 static const advice_cause_t k_cause_85[] = { /* BACKUP FCS FAIL */
+    { "bcu link_tail", "The backup unit cannot reach the tail servo: its link to it is open" },
+    { "bcu arith", "The backup unit failed its self-test again after a restart and has stopped" },
+    { "bcu clock", "The frame clock of the backup unit runs at the wrong rate" },
     { "bcu *", "The backup control unit has failed" },
 };
 static const advice_fault_ref_t k_fault_85[] = { /* BACKUP FCS FAIL */
     { (uint16_t)FLT_BACKUP_UNAVAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_fault_ref_t k_fault_86[] = { /* DEST FUEL LOW */
+static const advice_cause_t k_cause_86[] = { /* BACKUP FCS DEGR */
+    { "bcu link_tail_a", "One channel of the tail servo does not hear the backup unit" },
+};
+static const advice_fault_ref_t k_fault_86[] = { /* BACKUP FCS DEGR */
+    { (uint16_t)FLT_BACKUP_DEGRADED, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_87[] = { /* DEST FUEL LOW */
     { (uint16_t)FLT_FMS_FUEL_DEST, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_value_t k_value_86[] = { /* DEST FUEL LOW */
+static const advice_value_t k_value_87[] = { /* DEST FUEL LOW */
     { "FUEL", "fcs.fuel_qty", "kg", ADVICE_LIMIT_NONE, 0.0 },
     { "ENDURANCE", "fcs.fuel_endurance", "min", ADVICE_LIMIT_NONE, 0.0 },
 };
-static const advice_fault_ref_t k_fault_87[] = { /* OBSTACLE AHEAD */
+static const advice_fault_ref_t k_fault_88[] = { /* OBSTACLE AHEAD */
     { (uint16_t)FLT_VIS_AHEAD, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
     { (uint16_t)FLT_VIS_FULL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_fault_ref_t k_fault_88[] = { /* VISION FAIL */
+static const advice_fault_ref_t k_fault_89[] = { /* VISION FAIL */
     { (uint16_t)FLT_VIS_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_cause_t k_cause_89[] = { /* MON TRIP */
+static const advice_cause_t k_cause_90[] = { /* MON TRIP */
     { "common ramp", "All three lanes sent a runaway command: every monitor cut its lane off" },
 };
-static const advice_fault_ref_t k_fault_89[] = { /* MON TRIP */
+static const advice_fault_ref_t k_fault_90[] = { /* MON TRIP */
     { (uint16_t)FLT_MON_TRIP, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_cause_t k_cause_90[] = { /* MON FAIL */
+static const advice_cause_t k_cause_91[] = { /* MON FAIL */
     { "mon *", "A lane monitor has failed" },
 };
-static const advice_fault_ref_t k_fault_90[] = { /* MON FAIL */
+static const advice_fault_ref_t k_fault_91[] = { /* MON FAIL */
     { (uint16_t)FLT_MON_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_cause_t k_cause_91[] = { /* HEIGHT INVALID */
+static const advice_cause_t k_cause_92[] = { /* HEIGHT INVALID */
     { "bus ra * ncd", "The radar altimeters send no data (no track)" },
 };
-static const advice_fault_ref_t k_fault_91[] = { /* HEIGHT INVALID */
+static const advice_fault_ref_t k_fault_92[] = { /* HEIGHT INVALID */
     { (uint16_t)FLT_HGT_INVALID, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
     { (uint16_t)FLT_RA_NO_TRACK, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_value_t k_value_91[] = { /* HEIGHT INVALID */
+static const advice_value_t k_value_92[] = { /* HEIGHT INVALID */
     { "ALT", "fcs.alt", "m", ADVICE_LIMIT_NONE, 0.0 },
 };
-static const advice_fault_ref_t k_fault_92[] = { /* LIDAR FAIL */
+static const advice_fault_ref_t k_fault_93[] = { /* LIDAR FAIL */
     { (uint16_t)FLT_VIS_LIDAR, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
 
@@ -1313,43 +1322,48 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       "AZOS design: HLR-BCU-004, -005 and -009 (one law, rates only, latched until reset on the ground), HLR-FCS-279; docs/design/backup-fcs.md section 8 (how it flies); EHEST leaflet HE 11: land as soon as possible",
       k_cause_84, 3u, k_fault_84, 1u, k_value_84, 1u, NULL, 0u },
     { "BACKUP FCS FAIL", /* 85, caution */
-      "The backup control unit is not available: off, halted, not heard, a sensor failed, or it claims the servos.",
+      "The backup cannot take over: unit off, stopped, not heard or faulty, claims the servos, or cannot reach one.",
       { "Carry on: the flight computers fly the aircraft.", "Land as soon as practicable: there is no backup if the computers fail." }, 2u,
-      "AZOS design: HLR-FCS-280, FLT_BACKUP_UNAVAIL after HLT_PERSIST_BACKUP (1 s); docs/design/backup-fcs.md; EHEST leaflet HE 11: land as soon as practicable",
-      k_cause_85, 1u, k_fault_85, 1u, NULL, 0u, NULL, 0u },
-    { "DEST FUEL LOW", /* 86, caution */
+      "AZOS design: HLR-FCS-280, FLT_BACKUP_UNAVAIL after HLT_PERSIST_BACKUP (1 s); HLR-BCU-017 and -018; docs/design/backup-fcs.md sections 6 and 10; EHEST leaflet HE 11: land as soon as practicable",
+      k_cause_85, 4u, k_fault_85, 1u, NULL, 0u, NULL, 0u },
+    { "BACKUP FCS DEGR", /* 86, advisory */
+      "One servo channel does not hear the backup control unit; the backup can still fly the aircraft.",
+      { "On the ground: do not take off; have the backup link checked.", "In flight: carry on, the backup is still there if the flight computers fail.", "Report it after landing." }, 3u,
+      "AZOS design: HLR-FCS-450, FLT_BACKUP_DEGRADED after HLT_PERSIST_BACKUP (1 s), HLR-BCU-017; docs/design/backup-fcs.md section 6",
+      k_cause_86, 1u, k_fault_86, 1u, NULL, 0u, NULL, 0u },
+    { "DEST FUEL LOW", /* 87, caution */
       "In a mission the fuel left at the destination would be less than the 30 minute reserve.",
       { "The mission flies on: compare FUEL AT DEST with its reserve on the Mission card.", "Choose a nearer landing place that leaves the reserve in the tanks.", "Take over (any stick, pedal or lever input) and fly there." }, 3u,
       "AZOS design: LLR-FCS-FMS-270, LLR-FCS-FMS-271 (FMS_FUEL_RESERVE_S, FMS_FUEL_MS, FMS_FUEL_HYST); docs/design/mission-planning.md section 8 (the prediction, and the reserve of 14 CFR 91.167); EHEST leaflet HE 11: land as soon as practicable",
-      NULL, 0u, k_fault_86, 1u, k_value_86, 2u, NULL, 0u },
-    { "OBSTACLE AHEAD", /* 87, caution */
+      NULL, 0u, k_fault_87, 1u, k_value_87, 2u, NULL, 0u },
+    { "OBSTACLE AHEAD", /* 88, caution */
       "The cameras have found an obstacle on the track within 15 s, or the FMS is going round one they found.",
       { "In a mission: check that the FMS turns away, or stops in a hover.", "Flying by hand: turn or climb away from it now.", "Look for it on the MAP and in the CAMERA window." }, 3u,
       "AZOS design: HLR-FCS-305, HLR-FCS-306, HLR-FCS-307, FVS_AHEAD_S; docs/design/sensed-obstacles.md",
-      NULL, 0u, k_fault_87, 2u, NULL, 0u, NULL, 0u },
-    { "VISION FAIL", /* 88, caution */
+      NULL, 0u, k_fault_88, 2u, NULL, 0u, NULL, 0u },
+    { "VISION FAIL", /* 89, caution */
       "No usable obstacle report for 1 s: cameras and lidar cannot see, or the vision computer or its links failed.",
       { "Carry on: uploaded obstacles and those already found stay in the map.", "Keep clear of anything not on the map by eye; in a mission, watch the path ahead.", "Land as soon as practicable if you must fly low among unknown obstacles." }, 3u,
       "AZOS design: HLR-FCS-308, FVS_FAIL_MS; docs/design/sensed-obstacles.md; EHEST leaflet HE 11: land as soon as practicable",
-      NULL, 0u, k_fault_88, 1u, NULL, 0u, NULL, 0u },
-    { "MON TRIP", /* 89, caution */
+      NULL, 0u, k_fault_89, 1u, NULL, 0u, NULL, 0u },
+    { "MON TRIP", /* 90, caution */
       "A lane monitor found its lane's servo command out of the band a correct one stays in: lane cut off.",
       { "Carry on: the other lanes fly; with every lane cut off the backup unit flies.", "Fly gently and land as soon as practicable.", "On the ground: maintenance checks the lane, then MON RESET." }, 3u,
       "AZOS design: HLR-MON-008 and HLR-MON-010 (trip after 200 ms out of the band, latched until reset on the ground), HLR-FCS-330; docs/design/lane-monitor.md; EHEST leaflet HE 11: land as soon as practicable",
-      k_cause_89, 1u, k_fault_89, 1u, NULL, 0u, NULL, 0u },
-    { "MON FAIL", /* 90, caution */
+      k_cause_90, 1u, k_fault_90, 1u, NULL, 0u, NULL, 0u },
+    { "MON FAIL", /* 91, caution */
       "A lane monitor cannot check its lane: its sensors, servo link, clock or relay failed. The lane flies on.",
       { "Carry on: the flight computers fly the aircraft.", "Land as soon as practicable: a wrong command common to the lanes is not caught." }, 2u,
       "AZOS design: HLR-MON-014 (fail passive), HLR-FCS-331, HLT_PERSIST_MON (1 s); docs/design/lane-monitor.md; EHEST leaflet HE 11: land as soon as practicable",
-      k_cause_90, 1u, k_fault_90, 1u, NULL, 0u, NULL, 0u },
-    { "HEIGHT INVALID", /* 91, caution */
+      k_cause_91, 1u, k_fault_91, 1u, NULL, 0u, NULL, 0u },
+    { "HEIGHT INVALID", /* 92, caution */
       "No radar has a track and nothing shows you above 600 m: height above ground unknown.",
       { "Fly by the altimeter, the safe altitude and the view outside; climb if in doubt.", "No AUTO LAND: land by hand, or descend until the radar height comes back.", "A mission holds its hover at the landing point: take over to land." }, 3u,
       "AZOS design: HLR-FCS-351 (FNP_RA_OOR_MIN 600 m, FNP_HGT_PERSIST 2 s, FNP_HGT_HYST 20 m), HLR-FCS-353 (AUTO LAND not available); docs/design/control-law-design.md section 5.6; EHEST leaflet HE 11: continue flight",
-      k_cause_91, 1u, k_fault_91, 2u, k_value_91, 1u, NULL, 0u },
-    { "LIDAR FAIL", /* 92, caution */
+      k_cause_92, 1u, k_fault_92, 2u, k_value_92, 1u, NULL, 0u },
+    { "LIDAR FAIL", /* 93, caution */
       "The obstacle lidar has given no usable report for 1 s: failed, switched off, or limited by weather.",
       { "In daylight carry on: the cameras still look, but wires are seen later.", "At night, or with VISION FAIL also on: keep clear of anything not on the map by eye.", "Climb above known obstacles; land as soon as practicable if you must fly low." }, 3u,
       "AZOS design: HLR-FCS-361, FVS_FAIL_MS; docs/design/night-sensing.md; EHEST leaflet HE 11: land as soon as practicable",
-      NULL, 0u, k_fault_92, 1u, NULL, 0u, NULL, 0u },
+      NULL, 0u, k_fault_93, 1u, NULL, 0u, NULL, 0u },
 };

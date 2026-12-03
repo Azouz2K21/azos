@@ -431,6 +431,7 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_ACT_IBIT_STROKE", (double)(FCS_ACT_IBIT_STROKE), 0.30000001192092896, -1.0, 1.0, 1 },
     { "FCS_ACT_IBIT_TOL", (double)(FCS_ACT_IBIT_TOL), 0.10000000149011612, 0.0, 1.0, 1 },
     { "FCS_ACT_IBIT_PROGRESS", (double)(FCS_ACT_IBIT_PROGRESS), 80.0, 0.0, 100.0, 0 },
+    { "FCS_ACT_BK_ID", (double)(FCS_ACT_BK_ID), 4.0, 3.0, 4.0, 0 },
     { "FCS_BIT_PBIT_STEP_FRAMES", (double)(FCS_BIT_PBIT_STEP_FRAMES), 19.0, 1.0, 65535.0, 0 },
     { "FCS_BIT_PBIT_WAIT_FRAMES", (double)(FCS_BIT_PBIT_WAIT_FRAMES), 480.0, 1.0, 65535.0, 0 },
     { "FCS_BIT_CCDL_ALL", (double)(FCS_BIT_CCDL_ALL), 7.0, 1.0, 255.0, 0 },
@@ -554,7 +555,7 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_CAS_MAX", (double)(FCS_CAS_MAX), 16.0, 1.0, 16.0, 0 },
     { "FCS_FAULTS_MAX", (double)(FCS_FAULTS_MAX), 48.0, 1.0, 255.0, 0 },
     { "FCS_TLM_BACKUP_LINK", (double)(FCS_TLM_BACKUP_LINK), 2.0, 2.0, 2.0, 0 },
-    { "FCS_CBIT_PERSIST_MAX", (double)(FCS_CBIT_PERSIST_MAX), 16.0, 1.0, 255.0, 0 },
+    { "FCS_CBIT_PERSIST_MAX", (double)(FCS_CBIT_PERSIST_MAX), 20.0, 1.0, 255.0, 0 },
     { "FCS_LOG_PENDING_MAX", (double)(FCS_LOG_PENDING_MAX), 8.0, 1.0, 255.0, 0 },
     { "FCS_SCRUB_WORDS", (double)(FCS_SCRUB_WORDS), 16.0, 1.0, 65535.0, 0 },
     { "FCS_SLACK_MAX", (double)(FCS_SLACK_MAX), 2.0, 1.0, 8.0, 0 },
@@ -4657,6 +4658,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4565u
+#define PRM_ROWS 4566u
 
 #endif /* PARAMS_TABLE_H */

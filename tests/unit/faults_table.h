@@ -234,7 +234,8 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_PWR_REJOIN", (unsigned long)(FLT_PWR_REJOIN), 353ul, 2, "A lane re-engaged by itself after a power loss", "PWR REJOIN" },
     { "fcs", "FLT_PWR_REJOIN_LIMIT", (unsigned long)(FLT_PWR_REJOIN_LIMIT), 354ul, 2, "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure", "PWR REJOIN LIMIT" },
     { "fcs", "FLT_BACKUP_ACTIVE", (unsigned long)(FLT_BACKUP_ACTIVE), 360ul, 3, "The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode", "BACKUP ACTIVE" },
-    { "fcs", "FLT_BACKUP_UNAVAIL", (unsigned long)(FLT_BACKUP_UNAVAIL), 361ul, 2, "The backup control unit is not heard by the MCE channels of the lane for 1 s", "BACKUP UNAVAILABLE" },
+    { "fcs", "FLT_BACKUP_UNAVAIL", (unsigned long)(FLT_BACKUP_UNAVAIL), 361ul, 2, "The backup control unit is not heard by the MCE channels of the lane, or by any known channel of an actuator, for 1 s", "BACKUP UNAVAILABLE" },
+    { "fcs", "FLT_BACKUP_DEGRADED", (unsigned long)(FLT_BACKUP_DEGRADED), 430ul, 1, "One MCE channel does not hear the backup control unit for 1 s; the backup can still take over", "BACKUP LINK CHANNEL" },
     { "fcs", "FLT_MON_TRIP", (unsigned long)(FLT_MON_TRIP), 370ul, 2, "A lane monitor has tripped: the lane's command stayed outside its band and the lane is cut off", "MON TRIP" },
     { "fcs", "FLT_MON_FAIL", (unsigned long)(FLT_MON_FAIL), 371ul, 2, "A lane monitor is not able to check for 1 s: the lane has no protection against a common wrong command", "MON FAIL" },
     { "fcs", "FLT_ENGAGE_RB", (unsigned long)(FLT_ENGAGE_RB), 372ul, 1, "The engage relay of this lane reads other than the lane commands it: failed open, welded, or opened by a cause the lane does not know", "ENGAGE RELAY" },
@@ -482,6 +483,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 450u
+#define FAULT_ROWS 451u
 
 #endif /* FAULTS_TABLE_H */

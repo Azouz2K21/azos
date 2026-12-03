@@ -935,6 +935,374 @@ static void s_slower_pilot(void)
     }
 }
 
+/* ---- Review R1: the unit restarts, its self-test, its link, the hand-back ------------------- */
+
+/** What a restart of the unit by its watchdog showed. */
+typedef struct {
+    double t_back;  /**< From the failure to the unit engaged again and every actuator following it, s (< 0: never). */
+    double step;    /**< Largest |command of the unit - ram position| in the frame it engaged again, half strokes. */
+    double drift;   /**< Largest movement of a ram from the failure to that frame, half strokes. */
+    watch_t w;      /**< The aircraft over the watch. */
+} restart_t;
+
+/**
+ * Inject a failure of the unit and watch for s seconds. With rate (lever, stick forward, stick
+ * right, pedal: travel per second) the inceptors are moving all the while: a manoeuvre in progress.
+ */
+static void restart_watch(restart_t *r, const char *fault, double s, const double rate[4])
+{
+    double act0[HELI_ACTS], t0;
+    uint32_t n0 = W.bcu.n_restarts;
+    bool back = false;
+    int a;
+    memset(r, 0, sizeof(*r));
+    r->t_back = -1.0;
+    if (rate != NULL) {
+        double t = now();
+        while (now() - t < 0.3) { /* the rams are already moving when the unit stops */
+            W.ck.coll += rate[0] * DT;
+            W.ck.lon += rate[1] * DT;
+            W.ck.lat += rate[2] * DT;
+            W.ck.ped += rate[3] * DT;
+            step(NULL);
+        }
+    }
+    for (a = 0; a < HELI_ACTS; a++) act0[a] = W.heli.act[a];
+    watch_reset(&r->w);
+    cmd(fault);
+    t0 = now();
+    while (now() - t0 < s) {
+        if (rate != NULL && now() - t0 < 0.4) {
+            W.ck.coll += rate[0] * DT;
+            W.ck.lon += rate[1] * DT;
+            W.ck.lat += rate[2] * DT;
+            W.ck.ped += rate[3] * DT;
+        }
+        step(&r->w);
+        if (!back) {
+            for (a = 0; a < HELI_ACTS; a++) r->drift = fmax(r->drift, fabs(W.heli.act[a] - act0[a]));
+            if (W.bcu.n_restarts > n0 && W.bcu.restart_left == 0u && W.bcu.bcu.state == (uint8_t)BCU_ST_ENGAGED) {
+                back = true;
+                for (a = 0; a < HELI_ACTS; a++) {
+                    r->step = fmax(r->step, fabs((double)W.bcu.bcu.servo[a] / (double)BCU_Q15_ONE - W.heli.act[a]));
+                }
+            }
+        }
+        if (r->t_back < 0.0 && back && bcu_host_engaged(&W) && backup_has_actuators()) r->t_back = now() - t0;
+    }
+}
+
+static void say_restart(const char *what, const restart_t *r)
+{
+    if (!ut_listing()) {
+        printf("    %s: backup has the actuators again after %.0f ms, actuators not driven for %.0f ms, rams drifted %.4f, "
+               "command step %.4f; then %.2f deg attitude, %.2f deg heading, %.2f m height, %.1f deg/s\n",
+               what, r->t_back * 1000.0, r->w.undriven_s * 1000.0, r->drift, r->step, r->w.max_att, r->w.max_psi, r->w.max_alt,
+               r->w.max_rate);
+    }
+}
+
+/* Review findings R1-001 and R1-002 with the lanes, the unit, the MCE and the helicopter together. */
+/* @verifies HLR-BCU-016 HLR-BCU-010 HLR-BCU-018 LLR-BCU-ENG-007 LLR-BCU-ENG-011 LLR-BCU-LAW-005 LLR-BCU-LNK-012 */
+static void s_restart_engaged(void)
+{
+    static const phase_t phases[2] = { FP_HOVER, FP_CRUISE };
+    landing_t l;
+    restart_t r;
+    char what[96];
+    int p, by_switch;
+    for (p = 0; p < 2; p++) {
+        for (by_switch = 0; by_switch < 2; by_switch++) {
+            boot(phases[p]);
+            cmd(by_switch ? "bcu sw on" : "fault common halt");
+            fly(3.0, NULL);
+            UT_ASSERT(bcu_host_engaged(&W) && backup_channels() == HELI_ACTS * ACT_CH);
+            UT_ASSERT((W.bcu.bcu.by_pilot ? 1 : 0) == by_switch);
+            /* its processor stops once: its watchdog restarts it. Every channel waits, latched */
+            restart_watch(&r, "fault bcu upset", 3.0, NULL);
+            snprintf(what, sizeof(what), "unit restarts in the %s, engaged %s", k_phase[phases[p]],
+                     by_switch ? "by the switch (still closed)" : "by itself");
+            say_restart(what, &r);
+            UT_EQ(W.bcu.n_restarts, 1u);
+            /* taken back: 15 ms for the watchdog, 100 ms of reset, then 50 ms (by itself) or 20 ms
+               (the switch) */
+            UT_ASSERT(r.t_back > 0.0 && r.t_back < (by_switch ? 0.160 : 0.190));
+            UT_ASSERT(r.w.undriven_s < (by_switch ? 0.130 : 0.160));
+            UT_ASSERT(W.bcu.bcu.resumed && bcu_fault_active(&W.bcu.bcu, BCU_FLT_ENGAGE_RESUME));
+            UT_ASSERT((W.bcu.bcu.by_pilot ? 1 : 0) == by_switch);
+            UT_ASSERT(bcu_fault_active(&W.bcu.bcu, BCU_FLT_RESTART) && (W.bcu.io.dout & BCU_DOUT_FAULT) == 0u);
+            UT_EQ(backup_channels(), HELI_ACTS * ACT_CH);
+            /* its first commands are the rams where they are: no step (HLR-BCU-010) */
+            UT_ASSERT(r.step < 0.02);
+            UT_ASSERT(!r.w.crashed && r.w.max_att < 5.0 && r.w.max_rate < 15.0);
+            UT_ASSERT(W.annunc.master_warning); /* the warning is given again after the restart */
+        }
+    }
+    /* and the aircraft is landed afterwards (the cruise, by the switch) */
+    pilot_take();
+    fly(5.0, NULL);
+    land(&l, 150.0);
+    say_landing("landing from the cruise after a restart of the engaged unit", &l);
+    check_landing(&l);
+}
+
+/* The same with the rams moving, and a unit that restarts while it stands by. */
+/* @verifies HLR-BCU-016 HLR-BCU-010 LLR-BCU-ENG-011 LLR-BCU-LAW-005 LLR-BCU-INI-001 */
+static void s_restart_moving(void)
+{
+    static const double pull[4] = { 0.15, -0.20, 0.25, 0.20 }; /* lever up, stick aft and right, right pedal */
+    static const phase_t phases[2] = { FP_HOVER, FP_CRUISE };
+    restart_t r, base;
+    engage_t e;
+    char what[96];
+    int p;
+    for (p = 0; p < 2; p++) {
+        /* the manoeuvre without a restart first: what the inceptors alone do in the 3 s */
+        boot(phases[p]);
+        cmd("bcu sw on");
+        fly(3.0, NULL);
+        UT_ASSERT(bcu_host_engaged(&W));
+        restart_watch(&base, "bcu sw on", 3.0, pull);
+        boot(phases[p]);
+        cmd("bcu sw on");
+        fly(3.0, NULL);
+        restart_watch(&r, "fault bcu upset", 3.0, pull);
+        snprintf(what, sizeof(what), "unit restarts in the %s in a manoeuvre (inceptors moving)", k_phase[phases[p]]);
+        say_restart(what, &r);
+        if (!ut_listing()) {
+            printf("    the same manoeuvre without a restart: %.2f deg attitude, %.2f deg heading, %.2f m height, %.1f deg/s\n",
+                   base.w.max_att, base.w.max_psi, base.w.max_alt, base.w.max_rate);
+        }
+        UT_ASSERT(r.t_back > 0.0 && r.t_back < 0.160 && r.step < 0.02 && !r.w.crashed);
+        UT_EQ(backup_channels(), HELI_ACTS * ACT_CH);
+        /* what the pilot moved the inceptors while the unit was away (135 ms of the 700 ms) is not
+           flown: the unit takes the rams where they are. The manoeuvre comes out smaller, not larger */
+        UT_ASSERT(r.w.max_att < base.w.max_att + 1.0 && r.w.max_att > base.w.max_att - 10.0);
+    }
+    /* a unit that restarts while it stands by, the lanes flying; 1.5 s later the lanes halt. Its
+       trims were set in its first frame, so it engages without a step (before: they had followed
+       for 1.4 s of their 2.56 s, and the controls stepped by the rest) */
+    for (p = 0; p < 2; p++) {
+        boot(phases[p]);
+        cmd("fault bcu upset");
+        fly(1.5, NULL);
+        UT_ASSERT(W.bcu.n_restarts == 1u && W.bcu.bcu.armed && !bcu_host_engaged(&W) && engaged_lanes() == 3);
+        UT_ASSERT(!has_cas(0, CAS_BACKUP_FAIL)); /* back within the second: the crew is not told */
+        cmd("fault common halt");
+        engage_watch(&e, 2.0);
+        snprintf(what, sizeof(what), "lanes halt in the %s 1.5 s after the unit restarted in standby", k_phase[phases[p]]);
+        say_engage(what, &e);
+        UT_ASSERT(e.t_engage > 0.0 && e.t_engage < 0.100 && e.step < 0.02 && !e.w.crashed);
+        UT_ASSERT(e.w.max_att < 2.0);
+    }
+}
+
+/* Review finding R1-012: the self-test, and the restarts it may cause, bounded. */
+/* @verifies HLR-BCU-018 LLR-BCU-BIT-001 LLR-BCU-BIT-002 LLR-BCU-BIT-003 LLR-BCU-OUT-003 HLR-FCS-280 */
+static void s_selftest_restarts(void)
+{
+    restart_t r;
+    double t;
+    uint8_t tx;
+    int i;
+    /* standing by, one wrong answer: the unit stops itself, is restarted once, passes, stands by */
+    boot(FP_HOVER);
+    cmd("fault bcu arith1");
+    fly(1.5, NULL);
+    UT_ASSERT(W.bcu.n_restarts == 1u && !W.bcu.locked && W.bcu.bcu.armed && !W.bcu.bcu.halted);
+    UT_ASSERT(bcu_fault_active(&W.bcu.bcu, BCU_FLT_RESTART) && (W.bcu.io.dout & BCU_DOUT_FAULT) == 0u);
+    fly(1.0, NULL);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(!has_cas(i, CAS_BACKUP_FAIL) && !has_cas(i, CAS_BACKUP_DEGR));
+    /* a second one, any time later: no second restart. It stays stopped with its fault output
+       set, and the crew is told */
+    cmd("fault bcu arith1");
+    fly(3.0, NULL);
+    UT_ASSERT(W.bcu.n_restarts == 1u && W.bcu.locked && (W.bcu.io.dout & BCU_DOUT_FAULT) != 0u);
+    UT_ASSERT(strcmp(bcu_host_state(&W), "HALTED") == 0 && engaged_lanes() == 3 && !bcu_host_engaged(&W));
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(has_cas(i, CAS_BACKUP_FAIL));
+    /* standing by, a hard fault: one restart, the test fails again before a frame is sent, stopped.
+       No loop: one restart however long */
+    boot(FP_HOVER);
+    cmd("fault bcu arith");
+    t = now();
+    while (now() - t < 2.0 && !W.bcu.locked) step(NULL);
+    if (!ut_listing()) printf("    hard arithmetic fault in standby: stopped for good after %.0f ms and %u restart\n", (now() - t) * 1000.0, (unsigned)W.bcu.n_restarts);
+    UT_ASSERT(W.bcu.locked && W.bcu.n_restarts == 1u && now() - t < 0.200);
+    fly(10.0, NULL);
+    UT_ASSERT(W.bcu.n_restarts == 1u && W.bcu.io.tx_count == W.bcu.tx_seen && engaged_lanes() == 3 && backup_channels() == 0);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(has_cas(i, CAS_BACKUP_FAIL));
+    /* the frame clock 25 % slow: reported, the crew is told, the unit keeps running */
+    boot(FP_HOVER);
+    cmd("fault bcu clock");
+    fly(1.5, NULL);
+    UT_ASSERT(bcu_fault_active(&W.bcu.bcu, BCU_FLT_CLOCK) && !W.bcu.bcu.halted && W.bcu.n_restarts == 0u);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(has_cas(i, CAS_BACKUP_FAIL));
+    cmd("fault bcu none");
+    fly(2.0, NULL);
+    UT_ASSERT(!bcu_fault_active(&W.bcu.bcu, BCU_FLT_CLOCK) && !has_cas(0, CAS_BACKUP_FAIL));
+    /* engaged (three lanes halted), one wrong answer: stopped, restarted, the test passes, and the
+       actuators are taken back as after any restart */
+    boot(FP_HOVER);
+    cmd("fault common halt");
+    fly(3.0, NULL);
+    UT_ASSERT(bcu_host_engaged(&W));
+    restart_watch(&r, "fault bcu arith1", 3.0, NULL);
+    say_restart("wrong answer of the self-test in the hover, engaged", &r);
+    UT_ASSERT(W.bcu.n_restarts == 1u && r.t_back > 0.0 && r.t_back < 0.190 && r.step < 0.02 && !r.w.crashed);
+    UT_EQ(W.bcu.io.wdg_budget, BCU_RESTARTS_ENGAGED);
+    /* engaged, a hard fault: three restarts, each fails its test before a frame is sent; then
+       stopped. Every channel stays latched in backup mode and stands by: nothing drives the
+       actuators. This is the end of the redundancy, and it ends */
+    boot(FP_HOVER);
+    cmd("fault common halt");
+    fly(3.0, NULL);
+    UT_ASSERT(bcu_host_engaged(&W));
+    tx = W.bcu.io.tx_count;
+    cmd("fault bcu arith");
+    t = now();
+    while (now() - t < 2.0 && !W.bcu.locked) step(NULL);
+    if (!ut_listing()) printf("    hard arithmetic fault, engaged: stopped for good after %.0f ms and %u restarts\n", (now() - t) * 1000.0, (unsigned)W.bcu.n_restarts);
+    UT_ASSERT(W.bcu.locked && now() - t < 0.450);
+    UT_EQ(W.bcu.n_restarts, BCU_RESTARTS_ENGAGED);
+    UT_ASSERT((uint8_t)(W.bcu.io.tx_count - tx) <= 1u); /* no frame from a unit that failed its test */
+    fly(1.0, NULL);
+    UT_ASSERT(!bcu_host_engaged(&W) && backup_channels() == 0 && (W.bcu.io.dout & BCU_DOUT_FAULT) != 0u);
+    for (i = 0; i < HELI_ACTS; i++) UT_ASSERT(W.acts.u[i].ch[0].bk_mode && !act_driven(i));
+    UT_EQ(W.bcu.io.restarts, BCU_RESTARTS_ENGAGED);
+}
+
+/** True when the lane lists the message, for the three lanes or those of the mask. */
+static bool all_cas(unsigned lanes, int c)
+{
+    int i;
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        if ((lanes & (1u << i)) != 0u && !has_cas(i, c)) return false;
+    }
+    return true;
+}
+
+static bool any_cas(int c)
+{
+    return has_cas(0, c) || has_cas(1, c) || has_cas(2, c);
+}
+
+/* Review finding R1-008: the backup link open towards one channel, and towards an actuator. */
+/* @verifies HLR-BCU-017 HLR-FCS-280 HLR-FCS-450 LLR-BCU-LNK-014 LLR-FCS-ACT-812 LLR-FCS-HLT-811 LLR-FCS-HLT-812
+   LLR-FCS-CAS-812 LLR-FCS-CAS-813 LLR-FCS-CAS-814 LLR-FCS-CAS-010 */
+static void s_link_open(void)
+{
+    engage_t e;
+    double t, t_degr = -1.0, t_fail = -1.0;
+    bool both = false, gap = false;
+    int i;
+    /* one channel: an advisory in every lane after 1 s (each lane knows the other lanes' channels
+       from their records), no master caution, and not BACKUP FCS FAIL: the backup is still able.
+       The unit records which channel and stays available */
+    boot(FP_HOVER);
+    cmd("fault bcu link_tail_a");
+    fly(0.9, NULL);
+    UT_ASSERT(!any_cas(CAS_BACKUP_DEGR) && !any_cas(CAS_BACKUP_FAIL));
+    fly(0.6, NULL);
+    UT_ASSERT(all_cas(7u, CAS_BACKUP_DEGR) && !any_cas(CAS_BACKUP_FAIL));
+    UT_ASSERT(!W.annunc.master_caution && !W.annunc.master_warning);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(fault_on(i, FLT_BACKUP_DEGRADED) && !fault_on(i, FLT_BACKUP_UNAVAIL));
+    UT_ASSERT(bcu_fault_active(&W.bcu.bcu, BCU_FLT_LINK_CHAN) && !bcu_fault_active(&W.bcu.bcu, BCU_FLT_LINK_ACT));
+    UT_ASSERT((W.bcu.io.dout & BCU_DOUT_FAULT) == 0u && W.bcu.bcu.armed);
+    /* and it is: the lanes halt, the unit engages, the tail follows through its two other channels */
+    cmd("fault common halt");
+    engage_watch(&e, 2.0);
+    say_engage("three lanes halt with one tail channel deaf to the backup", &e);
+    UT_ASSERT(e.t_engage > 0.0 && e.t_engage < 0.100 && e.step < 0.02 && e.w.max_att < 1.0 && !e.w.crashed);
+    UT_EQ(backup_channels(), HELI_ACTS * ACT_CH - 1);
+    UT_ASSERT(!bcu_fault_active(&W.bcu.bcu, BCU_FLT_NO_CHANNEL));
+    /* it grows: one channel, then the whole branch to the tail. One message at a time: the
+       advisory until the caution, never both, never neither */
+    boot(FP_HOVER);
+    cmd("fault bcu link_tail_a");
+    t = now();
+    while (now() - t < 3.0) {
+        step(NULL);
+        if (t_degr < 0.0 && all_cas(7u, CAS_BACKUP_DEGR)) t_degr = now() - t;
+    }
+    cmd("fault bcu link_tail");
+    t = now();
+    while (now() - t < 3.0) {
+        step(NULL);
+        if (t_fail < 0.0 && all_cas(7u, CAS_BACKUP_FAIL)) t_fail = now() - t;
+        for (i = 0; i < (int)HAL_LANES; i++) {
+            both = both || (has_cas(i, CAS_BACKUP_DEGR) && has_cas(i, CAS_BACKUP_FAIL));
+            gap = gap || (!has_cas(i, CAS_BACKUP_DEGR) && !has_cas(i, CAS_BACKUP_FAIL));
+        }
+    }
+    if (!ut_listing()) {
+        printf("    backup link open to one tail channel: BACKUP FCS DEGR after %.2f s; to the whole tail: BACKUP FCS FAIL after %.2f s\n",
+               t_degr, t_fail);
+    }
+    UT_ASSERT(t_degr > 0.9 && t_degr < 1.5 && t_fail > 0.9 && t_fail < 1.5);
+    UT_ASSERT(!both && !gap);
+    UT_ASSERT(all_cas(7u, CAS_BACKUP_FAIL) && !any_cas(CAS_BACKUP_DEGR) && W.annunc.master_caution);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(fault_on(i, FLT_BACKUP_UNAVAIL) && !fault_on(i, FLT_BACKUP_DEGRADED));
+    UT_ASSERT(bcu_fault_active(&W.bcu.bcu, BCU_FLT_LINK_ACT) && (W.bcu.io.dout & BCU_DOUT_FAULT) != 0u);
+    UT_EQ(W.bcu.bcu.n_heard, HELI_ACTS * ACT_CH); /* every channel still answers: only the echo shows it */
+    /* mended: both messages go out */
+    cmd("fault bcu none");
+    fly(3.0, NULL);
+    UT_ASSERT(!any_cas(CAS_BACKUP_FAIL) && !any_cas(CAS_BACKUP_DEGR) && W.bcu.bcu.active == 0u);
+    /* one lane lost (halted: its MCE channels stay powered, but nobody knows what they hear).
+       No link failure: no message about the backup */
+    boot(FP_HOVER);
+    cmd("fault lane C halt");
+    fly(3.0, NULL);
+    UT_ASSERT(engaged_lanes() == 2 && !has_cas(0, CAS_BACKUP_FAIL) && !has_cas(0, CAS_BACKUP_DEGR) && !has_cas(1, CAS_BACKUP_DEGR));
+    /* lane A's tail channel deaf: lane B's still hears, the advisory */
+    cmd("fault bcu link_tail_a");
+    fly(1.5, NULL);
+    UT_ASSERT(all_cas(3u, CAS_BACKUP_DEGR) && !has_cas(0, CAS_BACKUP_FAIL) && !has_cas(1, CAS_BACKUP_FAIL));
+    /* lane B's too: no tail channel that a lane knows of hears the unit. Lane C's does, but not
+       knowing is not hearing: the caution (the unit itself, which hears lane C's channel follow,
+       still records two channels and stays available) */
+    W.acts.bk_open[HELI_ACTS - 1][1] = true;
+    fly(1.5, NULL);
+    UT_ASSERT(all_cas(3u, CAS_BACKUP_FAIL) && !has_cas(0, CAS_BACKUP_DEGR) && !has_cas(1, CAS_BACKUP_DEGR));
+    UT_ASSERT(bcu_fault_active(&W.bcu.bcu, BCU_FLT_LINK_CHAN) && (W.bcu.io.dout & BCU_DOUT_FAULT) == 0u);
+}
+
+/* Review finding R1-006: one channel misses the reset frames. */
+/* @verifies HLR-BCU-015 HLR-BCU-009 LLR-BCU-ENG-009 LLR-BCU-ENG-010 HLR-FCS-279 */
+static void s_reset_missed(void)
+{
+    double t;
+    world_init(&W, "");
+    memset(&P, 0, sizeof(P));
+    world_reset(&W, HELI_RESET_GROUND);
+    fly(15.0, NULL);
+    UT_ASSERT(W.heli.wow && engaged_lanes() == 3);
+    cmd("bcu sw on");
+    fly(1.0, NULL);
+    UT_ASSERT(bcu_host_engaged(&W) && backup_channels() == HELI_ACTS * ACT_CH && engaged_lanes() == 0);
+    cmd("bcu sw off");
+    /* BACKUP RESET; lane A's channel of the forward actuator hears nothing while the flag is sent */
+    cmd("bcu reset");
+    W.acts.bk_open[0][0] = true;
+    fly(0.7, NULL);
+    W.acts.bk_open[0][0] = false;
+    fly(1.5, NULL);
+    /* that channel is left latched and stands by; its lane sees it and stays out. The read-back
+       reports it, and the crew sees BACKUP FCS stay on (lane A) and BACKUP FCS FAIL come on */
+    UT_ASSERT(!bcu_host_engaged(&W) && W.acts.u[0].ch[0].bk_mode && backup_channels() == 0);
+    UT_ASSERT(bcu_fault_active(&W.bcu.bcu, BCU_FLT_HANDBACK) && (W.bcu.io.dout & BCU_DOUT_FAULT) != 0u);
+    UT_ASSERT(engaged_lanes() == 2 && !W.lane[0].relay && has_cas(0, CAS_BACKUP_FCS) && has_cas(1, CAS_BACKUP_FAIL));
+    /* BACKUP RESET again: the flag is sent again, the channel is freed, lane A engages, all clear */
+    cmd("bcu reset");
+    t = now();
+    while (now() - t < 10.0 && (W.acts.u[0].ch[0].bk_mode || engaged_lanes() < 3)) step(NULL);
+    if (!ut_listing()) printf("    second BACKUP RESET: the channel is free and three lanes are engaged after %.2f s\n", now() - t);
+    UT_ASSERT(!W.acts.u[0].ch[0].bk_mode && engaged_lanes() == 3 && !bcu_host_engaged(&W));
+    fly(3.0, NULL);
+    UT_ASSERT(!bcu_fault_active(&W.bcu.bcu, BCU_FLT_HANDBACK) && (W.bcu.io.dout & BCU_DOUT_FAULT) == 0u);
+    UT_ASSERT(!any_cas(CAS_BACKUP_FCS) && !any_cas(CAS_BACKUP_FAIL) && !any_cas(CAS_BACKUP_DEGR));
+}
+
 /* ---- Lane monitors (docs/design/lane-monitor.md) ---------------------------------------------- */
 
 /** Time the pilot needs to see a common wrong command and act: close the BACKUP FCS switch if
@@ -1256,6 +1624,11 @@ void suite_backup_scenarios(void)
         { "backup: power interrupts, essential bus lost, battery only", s_power },
         { "backup: how it flies: inceptors untouched, rough air", s_how_it_flies },
         { "backup: how it flies: a slower pilot", s_slower_pilot },
+        { "backup: the unit restarts while engaged, by itself and by the switch, hover and cruise", s_restart_engaged },
+        { "backup: the unit restarts in a manoeuvre, and in standby before the lanes halt", s_restart_moving },
+        { "backup: self-test, one restart in standby and three engaged, then stopped", s_selftest_restarts },
+        { "backup: link open to one channel (BACKUP FCS DEGR) and to an actuator (BACKUP FCS FAIL)", s_link_open },
+        { "backup: a channel misses the reset on the ground, read-back, BACKUP RESET again", s_reset_missed },
         { "backup: landings from the hover, the cruise and the approach with the engine control units governing",
           s_ecu_landings },
     };

@@ -52,7 +52,7 @@ static void power_up(bcu_host_t *h)
     software_start(h);
 }
 
-/** The injected opens of the backup link, as the actuator model takes them. */
+/** The injected opens of the backup link, given to the actuator model when the failure changes. */
 static void link_faults(world_t *w)
 {
     uint8_t k;
@@ -240,7 +240,6 @@ void bcu_host_step(world_t *w)
     }
     h->powered = on;
     act_sys_backup_switch(&w->acts, h->sw);
-    link_faults(w);
     if (h->reset_left > 0.0) {
         h->reset_left -= (double)WORLD_STEP_US * PHYS_S_PER_US;
     }
@@ -291,6 +290,7 @@ void bcu_host_fault_clear(world_t *w)
     bcu_host_t *h = &w->bcu;
     bool was_stopped = (h->fault == BCUF_HALT) || h->locked || h->bcu.halted;
     h->fault = BCUF_NONE;
+    link_faults(w);
     if (was_stopped && h->restart_left == 0u) {
         power_up(h); /* the failure removed (the unit repaired): it starts as at power-up */
     }
@@ -311,6 +311,7 @@ bool bcu_host_command(world_t *w, char **tok, int n, int first)
             bcu_host_fault_clear(w);
         } else {
             h->fault = (uint8_t)i;
+            link_faults(w);
             if (i == BCUF_ARITH || i == BCUF_ARITH_ONCE) {
                 h->bcu.kat = &k_wrong_kat; /* found by the known-answer test of the next frame */
             }

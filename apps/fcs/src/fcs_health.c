@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "fcs_act.h"
+#include "fcs_act_params.h"
 #include "fcs_ccdl.h"
 #include "fcs_drivetrain.h"
 #include "fcs_fault_log.h"
@@ -22,6 +23,7 @@ enum {
     PS_BACKUP_LINK,
     PS_MON_A, PS_MON_B, PS_MON_C, /* one counter per lane's monitor */
     PS_RELAY,                     /* this lane's engage relay read-back */
+    PS_BACKUP_DEGR,               /* an MCE channel that does not hear the backup control unit */
     PS_COUNT
 };
 
@@ -32,7 +34,7 @@ static const azos_u16 k_persist[PS_COUNT] = {
     HLT_PERSIST_HYD, HLT_PERSIST_HYD, HLT_PERSIST_POWER, HLT_PERSIST_NR_LOW, HLT_PERSIST_NR_HIGH,
     HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT,
     HLT_PERSIST_POWER, HLT_PERSIST_POWER, HLT_PERSIST_BACKUP, HLT_PERSIST_MON, HLT_PERSIST_MON, HLT_PERSIST_MON,
-    HLT_PERSIST_RELAY
+    HLT_PERSIST_RELAY, HLT_PERSIST_BACKUP
 };
 
 /**
@@ -614,8 +616,14 @@ static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
  *      shall set the actuator fault of that servo.
  * @llr LLR-FCS-HLT-811 With FCS status available, FLT_BACKUP_ACTIVE (detail: this lane) shall be
  *      set while an own MCE channel is in backup mode, and FLT_BACKUP_UNAVAIL (detail: this lane)
- *      when for HLT_PERSIST_BACKUP (1 s) the own channels have a fresh status, none hears the
- *      backup control unit and none is in backup mode.
+ *      when for HLT_PERSIST_BACKUP (1 s) the own channels have a fresh status, none is in backup
+ *      mode, and the backup is not heard: by none of them, or by no known channel of an actuator
+ *      (LLR-FCS-ACT-812).
+ * @llr LLR-FCS-HLT-812 With FCS status available, FLT_BACKUP_DEGRADED (detail: actuator x
+ *      FCS_ACT_BK_ID + lane of the channel) shall be set for each known MCE channel that does not
+ *      hear the backup control unit (LLR-FCS-ACT-812) once, for HLT_PERSIST_BACKUP (1 s), the own
+ *      channels have had a fresh status, none in backup mode, and there has been such a channel;
+ *      it shall not be set while FLT_BACKUP_UNAVAIL is active.
  * @llr LLR-FCS-HLT-010 With the rotor above HLT_HYD_DRIVEN_NR, a hydraulic system below
  *      HLT_HYD_LOW_BAR for 0.2 s shall set its fault. The lane power faults shall be reported by
  *      pwr_faults and the electrical power system faults by fcs_elec_cbit.
@@ -640,7 +648,7 @@ static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
  *      (mon_faults) and the read-back of this lane's engage relay (relay_faults).
  * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197,
  *        HLR-FCS-211, HLR-FCS-213, HLR-FCS-270, HLR-FCS-275, HLR-FCS-279, HLR-FCS-280, HLR-FCS-330,
- *        HLR-FCS-331, HLR-FCS-337
+ *        HLR-FCS-331, HLR-FCS-337, HLR-FCS-450
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -698,6 +706,14 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_BACKUP_ACTIVE, l->lane, s->backup_active);
         FCS_FAULT_IF(p2, FLT_BACKUP_UNAVAIL, l->lane,
                      persist(p2, PS_BACKUP_LINK, s->backup_known && !s->backup_link && !s->backup_active));
+        {
+            /* one channel deaf is a loss of redundancy, told apart from the loss of the backup */
+            azos_bool degr = persist(p2, PS_BACKUP_DEGR, s->backup_known && !s->backup_active && (s->backup_deaf != 0u)) &&
+                             !fault_active(p2, FLT_BACKUP_UNAVAIL, FCS_DETAIL_ANY);
+            for (a = 0u; a < (azos_u8)(HAL_ACTS * FCS_ACT_BK_ID); a++) {
+                FCS_FAULT_IF(p2, FLT_BACKUP_DEGRADED, a, degr && ((s->backup_deaf & (azos_u16)(1u << a)) != 0u));
+            }
+        }
         FCS_FAULT_IF(p2, FLT_NR_LOW, 0u, persist(p2, PS_NR_LOW, !s->on_ground && (s->nr < nr_low)));
         FCS_FAULT_IF(p2, FLT_NR_HIGH, 0u, persist(p2, PS_NR_HIGH, s->nr > HLT_NR_HIGH));
         FCS_FAULT_IF(p2, FLT_LAW_DEGRADED, 0u, s->law == (azos_u8)LAW_DEGRADED);
@@ -779,6 +795,8 @@ static azos_bool eng_starting(azos_u8 st)
  *      while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
  * @llr LLR-FCS-CAS-812 BACKUP FCS shall be on while FLT_BACKUP_ACTIVE is active and BACKUP FCS FAIL
  *      while FLT_BACKUP_UNAVAIL is active.
+ * @llr LLR-FCS-CAS-814 BACKUP FCS DEGR shall be on while FLT_BACKUP_DEGRADED is active with any
+ *      detail and BACKUP FCS FAIL is not on.
  * @llr LLR-FCS-CAS-840 MON TRIP shall be on while FLT_MON_TRIP is active and MON FAIL while
  *      FLT_MON_FAIL is active.
  * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD is active (its latch
@@ -798,7 +816,7 @@ static azos_bool eng_starting(azos_u8 st)
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
  *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331,
- *        HLR-FCS-352, HLR-FCS-361, HLR-FCS-363
+ *        HLR-FCS-352, HLR-FCS-361, HLR-FCS-363, HLR-FCS-450
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -886,6 +904,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     }
     cond[CAS_BACKUP_FCS] = fault_active(p2, FLT_BACKUP_ACTIVE, FCS_DETAIL_ANY);
     cond[CAS_BACKUP_FAIL] = fault_active(p2, FLT_BACKUP_UNAVAIL, FCS_DETAIL_ANY);
+    cond[CAS_BACKUP_DEGR] = fault_active(p2, FLT_BACKUP_DEGRADED, FCS_DETAIL_ANY) && !cond[CAS_BACKUP_FAIL];
     cond[CAS_MON_TRIP] = fault_active(p2, FLT_MON_TRIP, FCS_DETAIL_ANY);
     cond[CAS_MON_FAIL] = fault_active(p2, FLT_MON_FAIL, FCS_DETAIL_ANY);
     cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY);
@@ -902,8 +921,9 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
  *      the ground or without FCS status; for FCC FAULT LOGGED in flight, in maintenance mode or
  *      without FCS status; for LIDAR FAIL while FLT_VIS_NO_REPORT is active (no report of the
  *      vision computer is voted: the lidar's state is not known and VISION FAIL tells the crew);
- *      and false otherwise.
- * @trace HLR-FCS-073, HLR-FCS-363
+ *      for BACKUP FCS DEGR while FLT_BACKUP_UNAVAIL is active (BACKUP FCS FAIL tells the crew: one
+ *      message for the backup at a time); and false otherwise.
+ * @trace HLR-FCS-073, HLR-FCS-363, HLR-FCS-450
  */
 static azos_bool cas_inhibited(const fcs_lane_t *l, const fcs_p2_t *p2, azos_u8 c)
 {
@@ -918,6 +938,8 @@ static azos_bool cas_inhibited(const fcs_lane_t *l, const fcs_p2_t *p2, azos_u8 
         inh = !p2->fcs_ok || !s->on_ground || p2->maint;
     } else if (c == (azos_u8)CAS_LIDAR_FAIL) {
         inh = fault_active(p2, FLT_VIS_NO_REPORT, FCS_DETAIL_ANY);
+    } else if (c == (azos_u8)CAS_BACKUP_DEGR) {
+        inh = fault_active(p2, FLT_BACKUP_UNAVAIL, FCS_DETAIL_ANY);
     } else {
         /* no inhibition */
     }

@@ -674,6 +674,7 @@ static void publish(fcs_lane_t *l)
     s.pwr_last_frames = p0->pwr.last_frames;
     s.backup_active = p0->act.backup;
     s.backup_link = p0->act.bk_link;
+    s.backup_deaf = p0->act.bk_deaf;
     s.backup_known = p0->act.bk_known;
     s.nr = p0->v.nr;
     s.on_ground = p0->v.wow;
