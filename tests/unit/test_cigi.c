@@ -2473,7 +2473,8 @@ static void run_frames(ig_host_t *ig, frame_t *f, double *t, uint32_t frames, ig
     }
 }
 
-/** Obstacles and the destination marker to the IG (docs/icd/cigi-ig.md, "Obstacles"). */
+/** Obstacles and the destination marker to the IG (docs/icd/cigi-ig.md, "Obstacles"); a wire goes
+    as the others, with shape 4. */
 static void t_obstacles(void)
 {
     static ig_host_t ig;
@@ -2575,6 +2576,269 @@ static void t_obstacles(void)
     W.obs.up_id[0] = W.obs.o[0].id;
     run_frames(&ig, &f, &t, 6u, &v);
     UT_EQ(v.set.data[IG_WORD_C], (uint32_t)W.obs.o[0].id);
+    /* a wire (shape 4), for the image generator to draw: its half span, its radius as the half
+       width, its diameter as the height, not on the ground, hidden from the flight computers */
+    UT_ASSERT(sim_command(&W, "obs add wire n1=300 e1=-100 n2=300 e2=100 height=40 hidden=1"));
+    UT_EQ(W.obs.n, 2u);
+    memset(&v, 0, sizeof(v));
+    run_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    o = &W.obs.o[1];
+    UT_EQ(o->shape, (uint8_t)OBS_SHAPE_WIRE);
+    UT_EQ(v.ent[1].state, CIGI_ENTITY_ACTIVE);
+    UT_EQ(v.ent[1].entity_type, IG_OBST_TYPE_BASE + (uint32_t)OBS_SHAPE_WIRE);
+    UT_NEAR(v.ent[1].alt, ig.origin.elev + o->bottom, 1e-6);
+    UT_NEAR(o->top - o->bottom, OBS_WIRE_DIA_M, 1e-9);
+    UT_EQ(v.shape[1].component_state, (uint32_t)OBS_SHAPE_WIRE);
+    UT_NEAR(cigi_float_from_word(v.shape[1].data[IG_WORD_A]), 100.0, 1e-4);
+    UT_NEAR(cigi_float_from_word(v.shape[1].data[IG_WORD_B]), 0.5 * OBS_WIRE_DIA_M, 1e-6);
+    UT_NEAR(cigi_float_from_word(v.shape[1].data[IG_WORD_C]), OBS_WIRE_DIA_M, 1e-6);
+    UT_EQ(v.shape[1].data[IG_WORD_D], IG_OBST_FLAG_HIDDEN);
+    UT_EQ(v.set.data[IG_WORD_B], 2u);
+}
+
+/** What the IG has of the route, the vision camera and the sensed boxes after some frames. */
+typedef struct {
+    cigi_component_ctrl_t hdr, cam, press, vis;
+    cigi_component_ctrl_t pt[PLN_PATH_MAX];
+    cigi_entity_ctrl_t box[HAL_VIS_OBST_MAX];
+    cigi_component_ctrl_t shape[HAL_VIS_OBST_MAX];
+    uint32_t n_pt;   /* route point components seen */
+} ig_route_view_t;
+
+static void route_frames(ig_host_t *ig, frame_t *f, double *t, uint32_t frames, ig_route_view_t *v)
+{
+    uint8_t buf[IG_MSG_MAX_BYTES];
+    uint32_t i, k;
+    int j;
+    for (i = 0; i < frames; i++) {
+        size_t n = ig_host_build_frame(ig, &W, *t, buf, sizeof(buf));
+        *t += 1.0 / 60.0;
+        UT_ASSERT(!ig->frame_overflow);
+        decode_frame(buf, n, f);
+        UT_ASSERT(f->n_comp <= 64);
+        for (j = 0; j < f->n_comp && j < 64; j++) {
+            const cigi_component_ctrl_t *c = &f->comp[j];
+            if (c->component_class == CIGI_CLASS_SYSTEM && c->component_id == IG_COMP_SYS_ROUTE) v->hdr = *c;
+            if (c->component_class == CIGI_CLASS_SYSTEM && c->component_id == IG_COMP_SYS_VISION) v->vis = *c;
+            if (c->component_class == CIGI_CLASS_SYSTEM && c->component_id == IG_COMP_SYS_ROUTE_PT && c->instance_id < PLN_PATH_MAX) {
+                v->pt[c->instance_id] = *c;
+                v->n_pt++;
+            }
+            if (c->component_class == CIGI_CLASS_VIEW && c->instance_id == IG_VISCAM_VIEW_ID) {
+                if (c->component_id == IG_COMP_VIEW_VISCAM) v->cam = *c;
+                if (c->component_id == IG_COMP_VIEW_VISCAM_PRESS) v->press = *c;
+            }
+            if (c->component_class == CIGI_CLASS_ENTITY && c->component_id == IG_COMP_SENSED_BOX &&
+                c->instance_id >= IG_SENSED_ENTITY_BASE && c->instance_id < IG_SENSED_ENTITY_BASE + HAL_VIS_OBST_MAX) {
+                v->shape[c->instance_id - IG_SENSED_ENTITY_BASE] = *c;
+            }
+        }
+        for (k = 0; k < HAL_VIS_OBST_MAX; k++) {
+            const cigi_entity_ctrl_t *e = find_entity(f, IG_SENSED_ENTITY_BASE + k);
+            if (e != NULL) v->box[k] = *e;
+        }
+    }
+}
+
+/** The FMS's path in every lane's telemetry (one page). */
+static void set_path(uint32_t crc, uint8_t state, uint8_t leg, uint8_t flags, const fcs_plan_pt_t *pts, uint8_t n)
+{
+    uint32_t k, i;
+    for (k = 0; k < HAL_LANES; k++) {
+        fcs_fms_tlm_t *t = &W.lane[k].tlm.fcs.fms;
+        W.lane[k].tlm_ok = true;
+        W.lane[k].run = LP_RUNNING;
+        t->route_id = 7u;
+        t->phase = (uint8_t)FMS_CRUISE;
+        t->path_crc = crc;
+        t->path_state = state;
+        t->path_n = n;
+        t->path_leg = leg;
+        t->flags = flags;
+        t->page = 0u;
+        memset(t->pg, 0, sizeof(t->pg));
+        for (i = 0; i < n && i < PLN_TLM_PAGE; i++) t->pg[i] = pts[i];
+    }
+}
+
+/** Point k of the route as the IG has it, against the FMS's point p (frame of the route's reference
+    point, which is the simulator's origin here), its route serial and altitude. */
+static void check_route_point(const ig_host_t *ig, const ig_route_view_t *v, uint32_t k, const fcs_plan_pt_t *p, uint32_t serial)
+{
+    double rlat = cigi_double_from_words(v->hdr.data[IG_WORD_A], v->hdr.data[IG_WORD_B]);
+    double rlon = cigi_double_from_words(v->hdr.data[IG_WORD_C], v->hdr.data[IG_WORD_D]);
+    double lat, lon;
+    ig_geo_to_geo(&ig->origin, p->n, p->e, &lat, &lon);
+    UT_EQ(v->pt[k].instance_id, k);
+    UT_EQ(v->pt[k].component_state, 1u);
+    UT_EQ(v->pt[k].data[IG_WORD_F], serial);
+    UT_NEAR(rlat + cigi_float_from_word(v->pt[k].data[IG_WORD_A]), lat, 1e-7); /* 1 cm */
+    UT_NEAR(rlon + cigi_float_from_word(v->pt[k].data[IG_WORD_B]), lon, 1e-7);
+    UT_NEAR(cigi_float_from_word(v->pt[k].data[IG_WORD_C]), ig->origin.elev + 120.0 + p->alt - 100.0, 1e-3);
+    UT_EQ(v->pt[k].data[IG_WORD_E], (uint32_t)p->type | ((uint32_t)p->flags << IG_RPT_FLAGS_SHIFT) | ((uint32_t)p->wpt << IG_RPT_WPT_SHIFT));
+}
+
+/** The FMS route, the vision camera and its sensed obstacles to the IG (docs/icd/cigi-ig.md, "Route"
+    and "Vision camera"). */
+static void t_route_camera(void)
+{
+    static ig_host_t ig;
+    static frame_t f;
+    static ig_route_view_t v;
+    static const fcs_plan_pt_t path[4] = {
+        { 0.0f, 0.0f, 0.0f, 0.0f, (uint8_t)HAL_WPT_FLYBY, (uint8_t)PLN_F_START, 0u, 0u },
+        { 1000.0f, 0.0f, 150.0f, 30.0f, (uint8_t)HAL_WPT_FLYBY, 0u, 1u, 0u },
+        { 1000.0f, 1000.0f, 150.0f, 30.0f, (uint8_t)HAL_WPT_FLYBY, 0u, 2u, 0u },
+        { 2000.0f, 1000.0f, 0.0f, 10.0f, (uint8_t)HAL_WPT_LAND, (uint8_t)PLN_F_FINAL, 3u, 0u },
+    };
+    fcs_plan_pt_t round[5];
+    fcs_fms_turn_t turn;
+    hal_vis_report_t *r;
+    uint8_t in[128];
+    char json[IG_STATUS_JSON_MAX];
+    double t = 0.0, n, e, lat, lon, ground;
+    uint32_t k, serial;
+    size_t len;
+
+    world_init(&W, "");
+    W.geo_elev = 100.0; /* the simulator's zero 100 m above sea level, the route's field 120 m */
+    W.mis.up.ref.lat = world_geo_code(W.geo_lat);
+    W.mis.up.ref.lon = world_geo_code(W.geo_lon);
+    W.mis.up.ref_elev_cm = 12000;
+    ig_host_init(&ig);
+    ig.enabled = true;
+    /* no route: the route component, State 0, and no point */
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.hdr.component_id, IG_COMP_SYS_ROUTE);
+    UT_EQ(v.hdr.component_state, 0u);
+    UT_EQ(v.n_pt, 0u);
+    UT_EQ(v.cam.component_state, 0u); /* the cameras are off */
+    UT_EQ(v.press.data[IG_WORD_A], 0u);
+    /* the vision camera: the left camera's place, pitch, focal length and picture, powered */
+    W.cam.on = true;
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_ASSERT(same_component(&v.cam, g_comp_viscam, sizeof(g_comp_viscam)));
+    /* R3 and "ig camera": one press each */
+    ig.viscam_pad = 1u;
+    UT_ASSERT(ig_host_command(&ig, &W, "ig camera"));
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.press.data[IG_WORD_A], 2u);
+    /* a path of 4 points, the aircraft turning at point 1 towards point 2: every point at once */
+    set_path(0x1234u, (uint8_t)PATH_READY, 2u, (uint8_t)(FMS_F_ENGAGED | FMS_F_TURN), path, 4u);
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.hdr.component_state, 1u);
+    UT_EQ(v.hdr.data[IG_WORD_F], 4u | (2u << IG_ROUTE_ACTIVE_SHIFT) | ((uint32_t)PATH_READY << IG_ROUTE_STATE_SHIFT) |
+                                    ((IG_ROUTE_FLAG_ENGAGED | IG_ROUTE_FLAG_UNDERWAY | IG_ROUTE_FLAG_TURN) << IG_ROUTE_FLAGS_SHIFT));
+    serial = v.hdr.data[IG_WORD_E];
+    UT_NEAR(cigi_double_from_words(v.hdr.data[IG_WORD_A], v.hdr.data[IG_WORD_B]), ig.origin.lat, 1e-7);
+    UT_NEAR(cigi_double_from_words(v.hdr.data[IG_WORD_C], v.hdr.data[IG_WORD_D]), ig.origin.lon, 1e-7);
+    UT_ASSERT(v.n_pt >= 4u);
+    for (k = 0; k < 4u; k++) check_route_point(&ig, &v, k, &path[k], serial);
+    /* the fly-by turns: the FMS's plan at the leg's speed; none at the ends */
+    UT_ASSERT(fcs_fms_turn_plan(1.0f, 0.0f, 0.0f, 1.0f, 30.0f, 1000.0f, 1000.0f, &turn));
+    UT_ASSERT(turn.radius > 200.0f);
+    UT_NEAR(cigi_float_from_word(v.pt[1].data[IG_WORD_D]), turn.radius, 1e-3);
+    UT_NEAR(cigi_float_from_word(v.pt[2].data[IG_WORD_D]), turn.radius, 1e-3);
+    UT_EQ(v.pt[0].data[IG_WORD_D], 0u);
+    UT_EQ(v.pt[3].data[IG_WORD_D], 0u);
+    /* nothing changed: one point a frame in turn */
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.n_pt, IG_COMPONENT_EVERY * IG_ROUTE_FILL_STEADY);
+    UT_EQ(v.hdr.data[IG_WORD_E], serial);
+    /* a replan round a sensed obstacle: the last path, flagged, while the new one is planned; then
+       the new one under a new serial, every point at once */
+    set_path(0x1234u, (uint8_t)PATH_PLANNING, 2u, (uint8_t)FMS_F_ENGAGED, path, 4u);
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.hdr.data[IG_WORD_E], serial);
+    UT_ASSERT(((v.hdr.data[IG_WORD_F] >> IG_ROUTE_FLAGS_SHIFT) & IG_ROUTE_FLAG_REPLAN) != 0u);
+    round[0] = path[0];
+    round[1] = path[1];
+    round[2] = path[2];
+    round[2].n = 1100.0f;
+    round[2].e = 500.0f;
+    round[2].flags = (uint8_t)PLN_F_AVOID;
+    round[3] = path[2];
+    round[4] = path[3];
+    set_path(0x5678u, (uint8_t)PATH_READY, 2u, (uint8_t)FMS_F_ENGAGED, round, 5u);
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.hdr.data[IG_WORD_E], serial + 1u);
+    UT_EQ(v.hdr.data[IG_WORD_F] & IG_U8_MASK, 5u);
+    UT_EQ((v.hdr.data[IG_WORD_F] >> IG_ROUTE_FLAGS_SHIFT) & IG_ROUTE_FLAG_REPLAN, 0u);
+    for (k = 0; k < 5u; k++) check_route_point(&ig, &v, k, &round[k], serial + 1u);
+    /* a new IG origin: the points again, converted with it (they stay where the aircraft is drawn) */
+    UT_ASSERT(ig_host_command(&ig, &W, "ig origin 47.4638 -122.308 37.5"));
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.hdr.data[IG_WORD_E], serial + 2u);
+    for (k = 0; k < 5u; k++) check_route_point(&ig, &v, k, &round[k], serial + 2u);
+    /* no telemetry: no route */
+    for (k = 0; k < HAL_LANES; k++) W.lane[k].tlm_ok = false;
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_EQ(v.hdr.component_state, 0u);
+    UT_EQ(v.n_pt, 0u);
+    /* the vision computer's newest report: its status, and a sensed box per obstacle on the
+       simulator's ground, its length axis from true north */
+    W.vis.on = true;
+    r = &W.vis.link[1].rpt;
+    memset(r, 0, sizeof(*r));
+    r->status = 63u;
+    r->n = 1u;
+    r->count = 9u;
+    r->seq = 42u;
+    r->age_ms = 85u;
+    r->obst[0].id = 5u;
+    r->obst[0].conf = 80u;
+    r->obst[0].flags = (uint8_t)(HAL_VIS_OF_OPEN | HAL_VIS_OF_NEW);
+    r->obst[0].age = 1u;
+    r->obst[0].pos = world_geo(&W, 300.0, 200.0);
+    r->obst[0].half_len = 6.0f;
+    r->obst[0].half_wid = 4.0f;
+    r->obst[0].hdg_deg = 30.0f;
+    r->obst[0].top = (float)(W.geo_elev + world_ground(&W, 300.0, 200.0) + 30.0);
+    W.vis.link[1].rpt_us = 1000u;
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    UT_ASSERT(same_component(&v.vis, g_comp_vision, sizeof(g_comp_vision)));
+    UT_EQ(v.box[0].entity_id, IG_SENSED_ENTITY_BASE);
+    UT_EQ(v.box[0].state, CIGI_ENTITY_ACTIVE);
+    UT_EQ(v.box[0].entity_type, IG_SENSED_TYPE);
+    world_geo_local(&W, (double)r->obst[0].pos.lat * IG_DEG_PER_GEO_CODE, (double)r->obst[0].pos.lon * IG_DEG_PER_GEO_CODE, &n, &e);
+    ig_geo_to_geo(&ig.origin, n, e, &lat, &lon);
+    ground = world_ground(&W, n, e);
+    UT_NEAR(v.box[0].lat, lat, 1e-9);
+    UT_NEAR(v.box[0].lon, lon, 1e-9);
+    UT_NEAR(v.box[0].alt, ig.origin.elev + ground, 1e-6);
+    UT_EQ(v.shape[0].component_state, IG_SENSED_FLAG_OPEN | IG_SENSED_FLAG_NEW);
+    UT_NEAR(cigi_float_from_word(v.shape[0].data[IG_WORD_A]), 6.0, 1e-6);
+    UT_NEAR(cigi_float_from_word(v.shape[0].data[IG_WORD_B]), 4.0, 1e-6);
+    UT_NEAR(cigi_float_from_word(v.shape[0].data[IG_WORD_C]), 30.0, 1e-3);
+    UT_EQ(v.shape[0].data[IG_WORD_D], 5u | (80u << IG_SENSED_CONF_SHIFT) | (1u << IG_SENSED_AGE_SHIFT));
+    UT_EQ(v.shape[0].data[IG_WORD_E], 42u);
+    UT_EQ(v.box[1].entity_id, 0u); /* never used: never sent */
+    /* the next report has none: the box is destroyed */
+    r->n = 0u;
+    r->count = 10u;
+    W.vis.link[1].rpt_us = 2000u;
+    memset(&v, 0, sizeof(v));
+    route_frames(&ig, &f, &t, 2u, &v);
+    UT_EQ(v.box[0].state, CIGI_ENTITY_DESTROYED);
+    /* the IG's state: "Show route" on, the inset shown, 5 route points drawn */
+    ig.connected = true;
+    len = ig_state_message(in, sizeof(in), 4, IG_EVT_ROUTE_ON | IG_EVT_VISCAM_ON | (5u << IG_EVT_ROUTE_SHIFT), 0u, false, 0.0);
+    ig_host_receive(&ig, &W, in, len, t);
+    UT_ASSERT(ig.ig_route_on);
+    UT_ASSERT(ig.ig_viscam_on);
+    UT_EQ(ig.ig_route_drawn, 5u);
+    ig_host_status_json(&ig, &W, t, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"route\":5,\"route_on\":true,\"camera\":true") != NULL);
 }
 
 static void t_pilot_aids(void)
@@ -2772,6 +3036,7 @@ void suite_cigi(void)
         { "crash screen: the reason to the IG, its choices back", t_crash_screen },
         { "pilot aids: engine switches and autopilot modes to the IG, the menu's requests back", t_pilot_aids },
         { "obstacles: an entity and a shape per obstacle, kept in step; the destination marker; the proximity alert", t_obstacles },
+        { "route and vision camera: the FMS's path, its replans; the camera; the sensed boxes", t_route_camera },
     };
     (void)ut_run("Image generator link (CIGI 3.3)", cases, UT_COUNT(cases));
 }

@@ -1781,13 +1781,15 @@
  * in any test case, %.
  *
  * not a rating: no transient torque rating of these engines or of the transmission is in the
- * project's data, and the engine supplier is to give one. Taken from what the aircraft does today:
- * +7.62 % with the lanes' own engine control and +6.68 % with the units, for about 0.3 s, in a fast
- * pull to the soft stop at 30 deg C and 2500 m (design note section 10.5). A first figure of 3 %
- * was a guess that the aircraft has never met. Valid range 1 .. 15 %. Source: assumed:
+ * project's data, and the engine supplier is to give one. Set from the worst credible case of the
+ * sensitivity runs of the anticipation (HLR-ECU-023; design note section 10.6) plus 0.7 %: a
+ * full-lever step in the cruise with a torquemeter lag of 50 ms instead of the 20 ms assumed, +4.78
+ * % for 0.21 s above the band. As designed the suite stays under +1.2 %. It was 8 % (pull request
+ * 2: what the plain loop did on an ideal torque reading, +6.68 %; on the torquemeter now modelled
+ * that loop reached +8.5 % and +13.6 %). Valid range 1 .. 15 %. Source: assumed:
  * docs/design/assumed-data.md (engine control units). Status: assumed.
  */
-#define ECU_TQ_TRANS_PEAK 8.0f
+#define ECU_TQ_TRANS_PEAK 5.5f
 
 /**
  * Persistence of the failure detection (0.3 s), frames.

@@ -49,6 +49,7 @@ enum {
     PAD_ACT_GLANCE,    /**< D-pad left: glance at the panel and back (ground station cockpit view). */
     PAD_ACT_AP_NEXT,   /**< D-pad right: the next autopilot mode ("ap next", sim/commands.c). */
     PAD_ACT_BACKUP,    /**< Create [View] held: close the guarded BACKUP FCS switch (the hold is the guard). */
+    PAD_ACT_VISCAM,    /**< R3 (right stick click): show or hide the image generator's vision camera inset. */
     PAD_ACT_COUNT
 };
 

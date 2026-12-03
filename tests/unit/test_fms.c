@@ -692,6 +692,206 @@ static void t_fms_gates(void)
     UT_ASSERT(FMS_GATE_XT > 20.0f);
 }
 
+/** Go round once on final_route 9 (landing at 3000 m east): 600 m out, 40 m low. */
+static void ga_start(void)
+{
+    int n;
+    float h_path;
+    final_route(9u);
+    fms_reset();
+    put(0.0f, 500.0f, 0.0f, 30.0f);
+    g_in.alt = 100.0f;
+    steps(1);
+    g_in.engaged = true;
+    steps(1);
+    put(0.0f, 1001.0f, 0.0f, 30.0f);
+    steps(1);
+    h_path = fcs_fms_app_height(600.0f);
+    put(0.0f, 2400.0f, 0.0f, fcs_fms_app_speed(600.0f));
+    g_in.alt = h_path - 40.0f;
+    g_in.agl = g_in.alt;
+    for (n = 0; n < (int)FMS_STEPS(FMS_GATE_MS) + 4 && g_f.phase != FMS_GO_AROUND; n++) steps(1);
+}
+
+/** Fly one step at a point of the racetrack (heading given as a unit vector, 35 m/s). */
+static void ga_put(float n, float e, float un, float ue)
+{
+    put(n, e, 35.0f * un, 35.0f * ue);
+    steps(1);
+}
+
+/* The landing point's minimum safe altitude is the go-around terrain minimum. A route with a wrong
+   one under a correct CRC is refused only where any declared minimum is: out of FMS_ALT_MIN to
+   FMS_ALT_MAX. In range it is loaded whatever the approach's altitudes (the approach is not held
+   to a minimum), and it only sets the go-around's terrain minimum. */
+/* @verifies HLR-FCS-343 HLR-FCS-252 LLR-FCS-FMS-286 */
+static void t_fms_ga_msa_values(void)
+{
+    static const struct {
+        int32_t cm;
+        bool ok;
+    } v[] = {
+        { HAL_ROUTE_MSA_NONE, true }, { -50000, true }, { -50001, false }, { 0, true },
+        { 15000, true },              { 300000, true }, { 600000, true },  { 600001, false },
+        { 700000, false },            { INT32_MAX, false }, { INT32_MIN + 1, false },
+    };
+    uint8_t bad;
+    size_t k;
+    for (k = 0u; k < sizeof(v) / sizeof(v[0]); k++) {
+        fcs_route_stat_t st;
+        final_route(5u);
+        g_r.wpt[1].msa_cm = v[k].cm;
+        r_seal();
+        bad = 0xFFu;
+        st = fcs_fms_route_check(&g_r, &bad);
+        if (v[k].ok) {
+            UT_EQ(st, ROUTE_OK);
+            g_f.up = g_r;
+            fcs_fms_route_msa(&g_f);
+            UT_EQ(g_f.ga_tmin_ok, v[k].cm != HAL_ROUTE_MSA_NONE);
+            UT_NEAR(g_f.ga_tmin, (v[k].cm != HAL_ROUTE_MSA_NONE) ? (double)v[k].cm * 0.01 : 0.0, 1e-3);
+            UT_ASSERT(!g_f.msa_ok[1]); /* not an en-route minimum */
+        } else {
+            UT_EQ(st, ROUTE_E_VALUE);
+            UT_EQ(bad, 1);
+        }
+        /* the same value on an en-route waypoint below it is refused or not alike */
+        final_route(5u);
+        g_r.wpt[0].alt_cm = 600000;
+        g_r.wpt[0].msa_cm = v[k].cm;
+        r_seal();
+        st = fcs_fms_route_check(&g_r, &bad);
+        UT_EQ(st == ROUTE_E_VALUE, !v[k].ok);
+    }
+    /* a corrupted minimum: the CRC refuses it before any value is looked at */
+    final_route(5u);
+    g_r.wpt[1].msa_cm = 15000;
+    r_seal();
+    g_r.wpt[1].msa_cm = 15100;
+    UT_EQ(fcs_fms_route_check(&g_r, &bad), ROUTE_E_CRC);
+}
+
+/* @verifies HLR-FCS-129 HLR-FCS-340 LLR-FCS-FMS-024 LLR-FCS-FMS-035 LLR-FCS-FMS-287 LLR-FCS-FMS-288
+ *           LLR-FCS-FMS-289 LLR-FCS-FMS-290 LLR-FCS-FMS-291 LLR-FCS-FMS-293 LLR-FCS-FMS-294 LLR-FCS-FMS-295
+ *           LLR-FCS-FMS-296 LLR-FCS-FMS-027 LLR-FCS-FMS-031 LLR-FCS-FMS-019 LLR-FCS-FMS-045 LLR-FCS-FMS-046
+ *           LLR-FCS-FMS-028 */
+static void t_fms_ga_racetrack(void)
+{
+    float r = fcs_fms_ga_radius(0.0f);
+    float be;
+    float half = 3.14159265f * r;
+    int n;
+    ga_start();
+    UT_EQ(g_f.phase, FMS_GO_AROUND);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_CLIMB);
+    UT_NEAR(g_f.ga_r, r, 0.01);
+    be = 2400.0f + g_f.ga_len;
+    UT_ASSERT(g_f.ga_len > 500.0f && g_f.ga_len < PLN_GA_LEN);
+    steps(1);
+    UT_NEAR(g_f.tlm.spd_tgt, FMS_MA_SPD, 1e-3);
+    UT_NEAR(g_f.cmd.alt_tgt, FMS_MA_HGT, 1e-3);
+    UT_ASSERT((g_f.tlm.flags & FMS_F_FIX) != 0u);
+    UT_ASSERT((g_f.tlm.flags2 & FMS_F2_GA_NO_TERR) != 0u); /* the route declares no minimum */
+    UT_ASSERT((g_f.tlm.flags2 & (FMS_F2_GA_LEFT | FMS_F2_GA_STRAIGHT | FMS_F2_GA_NEAR)) == 0u);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_GA_NO_TERRAIN)) != 0u);
+    /* the way left: the climb-out, two half circles, the outbound leg, then the fix's 3 km */
+    UT_NEAR(g_f.tlm.dtg, (be - 2400.0f) + half + be + half + 3000.0f, 2.0);
+    /* near the climb-out's end the reference point is round the first half circle: bank right */
+    for (n = 0; n < 40; n++) ga_put(0.0f, be - 20.0f, 0.0f, 1.0f);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_CLIMB);
+    UT_ASSERT(g_f.cmd.phi_cmd > 0.05f);
+    /* past it: the first half circle, at the fix speed */
+    ga_put(0.0f, be + 1.0f, 0.0f, 1.0f);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_TURN1);
+    UT_NEAR(g_f.tlm.spd_tgt, FMS_FIX_SPD, 1e-3);
+    ga_put(-r, be + r, -1.0f, 0.0f);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_TURN1);
+    UT_NEAR(g_f.tlm.xte, 0.0, 0.5);
+    UT_NEAR(g_f.tlm.dtg, (half / 2.0f) + be + half + 3000.0f, 3.0);
+    UT_NEAR(g_f.tlm.crs, 3.14159265, 0.01); /* south */
+    /* round by pi: the outbound leg */
+    ga_put(-2.0f * r, be - 1.0f, 0.0f, -1.0f);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_OUT);
+    ga_put(-2.0f * r, 2.0f, 0.0f, -1.0f);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_OUT);
+    ga_put(-2.0f * r, -1.0f, 0.0f, -1.0f);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_TURN2);
+    ga_put(-r, -r, 1.0f, 0.0f);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_TURN2);
+    UT_EQ(g_f.phase, FMS_GO_AROUND);
+    /* round by pi onto the final at the fix (3 km before the landing point): a new approach */
+    ga_put(0.0f, 5.0f, 0.0f, 1.0f);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_NONE);
+    UT_ASSERT(g_f.phase != FMS_GO_AROUND); /* CRUISE, then the en-route phase of the leg (here CLIMB: low) */
+    UT_ASSERT(g_f.reentry);
+    UT_ASSERT(!g_f.fix);
+    UT_NEAR(g_f.from_e, 0.0, 0.5);
+    UT_ASSERT((g_f.flt.active & ((1u << FMS_FLT_UNSTABLE) | (1u << FMS_FLT_GA_NO_TERRAIN))) == 0u);
+    UT_EQ(g_f.ga, 1);
+}
+
+/* @verifies HLR-FCS-129 HLR-FCS-342 LLR-FCS-FMS-034 LLR-FCS-FMS-035 LLR-FCS-FMS-292 LLR-FCS-FMS-039
+ *           LLR-FCS-FMS-027 LLR-FCS-FMS-031 LLR-FCS-FMS-046 */
+static void t_fms_ga_stops(void)
+{
+    float be;
+    ga_start();
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_CLIMB);
+    /* after an equalisation the go-around is planned again from here, not counted */
+    g_f.ga_seg = FMS_GA_SEG_NONE;
+    g_f.fin_un = 0.0f;
+    g_f.fin_ue = 0.0f; /* none kept: the final track of the path */
+    g_f.ga = 3u;
+    put(0.0f, 2500.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_EQ(g_f.ga, 3);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_CLIMB);
+    UT_NEAR(g_f.fin_ue, 1.0, 1e-4);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_GA_LIMIT)) != 0u);
+    be = 2500.0f + g_f.ga_len;
+    /* the last go-around stops at the climb-out's end */
+    put(0.0f, be - 5.0f, 0.0f, 5.0f);
+    steps(1);
+    UT_ASSERT(g_f.tlm.spd_tgt < 10.0f);
+    put(0.0f, be + 1.0f, 0.0f, 1.0f);
+    steps(1);
+    UT_ASSERT(g_f.ga_hold);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_NONE);
+    UT_ASSERT((g_out.ap_set & AP_HOVER) != 0u);
+    UT_ASSERT((g_f.tlm.flags & FMS_F_HOLD) != 0u);
+    /* ... or at the missed-approach altitude when reached first */
+    g_f.ga_hold = false;
+    g_in.alt = FMS_MA_HGT - FMS_MA_CAPTURE + 1.0f;
+    put(0.0f, 2500.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_CLIMB);
+    steps(1);
+    UT_ASSERT(g_f.ga_hold);
+    /* no racetrack clear of the terrain: straight ahead, climbing to its minimum (at most
+       PLN_ALT_MAX above the origin), FMS GA STRAIGHT, and a hover at the climb-out's end */
+    g_f.ga_hold = false;
+    g_f.ga = 1u;
+    g_f.ga_tmin_ok = true;
+    g_f.ga_tmin = 250.0f;
+    g_in.alt = 40.0f;
+    put(0.0f, 2500.0f, 0.0f, 30.0f);
+    steps(1);
+    UT_EQ(g_f.ga_way, FMS_GA_STRAIGHT);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_GA_STRAIGHT)) != 0u);
+    steps(1);
+    UT_NEAR(g_f.cmd.alt_tgt, 250.0, 1e-3);
+    UT_ASSERT((g_f.tlm.flags2 & FMS_F2_GA_STRAIGHT) != 0u);
+    UT_ASSERT((g_f.tlm.flags2 & FMS_F2_GA_NO_TERR) == 0u);
+    be = 2500.0f + g_f.ga_len;
+    put(0.0f, be + 1.0f, 0.0f, 1.0f);
+    steps(1);
+    UT_ASSERT(g_f.ga_hold);
+    steps(1);
+    UT_NEAR(g_f.cmd.alt_tgt, 250.0, 1e-3);
+    UT_ASSERT((g_f.flt.active & (1u << FMS_FLT_GA_STRAIGHT)) != 0u); /* until a new path or mission */
+}
+
 /* @verifies LLR-FCS-FMS-027 LLR-FCS-FMS-032 HLR-FCS-130 */
 static void t_fms_oei(void)
 {
@@ -959,7 +1159,7 @@ static void msa_route(uint32_t id)
     r_add(0.0f, 58000.0f, 0.0f, 30.0f, HAL_WPT_LAND);
     g_r.wpt[0].msa_cm = 130000;
     g_r.wpt[1].msa_cm = 50000;
-    g_r.wpt[3].msa_cm = 90000; /* on the landing leg: never used */
+    g_r.wpt[3].msa_cm = 90000; /* the landing point's: the go-around terrain minimum, no en-route floor */
     r_seal();
 }
 
@@ -983,6 +1183,8 @@ static void t_fms_msa_floor(void)
     msa_join(30000.0f, 1500.0f);
     UT_EQ(g_f.stat, ROUTE_OK);
     UT_ASSERT(g_f.msa_ok[0] && g_f.msa_ok[1] && !g_f.msa_ok[2] && !g_f.msa_ok[3]); /* none on the landing leg */
+    UT_ASSERT(g_f.ga_tmin_ok);
+    UT_NEAR(g_f.ga_tmin, 900.0, 1e-3);
     UT_NEAR(g_f.msa[0], 1300.0, 1e-3);
     UT_NEAR(g_f.msa[1], 500.0, 1e-3);
     UT_EQ(g_f.to, 0);
@@ -1490,6 +1692,9 @@ void suite_fms(void)
         { "guidance: reference point past a small turn's end on the next leg", t_fms_ref_turn_end },
         { "sequencing: fly-over and hover points", t_fms_sequence_flyover_hover },
         { "stabilised-approach gates and go-around", t_fms_gates },
+        { "go-around racetrack flown: climb-out, half circles, outbound, re-entry", t_fms_ga_racetrack },
+        { "go-around: planned again, the last one and straight ahead stop at the climb-out's end", t_fms_ga_stops },
+        { "go-around: the landing point's minimum refused only out of range, CRC or not", t_fms_ga_msa_values },
         { "one engine inoperative: speed and climb limits", t_fms_oei },
         { "navigation monitoring and touchdown", t_fms_nav_monitor },
         { "aerodrome elevation for the height above ground, and its monitor", t_fms_field_elev },

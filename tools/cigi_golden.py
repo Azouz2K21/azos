@@ -84,6 +84,30 @@ def packets(o):
     # Component Control, Obstacle set (System 13, component 9), State 1: revision 7, 2 obstacles,
     # the proximity alert on obstacle 2, none hit, a destination is marked
     v['comp_obst_set'] = struct.pack(o + 'BBHHBB6I', 4, 32, 9, 0, 13, 1, 7, 2, 2, 0, 1, 0)
+    # Component Control, Route (System 13, component 10), State 1: reference point 47.5 deg N,
+    # 122.25 deg W (doubles, high word first), route serial 3, 4 points, active point 2, path READY
+    # (2), flags FMS engaged + turning (1 + 4)
+    v['comp_route'] = struct.pack(o + 'BBHHBBddII', 4, 32, 10, 0, 13, 1, 47.5, -122.25, 3,
+                                  4 | (2 << 8) | (2 << 16) | (5 << 24))
+    # Component Control, Route point (System 13, component 11, Instance ID = point 1), State 1:
+    # 0.0078125 deg north and 0.015625 deg west of the reference point, 187.5 m MSL, fly-by turn
+    # radius 252 m, fly-by (0) with no planner flag, route waypoint 1, route serial 3
+    v['comp_route_pt'] = struct.pack(o + 'BBHHBBffffII', 4, 32, 11, 1, 13, 1, 0.0078125, -0.015625, 187.5,
+                                     252.0, 0 | (0 << 8) | (1 << 16), 3)
+    # Component Control, Vision camera (View class 1, component 4, Instance ID = view 1), State 1
+    # (cameras powered): 2 m ahead, 1 m left, 0.9 m below the reference point, pitched 3 deg down,
+    # focal length 500 px, 480 x 270 px at 10 frames a second
+    v['comp_viscam'] = struct.pack(o + 'BBHHBBfffffI', 4, 32, 4, 1, 1, 1, 2.0, -1.0, 0.9, -3.0, 500.0,
+                                   480 | (270 << 12) | (10 << 24))
+    # Component Control, Vision report (System 13, component 12), State 1: powered, a report,
+    # cameras powered (1 + 2 + 4); status valid and its parts (63), 1 obstacle, report 9, picture
+    # 42, 85 ms old
+    v['comp_vision'] = struct.pack(o + 'BBHHBB6I', 4, 32, 12, 0, 13, 1, 7, 63, 1, 9, 42, 85)
+    # Component Control, Sensed box (Entity class 0, component 21, Instance ID = its entity 1200),
+    # State 3 (top not seen, new): half length 6 m, half width 4 m, height 30 m, identity 5,
+    # confidence 80 %, in 1 picture, picture 42
+    v['comp_sensed_box'] = struct.pack(o + 'BBHHBBfffIII', 4, 32, 21, 1200, 0, 3, 6.0, 4.0, 30.0,
+                                       5 | (80 << 8) | (1 << 16), 42, 0)
     return v
 
 

@@ -189,7 +189,7 @@ static void s_cue_power_limit_climb(void)
     longer. Rotor speed is back in the normal band within NR_SETTLE_S and stays in it, the
     low-rotor shaker stops and the aircraft does not sink. Before HLR-FCS-200 the brief pull cost
     46 m of height and left the rotor below 97 % for 9.5 s. */
-/* @verifies HLR-FCS-200 HLR-FCS-201 HLR-FCS-191 HLR-FCS-194 */
+/* @verifies HLR-FCS-200 HLR-FCS-201 HLR-FCS-191 HLR-FCS-194 HLR-ECU-023 */
 static void s_cue_pull_through_stop_nr_settles(void)
 {
     static const double pulls[] = { 0.5, 3.5 }; /* s at the top of the lever */

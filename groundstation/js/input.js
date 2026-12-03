@@ -17,7 +17,8 @@
 //   ground = each engine switch one step down, D-pad left = glance at the panel and back
 //   (cockpit view), D-pad right = the next autopilot mode ("ap next": ALT, HDG, SPD hold what the
 //   aircraft has now, then HOVER, AUTO LAND, off; on the ground AUTO T/O), Create [View] held 2 s =
-//   the guarded BACKUP FCS switch. 12 % dead zone on the sticks, 5 % on the triggers. Buttons act only while the page has focus; a button held when the pad first
+//   the guarded BACKUP FCS switch, R3 [RS] (right stick click) = the image generator's vision
+//   camera picture on or off (when one is connected: "ig camera"). 12 % dead zone on the sticks, 5 % on the triggers. Buttons act only while the page has focus; a button held when the pad first
 //   appears does nothing.
 // Native controller: when the simulator reads the controller itself (status.pad: enabled and
 //   connected; SDL3 build), this page leaves the gamepad alone and sends `in` only while the
@@ -42,7 +43,7 @@ const DETENT_TOL = 0.01;
 const BACKUP_HOLD_MS = 2000; // B, or Create [View], held this long closes the guarded BACKUP FCS switch (the hold is the guard)
 const ENG_SW = ['OFF', 'IDLE', 'FLY'];
 // Standard-mapping button indices, named after the PlayStation buttons.
-const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15, CREATE: 8 };
+const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15, CREATE: 8 };
 const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF']);
 
 const deadzone = (x) => {
@@ -196,6 +197,7 @@ export class Input {
       if (ig.connected) this.net.send('ig view next');
     }
     if (edge(PAD.LEFT) && this.onGlance) this.onGlance();
+    if (edge(PAD.R3) && ig.connected) this.net.send('ig camera'); // the IG's vision camera inset
     if (edge(PAD.RIGHT)) this.apNext();
     if (edge(PAD.OPTIONS)) {
       const paused = this.store.status && this.store.status.paused;

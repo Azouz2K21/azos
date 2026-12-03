@@ -16,6 +16,7 @@
 #include "mission.h"
 #include "obst_icd.h"
 #include "pad_sim.h"
+#include "route_plan_params.h"
 #include "ut.h"
 #include "world.h"
 
@@ -1122,8 +1123,9 @@ static double above_ground(void)
  * route (TERRAIN, fault 260), the FMS cannot be engaged, and the status says which leg, at what
  * altitude, the minimum and the terrain. Raised to the minimum the route is accepted and flown
  * from the take-off to the landing: 300 m over the ridge, never below the minimum that applies.
- * @verifies HLR-FCS-255 HLR-FCS-256 HLR-FCS-257 LLR-FCS-FMS-258 LLR-FCS-FMS-260 LLR-FCS-FMS-261
- *           LLR-FCS-FMS-262 LLR-FCS-FMS-263 LLR-FCS-FMS-264 LLR-FCS-FMS-266
+ * The landing point carries the go-around terrain minimum (HLR-FCS-343).
+ * @verifies HLR-FCS-255 HLR-FCS-256 HLR-FCS-257 HLR-FCS-343 LLR-FCS-FMS-258 LLR-FCS-FMS-260
+ *           LLR-FCS-FMS-261 LLR-FCS-FMS-262 LLR-FCS-FMS-263 LLR-FCS-FMS-264 LLR-FCS-FMS-266
  */
 static void s_terrain_route(void)
 {
@@ -1136,7 +1138,9 @@ static void s_terrain_route(void)
     /* 300 m above the field (320 m): 400 m below the leg's minimum */
     UT_ASSERT(sim_command(&W, "route load 0,26000,300,50,flyby 0,29000,0,30,land"));
     UT_EQ(W.mis.up.wpt[0].msa_cm, 72000);
-    UT_EQ(W.mis.up.wpt[1].msa_cm, HAL_ROUTE_MSA_NONE);
+    /* the landing point's: the go-around terrain minimum, level ground there (20 m) + 50 m */
+    UT_NEAR(RPL_GA_CLR_M, 50.0, 1e-9);
+    UT_EQ(W.mis.up.wpt[1].msa_cm, 7000);
     run(3.0);
     for (i = 0; i < (int)HAL_LANES; i++) {
         UT_EQ(fms(i)->stat, ROUTE_E_TERRAIN);

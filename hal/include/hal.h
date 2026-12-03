@@ -95,7 +95,8 @@ typedef struct {
     hal_geo_t pos;    /**< Position, WGS-84. */
     azos_s32 alt_cm;  /**< Altitude above mean sea level, cm. */
     azos_s32 msa_cm;  /**< Minimum safe altitude of the leg to this waypoint above mean sea level,
-                           cm; HAL_ROUTE_MSA_NONE when the loader declares none. */
+                           cm; at the landing point the go-around terrain minimum (HLR-FCS-343);
+                           HAL_ROUTE_MSA_NONE when the loader declares none. */
     azos_u16 spd_cms; /**< Ground speed on the leg to this waypoint, cm/s. */
     azos_u8 type;     /**< HAL_WPT_*. */
     azos_u8 pad;      /**< Alignment (zero): the waypoint is 20 bytes. */
@@ -570,8 +571,10 @@ typedef struct {
     /** Latest sensed-obstacle report received from the vision computer (may be NULL on a platform
         without its link): the information field of the last good frame of its RS-422 link
         (avionics-buses.md section 12) and the number of such frames since start (HAL_E_INVALID:
-        none yet). */
-    hal_status_t (*vis_recv)(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count);
+        none yet); and the number of frame ends of that link refused since start (a wrong frame
+        check, an abort, another address, control or channel, too long): a line that carries
+        only those is a unit that talks, not a silent one. */
+    hal_status_t (*vis_recv)(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count, azos_u32 *refused);
     /** Send the supervision of both engine control units on the lane's engine bus (may be NULL on
         a platform without one). */
     hal_status_t (*ecu_write)(void *ctx, const hal_ecu_sup_t *sup);

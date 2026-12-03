@@ -276,7 +276,7 @@ static vis_icd_result_t check_rec(const hal_vis_obst_t *p)
  *      check_rec (bad = its index), and VIS_ICD_E_ID when its identity is that of an obstacle
  *      before it; VIS_ICD_OK otherwise (bad = 0). A NULL report shall give VIS_ICD_E_COUNT; bad
  *      may be NULL. The CRC is not checked here.
- * @trace HLR-HAL-101
+ * @trace HLR-HAL-101, HLR-FCS-360
  */
 vis_icd_result_t vis_icd_check(const hal_vis_report_t *r, azos_u8 *bad)
 {

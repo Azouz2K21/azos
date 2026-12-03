@@ -402,9 +402,19 @@ the order of its CRC (`fcs_fms_route_crc`):
 | 0 | 4 | Latitude (`pos.lat`) | s32 | position code, within ±89 deg |
 | 4 | 4 | Longitude (`pos.lon`) | s32 | position code |
 | 8 | 4 | Altitude (`alt_cm`) | s32 | cm above mean sea level, −500 m to 6000 m |
-| 12 | 4 | Minimum safe altitude of the leg to this waypoint (`msa_cm`) | s32 | cm above mean sea level, −500 m to 6000 m; 0x80000000 (`HAL_ROUTE_MSA_NONE`): none declared |
+| 12 | 4 | Minimum safe altitude of the leg to this waypoint (`msa_cm`); at the landing point, the go-around terrain minimum | s32 | cm above mean sea level, −500 m to 6000 m; 0x80000000 (`HAL_ROUTE_MSA_NONE`): none declared |
 | 16 | 2 | Ground speed on the leg to this waypoint (`spd_cms`) | u16 | cm/s, 5 to 75 m/s |
 | 18 | 1 | Type (`type`) | u8 | 0 fly-by, 1 fly-over, 2 hover, 3 landing point (last) |
+
+At the landing point (type 3) `msa_cm` is not a minimum of the approach: it is the go-around
+terrain minimum, the highest terrain under any go-around racetrack the flight computers may fly
+from the final plus the go-around clearance (HLR-FCS-343; the simulator's planner fills it from
+its terrain grids with `route terrain on`, `sim/route_plan.c`). A racetrack whose turns would be
+below it is not flown: the go-around climbs straight ahead to it. `HAL_ROUTE_MSA_NONE` means the
+loader did not check the terrain there (manual routes, mission files and older loaders): the
+racetrack is flown with the obstacles checked and the status says the terrain was not
+(`FLT_FMS_GA_NO_TERRAIN`). A value out of −500 m to 6000 m refuses the route like any other
+minimum; a value in range is accepted whatever the approach's altitudes, the CRC covering it.
 
 The reference point is the departure: the centre of the frame of the route's obstacle list
 (below) and, with its elevation, the datum of the obstacle heights and the departure aerodrome
@@ -959,7 +969,12 @@ per lane, nothing sent back. Each report is one HDLC frame as on the CCDL (secti
 information field, CRC-32 FCS. The report is sent every major frame (40 Hz), whether or not a
 new picture has been worked, so a silent line means a failed unit or line.
 
-### Report, layout version 1
+### Report, layout version 2
+
+Version 2 (the night-sensing change, [night-sensing.md](../design/night-sensing.md)) has the
+layout of version 1; only the status changed: bit 7 is LIDAR and VALID may come from the lidar
+instead of the cameras. A lane refuses a version 1 report (`E_VERSION`), so a unit without the
+lidar bit cannot be taken for one whose VALID still means "both cameras".
 
 Serialised byte by byte by `vis_icd_encode` and read back by `vis_icd_decode`
 (`hal/drivers/vis_icd.c`): integers little-endian, floats as their IEEE-754 single bit pattern,
@@ -968,9 +983,9 @@ bytes (`HAL_VIS_RPT_MAX_BYTES`).
 
 | Offset | Bytes | Field | Content |
 |---|---|---|---|
-| 0 | 1 | version | `HAL_VIS_RPT_VERSION` (1) |
+| 0 | 1 | version | `HAL_VIS_RPT_VERSION` (2) |
 | 1 | 4 | count | Message counter: +1 every report (wraps) |
-| 5 | 4 | seq | Frame counter of the picture pair the obstacle list comes from (0: none yet) |
+| 5 | 4 | seq | Frame counter of the exposure the obstacle list comes from: the picture pair's, or the lidar scan's when no pair came (both are counted from the same frame sync; 0: none yet) |
 | 9 | 4 | t_ms | Exposure of that pair on the vision computer's clock, ms (wraps) |
 | 13 | 2 | age_ms | Time from the exposure to this report, ms (65535: unknown or longer) |
 | 15 | 1 | status | Bits below |
@@ -991,26 +1006,28 @@ Status bits (set: healthy): bit 0 CAM_L, bit 1 CAM_R (pictures coming, not froze
 contrast, held over 2 bad or 3 good pictures), bit 2 ALIGN (the rows of the pair agree with the
 calibration), bit 3 NAV (attitude, position and height known; the two sources agree), bit 4 PACE
 (the list is from a picture at most 400 ms old and the sensing partition is alive), bit 5 VALID
-(bits 0 to 4 all set: the list may be used), bit 6 MORE (more obstacles were found than are sent;
-the nearest are sent). Obstacles are reported only after 3 pictures with the same identity and
-when their near side is within 400 m (`VIS_RPT_RANGE_MAX_M`).
+(NAV and PACE, and either bits 0 to 2 all set or bit 7: the list may be used), bit 6 MORE (more
+obstacles were found than are sent; the nearest are sent), bit 7 LIDAR (the obstacle lidar's
+scans are coming, pass their own check and its reach for the reference wire is not short:
+HLR-VIS-058). Obstacles are reported only after 3 pictures with the same identity and when their
+near side is within 400 m (`VIS_RPT_RANGE_MAX_M`).
 
-Verified vector (one obstacle): count 7, seq 42, t_ms 123456, age_ms 150, status 0x3F; id 3,
-conf 80, flags NEW, age 5, lat 543826234, lon -1463095705, 12.5 x 4.0 m half, heading 90 deg,
-top 95.5 m:
+Verified vector (one obstacle; `t_icd_layout_round_trip` encodes it): count 7, seq 42, t_ms
+123456, age_ms 150, status 0xBF; id 3, conf 80, flags NEW, age 5, lat 543826234, lon -1463095705,
+12.5 x 4.0 m half, heading 90 deg, top 95.5 m:
 
 ```
-01 07 00 00 00 2A 00 00 00 40 E2 01 00 96 00 3F
+02 07 00 00 00 2A 00 00 00 40 E2 01 00 96 00 BF
 01 03 50 02 05 3A 21 6A 20 67 EE CA A8 00 00 48
-41 00 00 80 40 00 00 B4 42 00 00 BF 42 58 24 50
-CC
+41 00 00 80 40 00 00 B4 42 00 00 BF 42 5F B6 18
+C2
 ```
 
 ### Receive checks (HLR-HAL-101)
 
 `vis_icd_decode` refuses a report, clears the output and says why (`vis_icd_result_t`) when:
 it is shorter than a header or not the length its count gives (`E_LENGTH`); the count is above 8
-(`E_COUNT`); the CRC does not match (`E_CRC`); the version is not 1 (`E_VERSION`); or an obstacle
+(`E_COUNT`); the CRC does not match (`E_CRC`); the version is not 2 (`E_VERSION`, HLR-FCS-360); or an obstacle
 (its index is given) has identity 0 or the identity of an earlier one (`E_ID`), a latitude beyond
 the poles (`E_POS`), a half size not finite, not above 0 or above 1500 m (`E_SIZE`), a heading not
 in 0 to below 180 (`E_HDG`), a top outside -1000 to 10000 m (`E_TOP`), or a confidence above 100 or
@@ -1020,13 +1037,20 @@ an unknown flag (`E_CONF`).
 
 Each lane's HAL deframes its line through a receive FIFO of its own (`hal_sitl_bus.c`), keeps
 the information field of the last good frame of address `0xB0`, control `0x03`, channel 0 that is
-at most 256 bytes long, and counts such frames; `vis_recv` gives the latest report and the count.
+at most 256 bytes long, and counts such frames and, apart, the frame ends it refuses (a wrong
+frame check, an abort, another address, control or channel, too long); `vis_recv` gives the latest
+report and both counts.
 The flight management process reads it every major frame and decodes it with `vis_icd_decode`;
-then it refuses a report whose message counter is not ahead of the last one accepted, and a
+then it refuses a report whose message counter is not ahead of the last one accepted (unless
+it has accepted none for 0.5 s and this is the third good report in a row whose counter rose by
+1: a unit that started again, `FLT_VIS_RESTART` 392), and a
 report that says VALID whose pictures are more than 400 ms old (`FVS_AGE_MAX_MS`). An accepted
 report is offered to the other lanes on CCDL channel 2 (section 4), and the lanes vote on what
 they use. Refusals are recorded as `FLT_VIS_REPORT` (282), a line without an accepted report for
-0.5 s as `FLT_VIS_LINK` (281); neither alerts the crew.
+0.5 s as `FLT_VIS_LINK` (281); neither alerts the crew. A frame end of either kind, good or
+refused, tells the lane that a unit is fitted and talking: 10 s after the first one VISION FAIL
+comes when no valid report has been voted (HLR-FCS-308), with `FLT_VIS_NO_REPORT` (391) when none
+is voted at all.
 
 ### Load
 

@@ -12,8 +12,10 @@
  * | P1 REPORT | C | 9   | report (tick 9, first minor frame of every major frame: 40 Hz) |
  *
  * The input process reads both navigation sources into a short history, takes the newest picture
- * pair when the pipeline is idle, finds where the aircraft was at its exposure and starts the
- * pipeline (vis_pipe.h) on it; when a picture is finished it updates the camera, alignment and
+ * pair and the obstacle lidar's scan of the same frame sync when the pipeline is idle (or either
+ * alone: HLR-VIS-051), finds where the aircraft was at their exposure and starts the pipeline
+ * (vis_pipe.h) on them, the cameras matched unless their picture check is bad and the lidar
+ * usable (HLR-VIS-057); when a picture is finished it updates the camera, alignment, lidar and
  * navigation checks and the obstacles, and publishes them on the sampling port "sense". Each step
  * process does one release of the pipeline's work, so a picture takes at most VIS_STEPS releases
  * a minor frame. The report process reads the port, adds the check of its own (the obstacles are
@@ -22,7 +24,7 @@
  * that one stops or falls behind, the lanes are told so within a report or two.
  *
  * Requirements: HLR-VIS-001 to HLR-VIS-005, HLR-VIS-011 to HLR-VIS-013, HLR-VIS-032,
- * HLR-VIS-040 to HLR-VIS-043.
+ * HLR-VIS-040 to HLR-VIS-043, HLR-VIS-050 to HLR-VIS-058.
  */
 #ifndef VIS_APP_H
 #define VIS_APP_H
@@ -77,13 +79,27 @@ typedef struct {
     azos_u32 pictures;                      /**< Pictures whose obstacles were taken out since the partition started. */
     azos_u32 dropped;                       /**< Picture pairs not worked on since then (the pipeline was busy, or the pair incomplete). */
     azos_u16 units;                         /**< Releases the last finished picture used. */
-    azos_u8 status;                         /**< HAL_VIS_ST_CAM_L, _CAM_R, _ALIGN and _NAV as they are now. */
+    azos_u8 status;                         /**< HAL_VIS_ST_CAM_L, _CAM_R, _ALIGN, _NAV and _LIDAR as they are now. */
     azos_u8 outcome;                        /**< vis_outcome_t of the last finished picture. */
     azos_u8 more;                           /**< More obstacles than the report holds. */
     azos_u8 n;                              /**< Obstacles used. */
-    azos_u16 pad;                           /**< Alignment (zero). */
+    azos_u8 used;                           /**< VIS_USED_* bits: the sensors whose sightings went into the map with the last finished picture. */
+    azos_u8 pad;                            /**< Alignment (zero). */
     hal_vis_obst_t obst[HAL_VIS_OBST_MAX];  /**< Obstacles of that picture seen in at least VIS_RPT_AGE_MIN pictures, nearest first. */
 } vis_msg_sense_t;
+
+/** Bits of vis_msg_sense_t::used. */
+enum {
+    VIS_USED_CAMS = 1u,                  /**< The cameras' sightings. */
+    VIS_USED_LIDAR = VIS_USED_CAMS << 1u /**< The lidar's. */
+};
+
+/** A state with hysteresis: it changes once the condition to change it has held for a time. */
+typedef struct {
+    azos_bool on;      /**< State. */
+    azos_bool holding; /**< The condition to change it holds. */
+    azos_u64 t0;       /**< Since when, AZOS time, us. */
+} vis_hyst_t;
 
 /** A check with persistence: bad after VIS_CHK_BAD_N bad results in a row, good again after VIS_CHK_GOOD_N good ones. */
 typedef struct {
@@ -113,6 +129,18 @@ typedef struct {
     azos_u8 nav_ok;                           /**< Navigation usable now (vis_nav_choose on the newest reading). */
     azos_u8 nav_why;                          /**< vis_nav_why_t of the last choice. */
     azos_u32 flt[HAL_VIS_EYES];               /**< Bit c of entry k: fault code c with detail k (or of a fault without a camera detail, entry 0) detected and not yet gone. */
+    azos_bool lid_ready;                      /**< The lidar's calibration was read and accepted. */
+    azos_u32 lid_seq;                         /**< Scan counter of its newest scan (0: none yet). */
+    azos_u64 lid_t;                           /**< AZOS time its newest scan came (the start of the partition before one). */
+    azos_u64 lid_exp;                         /**< Frame sync of its newest scan, AZOS time, us. */
+    azos_u32 lid_taken;                       /**< Scan counter of the last scan taken or passed over. */
+    azos_u8 lid_bit;                          /**< Built-in test result of its newest scan. */
+    azos_u8 work_bit;                         /**< Built-in test result of the scan in work. */
+    vis_check_t lid;                          /**< The lidar check (frozen, bloomed, blind, BIT) of the scans worked on. */
+    azos_f32 reach;                           /**< Reach of the reference wire at the newest scan, m. */
+    vis_hyst_t shrt;                          /**< The reach is short (HLR-VIS-055). */
+    azos_f32 eg;                              /**< Exposure time times gain of the newest pictures, ms. */
+    vis_hyst_t low;                           /**< The light is low for the cameras (HLR-VIS-056). */
     vis_msg_sense_t msg;                      /**< The message of the port. */
 } vis_sense_t;
 
@@ -155,6 +183,7 @@ const azos_fault_def_t *vis_fault_catalogue(azos_u16 *count);
 vis_nav_why_t vis_nav_choose(const hal_vis_nav_t nav[HAL_VIS_NAV_SOURCES], vis_fix_t *fix);
 azos_bool vis_nav_at(const vis_nav_sample_t *ring, azos_u8 at, azos_u8 n, azos_u64 t_us, vis_nav_sample_t *out);
 void vis_check_update(vis_check_t *c, azos_bool good);
+void vis_hyst_step(vis_hyst_t *h, azos_bool set, azos_bool clear, azos_u64 now, azos_u32 set_us, azos_u32 clear_us);
 azos_u8 vis_obst_take(const vis_map_t *m, hal_vis_obst_t out[HAL_VIS_OBST_MAX], azos_bool *more);
 void vis_report_build(const vis_msg_sense_t *s, azos_bool fresh, azos_u64 now_us, azos_u32 count, hal_vis_report_t *r);
 

@@ -19,7 +19,8 @@ AZOS_STATIC_ASSERT((azos_u32)CCDL_CH_VISION < HAL_CCDL_CHANNELS, vision_channel_
  * @brief Read the link and the other lanes, then run the vision step.
  *
  * @llr LLR-FCS-FVS-040 fcs_vis_lane_in shall read this lane's vision link through the HAL (none
- *      when the HAL has no vis_recv) and check it (fcs_vis_link); receive each other lane's
+ *      when the HAL has no vis_recv), with its counts of good and of refused frames, and check it
+ *      (fcs_vis_link); receive each other lane's
  *      message on CCDL channel 2 (none in simplex mode) and take it when it passes
  *      fcs_vis_msg_decode (fcs_vis_peer), a failed check setting the bit of that check in the
  *      rejected-message indication of the lane and channel for FCS_CCDL_REJ_HOLD frames; and run
@@ -35,13 +36,14 @@ void fcs_vis_lane_in(fcs_lane_t *l)
     azos_u8 buf[HAL_CCDL_MAX];
     azos_u16 len = 0u;
     azos_u32 frames = v->rx_frames;
+    azos_u32 refused = v->rx_refused;
     azos_bool got = AZOS_FALSE;
     fcs_vis_nav_t nav;
     azos_u8 j;
     if (l->hal->ops->vis_recv != NULL) {
-        got = l->hal->ops->vis_recv(l->hal->ctx, buf, (azos_u16)sizeof(buf), &len, &frames) == HAL_OK;
+        got = l->hal->ops->vis_recv(l->hal->ctx, buf, (azos_u16)sizeof(buf), &len, &frames, &refused) == HAL_OK;
     }
-    fcs_vis_link(v, got, buf, len, frames);
+    fcs_vis_link(v, got, buf, len, frames, refused);
     for (j = 0u; j < HAL_LANES; j++) {
         v->fresh[j] = AZOS_FALSE;
         if (!l->simplex && (j != l->lane) &&
@@ -76,7 +78,7 @@ void fcs_vis_lane_in(fcs_lane_t *l)
  * @brief Alerts and this lane's message after the flight-management step.
  *
  * @llr LLR-FCS-FVS-041 fcs_vis_lane_out shall set the alerts from the flight management's
- *      avoidance of a sensed obstacle and the kept obstacles it left out of its map
+ *      avoidance of a sensed obstacle (and which, sen_box) and the kept obstacles it left out of its map
  *      (fcs_vis_alert), make this lane's message (fcs_vis_offer) and send it on CCDL channel 2
  *      (not in simplex mode).
  * @trace HLR-FCS-301, HLR-FCS-304, HLR-FCS-307
@@ -86,7 +88,7 @@ void fcs_vis_lane_out(fcs_lane_t *l)
     fcs_p0_t *p0 = &l->p0;
     fcs_vis_msg_t m;
     azos_u8 wire[FVS_MSG_BYTES];
-    fcs_vis_alert(&p0->vis, p0->fms.sen_avoid, p0->fms.sen_out);
+    fcs_vis_alert(&p0->vis, p0->fms.sen_avoid, p0->fms.sen_box, p0->fms.sen_out);
     fcs_vis_offer(&p0->vis, l->lane, (azos_u8)p0->state, &m);
     if (!l->simplex) {
         (void)l->hal->ops->ccdl_send(l->hal->ctx, (azos_u8)CCDL_CH_VISION, wire, fcs_vis_msg_encode(&m, wire));

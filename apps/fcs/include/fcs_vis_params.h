@@ -171,6 +171,19 @@
 #define FVS_DROP_MS 1000u
 
 /**
+ * Good reports in a row, their message counters rising by exactly 1, that make a lane take up a new
+ * sequence of counters once it has accepted none for FVS_LINK_MS: the unit started again, frames.
+ *
+ * A unit that starts again counts from 1, behind the last counter the lane accepted, and every
+ * report was refused for as long as the unit had been up before. One old report played again, or
+ * the same report sent over and over, never makes a rising run; three frames (75 ms at 40 Hz) are
+ * the least that tell a run from a repeat and from two reports swapped, and cost less than a tenth
+ * of the second VISION FAIL waits. Valid range 2 .. 20 frames. Source: design: sensed-obstacles.md.
+ * Status: assumed.
+ */
+#define FVS_RESYNC_N 3u
+
+/**
  * A refused report or obstacle keeps its maintenance fault this long; VIS LINK and VIS VOTE end
  * only when their condition has been false this long, ms.
  *
@@ -582,6 +595,7 @@ AZOS_STATIC_ASSERT(((FVS_VOTE_MS) >= 100u) && ((FVS_VOTE_MS) <= 10000u), prm_FVS
 AZOS_STATIC_ASSERT((FVS_CONFIRM_MS) <= 5000u, prm_FVS_CONFIRM_MS);
 AZOS_STATIC_ASSERT(((FVS_CONFIRM_N) >= 1u) && ((FVS_CONFIRM_N) <= 255u), prm_FVS_CONFIRM_N);
 AZOS_STATIC_ASSERT(((FVS_DROP_MS) >= 100u) && ((FVS_DROP_MS) <= 10000u), prm_FVS_DROP_MS);
+AZOS_STATIC_ASSERT(((FVS_RESYNC_N) >= 2u) && ((FVS_RESYNC_N) <= 20u), prm_FVS_RESYNC_N);
 AZOS_STATIC_ASSERT((FVS_HOLD_MS) <= 60000u, prm_FVS_HOLD_MS);
 AZOS_STATIC_ASSERT(((FVS_SEE_LATE_MS) >= 500u) && ((FVS_SEE_LATE_MS) <= 10000u), prm_FVS_SEE_LATE_MS);
 AZOS_STATIC_ASSERT(((FVS_WAY_MS) >= 25u) && ((FVS_WAY_MS) <= 1000u), prm_FVS_WAY_MS);

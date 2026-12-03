@@ -260,6 +260,127 @@ namespace AzosScene
 		return (EntityId >= ObstacleEntityBase && EntityId < ObstacleEntityBase + MaxObstacles) ? static_cast<int>(EntityId - ObstacleEntityBase) : -1;
 	}
 
+	FRoute DecodeRoute(const AzosCigi::FComponent& C)
+	{
+		FRoute R;
+		R.bOn = C.State == 1u;
+		R.RefLatDeg = AzosCigi::DoubleFromWords(C.Data[0], C.Data[1]);
+		R.RefLonDeg = AzosCigi::DoubleFromWords(C.Data[2], C.Data[3]);
+		R.Serial = C.Data[4];
+		R.Count = static_cast<int>(C.Data[5] & 0xFFu);
+		R.Active = static_cast<int>((C.Data[5] >> 8) & 0xFFu);
+		const uint32_t State = (C.Data[5] >> 16) & 0xFFu;
+		R.PathState = State <= static_cast<uint32_t>(EPathState::Hold) ? static_cast<EPathState>(State) : EPathState::Off;
+		R.Flags = C.Data[5] >> 24;
+		if (R.Count > MaxRoutePoints || !std::isfinite(R.RefLatDeg) || !std::isfinite(R.RefLonDeg) || std::fabs(R.RefLatDeg) > 90.0)
+		{
+			R.bOn = false;
+		}
+		if (!R.bOn)
+		{
+			R.Count = 0;
+		}
+		return R;
+	}
+
+	FRoutePoint DecodeRoutePoint(const AzosCigi::FComponent& C)
+	{
+		FRoutePoint P;
+		P.Index = C.Instance;
+		P.DLatDeg = AzosCigi::FloatFromWord(C.Data[0]);
+		P.DLonDeg = AzosCigi::FloatFromWord(C.Data[1]);
+		P.AltMslM = AzosCigi::FloatFromWord(C.Data[2]);
+		P.TurnRadiusM = AzosCigi::FloatFromWord(C.Data[3]);
+		P.Type = static_cast<uint8_t>(C.Data[4] & 0xFFu);
+		P.PlanFlags = static_cast<uint8_t>((C.Data[4] >> 8) & 0xFFu);
+		P.Waypoint = static_cast<uint8_t>((C.Data[4] >> 16) & 0xFFu);
+		P.Serial = C.Data[5];
+		P.bValid = C.Instance < MaxRoutePoints && std::isfinite(P.DLatDeg) && std::isfinite(P.DLonDeg) && std::isfinite(P.AltMslM) &&
+			std::isfinite(P.TurnRadiusM) && P.TurnRadiusM >= 0.0f;
+		return P;
+	}
+
+	FVisionCamera DecodeVisionCamera(const AzosCigi::FComponent& C)
+	{
+		FVisionCamera V;
+		V.bOn = C.State == 1u;
+		V.XM = AzosCigi::FloatFromWord(C.Data[0]);
+		V.YM = AzosCigi::FloatFromWord(C.Data[1]);
+		V.ZM = AzosCigi::FloatFromWord(C.Data[2]);
+		V.PitchDeg = AzosCigi::FloatFromWord(C.Data[3]);
+		V.FocalPx = AzosCigi::FloatFromWord(C.Data[4]);
+		V.Width = static_cast<int>(C.Data[5] & 0xFFFu);
+		V.Height = static_cast<int>((C.Data[5] >> 12) & 0xFFFu);
+		V.Fps = static_cast<int>(C.Data[5] >> 24);
+		V.bValid = std::isfinite(V.XM) && std::isfinite(V.YM) && std::isfinite(V.ZM) && std::isfinite(V.PitchDeg) &&
+			std::isfinite(V.FocalPx) && V.FocalPx > 0.0f && V.Width > 0 && V.Height > 0;
+		return V;
+	}
+
+	FVisionReport DecodeVisionReport(const AzosCigi::FComponent& C)
+	{
+		FVisionReport R;
+		R.bUnitOn = (C.Data[0] & VisUnitOn) != 0u;
+		R.bReport = (C.Data[0] & VisReport) != 0u && C.State == 1u;
+		R.bCamerasOn = (C.Data[0] & VisCameras) != 0u;
+		if (R.bReport)
+		{
+			R.Status = C.Data[1];
+			R.Count = static_cast<int>(C.Data[2] <= static_cast<uint32_t>(MaxSensed) ? C.Data[2] : static_cast<uint32_t>(MaxSensed));
+			R.Counter = C.Data[3];
+			R.Frame = C.Data[4];
+			R.AgeMs = C.Data[5];
+		}
+		return R;
+	}
+
+	const char* VisionStatusText(uint32_t Status)
+	{
+		if ((Status & VisStValid) != 0u)
+		{
+			return "";
+		}
+		if ((Status & (VisStCamL | VisStCamR)) != (VisStCamL | VisStCamR))
+		{
+			return "CAMERA FAULT";
+		}
+		if ((Status & VisStAlign) == 0u)
+		{
+			return "NOT ALIGNED";
+		}
+		if ((Status & VisStNav) == 0u)
+		{
+			return "NO NAVIGATION";
+		}
+		if ((Status & VisStPace) == 0u)
+		{
+			return "SLOW";
+		}
+		return "NOT VALID";
+	}
+
+	FSensedBox DecodeSensedBox(const AzosCigi::FComponent& C)
+	{
+		FSensedBox B;
+		B.HalfLengthM = AzosCigi::FloatFromWord(C.Data[0]);
+		B.HalfWidthM = AzosCigi::FloatFromWord(C.Data[1]);
+		B.HeightM = AzosCigi::FloatFromWord(C.Data[2]);
+		B.bOpen = (C.State & SensedOpen) != 0u;
+		B.bNew = (C.State & SensedNew) != 0u;
+		B.Id = static_cast<uint8_t>(C.Data[3] & 0xFFu);
+		B.ConfPct = static_cast<uint8_t>((C.Data[3] >> 8) & 0xFFu);
+		B.Age = static_cast<uint8_t>((C.Data[3] >> 16) & 0xFFu);
+		B.Frame = C.Data[4];
+		B.bValid = std::isfinite(B.HalfLengthM) && std::isfinite(B.HalfWidthM) && std::isfinite(B.HeightM) && B.HalfLengthM > 0.0f &&
+			B.HalfWidthM > 0.0f && B.HeightM > 0.0f;
+		return B;
+	}
+
+	int SensedSlot(uint16_t EntityId)
+	{
+		return (EntityId >= SensedEntityBase && EntityId < SensedEntityBase + MaxSensed) ? static_cast<int>(EntityId - SensedEntityBase) : -1;
+	}
+
 	namespace
 	{
 		bool IsRound(const FObstacleShape& S) { return S.Shape == EObstacleShape::Cylinder; }

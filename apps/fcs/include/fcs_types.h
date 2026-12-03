@@ -158,7 +158,9 @@ typedef enum {
     /* Lane monitors (docs/design/lane-monitor.md) */
     CAS_MON_TRIP,      /**< A lane monitor has tripped: that lane is cut off (FLT_MON_TRIP). */
     CAS_MON_FAIL,      /**< A lane monitor is not able to check (FLT_MON_FAIL). */
+    CAS_FMS_GA_STRAIGHT, /**< No go-around racetrack clear: straight ahead to a safe altitude, then hover (FLT_FMS_GA_STRAIGHT). */
     CAS_HGT_INVALID,   /**< Height above ground declared invalid: no radar tracks (FLT_HGT_INVALID). */
+    CAS_LIDAR_FAIL,    /**< No valid sensed-obstacle report with the lidar (FLT_VIS_LIDAR). */
     /* Engine control units (docs/design/engine-control-units.md section 8.1) */
     CAS_ENG1_FUEL_REV, CAS_ENG2_FUEL_REV,         /**< The fuel metering unit is on its reversion governor (FLT_ECU_FUEL_REV). */
     CAS_ENG1_REV_FAIL, CAS_ENG2_REV_FAIL,         /**< The pre-flight test of the reversion failed (FLT_ECU_REV_FAIL). */

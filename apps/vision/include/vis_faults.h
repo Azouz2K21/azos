@@ -65,7 +65,34 @@ typedef enum {
     /** Link to a lane did not take the report. Detail: Lane: 0 A, 1 B, 2 C. */
     VIS_FLT_LINK = 12,
     /** Report could not be serialised. Detail: Obstacle count of the report. */
-    VIS_FLT_ENCODE = 13
+    VIS_FLT_ENCODE = 13,
+    /* Obstacle lidar */
+    /**
+     * Lidar calibration not read or not accepted. Detail: 0: the lidar's calibration memory failed
+     * its check; 1: the record was read but does not fit the scan (vis_lid_init).
+     */
+    VIS_FLT_LID_CALIB = 14,
+    /**
+     * No scan from the obstacle lidar. Detail: 1 when a scan had come since the start, 0 when none
+     * ever came.
+     */
+    VIS_FLT_LID_LOST = 15,
+    /** Obstacle lidar scan frozen. Detail: Beams with an echo in the frozen scan. */
+    VIS_FLT_LID_FROZEN = 16,
+    /**
+     * Obstacle lidar receiver saturated (bloomed). Detail: Beams with a saturated echo, percent of
+     * the beams with an echo.
+     */
+    VIS_FLT_LID_BLOOM = 17,
+    /**
+     * Obstacle lidar window obscured. Detail: Beams whose first echo is the window, percent of the
+     * scan.
+     */
+    VIS_FLT_LID_BLIND = 18,
+    /** Obstacle lidar built-in test failed. Detail: The lidar's BIT code. */
+    VIS_FLT_LID_BIT = 19,
+    /** Obstacle lidar reach short (weather). Detail: Reach of the reference wire, m. */
+    VIS_FLT_LID_REACH = 20
 } vis_fault_t;
 
 /**
@@ -99,7 +126,14 @@ typedef azos_u16 vis_fault_code_t;
     X(VIS_FLT_PORT, 10u, AZOS_SEV_CAUTION, "Partition port service failed")                        \
     X(VIS_FLT_PACE, 11u, AZOS_SEV_CAUTION, "Obstacle list not recent")                             \
     X(VIS_FLT_LINK, 12u, AZOS_SEV_CAUTION, "Link to a lane did not take the report")               \
-    X(VIS_FLT_ENCODE, 13u, AZOS_SEV_CAUTION, "Report could not be serialised")
+    X(VIS_FLT_ENCODE, 13u, AZOS_SEV_CAUTION, "Report could not be serialised")                     \
+    X(VIS_FLT_LID_CALIB, 14u, AZOS_SEV_CAUTION, "Lidar calibration not read or not accepted")      \
+    X(VIS_FLT_LID_LOST, 15u, AZOS_SEV_CAUTION, "No scan from the obstacle lidar")                  \
+    X(VIS_FLT_LID_FROZEN, 16u, AZOS_SEV_CAUTION, "Obstacle lidar scan frozen")                     \
+    X(VIS_FLT_LID_BLOOM, 17u, AZOS_SEV_CAUTION, "Obstacle lidar receiver saturated (bloomed)")     \
+    X(VIS_FLT_LID_BLIND, 18u, AZOS_SEV_CAUTION, "Obstacle lidar window obscured")                  \
+    X(VIS_FLT_LID_BIT, 19u, AZOS_SEV_CAUTION, "Obstacle lidar built-in test failed")               \
+    X(VIS_FLT_LID_REACH, 20u, AZOS_SEV_ADVISORY, "Obstacle lidar reach short (weather)")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -118,6 +152,13 @@ typedef azos_u16 vis_fault_code_t;
     X(VIS_FLT_PORT, 10u, "VIS PORT")                                                               \
     X(VIS_FLT_PACE, 11u, "VIS PACE")                                                               \
     X(VIS_FLT_LINK, 12u, "VIS LINK")                                                               \
-    X(VIS_FLT_ENCODE, 13u, "VIS REPORT ENCODE")
+    X(VIS_FLT_ENCODE, 13u, "VIS REPORT ENCODE")                                                    \
+    X(VIS_FLT_LID_CALIB, 14u, "VIS LIDAR CALIBRATION")                                             \
+    X(VIS_FLT_LID_LOST, 15u, "VIS LIDAR LOST")                                                     \
+    X(VIS_FLT_LID_FROZEN, 16u, "VIS LIDAR FROZEN")                                                 \
+    X(VIS_FLT_LID_BLOOM, 17u, "VIS LIDAR BLOOM")                                                   \
+    X(VIS_FLT_LID_BLIND, 18u, "VIS LIDAR WINDOW")                                                  \
+    X(VIS_FLT_LID_BIT, 19u, "VIS LIDAR BIT")                                                       \
+    X(VIS_FLT_LID_REACH, 20u, "VIS LIDAR REACH")
 
 #endif /* VIS_FAULTS_H */

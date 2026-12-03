@@ -8,7 +8,8 @@
  *        it. Test equipment, host only. Test-equipment requirements TE-VIS-*:
  *        docs/design/vision.md section 10.
  *
- * The unit is off at the start. `vision on` powers it (and the cameras), `vision off` removes its
+ * The unit is off at the start. `vision on` powers it (and the cameras; the obstacle lidar,
+ * sim/lidar.h, is powered with it unless switched off by `lidar off`), `vision off` removes its
  * power. Commands: docs/icd/ground-station-protocol.md ("vision").
  */
 #ifndef SIM_VISION_UNIT_H
@@ -81,6 +82,12 @@ typedef struct {
     uint64_t grab_us[HAL_VIS_EYES];            /**< Its exposure, simulation time, us. */
     float grab_exp_ms;                         /**< Exposure time of the newest pair, ms. */
     float grab_gain;                           /**< Its gain. */
+    hal_vis_beam_t lid_beam[HAL_VIS_LID_BEAMS]; /**< Lidar input: the newest scan. */
+    uint32_t lid_seq;                          /**< Its counter (0: none). */
+    uint64_t lid_us;                           /**< Its frame sync, simulation time, us. */
+    double lid_sigma;                          /**< Extinction it measured, 1/m. */
+    double lid_bg;                             /**< Background it measured. */
+    uint8_t lid_bit;                           /**< Its built-in test result. */
     svu_link_t link[HAL_LANES];                /**< The links to the lanes. */
     uint32_t corrupt_count;                    /**< Bytes since the last corrupted one. */
     double cpu_ms;                             /**< Processor time of the unit's ticks over the last picture, ms (status). */
@@ -116,6 +123,9 @@ size_t sim_vision_json(const struct world_s *w, char *out, size_t size);
 size_t sim_vision_sensed_json(const struct world_s *w, uint8_t lane, char *out, size_t size);
 /** The last report a lane's link carried (NULL when none yet). */
 const hal_vis_report_t *sim_vision_report(const struct world_s *w, uint8_t lane);
+/** The newest report any link carried and when it ended on the wire (simulation us); NULL when none
+    (the image generator's vision camera inset draws its boxes). */
+const hal_vis_report_t *sim_vision_newest(const struct world_s *w, uint64_t *rx_us);
 /** Picture place of a sensed obstacle's box in a camera's picture: false when no corner is in
     front of the camera; x0..x1 and y0..y1 the extent of the projected corners (not limited to the
     picture). n and e: the box centre in the simulator's frame, m. */

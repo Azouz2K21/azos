@@ -25,7 +25,7 @@ explainable geometry and counting, with bounded work; there is no learned model 
 | Report: layout, CRC, checks | `hal/include/hal_vis_report.h`, `hal/drivers/vis_icd.c`, [avionics-buses.md](../icd/avionics-buses.md) section 12 |
 | Simulated unit (test equipment) | `sim/vision_unit.c`, `sim/vision_unit.h`, `params/sim_vision.ini` |
 | Camera window: boxes and list | `groundstation/js/camera_view.js`, `groundstation/camera.css` |
-| Requirements | HLR-VIS-001 to HLR-VIS-043, HLR-HAL-100 and HLR-HAL-101 in [SRS-HLR.md](../do178c/SRS-HLR.md) |
+| Requirements | HLR-VIS-001 to HLR-VIS-043, HLR-HAL-100 and HLR-HAL-101 in [SRS-HLR.md](../do178c/SRS-HLR.md); the obstacle lidar and the choice of sensors: HLR-VIS-050 to HLR-VIS-059 ([night-sensing.md](night-sensing.md)) |
 | Tests | `tests/unit/test_vision.c`, `tests/scenarios/test_vision_flights.c` |
 | Evaluation | `tests/eval/vis_eval.c` (`make vision-eval`), section 9 |
 
@@ -409,7 +409,10 @@ are these (TE-VIS); the low-level ones are named in the comment of the function 
 | TE-VIS-L18 | `newest` | newest shall return the line whose last report is the newest. | TE-VIS-005 |
 | TE-VIS-L19 | `sim_vision_json` | sim_vision_json shall write the `vision` object of the status message. | TE-VIS-005 |
 | TE-VIS-L20 | `ghost_add` | ghost_add shall, while an injected false detection lasts and is not in the off part of its coming and going, add the false obstacle (its confidence as commanded; the same in every lane's report) to a valid report with room for it, with its CRC made right. | TE-VIS-007 |
-| TE-VIS-L21 | `sim_vision_sensed_json` | sim_vision_sensed_json shall gather the kept obstacles of a lane's telemetry and write the `sensed` object of the mission status. | TE-VIS-008 |
+| TE-VIS-L21 | `sim_vision_sensed_json` | sim_vision_sensed_json shall gather the kept obstacles of a lane's telemetry and write the `sensed` object of the mission status, with the sensors the lane says are available and LIDAR FAIL. | TE-VIS-008 |
+| TE-VIS-L22 | `lid_calib_read` | lid_calib_read shall give the calibration record of the obstacle lidar as built (sim_lidar_calib); HAL_E_INVALID when a failure of the calibration memory is injected. | TE-VIS-002 |
+| TE-VIS-L23 | `lid_read` | lid_read shall give the newest scan of the obstacle lidar, copying in a delivered scan the unit does not hold yet, its time on the unit's clock; HAL_E_INVALID when the lidar is off, has delivered no scan, did not deliver the last one, or the scan was taken before the unit started. | TE-VIS-002 |
+| TE-VIS-L24 | `sim_vision_newest` | sim_vision_newest shall return the newest report a link carried and the time it ended on the wire, NULL when none (the image generator's vision camera inset, [cigi-ig.md](../icd/cigi-ig.md#vision-camera)). | TE-VIS-005 |
 
 ## 11 Why no learned model, and where one would go
 
@@ -449,7 +452,7 @@ on distrusting it the same way.
 - **What the simulator draws.** Ground, blocks, cylinders, walls and roofs as textured concrete,
   sky ([camera.md](camera.md) section 12). Nothing here says how the pipeline copes with trees,
   wires, water, moving things or real lighting. Wires and masts thinner than a pixel are not
-  found.
+  found by the cameras; the obstacle lidar finds wires ([night-sensing.md](night-sensing.md)).
 - **Forward only.** 51 deg wide: nothing beside or behind the aircraft, little in a tight turn.
 - **Range.** Reports stop at 400 m; beyond about 600 m a 20 m building is a few pixels and not
   found at all. In rain and haze the far contrast falls and obstacles are found later
@@ -469,8 +472,9 @@ on distrusting it the same way.
 - **Flat ground under the aircraft.** Ground removal uses the height under the aircraft and a
   tolerance that grows with distance; steep terrain rising ahead faster than 3 % is taken for an
   obstacle (the safe side). A terrain grid on the unit would remove that.
-- **Darkness and rain.** From about 19:36 the pictures have too little contrast and the reports
-  are NOT VALID (VISION FAIL in the lanes). In rain the range falls to 235 to 415 m and false
+- **Darkness and rain.** From about 19:36 the pictures have too little contrast; the obstacle
+  lidar then looks alone ([night-sensing.md](night-sensing.md)), and without it the reports are
+  NOT VALID (VISION FAIL in the lanes). In rain the range falls to 235 to 415 m and false
   obstacles appear in about 18 % of the pictures, mostly for a picture or two (section 9.5).
 - **Walls in pieces.** A long wall seen obliquely is often reported as several boxes, and its
   near side at long range up to 140 m early; whoever uses the report has to join them.

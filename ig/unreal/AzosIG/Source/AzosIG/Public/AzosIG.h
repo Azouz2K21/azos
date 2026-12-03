@@ -85,6 +85,9 @@ namespace AzosIG
 	constexpr uint32 StateNoScenery = 64u; // the scenery did not load where the aircraft is: flat ground at the simulator's height
 	constexpr uint32 StateDestDrawn = 16u; // the destination marker is drawn
 	constexpr uint32 StateObstShift = 16u; // bits 16-23: the obstacles drawn
+	constexpr uint32 StateRouteOn = 8u;    // Show route is on
+	constexpr uint32 StateVisionCamera = 128u; // the vision camera's picture is shown
+	constexpr uint32 StateRouteShift = 24u; // bits 24-31: the route points drawn
 	enum class ERequest : uint8
 	{
 		None,
@@ -144,4 +147,10 @@ namespace AzosIG
 	constexpr double TrGearRatio = 9.07; // = IG_TR_GEAR_RATIO (params/sim_ig.ini), kept equal by tools/check_rules.py
 	constexpr double RotorNominalRadS = 41.5;
 	constexpr double CmPerM = 100.0;
+
+	// The status text (the HUD, small font): margin and line spacing; its bottom line sits this many
+	// lines above the window's bottom, clear of the providers' credits (two lines)
+	constexpr float HudMarginPx = 12.0f;
+	constexpr float HudLineGap = 1.15f;
+	constexpr float HudBottomLines = 4.5f;
 }

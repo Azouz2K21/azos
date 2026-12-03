@@ -2852,20 +2852,22 @@ hal_status_t hal_sitl_ccdl_recv(void *ctx, azos_u8 from, azos_u8 ch, void *buf, 
  *      NULL pointers; otherwise
  *      service the receivers and return HAL_E_INVALID when no report has been received or (with
  *      the count) when it is larger than the buffer, and otherwise copy the latest report, give
- *      its length and the number of reports received and return HAL_OK.
+ *      its length and the number of reports received and return HAL_OK; either way it shall
+ *      give the number of frame ends of the link refused since start.
  * @trace HLR-HAL-102
  */
-hal_status_t hal_sitl_vis_recv(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count)
+hal_status_t hal_sitl_vis_recv(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count, azos_u32 *refused)
 {
     hal_sitl_io_t *r = regs(ctx);
     hal_status_t st;
-    if ((buf == NULL) || (len == NULL) || (count == NULL)) {
+    if ((buf == NULL) || (len == NULL) || (count == NULL) || (refused == NULL)) {
         HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_VIS, BP_SEV_WARNING, BP_SRC_HAL, 0u);
         st = HAL_E_PARAM;
     } else {
         hal_sitl_bus_service(r);
         *len = 0u;
         *count = r->vis_rx.count;
+        *refused = r->vis_bad;
         if ((r->vis_rx.len == 0u) || (r->vis_rx.len > size)) {
             st = HAL_E_INVALID; /* rules: allow FAULT -- no report yet, not a failure */
         } else {

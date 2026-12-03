@@ -167,6 +167,20 @@ def build_emissive(m):
     g.out(g.mul(g.vector("Color", (1.0, 1.0, 1.0)), g.scalar("Intensity", 10.0)), unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
 
+def build_overlay(m):
+    """Lines drawn into the scene as a display draws them (the FMS route): unlit, not fogged (a
+    translucent material that skips the fog and the aerial perspective, so that a line far away
+    keeps its colour), and divided by the eye adaptation, so that they look the same on the screen
+    by day and by night (Color x Intensity is the value shown before the tone mapper)."""
+    g = Graph(m)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("use_translucency_vertex_fog", False)
+    shown = g.mul(g.vector("Color", (1.0, 1.0, 1.0)), g.scalar("Intensity", 1.0))
+    exposure = g.node(unreal.MaterialExpressionEyeAdaptation)
+    g.out(g.op(unreal.MaterialExpressionDivide, shown, exposure), unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+
 def build_rotor_disc(m):
     g = Graph(m)
     translucent(m)
@@ -305,6 +319,7 @@ MATERIALS = [
     ("M_AzosPaint", build_paint),
     ("M_AzosGlass", build_glass),
     ("M_AzosEmissive", build_emissive),
+    ("M_AzosOverlay", build_overlay),
     ("M_AzosRotorDisc", build_rotor_disc),
     ("M_AzosRain", build_rain),
     ("M_AzosDust", build_dust),

@@ -225,7 +225,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
                        "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby",
                                 "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
                        "terrain":{"km":10.3,"off_km":0.0}},
-           "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},
+           "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},"go_around":null,
            "fuel":{"dest":118.4,"reserve":91.7,"low":false},
            "plan":{"token":7,"km":541.9,"terrain":true,"covered":true,"safe":false,"worst":0,"short":2872,
                    "msa_max":3210,"climb_grad":0.0533,"mass":2700,"oat":15.0,"perf_ok":false,"spd_ok":60,
@@ -273,6 +273,12 @@ The order of `signals` is the order of the values in every `frame` message. A si
   (`leg`, m above mean sea level), the minimum that applies now (`min`: the lowest of it, the
   climb-out line and the approach path; 0 when none applies) and `below` (the BELOW MSA caution,
   HLR-FCS-257).
+- `go_around` (or `null`: not in a go-around): the go-around flown (HLR-FCS-340 to 343): `way`
+  (`right` or `left`: its racetrack's side; `straight`: no racetrack clear, climbing straight
+  ahead to a safe altitude and hovering, the FMS GA STRAIGHT caution), `near` (the racetrack's
+  re-entry fix is 2 km out, not 3 km) and `terrain` (false: the route has no go-around terrain
+  minimum, so the racetrack was checked against the obstacles only). The ground station shows it
+  after the phase, for example `GO_AROUND LEFT 3 km, terrain not checked`.
 - `fuel` (or `null`: no prediction, HLR-FCS-258): the usable fuel the flight computers predict
   at the destination (`dest`, kg), the final reserve (`reserve`, kg: 30 minutes of the cruise's
   fuel flow) and `low` (the DEST FUEL LOW caution).
@@ -286,7 +292,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
   speed `climb_spd`, m/s), `grad_min` the gradient of the flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
   performance was computed at; `perf_ok`: every condition trims with `margin_min` per cent of
   power in hand; when a cruise does not, `spd_ok` is the fastest ground speed at which it does
-  (m/s, 0: none, or not needed). `climb` and `descent` (or `null`: not covered): the least margin of the
+  (m/s, 0: none, or not needed). `go_around` (or `null`: the grids do not hold its area, or no
+  landing point): the go-around terrain minimum sent as the landing point's `msa` (`msa`, m above
+  mean sea level), the highest terrain under the racetracks (`terrain`) and the half width of the
+  area checked either side of the final (`half_km`). `climb` and `descent` (or `null`: not covered): the least margin of the
   climb-out and of the approach path over the terrain (`margin`, m, negative: terrain in the
   way), where (`at_km` from the departure or the landing point), the terrain and the path there
   (m above mean sea level) and the length checked. A performance condition (`hover_dep`,
@@ -314,7 +323,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   origin), CRC, and the waypoints. The route goes up as WGS-84 position codes
   ([avionics-buses.md](avionics-buses.md) section 3, route segments); each waypoint is given as
   uploaded (`lat`, `lon` in deg, `alt_msl` in m, `msa`: the minimum safe altitude of the leg to
-  it in m above mean sea level, or `null` when none is declared) and in the simulator's frame
+  it in m above mean sea level, at the landing point the go-around terrain minimum, or `null`
+  when none is declared) and in the simulator's frame
   (`n`, `e` in m from the origin, `alt` in m above the reference elevation). Its `obst` is
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
@@ -365,14 +375,17 @@ The order of `signals` is the order of the values in every `frame` message. A si
   design in [sensed-obstacles.md](../design/sensed-obstacles.md)):
 
 ```json
-"sensed":{"n":1,"tracks":2,"seen":true,"fail":false,"ahead":true,"valid":true,
-          "boxes":[{"id":4,"n":2.1,"e":1801.5,"hl":24.0,"hw":31.5,"hdg":0.0,"top":462.0,"open":true}]}
+"sensed":{"n":1,"tracks":2,"seen":true,"fail":false,"ahead":true,"valid":true,"cams":true,
+          "lidar":true,"lidar_fail":false,"boxes":[{"id":4,"n":2.1,"e":1801.5,"hl":24.0,"hw":31.5,"hdg":0.0,"top":462.0,"open":true}]}
 ```
 
   - `n`: obstacles kept; `tracks`: identities followed (seen, not yet or no longer kept).
   - `seen`: a valid report has been voted (the unit is fitted and has worked); `fail`: VISION
     FAIL; `ahead`: OBSTACLE AHEAD from a sensed obstacle; `valid`: the last report voted said
-    valid.
+    valid; `cams`: it had both camera bits and the alignment bit (the cameras are available);
+    `lidar`: it had the lidar bit (the obstacle lidar is available); `lidar_fail`: LIDAR FAIL as
+    the crew is told (not while no report at all is voted: then VISION FAIL alone; HLR-FCS-361
+    to HLR-FCS-363).
   - `boxes`: each kept obstacle gathered so far: its identity, centre (m from the simulator's
     origin), half length and half width (m), heading of the length axis (deg from the
     simulator's north), top (m above mean sea level) and `open` (its top was never seen: it was
@@ -688,6 +701,7 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `ig menu` | Open or close the IG's menu (the controller's OPTIONS when the IG has one: `status.ig.menu.avail`); the simulation pauses while it is open |
 | `ig menu <up\|down\|select\|back\|left\|right\|toggle>` | One press of a key of the IG's menu or crash screen, as the controller's buttons give them |
 | `ig glance` | The IG's cockpit view: glance at the panel, or back (the ground station's P key sends it while the IG shows the cockpit) |
+| `ig camera` | Show or hide the IG's vision camera picture (the controller's R3 sends it from the ground station; `status.ig.drawn.camera`); see `docs/icd/cigi-ig.md`, "Vision camera" |
 | `ig ground on\|off` | Ground contact on the terrain the IG draws (default) or on the simulator's own terrain |
 | `ig collide on\|off` | A contact of the helicopter with a building or the terrain the IG draws ends the flight as a collision (default), or is ignored; see `docs/icd/cigi-ig.md`, "Solid scenery" |
 | `ig spot on\|off` | After every start the simulation waits until the IG has loaded the scenery and checked the start spot, and moves a start that is in or against a building to the nearest clear spot (default), or starts at once; see `docs/icd/cigi-ig.md`, "Start check" |
@@ -1094,6 +1108,7 @@ key.
 | `obs add block n= e= len= wid= [hdg=] [height=] [base=]` (or `box`) | A box: length along the heading, width across it |
 | `obs add cyl n= e= r= [height=] [base=]` (or `cylinder`) | A vertical cylinder |
 | `obs add wall n1= e1= n2= e2= [thick=] [height=] [base=]` | A wall from point 1 to point 2, `thick` 3 m by default |
+| `obs add wire n1= e1= n2= e2= [dia=] [height=] [top_msl=]` | A wire (power line, cable) from point 1 to point 2: `dia` its diameter (25 mm by default, 3 mm to 0.2 m), `height` its top above the highest ground under it (25 m by default) or `top_msl`. It floats: nothing holds it up. Usually `hidden=1`: the cameras hardly see it, the obstacle lidar does ([night-sensing.md](../design/night-sensing.md)) |
 | `obs add channel n1= e1= n2= e2= [gap=] [thick=] [roof=0\|1] [height=] [base=]` | Two walls either side of the centreline from point 1 to point 2, `gap` between them (90 m), `thick` each (5 m); `roof=1` adds a roof 3 m thick over both (a tunnel). The walls and the roof share a group number `g` |
 | `obs move <id>\|g<k> key=value ...` | Change an obstacle or a channel: the keys of its shape, `dn= de=` to shift it; a wall also takes `n= e= len= hdg=` (about its middle), a channel `n= e=` (its middle). A channel's wall or roof number moves the whole channel |
 | `obs del <id>\|g<k>` / `obs clear` | Delete one (a channel's part deletes the channel) / every obstacle |
@@ -1152,7 +1167,11 @@ The crash banner is titled COLLISION when `collided` is true.
 
 The aircraft's forward stereo cameras, drawn by the simulator's own software renderer from its
 terrain grid, obstacles and weather (no map imagery; design and requirements:
-[camera.md](../design/camera.md)). `azos_sitl` starts with the cameras on (`--no-camera`: off).
+[camera.md](../design/camera.md)). `azos_sitl` starts with the cameras on (`--no-camera`: off)
+and with the vision computer and the obstacle lidar on (`--no-vision`: off); a scenario switches
+the vision computer off unless one of its lines says `vision on`, and it is on again when the
+scenario is stopped or another start is taken ([night-sensing.md](../design/night-sensing.md)
+section 9).
 
 ### Commands
 
@@ -1216,10 +1235,11 @@ window of its own; the ground station's CAMERA button shows it over the page.
 ## Vision computer
 
 The simulated vision computer (`sim/vision_unit.c`): the AZOS unit that runs `apps/vision` on the
-camera pictures and sends the sensed-obstacle report to the three lanes (design and
-requirements: [vision.md](../design/vision.md), report layout:
-[avionics-buses.md](avionics-buses.md) section 12). It is powered with the cameras: `vision on`
-switches both on.
+camera pictures and the obstacle lidar's scans and sends the sensed-obstacle report to the three
+lanes (design and requirements: [vision.md](../design/vision.md),
+[night-sensing.md](../design/night-sensing.md), report layout:
+[avionics-buses.md](avionics-buses.md) section 12). It is powered with the cameras and the lidar:
+`vision on` switches them on (the lidar unless it was switched off with `lidar off`).
 
 ### Commands
 
@@ -1231,6 +1251,8 @@ switches both on.
 | `vision nav <1\|2> <ok\|fail>` | Take away (or give back) the validity of a navigation source's attitude, position and height |
 | `vision nav <1\|2> hdg <deg>` | Add a heading error to a navigation source (-180 to 180) |
 | `vision link <a\|b\|c\|all> <ok\|off\|corrupt>` | Cut a link to a lane, or flip a bit of every 13th byte on it |
+| `lidar on` / `lidar off` | The obstacle lidar's switch (crew or maintenance): on by default; off, it is not powered and sends no scans (the unit records LID_LOST and the lanes show LIDAR FAIL) |
+| `lidar fault <none\|fail\|freeze\|bloom\|blind\|bit>` | Inject a lidar failure: no scans, the same scan again, every echo saturated, the window obscured, its built-in test failed. `fault clear` removes it and switches the lidar on |
 
 `fault clear` removes the injected failures too. A refused command changes nothing and is
 logged.
@@ -1244,14 +1266,17 @@ logged.
           "obst":[{"id":3,"conf":71,"age":12,"new":false,"open":false,"n":1180.4,"e":-22.0,
                    "len":28.0,"wid":24.0,"hdg":4.0,"top":131.5,"range":182.3,"brg":2.1,
                    "box":[221.0,96.5,262.4,140.0]}],
-          "pictures":548,"dropped":3,"units":115,"outcome":"mapped","cpu_ms":13.40,"faults":[],
+          "pictures":548,"dropped":3,"units":115,"outcome":"mapped","cpu_ms":13.40,
+          "sensing":{"cams_used":true,"lidar_used":true,"lidar_ready":true,"lidar_check":true,"scan":548,
+                     "reach":389,"reach_short":false,"light":"day","exp_gain":0.4,"echoes":6873,
+                     "ground":6873,"kept":0,"isolated":0},"faults":[],
           "links":[{"good":2210,"bad":0,"err":0,"fault":"ok"},{"good":2210,"bad":0,"err":0,"fault":"ok"},
                    {"good":2210,"bad":0,"err":0,"fault":"ok"}]}
 ```
 
 - `on`: the unit is powered; `running`: AZOS runs on it; `boots`: times it started.
 - `report`: a lane's monitor accepted a report (the fields up to `n` come from the newest one).
-  `status`: its status byte; `valid`, `cam_l`, `cam_r`, `align`, `nav`, `pace`, `more`: its bits.
+  `status`: its status byte; `valid`, `lidar`, `cam_l`, `cam_r`, `align`, `nav`, `pace`, `more`: its bits.
   `count`: message counter; `seq`: frame counter of the pictures its obstacles come from;
   `age_ms`: from that exposure to the report; `rpt_age_ms`: since the monitor received it;
   `n`: obstacles in it.
@@ -1265,8 +1290,17 @@ logged.
 - `pictures`, `dropped`: picture pairs worked and left out by the sensing partition; `units`:
   releases the last pair took (at most 128); `outcome`: what came of the last pair (`none`,
   `mapped`, `camera`: a picture check failed, `align`: out of alignment, `nofix`: no navigation
-  for its exposure, `place`: the map was moved or started again); `cpu_ms`: this computer's
-  processor time for the last pair.
+  for its exposure, `place`: the map was moved or started again, `lidar`: the lidar's scan
+  alone and it was not used); `cpu_ms`: this computer's processor time for the last pair.
+- `sensing`: the sensors and the choice between them (HLR-VIS-051 to HLR-VIS-058): `cams_used`,
+  `lidar_used`: whose sightings went into the map at the last exposure; `lidar_ready`: its
+  calibration was read and accepted; `lidar_check`: its scans pass their own check (held over
+  bad and good scans); `scan`: the newest scan's counter; `reach`: the reach for the reference
+  wire, m; `reach_short`: shorter than VIS_REACH_SHORT_M (the lidar bit is cleared); `light`:
+  `low` once the exposure has been long for VIS_LIGHT_LOW_US (the cameras are not matched while
+  the lidar is good), else `day`; `exp_gain`: exposure (ms) times gain of the last pair;
+  `echoes`, `ground`, `kept`, `isolated`: counts of the last scan (beams with an echo, ground,
+  obstacle echoes kept, near ones left out as rain).
 - `faults`: maintenance names of the faults the unit holds detected (`faults/vision.ini`).
 - `links`: per lane A, B, C: reports the monitor accepted and refused, the reason of the last
   refusal (`vis_icd_result_t`, 0 for a frame refused by its FCS) and the injected fault.

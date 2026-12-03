@@ -16,10 +16,13 @@
 #define NAV_ALL ((azos_u8)((azos_u32)HAL_VIS_NAV_ATT | (azos_u32)HAL_VIS_NAV_POS | (azos_u32)HAL_VIS_NAV_HGT))
 
 /** Status bits the sensing partition sets. */
-#define ST_SENSE ((azos_u8)((azos_u32)HAL_VIS_ST_CAM_L | (azos_u32)HAL_VIS_ST_CAM_R | (azos_u32)HAL_VIS_ST_ALIGN | (azos_u32)HAL_VIS_ST_NAV))
+#define ST_SENSE ((azos_u8)((azos_u32)HAL_VIS_ST_CAM_L | (azos_u32)HAL_VIS_ST_CAM_R | (azos_u32)HAL_VIS_ST_ALIGN | (azos_u32)HAL_VIS_ST_NAV |                              (azos_u32)HAL_VIS_ST_LIDAR))
 
-/** Status bits that together make a report valid. */
-#define ST_ALL ((azos_u8)((azos_u32)ST_SENSE | (azos_u32)HAL_VIS_ST_PACE))
+/** Status bits that make a report valid with either sensor. */
+#define ST_BASE ((azos_u8)((azos_u32)HAL_VIS_ST_NAV | (azos_u32)HAL_VIS_ST_PACE))
+
+/** Status bits of the cameras that together make them usable. */
+#define ST_CAMS ((azos_u8)((azos_u32)HAL_VIS_ST_CAM_L | (azos_u32)HAL_VIS_ST_CAM_R | (azos_u32)HAL_VIS_ST_ALIGN))
 
 /** Every minor frame. */
 #define ALL_MINORS ((azos_u16)((1u << AZOS_MINORS_PER_MAJOR) - 1u))
@@ -155,6 +158,34 @@ void vis_check_update(vis_check_t *c, azos_bool good)
         c->good = 0u;
         c->bad = (c->bad < (azos_u8)VIS_CHK_BAD_N) ? (azos_u8)(c->bad + 1u) : c->bad;
         c->ok = (c->bad >= (azos_u8)VIS_CHK_BAD_N) ? AZOS_FALSE : c->ok;
+    }
+}
+
+/**
+ * @brief One more step of a state with hysteresis.
+ *
+ * @llr LLR-VIS-APP-026 vis_hyst_step shall take as the condition to change the state the clear
+ *      condition when the state is on, the set condition when it is off; while that condition does
+ *      not hold it shall not be holding; when it holds and was not holding, it shall start holding
+ *      at now; and when it has held for at least clear_us (state on) or set_us (state off), the
+ *      state shall change and it shall not be holding.
+ * @trace HLR-VIS-055, HLR-VIS-056
+ */
+void vis_hyst_step(vis_hyst_t *h, azos_bool set, azos_bool clear, azos_u64 now, azos_u32 set_us, azos_u32 clear_us)
+{
+    azos_bool cond = h->on ? clear : set;
+    azos_u32 need = h->on ? clear_us : set_us;
+    if (!cond) {
+        h->holding = AZOS_FALSE;
+    } else {
+        if (!h->holding) {
+            h->holding = AZOS_TRUE;
+            h->t0 = now;
+        }
+        if ((now - h->t0) >= (azos_u64)need) {
+            h->on = !h->on;
+            h->holding = AZOS_FALSE;
+        }
     }
 }
 
@@ -430,20 +461,49 @@ azos_u8 vis_obst_take(const vis_map_t *m, hal_vis_obst_t out[HAL_VIS_OBST_MAX], 
 }
 
 /**
+ * @brief The lidar is usable now.
+ *
+ * @llr LLR-VIS-APP-027 lidar_ok shall return true when the lidar's calibration was accepted, its
+ *      check is good, a scan has come and the newest came at most VIS_LID_TIMEOUT_US ago.
+ * @trace HLR-VIS-054, HLR-VIS-057
+ */
+static azos_bool lidar_ok(const vis_sense_t *s, azos_u64 now)
+{
+    return s->lid_ready && s->lid.ok && (s->lid_seq != 0u) && ((now - s->lid_t) <= (azos_u64)VIS_LID_TIMEOUT_US);
+}
+
+/**
+ * @brief Percent of a count in a total.
+ *
+ * @llr LLR-VIS-APP-028 percent shall return the count times VIS_PERCENT over the total, 0 when the
+ *      total is 0.
+ * @trace HLR-VIS-054
+ */
+static azos_u32 percent(azos_u32 count, azos_u32 total)
+{
+    return (total == 0u) ? 0u : (azos_u32)(((azos_u64)count * (azos_u64)VIS_PERCENT) / (azos_u64)total);
+}
+
+/**
  * @brief A picture has been worked on: the checks and the obstacles.
  *
- * @llr LLR-VIS-APP-012 picture_done shall end the picture in work and, by the pipeline's
- *      outcome: update each camera's check with whether its picture had no check bit
- *      (vis_check_update) and record VIS_FLT_CAM_FROZEN and VIS_FLT_CAM_FLAT (detail: the camera)
- *      while the check is bad and the picture has that bit; when the alignment was checked (an
- *      outcome other than VIS_OUT_CAMERA), update the alignment check with whether the outcome is
- *      not VIS_OUT_ALIGN and record VIS_FLT_ALIGN (detail: offset patches times
- *      VIS_ALIGN_DETAIL_SCALE plus tested patches) while it is bad and the outcome is
- *      VIS_OUT_ALIGN; record VIS_FLT_NAV_LOST (detail: why the fix was missing) for
+ * @llr LLR-VIS-APP-012 picture_done shall end the picture in work and: when it had a camera pair,
+ *      update each camera's check with whether its picture had no check bit (vis_check_update)
+ *      and record VIS_FLT_CAM_FROZEN and VIS_FLT_CAM_FLAT (detail: the camera) while the check is
+ *      bad and the picture has that bit; when the alignment was checked, update the alignment
+ *      check with whether the cameras' part did not stop for it (VIS_OUT_ALIGN) and record
+ *      VIS_FLT_ALIGN (detail: offset patches times VIS_ALIGN_DETAIL_SCALE plus tested patches)
+ *      while it is bad and the part stopped for it; when its scan was checked, update the lidar
+ *      check with whether the scan's own check was clean and its built-in test passed, and record
+ *      VIS_FLT_LID_FROZEN (detail: beams with an echo), VIS_FLT_LID_BLOOM (detail: percent
+ *      saturated), VIS_FLT_LID_BLIND (detail: percent seeing the window) and VIS_FLT_LID_BIT
+ *      (detail: the test's code) while the lidar check is bad and the scan has that cause. By the
+ *      outcome it shall record VIS_FLT_NAV_LOST (detail: why the fix was missing) for
  *      VIS_OUT_NOFIX, and take it as gone for VIS_OUT_MAPPED; and for VIS_OUT_MAPPED take the
- *      obstacles (vis_obst_take) with the picture's frame counter and exposure into the message
- *      and count the picture. It shall keep the outcome and the releases used in the message.
- * @trace HLR-VIS-011, HLR-VIS-012, HLR-VIS-013, HLR-VIS-032
+ *      obstacles (vis_obst_take) with the exposure's frame counter and time into the message, note
+ *      the sensors whose sightings went into the map and count the picture. It shall keep the
+ *      outcome and the releases used in the message.
+ * @trace HLR-VIS-011, HLR-VIS-012, HLR-VIS-013, HLR-VIS-032, HLR-VIS-054
  */
 static void picture_done(vis_app_t *a)
 {
@@ -452,15 +512,26 @@ static void picture_done(vis_app_t *a)
     azos_u8 out = p->outcome;
     azos_u8 e;
     s->in_work = AZOS_FALSE;
-    for (e = 0u; e < (azos_u8)HAL_VIS_EYES; e++) {
+    for (e = 0u; (e < (azos_u8)HAL_VIS_EYES) && p->pair; e++) {
         vis_check_update(&s->cam[e], p->cam[e] == 0u);
         VIS_FAULT_IF(a->os, &s->flt[e], VIS_FLT_CAM_FROZEN, e, !s->cam[e].ok && ((p->cam[e] & (azos_u8)VIS_CAM_FROZEN) != 0u));
         VIS_FAULT_IF(a->os, &s->flt[e], VIS_FLT_CAM_FLAT, e, !s->cam[e].ok && ((p->cam[e] & (azos_u8)VIS_CAM_FLAT) != 0u));
     }
-    if (out != (azos_u8)VIS_OUT_CAMERA) {
+    if (p->aligned) {
         azos_u32 detail = ((azos_u32)p->align.off * VIS_ALIGN_DETAIL_SCALE) + (azos_u32)p->align.tested;
-        vis_check_update(&s->align, out != (azos_u8)VIS_OUT_ALIGN);
-        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_ALIGN, detail, !s->align.ok && (out == (azos_u8)VIS_OUT_ALIGN));
+        azos_bool bad = p->cam_out == (azos_u8)VIS_OUT_ALIGN;
+        vis_check_update(&s->align, !bad);
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_ALIGN, detail, !s->align.ok && bad);
+    }
+    if (p->lchk_done) {
+        const vis_lid_stats_t *st = &p->lid.st;
+        vis_check_update(&s->lid, (p->lchk == 0u) && (s->work_bit == 0u));
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_LID_FROZEN, st->echoes, !s->lid.ok && ((p->lchk & (azos_u8)VIS_LCHK_FROZEN) != 0u));
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_LID_BLOOM, percent(st->sat, st->echoes),
+                     !s->lid.ok && ((p->lchk & (azos_u8)VIS_LCHK_BLOOM) != 0u));
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_LID_BLIND, percent(st->window, HAL_VIS_LID_BEAMS),
+                     !s->lid.ok && ((p->lchk & (azos_u8)VIS_LCHK_BLIND) != 0u));
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_LID_BIT, s->work_bit, !s->lid.ok && (s->work_bit != 0u));
     }
     if (out == (azos_u8)VIS_OUT_NOFIX) {
         VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_NAV_LOST, s->fix_why, AZOS_TRUE);
@@ -471,6 +542,7 @@ static void picture_done(vis_app_t *a)
         s->msg.more = more ? 1u : 0u;
         s->msg.seq = s->work_seq;
         s->msg.t_us = s->work_t;
+        s->msg.used = (azos_u8)((p->cams_done ? (azos_u32)VIS_USED_CAMS : 0u) | (p->lid_use ? (azos_u32)VIS_USED_LIDAR : 0u));
         s->msg.pictures++;
     } else {
         /* stopped by a check or while the map is emptied: the obstacles stay those of the last picture */
@@ -480,67 +552,162 @@ static void picture_done(vis_app_t *a)
 }
 
 /**
- * @brief Start the pipeline on a picture pair.
+ * @brief Start the pipeline on an exposure: a picture pair, a lidar scan or both.
  *
- * @llr LLR-VIS-APP-013 start_pair shall find the navigation at the left picture's exposure
- *      (vis_nav_at) and the fix from it (vis_nav_choose), keeping why there is none
- *      (VIS_NAV_OLD when the history has no reading round the exposure); count as dropped the
- *      pairs between the last pair taken and this one; keep the frame counter and exposure of the
- *      pair; and start the pipeline on the two pictures with that fix.
- * @trace HLR-VIS-002, HLR-VIS-003
+ * @llr LLR-VIS-APP-013 start_exposure shall find the navigation at the exposure (the left
+ *      picture's, or the scan's without a pair) (vis_nav_at) and the fix from it (vis_nav_choose),
+ *      keeping why there is none (VIS_NAV_OLD when the history has no reading round the
+ *      exposure); with a pair, count as dropped the pairs between the last pair taken and this one
+ *      and keep its frame counter as the last taken; with a scan, keep its scan counter as the
+ *      last taken and its built-in test result; keep the frame counter (the pair's, else the
+ *      scan's) and the exposure; start the pipeline on them with that fix (vis_pipe_start_with),
+ *      the cameras used unless the lidar is usable and a camera's picture check is bad (held over
+ *      VIS_CHK_BAD_N bad and VIS_CHK_GOOD_N good pictures: the hysteresis of the hand-over), the
+ *      lidar trusted when its check is good and the scan's built-in test passed; and take a
+ *      picture as in work when the pipeline started.
+ * @trace HLR-VIS-002, HLR-VIS-003, HLR-VIS-051, HLR-VIS-057
  */
-static void start_pair(vis_app_t *a, const hal_vis_frame_t f[HAL_VIS_EYES])
+static void start_exposure(vis_app_t *a, const hal_vis_frame_t *f, const hal_vis_scan_t *sc, azos_u64 now)
 {
     vis_sense_t *s = &a->sense;
     vis_nav_sample_t ns;
     vis_fix_t fix;
-    if (vis_nav_at(s->ring, s->ring_at, s->ring_n, f[HAL_VIS_LEFT].t_us, &ns)) {
+    azos_u64 t = (f != NULL) ? f[HAL_VIS_LEFT].t_us : sc->t_us;
+    azos_bool use_cams = !(lidar_ok(s, now) && !(s->cam[HAL_VIS_LEFT].ok && s->cam[HAL_VIS_RIGHT].ok));
+    azos_bool trust = AZOS_FALSE;
+    if (vis_nav_at(s->ring, s->ring_at, s->ring_n, t, &ns)) {
         s->fix_why = (azos_u8)vis_nav_choose(ns.nav, &fix);
     } else {
         (void)memset(&fix, 0, sizeof(fix));
         s->fix_why = (azos_u8)VIS_NAV_OLD;
     }
-    if ((s->last_seq != 0u) && (f[HAL_VIS_LEFT].seq > (s->last_seq + 1u))) {
-        s->msg.dropped += f[HAL_VIS_LEFT].seq - s->last_seq - 1u;
+    if (f != NULL) {
+        if ((s->last_seq != 0u) && (f[HAL_VIS_LEFT].seq > (s->last_seq + 1u))) {
+            s->msg.dropped += f[HAL_VIS_LEFT].seq - s->last_seq - 1u;
+        }
+        s->last_seq = f[HAL_VIS_LEFT].seq;
+        s->work_seq = f[HAL_VIS_LEFT].seq;
+    } else {
+        s->work_seq = sc->seq;
     }
-    s->last_seq = f[HAL_VIS_LEFT].seq;
-    s->work_seq = f[HAL_VIS_LEFT].seq;
-    s->work_t = f[HAL_VIS_LEFT].t_us;
-    vis_pipe_start(&s->pipe, f[HAL_VIS_LEFT].px, f[HAL_VIS_RIGHT].px, &fix);
-    s->in_work = AZOS_TRUE;
+    if (sc != NULL) {
+        s->lid_taken = sc->seq;
+        s->work_bit = sc->bit;
+        trust = s->lid.ok && (sc->bit == 0u);
+    }
+    s->work_t = t;
+    vis_pipe_start_with(&s->pipe, (f != NULL) ? f[HAL_VIS_LEFT].px : NULL, (f != NULL) ? f[HAL_VIS_RIGHT].px : NULL,
+                        (sc != NULL) ? sc->beam : NULL, use_cams, trust, &fix);
+    s->in_work = s->pipe.stage != (azos_u8)VIS_ST_IDLE;
 }
 
 /**
- * @brief Look for new pictures and start the pipeline on a new pair.
+ * @brief Look for new pictures.
  *
  * @llr LLR-VIS-APP-014 cams_read shall read both cameras' newest pictures (a refusal or no pixels:
- *      none) and note the time now for a camera whose frame counter changed; record
- *      VIS_FLT_CAM_LOST (detail: the camera) while a camera's last new picture (or the start of
- *      the partition) is more than VIS_CAM_TIMEOUT_US old; when both cameras gave a picture newer
- *      than the last pair taken, record VIS_FLT_CAM_PAIR (detail: right less left frame counter)
- *      while their frame counters differ; and start the pipeline on them (start_pair) when they
- *      are the same, the calibrations were accepted and no picture is in work.
- * @trace HLR-VIS-002, HLR-VIS-011
+ *      none) and note the time now for a camera whose frame counter changed; for a new left
+ *      picture, take its exposure time times gain as the light (vis_hyst_step: low once at least
+ *      VIS_LIGHT_LOW_EG for VIS_LIGHT_LOW_US, good once at most VIS_LIGHT_DAY_EG for
+ *      VIS_LIGHT_DAY_US); record VIS_FLT_CAM_LOST (detail: the camera) while a camera's last new
+ *      picture (or the start of the partition) is more than VIS_CAM_TIMEOUT_US old; when both
+ *      cameras gave a picture newer than the last pair taken, record VIS_FLT_CAM_PAIR (detail:
+ *      right less left frame counter) while their frame counters differ; and return true (a new
+ *      pair) when they are the same and the calibrations were accepted.
+ * @trace HLR-VIS-002, HLR-VIS-011, HLR-VIS-056
  */
-static void cams_read(vis_app_t *a, azos_u64 now)
+static azos_bool cams_read(vis_app_t *a, azos_u64 now, hal_vis_frame_t f[HAL_VIS_EYES])
 {
     vis_sense_t *s = &a->sense;
-    hal_vis_frame_t f[HAL_VIS_EYES];
     azos_bool got[HAL_VIS_EYES];
+    azos_bool pair = AZOS_FALSE;
     azos_u8 e;
     for (e = 0u; e < (azos_u8)HAL_VIS_EYES; e++) {
         got[e] = (a->hal->ops->frame_read(a->hal->ctx, e, &f[e]) == HAL_OK) && (f[e].px != NULL);
         if (got[e] && (f[e].seq != s->cam_seq[e])) {
             s->cam_seq[e] = f[e].seq;
             s->cam_t[e] = now;
+            if (e == (azos_u8)HAL_VIS_LEFT) {
+                s->eg = f[e].exp_ms * f[e].gain;
+                vis_hyst_step(&s->low, s->eg >= VIS_LIGHT_LOW_EG, s->eg <= VIS_LIGHT_DAY_EG, now, VIS_LIGHT_LOW_US, VIS_LIGHT_DAY_US);
+            }
         }
         VIS_FAULT_IF(a->os, &s->flt[e], VIS_FLT_CAM_LOST, e, (now - s->cam_t[e]) > (azos_u64)VIS_CAM_TIMEOUT_US);
     }
     if (got[HAL_VIS_LEFT] && got[HAL_VIS_RIGHT] && (f[HAL_VIS_LEFT].seq != s->last_seq) && (f[HAL_VIS_RIGHT].seq != s->last_seq)) {
         azos_bool same = f[HAL_VIS_LEFT].seq == f[HAL_VIS_RIGHT].seq;
         VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_CAM_PAIR, (azos_s32)(f[HAL_VIS_RIGHT].seq - f[HAL_VIS_LEFT].seq), !same);
-        if (same && s->ready && !s->in_work) {
-            start_pair(a, f);
+        pair = same && s->ready;
+    }
+    return pair;
+}
+
+/**
+ * @brief Look for a new lidar scan.
+ *
+ * @llr LLR-VIS-APP-029 lid_read_all shall, when the lidar's calibration was accepted, read its
+ *      newest scan (a refusal or no beams: none); for a scan whose counter changed, note its
+ *      counter, the time now, its frame sync and its built-in test result, work out the reach of
+ *      the reference wire from its extinction and background (vis_lid_reach) and step the short
+ *      reach (vis_hyst_step: short once below VIS_REACH_SHORT_M for VIS_REACH_SHORT_US, long
+ *      enough once at least VIS_REACH_OK_M for VIS_REACH_OK_US), recording VIS_FLT_LID_REACH
+ *      (detail: the reach, m) while it is short; record VIS_FLT_LID_LOST (detail: 1 when a scan
+ *      ever came) while the last new scan (or the start of the partition) is more than
+ *      VIS_LID_TIMEOUT_US old; and return true (a new scan) when the scan read is newer than the
+ *      last scan taken.
+ * @trace HLR-VIS-051, HLR-VIS-054, HLR-VIS-055
+ */
+static azos_bool lid_read_all(vis_app_t *a, azos_u64 now, hal_vis_scan_t *sc)
+{
+    vis_sense_t *s = &a->sense;
+    azos_bool got = AZOS_FALSE;
+    if (s->lid_ready) {
+        got = (a->hal->ops->lid_read(a->hal->ctx, sc) == HAL_OK) && (sc->beam != NULL);
+        if (got && (sc->seq != s->lid_seq)) {
+            s->lid_seq = sc->seq;
+            s->lid_t = now;
+            s->lid_exp = sc->t_us;
+            s->lid_bit = sc->bit;
+            s->reach = vis_lid_reach(&s->pipe.lid.cal, sc->sigma, sc->bg);
+            vis_hyst_step(&s->shrt, s->reach < VIS_REACH_SHORT_M, s->reach >= VIS_REACH_OK_M, now, VIS_REACH_SHORT_US,
+                          VIS_REACH_OK_US);
+        }
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_LID_REACH, s->reach, s->shrt.on);
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_LID_LOST, (s->lid_seq != 0u) ? 1u : 0u,
+                     (now - s->lid_t) > (azos_u64)VIS_LID_TIMEOUT_US);
+    }
+    return got && (sc->seq != s->lid_taken);
+}
+
+/**
+ * @brief Start the pipeline on what came, the two sensors of one frame sync together.
+ *
+ * @llr LLR-VIS-APP-030 exposure_pick shall, when no picture is in work: start on the pair and the
+ *      scan together (start_exposure) when both are new with the same exposure time; else start
+ *      on a new pair alone once its scan cannot come (the lidar not usable, or the pair came
+ *      VIS_SYNC_WAIT_US ago or more), passing over a new scan older than it; else start on a new
+ *      scan alone once its pair cannot come (a camera's last new picture more than
+ *      VIS_CAM_TIMEOUT_US old, or the scan came VIS_SYNC_WAIT_US ago or more).
+ * @trace HLR-VIS-051
+ */
+static void exposure_pick(vis_app_t *a, azos_u64 now, const hal_vis_frame_t f[HAL_VIS_EYES], azos_bool pair, const hal_vis_scan_t *sc,
+                          azos_bool scan)
+{
+    vis_sense_t *s = &a->sense;
+    if (!s->in_work) {
+        azos_bool same = pair && scan && (sc->t_us == f[HAL_VIS_LEFT].t_us);
+        azos_bool cams_alive = ((now - s->cam_t[HAL_VIS_LEFT]) <= (azos_u64)VIS_CAM_TIMEOUT_US) &&
+                               ((now - s->cam_t[HAL_VIS_RIGHT]) <= (azos_u64)VIS_CAM_TIMEOUT_US) && s->ready;
+        if (same) {
+            start_exposure(a, f, sc, now);
+        } else if (pair && (!lidar_ok(s, now) || ((now - s->cam_t[HAL_VIS_LEFT]) >= (azos_u64)VIS_SYNC_WAIT_US))) {
+            if (scan && (sc->t_us < f[HAL_VIS_LEFT].t_us)) {
+                s->lid_taken = sc->seq;
+            }
+            start_exposure(a, f, NULL, now);
+        } else if (!pair && scan && (!cams_alive || ((now - s->lid_t) >= (azos_u64)VIS_SYNC_WAIT_US))) {
+            start_exposure(a, NULL, sc, now);
+        } else {
+            /* wait for the other sensor of the frame sync */
         }
     }
 }
@@ -551,9 +718,10 @@ static void cams_read(vis_app_t *a, azos_u64 now)
  * @llr LLR-VIS-APP-015 publish shall set in the message the bit of each camera whose check is
  *      good, that gave a picture and whose last new picture is at most VIS_CAM_TIMEOUT_US old; the
  *      alignment bit when the calibrations were accepted and the alignment check is good; the
- *      navigation bit when the navigation is usable; count the message and write it to the port
+ *      navigation bit when the navigation is usable; the lidar bit when the lidar is usable
+ *      (lidar_ok) and its reach is not short; count the message and write it to the port
  *      VIS_PORT_SENSE, recording VIS_FLT_PORT (detail: the status) while the write fails.
- * @trace HLR-VIS-041, HLR-VIS-005
+ * @trace HLR-VIS-041, HLR-VIS-005, HLR-VIS-058
  */
 static void publish(vis_app_t *a, azos_u64 now)
 {
@@ -572,6 +740,9 @@ static void publish(vis_app_t *a, azos_u64 now)
     if (s->nav_ok != 0u) {
         st = (azos_u8)(st | (azos_u8)HAL_VIS_ST_NAV);
     }
+    if (lidar_ok(s, now) && !s->shrt.on) {
+        st = (azos_u8)(st | (azos_u8)HAL_VIS_ST_LIDAR);
+    }
     s->msg.status = st;
     s->msg.beat++;
     w = azos_sampling_write(a->os, (azos_u8)VIS_PORT_SENSE, &s->msg, (azos_u16)sizeof(s->msg));
@@ -582,20 +753,29 @@ static void publish(vis_app_t *a, azos_u64 now)
  * @brief Process "input" of partition SENSE (tick 0 of every minor frame).
  *
  * @llr LLR-VIS-APP-016 proc_input shall read the navigation (nav_read_all); when a picture was in
- *      work and the pipeline is idle, finish it (picture_done); look for new pictures
- *      (cams_read); and publish the state (publish), all with the AZOS time now.
- * @trace HLR-VIS-001, HLR-VIS-003, HLR-VIS-011
+ *      work and the pipeline is idle, finish it (picture_done); look for new pictures (cams_read)
+ *      and a new scan (lid_read_all); start on what came (exposure_pick); and publish the state
+ *      (publish), all with the AZOS time now.
+ * @trace HLR-VIS-001, HLR-VIS-003, HLR-VIS-011, HLR-VIS-051
  */
 static void proc_input(void *arg)
 {
     vis_app_t *a = (vis_app_t *)arg;
     vis_sense_t *s = &a->sense;
     azos_u64 now = azos_time_us(a->os);
+    hal_vis_frame_t f[HAL_VIS_EYES];
+    hal_vis_scan_t sc;
+    azos_bool pair;
+    azos_bool scan;
     nav_read_all(a, now);
     if (s->in_work && (s->pipe.stage == (azos_u8)VIS_ST_IDLE)) {
         picture_done(a);
     }
-    cams_read(a, now);
+    (void)memset(f, 0, sizeof(f));
+    (void)memset(&sc, 0, sizeof(sc));
+    pair = cams_read(a, now, f);
+    scan = lid_read_all(a, now, &sc);
+    exposure_pick(a, now, f, pair, &sc, scan);
     publish(a, now);
 }
 
@@ -618,12 +798,13 @@ static void proc_step(void *arg)
  *      HAL_VIS_RPT_VERSION; the message counter; the message's frame counter, its exposure in ms
  *      (the AZOS time divided by VIS_US_PER_MS, modulo 2^32) and the time from it to now in ms,
  *      not above AZOS_U16_MAX (AZOS_U16_MAX when there is no frame counter or the exposure is
- *      after now); the message's camera, alignment and navigation bits when it is fresh (none
- *      otherwise); HAL_VIS_ST_PACE when it is fresh, has a frame counter and the time from the
- *      exposure is at most VIS_PACE_MAX_US; HAL_VIS_ST_VALID when those five bits are all set;
+ *      after now); the message's camera, alignment, navigation and lidar bits when it is fresh
+ *      (none otherwise); HAL_VIS_ST_PACE when it is fresh, has a frame counter and the time from
+ *      the exposure is at most VIS_PACE_MAX_US; HAL_VIS_ST_VALID when the navigation and pace bits
+ *      are set and either both camera bits and the alignment bit or the lidar bit;
  *      HAL_VIS_ST_MORE when the message says so; the message's obstacles (at most
  *      HAL_VIS_OBST_MAX); and the CRC (vis_icd_crc).
- * @trace HLR-VIS-040, HLR-VIS-041, HLR-VIS-043
+ * @trace HLR-VIS-040, HLR-VIS-041, HLR-VIS-043, HLR-VIS-058
  */
 void vis_report_build(const vis_msg_sense_t *s, azos_bool fresh, azos_u64 now_us, azos_u32 count, hal_vis_report_t *r)
 {
@@ -647,7 +828,7 @@ void vis_report_build(const vis_msg_sense_t *s, azos_bool fresh, azos_u64 now_us
             st = (azos_u8)(st | (azos_u8)HAL_VIS_ST_PACE);
         }
     }
-    if ((st & ST_ALL) == ST_ALL) {
+    if (((st & ST_BASE) == ST_BASE) && (((st & ST_CAMS) == ST_CAMS) || ((st & (azos_u8)HAL_VIS_ST_LIDAR) != 0u))) {
         st = (azos_u8)(st | (azos_u8)HAL_VIS_ST_VALID);
     }
     if (s->more != 0u) {
@@ -706,34 +887,48 @@ static void proc_report(void *arg)
  * @brief Start of partition SENSE (cold or warm).
  *
  * @llr LLR-VIS-APP-020 sense_init shall clear the partition's data; read both calibrations,
- *      recording VIS_FLT_CALIB (detail: the camera) for one the HAL refuses; when both were read,
- *      initialise the pipeline with them and take them as accepted when it accepts them, recording
- *      VIS_FLT_CALIB (detail: VIS_CALIB_REJECTED) otherwise; and take the time now as the time of
- *      each camera's last picture (so that a camera is lost only VIS_CAM_TIMEOUT_US after the
- *      start).
- * @trace HLR-VIS-001, HLR-VIS-010
+ *      recording VIS_FLT_CALIB (detail: the camera) for one the HAL refuses; initialise the
+ *      pipeline with them (zeros for one not read) and take them as accepted when both were read
+ *      and it accepts them, recording VIS_FLT_CALIB (detail: VIS_CALIB_REJECTED) when both were
+ *      read and it does not; read the lidar's calibration, recording VIS_FLT_LID_CALIB (detail 0)
+ *      when the HAL refuses it, and fit the lidar (vis_pipe_lidar) when it was read, taking it as
+ *      accepted when the pipeline accepts it and recording VIS_FLT_LID_CALIB (detail 1)
+ *      otherwise; and take the time now as the time of each camera's last picture and of the
+ *      lidar's last scan (so that a sensor is lost only its timeout after the start).
+ * @trace HLR-VIS-001, HLR-VIS-010, HLR-VIS-050
  */
 static void sense_init(void *arg, azos_start_t start)
 {
     vis_app_t *a = (vis_app_t *)arg;
     vis_sense_t *s = &a->sense;
     hal_vis_calib_t cal[HAL_VIS_EYES];
+    hal_vis_lid_cal_t lc;
     azos_bool read = AZOS_TRUE;
+    azos_bool ok;
     azos_u64 now = azos_time_us(a->os);
     azos_u8 e;
     (void)start;
     (void)memset(s, 0, sizeof(*s));
+    (void)memset(cal, 0, sizeof(cal));
+    (void)memset(&lc, 0, sizeof(lc));
     for (e = 0u; e < (azos_u8)HAL_VIS_EYES; e++) {
         if (a->hal->ops->calib_read(a->hal->ctx, e, &cal[e]) != HAL_OK) {
             read = AZOS_FALSE;
+            (void)memset(&cal[e], 0, sizeof(cal[e]));
             VIS_FAULT_IF(a->os, &s->flt[e], VIS_FLT_CALIB, e, AZOS_TRUE);
         }
         s->cam_t[e] = now;
     }
-    if (read) {
-        s->ready = vis_pipe_init(&s->pipe, cal);
-        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_CALIB, VIS_CALIB_REJECTED, !s->ready);
+    ok = vis_pipe_init(&s->pipe, cal);
+    s->ready = read && ok;
+    VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_CALIB, VIS_CALIB_REJECTED, read && !ok);
+    if (a->hal->ops->lid_calib_read(a->hal->ctx, &lc) != HAL_OK) {
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_LID_CALIB, 0u, AZOS_TRUE);
+    } else {
+        s->lid_ready = vis_pipe_lidar(&s->pipe, &lc);
+        VIS_FAULT_IF(a->os, &s->flt[0], VIS_FLT_LID_CALIB, 1u, !s->lid_ready);
     }
+    s->lid_t = now;
 }
 
 /**
