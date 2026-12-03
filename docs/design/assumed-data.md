@@ -8,9 +8,9 @@ section 5 show it. This note lists the public data the values were checked again
 still assumed and why, what real data would replace it, what the value affects, and the values
 that differ from their source.
 
-On 2026-12-02 (`develop` after pull request #98), **<!--n:params_assumed-->1218<!--/n--> of <!--n:params-->4635<!--/n--> parameters** (none unused) and
-**<!--n:faults_assumed-->163<!--/n--> of <!--n:faults-->444<!--/n--> fault codes** are assumed: <!--n:params_assumed_air-->244<!--/n--> of the parameters are in the airborne databases
-and <!--n:params_assumed_sim-->974<!--/n--> in the simulator's. The reviews of December 2026 had brought them to 719 of 3157
+On 2026-12-02 (`develop` after pull request #98), **<!--n:params_assumed-->1223<!--/n--> of <!--n:params-->4664<!--/n--> parameters** (none unused) and
+**<!--n:faults_assumed-->163<!--/n--> of <!--n:faults-->451<!--/n--> fault codes** are assumed: <!--n:params_assumed_air-->247<!--/n--> of the parameters are in the airborne databases
+and <!--n:params_assumed_sim-->976<!--/n--> in the simulator's. The reviews of December 2026 had brought them to 719 of 3157
 parameters and 94 of 327 fault codes (before the first review: 997 of 3070 parameters, 33 of
 them used nowhere, and 210 fault codes). Since then the electrical power system, the tail rotor
 drive failure response, the backup control unit, the lane monitors and the envelope of the
