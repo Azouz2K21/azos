@@ -153,3 +153,9 @@
 0.2	BIT: power-up BIT of three healthy lanes
 0.2	obstacle list uplink with the route, CRC refused in one lane
 0.2	power-up: PBIT passes and all lanes engage
+12.8	engine control units: shadow beside the lanes, ground start, hover, cruise
+12.3	backup: landings from the hover, the cruise and the approach with the engine control units governing
+10.2	engine control units: authority, a collective pull in the hover, given in the cruise
+4.7	engine control units: change-over in the cruise, both channels lost, restart
+3.5	engine control units: three lanes halt, each unit governs alone, no caution
+0.7	engine control units: status on the engine bus read by a lane

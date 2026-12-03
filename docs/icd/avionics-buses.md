@@ -17,8 +17,9 @@ the bus-load analysis), `tests/unit/test_act.c` (MCE protocol), `tests/unit/test
 
 ## 1. Architecture
 
-Each lane has its own sensor set (installation 1, 2 or 3), its own two CAN buses and its own
-board devices. The lanes share only the CCDL and the actuators, engines, gearbox monitors, fuel
+Each lane has its own sensor set (installation 1, 2 or 3), its own three CAN buses (CAN-A,
+CAN-B and CAN-E, the engine bus to the engine control units, [engine-bus.md](engine-bus.md)) and
+its own board devices. The lanes share only the CCDL and the actuators, engines, gearbox monitors, fuel
 quantity unit and mission data loader. Each of those has one independent channel per lane.
 Lanes B and C are wired the same way as lane A.
 
@@ -103,6 +104,7 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | A429 FCC out | ARINC 429 HS | 100 kbit/s | transmitter, looped to receiver 4 | 0.7 % | 0.7 % |
 | CAN-A | CAN 2.0B, 29-bit IDs | 1 Mbit/s | actuator bus | 26.9 % | about 24 % |
 | CAN-B | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine and airframe bus | 48.0 % | about 42 % |
+| CAN-E | CAN 2.0B, 29-bit IDs | 500 kbit/s | engine bus: supervision of the engine control units, their status ([engine-bus.md](engine-bus.md)) | 29.4 % | about 25 % |
 | CCDL | RS-422 UART 8N1 | 10 Mbit/s | one transmitter wired to both partners | 16.2 % | about 7 % |
 | SPI | 4-wire, CS0 IMU, CS1 ADC, CS2 MAG | 2 / 8 / 1 MHz | lane board | 3.1 % (bus time) | n/a |
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
@@ -235,12 +237,13 @@ GNSS position:
 
 Verified vector: code 0x25555555 → coarse 0x04AAAA, fine 0x555.
 
-## 3. CAN 2.0B with ARINC 825 (CAN-A and CAN-B of each lane, HLR-HAL-060)
+## 3. CAN 2.0B with ARINC 825 (CAN-A, CAN-B and CAN-E of each lane, HLR-HAL-060)
 
 | Bus | Rate | Nodes | Traffic |
 |---|---|---|---|
 | CAN-A (`BP_CAN_A`) | 1 Mbit/s | FCC lane x, MCE channel x of the four actuators | servo commands, MCE status 1 and 2 |
 | CAN-B (`BP_CAN_B`) | 500 kbit/s | FCC lane x, EIU channel x of both engines, DMU, FQU and MDL channel x | engine commands, engine data 1 to 3, drive train 1 to 3, fuel quantity and switches, route and obstacle segments |
+| CAN-E (`BP_CAN_E`) | 500 kbit/s | FCC lane x, both channels of both engine control units | supervision of the units, their status 1 and 2 ([engine-bus.md](engine-bus.md)) |
 
 Each bus has its own controller, receive FIFO, transmit queue, error counters, faults (detail
 carries the bus) and CBIT results. A babbling or failed CAN-B node cannot delay a servo
