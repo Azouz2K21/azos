@@ -10,6 +10,13 @@
 #define UT_MAX_NAMES 64 /* --case options in one command */
 
 static int g_case_failed;
+static void (*g_after)(const char *name);
+
+void ut_set_after(void (*fn)(const char *name))
+{
+    g_after = fn;
+}
+
 static int g_failures;
 static int g_cases;
 
@@ -125,6 +132,9 @@ int ut_run(const char *suite, const ut_case_t *cases, unsigned n)
         g_case_failed = 0;
         g_cases++;
         cases[i].fn();
+        if (g_after != NULL) {
+            g_after(cases[i].name);
+        }
         printf("  %s %s\n", g_case_failed ? "FAIL" : "ok  ", cases[i].name);
         fflush(stdout);
         failed += g_case_failed;

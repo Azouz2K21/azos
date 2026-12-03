@@ -203,6 +203,7 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         sim_vision_fault_clear(w);
         world_common_fault(w, CF_NONE, 0.0);
         w->bcu.fault = BCUF_NONE;
+        mon_host_fault_clear(w);
         world_event(w, "INFO", "All injected faults removed");
         return true;
     }
@@ -211,6 +212,9 @@ static bool cmd_fault(world_t *w, char **tok, int n)
     }
     if (n >= CMD_WORDS_NOARG && strcmp(tok[1], "bcu") == 0) {
         return bcu_host_command(w, tok, n, 1); /* failures of the backup control unit (sim/bcu_host.c) */
+    }
+    if (n >= CMD_WORDS_NOARG && strcmp(tok[1], "mon") == 0) {
+        return mon_host_command(w, tok, n, 1); /* failures of the lane monitors (sim/mon_host.c) */
     }
     if (n >= CMD_WORDS_1ARG && strcmp(tok[1], "common") == 0) {
         /* fault common <halt|freeze|ramp [rate per s]|none>: one software error in all three lanes */
@@ -1007,6 +1011,9 @@ bool sim_command(world_t *w, const char *text)
     }
     if (strcmp(tok[0], "bcu") == 0 && n >= CMD_WORDS_NOARG) {
         return bcu_host_command(w, tok, n, 0);
+    }
+    if (strcmp(tok[0], "mon") == 0 && n >= CMD_WORDS_NOARG) {
+        return mon_host_command(w, tok, n, 0);
     }
     if (strcmp(tok[0], "route") == 0) {
         return sim_mission_command(w, tok, n);

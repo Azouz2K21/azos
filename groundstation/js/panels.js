@@ -73,7 +73,8 @@ const QUICK_FAILS = [
   ['TAIL ROTOR JAM', ['fault act tail jam'], 'Tail rotor control stuck where it is: the yaw trim changes with power and speed'],
   ['LANE B HARDOVER', ['fault lane B hardover'], 'Flight computer lane B drives its servos hard over'],
   ['3 LANES HALT', ['fault common halt'], 'One software error halts all three lanes: the backup control unit engages by itself'],
-  ['3 LANES FROZEN', ['fault common freeze'], 'All three lanes send the same frozen command: nothing detects it. Select BACKUP FCS (FCS tab, or hold B)'],
+  ['3 LANES FROZEN', ['fault common freeze'], 'All three lanes send the same frozen command: the lanes do not detect it. Select BACKUP FCS (FCS tab, or hold B)'],
+  ['3 LANES RUNAWAY', ['fault common ramp 0.5'], 'All three lanes run the forward servo away at 0.5 per second: the lane monitors cut them off, the backup engages by itself'],
   ['ENG 1 STARVE', ['fault fuel 1 starve'], 'Engine 1 feed line blocked: FUEL 1 PRESS, flame-out 3 s later'],
   ['BOOST PUMP 2', ['fault fuel 2 pump'], 'Supply-tank boost pump 2 fails: suction feed only (flame-out at altitude)'],
   ['FUEL LEAK', ['fault fuel main leak 600'], 'Main tank leaks 600 kg/h: FUEL LEAK within a minute'],
@@ -625,6 +626,16 @@ export class Panels {
         }, '', 'Open the BACKUP FCS switch and close the guard (bcu sw off). The backup stays engaged until the reset on the ground.'),
         btn('BACKUP RESET', () => this.send('bcu reset'), 'warn',
           'On the ground with the switch off: back to the primary lanes (bcu reset)'))));
+    // Lane monitors (docs/design/lane-monitor.md): one beside each lane, shown from the simulator's
+    // mon.* signals; MON RESET clears a trip on the ground.
+    const mkv = h('div', { class: 'kv' });
+    this.ui.mon = { badge: h('span', { class: 'badge' }, '---'), lane: {} };
+    for (const L of ['A', 'B', 'C']) this.ui.mon.lane[L] = field(mkv, `LANE ${L}`);
+    right.append(h('div', { class: 'card' },
+      h('h3', null, 'Lane monitors', this.ui.mon.badge), mkv,
+      h('div', { class: 'row', style: 'margin-top:4px' },
+        btn('MON RESET', () => this.send('mon reset'), 'warn',
+          'On the ground: clear a monitor trip and close its relay (mon reset)'))));
     const vcard = h('div', { class: 'card', style: 'flex:1;display:flex;flex-direction:column;min-height:0' },
       h('h3', null, 'Lane voting: lane commands vs voted (10 s)'));
     right.append(vcard);
@@ -709,6 +720,11 @@ export class Panels {
     });
     const bkM = select(['halt', 'gyro', 'incept', 'erroneous', 'none'], 'halt');
     injectCard('Backup control unit', [['FAULT', bkM]], () => `fault bcu ${bkM.value}`);
+    // a lane monitor's own failures: it halts, its read-back freezes, its gyro input freezes, its
+    // clock runs slow, or its relay welds closed
+    const mnL = select(['A', 'B', 'C', 'all'], 'A');
+    const mnM = select(['halt', 'frozen', 'gyro', 'clock', 'relay', 'none'], 'halt');
+    injectCard('Lane monitor', [['LANE', mnL], ['FAULT', mnM]], () => `fault mon ${mnL.value} ${mnM.value}`);
     const elF = select(ELEC_FAULTS, 'gen 1 fail');
     const elMs = h('input', { type: 'number', min: 1, max: 60000, step: 10, value: 100 });
     injectCard('Electrical', [['FAILURE', elF], ['INTERRUPT ms', elMs]], () => {
@@ -1221,6 +1237,19 @@ export class Panels {
       B.sw.disabled = false;
     }
     B.sw.classList.toggle('on-red', g('bcu.sw') === 1);
+    // lane monitors: state and the share of the band used now (worst axis)
+    const M = this.ui.mon;
+    let nTrip = 0, nBad = 0;
+    for (const L of ['A', 'B', 'C']) {
+      const st = S.label(`mon.${L}.state`) || '---';
+      const used = g(`mon.${L}.band_used`);
+      nTrip += st === 'TRIPPED' ? 1 : 0;
+      nBad += ['FAILED', 'HALTED', 'NO CHECK'].includes(st) ? 1 : 0;
+      setText(M.lane[L], st === 'OK' && isNum(used) ? `OK, BAND ${fmt(100 * used, 0)} %` : st);
+      setClass(M.lane[L], 'fv ' + ({ TRIPPED: 'c-red', FAILED: 'c-amber', HALTED: 'c-amber', 'NO CHECK': 'c-amber' }[st] || ''));
+    }
+    setText(M.badge, nTrip ? `${nTrip} TRIPPED` : nBad ? 'MON FAIL' : 'OK');
+    setClass(M.badge, 'badge ' + (nTrip ? 'red' : nBad ? 'amber' : 'green'));
     const law = s.law || S.label('fcs.law') || '---';
     setText(this.ui.lawNow, law);
     setClass(this.ui.lawNow, 'fv big ' + ({ NORMAL: 'c-green', DEGRADED: 'c-amber', DIRECT: 'c-red' }[law] || ''));

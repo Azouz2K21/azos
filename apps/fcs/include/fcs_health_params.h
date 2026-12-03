@@ -129,6 +129,15 @@
 #define HLT_PERSIST_POWER FCS_HALF_FRAMES(200u)
 
 /**
+ * Persistence of "a lane monitor is not able to check", 1 s in 80 Hz runs, frames.
+ *
+ * longer than the monitor's power-up test (200 ms) and the start of its link, and than a single
+ * lost status frame; short enough that the crew knows within a second. Valid range 1 .. 65535
+ * frames. Source: design: docs/design/lane-monitor.md section 10.
+ */
+#define HLT_PERSIST_MON FCS_HALF_FRAMES(1000u)
+
+/**
  * Persistence of "the backup control unit is not heard", 1 s in 80 Hz runs, frames.
  *
  * longer than a power interrupt the unit rides through and than its start after power-up. Valid
@@ -184,6 +193,7 @@ AZOS_STATIC_ASSERT(((FLR_OCC_SCALE) >= 8388608u) && ((FLR_OCC_SCALE) <= 8388608u
 AZOS_STATIC_ASSERT(((FLR_OCC_MAX) >= 255u) && ((FLR_OCC_MAX) <= 255u), prm_FLR_OCC_MAX);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_HYD) >= 1u) && ((HLT_PERSIST_HYD) <= 65535u), prm_HLT_PERSIST_HYD);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_POWER) >= 1u) && ((HLT_PERSIST_POWER) <= 65535u), prm_HLT_PERSIST_POWER);
+AZOS_STATIC_ASSERT(((HLT_PERSIST_MON) >= 1u) && ((HLT_PERSIST_MON) <= 65535u), prm_HLT_PERSIST_MON);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_BACKUP) >= 1u) && ((HLT_PERSIST_BACKUP) <= 65535u), prm_HLT_PERSIST_BACKUP);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_NR_LOW) >= 1u) && ((HLT_PERSIST_NR_LOW) <= 65535u), prm_HLT_PERSIST_NR_LOW);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_NR_HIGH) >= 1u) && ((HLT_PERSIST_NR_HIGH) <= 65535u), prm_HLT_PERSIST_NR_HIGH);

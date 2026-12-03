@@ -18,7 +18,7 @@ stands against it.
 | What is common | How much | What a common error does | What stands against it | Left over |
 |---|---|---|---|---|
 | Requirements (one SRS) | All 290 high-level requirements of the lanes (HLR-AZOS, HLR-FCS, HLR-HAL) | The three lanes do the same wrong thing, correctly | Reviews; the backup unit has its own 12 requirements, written for a different, simpler function | A wrong requirement that also holds for the backup (the swashplate geometry, the sign of a control) |
-| Source code other than the control laws | 30 275 of 31 253 lines (96.9 %): kernel, port, HAL drivers, voting, modes, mission, engine control, health | Halt, exception, deadline overrun in all three (CM-SW-L); or the same wrong command (CM-SW-E) | Level A development; **the backup control unit**: automatic for CM-SW-L, by the pilot for CM-SW-E | **CM-SW-E depends on the pilot** (gap G1) |
+| Source code other than the control laws | 30 339 of 31 317 lines (96.9 %): kernel, port, HAL drivers, voting, modes, mission, engine control, health | Halt, exception, deadline overrun in all three (CM-SW-L); or the same wrong command (CM-SW-E) | Level A development; **the backup control unit**: automatic for CM-SW-L; for CM-SW-E **the lane monitors** (1.3), which cut the three lanes off when the command leaves their band, then the backup by itself; below the band the pilot | **CM-SW-E inside the band depends on the pilot** (gap G1, narrowed) |
 | Control laws | 978 lines, three implementations (float, Q16.16, state space) | A coding error in one law makes that lane disagree and be outvoted | Dissimilarity, cross-lane monitor | An error in what the three laws are asked to do |
 | Compiler, processor type | The same for the three | Wrong code generated three times | Not addressed in this project (host build) | Open; option D of the options note |
 | Parameter and fault databases (`params/`, `faults/`) | One set of generated headers | A wrong gain or threshold in the three | Range checks at build time, tests against the model | A wrong value inside its range |
@@ -35,13 +35,30 @@ The backup unit exists to break the common modes of 1.1. What it still shares wi
 | Source code | **None shared.** `apps/backup` includes only its own headers and the type names of `azos_types.h`; a unit test reads its source for any other include. No kernel, no HAL, no floating point | The type-name header (15 typedefs) and the port's basic types it includes |
 | Sensors | Its own gyros and inceptor sensors, on its own interface; it uses no attitude, air data, GNSS or radar height | The inceptors themselves (the grips and their mechanics) are one set |
 | Data from the lanes | None. From the MCE: "a lane drives me" and the ram position | A wrong ram position from all three channels of an actuator shifts the trim (it does not engage or disengage anything) |
-| Path to the actuators | Its own link to every MCE channel | **The MCE channel itself**: processor, firmware, power stage (1.3) |
+| Path to the actuators | Its own link to every MCE channel | **The MCE channel itself**: processor, firmware, power stage (1.4) |
 | Electrical power | Essential bus | **Shared with lane C.** One bus failure takes lane C and the backup; lanes A and B remain. A bus of its own, or a second feed from the battery bus through a diode, would remove this |
 | Arithmetic and tools | Integer only, against float and Q16.16 | The same compiler and host in this project |
 | Engagement logic | In the unit (when) and in the MCE (whether to follow) | Both use "is a lane driving": a channel that wrongly reports "driven" on every actuator blocks the automatic engagement; the guarded switch does not depend on it |
 | The people and the review | - | The same author and no independent review in this project |
 
-### 1.3 Motor control electronics
+### 1.3 Primary lanes and their monitors
+
+The lane monitors ([lane-monitor.md](../design/lane-monitor.md)) exist to break CM-SW-E. What each
+monitor still shares with its lane:
+
+| What is common | What stands against it | Left over |
+|---|---|---|
+| Source code | **None shared.** `apps/monitor` includes only its own headers and the type names of `azos_types.h`; the unit test `MON source` reads its source for any other include and counts its lines (695 without comments). No kernel, no HAL, no floating point, no shared library with the backup unit either | The type-name header |
+| Requirements | Its own 15 (HLR-MON); the band is a bound on the law, not the law | **The direct law and the swashplate mixing** are the lanes' requirements, restated: an error in them is in the centre of the band too |
+| Sensors | Its own receivers and converters | **The lane's gyros and inceptor sensors themselves**, deliberately: the monitor judges the command against what the lane was told. A wrong rate or stick position moves the centre with the command (gap G6 for the gyros) |
+| What it checks | The command the MCE channel took, after the bus and the channel's decoding (tap frame) | The MCE firmware that sends the tap and the servo loop after it (1.4, G4) |
+| Timing | A 5 ms frame against the lanes' 6.25 ms; its own oscillator, checked every frame; its own watchdog | - |
+| Electrical power | In the simulator the monitor is powered with its lane | A lane and its monitor are lost together: as the loss of the lane |
+| The three monitors | The same software in the three | **CM-MON**: an error common to the three monitors could trip three correct lanes (the backup then takes over, as CM-SW-L) or keep them all from tripping (back to the pilot). Level A, small enough for a line-by-line review; no false trip in any of the 578 test cases |
+| Arithmetic and tools | Integer only | The same compiler and host in this project (G9) |
+| The people and the review | - | The same author and no independent review in this project |
+
+### 1.4 Motor control electronics
 
 Twelve channels (three per actuator) run one firmware; here it is part of the simulator
 (`sim/mce.c`). It is common to the three lanes **and** to the backup path, and it holds the
@@ -49,7 +66,7 @@ arbitration between them. A common error there is a single point for both top ev
 Nothing in the architecture stands against it. A real design would use channels of two designs,
 or give the backup a direct mode that does not pass through the channel's processor. **Gap G4.**
 
-### 1.4 Electrical power
+### 1.5 Electrical power
 
 | What is common | What a common failure does | What stands against it | Shown by |
 |---|---|---|---|
@@ -99,7 +116,7 @@ only if an installation keeps these rules; each is an **assumption to be made a 
 
 | ID | Finding | Where it goes |
 |---|---|---|
-| G1 | A wrong command common to the three lanes is removed only by the pilot | Options note: command/monitor pairs |
+| G1 | A wrong command common to the three lanes is removed only by the pilot. **Narrowed** (2026-12-02): the lane monitors cut the three lanes off when the command leaves their band (a runaway from about 0.2/s) and the backup engages by itself; inside the band (the reference runaway of 0.05/s, a frozen command) the pilot still removes it, and the upset at the hand-over (17 to 34 deg) is not always recovered | Lane monitors built (option B); follow-up: a normal law with limited reference steps, so that the band can be narrowed ([lane-monitor.md](../design/lane-monitor.md) section 15) |
 | G4 | The MCE firmware is common to all channels and to both paths | Follow-up: backup direct mode outside the channel's processor |
 | G6 | A wrong value common to one sensor type passes the vote | Follow-up: analytic monitors across sensor types |
 | G7 | The hold-up time is an assumed value | To be taken from a real power supply |

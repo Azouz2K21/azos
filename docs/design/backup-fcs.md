@@ -24,7 +24,7 @@ a dissimilar backup, but no part of it has been reviewed by an authority.
 ## 1 Why, and what "dissimilar" means here
 
 The three lanes vote, so one wrong lane is outvoted. They cannot outvote an error they share.
-The lanes' control laws are three different implementations, but that is 978 of the 31 253 lines
+The lanes' control laws are three different implementations, but that is 978 of the 31 317 lines
 each lane runs; the kernel, the HAL drivers, the voting, the modes, the mission functions and the
 health monitoring are the same code three times.
 
@@ -40,7 +40,7 @@ The backup control unit (BCU) shares none of it:
 | Data from other computers | CCDL, votes | none; from the MCE only "is a lane driving you" and the ram position |
 | Path to the actuators | CAN-A to its own MCE channel | the backup link to all twelve MCE channels |
 | Power | DC BUS 1, DC BUS 2, essential bus | essential bus (with lane C) |
-| Size | 31 253 lines (without the generated headers) | 985 lines in four files |
+| Size | 31 317 lines (without the generated headers) | 985 lines in four files |
 
 The check that the unit shares no source is in the build: `apps/backup` includes only its own
 headers and `azos/azos_types.h` (which brings the port's basic type names with it), and a unit
@@ -338,10 +338,12 @@ that state. No such unit is defined for this aircraft; it stands for the require
 
 ## 9 Limitations and follow-ups
 
-- **A wrong command common to the three lanes is detected by the pilot only.** See section 8
-  for the reaction time that was enough and the one that was not. The options note
-  ([options-dissimilar-lanes.md](../safety/options-dissimilar-lanes.md)) recommends a
-  command/monitor pair in each lane to take the pilot out of this path.
+- **A wrong command common to the three lanes.** See section 8 for the reaction time that was
+  enough and the one that was not. Since 2026-12-02 a monitor beside each lane
+  ([lane-monitor.md](lane-monitor.md)) cuts its lane off when the command leaves its band; when
+  all three are cut off nothing drives the actuators and this unit engages by itself, as for three
+  halted lanes. A command inside the band (the 0.05/s runaway of section 8 among them) is still
+  found by the pilot only.
 - **Essential bus.** The unit shares the essential bus with lane C. A short on that bus removes
   lane C and the backup together; lanes A and B fly on and raise BACKUP FCS FAIL.
 - **Standby instrument.** The simulator's standby display is fed by the lanes. A standby

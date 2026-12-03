@@ -3,6 +3,7 @@
  * @brief Runs every unit-test suite. Exit status is the number of failed cases (capped).
  *        Takes the case selection of ut_args (--list, --case NAME, --shard I/N).
  */
+#include "mon_watch.h"
 #include "ut.h"
 
 void suite_azos(void);
@@ -35,6 +36,7 @@ void suite_elec(void);
 void suite_camera(void);
 void suite_vision(void);
 void suite_bcu(void);
+void suite_mon(void);
 void suite_advice(void);
 
 int main(int argc, char **argv)
@@ -43,6 +45,7 @@ int main(int argc, char **argv)
     if (ut_args(argc, argv) != 0) {
         return 2;
     }
+    mon_watch_install(); /* no lane monitor trips unless a case expects it */
     suite_azos();
     suite_azos_os();
     suite_fcs();
@@ -73,6 +76,7 @@ int main(int argc, char **argv)
     suite_camera();
     suite_vision();
     suite_bcu();
+    suite_mon();
     suite_advice();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;

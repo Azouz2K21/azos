@@ -665,6 +665,15 @@
 #define MCE_BACKUP_TIMEOUT 0.025
 
 /**
+ * Monitor link timeout: a channel without a new, intact status frame of its lane's monitor for this
+ * long does not report the monitor able to check (nor tripped), s.
+ *
+ * five frames of the monitor (5 ms each), as the backup link timeout. Valid range 0.005 .. 1.0 s.
+ * Source: design: docs/design/lane-monitor.md section 11.
+ */
+#define MCE_MON_TIMEOUT 0.025
+
+/**
  * Time a channel's own lane must not have driven it before it follows an engaged backup control
  * unit without the guarded switch, s.
  *

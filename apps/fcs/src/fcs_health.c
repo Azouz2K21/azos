@@ -5,6 +5,7 @@
  */
 #include <string.h>
 
+#include "fcs_act.h"
 #include "fcs_ccdl.h"
 #include "fcs_drivetrain.h"
 #include "fcs_fault_log.h"
@@ -19,6 +20,7 @@ enum {
     PS_HYD1 = 0, PS_HYD2, PS_POWER, PS_NR_LOW, PS_NR_HIGH, PS_ACT0, PS_ACT1, PS_ACT2, PS_ACT3,
     PS_POWER_B, PS_POWER_C, /* after PS_POWER (lane A): one counter per lane's supply */
     PS_BACKUP_LINK,
+    PS_MON_A, PS_MON_B, PS_MON_C, /* one counter per lane's monitor */
     PS_COUNT
 };
 
@@ -28,7 +30,7 @@ AZOS_STATIC_ASSERT((azos_u32)PS_COUNT <= FCS_CBIT_PERSIST_MAX, hlt_persist_count
 static const azos_u16 k_persist[PS_COUNT] = {
     HLT_PERSIST_HYD, HLT_PERSIST_HYD, HLT_PERSIST_POWER, HLT_PERSIST_NR_LOW, HLT_PERSIST_NR_HIGH,
     HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT,
-    HLT_PERSIST_POWER, HLT_PERSIST_POWER, HLT_PERSIST_BACKUP
+    HLT_PERSIST_POWER, HLT_PERSIST_POWER, HLT_PERSIST_BACKUP, HLT_PERSIST_MON, HLT_PERSIST_MON, HLT_PERSIST_MON
 };
 
 /**
@@ -468,6 +470,37 @@ static void ccdl_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
 }
 
 /**
+ * @brief The lane monitors, as the MCE channels of each lane report them.
+ *
+ * @llr LLR-FCS-HLT-841 For each lane, from the actuator view: FLT_MON_TRIP (detail: the lane) shall
+ *      be set while a channel of the lane with a valid status (FCS_CH_TEST to FCS_CH_FAILED) reports
+ *      HAL_MCE_DISC_MON_TRIP; FLT_MON_FAIL (detail: the lane) when for HLT_PERSIST_MON an engaged
+ *      channel of the lane (FCS_CH_ENGAGED), not in backup mode, does not report
+ *      HAL_MCE_DISC_MON_OK.
+ * @trace HLR-FCS-330, HLR-FCS-331
+ */
+static void mon_faults(fcs_p2_t *p2)
+{
+    static const azos_u8 k_ps[HAL_LANES] = { PS_MON_A, PS_MON_B, PS_MON_C };
+    azos_u8 k;
+    for (k = 0u; k < HAL_LANES; k++) {
+        azos_bool trip = AZOS_FALSE;
+        azos_bool fail = AZOS_FALSE;
+        azos_u8 a;
+        for (a = 0u; a < HAL_ACTS; a++) {
+            fcs_act_chan_t c;
+            azos_bool valid;
+            fcs_act_view_chan(p2->fcs.act, a, k, &c);
+            valid = (c.state >= FCS_CH_TEST) && (c.state <= FCS_CH_FAILED);
+            trip = trip || (valid && ((c.disc & HAL_MCE_DISC_MON_TRIP) != 0u));
+            fail = fail || ((c.state == FCS_CH_ENGAGED) && ((c.disc & (HAL_MCE_DISC_BACKUP | HAL_MCE_DISC_MON_OK)) == 0u));
+        }
+        FCS_FAULT_IF(p2, FLT_MON_TRIP, k, trip);
+        FCS_FAULT_IF(p2, FLT_MON_FAIL, k, persist(p2, k_ps[k], fail));
+    }
+}
+
+/**
  * @brief Faults of the lanes' power supplies.
  *
  * @llr LLR-FCS-HLT-801 For each lane whose supply voltage is from a fresh message and which is
@@ -544,8 +577,11 @@ static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
  *      faults of fcs_act_cbit.
  * @llr LLR-FCS-HLT-603 With FCS status available, CBIT shall report the flight-management faults
  *      (fms_faults) and the CCDL message rejections (ccdl_faults).
+ * @llr LLR-FCS-HLT-840 With FCS status available, CBIT shall report the lane monitor faults
+ *      (mon_faults).
  * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197,
- *        HLR-FCS-211, HLR-FCS-213, HLR-FCS-270, HLR-FCS-275, HLR-FCS-279, HLR-FCS-280
+ *        HLR-FCS-211, HLR-FCS-213, HLR-FCS-270, HLR-FCS-275, HLR-FCS-279, HLR-FCS-280, HLR-FCS-330,
+ *        HLR-FCS-331
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -598,6 +634,7 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 0u, persist(p2, PS_HYD1, driven && (s->hyd[0] < HLT_HYD_LOW_BAR)));
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HLT_HYD_LOW_BAR)));
         pwr_faults(p2, s, l->lane);
+        mon_faults(p2);
         FCS_FAULT_IF(p2, FLT_BACKUP_ACTIVE, l->lane, s->backup_active);
         FCS_FAULT_IF(p2, FLT_BACKUP_UNAVAIL, l->lane,
                      persist(p2, PS_BACKUP_LINK, s->backup_known && !s->backup_link && !s->backup_active));
@@ -682,6 +719,8 @@ static azos_bool eng_starting(azos_u8 st)
  *      while FLT_FMS_OBST_MISSING, FLT_FMS_PLAN_GOAL, FLT_FMS_NO_PATH or FLT_FMS_GA_BLOCKED is.
  * @llr LLR-FCS-CAS-812 BACKUP FCS shall be on while FLT_BACKUP_ACTIVE is active and BACKUP FCS FAIL
  *      while FLT_BACKUP_UNAVAIL is active.
+ * @llr LLR-FCS-CAS-840 MON TRIP shall be on while FLT_MON_TRIP is active and MON FAIL while
+ *      FLT_MON_FAIL is active.
  * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD is active (its latch
  *      already covers an obstacle left out of the map, FLT_VIS_FULL), and VISION FAIL while
  *      FLT_VIS_FAIL is.
@@ -695,7 +734,7 @@ static azos_bool eng_starting(azos_u8 st)
  *      OUT shall not be shown while the flight computers command the engines to idle.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
- *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308
+ *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -783,6 +822,8 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     }
     cond[CAS_BACKUP_FCS] = fault_active(p2, FLT_BACKUP_ACTIVE, FCS_DETAIL_ANY);
     cond[CAS_BACKUP_FAIL] = fault_active(p2, FLT_BACKUP_UNAVAIL, FCS_DETAIL_ANY);
+    cond[CAS_MON_TRIP] = fault_active(p2, FLT_MON_TRIP, FCS_DETAIL_ANY);
+    cond[CAS_MON_FAIL] = fault_active(p2, FLT_MON_FAIL, FCS_DETAIL_ANY);
     cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY);
     cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
 }

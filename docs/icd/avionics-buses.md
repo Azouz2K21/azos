@@ -337,7 +337,7 @@ The worst case is reached by the last instance of each message.
 |---|---|---|---|---|---|---|---|---|
 | Servo command | 0x200 + actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL) | 4 | FCC → MCE | 4 | 6.25 ms | 1.26 ms | 0x10 engage, 0x20 reset latched faults | position int16, 1/32767 (−1..1) |
 | MCE status 1 | 0x280 + actuator | 4 | MCE → FCC | 6 | 6.25 ms (2.5 ms after each command) | 1.20 ms | 0x10 LVDT valid | LVDT position int16 1/32767; command echo int16 1/32767 |
-| MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed), bit 10 backup mode (the channel follows the backup control unit, §11), bit 11 backup available; current int16 0.001 A |
+| MCE status 2 | 0x2A0 + actuator | 4 | MCE → FCC | 8 | 6.25 ms (3.05 ms after each command) | 1.84 ms | discretes: 0x10 bypass 1, 0x20 bypass 2, 0x40 engage discrete seen, 0x80 EMA | BIT word uint16 (bits 0-15 of `HAL_MCE_BIT_*`); link word uint16: bits 0-2 channels heard on the intra-actuator link, bits 8-9 state (0 test, 1 standby, 2 engaged, 3 failed), bit 10 backup mode (the channel follows the backup control unit, §11), bit 11 backup available, bit 12 the lane's monitor able to check, bit 13 the lane's monitor tripped (§11, lane monitor link); current int16 0.001 A |
 
 **CAN-B, 500 kbit/s** (1605 frames/s, 48.0 %)
 
@@ -909,6 +909,41 @@ To the lanes, each MCE channel reports in its status 2 frame (§3) bit 10 of the
 backup mode, and bit 11, backup available (the unit is heard, reports no fault and does not
 claim the actuator from a lane that drives it). `hal_mce_status_t.disc` carries them as
 `HAL_MCE_DISC_BACKUP` and `HAL_MCE_DISC_BK_LINK`.
+
+### Lane monitor link (HLR-MON-004, HLR-MON-013)
+
+Each lane's monitor ([lane-monitor.md](../design/lane-monitor.md)) has its own point-to-point
+link with the four MCE channels of its lane (one per actuator). It is not CAN-A and does not pass
+through the lane. Encoder and decoder: `apps/monitor/mon_link.c`, used by the monitor and by the
+simulated MCE firmware. Constants: `params/mon.ini` (`MON_TAP_*`, `MON_STS_*`, `MON_CRC_*`).
+
+**CRC-8:** polynomial 0x2F, start value 0xFF, no reflection, no final XOR, over every byte before
+it.
+
+Tap frame, MCE channel to monitor, 6 bytes every 5 ms:
+
+| Byte | Field | Value |
+|---|---|---|
+| 0 | Sync | 0xA7 |
+| 1 | Identity | actuator x 16 + the 4-bit alive counter of the lane command frame the command came from |
+| 2 | Flags | bit 0 the channel's lane drives it, bit 1 the channel is in backup mode |
+| 3-4 | Position command the channel took | int16, Q15 |
+| 5 | CRC-8 | of bytes 0-4 |
+
+Status frame, monitor to its lane's four channels, 4 bytes every 5 ms:
+
+| Byte | Field | Value |
+|---|---|---|
+| 0 | Sync | 0xA9 |
+| 1 | Sequence number | +1 per frame, wraps; a channel does not take the same number twice |
+| 2 | Flags | bits 0-3 the read-back of actuator 0-3 heard and valid, bit 4 able to check, bit 5 tripped |
+| 3 | CRC-8 | of bytes 0-2 |
+
+A channel reports bit 12 of its status 2 link word (`HAL_MCE_DISC_MON_OK`) while the last status
+frame it took is at most 25 ms old (`MCE_MON_TIMEOUT`), says "able to check" and hears this
+actuator, and bit 13 (`HAL_MCE_DISC_MON_TRIP`) while it says "tripped" (IR-MCE-07 to IR-MCE-09 of
+lane-monitor.md section 11). The relay that cuts a lane off is hard-wired from the monitor, in
+series with the lane's engage relay; it is not on the link.
 
 ## 12. Vision computer link (HLR-HAL-100, HLR-HAL-101)
 

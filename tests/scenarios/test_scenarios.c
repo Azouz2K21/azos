@@ -11,12 +11,14 @@
 
 #include <dirent.h>
 
+#include "bcu_host.h"
 #include "commands.h"
 #include "fcs_engine_params.h"
 #include "fcs_envelope_params.h"
 #include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "scenario.h"
+#include "mon_watch.h"
 #include "ut.h"
 #include "world.h"
 
@@ -29,6 +31,7 @@ void suite_act_scenarios(void); /* test_act_scenarios.c */
 void suite_bit_scenarios(void); /* test_bit_scenarios.c */
 void suite_elec_scenarios(void); /* test_elec_scenarios.c */
 void suite_backup_scenarios(void); /* test_backup_scenarios.c */
+void suite_monitor_scenarios(void); /* test_backup_scenarios.c */
 static uint32_t g_rep_seen;
 
 void suite_missions(void); /* test_missions.c */
@@ -1095,6 +1098,19 @@ static void s_scenario_library(void)
         UT_ASSERT(W.scn_t0 >= 0.0);
         if (wt.crashed) printf("    scenario %s crashed: %s\n", sc->id, W.heli.crash_reason);
         UT_ASSERT(!wt.crashed);
+        if (strcmp(sc->id, "monitor_runaway_cruise") == 0) {
+            /* the one scenario made to trip the lane monitors: the three trip, the backup has the actuators */
+            int l;
+            for (l = 0; l < (int)HAL_LANES; l++) UT_ASSERT(W.mon[l].mon.tripped);
+            UT_ASSERT(bcu_host_engaged(&W));
+            mon_watch_expect();
+        } else {
+            int l;
+            for (l = 0; l < (int)HAL_LANES; l++) {
+                if (W.mon[l].mon.tripped) printf("    scenario %s: lane monitor %c tripped\n", sc->id, 'A' + l);
+                UT_ASSERT(!W.mon[l].mon.tripped);
+            }
+        }
     }
     /* order: category, then order within it */
     UT_ASSERT(strcmp(scn_get(0)->category, "Normal") == 0);
@@ -1590,6 +1606,7 @@ int main(int argc, char **argv)
         { "real-world terrain: on a slope, radar altimeter over a hill, landing on it", s_terrain_landing },
     };
     int failures;
+    mon_watch_install(); /* no lane monitor trips unless a case expects it */
     if (ut_args(argc, argv) != 0) {
         return 2;
     }
@@ -1601,6 +1618,7 @@ int main(int argc, char **argv)
     suite_bit_scenarios();
     suite_elec_scenarios();
     suite_backup_scenarios();
+    suite_monitor_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
     suite_missions();
     suite_long_flights();

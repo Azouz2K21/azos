@@ -22,6 +22,7 @@
 #include "heli.h"
 #include "actuator.h"
 #include "bcu_host.h"
+#include "mon_host.h"
 #include "obstacles.h"
 #include "route_plan_types.h"
 #include "sensors.h"
@@ -215,6 +216,8 @@ typedef struct world_s {
     drivetrain_t dt;               /**< Drive train, engine oil and fuel system (drivetrain.h). */
     elec_t elec;                   /**< Electrical power system (elec.h). */
     bcu_host_t bcu;                /**< Backup control unit and its computer (bcu_host.h). */
+    mon_unit_t mon[HAL_LANES];     /**< Lane monitors and their computers, one per lane (mon_host.h). */
+    double mon_reset_left;         /**< Time MON RESET stays pressed, s. */
     double fmu_hold[HELI_ENGINES]; /**< Last fuel demand a lane gave each fuel metering unit. */
     bool fmu_reversion;            /**< No lane commands the engines: the metering units govern by themselves. */
     uint8_t common_fault;          /**< CF_*: common software fault of the three lanes. */

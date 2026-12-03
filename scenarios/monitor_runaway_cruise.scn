@@ -1,0 +1,10 @@
+name Fast runaway in the cruise, lane monitors
+category Backup
+order 45
+desc Cruise at 300 m and 40 m/s. After 10 s the forward servo command of all three lanes runs
+desc away at 50 % of travel per second. The lanes agree, but each lane's monitor sees the command
+desc leave its band and cuts its lane off about 0.9 s later: MON TRIP, and the backup control unit
+desc takes over by itself. Recover from about 30 deg nose up with the stick and land. On the
+desc ground, BACKUP RESET and then MON RESET (FCS tab) give the aircraft back to the lanes.
+start air height=300 speed=40 hdg=90
+at 10 fault common ramp 0.5

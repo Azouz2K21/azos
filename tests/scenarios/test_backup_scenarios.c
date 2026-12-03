@@ -16,6 +16,7 @@
 #include "bcu.h"
 #include "commands.h"
 #include "fcs_internal.h"
+#include "mon_watch.h"
 #include "ut.h"
 #include "world.h"
 
@@ -930,6 +931,269 @@ static void s_slower_pilot(void)
     }
 }
 
+/* ---- Lane monitors (docs/design/lane-monitor.md) ---------------------------------------------- */
+
+/** Time the pilot needs to see a common wrong command and act: close the BACKUP FCS switch if
+    nothing has cut the lanes off yet, and fly (the reaction time of the options note), s. */
+#define PILOT_SWITCH_S 1.5
+
+static bool mon_tripped(int l)
+{
+    return W.mon[l].mon.tripped;
+}
+
+static int mon_trips(void)
+{
+    int l, n = 0;
+    for (l = 0; l < (int)HAL_LANES; l++) n += mon_tripped(l) ? 1 : 0;
+    return n;
+}
+
+/** What a common runaway showed. */
+typedef struct {
+    double t_first;  /**< To the first monitor's trip, s (< 0: none). */
+    double t_all;    /**< To the third, s (< 0: not all). */
+    double t_backup; /**< To the backup with every actuator, s (< 0: never). */
+    double att_cut;  /**< Attitude change when the backup had the actuators, deg. */
+    double att_max;  /**< Largest attitude change, deg. */
+    double alt_max;  /**< Largest height change, m. */
+    bool recovered;  /**< Back within 3 deg and 3 m/s of the trim after the watch. */
+    bool crashed;
+} runaway_t;
+
+/**
+ * Inject "fault common ramp rate" and watch for s seconds. With the monitors, the backup takes the
+ * actuators by itself when they have cut the three lanes off. The pilot sees the upset and acts
+ * after t_switch (PILOT_SWITCH_S) in either case: he closes the BACKUP FCS switch if nothing has
+ * cut the lanes off (today's aircraft: the monitors halted), and flies back to the attitudes,
+ * heading and speed of before.
+ */
+static void runaway(phase_t ph, double rate, bool monitors, double s, double t_switch, runaway_t *r)
+{
+    watch_t wt;
+    seen_t ref;
+    char c[48];
+    double t0;
+    boot(ph);
+    ref = look();
+    memset(r, 0, sizeof(*r));
+    r->t_first = r->t_all = r->t_backup = -1.0;
+    if (!monitors) cmd("fault mon all halt");
+    watch_reset(&wt);
+    snprintf(c, sizeof(c), "fault common ramp %.3f", rate);
+    cmd(c);
+    t0 = now();
+    while (now() - t0 < s) {
+        double t;
+        step(&wt);
+        t = now() - t0;
+        if (r->t_first < 0.0 && mon_trips() > 0) r->t_first = t;
+        if (r->t_all < 0.0 && mon_trips() == (int)HAL_LANES) r->t_all = t;
+        if (r->t_backup < 0.0 && bcu_host_engaged(&W) && backup_has_actuators()) {
+            r->t_backup = t;
+            r->att_cut = wt.max_att;
+        }
+        if (t >= t_switch && !P.on) {
+            if (!bcu_host_engaged(&W)) cmd("bcu sw on"); /* nothing cut the lanes off: the pilot does, as today */
+            pilot_take();
+            P.vx_cmd = ref.vx;
+            P.vs_cmd = ref.vs;
+            P.psi_cmd = ref.psi;
+            P.theta_ref = ref.theta;
+            P.phi_ref = ref.phi;
+        }
+    }
+    if (r->t_backup < 0.0) r->att_cut = wt.max_att; /* lost before anything took over */
+    r->att_max = wt.max_att;
+    r->alt_max = wt.max_alt;
+    r->crashed = wt.crashed;
+    r->recovered = !wt.crashed && fabs(W.heli.theta - ref.theta) * R2D < 3.0 && fabs(W.heli.phi - ref.phi) * R2D < 3.0 &&
+                   fabs(look().vx - ref.vx) < 3.0;
+}
+
+static void say_runaway(phase_t ph, double rate, bool monitors, const runaway_t *r)
+{
+    if (!ut_listing()) {
+        printf("    %-8s ramp %+6.3f/s %s: ", k_phase[ph], rate, monitors ? "monitors" : "today   ");
+        if (r->t_all > 0.0) {
+            printf("monitors trip %.2f to %.2f s, backup has the actuators at %.2f s; ", r->t_first, r->t_all, r->t_backup);
+        } else if (r->t_first > 0.0) {
+            printf("first monitor trips at %.2f s, not all three; ", r->t_first);
+        } else if (r->t_backup > 0.0) {
+            printf("switch at %.1f s; ", r->t_backup);
+        } else {
+            printf("no trip, no switch; ");
+        }
+        printf("attitude change %.1f deg then, %.1f deg largest, height %.0f m; %s\n", r->att_cut, r->att_max, r->alt_max,
+               r->crashed ? "CRASHED" : (r->recovered ? "recovered" : "not recovered"));
+    }
+}
+
+/* @verifies HLR-MON-005 HLR-MON-008 HLR-MON-009 HLR-FCS-330 LLR-FCS-HLT-841 LLR-FCS-CAS-840 HLR-BCU-007 */
+static void s_mon_runaway(void)
+{
+    static const double cruise[] = { 2.0, -2.0, 0.5, -0.5, 0.3, 0.2, 0.05 };
+    static const double low[] = { 2.0, -2.0, 0.5, 0.05 };
+    unsigned i;
+    int ph, l;
+    mon_watch_expect();
+    for (i = 0; i < sizeof(cruise) / sizeof(cruise[0]); i++) {
+        runaway_t m, t;
+        runaway(FP_CRUISE, cruise[i], false, 15.0, PILOT_SWITCH_S, &t);
+        say_runaway(FP_CRUISE, cruise[i], false, &t);
+        runaway(FP_CRUISE, cruise[i], true, 15.0, PILOT_SWITCH_S, &m);
+        say_runaway(FP_CRUISE, cruise[i], true, &m);
+        if (fabs(cruise[i]) >= 0.3) {
+            /* above the band: every monitor cuts its lane off, the backup takes over by itself,
+               earlier and with less upset than the pilot's switch */
+            UT_ASSERT(m.t_all > 0.0 && m.t_all < 1.3 && m.t_backup > 0.0 && m.t_backup < m.t_all + 0.1);
+            UT_ASSERT(m.att_cut < t.att_cut && m.att_max < t.att_max);
+            for (l = 0; l < (int)HAL_LANES; l++) {
+                UT_ASSERT(fault_on(l, FLT_MON_TRIP) && has_cas(l, CAS_MON_TRIP) && has_cas(l, CAS_BACKUP_FCS));
+            }
+        } else if (fabs(cruise[i]) < 0.1) {
+            UT_ASSERT(m.t_first < 0.0); /* inside the band: the limit of the monitors, as today */
+        }
+    }
+    for (ph = (int)FP_HOVER; ph < (int)FP_N; ph++) {
+        if (ph == (int)FP_CRUISE) continue;
+        for (i = 0; i < sizeof(low) / sizeof(low[0]); i++) {
+            runaway_t m;
+            runaway((phase_t)ph, low[i], true, 15.0, PILOT_SWITCH_S, &m);
+            say_runaway((phase_t)ph, low[i], true, &m);
+            if (fabs(low[i]) >= 0.3) UT_ASSERT(m.t_all > 0.0 && m.t_all < 1.3);
+        }
+    }
+}
+
+/* @verifies HLR-MON-008 */
+static void s_mon_slow(void)
+{
+    runaway_t r;
+    watch_t wt;
+    double t0;
+    mon_watch_expect(); /* a measurement: what the monitors make of errors inside the band */
+    /* a drift inside the band: the trim follows it */
+    runaway(FP_CRUISE, 0.005, true, 8.0, 1e9, &r);
+    say_runaway(FP_CRUISE, 0.005, true, &r);
+    UT_ASSERT(r.t_first < 0.0);
+    /* a frozen command common to the three lanes */
+    boot(FP_CRUISE);
+    watch_reset(&wt);
+    cmd("fault common freeze");
+    t0 = now();
+    while (now() - t0 < 4.0) step(&wt);
+    if (!ut_listing()) {
+        printf("    cruise, frozen command of the three lanes: %d monitor(s) tripped in 4 s, attitude change %.1f deg\n", mon_trips(),
+               wt.max_att);
+    }
+}
+
+/* @verifies HLR-MON-010 HLR-MON-009 HLR-FCS-330 LLR-FCS-CAS-840 */
+static void s_mon_reset(void)
+{
+    landing_t l;
+    runaway_t r;
+    double t;
+    int i;
+    mon_watch_expect();
+    runaway(FP_CRUISE, 0.3, true, 15.0, PILOT_SWITCH_S, &r);
+    say_runaway(FP_CRUISE, 0.3, true, &r);
+    UT_ASSERT(mon_trips() == 3 && engaged_lanes() == 0 && bcu_host_engaged(&W) && !r.crashed);
+    cmd("fault common none");
+    /* in the air: MON RESET does nothing, the trips are latched */
+    cmd("mon reset");
+    fly(2.0, NULL);
+    UT_ASSERT(mon_trips() == 3 && engaged_lanes() == 0);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(has_cas(i, CAS_MON_TRIP));
+    land(&l, 400.0);
+    say_landing("landing on the backup after the monitors cut the lanes off", &l);
+    check_landing(&l);
+    UT_ASSERT(mon_trips() == 3);
+    /* on the ground: the backup back to standby, then MON RESET: the relays close, the lanes engage */
+    cmd("bcu sw off");
+    cmd("bcu reset");
+    t = now();
+    while (now() - t < 10.0 && bcu_host_engaged(&W)) step(NULL);
+    UT_ASSERT(!bcu_host_engaged(&W) && engaged_lanes() == 0);
+    cmd("mon reset");
+    t = now();
+    while (now() - t < 10.0 && engaged_lanes() < 3) step(NULL);
+    if (!ut_listing()) {
+        printf("    MON RESET on the ground: three lanes engaged again after %.2f s\n", now() - t);
+    }
+    UT_ASSERT(mon_trips() == 0 && engaged_lanes() == 3);
+    fly(3.0, NULL);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(!fault_on(i, FLT_MON_TRIP) && !has_cas(i, CAS_MON_TRIP) && !has_cas(i, CAS_MON_FAIL));
+}
+
+/* @verifies HLR-MON-011 HLR-MON-012 HLR-MON-014 HLR-FCS-331 LLR-FCS-HLT-841 LLR-FCS-CAS-840 */
+static void s_mon_failures(void)
+{
+    static const char *const faults[] = { "halt", "frozen", "gyro", "clock" };
+    unsigned f;
+    int i;
+    for (f = 0; f < sizeof(faults) / sizeof(faults[0]); f++) {
+        char c[48];
+        double t, t_fail = -1.0;
+        boot(FP_CRUISE);
+        snprintf(c, sizeof(c), "fault mon B %s", faults[f]);
+        cmd(c);
+        t = now();
+        while (now() - t < 3.0) {
+            step(NULL);
+            if (t_fail < 0.0 && fault_on(0, FLT_MON_FAIL)) t_fail = now() - t;
+        }
+        if (!ut_listing()) {
+            printf("    monitor B %s: MON FAIL after %.2f s; lanes engaged %d\n", faults[f], t_fail, engaged_lanes());
+        }
+        /* fail passive: the lane flies on, the crew is told */
+        UT_ASSERT(engaged_lanes() == 3 && !mon_tripped(1));
+        UT_ASSERT(t_fail > 0.9 && t_fail < 1.5);
+        for (i = 0; i < (int)HAL_LANES; i++) {
+            UT_ASSERT(fault_on(i, FLT_MON_FAIL) && has_cas(i, CAS_MON_FAIL) && !has_cas(i, CAS_MON_TRIP));
+        }
+        /* the fault gone: MON FAIL goes, except after a failed self-test (the clock), which the
+           monitor keeps until it is restarted */
+        cmd("fault mon B none");
+        fly(2.0, NULL);
+        for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(has_cas(i, CAS_MON_FAIL) == (strcmp(faults[f], "clock") == 0));
+    }
+    /* a welded relay is latent in flight; the monitor that trips finds it does not open and says so */
+    boot(FP_CRUISE);
+    mon_watch_expect();
+    cmd("fault mon A relay");
+    fly(1.0, NULL);
+    UT_ASSERT(!fault_on(0, FLT_MON_FAIL) && engaged_lanes() == 3);
+    cmd("fault common ramp 2");
+    fly(2.5, NULL);
+    if (!ut_listing()) {
+        printf("    monitor A relay welded, then a hard-over: monitors tripped %d, lanes engaged %d, MON FAIL %d, backup %d\n", mon_trips(),
+               engaged_lanes(), fault_on(1, FLT_MON_FAIL) ? 1 : 0, bcu_host_engaged(&W) ? 1 : 0);
+    }
+    UT_ASSERT(mon_tripped(0) && W.mon[0].mon.relay_fail && W.lane[0].relay && !bcu_host_engaged(&W));
+    UT_ASSERT(fault_on(1, FLT_MON_FAIL) && fault_on(2, FLT_MON_FAIL));
+}
+
+/* @verifies HLR-MON-001 HLR-MON-005 HLR-MON-008 */
+static void s_mon_single_lane(void)
+{
+    double t;
+    int i;
+    boot(FP_HOVER);
+    mon_watch_expect(); /* lane B's own monitor may cut it off as well: either is right */
+    cmd("fault lane B hardover");
+    t = now();
+    while (now() - t < 5.0) step(NULL);
+    if (!ut_listing()) {
+        printf("    lane B hard-over in the hover: lanes engaged %d, monitors tripped A %d B %d C %d\n", engaged_lanes(), mon_tripped(0),
+               mon_tripped(1), mon_tripped(2));
+    }
+    UT_ASSERT(engaged_lanes() == 2 && W.lane[0].relay && W.lane[2].relay && !bcu_host_engaged(&W));
+    UT_ASSERT(!mon_tripped(0) && !mon_tripped(2));
+    for (i = 0; i < (int)HAL_LANES; i += 2) UT_ASSERT(!fault_on(i, FLT_MON_FAIL));
+}
+
 void suite_backup_scenarios(void);
 
 void suite_backup_scenarios(void)
@@ -948,4 +1212,18 @@ void suite_backup_scenarios(void)
         { "backup: how it flies: a slower pilot", s_slower_pilot },
     };
     (void)ut_run("Backup control unit scenarios", cases, UT_COUNT(cases));
+}
+
+void suite_monitor_scenarios(void);
+
+void suite_monitor_scenarios(void)
+{
+    static const ut_case_t cases[] = {
+        { "monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach", s_mon_runaway },
+        { "monitors: a drift inside the band and a frozen common command", s_mon_slow },
+        { "monitors: trip latched in the air, landing on the backup, MON RESET on the ground", s_mon_reset },
+        { "monitors: their own failures, MON FAIL, the lane flies on; a welded relay", s_mon_failures },
+        { "monitors: one lane hard over, the vote takes it out", s_mon_single_lane },
+    };
+    (void)ut_run("Lane monitor scenarios", cases, UT_COUNT(cases));
 }

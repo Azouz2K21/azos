@@ -17,6 +17,7 @@
 #include "fcs_internal.h"
 #include "fcs_power.h"
 #include "fcs_vote_params.h"
+#include "mon_watch.h"
 #include "ut.h"
 #include "world.h"
 
@@ -303,6 +304,7 @@ static void s_battery_only(void)
 {
     watch_t wt;
     double e0, e1, amps;
+    int i;
     boot(HELI_RESET_HOVER);
     watch_reset(&wt);
     cmd("fault elec battonly");
@@ -337,7 +339,12 @@ static void s_battery_only(void)
     UT_ASSERT(has_cas(0, CAS_BATT_LOW) && tlm(0)->health.elec.endurance_min < 5.0f);
     UT_EQ(engaged_lanes(), 3);
     UT_ASSERT(!wt.crashed && wt.max_att < 2.0);
-    /* empty: every lane stops, at the same time */
+    for (i = 0; i < (int)HAL_LANES; i++) UT_ASSERT(!W.mon[i].mon.tripped);
+    /* Empty: every lane stops, at the same time. Some seconds before, the aircraft is lost (the yaw
+       rate passes 90 deg/s against full pedal) while the lanes still run and command full
+       authority on every axis; the band takes that for a wrong command, and a monitor may trip.
+       It changes nothing then: lane-monitor.md section 13. */
+    mon_watch_expect();
     cmd("elec soc 0.4");
     fly(40.0, NULL);
     lanes_say("battery empty");

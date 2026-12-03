@@ -16,11 +16,12 @@
 62.5	long flight at high noise: hover
 62.2	long flight at nominal noise: cruise
 62.0	backup: how it flies: a slower pilot
+58.6	monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach
 53.2	long flight at nominal noise: hover
 49.8	long flight at high noise: approach, hover and landing
 49.2	long flight at nominal noise: approach, hover and landing
-45.0	mission: climb at the climb speed, then the 70 m/s cruise
 45.0	backup: runaway command of three lanes in the cruise, recovery by reaction time
+45.0	mission: climb at the climb speed, then the 70 m/s cruise
 44.0	backup: frozen command of three lanes in the cruise, guarded switch, landing
 42.9	mission 406 km from the route's reference point
 42.4	mission KPDX to KTTD in calm air
@@ -38,39 +39,42 @@
 22.0	vision missions: too dark to see, VISION FAIL before take-off
 21.7	obstacles: through a channel
 21.2	obstacles: over a low block
-21.0	obstacles: round a wall too high to climb
 21.0	backup: three lanes halt in the hover, automatic engagement, landing
+21.0	obstacles: round a wall too high to climb
 17.9	obstacles: point landing in a courtyard, steep approach
+16.5	monitors: trip latched in the air, landing on the backup, MON RESET on the ground
 14.4	height above ground at Seattle-Tacoma (132 m), above the radar range
 14.4	raw faults detected: IMU
 14.0	elec: battery only, endurance counts down to the end
 11.3	actuators: each MCE channel failure detected and isolated in flight
 11.1	obstacles: an obstacle beside the aircraft, OBSTACLE and hover
 11.1	obstacles: no path in flight, FMS NO PATH and hover
-11.0	obstacles: landing check at a landing point on the map
 11.0	backup: no lane engaged with two lanes alive
+11.0	obstacles: landing check at a landing point on the map
+10.2	monitors: their own failures, MON FAIL, the lane flies on; a welded relay
 9.6	raw faults detected: heaters and air temperature probe
 9.4	raw faults detected: pitot-static
 9.1	automatic take-off and landing: climb and descent rates
-9.0	terrain: below the minimum safe altitude in flight, caution and recovery
 9.0	fuel: predicted below the final reserve at the destination, caution and recovery
+9.0	terrain: below the minimum safe altitude in flight, caution and recovery
 8.0	mission: pilot override and re-engagement
 7.2	raw faults detected: magnetometer and heading
 6.0	hot and high: pull through the soft stop and back, rotor speed settles
-5.9	take-off and hover hold
 5.9	rotor governing: run-up without overtorque, hover band
+5.9	take-off and hover hold
 5.5	elec: power interrupts, ride-through, shutdown, restart and rejoin
 5.3	actuators: nominal force fight in hover and cruise manoeuvres
 5.0	elec: DC BUS 2 short, lane B lost, the others ride through
 4.9	elec: nominal flight, no alert, lanes on three buses
 4.6	start anywhere: trimmed at any height, heading, speed, climb
-4.5	tactile cue: soft stop at the N1 limit in a hot and high climb
 4.5	real-world terrain: on a slope, radar altimeter over a hill, landing on it
+4.5	tactile cue: soft stop at the N1 limit in a hot and high climb
 4.2	HOVER from cruise: decelerate and hold position
 3.9	actuators: main valve slide jam and bypass valve open
 3.8	elec: battery bus short, no lane lost
-3.7	hover position and height hold in wind
+3.8	monitors: a drift inside the band and a frozen common command
 3.7	engine start to governed rotor speed
+3.7	hover position and height hold in wind
 3.6	elec: a lane that keeps losing its power is voted failed after three rejoins
 3.5	fuel leak detection
 3.4	actuators: ram jam of a swashplate servo and of the tail EMA
@@ -78,64 +82,65 @@
 3.3	cruise speed hold, turn and heading hold
 3.3	elec: generator failure, the other carries both buses
 3.2	BIT: initiated BIT failures and abort
-3.2	obstacles: planner not told, the route flown into a wall
 3.2	hung start: abort, dry motoring
+3.2	obstacles: planner not told, the route flown into a wall
 3.1	elec: worst combination, both DC buses lost, one lane on the battery
-3.0	translational-rate command and stop
 3.0	drive train: no false alerts on the ground, in the hover and in cruise
 3.0	elec: DC BUS 1 short, lane A lost, the others ride through
+3.0	translational-rate command and stop
 2.8	BIT: initiated BIT accepted, run and passed; rejections; reset count
 2.4	tail rotor drive failure: lower the collective, the fin holds
 2.3	hot and high: density altitude, power and TOT
 2.2	elec: essential bus short, lane C lost, the others ride through
+2.2	monitors: one lane hard over, the vote takes it out
 2.1	IBIT passes, and fails with a jammed actuator
-2.0	one engine inoperative in cruise
 2.0	engine blow-out in a low hover: OEI kept through the relight
+2.0	one engine inoperative in cruise
 2.0	restart: a lane restarted in flight resumes control of the running engines
 1.9	gusts and wind shear
 1.8	elec: lane supply low on a nearly empty battery
 1.6	lane power cycle and FCC reset re-engage
+1.5	FMS equalisation across lanes and the disagreement monitor
 1.5	dual engine failure: autorotation entry
 1.5	lane hardover: 2oo3 disconnect, flight continues
-1.5	FMS equalisation across lanes and the disagreement monitor
 1.4	engine blow-out in a hover: automatic relight
 1.3	microburst: downdraft and outflow
 1.2	CCDL babble: link rejected
-1.2	actuators: hydraulic system losses
-1.2	tactile cue: soft stop moves to the OEI limit
-1.2	single AHRS bias excluded by the vote
-1.2	lane halt: watchdog disengages it
 1.2	actuators: MCE over-temperature warning then failure
+1.2	actuators: hydraulic system losses
+1.2	lane halt: watchdog disengages it
+1.2	single AHRS bias excluded by the vote
 1.2	tactile cue: shaker at the bank limit, on the controller
-1.1	actuators: second and third channel failures
+1.2	tactile cue: soft stop moves to the OEI limit
 1.1	MGB oil pressure loss: warning, heating, failure
-1.1	master warning, master caution and aural alert
-1.1	rotor and tail shaft vibration
+1.1	actuators: second and third channel failures
+1.1	boost and transfer pumps, filter clogging
 1.1	buses: nominal frames decoded, no false alarm, loads in budget
 1.1	flight idle: a rotor driven by the air does not fake an engine failure
-1.1	boost and transfer pumps, filter clogging
-1.0	actuators: failed channel latched until an FCC reset
-1.0	maintenance mode, rigging and start inhibit
-1.0	actuators: force fight from an LVDT offset disengages the channel
+1.1	master warning, master caution and aural alert
+1.1	rotor and tail shaft vibration
 1.0	OS timing faults: processor overrun, real-time stall, processor check
-0.9	route rejection: short final, CRC, lanes disagree
+1.0	actuators: failed channel latched until an FCC reset
+1.0	actuators: force fight from an LVDT offset disengages the channel
+1.0	maintenance mode, rigging and start inhibit
 0.9	fuel starvation: FUEL PRESS, flame-out, OEI
-0.8	low fuel: FUEL LOW and endurance
+0.9	route rejection: short final, CRC, lanes disagree
+0.8	engine oil: pressure loss and seizure, over-temperature
 0.8	health partition fault cannot move servos or disengage lanes in flight
 0.8	loss of attitude: reversion to DEGRADED law
-0.8	engine oil: pressure loss and seizure, over-temperature
+0.8	low fuel: FUEL LOW and endurance
 0.8	timed commands and random failures
-0.7	fault log survives a power cycle
 0.7	BIT: each power-up failure ends the BIT with its fault
 0.7	buses: CAN bus-off disengages the lane, recovery after the fault
+0.7	fault log survives a power cycle
 0.5	freewheel slip: N2 overspeed trip, OEI
-0.4	buses: fault records, CBIT table and bus monitor
 0.4	buses: CCDL message checks (length, CRC, version, type, lane) end to end
+0.4	buses: fault records, CBIT table and bus monitor
 0.3	BIT: MASTER CAUTION and MASTER WARNING acknowledged
-0.3	chip lights: engine, MGB, TGB
 0.3	actuators: open coil at power-up found by the MCE self-test
+0.3	chip lights: engine, MGB, TGB
 0.3	maintenance interlocks in flight
 0.2	BIT: CCDL link missing at power-up is logged, the BIT passes
-0.2	obstacle list uplink with the route, CRC refused in one lane
 0.2	BIT: power-up BIT of three healthy lanes
+0.2	obstacle list uplink with the route, CRC refused in one lane
 0.2	power-up: PBIT passes and all lanes engage

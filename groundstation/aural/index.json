@@ -448,6 +448,18 @@
    "text": "VISION FAIL",
    "level": "caution",
    "words": "vision fail"
+  },
+  {
+   "clip": "mon-trip",
+   "text": "MON TRIP",
+   "level": "caution",
+   "words": "mon trip"
+  },
+  {
+   "clip": "mon-fail",
+   "text": "MON FAIL",
+   "level": "caution",
+   "words": "mon fail"
   }
  ]
 }
