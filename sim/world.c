@@ -617,6 +617,7 @@ void world_init(world_t *w, const char *nvm_dir)
     elec_init(&w->elec);
     bcu_host_init(w);
     mon_host_init(w);
+    ecu_host_init(w);
     for (i = 0; i < HAL_LANES; i++) {
         w->lane[i].powered = true;
         w->lane[i].sw = true;
@@ -743,6 +744,7 @@ bool world_start(world_t *w, const heli_start_t *s)
     elec_start(&w->elec, air || s->rotor);
     bcu_host_start(w);
     mon_host_start(w);
+    ecu_host_start(w);
     w->common_fault = CF_NONE;
     for (i = 0; i < HAL_LANES; i++) {
         sim_lane_t *L = &w->lane[i];
@@ -1050,28 +1052,43 @@ enum { SLOT_A = 0, SLOT_B, SLOT_C };
 #define VOTE_MAJORITY(k, n) ((2u * (k)) >= (n)) /* rules: allow MAGIC -- majority: 2 k >= n */
 
 /**
- * The engines without the flight computers. A fuel metering unit that gets no fuel demand from
- * any lane falls back to its own mechanical governor: from the last demand it adds fuel in
- * proportion to the underspeed of the power turbine (WORLD_FMU_REV_GAIN, a flyweight governor with
- * droop), not below WORLD_FMU_REV_WF_MIN. The engine switch at OFF closes the fuel shut-off valve
- * of its engine directly. No start, no torque or temperature limit, no one-engine-inoperative
- * rating. Assumed: no such unit is defined for the aircraft; without it a landing on the backup
- * control unit is not possible from a descent (docs/design/backup-fcs.md section 8).
+ * An engine without its controller. A fuel metering unit that gets no fuel demand (from the lanes,
+ * or with "ecu authority on" from a channel of its engine control unit) falls back to its own
+ * mechanical governor: from the last demand it adds fuel in proportion to the underspeed of the
+ * power turbine (WORLD_FMU_REV_GAIN, a flyweight governor with droop), not below
+ * WORLD_FMU_REV_WF_MIN. The engine switch at OFF closes the fuel shut-off valve of its engine
+ * directly. No start, no torque or temperature limit, no one-engine-inoperative rating. Assumed:
+ * docs/design/assumed-data.md; the reversion of the engine control units is defined in
+ * docs/design/engine-control-units.md section 8 (pull request 2).
  */
-static void engine_reversion(world_t *w)
+static void engine_reversion(world_t *w, uint8_t e)
 {
-    uint8_t e;
-    for (e = 0; e < HELI_ENGINES; e++) {
-        if (w->ck.eng_sw[e] == HAL_ENG_SW_OFF) {
-            w->hin.fuel_valve[e] = false;
-        } else if (w->heli.eng[e].lit) {
-            double under = 1.0 - w->dt.n2[e] / PHYS_PERCENT;
-            double wf = w->fmu_hold[e] + WORLD_FMU_REV_GAIN * under;
-            w->hin.wf[e] = (wf < WORLD_FMU_REV_WF_MIN) ? WORLD_FMU_REV_WF_MIN : ((wf > 1.0) ? 1.0 : wf);
-        } else {
-            /* not running: nothing starts it */
-        }
+    if (w->ck.eng_sw[e] == HAL_ENG_SW_OFF) {
+        w->hin.fuel_valve[e] = false;
+    } else if (w->heli.eng[e].lit) {
+        double under = 1.0 - w->dt.n2[e] / PHYS_PERCENT;
+        double wf = w->fmu_hold[e] + WORLD_FMU_REV_GAIN * under;
+        w->hin.wf[e] = (wf < WORLD_FMU_REV_WF_MIN) ? WORLD_FMU_REV_WF_MIN : ((wf > 1.0) ? 1.0 : wf);
+    } else {
+        /* not running: nothing starts it */
     }
+}
+
+/** With "ecu authority on": each fuel metering unit takes the fuel demand and discretes of the
+    channel of its engine control unit that drives its torque motor; the engine switch at OFF
+    still closes the shut-off valve directly. False when no channel of engine e drives. */
+static bool engine_ecu(world_t *w, uint8_t e)
+{
+    hal_engine_cmd_t cmd;
+    if (!ecu_host_engine(w, e, &cmd)) {
+        return false;
+    }
+    w->hin.wf[e] = cmd.wf[e];
+    w->fmu_hold[e] = cmd.wf[e];
+    w->hin.fuel_valve[e] = cmd.fuel_valve[e] && (w->ck.eng_sw[e] != HAL_ENG_SW_OFF);
+    w->hin.ignition[e] = cmd.ignition[e];
+    w->hin.starter[e] = cmd.starter[e];
+    return true;
 }
 
 /** Engine interface: median fuel demand and majority discretes of the running lanes. */
@@ -1080,22 +1097,14 @@ static void engine_commands(world_t *w)
     uint8_t e, i, n = 0;
     const hal_engine_cmd_t *c[HAL_LANES];
     uint8_t pumps = 0;
+    bool rev = false;
     for (i = 0; i < HAL_LANES; i++) {
         if (lane_running(&w->lane[i]) && w->lane[i].tlm_ok && buses_eiu_channel_ok(w, i)) {
             c[n++] = &w->lane[i].io.eng_cmd;
             pumps += w->lane[i].io.act_cmd.aux_pump ? 1u : 0u;
         }
     }
-    if (n == 0u) {
-        if (!w->fmu_reversion && w->heli.eng[0].lit && (w->ms - w->epoch_ms) > WORLD_ENGAGE_EVENT_MS) {
-            world_event(w, "ALERT", "No lane commands the engines: fuel metering units on their reversion governors");
-        }
-        w->fmu_reversion = true;
-        engine_reversion(w);
-        return;
-    }
-    w->fmu_reversion = false;
-    for (e = 0; e < HELI_ENGINES; e++) {
+    for (e = 0; n > 0u && e < HELI_ENGINES; e++) {
         double v[HAL_LANES];
         uint8_t valve = 0, ign = 0, st = 0;
         for (i = 0; i < n; i++) {
@@ -1118,7 +1127,23 @@ static void engine_commands(world_t *w)
         w->hin.ignition[e] = VOTE_MAJORITY(ign, n);
         w->hin.starter[e] = VOTE_MAJORITY(st, n);
     }
-    w->hin.aux_pump = VOTE_MAJORITY(pumps, n) && pumps > 0u;
+    if (n > 0u) {
+        w->hin.aux_pump = VOTE_MAJORITY(pumps, n) && pumps > 0u;
+    }
+    for (e = 0; e < HELI_ENGINES; e++) {
+        bool driven = w->ecu.authority ? engine_ecu(w, e) : (n > 0u);
+        if (!driven) {
+            engine_reversion(w, e);
+            rev = true;
+        }
+        w->ecu.fmv[e] = w->hin.wf[e];
+    }
+    if (rev && !w->fmu_reversion && w->heli.eng[0].lit && (w->ms - w->epoch_ms) > WORLD_ENGAGE_EVENT_MS) {
+        world_event(w, "ALERT", "%s", w->ecu.authority
+                                          ? "No engine control unit channel drives: fuel metering unit on its reversion governor"
+                                          : "No lane commands the engines: fuel metering units on their reversion governors");
+    }
+    w->fmu_reversion = rev;
 }
 
 /** Collect telemetry frames and maintenance replies. */
@@ -1232,6 +1257,7 @@ void world_step(world_t *w)
 
     buses_step(w);
     mon_host_step(w);
+    ecu_host_step(w);
     relays_and_servos(w);
     bcu_host_step(w);
     collect(w);

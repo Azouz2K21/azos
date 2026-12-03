@@ -57,6 +57,8 @@ void dev_a429_prime(void *world, uint8_t lane);
 void dev_can_pre(void *world, uint8_t lane);
 void dev_can_step(void *world, uint8_t lane);
 void dev_can_boot(void *world, uint8_t lane);
+/** An engine control unit channel's status payload (already protected) onto a lane's engine bus. */
+void dev_can_ecu_send(void *world, uint8_t lane, uint8_t def, uint8_t inst, const uint8_t *data);
 void dev_ccdl_step(void *world);
 bool dev_spi_xfer(void *dev, uint8_t cs, const uint8_t *tx, uint8_t *rx, uint16_t len);
 bool dev_i2c_xfer(void *dev, hal_i2c_msg_t *msgs, uint8_t n);

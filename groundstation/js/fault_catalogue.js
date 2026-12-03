@@ -30,6 +30,30 @@ export const FAULT_CATALOGUES = Object.freeze({
       18: { name: 'BCU_FLT_ENGAGE_RESUME', sev: 'WARNING', text: 'Backup engaged again after a restart: every actuator was in backup mode', detail: 'frames since the start of the unit', alert: 'BACKUP FCS', maint: 'BCU ENGAGE RESUME' },
     }),
   }),
+  ecu: Object.freeze({
+    space: 'fault log of each engine control unit channel (ecu_fault, ECU_FAULT): codes 1-31, its own log, not shared with the lanes, the monitors, the backup control unit or the other channel',
+    codes: Object.freeze({
+      1: { name: 'ECU_FLT_KAT', sev: 'FATAL', text: 'ECU self-test: known-answer test failed', detail: 'the CRC computed', alert: 'ENG 1 ECU / ENG 2 ECU (pull request 2; the partner\'s caution discrete)', maint: 'ECU BIT FAIL' },
+      2: { name: 'ECU_FLT_SENS_N1', sev: 'CAUTION', text: 'ECU N1 sensor not usable', detail: 'sensor x 16 + causes (1 out of range, 2 no new conversion, 4 wire break)', alert: 'ENG 1 ECU / ENG 2 ECU when the partner\'s N1 is not usable either (pull request 2)', maint: 'ECU N1 SENSOR' },
+      3: { name: 'ECU_FLT_SENS_N2', sev: 'CAUTION', text: 'ECU N2 sensor not usable', detail: 'sensor x 16 + causes (1 out of range, 2 no new conversion, 4 wire break)', alert: 'ENG 1 ECU / ENG 2 ECU when the partner\'s N2 is not usable either (pull request 2)', maint: 'ECU N2 SENSOR' },
+      4: { name: 'ECU_FLT_SENS_TOT', sev: 'CAUTION', text: 'ECU TOT sensor not usable', detail: 'sensor x 16 + causes (1 out of range, 2 no new conversion, 4 wire break)', alert: 'none: maintenance message', maint: 'ECU TOT SENSOR' },
+      5: { name: 'ECU_FLT_SENS_TQ', sev: 'CAUTION', text: 'ECU torque sensor not usable', detail: 'sensor x 16 + causes (1 out of range, 2 no new conversion, 4 wire break)', alert: 'none: maintenance message', maint: 'ECU TQ SENSOR' },
+      6: { name: 'ECU_FLT_SENS_LEVER', sev: 'CAUTION', text: 'ECU collective lever sensor not usable', detail: 'sensor x 16 + causes (1 out of range, 2 no new conversion, 4 wire break)', alert: 'none: maintenance message', maint: 'ECU LEVER SENSOR' },
+      7: { name: 'ECU_FLT_SW_BOTH', sev: 'CAUTION', text: 'ECU engine switch: both contacts closed', detail: 'frames with both contacts closed', alert: 'none: maintenance message (the lanes announce their own reading of the switch)', maint: 'ECU ENG SW BOTH' },
+      8: { name: 'ECU_FLT_SUP_E2E', sev: 'ADVISORY', text: 'ECU supervision: end-to-end check failed', detail: 'lanes whose last new frame was refused (bit l)', alert: 'none: maintenance message', maint: 'ECU SUP E2E' },
+      9: { name: 'ECU_FLT_SUP_RANGE', sev: 'ADVISORY', text: 'ECU supervision: value out of range or not valid', detail: 'lanes whose last new frame was refused (bit l)', alert: 'none: maintenance message', maint: 'ECU SUP RANGE' },
+      10: { name: 'ECU_FLT_LANES_LOST', sev: 'CAUTION', text: 'ECU: no lane heard, governing alone', detail: 'frames without a fresh lane', alert: 'folded into BACKUP FCS when the backup unit is engaged; ENG 1 ECU / ENG 2 ECU when the lanes hear the unit and it hears none of them (pull request 2)', maint: 'ECU LANES LOST' },
+      11: { name: 'ECU_FLT_XCH', sev: 'CAUTION', text: 'ECU cross-channel link lost', detail: 'frames since the last frame of the partner', alert: 'none: maintenance message (the HEALTHY discretes still select a channel)', maint: 'ECU XCH LINK' },
+      12: { name: 'ECU_FLT_XENG', sev: 'CAUTION', text: 'ECU cross-engine link lost', detail: 'frames since the last frame of the other unit', alert: 'none: maintenance message', maint: 'ECU XENG LINK' },
+      13: { name: 'ECU_FLT_DRIVE', sev: 'WARNING', text: 'ECU coil drive: current differs from the demand', detail: 'frames of difference', alert: 'ENG 1 ECU / ENG 2 ECU (pull request 2; the partner\'s caution discrete)', maint: 'ECU COIL DRIVE' },
+      14: { name: 'ECU_FLT_CHANGEOVER', sev: 'CAUTION', text: 'ECU channel change-over: this channel took control', detail: 'engine state at the change-over', alert: 'ENG 1 ECU / ENG 2 ECU, from the cause in the partner (pull request 2)', maint: 'ECU CHANGEOVER' },
+      15: { name: 'ECU_FLT_UNHEALTHY', sev: 'CAUTION', text: 'ECU channel not healthy', detail: 'causes (1 N1 not usable, 2 N2 not usable, 4 coil drive)', alert: 'ENG 1 ECU / ENG 2 ECU (pull request 2; the partner\'s caution discrete)', maint: 'ECU UNHEALTHY' },
+      19: { name: 'ECU_FLT_PARTNER', sev: 'CAUTION', text: 'ECU partner channel not healthy', detail: 'frames the partner has not been healthy', alert: 'the caution discrete to the engine annunciator (ENG 1 ECU / ENG 2 ECU with the lanes lost)', maint: 'ECU PARTNER' },
+      16: { name: 'ECU_FLT_OVERSPEED', sev: 'WARNING', text: 'ECU N2 overspeed trip', detail: 'N2 at the trip, %', alert: 'ENG 1 OVERSPEED / ENG 2 OVERSPEED and ENG 1 FAIL / ENG 2 FAIL (the lanes)', maint: 'ECU N2 OVERSPEED' },
+      17: { name: 'ECU_FLT_ENG_FAIL', sev: 'WARNING', text: 'ECU engine failed', detail: 'engine state at the detection', alert: 'ENG 1 FAIL / ENG 2 FAIL (the lanes, from the engine state)', maint: 'ECU ENG FAIL' },
+      18: { name: 'ECU_FLT_START_ABORT', sev: 'INFO', text: 'ECU start aborted', detail: 'reason (1 switch, 2 crank, 3 no light-off, 4 hot, 5 hung, 6 timeout)', alert: 'ENG 1 START ABORT / ENG 2 START ABORT (the lanes, from the abort reason)', maint: 'ECU START ABORT' },
+    }),
+  }),
   fcs: Object.freeze({
     space: 'FCS fault table and NVM fault log of partition P2 (fcs_fault_log.h): 16-bit codes 1-24575, written to the AZOS fault log as 0x2000 + code (application range)',
     codes: Object.freeze({
@@ -214,7 +238,7 @@ export const FAULT_CATALOGUES = Object.freeze({
   hal_bus: Object.freeze({
     space: 'HAL bus fault log of each lane (hal_sitl_bus_fault, HAL_FAULT_SITL): group (source BP_SRC_*, 0-7) in the high byte, index (0-63) in the low byte',
     codes: Object.freeze({
-      0x0001: { name: 'BP_FLT_NULL_ENG_MON', sev: 'ADVISORY', text: 'engine_mon_read called with a NULL output', detail: 'engine', alert: '', maint: 'engine mon NULL' },
+      0x0001: { name: 'BP_FLT_NULL_ENG_MON', sev: 'ADVISORY', text: 'engine_mon_read or ecu_read called with a NULL output or an engine out of range', detail: 'engine_mon_read: the engine; ecu_read: 0x100 + 2 x engine + channel', alert: '', maint: 'engine mon NULL' },
       0x0002: { name: 'BP_FLT_NULL_DRIVETRAIN', sev: 'ADVISORY', text: 'drivetrain_read called with a NULL output', detail: '0', alert: '', maint: 'drive train NULL' },
       0x0003: { name: 'BP_FLT_NULL_FUEL', sev: 'ADVISORY', text: 'fuel_read called with a NULL output', detail: '0', alert: '', maint: 'fuel NULL' },
       0x0004: { name: 'BP_FLT_NULL_MAG', sev: 'ADVISORY', text: 'mag_read called with a NULL output', detail: '0', alert: '', maint: 'mag NULL' },
@@ -238,7 +262,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       0x0016: { name: 'BP_FLT_NULL_POWER', sev: 'ADVISORY', text: 'power_read called with a NULL output', detail: '0', alert: '', maint: 'power NULL' },
       0x0017: { name: 'BP_FLT_NULL_COCKPIT', sev: 'ADVISORY', text: 'cockpit_read called with a NULL output', detail: '0', alert: '', maint: 'cockpit NULL' },
       0x0018: { name: 'BP_FLT_NULL_ACT_CMD', sev: 'ADVISORY', text: 'act_write called with a NULL command', detail: '0', alert: '', maint: 'servo command NULL' },
-      0x0019: { name: 'BP_FLT_NULL_ENGINE_CMD', sev: 'ADVISORY', text: 'engine_write called with a NULL command', detail: '0', alert: '', maint: 'engine command NULL' },
+      0x0019: { name: 'BP_FLT_NULL_ENGINE_CMD', sev: 'ADVISORY', text: 'engine_write or ecu_write called with a NULL command', detail: '0 engine_write, 1 ecu_write', alert: '', maint: 'engine command NULL' },
       0x001A: { name: 'BP_FLT_CCDL_SEND_PARAM', sev: 'ADVISORY', text: 'ccdl_send called with a NULL message, a channel not below HAL_CCDL_CHANNELS or a length above HAL_CCDL_MAX', detail: 'length', alert: '', maint: 'CCDL send arg' },
       0x001B: { name: 'BP_FLT_CCDL_RECV_PARAM', sev: 'ADVISORY', text: 'ccdl_recv called with a NULL pointer, or a lane or channel out of range', detail: 'sending lane', alert: '', maint: 'CCDL receive arg' },
       0x001C: { name: 'BP_FLT_NULL_NVM', sev: 'ADVISORY', text: 'nvm_read or nvm_write called with a NULL buffer', detail: 'address', alert: '', maint: 'NVM NULL' },

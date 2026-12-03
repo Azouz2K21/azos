@@ -14,9 +14,9 @@ crew is told, what was measured, and what it does not do.
 | The lidar path in the vision computer | `apps/vision/src/vis_lidar.c`, `apps/vision/include/vis_lidar.h`; its stages in `vis_pipe.c`; the choice of sensors in `vis_app.c` |
 | Its constants and faults | `params/vision.ini` (group "Obstacle lidar and the choice of sensors"), `faults/vision.ini` (codes 14 to 20) |
 | Report layout version 2 | `hal/include/hal_vis_report.h`, [avionics-buses.md](../icd/avionics-buses.md) section 12 |
-| LIDAR FAIL in the lanes | `apps/fcs/src/fcs_vis.c` (`FVS_FLT_LIDAR`), `fcs_health.c`, `faults/fcs.ini` (390), `advice/cas.ini` [LIDAR_FAIL], `groundstation/aural/lidar-fail.wav` |
+| LIDAR FAIL in the lanes | `apps/fcs/src/fcs_vis.c` (`FVS_FLT_LIDAR`, `FVS_FLT_NOREP`, `FVS_FLT_RESTART`), `fcs_health.c`, `faults/fcs.ini` (390 to 392), `advice/cas.ini` [LIDAR_FAIL], `groundstation/aural/lidar-fail.wav` |
 | Wires (a new obstacle shape) | `sim/obstacles.c`, [obstacles.md](obstacles.md) TE-OBS-017, [cigi-ig.md](../icd/cigi-ig.md) |
-| Requirements | HLR-VIS-050 to HLR-VIS-059, HLR-FCS-360 to HLR-FCS-362 ([SRS-HLR.md](../do178c/SRS-HLR.md)); TE-LID (section 3) |
+| Requirements | HLR-VIS-050 to HLR-VIS-059, HLR-FCS-360 to HLR-FCS-364 ([SRS-HLR.md](../do178c/SRS-HLR.md)); TE-LID (section 3) |
 | Tests | `tests/unit/test_lidar.c` (the simulated lidar), `tests/unit/test_vis_lidar.c` (the vision computer's lidar path and choice), `tests/unit/test_fcs_vis.c` (LIDAR FAIL), `tests/scenarios/test_vision_missions.c` and `test_vision_flights.c` |
 
 ## 1 What changed, in one paragraph
@@ -33,8 +33,10 @@ check in the dark while the lidar is good, the lidar when its reach is short; bo
 hysteresis. The report keeps its size and
 gains a LIDAR status bit (layout version 2); it is VALID with the cameras or with the lidar. The
 lanes refuse version 1 and raise LIDAR FAIL, a caution with advice and a voice message, when no
-valid report with the lidar bit has come for 1 s. The lidar is fitted and on at power-up; the
-crew or maintenance can switch it off (`lidar off`).
+valid report with the lidar bit has come for 1 s while reports are still accepted; a unit that is
+silent, restarted or refused shows VISION FAIL alone. The lidar is fitted and on with the vision
+computer: in the interactive simulator both run from the start (section 9); the crew or
+maintenance can switch it off (`lidar off`).
 
 ## 2 Trade study: which sensor at night
 
@@ -100,6 +102,7 @@ scan's extinction and background (unit test "vision lidar: reach of the referenc
 | TE-LID-005 | The lidar shall take the failures fail, freeze, bloom, blind and bit and the switch on/off; `fault clear` shall remove them and switch it on. | unit `lidar: failed, frozen, bloomed, blinded, BIT` |
 | TE-LID-006 | The `lidar` commands shall be refused when unknown, changing nothing, and each be reported in an event; the status shall carry the `lidar` object. | unit `lidar: commands and status` |
 | TE-LID-007 | A rain drop behind surfaces that leave nothing of the beam shall give no echo. | unit `vision lidar: rain left out` (on the pad in heavy rain) |
+| TE-LID-010 | The interactive simulator shall power the vision computer, with the cameras and the lidar, at its start and whenever no scenario runs, unless started with `--no-vision` or `--no-camera`; a scenario shall run without it unless one of its lines switches it on; the tests' world shall switch nothing by itself. | unit `lidar: on with the vision computer in free flying, a scenario says itself` |
 
 | Id | Function | Requirement | Parent |
 |---|---|---|---|
@@ -157,7 +160,12 @@ its distance of the ground under the aircraft; or when the next beam up the colu
 terrain, not a face. The last rule finds a hillside rising ahead and the far slope behind a crest:
 without it, a 25 % slope seen from 80 m was taken for obstacles in 2685 beams of a scan; with it,
 none (unit test "ground followed over flat ground and hills": four headings over 40 m hills and
-a 25 % rise, no echo kept).
+a 25 % rise, no echo kept). For an echo at least 50 m away the rule looks past up to 3 beams
+that returned nothing (`VIS_LID_RUN_GAP`: a dark or wet patch), so a dropout on a hillside does
+not make its lowest echo an obstacle (the same unit test: the ridge with three rows returning
+nothing). Not nearer than 50 m (`VIS_LID_RAIN_M`): there rain's drops give lone echoes, and
+looking past the empty beams above one found a farther drop for one drop in ten, took the drop
+for ground and, with the column's ground now in mid-air, whatever stood above it for ground too.
 
 **Obstacle echoes.** A last echo that is not ground and stands more than 2 m plus 3 % of its range
 above the column's ground is an obstacle echo; so is a first echo more than 1 m nearer than the
@@ -231,7 +239,7 @@ later; in fog the reach fell to 132 m and was short 1.0 s later; in clear air ag
 3.0 s after reaching 390 m. The noon exposure product is about 0.4, at 19:00 about 58, at its
 limit 128: the 64 to 120 band keeps the indication steady.
 
-## 9 The report and the lanes (HLR-VIS-058, HLR-FCS-360 to HLR-FCS-362)
+## 9 The report and the lanes (HLR-VIS-058, HLR-FCS-360 to HLR-FCS-364)
 
 **Report version 2.** The same layout; status bit 7 is LIDAR (lidar usable and its reach not
 short); VALID = NAV and PACE and (both cameras and ALIGN, or LIDAR). The lanes refuse any version
@@ -247,6 +255,59 @@ cameras still look but wires are seen later; at night or with VISION FAIL, keep 
 anything not on the map by eye, climb above known obstacles, land as soon as practicable if low
 flight is needed.
 
+**One caution per cause (HLR-FCS-363).** LIDAR FAIL is the caution for a lidar lost while the
+unit's reports are still accepted. When no report is accepted at all the lanes cannot know the
+lidar's state: they record `FLT_VIS_NO_REPORT` (391, maintenance: no new report voted for 1 s
+once the unit has sent a frame; its detail the reason of the refusal, 14 for frames that fail
+the link's frame check, 0 for a silent link), held with VISION FAIL's times, and while it is
+active LIDAR FAIL is inhibited in the crew alerts and in the telemetry. So a unit that stops, a
+cut or corrupt link and another layout version show VISION FAIL alone.
+
+| What happens | VISION FAIL | LIDAR FAIL |
+|---|---|---|
+| Lidar failed, switched off or short in fog, by day (reports valid by the cameras) | - | after 1 s |
+| The same at night (reports accepted, not valid) | after 1 s | after 1 s |
+| The unit stops sending, or every link is cut, after it was heard | after 1 s | - |
+| Every report refused from the unit's first frame: version 1, a corrupt link, a wrong CRC | 10 s after the first frame | - |
+| The unit restarts (below) | after 1 s without a valid report | - |
+| A fitted unit that never sends a frame | - | - |
+
+**The unit is fitted once a frame comes (HLR-FCS-308).** VISION FAIL's 10 s start time runs
+from the first frame a lane's link receives, accepted or refused. It ran from the first voted
+report, so a unit whose every report was refused from power-up gave only a maintenance record.
+A corrupt line fails the frame check in the lane's HAL and never reached the lane: `vis_recv`
+now also gives the HAL's count of refused frame ends (HLR-HAL-102). Measured (scenario "vision:
+no report accepted, VISION FAIL alone"): every link corrupt before the unit is switched on,
+VISION FAIL 10.03 s after the first frame, LIDAR FAIL never; the lidar switched off with the
+reports accepted, LIDAR FAIL alone after 1.28 s; every link then cut, VISION FAIL after 1.05 s
+and LIDAR FAIL gone in the same fault-management run. A fitted unit that sends nothing at all
+gives no caution (15 s measured): no configuration tells the lanes that it is fitted
+(section 12).
+
+**A unit that starts again (HLR-FCS-364).** After a watchdog reset or a power interruption the
+unit counts its reports from 1. The lanes refused each one as "counter not ahead" until the
+count passed the old one: blind for as long as the unit had been up. Now a lane that has
+accepted nothing for 0.5 s takes up a new sequence when 3 good reports in a row have counters
+rising by exactly 1 (`FVS_RESYNC_N`), and records `FLT_VIS_RESTART` (392, maintenance). One
+report repeated (a frozen unit), one old report played again, two in turn: never a rising run,
+refused as before. The first voted report of the new sequence starts a new session in every
+lane at the same step: the identities followed are forgotten, so a number of before the restart
+confirms nothing; the kept obstacles stay, and the unit's obstacles grow them by position once
+they have been confirmed again. The lidar gets its 10 s start time again, so the restart is one
+cause with one caution. Measured (scenario "vision: the unit starts again, sensing back", a
+block kept 300 m ahead): reset after 60 s up, the unit back after 0.2 s: taken up 525 ms after
+the last accepted report, a valid report used 1.00 s after the unit's first frame; off for 3 s:
+taken up 50 ms after its first frame, a valid report used 1.10 s after it. Each time VISION FAIL
+came 1.06 s after the last valid report and stayed its minimum 5 s (then the alert's 1 s
+off-delay), LIDAR FAIL never, the block kept once, the lanes agreed.
+
+**A caution that would not end.** The fault-management process tracks a fault by its code and
+its detail. The details of the vision and flight-management fault words change while a fault is
+on (VISION FAIL's is the last status byte), so the fault tracked with the first detail was never
+cleared and its caution stayed on the alert list after the vision use had ended it: VISION FAIL
+after any recovery that came with another status byte. One detail of such a code is now active
+at a time (`word_fault`, LLR-FCS-HLT-206).
+
 **What the crew sees.** The lane telemetry carries "cameras available" (both camera bits and
 ALIGN), "lidar available" (LIDAR bit) and LIDAR FAIL next to VISION FAIL; the mission status
 gives them as `sensed.cams`, `sensed.lidar`, `sensed.lidar_fail`, and the vision status the
@@ -254,9 +315,55 @@ gives them as `sensed.cams`, `sensed.lidar`, `sensed.lidar_fail`, and the vision
 ([ground-station-protocol.md](../icd/ground-station-protocol.md)). At night with the lidar good:
 VALID, cameras not available, no alert. Lidar lost at night: LIDAR FAIL and VISION FAIL.
 
+**On from the start.** The interactive simulator (`azos_sitl`, the AZOS app) powers the vision
+computer, and the cameras and the lidar with it, when it starts and whenever no scenario runs
+(`--no-vision` starts without it; `vision off`, `lidar off` switch them). A scenario file says
+itself whether it wants the vision computer (a `vision on` line) and runs without it otherwise,
+as the scenario tests run it. Cost, 60 s of hover on one core of the development PC while other
+builds ran: 15.5 s with the cameras alone (as before), 25.0 s with the vision computer and the
+lidar, 17.9 s at night: 0.26 s, 0.42 s and 0.30 s of one core per simulated second, so real
+time holds with a factor of 2.4 to spare.
+
 ## 10 Measured
 
-@@MISSIONS@@
+The closed-loop missions of `tests/scenarios/test_vision_missions.c`, each flown twice with the
+same build: with the lidar switched off (the cameras alone, as before this change) and with it on
+(as fitted; `AZOS_VIS_LIDAR=off|on` overrides what each mission asks for). "Closest" is the least
+distance of any part of the helicopter from an obstacle; "kept at" the distance to the hidden
+obstacle's near side when the lanes first kept a box over it; "outside the box at first" how far
+the obstacle's real footprint reached outside the kept boxes at that moment (0: all of it, the
+unseen back too, was inside); "false obstacles" the boxes kept over no obstacle of the world
+(the two false-detection missions and the toggling one inject theirs). "Result" is the mission's
+own pass criteria in that configuration; the missions that need the lidar fail without it.
+
+<!-- missions:begin -->
+<!-- missions:end -->
+
+What the table says:
+
+- **Night.** Without the lidar the aircraft flies into the hidden block, the wire and the
+  obstacle on the descent; with it they are kept 390 m, 268 m and 132 m before them and passed
+  at 32.2 m, 15.0 m (over the wire) and 28.1 m.
+- **The unseen back is in the box.** With the lidar the hidden block's whole footprint is inside
+  the kept box from the first report in every condition (0.0 m outside). The cameras alone
+  first keep a box that leaves 6 m (noon), 65 m (dusk) and 45 m (rain) of it outside and grow
+  it as they come closer.
+- **Rain.** Kept 388 m before the block instead of 250 m, passed at 32.1 m instead of 26.8 m,
+  and one false obstacle on the rain descent instead of three.
+- **Clear noon and dusk: passed closer, not less safely.** 35.4 m and 35.5 m with the lidar,
+  49.8 m and 38.5 m with the cameras alone. The planner keeps 25 m from the box (`PLN_MARGIN`);
+  with the lidar the box is right at once and the path is planned once (one planner job at
+  noon); the cameras alone grow their box and replan four times, turn later and harder and
+  swing wider. In every condition the lidar's pass is 32 to 35 m: the margin and the detour's
+  shape. A first version, with the cameras dropped on the light alone and 21 m of hidden depth,
+  passed the dusk block at 24.7 m, inside the margin: that is what sections 5 and 8 fixed. At
+  noon the block is kept 9 m (0.3 s) later with the lidar: the lidar's deeper box joins the
+  cameras' cells under a new identity, whose pictures the lanes count again.
+- **The wire** is seen only by the lidar: kept 268 m (night) and 212 m (noon, the sunlight
+  raises the threshold) before its nearest point, and flown over 15 m above its top, the
+  planner's vertical clearance (section 12).
+- **Hills.** The lidar keeps none of the ridges. The cameras do, with the lidar or without
+  (28 and 31 boxes, none higher than the ridges): their flat-ground limit (section 12).
 
 ## 11 Safety
 
@@ -271,11 +378,18 @@ VALID, cameras not available, no alert. Lidar lost at night: LIDAR FAIL and VISI
 - **The hidden space behind a face** is taken as occupied (section 5): the margin the planner
   keeps is not eaten by the back of an obstacle the lidar cannot see.
 - **Rain.** Drops are left out by the neighbour rule (section 5); the rain missions keep no more
-  false obstacles with the lidar than without (section 10).
+  false obstacles with the lidar than without (section 10). A drop taken for ground would hide
+  what stands above it in its column: the run rule does not look past empty beams in the range
+  where drops echo (section 5; 484 of 495 drops of a scan in heavy rain are counted as rain, the
+  others have a farther drop in the very next beam).
 - **Common cause.** The cameras and the lidar share the vision computer and its navigation input;
   a failure of the unit is VISION FAIL as before. They do not share the light: that is the point.
 - **Eye safety** is a property of the hardware (class 1 at 1.55 µm), not of this software.
 - **Switching it off** is a crew or maintenance action (`lidar off`) and is announced: LIDAR FAIL.
+- **One caution per cause, and none that stays.** A unit that is silent, restarted or refused
+  shows VISION FAIL alone; a lidar lost while reports come shows LIDAR FAIL (section 9). A
+  restarted unit is heard again after 3 reports, and nothing it numbered before the restart
+  confirms an obstacle.
 
 ## 12 Known limits
 
@@ -289,10 +403,30 @@ VALID, cameras not available, no alert. Lidar lost at night: LIDAR FAIL and VISI
   obstacle's: an obstacle deeper than 61 m is learned as the aircraft goes round it and its sides
   come into view, and a thin wall or a wire gets a box 61 m deep (the safe side: a wider berth,
   a planner that may find no way round in a narrow gap sooner).
-- **Wires.** Found as long thin boxes; the planner goes round their seen ends laterally, it does
-  not climb over (the FMS plans in the horizontal, [obstacle-avoidance.md](obstacle-avoidance.md)).
-  A wire seen end-on or parallel to the track returns little; nothing was measured below a 25 mm
-  conductor. The Unreal image generator does not draw wires yet (shape 4 is sent, [cigi-ig.md](../icd/cigi-ig.md)).
+- **Wires.** Found as long thin boxes whose top was seen, so the planner treats one as any
+  obstacle with a known top: it climbs over it, 15 m above the top for the aircraft's reference
+  point (`PLN_V_CLR`), when that is cheaper than going round its seen ends
+  ([obstacle-avoidance.md](obstacle-avoidance.md)). The wire across the route was flown over at
+  15.0 m (night) and 14.3 m (noon) from the nearest part of the helicopter. **Open:** a real
+  power line has thinner earth wires above its conductors, which the lidar may not see, and its
+  seen ends are not its ends; whether a wire should be reported with an open top (never flown
+  over) and what the planner should then do is not decided. A wire seen end-on or parallel to
+  the track returns little; nothing was measured below a 25 mm conductor. The Unreal image
+  generator does not draw wires yet (shape 4 is sent, [cigi-ig.md](../icd/cigi-ig.md)).
+- **Hills by day.** The cameras take ground that rises faster than 3 % for an obstacle
+  ([vision.md](vision.md) section 12): over the simulator's ridges at noon they keep 28 boxes
+  alone and 31 with the lidar, none higher than the ridges (the flight 50 m above them is not
+  disturbed, but the 8 kept boxes are all terrain). The lidar follows the ground and keeps none
+  of it; it does not yet give its ground to the cameras' ground removal.
+- **A fitted unit that never sends a frame gives no caution.** The lanes take the unit as
+  fitted from its first frame; nothing tells them of a unit that is fitted and dead from
+  power-up. It would take a configuration item "vision computer fitted" in the lanes (the same
+  in all three, in the configuration CRC), the start time then running from the lanes' own
+  start, and the unit powered by default everywhere: today the scenario tests and the scenario
+  files leave it off unless they ask, and each would show VISION FAIL 10 s after its start.
+- **0.25° beams, not 0.2°.** The scan is 160 × 96 beams (15 360) for the same 40° × 24°: with
+  both sensors an exposure takes 121 of the 128 releases of a frame period (section 7), which
+  200 × 120 beams would not fit.
 - **Rain drops** are modelled between 4 and 50 m only, with a single echo each; snow, dust and
   smoke are not modelled.
 - **The simulated lidar is a class, not a product** (assumed values: [assumed-data.md](assumed-data.md)
@@ -314,6 +448,9 @@ VALID, cameras not available, no alert. Lidar lost at night: LIDAR FAIL and VISI
 | HLR-VIS-056, HLR-VIS-057 light and choice | unit `hysteresis of the choice`, `the choice of sensors in the unit`; scenarios `too dark for the cameras, the lidar sees`, `camera failure in flight, the lidar on` |
 | HLR-VIS-058 lidar bit, version 2 | unit `vision report: layout, CRC and round trip`, `vision report: checks of a received report`; scenario flights `camera failures` |
 | HLR-VIS-059 work in time | unit `exposures with one sensor or both` (121 releases) |
-| HLR-FCS-360 version | unit `vision report: checks of a received report` (versions 1 and 3 refused) |
-| HLR-FCS-361 LIDAR FAIL | unit `sensed obstacles: LIDAR FAIL`; scenario `lidar failure at night` |
+| HLR-FCS-360 version | unit `vision report: checks of a received report` (versions 1 and 3 refused by the decoder), `sensed obstacles: a version 1 report refused` (by the lane: nothing of it used, VISION FAIL) |
+| HLR-FCS-361 LIDAR FAIL | unit `sensed obstacles: LIDAR FAIL`; scenarios `lidar failure at night`, `vision: no report accepted, VISION FAIL alone` |
 | HLR-FCS-362 sensing state | unit `sensed obstacles: telemetry`, `sensed obstacles: LIDAR FAIL`; scenario `too dark for the cameras, the lidar sees` |
+| HLR-FCS-363 one caution without a report | unit `sensed obstacles: a version 1 report refused`; scenarios `vision: no report accepted, VISION FAIL alone`, `vision: the unit starts again, sensing back` |
+| HLR-FCS-364 a unit that starts again | unit `sensed obstacles: a unit that starts again` (5 million reports up, a fast return, a broken run, frozen, replayed); scenario `vision: the unit starts again, sensing back` |
+| HLR-FCS-308 fitted from the first frame | unit `sensed obstacles: a version 1 report refused`, `sensed obstacles: VISION FAIL keeps what is kept`; scenario `vision: no report accepted, VISION FAIL alone` |

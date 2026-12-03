@@ -39,6 +39,7 @@ void suite_lidar(void);
 void suite_vis_lidar(void);
 void suite_bcu(void);
 void suite_mon(void);
+void suite_ecu(void);
 void suite_advice(void);
 
 int main(int argc, char **argv)
@@ -81,6 +82,7 @@ int main(int argc, char **argv)
     suite_vis_lidar();
     suite_bcu();
     suite_mon();
+    suite_ecu();
     suite_advice();
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;

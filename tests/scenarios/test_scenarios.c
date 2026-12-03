@@ -32,6 +32,7 @@ void suite_bit_scenarios(void); /* test_bit_scenarios.c */
 void suite_elec_scenarios(void); /* test_elec_scenarios.c */
 void suite_backup_scenarios(void); /* test_backup_scenarios.c */
 void suite_monitor_scenarios(void); /* test_backup_scenarios.c */
+void suite_ecu_scenarios(void);     /* test_ecu_scenarios.c */
 void suite_handling_scenarios(void); /* test_handling_scn.c */
 static uint32_t g_rep_seen;
 
@@ -1713,6 +1714,7 @@ int main(int argc, char **argv)
     suite_elec_scenarios();
     suite_backup_scenarios();
     suite_monitor_scenarios();
+    suite_ecu_scenarios();
     suite_handling_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
     suite_missions();

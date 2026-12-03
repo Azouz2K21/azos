@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "bcu.h"
+#include "ecu.h"
 #include "commands.h"
 #include "fcs_internal.h"
 #include "mon_watch.h"
@@ -1195,6 +1196,50 @@ static void s_mon_single_lane(void)
     for (i = 0; i < (int)HAL_LANES; i += 2) UT_ASSERT(!fault_on(i, FLT_MON_FAIL));
 }
 
+/* The three landings on the backup with the engine control units governing ("ecu authority on"):
+   with the lanes silent each unit governs alone on its own lever (docs/design/engine-control-units.md
+   section 10).
+   @verifies HLR-ECU-006 */
+static void s_ecu_landings(void)
+{
+    static const phase_t ph[FP_N] = { FP_HOVER, FP_CRUISE, FP_APPROACH };
+    static const char *const what[FP_N] = { "units governing: landing from the hover", "units governing: landing from the cruise",
+                                            "units governing: landing from the approach" };
+    int i, e;
+    for (i = 0; i < FP_N; i++) {
+        landing_t l;
+        ecu_host_stats_t s;
+        seen_t ref;
+        boot(ph[i]);
+        cmd("ecu authority on");
+        fly(2.0, NULL);
+        ref = look();
+        (void)ecu_host_stats_take();
+        cmd("fault common halt");
+        fly(2.0, NULL);
+        UT_ASSERT(bcu_host_engaged(&W));
+        for (e = 0; e < (int)HAL_ENGINES; e++) {
+            UT_EQ(W.ecu.ch[e][0].ecu.mode, ECU_MODE_AUTONOMOUS);
+        }
+        pilot_take();
+        if (ph[i] == FP_CRUISE) {
+            P.vx_cmd = ref.vx;
+            P.psi_cmd = ref.psi;
+            fly(10.0, NULL);
+        } else if (ph[i] == FP_APPROACH) {
+            P.vs_cmd = look().vs;
+        } else {
+            fly(5.0, NULL);
+        }
+        land(&l, (ph[i] == FP_CRUISE) ? 400.0 : 300.0);
+        say_landing(what[i], &l);
+        check_landing(&l);
+        s = ecu_host_stats_take();
+        UT_ASSERT(s.autonomous > 0u && s.reversion == 0u && s.changeovers == 0u);
+        UT_ASSERT(!W.fmu_reversion); /* the units governed the rotor, not the metering units' own governors */
+    }
+}
+
 void suite_backup_scenarios(void);
 
 void suite_backup_scenarios(void)
@@ -1211,6 +1256,8 @@ void suite_backup_scenarios(void)
         { "backup: power interrupts, essential bus lost, battery only", s_power },
         { "backup: how it flies: inceptors untouched, rough air", s_how_it_flies },
         { "backup: how it flies: a slower pilot", s_slower_pilot },
+        { "backup: landings from the hover, the cruise and the approach with the engine control units governing",
+          s_ecu_landings },
     };
     (void)ut_run("Backup control unit scenarios", cases, UT_COUNT(cases));
 }

@@ -858,7 +858,7 @@ static void can_frame_in(hal_sitl_io_t *r, azos_u8 bus, const hal_sitl_can_rx_t 
 /**
  * @brief Drain the CAN receive FIFO and watch the controller state.
  *
- * @llr LLR-HAL-BUS-126 can_drain shall, for each of the two CAN controllers, pass every frame
+ * @llr LLR-HAL-BUS-126 can_drain shall, for each of the CAN controllers (BP_CAN_BUSES), pass every frame
  *      waiting in its receive FIFO, oldest first, to can_frame_in with the bus index; it shall report BP_FLT_CAN_OVERRUN when the overrun count has
  *      grown, BP_FLT_CAN_BUSERR when the bus error count has grown, BP_FLT_CAN_BUSOFF once when the controller enters bus-off and BP_FLT_CAN_PASSIVE
  *      once when an error counter reaches 128 without bus-off (each re-armed when the condition
@@ -2437,6 +2437,96 @@ hal_status_t hal_sitl_engine_mon_read(void *ctx, azos_u8 eng, hal_engine_mon_t *
         out->chip = (f2[BP_E2E_CTR_BYTE] & BP_F_ENG_CHIP) != 0u;
         out->filter_bypass = (f2[BP_E2E_CTR_BYTE] & BP_F_ENG_FILTER) != 0u;
         st = (ok2 && ok3) ? HAL_OK : HAL_E_INVALID;
+    }
+    return st;
+}
+
+/**
+ * @brief Send the supervision of the engine control units.
+ *
+ * @llr LLR-ECU-BUS-001 hal_sitl_ecu_write shall report BP_FLT_NULL_ENGINE_CMD with detail 1 and
+ *      return HAL_E_PARAM for a NULL supervision; otherwise send, for each engine, the
+ *      supervision message on the engine bus (LLR-HAL-BUS-129) with the collective, the NR
+ *      reference and the OEI training selection as its fields, the valid, ground, idle request and
+ *      start inhibit flags (docs/icd/engine-bus.md section 1.2), and return HAL_OK.
+ * @trace HLR-FCS-400
+ */
+hal_status_t hal_sitl_ecu_write(void *ctx, const hal_ecu_sup_t *sup)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    if (sup == NULL) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_ENGINE_CMD, BP_SEV_WARNING, BP_SRC_HAL, 1u);
+        st = HAL_E_PARAM;
+    } else {
+        azos_u8 e;
+        azos_u8 flags = 0u;
+        azos_f32 v[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        hal_sitl_bus_service(r);
+        flags = (azos_u8)(flags | (sup->valid ? BP_F_VALID : 0u));
+        flags = (azos_u8)(flags | (sup->on_ground ? BP_F_ECU_GROUND : 0u));
+        flags = (azos_u8)(flags | (sup->idle_req ? BP_F_ECU_IDLE : 0u));
+        flags = (azos_u8)(flags | (sup->inhibit_start ? BP_F_ECU_INHIBIT : 0u));
+        v[0] = sup->coll;
+        v[1] = sup->nr_ref;
+        v[BP_ECU_SUP_F_SEL] = (azos_f32)sup->oei_train;
+        for (e = 0u; e < HAL_ENGINES; e++) {
+            can_send(r, (azos_u8)BC_ECU_SUP, e, v, flags);
+        }
+        st = HAL_OK;
+    }
+    return st;
+}
+
+/**
+ * @brief Status of an engine control unit channel.
+ *
+ * @llr LLR-ECU-BUS-002 hal_sitl_ecu_read shall report BP_FLT_NULL_ENG_MON with detail 0x100 + 2 x
+ *      engine + channel and return HAL_E_PARAM for a NULL output, an engine not below HAL_ENGINES or
+ *      a channel not below BP_ECU_CH_PER_ENG; otherwise give, from status 1 and status 2 of
+ *      instance 2 x engine + channel, the in control, healthy, AUTONOMOUS and topping flags, the
+ *      engine state, abort reason and relight count of the state word, the state, fault and
+ *      information words, the fuel demand, the N2 reference and the torque margin, and return
+ *      HAL_OK when both messages are valid (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
+ * @trace HLR-ECU-015
+ */
+hal_status_t hal_sitl_ecu_read(void *ctx, azos_u8 eng, azos_u8 ch, hal_ecu_status_t *out)
+{
+    hal_sitl_io_t *r = regs(ctx);
+    hal_status_t st;
+    azos_u8 inst = (azos_u8)((eng * BP_ECU_CH_PER_ENG) + ch);
+    if ((out == NULL) || (eng >= HAL_ENGINES) || (ch >= BP_ECU_CH_PER_ENG)) {
+        HAL_FAULT_SITL(&r->drv, &r->hw, BP_FLT_NULL_ENG_MON, BP_SEV_WARNING, BP_SRC_HAL,
+                       BP_ECU_DETAIL_READ + (azos_u32)inst);
+        st = HAL_E_PARAM;
+    } else {
+        azos_f32 v1[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        azos_f32 v2[BP_CAN_FIELDS_MAX] = { 0.0f, 0.0f, 0.0f };
+        const azos_u8 *f1 = r->drv.can[BR_ECU_STS1 + inst].data;
+        const azos_u8 *f2 = r->drv.can[BR_ECU_STS2 + inst].data;
+        azos_bool ok1;
+        azos_bool ok2;
+        azos_u16 word;
+        hal_sitl_bus_service(r);
+        ok1 = can_valid(r, (azos_u8)BC_ECU_STS1, inst, BP_F_VALID);
+        ok2 = can_valid(r, (azos_u8)BC_ECU_STS2, inst, BP_F_VALID);
+        bus_can_unpack((azos_u8)BC_ECU_STS1, f1, v1);
+        bus_can_unpack((azos_u8)BC_ECU_STS2, f2, v2);
+        word = (azos_u16)v1[BP_ECU_STS_F_WORD];
+        out->control = (f1[BP_E2E_CTR_BYTE] & BP_F_ECU_CONTROL) != 0u;
+        out->healthy = (f1[BP_E2E_CTR_BYTE] & BP_F_ECU_HEALTHY) != 0u;
+        out->autonomous = (f1[BP_E2E_CTR_BYTE] & BP_F_ECU_AUTO) != 0u;
+        out->limiting = (f2[BP_E2E_CTR_BYTE] & BP_F_ECU_LIMIT) != 0u;
+        out->state_word = word;
+        out->state = (azos_u8)(word & BP_ECU_STATE_MASK);
+        out->abort_reason = (azos_u8)((word >> BP_ECU_ABORT_SHIFT) & BP_ECU_STATE_MASK);
+        out->relights = (azos_u8)((word >> BP_ECU_RELIGHT_SHIFT) & BP_ECU_STATE_MASK);
+        out->faults = (azos_u16)v2[BP_ECU_STS_F_WORD];
+        out->info = (azos_u16)v2[BP_ECU_STS_F_WF];
+        out->wf = v1[BP_ECU_STS_F_WF];
+        out->nr_ref = v1[BP_ECU_STS_F_REF];
+        out->tq_margin = v2[BP_ECU_STS_F_REF];
+        st = (ok1 && ok2) ? HAL_OK : HAL_E_INVALID;
     }
     return st;
 }

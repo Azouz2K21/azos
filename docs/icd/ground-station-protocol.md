@@ -188,10 +188,11 @@ The order of `signals` is the order of the values in every `frame` message. A si
 
 - `buses`: one entry per bus of the lane (`ahrs`, `adc`, `ra`, `gnss`, `wrap`, `can` (CAN-A, the
   actuator bus), `canb` (CAN-B, the engine and airframe bus), `ccdl`, `imu`, `ain`, `mag`, `i2c`,
-  `board`, `din`). `load` is the fraction of the bus time used in
+  `board`, `din`, `cane` (CAN-E, the engine bus to the engine control units,
+  [engine-bus.md](engine-bus.md))). `load` is the fraction of the bus time used in
   the last second. `fps` is frames per second. `frames` and `errors` count since start-up.
   `fault` is the injected fault, or empty.
-- `can`: the lane's two CAN controllers (CAN-A, CAN-B): bit rate, transmit and receive error
+- `can`: the lane's three CAN controllers (CAN-A, CAN-B, CAN-E): bit rate, transmit and receive error
   counters, bus-off, frames waiting to be sent, and the bus's worst-case design load in percent
   (`docs/icd/avionics-buses.md`, "Bus load").
 - `msgs`: every catalogue label and CAN message instance of the lane as its HAL sees it,
@@ -633,6 +634,8 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `bcu reset` | BACKUP RESET, held 1 s: on the ground with the switch off the unit goes back to standby and the MCE channels to their lanes |
 | `fault mon <A\|B\|C\|all> <halt\|frozen\|gyro\|clock\|relay\|none>` | Lane monitor: its processor halts (the watchdog disables its trip coil); its read-back freezes (the MCE tap counter stops); its gyro input freezes; its clock runs 15 % slow (latched until restart); its relay contact welds closed (latent until a trip). MON FAIL after 1 s, except the welded relay. The monitor never trips the lane on account of its own failure |
 | `mon reset` | MON RESET, held 1 s: on the ground a tripped monitor clears its trip and closes its relay; in the air nothing |
+| `fault ecu <1\|2\|all> <A\|B\|both> <halt\|n1\|n2\|lever\|xch\|xeng\|bus\|switch\|coil\|none>` | Engine control unit channel ([engine-control-units.md](../design/engine-control-units.md) section 9): its processor halts (its watchdog drops its outputs after 15 ms); its N1, N2 or collective lever input reports a wire break; its cross-channel or cross-engine link is cut; its engine bus transceivers are dead (it hears no lane, no lane hears it); both contacts of its engine switch input read closed; its fuel metering coil is open. The selection hardware passes control to the other channel when the one in control is not healthy. `none` removes the failure (a halted channel restarts) |
+| `ecu authority <on\|off>` | Who drives the fuel metering units. `off` (default, pull request 1): the lanes, the units run beside them in shadow; `on`: the channel each unit's selection hardware has in control, and with no channel driving, the metering unit's own reversion governor. Kept across restarts of the simulator |
 | `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
 | `fault os <A\|B\|C> <overrun\|stall> <us>` | AZOS timing fault in the lane's next IMU read (input process), 1 to 1000000 us. `overrun`: keeps the processor busy for `us` of processor time, a budget overrun (`AZOS_FLT_BUDGET`, FCS `OS BUDGET`) when above the 300 us budget. `stall`: waits `us` of real time without the processor; no budget overrun, but a missed frame deadline (`AZOS_FLT_DEADLINE`, FCS `OS DEADLINE`) when above 50 ms. See [os-timing.md](../design/os-timing.md). |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
