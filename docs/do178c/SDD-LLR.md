@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 117 | 1685 | 1443 |
+| 117 | 1686 | 1444 |
 
 ## Contents
 
@@ -113,7 +113,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_ser.c](#appsfcssrcfcs_serc) (18)
 - [apps/fcs/src/fcs_tail.c](#appsfcssrcfcs_tailc) (11)
 - [apps/fcs/src/fcs_util.c](#appsfcssrcfcs_utilc) (8)
-- [apps/fcs/src/fcs_vis.c](#appsfcssrcfcs_visc) (48)
+- [apps/fcs/src/fcs_vis.c](#appsfcssrcfcs_visc) (49)
 - [apps/fcs/src/fcs_vis_lane.c](#appsfcssrcfcs_vis_lanec) (2)
 - [apps/fcs/src/fcs_vote.c](#appsfcssrcfcs_votec) (21)
 - [apps/monitor/mon.c](#appsmonitormonc) (41)
@@ -12465,8 +12465,8 @@ FVS_FLT_FAIL, with the last voted status, shall follow a latch (latch_step) set 
 FVS_FLT_LIDAR, with the last voted status, shall follow a latch (latch_step) as FVS_FLT_FAIL's (the same times), counting the time since the last valid voted report of a new picture with the lidar bit (HAL_VIS_ST_LIDAR), the lidar taken as seen with the first such report.
 
 - Function: [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229)
-- Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again), [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
-- Verified by: [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209)
+- Parent HLRs: [HLR-FCS-301](SRS-HLR.md#hlr-fcs-301-exchange-and-vote-of-the-report), [HLR-FCS-302](SRS-HLR.md#hlr-fcs-302-persistence-and-plausibility-of-a-sensed-obstacle), [HLR-FCS-303](SRS-HLR.md#hlr-fcs-303-kept-sensed-obstacles), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-364](SRS-HLR.md#hlr-fcs-364-a-vision-computer-that-starts-again)
+- Verified by: [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133)
 
 ### LLR-FCS-FVS-048
 
@@ -12491,6 +12491,14 @@ fcs_vis_alert shall set FVS_FLT_AHEAD, with the obstacle ahead, by a latch (latc
 - Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329)
 - Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
 - Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373)
+
+### LLR-FCS-FVS-051
+
+While FVS_FLT_AHEAD is on, the kept obstacle ahead and the one avoided shall be marked told, and the number left out recorded; with none left out that number shall be 0.
+
+- Function: [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329)
+- Parent HLRs: [HLR-FCS-304](SRS-HLR.md#hlr-fcs-304-sensed-obstacles-in-the-obstacle-map), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts), [HLR-FCS-345](SRS-HLR.md#hlr-fcs-345-obstacle-ahead-once-per-obstacle)
+- Verified by: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209)
 
 ### LLR-FCS-FVS-035
 

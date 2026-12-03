@@ -1321,7 +1321,7 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
  *      than when it was last told; released when no obstacle is ahead, avoided or left out for
  *      FVS_AHEAD_HOLD_MS, on at least FVS_AHEAD_MIN_ON_MS and off at least FVS_AHEAD_MIN_OFF_MS;
  *      and FVS_FLT_FULL, with the number left out, while any is.
- * @llr LLR-FCS-FVS-047 While FVS_FLT_AHEAD is on, the kept obstacle ahead and the one avoided shall
+ * @llr LLR-FCS-FVS-051 While FVS_FLT_AHEAD is on, the kept obstacle ahead and the one avoided shall
  *      be marked told, and the number left out recorded; with none left out that number shall
  *      be 0.
  * @trace HLR-FCS-304, HLR-FCS-307, HLR-FCS-311, HLR-FCS-345

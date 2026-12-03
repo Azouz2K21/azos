@@ -17,8 +17,8 @@ charts.*
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
 verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->420<!--/n--> high-level and
-<!--n:llr-->1685<!--/n--> low-level requirements; <!--n:cases-->681<!--/n--> test cases, <!--n:cases_unit-->463<!--/n--> unit and <!--n:cases_scn-->218<!--/n--> closed-loop scenarios, <!--n:tagged-->519<!--/n--> of them
-tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1443<!--/n--> of the <!--n:llr-->1685<!--/n--> low-level
+<!--n:llr-->1686<!--/n--> low-level requirements; <!--n:cases-->681<!--/n--> test cases, <!--n:cases_unit-->463<!--/n--> unit and <!--n:cases_scn-->218<!--/n--> closed-loop scenarios, <!--n:tagged-->519<!--/n--> of them
+tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1444<!--/n--> of the <!--n:llr-->1686<!--/n--> low-level
 requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -1213,7 +1213,7 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - It runs on a desktop computer through the host port, not on flight hardware: no memory
   protection unit, no worst-case execution time analysis, the same compiler for the lanes and the
   backup (G9). The tools are not qualified and nothing has had an independent review.
-- <!--n:llr_untested-->242<!--/n--> of the <!--n:llr-->1685<!--/n--> low-level requirements are not
+- <!--n:llr_untested-->242<!--/n--> of the <!--n:llr-->1686<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
 - <!--n:params_assumed-->1261<!--/n--> of the <!--n:params-->4716<!--/n--> parameters and the

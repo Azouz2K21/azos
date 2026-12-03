@@ -1207,7 +1207,7 @@ static void t_fvs_lidar_fail(void)
 /* ---- OBSTACLE AHEAD, telemetry ---------------------------------------------------------------- */
 
 /* @verifies HLR-FCS-307 HLR-FCS-311 HLR-FCS-345 LLR-FCS-FVS-029 LLR-FCS-FVS-030 LLR-FCS-FVS-034 LLR-FCS-FVS-045
- *           LLR-FCS-FVS-047 LLR-FCS-FVS-024 LLR-FCS-FVS-025 */
+ *           LLR-FCS-FVS-051 LLR-FCS-FVS-024 LLR-FCS-FVS-025 */
 static void t_fvs_ahead(void)
 {
     const float side = -10.0f - FVS_AHEAD_D_M; /* east of the aircraft where the inflated box ends */

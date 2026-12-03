@@ -372,7 +372,7 @@ the LLR.
 | [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail) | VISION FAIL | B | 22 | 18 | 11 |
 | [HLR-FCS-309](SRS-HLR.md#hlr-fcs-309-sensed-obstacles-in-the-telemetry) | Sensed obstacles in the telemetry | B | 1 | 1 | 1 |
 | [HLR-FCS-310](SRS-HLR.md#hlr-fcs-310-a-first-sighting-much-nearer-than-expected) | A first sighting much nearer than expected | B | 17 | 16 | 7 |
-| [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts) | Debounce of the vision alerts | B | 15 | 14 | 5 |
+| [HLR-FCS-311](SRS-HLR.md#hlr-fcs-311-debounce-of-the-vision-alerts) | Debounce of the vision alerts | B | 16 | 15 | 5 |
 | [HLR-FCS-360](SRS-HLR.md#hlr-fcs-360-report-layout-version) | Report layout version | B | 1 | 1 | 2 |
 | [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail) | LIDAR FAIL | B | 21 | 18 | 3 |
 | [HLR-FCS-362](SRS-HLR.md#hlr-fcs-362-sensing-state-for-the-crew) | Sensing state for the crew | B | 1 | 1 | 2 |
@@ -7389,7 +7389,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
 | [LLR-FCS-FVS-040](SDD-LLR.md#llr-fcs-fvs-040) | [`fcs_vis_lane_in`](../../apps/fcs/src/fcs_vis_lane.c#L31) (fcs_vis_lane.c) | *none* |
 | [LLR-FCS-FVS-041](SDD-LLR.md#llr-fcs-fvs-041) | [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L86) (fcs_vis_lane.c) | *none* |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 | [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L462) (fcs_health.c) | *none* |
@@ -7409,7 +7409,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
 | [LLR-FCS-FVS-043](SDD-LLR.md#llr-fcs-fvs-043) | [`believed`](../../apps/fcs/src/fcs_vis.c#L966) (fcs_vis.c) | [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753) |
 | [LLR-FCS-FVS-044](SDD-LLR.md#llr-fcs-fvs-044) | [`sense`](../../apps/fcs/src/fcs_vis.c#L1039) (fcs_vis.c) | [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 | [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L462) (fcs_health.c) | *none* |
@@ -7434,7 +7434,7 @@ Tests naming this HLR: [`s_unit_restart`](../../tests/scenarios/test_vision_flig
 | [LLR-FCS-FVS-032](SDD-LLR.md#llr-fcs-fvs-032) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
 | [LLR-FCS-FVS-044](SDD-LLR.md#llr-fcs-fvs-044) | [`sense`](../../apps/fcs/src/fcs_vis.c#L1039) (fcs_vis.c) | [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 
@@ -7461,7 +7461,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-FMS-077](SDD-LLR.md#llr-fcs-fms-077) | [`fcs_proc_fms`](../../apps/fcs/src/fcs_fms.c#L2553) (fcs_fms.c) | [`t_fmp_sensed_plan`](../../tests/unit/test_fms_path.c#L1168) |
 | [LLR-FCS-FVS-034](SDD-LLR.md#llr-fcs-fvs-034) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-041](SDD-LLR.md#llr-fcs-fvs-041) | [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L86) (fcs_vis_lane.c) | *none* |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-051](SDD-LLR.md#llr-fcs-fvs-051) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
 | [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L462) (fcs_health.c) | *none* |
 
 ### HLR-FCS-305 Plan round a sensed obstacle
@@ -7514,7 +7514,7 @@ Tests naming this HLR: [`s_block_clear`](../../tests/scenarios/test_vision_missi
 | [LLR-FCS-FVS-030](SDD-LLR.md#llr-fcs-fvs-030) | [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L1138) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-034](SDD-LLR.md#llr-fcs-fvs-034) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-041](SDD-LLR.md#llr-fcs-fvs-041) | [`fcs_vis_lane_out`](../../apps/fcs/src/fcs_vis_lane.c#L86) (fcs_vis_lane.c) | *none* |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-051](SDD-LLR.md#llr-fcs-fvs-051) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
 | [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L462) (fcs_health.c) | *none* |
 
 ### HLR-FCS-345 OBSTACLE AHEAD once per obstacle
@@ -7532,7 +7532,7 @@ Tests naming this HLR: [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209)
 | [LLR-FCS-FVS-025](SDD-LLR.md#llr-fcs-fvs-025) | [`keep`](../../apps/fcs/src/fcs_vis.c#L777) (fcs_vis.c) | [`t_fvs_confirm`](../../tests/unit/test_fcs_vis.c#L552), [`t_fvs_grow`](../../tests/unit/test_fcs_vis.c#L640), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
 | [LLR-FCS-FVS-030](SDD-LLR.md#llr-fcs-fvs-030) | [`ahead_check`](../../apps/fcs/src/fcs_vis.c#L1138) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-034](SDD-LLR.md#llr-fcs-fvs-034) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-051](SDD-LLR.md#llr-fcs-fvs-051) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
 
 ### HLR-FCS-308 VISION FAIL
 
@@ -7557,7 +7557,7 @@ Tests naming this HLR: [`s_no_report`](../../tests/scenarios/test_vision_flights
 | [LLR-FCS-FVS-031](SDD-LLR.md#llr-fcs-fvs-031) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882) |
 | [LLR-FCS-FVS-032](SDD-LLR.md#llr-fcs-fvs-032) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 | [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L462) (fcs_health.c) | *none* |
@@ -7591,7 +7591,7 @@ Tests naming this HLR: [`s_block_rain`](../../tests/scenarios/test_vision_missio
 | [LLR-FCS-FVS-043](SDD-LLR.md#llr-fcs-fvs-043) | [`believed`](../../apps/fcs/src/fcs_vis.c#L966) (fcs_vis.c) | [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753) |
 | [LLR-FCS-FVS-044](SDD-LLR.md#llr-fcs-fvs-044) | [`sense`](../../apps/fcs/src/fcs_vis.c#L1039) (fcs_vis.c) | [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-046](SDD-LLR.md#llr-fcs-fvs-046) | [`ask`](../../apps/fcs/src/fcs_vis.c#L899) (fcs_vis.c) | [`t_fvs_close`](../../tests/unit/test_fcs_vis.c#L753) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 
@@ -7611,10 +7611,11 @@ Tests naming this HLR: [`s_toggle`](../../tests/scenarios/test_vision_missions.c
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
 | [LLR-FCS-FVS-034](SDD-LLR.md#llr-fcs-fvs-034) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-045](SDD-LLR.md#llr-fcs-fvs-045) | [`latch_step`](../../apps/fcs/src/fcs_vis.c#L98) (fcs_vis.c) | [`t_fvs_link`](../../tests/unit/test_fcs_vis.c#L164), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-049](SDD-LLR.md#llr-fcs-fvs-049) | [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L186) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
+| [LLR-FCS-FVS-051](SDD-LLR.md#llr-fcs-fvs-051) | [`fcs_vis_alert`](../../apps/fcs/src/fcs_vis.c#L1329) (fcs_vis.c) | [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
 | [LLR-FCS-HLT-206](SDD-LLR.md#llr-fcs-hlt-206) | [`word_fault`](../../apps/fcs/src/fcs_health.c#L395) (fcs_health.c) | *none* |
 
 ### HLR-FCS-360 Report layout version
@@ -7648,7 +7649,7 @@ Tests naming this HLR: [`s_dark_lidar`](../../tests/scenarios/test_vision_missio
 | [LLR-FCS-FVS-031](SDD-LLR.md#llr-fcs-fvs-031) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882) |
 | [LLR-FCS-FVS-032](SDD-LLR.md#llr-fcs-fvs-032) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 | [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L462) (fcs_health.c) | *none* |
@@ -7686,7 +7687,7 @@ Tests naming this HLR: [`s_no_report`](../../tests/scenarios/test_vision_flights
 | [LLR-FCS-FVS-032](SDD-LLR.md#llr-fcs-fvs-032) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
 | [LLR-FCS-FVS-035](SDD-LLR.md#llr-fcs-fvs-035) | [`fcs_vis_tlm`](../../apps/fcs/src/fcs_vis.c#L1363) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 | [LLR-FCS-HLT-205](SDD-LLR.md#llr-fcs-hlt-205) | [`vis_faults`](../../apps/fcs/src/fcs_health.c#L462) (fcs_health.c) | *none* |
@@ -7702,7 +7703,7 @@ Tests naming this HLR: [`s_unit_restart`](../../tests/scenarios/test_vision_flig
 | [LLR-FCS-FVS-031](SDD-LLR.md#llr-fcs-fvs-031) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_vote`](../../tests/unit/test_fcs_vis.c#L476), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882) |
 | [LLR-FCS-FVS-032](SDD-LLR.md#llr-fcs-fvs-032) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297), [`t_fvs_fail`](../../tests/unit/test_fcs_vis.c#L882), [`t_fvs_toggle`](../../tests/unit/test_fcs_vis.c#L1373) |
 | [LLR-FCS-FVS-033](SDD-LLR.md#llr-fcs-fvs-033) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_plausible`](../../tests/unit/test_fcs_vis.c#L598), [`t_fvs_full_far`](../../tests/unit/test_fcs_vis.c#L683), [`t_fvs_tlm`](../../tests/unit/test_fcs_vis.c#L1474) |
-| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133), [`t_fvs_ahead`](../../tests/unit/test_fcs_vis.c#L1209) |
+| [LLR-FCS-FVS-047](SDD-LLR.md#llr-fcs-fvs-047) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_lidar_fail`](../../tests/unit/test_fcs_vis.c#L1133) |
 | [LLR-FCS-FVS-048](SDD-LLR.md#llr-fcs-fvs-048) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_version`](../../tests/unit/test_fcs_vis.c#L297) |
 | [LLR-FCS-FVS-049](SDD-LLR.md#llr-fcs-fvs-049) | [`fcs_vis_link`](../../apps/fcs/src/fcs_vis.c#L186) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
 | [LLR-FCS-FVS-050](SDD-LLR.md#llr-fcs-fvs-050) | [`fcs_vis_step`](../../apps/fcs/src/fcs_vis.c#L1229) (fcs_vis.c) | [`t_fvs_restart`](../../tests/unit/test_fcs_vis.c#L989) |
