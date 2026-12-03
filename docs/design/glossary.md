@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 133 headers: every `typedef struct`, 292 structures with 3591 fields. Unit and meaning come from the comment of each field.
+Generated from 133 headers: every `typedef struct`, 292 structures with 3610 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4957,6 +4957,25 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3591 fie
 | `dest_e` | `double` | m from the origin | Where |
 | `ig_obst_drawn` | `uint32_t` |  | Obstacles the IG draws (IG state) |
 | `ig_dest_drawn` | `bool` |  | The IG draws the destination marker (IG state) |
+| `route_on` | `bool` |  | A route is sent (its points are route_pt) |
+| `route_serial` | `uint32_t` |  | Route serial: one more for each new set of points sent |
+| `route_crc` | `uint32_t` |  | CRC of the path last sent (the change test) |
+| `route_id` | `uint32_t` |  | Upload number of its route |
+| `route_n` | `uint8_t` |  | Its points |
+| `route_ref_lat` | `double` | deg | The reference point in the IG's frame (from the origin) |
+| `route_ref_lon` | `double` | deg | The reference point in the IG's frame (from the origin) |
+| `route_origin` | `ig_geo_origin_t` |  | The IG origin the points were converted with |
+| `route_next` | `uint32_t` |  | Next point to send |
+| `route_burst` | `uint32_t` |  | Points still to send at once (a new route, an IG connected) |
+| `ig_route_drawn` | `uint32_t` |  | Route points the IG draws (IG state) |
+| `ig_route_on` | `bool` |  | The IG's "Show route" is on (IG state) |
+| `viscam_pad` | `unsigned` |  | Vision camera presses on the controller (R3), set by the simulator loop |
+| `viscam_cmd` | `unsigned` |  | "ig camera" commands |
+| `ig_viscam_on` | `bool` |  | The IG shows the vision camera inset (IG state) |
+| `sens_seq` | `uint32_t` |  | Report counter of the sensed boxes last sent in full |
+| `sens_next` | `uint32_t` |  | Next sensed box slot to send |
+| `sens_burst` | `uint32_t` |  | Slots still to send at once (a new report, an IG connected) |
+| `sens_gone` | `uint8_t[HAL_VIS_OBST_MAX]` |  | Destroyed sends left of a slot no longer used |
 | `coll_armed` | `bool` |  | The hull has been clear since the start: a contact counts |
 | `coll_clear_t` | `double` |  | Wall time since which the hull is clear (or the start) |
 | `coll_start` | `uint32_t` |  | world_t start_serial coll_clear_t belongs to |
@@ -6009,7 +6028,7 @@ Generated from 133 headers: every `typedef struct`, 292 structures with 3591 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3672 constants.
+Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3707 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8496,7 +8515,6 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `CMD_DA_EXPONENT` | `0.234969` |  |  | Exponent of the density ratio in the density altitude: 1 / (g / (R L) - 1) = 1 / 4.25588 |
 | `CMD_DA_SIGMA_MIN` | `0.05` |  |  | Smallest density ratio used for the density altitude |
 | `CMD_TERRAIN_ERR_TEXT` | `256` |  | bytes | Size of the error text of a terrain grid that does not load |
-| `CMD_TERRAIN_PATH` | `400` |  | bytes | Longest path of a terrain grid file, with its terminating NUL |
 | `CMD_GEO_NAME` | `(CMD_ARG3 + 1)` | `5` |  | Position of the first word of the name in `geo origin &lt;lat> &lt;lon> &lt;elev m> [name]` |
 | `CMD_BREEZY_WIND_FROM_DEG` | `270.0` |  | deg | Preset breezy: wind direction (from) |
 | `CMD_BREEZY_WIND_MPS` | `8.0` |  | m/s | Preset breezy: mean wind speed |
@@ -9218,6 +9236,42 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `IG_EVT_DEST_DRAWN` | `16u` |  |  | IG state flags, bit 4: the IG draws the destination marker |
 | `IG_EVT_OBST_SHIFT` | `16u` |  |  | IG state flags, bits 16-23: obstacles the IG draws, bit |
 | `IG_EVT_OBST_MASK` | `255u` |  |  | IG state flags: mask of the obstacle count after the shift |
+| `IG_COMP_SYS_ROUTE` | `10u` |  |  | System component: the FMS route (State 1: a route is sent; Data 1-2 = latitude and 3-4 = longitude of its reference point, deg, doubles; 5 = route serial; 6 = points, active point, path state and flags) |
+| `IG_COMP_SYS_ROUTE_PT` | `11u` |  |  | System component, Instance ID = the point (0 .. PLN_PATH_MAX - 1): one point of the route (Data 1 = latitude and 2 = longitude from the reference point, deg, floats; 3 = altitude m MSL; 4 = fly-by turn radius m, 0 none; 5 = type, flags and route waypoint; 6 = route serial) |
+| `IG_ROUTE_ACTIVE_SHIFT` | `8u` |  |  | Route, Data 6: the active point (the point the FMS flies to; point 0 straight from the aircraft) in bits 8-15, above the point count in bits 0-7, bit |
+| `IG_ROUTE_STATE_SHIFT` | `16u` |  |  | Route, Data 6: the path state (fcs_path_state_t: 0 OFF, 1 PLANNING, 2 READY, 3 FAILED, 4 HOLD) in bits 16-23, bit |
+| `IG_ROUTE_FLAGS_SHIFT` | `24u` |  |  | Route, Data 6: the flags (IG_ROUTE_FLAG_\*) in bits 24-31, bit |
+| `IG_ROUTE_FLAG_ENGAGED` | `1u` |  |  | Route flags, bit 0: the FMS mode is engaged |
+| `IG_ROUTE_FLAG_UNDERWAY` | `2u` |  |  | Route flags, bit 1: the mission is under way (take-off to landing): the active point is the one flown to |
+| `IG_ROUTE_FLAG_TURN` | `4u` |  |  | Route flags, bit 2: the aircraft flies the fly-by turn at the point before the active one |
+| `IG_ROUTE_FLAG_REPLAN` | `8u` |  |  | Route flags, bit 3: the points sent are the last complete path while a new one is planned or arrives |
+| `IG_RPT_FLAGS_SHIFT` | `8u` |  |  | Route point, Data 5: the planner's flags (PLN_F_\*) in bits 8-15, above the waypoint type (HAL_WPT_\*) in bits 0-7, bit |
+| `IG_RPT_WPT_SHIFT` | `16u` |  |  | Route point, Data 5: the route waypoint the point is, or leads to, in bits 16-23, bit |
+| `IG_ROUTE_FILL_STEADY` | `1u` |  |  | Route points sent in every frame when nothing changed (all 48 in 0.8 s: an IG that missed one has it within a second), count |
+| `IG_DEG_PER_GEO_CODE` | `8.381903171539307e-8` |  | deg | Degrees of one position code of a WGS-84 position (hal_geo_t): 180 / 2^31 |
+| `IG_CM_PER_M` | `100.0` |  | m | Centimetres in a metre (the route's reference elevation is in cm), cm/m |
+| `IG_COMP_SYS_VISION` | `12u` |  |  | System component: the vision computer's latest report (Data 1 = flags, 2 = report status bits HAL_VIS_ST_\*, 3 = obstacles reported, 4 = report counter, 5 = picture frame counter, 6 = age of the picture ms) |
+| `IG_VIS_FLAG_ON` | `1u` |  |  | Vision report, Data 1 bit 0: the vision computer is powered |
+| `IG_VIS_FLAG_REPORT` | `2u` |  |  | Vision report, Data 1 bit 1: a report has arrived on a link to the lanes (Data 2 to 6 are its) |
+| `IG_VIS_FLAG_CAMERAS` | `4u` |  |  | Vision report, Data 1 bit 2: the cameras are powered |
+| `IG_SENSED_ENTITY_BASE` | `1200u` |  |  | Entity ID of the first sensed box: obstacle k of the vision computer's report (0 to HAL_VIS_OBST_MAX - 1) is entity IG_SENSED_ENTITY_BASE + k |
+| `IG_SENSED_TYPE` | `220u` |  |  | Entity Type of a sensed box (the IG draws it over the vision camera's picture, not in the world) |
+| `IG_COMP_SENSED_BOX` | `21u` |  |  | Entity component of a sensed box (Instance ID = its Entity ID): State = flags; Data 1 = half length m, 2 = half width m, 3 = height m (floats); 4 = identity, confidence % and age; 5 = picture frame counter of the report |
+| `IG_SENSED_FLAG_OPEN` | `1u` |  |  | Sensed box State bit 0: its top was not seen (it is at least the height given) |
+| `IG_SENSED_FLAG_NEW` | `2u` |  |  | Sensed box State bit 1: first reported with this picture |
+| `IG_SENSED_CONF_SHIFT` | `8u` |  |  | Sensed box, Data 4: the confidence % in bits 8-15, above the identity in bits 0-7, bit |
+| `IG_SENSED_AGE_SHIFT` | `16u` |  |  | Sensed box, Data 4: the pictures it has been reported in, bits 16-23, bit |
+| `IG_SENSED_MIN_HEIGHT_M` | `1.0` |  | m | Least height of a sensed box sent (its top below the ground under it, where the IG's terrain and the simulator's differ) |
+| `IG_VISCAM_VIEW_ID` | `1u` |  |  | View ID (component Instance ID) of the vision camera: the left camera of the forward stereo pair (view 0 is the pilot's) |
+| `IG_COMP_VIEW_VISCAM` | `4u` |  | frames per second | View component of the vision camera: State 1 the cameras are powered; Data 1-3 = place x forward, y right, z down m from the reference point, 4 = pitch deg (up positive), 5 = focal length px (floats), 6 = width px (bits 0-11), height px (bits 12-23) (bits 24-31) |
+| `IG_COMP_VIEW_VISCAM_PRESS` | `5u` |  |  | View component of the vision camera: Data 1 = presses that show or hide the IG's vision camera inset (controller R3 and "ig camera"), counted since the start |
+| `IG_VISCAM_SIZE_MASK` | `4095u` |  |  | Vision camera, Data 6: mask of the width and of the height (12 bits each) |
+| `IG_VISCAM_H_SHIFT` | `12u` |  |  | Vision camera, Data 6: the height in pixels in bits 12-23, bit |
+| `IG_VISCAM_FPS_SHIFT` | `24u` |  |  | Vision camera, Data 6: the frames per second in bits 24-31, bit |
+| `IG_EVT_ROUTE_ON` | `8u` |  |  | IG state flags, bit 3: the IG's "Show route" is on (it draws the route the host sends) |
+| `IG_EVT_VISCAM_ON` | `128u` |  |  | IG state flags, bit 7: the IG shows the vision camera inset |
+| `IG_EVT_ROUTE_SHIFT` | `24u` |  |  | IG state flags, bits 24-31: route points the IG draws, bit |
+| `IG_EVT_ROUTE_MASK` | `255u` |  |  | IG state flags: mask of the route point count after the shift |
 
 #### `sim/mission_params.h`
 
@@ -10247,7 +10301,7 @@ These names are local to each file but mean different things; read the file you 
 
 <!-- BEGIN GENERATED: enums (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 133 headers: 180 enumerations with 1364 members. A member without a value in the source has the previous value plus one.
+Generated from 133 headers: 180 enumerations with 1365 members. A member without a value in the source has the previous value plus one.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -12261,7 +12315,8 @@ Generated from 133 headers: 180 enumerations with 1364 members. A member without
 | `PAD_ACT_GLANCE` | `7` | D-pad left: glance at the panel and back (ground station cockpit view). |
 | `PAD_ACT_AP_NEXT` | `8` | D-pad right: the next autopilot mode ("ap next", sim/commands.c). |
 | `PAD_ACT_BACKUP` | `9` | Create [View] held: close the guarded BACKUP FCS switch (the hold is the guard). |
-| `PAD_ACT_COUNT` | `10` | Number of members (not a value) |
+| `PAD_ACT_VISCAM` | `10` | R3 (right stick click): show or hide the image generator's vision camera inset. |
+| `PAD_ACT_COUNT` | `11` | Number of members (not a value) |
 
 **(unnamed `enum`)**: How the collective lever is flown.
 

@@ -1239,18 +1239,18 @@ export class Panels {
     }
     B.sw.classList.toggle('on-red', g('bcu.sw') === 1);
     // lane monitors: state and the share of the band used now (worst axis)
-    const M = this.ui.mon;
+    const Mon = this.ui.mon; // not M: the modes panel above has that name in this method
     let nTrip = 0, nBad = 0;
     for (const L of ['A', 'B', 'C']) {
       const st = S.label(`mon.${L}.state`) || '---';
       const used = g(`mon.${L}.band_used`);
       nTrip += st === 'TRIPPED' ? 1 : 0;
       nBad += ['FAILED', 'HALTED', 'NO CHECK'].includes(st) ? 1 : 0;
-      setText(M.lane[L], st === 'OK' && isNum(used) ? `OK, BAND ${fmt(100 * used, 0)} %` : st);
-      setClass(M.lane[L], 'fv ' + ({ TRIPPED: 'c-red', FAILED: 'c-amber', HALTED: 'c-amber', 'NO CHECK': 'c-amber' }[st] || ''));
+      setText(Mon.lane[L], st === 'OK' && isNum(used) ? `OK, BAND ${fmt(100 * used, 0)} %` : st);
+      setClass(Mon.lane[L], 'fv ' + ({ TRIPPED: 'c-red', FAILED: 'c-amber', HALTED: 'c-amber', 'NO CHECK': 'c-amber' }[st] || ''));
     }
-    setText(M.badge, nTrip ? `${nTrip} TRIPPED` : nBad ? 'MON FAIL' : 'OK');
-    setClass(M.badge, 'badge ' + (nTrip ? 'red' : nBad ? 'amber' : 'green'));
+    setText(Mon.badge, nTrip ? `${nTrip} TRIPPED` : nBad ? 'MON FAIL' : 'OK');
+    setClass(Mon.badge, 'badge ' + (nTrip ? 'red' : nBad ? 'amber' : 'green'));
     const law = s.law || S.label('fcs.law') || '---';
     setText(this.ui.lawNow, law);
     setClass(this.ui.lawNow, 'fv big ' + ({ NORMAL: 'c-green', DEGRADED: 'c-amber', DIRECT: 'c-red' }[law] || ''));
