@@ -21,7 +21,7 @@
  * | --- | --- |
  * | Design | docs/design/engine-control-units.md |
  * | Interfaces | docs/icd/engine-bus.md, ecu_link.h |
- * | Requirements | HLR-ECU-001 to HLR-ECU-018 (docs/do178c/SRS-HLR.md) |
+ * | Requirements | HLR-ECU-001 to HLR-ECU-021 (docs/do178c/SRS-HLR.md) |
  * | Parameters, fault codes | params/ecu.ini, faults/ecu.ini |
  *
  * Number formats: engineering units in azos_f32 (%, deg C, fraction of the fuel demand range); a
@@ -95,7 +95,7 @@ typedef enum {
 } ecu_severity_t;
 
 /** Source files of the unit, for the fault records. */
-enum { ECU_FILE_ECU = 1, ECU_FILE_CTL, ECU_FILE_LINK };
+enum { ECU_FILE_ECU = 1, ECU_FILE_CTL, ECU_FILE_LINK, ECU_FILE_REV };
 
 /** One fault record: the eight fields of every AZOS fault record. */
 typedef struct {
@@ -176,6 +176,7 @@ typedef struct {
     azos_f32 sens[ECU_SENS]; /**< Its own readings. */
     azos_bool sens_ok[ECU_SENS]; /**< Whether each is usable. */
     azos_u8 start_s;   /**< Start timer, s. */
+    azos_u8 rev;       /**< Reversion byte: ECU_XCH_REV_* and the skipped starts. */
 } ecu_xch_t;
 
 /** A frame of the other engine's unit, decoded (docs/icd/engine-bus.md section 3). */
@@ -188,6 +189,40 @@ typedef struct {
     azos_f32 n2;       /**< N2, %. */
     azos_u8 eng;       /**< Engine number of the sender. */
 } ecu_xeng_t;
+
+/** Phases of the pre-flight test of the reversion. */
+typedef enum {
+    ECU_REV_WAIT = 0, /**< Not running. */
+    ECU_REV_OPEN,     /**< The coil current is removed: the fuel metering unit must revert. */
+    ECU_REV_CLOSE     /**< Driving again: the transfer valve must come back. */
+} ecu_rev_phase_t;
+
+/** Why a reversion test stopped (detail of ECU_FLT_REV_TEST and ECU_FLT_REV_ABORT). */
+typedef enum {
+    ECU_REV_WHY_NONE = 0,
+    ECU_REV_WHY_SWITCH,  /**< Abort: the engine switch left IDLE, or the engine left ground idle. */
+    ECU_REV_WHY_FAULT,   /**< Abort: a fault of the unit (channel, partner, cross-channel link, N1 or lever sensor). */
+    ECU_REV_WHY_WOW,     /**< Abort: the weight came off the wheels. */
+    ECU_REV_WHY_LEVER,   /**< Abort: the collective lever was raised. */
+    ECU_REV_WHY_N1,      /**< Failed: N1 fell below ECU_REV_N1_FLOOR. */
+    ECU_REV_WHY_NO_REV,  /**< Failed: the transfer valve (the lamp line) did not report the reversion. */
+    ECU_REV_WHY_NO_BACK  /**< Failed: the transfer valve did not come back when driven again. */
+} ecu_rev_why_t;
+
+/** Pre-flight test of the reversion (HLR-ECU-017). */
+typedef struct {
+    azos_u8 phase;        /**< ecu_rev_phase_t. */
+    azos_u16 timer;       /**< Frames in the phase (saturating). */
+    azos_bool passed;     /**< A test has passed since power-up. */
+    azos_bool failed;     /**< The last test failed (until a test passes or a power cycle). */
+    azos_bool due;        /**< The test of this start has not been done. */
+    azos_bool noted;      /**< This start was already counted as taken to FLY without a test. */
+    azos_u8 skipped;      /**< Starts in a row taken to FLY without a passed test (at most ECU_REV_SKIP_MAX). */
+    azos_u8 prev_state;   /**< Engine state of the last frame. */
+    azos_f32 n1_start;    /**< N1 when the coil current was removed, %. */
+    azos_f32 n1_min;      /**< Lowest N1 since then, %. */
+    azos_f32 dip;         /**< N1 dip of the last test that passed, %. */
+} ecu_rev_t;
 
 /** Engine control data of the channel. */
 typedef struct {
@@ -260,7 +295,8 @@ typedef struct {
     azos_bool selected;           /**< The selection logic has this channel in control. */
     azos_bool selected_prev;      /**< selected of the last frame. */
     azos_bool healthy;            /**< Able to control (HEALTHY discrete). */
-    azos_bool driving;            /**< Drives the coil and the engine discretes this frame. */
+    azos_bool driving;            /**< In control this frame: drives the engine discretes, and the coil except while the reversion test has removed its current. */
+    ecu_rev_t rev;                /**< Pre-flight test of the reversion. */
     azos_u16 drive_count;         /**< Frames the coil current has disagreed with the demand. */
     azos_bool drive_fail;         /**< Coil drive fault (latched until a power cycle). */
     azos_bool partner_ok;         /**< The partner channel's HEALTHY discrete. */
@@ -281,6 +317,7 @@ void ecu_init(ecu_t *u, ecu_io_t *io);
 void ecu_step(ecu_t *u);
 void ecu_control(ecu_t *u);
 void ecu_track(ecu_t *u);
+void ecu_rev_test(ecu_t *u);
 azos_bool ecu_delivering(azos_u8 state);
 azos_bool ecu_fault_active(const ecu_t *u, azos_u16 code);
 void ecu_fault(ecu_t *u, azos_u16 code, azos_bool active, azos_u16 file, const azos_char *func,

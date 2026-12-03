@@ -170,9 +170,33 @@ typedef struct {
     azos_u16 exc_n[EXC_COUNT]; /**< Exceedance persistence: TOT, torque, N1 (monitor frames). */
 } fcs_engine_t;
 
+/** Persistence counters of the engine control unit monitoring (monitor frames). */
+enum { EUP_REV = 0, EUP_SILENT, EUP_CHANNEL, EUP_NO_LANE, EUP_UNTESTED, EUP_COUNT };
+
+/** An engine as its engine control unit reports it, and what the lanes publish (HLR-FCS-401). */
+typedef struct {
+    azos_bool ok[HAL_ECU_CHANNELS];      /**< A valid status of each channel was read this frame. */
+    azos_bool healthy[HAL_ECU_CHANNELS]; /**< Each channel reports itself healthy. */
+    azos_bool unit;         /**< The engine state published is the unit's: a channel in control is heard. */
+    azos_u16 age;           /**< Frames since a channel in control was heard (saturating). */
+    azos_u8 state;          /**< Engine state published (fcs_eng_state_t). */
+    azos_u8 abort_reason;   /**< Abort reason published. */
+    azos_u8 relights;       /**< Relight attempts published. */
+    azos_bool failed;       /**< Failure latched, published. */
+    azos_f32 wf;            /**< Fuel demand published. */
+    azos_bool autonomous;   /**< The channel in control hears no lane. */
+    azos_bool rev;          /**< A channel reports the transfer valve on the reversion governor. */
+    azos_bool rev_test;     /**< A channel reports its reversion test running. */
+    azos_bool rev_pass;     /**< A channel reports the reversion test passed since power-up. */
+    azos_bool rev_fail;     /**< A channel reports the reversion test failed. */
+    azos_u16 test_n;        /**< Monitor frames the test has been reported running (saturating). */
+    azos_u16 n[EUP_COUNT];  /**< Persistence counters. */
+} fcs_ecu_view_t;
+
 /** Partition P1 (engine control) data. */
 typedef struct {
-    fcs_engine_t e[HAL_ENGINES];  /**< Engines. */
+    fcs_engine_t e[HAL_ENGINES];  /**< Engines: the lane's own model of the engine control. */
+    fcs_ecu_view_t ecu[HAL_ENGINES]; /**< The engine control units, and the engine state published. */
     msg_fcs_to_eng_t in;          /**< Latest input from P0. */
     azos_bool in_ok;              /**< Input fresh. */
     msg_health_to_eng_t health;   /**< Latest interlocks from P2. */

@@ -50,6 +50,8 @@ static struct {
     double fmv[T_ENG];          /* metered fuel */
     bool model;                 /* N2 follows the metered fuel */
     double load[T_ENG];         /* model: fuel the rotor needs above the anticipation */
+    int valve;                  /* transfer valve switch: 0 not wired, 1 reports, 2 never reports, 3 stays reporting */
+    bool rev[T_ENG];            /* what the switch's line says */
 } R;
 
 static bool healthy(int e, int c)
@@ -86,6 +88,7 @@ static void inputs(int e, int c)
     din |= healthy(e, 1 - c) ? ECU_DIN_PARTNER_OK : 0u;
     din |= (e != 0) ? ECU_DIN_ENG2 : 0u;
     din |= (c != 0) ? ECU_DIN_CHB : 0u;
+    din |= R.rev[e] ? ECU_DIN_REV : 0u;
     io->din = (azos_u8)din;
     io->fmv = (float)R.fmv[e];
     io->coil_fb = drives(e, c) ? io->coil : 0.0f;
@@ -176,6 +179,13 @@ static void step(int n)
             }
             if (drives(e, R.sel_ch[e])) {
                 R.fmv[e] = C[e][R.sel_ch[e]].io.coil;
+            }
+            if (R.valve == 1) {
+                R.rev[e] = !drives(e, R.sel_ch[e]);
+            } else if (R.valve == 3) {
+                R.rev[e] = R.rev[e] || !drives(e, R.sel_ch[e]);
+            } else {
+                R.rev[e] = false;
             }
             if (R.model) {
                 double need = 0.47 + 0.36 * R.lever + R.load[e];
@@ -838,6 +848,155 @@ static void t_fault_log(void)
     UT_ASSERT(strlen(ecu_fault_text(ECU_FLT_LANES_LOST)) > 10u);
 }
 
+/** Engine 1 at ground idle on the ground, the lever down, the lanes silent, the channels in RUN;
+    then `before` frames short of the moment the reversion test begins. */
+static void rig_idle(int valve, int before)
+{
+    rig(1);
+    R.n1[0] = 70.0;
+    R.n2[0] = 65.0;
+    R.tq[0] = 5.0;
+    R.sw[0] = ECU_SW_IDLE;
+    R.wow = true;
+    R.lever = 0.0;
+    R.fmv[0] = 0.30;
+    step((int)ECU_PBIT_FRAMES + 2);
+    R.valve = valve;
+    UT_EQ(U(0, 0)->e.state, ECU_ENG_IDLE);
+    UT_ASSERT(U(0, 0)->rev.due && !U(0, 0)->rev.passed);
+    while ((int)U(0, 0)->e.timer < (int)ECU_REV_WAIT_FRAMES - before) step(1);
+    if (before > 0) {
+        UT_EQ(U(0, 0)->rev.phase, ECU_REV_WAIT);
+        UT_ASSERT(drives(0, 0));
+    }
+}
+
+static const ecu_fault_rec_t *last_rec(int e, int c)
+{
+    const ecu_t *u = U(e, c);
+    return &u->log[(u->log_head + ECU_LOG_N - 1u) % ECU_LOG_N];
+}
+
+/* @verifies HLR-ECU-017 HLR-ECU-018 HLR-ECU-021 LLR-ECU-REV-001 LLR-ECU-REV-002 LLR-ECU-REV-003
+   LLR-ECU-REV-004 LLR-ECU-REV-005 LLR-ECU-REV-006 LLR-ECU-REV-007 LLR-ECU-REV-008 LLR-ECU-OUT-002 */
+static void t_reversion(void)
+{
+    float wf;
+    int k;
+    /* the test: 10 s after ground idle, 3 s without coil current, the valve back, passed */
+    rig_idle(1, 2);
+    step(1);
+    UT_ASSERT(drives(0, 0) && (C[0][0].io.dout & ECU_DOUT_TEST) == 0u);
+    step(1);
+    UT_EQ(U(0, 0)->rev.phase, ECU_REV_OPEN);
+    UT_ASSERT(!drives(0, 0) && (C[0][0].io.dout & ECU_DOUT_TEST) != 0u);
+    UT_ASSERT(healthy(0, 0) && (C[0][0].io.dout & ECU_DOUT_VALVE) != 0u); /* still in control, the shut-off valve open */
+    UT_ASSERT((C[0][1].io.dout & (ECU_DOUT_DRIVE | ECU_DOUT_TEST)) == 0u && R.sel_ch[0] == 0); /* no change-over */
+    R.fmv[0] = 0.32; /* the metering unit's own governor moves the valve */
+    R.n1[0] = 68.5;
+    step((int)ECU_REV_OPEN_FRAMES - 2);
+    UT_EQ(U(0, 0)->rev.phase, ECU_REV_OPEN);
+    UT_ASSERT(!drives(0, 0) && !U(0, 0)->drive_fail);
+    wf = (float)R.fmv[0];
+    step(2);
+    UT_ASSERT(drives(0, 0)); /* driving again, from what is metered: no step */
+    UT_NEAR(C[0][0].io.coil, wf, 0.01);
+    step(2);
+    UT_EQ(U(0, 0)->rev.phase, ECU_REV_WAIT);
+    UT_ASSERT(U(0, 0)->rev.passed && !U(0, 0)->rev.failed && !U(0, 0)->rev.due);
+    UT_NEAR(U(0, 0)->rev.dip, 1.5, 0.01);
+    UT_EQ(last_rec(0, 0)->code, ECU_FLT_REV_PASS);
+    UT_EQ(last_rec(0, 0)->detail, 150u);
+    UT_ASSERT((C[0][0].io.dout & (ECU_DOUT_TEST | ECU_DOUT_CAUTION)) == 0u);
+    UT_ASSERT(U(0, 1)->rev.passed && !U(0, 1)->rev.due); /* the standby holds the same state */
+    step((int)ECU_REV_WAIT_FRAMES + (int)ECU_REV_OPEN_FRAMES);
+    UT_ASSERT(drives(0, 0) && U(0, 0)->log_count == 1u); /* once per start */
+
+    /* each condition lost with the coil current removed: back in the same frame, the test still due */
+    for (k = 0; k < 4; k++) {
+        static const azos_u8 why[4] = { ECU_REV_WHY_LEVER, ECU_REV_WHY_WOW, ECU_REV_WHY_SWITCH, ECU_REV_WHY_FAULT };
+        int n = 0;
+        rig_idle(1, 0);
+        step(100);
+        UT_EQ(U(0, 0)->rev.phase, ECU_REV_OPEN);
+        if (k == 0) R.lever = 0.08;
+        if (k == 1) R.wow = false;
+        if (k == 2) R.sw[0] = ECU_SW_FLY;
+        if (k == 3) R.xch = false; /* the cross-channel link is cut */
+        while (U(0, 0)->rev.phase == ECU_REV_OPEN && n < 200) {
+            step(1);
+            n++;
+        }
+        UT_ASSERT(n <= (int)ECU_SW_FRAMES + 2); /* the debounce of the input, no more */
+        UT_ASSERT(drives(0, 0) && (C[0][0].io.dout & ECU_DOUT_TEST) == 0u);
+        UT_ASSERT(U(0, 0)->rev.due && !U(0, 0)->rev.passed && !U(0, 0)->rev.failed);
+        UT_ASSERT(ecu_fault_active(U(0, 0), ECU_FLT_REV_ABORT));
+        UT_EQ(last_rec(0, 0)->code, ECU_FLT_REV_ABORT);
+        UT_EQ(last_rec(0, 0)->detail, why[k]);
+        if (k == 0) {
+            /* the lever down again: the test begins 10 s after the abort, and passes */
+            R.lever = 0.0;
+            step((int)ECU_REV_WAIT_FRAMES - 5);
+            UT_EQ(U(0, 0)->rev.phase, ECU_REV_WAIT);
+            step((int)ECU_REV_OPEN_FRAMES + 20);
+            UT_ASSERT(U(0, 0)->rev.passed);
+        }
+        if (k == 2) {
+            /* FLY on the ground without the test: counted once, in both channels */
+            step(400);
+            UT_EQ(U(0, 0)->e.state, ECU_ENG_FLY);
+            UT_EQ(U(0, 0)->rev.skipped, 1u);
+            UT_EQ(U(0, 1)->rev.skipped, 1u);
+            UT_ASSERT(ecu_fault_active(U(0, 0), ECU_FLT_REV_SKIP) && last_rec(0, 0)->detail == 1u);
+            UT_ASSERT((C[0][0].io.dout & ECU_DOUT_CAUTION) == 0u);
+        }
+    }
+
+    /* not on the ground, or the lever up: it never begins */
+    rig_idle(1, 40);
+    R.wow = false;
+    step((int)ECU_REV_WAIT_FRAMES + 50);
+    UT_ASSERT(drives(0, 0) && U(0, 0)->rev.phase == ECU_REV_WAIT && U(0, 0)->log_count == 0u);
+    rig_idle(1, 40);
+    R.lever = 0.06;
+    step((int)ECU_REV_WAIT_FRAMES + 50);
+    UT_ASSERT(drives(0, 0) && U(0, 0)->rev.phase == ECU_REV_WAIT && U(0, 0)->log_count == 0u);
+
+    /* N1 at the floor: the coil current is back in that frame, and the test has failed */
+    rig_idle(1, 0);
+    step(50);
+    UT_ASSERT(!drives(0, 0));
+    R.n1[0] = ECU_REV_N1_FLOOR - 0.5;
+    step(1);
+    UT_ASSERT(drives(0, 0) && U(0, 0)->rev.failed && !U(0, 0)->rev.passed && !U(0, 0)->rev.due);
+    UT_EQ(last_rec(0, 0)->code, ECU_FLT_REV_TEST);
+    UT_EQ(last_rec(0, 0)->detail, ECU_REV_WHY_N1);
+    UT_EQ(last_rec(0, 0)->severity, ECU_AZOS_SEV_CAUTION);
+    R.n1[0] = 70.0;
+    step(2);
+    UT_ASSERT((C[0][0].io.dout & ECU_DOUT_CAUTION) != 0u && (C[0][1].io.dout & ECU_DOUT_CAUTION) != 0u);
+    UT_ASSERT(U(0, 1)->rev.failed);
+    step((int)ECU_REV_WAIT_FRAMES + 50);
+    UT_ASSERT(drives(0, 0) && U(0, 0)->rev.phase == ECU_REV_WAIT); /* not tried again in this start */
+
+    /* the valve (the lamp line) never reports the reversion: failed after 0.5 s */
+    rig_idle(2, 0);
+    step((int)ECU_REV_SW_FRAMES - 1);
+    UT_ASSERT(!drives(0, 0));
+    step(3);
+    UT_ASSERT(drives(0, 0) && U(0, 0)->rev.failed);
+    UT_EQ(last_rec(0, 0)->detail, ECU_REV_WHY_NO_REV);
+
+    /* the valve does not come back: failed 0.5 s after the channel drives again */
+    rig_idle(3, 0);
+    step((int)ECU_REV_OPEN_FRAMES + 5);
+    UT_EQ(U(0, 0)->rev.phase, ECU_REV_CLOSE);
+    UT_ASSERT(drives(0, 0) && (C[0][0].io.dout & ECU_DOUT_TEST) != 0u && !U(0, 0)->rev.failed);
+    step((int)ECU_REV_SW_FRAMES);
+    UT_ASSERT(U(0, 0)->rev.failed && (C[0][0].io.dout & ECU_DOUT_TEST) == 0u);
+    UT_EQ(last_rec(0, 0)->detail, ECU_REV_WHY_NO_BACK);
+}
+
 static bool includes_ok(const char *name, const char *const *allowed, int n_allowed, int *lines)
 {
     static const char *const roots[] = { "", "../", "../../" };
@@ -874,7 +1033,7 @@ static void t_independent(void)
 {
     static const char *const allowed[] = { "<stddef.h>", "\"azos/azos_types.h\"", "\"ecu.h\"", "\"ecu_link.h\"",
                                            "\"ecu_params.h\"", "\"ecu_faults.h\"" };
-    static const char *const files[] = { "ecu.c", "ecu_ctl.c", "ecu.h", "ecu_link.c", "ecu_link.h",
+    static const char *const files[] = { "ecu.c", "ecu_ctl.c", "ecu_rev.c", "ecu.h", "ecu_link.c", "ecu_link.h",
                                          "ecu_params.h", "ecu_faults.h" };
     unsigned i;
     int lines = 0, own = 0;
@@ -884,7 +1043,7 @@ static void t_independent(void)
         if (strstr(files[i], "_params") == NULL && strstr(files[i], "_faults") == NULL) own += lines - before;
     }
     if (!ut_listing()) {
-        printf("    engine control unit: %d lines of its own in 5 files (generated headers not counted)\n", own);
+        printf("    engine control unit: %d lines of its own in 6 files (generated headers not counted)\n", own);
     }
     UT_ASSERT(own > 1000 && own < 3000);
 }
@@ -905,6 +1064,7 @@ void suite_ecu(void)
         { "ECU channels: sensor fallback, coil fault, change-over without a step, caution discrete", t_changeover },
         { "ECU OEI: cross-engine link, by droop without it, overspeed never the last engine, training", t_oei },
         { "ECU fault records: eight fields, once per occurrence, ring", t_fault_log },
+        { "ECU reversion test: ground idle only, 3 s, restored at once, pass, aborts, failures", t_reversion },
         { "ECU source: no include outside the unit, size", t_independent },
     };
     (void)ut_run("Engine control units", cases, UT_COUNT(cases));

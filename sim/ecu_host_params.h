@@ -64,10 +64,24 @@
  */
 #define ECUH_SHADOW_WF_TOL 0.05
 
+/* ---- Engine annunciator ---------------------------------------------------------------------- */
+
+/**
+ * Longest time the TEST discrete of a channel keeps the ENG n FUEL REV lamp from lighting MASTER
+ * CAUTION (on the ground only): the timer of the engine annunciator, ms.
+ *
+ * agreed with the project lead: the test (3 s without coil current, at most 0.5 s for the valve to
+ * come back) plus 0.5 s; a channel that holds its TEST discrete longer does not hide a reversion.
+ * Valid range 3500 .. 6000 ms. Source: assumed: docs/design/assumed-data.md (engine control units).
+ * Status: assumed.
+ */
+#define ECUH_TEST_HOLD_MS 4000u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((ECUH_TICKS_PER_FRAME) >= 1u) && ((ECUH_TICKS_PER_FRAME) <= 64u), prm_ECUH_TICKS_PER_FRAME);
 AZOS_STATIC_ASSERT(((ECUH_WDG_FRAMES) >= 1u) && ((ECUH_WDG_FRAMES) <= 255u), prm_ECUH_WDG_FRAMES);
 AZOS_STATIC_ASSERT(((ECUH_STATS_LINE) >= 32u) && ((ECUH_STATS_LINE) <= 256u), prm_ECUH_STATS_LINE);
+AZOS_STATIC_ASSERT(((ECUH_TEST_HOLD_MS) >= 3500u) && ((ECUH_TEST_HOLD_MS) <= 6000u), prm_ECUH_TEST_HOLD_MS);
 
 #endif /* SIM_ECU_HOST_PARAMS_H */

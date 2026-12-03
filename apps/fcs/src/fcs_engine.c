@@ -1,8 +1,12 @@
 /**
  * @file fcs_engine.c
- * @brief Partition P1: full-authority engine control (start sequence with crank, light-off and
- *        acceleration phases, start aborts and dry motoring, idle, rotor-speed governing,
- *        limiting, failure detection and automatic relight, one engine inoperative, shutdown).
+ * @brief Partition P1: supervision of the engine control units and engine monitoring. The fuel
+ *        metering units are driven by the engine control units (apps/ecu); P1 sends them the
+ *        supervision message, takes the engine states it publishes from their status, monitors the
+ *        engines and the units, and keeps the engine control law it had (start sequence, idle,
+ *        rotor-speed governing, limiting, relight, one engine inoperative, shutdown) as its own
+ *        model: the source of the published engine state when a unit is not heard
+ *        (docs/design/engine-control-units.md section 4.1).
  */
 #include <string.h>
 
@@ -534,6 +538,80 @@ static void send_supervision(const fcs_lane_t *l)
 }
 
 /**
+ * @brief The status of an engine control unit, and the engine state the lane publishes.
+ *
+ * @llr LLR-FCS-ENG-600 With an ecu_read operation of the HAL, ecu_follow shall read the status of
+ *      both channels of the engine's unit and keep which are valid, which report themselves
+ *      healthy, and whether a valid one reports the transfer valve on the reversion governor, the
+ *      reversion test running, passed or failed. While a valid status of a channel in control
+ *      with an engine state below ENG_STATE_COUNT is read, the engine state, abort reason, relight count,
+ *      failure latch and fuel demand published shall be that channel's, with whether it hears no
+ *      lane.
+ * @llr LLR-FCS-ENG-601 After FCS_ENG_ECU_HOLD_FRAMES without such a status the lane shall publish
+ *      those of its own model, first putting the model in the last state the unit reported when
+ *      the two differ (governor integrator at the present fuel, failure latch as reported, lit in
+ *      a running state); until then the last values of the unit are held.
+ * @trace HLR-FCS-401
+ */
+static void ecu_follow(fcs_lane_t *l, azos_u8 i)
+{
+    fcs_ecu_view_t *v = &l->p1.ecu[i];
+    fcs_engine_t *e = &l->p1.e[i];
+    azos_bool found = false;
+    azos_u8 c;
+    v->rev = false;
+    v->rev_test = false;
+    v->rev_pass = false;
+    v->rev_fail = false;
+    for (c = 0u; c < HAL_ECU_CHANNELS; c++) {
+        hal_ecu_status_t st;
+        (void)memset(&st, 0, sizeof(st));
+        v->ok[c] = (l->hal->ops->ecu_read != NULL) && (l->hal->ops->ecu_read(l->hal->ctx, i, c, &st) == HAL_OK);
+        v->healthy[c] = v->ok[c] && st.healthy;
+        if (v->ok[c]) {
+            v->rev = v->rev || st.rev;
+            v->rev_test = v->rev_test || st.rev_test;
+            v->rev_pass = v->rev_pass || st.rev_pass;
+            v->rev_fail = v->rev_fail || st.rev_fail;
+            if (st.control && !found && (st.state < (azos_u8)ENG_STATE_COUNT)) {
+                found = true;
+                v->state = st.state;
+                v->abort_reason = st.abort_reason;
+                v->relights = st.relights;
+                v->failed = st.failed;
+                v->wf = st.wf;
+                v->autonomous = st.autonomous;
+            }
+        }
+    }
+    if (found) {
+        v->age = 0u;
+        v->unit = true;
+    } else if (v->age < AZOS_U16_MAX) {
+        v->age++;
+    } else {
+        /* saturated */
+    }
+    if (v->unit && ((azos_u32)v->age >= FCS_ENG_ECU_HOLD_FRAMES)) {
+        v->unit = false;
+        if ((azos_u8)e->state != v->state) {
+            set_state(e, (fcs_eng_state_t)v->state);
+            e->gov_int = e->wf;
+            e->failed_latched = v->failed;
+            e->lit = e->lit || (e->state == ENG_IDLE) || delivering(e->state);
+        }
+    }
+    if (!v->unit) {
+        v->state = (azos_u8)e->state;
+        v->abort_reason = e->abort_reason;
+        v->relights = e->relights;
+        v->failed = e->failed_latched;
+        v->wf = e->wf;
+        v->autonomous = false;
+    }
+}
+
+/**
  * @brief Engine control process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-ENG-025 The engine process shall read the P0 input (keeping the last accepted
@@ -556,8 +634,12 @@ static void send_supervision(const fcs_lane_t *l)
  *      and, with a fresh input, apply the overspeed protection (LLR-FCS-ENG-504) to each engine
  *      after its state transitions and before its fuel control; it shall publish the fuel state
  *      to P0 and the drive-train telemetry (LLR-FCS-DRV-016) to P3.
+ * @llr LLR-FCS-ENG-602 After its own model it shall take the status of the engine control units
+ *      (LLR-FCS-ENG-600, 601); what it publishes of each engine to P0 and in the telemetry (state,
+ *      abort reason, relight count, fuel demand, and what follows from the state) shall be the
+ *      published values of LLR-FCS-ENG-600.
  * @trace HLR-FCS-050, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-083, HLR-FCS-090,
- *        HLR-FCS-150, HLR-FCS-155, HLR-FCS-167, HLR-FCS-168, HLR-FCS-191, HLR-FCS-230
+ *        HLR-FCS-150, HLR-FCS-155, HLR-FCS-167, HLR-FCS-168, HLR-FCS-191, HLR-FCS-230, HLR-FCS-401
  */
 void fcs_proc_engine(void *arg)
 {
@@ -599,14 +681,17 @@ void fcs_proc_engine(void *arg)
     }
     (void)l->hal->ops->engine_write(l->hal->ctx, &cmd);
     send_supervision(l);
+    for (i = 0u; i < HAL_ENGINES; i++) {
+        ecu_follow(l, i);
+    }
 
     (void)memset(&o, 0, sizeof(o));
     o.tq_margin = FCS_ENG_TQ_MARGIN_NONE;
     for (i = 0u; i < HAL_ENGINES; i++) {
-        const fcs_engine_t *e = &p1->e[i];
-        o.state[i] = (azos_u8)e->state;
-        if (delivering(e->state)) {
-            const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
+        fcs_eng_state_t st = (fcs_eng_state_t)p1->ecu[i].state;
+        o.state[i] = (azos_u8)st;
+        if (delivering(st)) {
+            const azos_f32 *lim = (st == ENG_OEI) ? k_lim_oei : k_lim_aeo;
             azos_f32 m = lim[LIM_TQ] - p1->in.eng[i].torque;
             azos_f32 m_tot = lim[LIM_TOT] - p1->in.eng[i].tot;
             azos_f32 m_n1 = lim[LIM_N1] - p1->in.eng[i].n1;
@@ -621,16 +706,15 @@ void fcs_proc_engine(void *arg)
             }
             first = false;
         }
-        if ((e->state == ENG_IDLE) || delivering(e->state) || starting(e->state) ||
-            (e->state == ENG_RELIGHT)) {
+        if ((st == ENG_IDLE) || delivering(st) || starting(st) || (st == ENG_RELIGHT)) {
             o.any_running = true;
         }
-        if (starting(e->state)) {
+        if (starting(st)) {
             o.any_starting = true;
         }
     }
-    o.all_out = !delivering(p1->e[0].state) && !delivering(p1->e[1].state);
-    o.oei = (p1->e[0].state == ENG_OEI) || (p1->e[1].state == ENG_OEI);
+    o.all_out = !delivering((fcs_eng_state_t)p1->ecu[0].state) && !delivering((fcs_eng_state_t)p1->ecu[1].state);
+    o.oei = (p1->ecu[0].state == (azos_u8)ENG_OEI) || (p1->ecu[1].state == (azos_u8)ENG_OEI);
     o.fuel = p1->dt.st.fuel;
     o.tr_spd_ok = p1->dt.tr_ok;
     o.tr_spd_low = (p1->dt.st.sys & (azos_u16)(1u << (azos_u8)DTS_TR_SPEED)) != 0u;
@@ -638,14 +722,14 @@ void fcs_proc_engine(void *arg)
 
     (void)memset(&t, 0, sizeof(t));
     for (i = 0u; i < HAL_ENGINES; i++) {
-        t.state[i] = (azos_u8)p1->e[i].state;
+        t.state[i] = p1->ecu[i].state;
         t.sw[i] = p1->in.eng_sw[i];
-        t.wf[i] = p1->e[i].wf;
+        t.wf[i] = p1->ecu[i].wf;
         t.n1[i] = p1->in.eng[i].n1;
         t.tot[i] = p1->in.eng[i].tot;
         t.tq[i] = p1->in.eng[i].torque;
-        t.abort_reason[i] = p1->e[i].abort_reason;
-        t.relights[i] = p1->e[i].relights;
+        t.abort_reason[i] = p1->ecu[i].abort_reason;
+        t.relights[i] = p1->ecu[i].relights;
         oil_press[i] = p1->in.eng[i].oil_press;
     }
     t.nr = p1->in.nr;
@@ -675,6 +759,67 @@ static azos_bool exceeded(azos_u16 *n, azos_bool cond, azos_u32 limit)
 }
 
 /**
+ * @brief Monitoring of an engine control unit (monitor frames).
+ *
+ * @llr LLR-FCS-ENG-610 ecu_monitor shall give, for an engine, the bits EUB_* of its unit:
+ *      HEARD while a channel sends a valid status. FUEL_REV when the transfer valve has been
+ *      reported on the reversion governor (the engine interface unit's valid monitoring data, or
+ *      a channel) for FCP_ECU_REV_PERSIST, or no channel has been heard for
+ *      FCP_ECU_SILENT_PERSIST with the engine published as running (IDLE, FLY, OEI) and the engine
+ *      interface unit's monitoring data not valid (the valve's position not known). The report of
+ *      the valve shall not count while a channel reports its reversion test running, on the
+ *      ground, for at most FCP_ECU_TEST_HOLD since that report began (TEST is set meanwhile).
+ * @llr LLR-FCS-ENG-611 CHANNEL shall be set when, for FCP_ECU_CH_PERSIST, a channel has been not
+ *      heard or not healthy with the other heard, or neither has been heard with the engine
+ *      published as running; NO_LANE when the channel in control has
+ *      reported that it hears no lane for FCP_ECU_LANES_PERSIST. On the ground only: REV_FAIL
+ *      while a channel reports the reversion test failed; UNTESTED when, for
+ *      FCP_ECU_UNTESTED_PERSIST, the engine switch is at FLY, the engine is published as running, a
+ *      channel is heard and none reports the test passed or failed.
+ * @trace HLR-FCS-402, HLR-FCS-403, HLR-FCS-404, HLR-FCS-405
+ */
+static azos_u8 ecu_monitor(fcs_p1_t *p1, azos_u8 i)
+{
+    fcs_ecu_view_t *v = &p1->ecu[i];
+    fcs_eng_state_t st = (fcs_eng_state_t)v->state;
+    azos_bool running = (st == ENG_IDLE) || delivering(st);
+    azos_bool ground = p1->in_ok && p1->in.on_ground;
+    azos_bool heard = v->ok[0] || v->ok[1];
+    azos_bool valve = v->rev || (p1->dt.mon_ok[i] && p1->dt.mon[i].fuel_rev);
+    azos_bool silent = !heard && running && p1->in_ok;
+    azos_bool hold;
+    azos_u32 bits = heard ? EUB_HEARD : 0u;
+    if (!v->rev_test) {
+        v->test_n = 0u;
+    } else if (v->test_n < AZOS_U16_MAX) {
+        v->test_n++;
+    } else {
+        /* saturated */
+    }
+    hold = v->rev_test && ground && ((azos_u32)v->test_n <= FCP_ECU_TEST_HOLD);
+    bits |= hold ? EUB_TEST : 0u;
+    if (exceeded(&v->n[EUP_REV], valve && !hold, FCP_ECU_REV_PERSIST)) {
+        bits |= EUB_FUEL_REV;
+    }
+    if (exceeded(&v->n[EUP_SILENT], silent && !p1->dt.mon_ok[i], FCP_ECU_SILENT_PERSIST)) {
+        bits |= EUB_FUEL_REV;
+    }
+    if (exceeded(&v->n[EUP_CHANNEL], silent || (heard && (!v->healthy[0] || !v->healthy[1])), FCP_ECU_CH_PERSIST)) {
+        bits |= EUB_CHANNEL;
+    }
+    if (exceeded(&v->n[EUP_NO_LANE], v->unit && v->autonomous, FCP_ECU_LANES_PERSIST)) {
+        bits |= EUB_NO_LANE;
+    }
+    if (exceeded(&v->n[EUP_UNTESTED],
+                 ground && heard && running && (p1->in.eng_sw[i] == HAL_ENG_SW_FLY) && !v->rev_pass && !v->rev_fail,
+                 FCP_ECU_UNTESTED_PERSIST)) {
+        bits |= EUB_UNTESTED;
+    }
+    bits |= (ground && heard && v->rev_fail) ? EUB_REV_FAIL : 0u;
+    return (azos_u8)bits;
+}
+
+/**
  * @brief Engine monitoring process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-ENG-028 The monitoring process shall publish to P2, per engine, the state and
@@ -687,7 +832,10 @@ static azos_bool exceeded(azos_u16 *n, azos_bool cond, azos_u32 limit)
  *      drive-train and fuel monitoring (LLR-FCS-DRV-015) with each engine's running state
  *      (IDLE, FLY or OEI), voted N1 and oil pressure, the rotor speed and their validity, and
  *      publish the detections and the fuel state to P2.
- * @trace HLR-FCS-054, HLR-FCS-055, HLR-FCS-059, HLR-FCS-061, HLR-FCS-150, HLR-FCS-166
+ * @llr LLR-FCS-ENG-612 The engine states, abort reasons, relights and failure latches it uses and
+ *      publishes shall be the published values of LLR-FCS-ENG-600, and it shall publish the bits of
+ *      LLR-FCS-ENG-610 and LLR-FCS-ENG-611 of each unit.
+ * @trace HLR-FCS-054, HLR-FCS-055, HLR-FCS-059, HLR-FCS-061, HLR-FCS-150, HLR-FCS-166, HLR-FCS-401
  */
 void fcs_proc_eng_monitor(void *arg)
 {
@@ -700,9 +848,11 @@ void fcs_proc_eng_monitor(void *arg)
     (void)memset(s, 0, sizeof(*s));
     for (i = 0u; i < HAL_ENGINES; i++) {
         fcs_engine_t *e = &p1->e[i];
-        const azos_f32 *lim = (e->state == ENG_OEI) ? k_lim_oei : k_lim_aeo;
-        azos_bool running = (e->state == ENG_IDLE) || delivering(e->state);
-        s->state[i] = (azos_u8)e->state;
+        fcs_eng_state_t st = (fcs_eng_state_t)p1->ecu[i].state;
+        const azos_f32 *lim = (st == ENG_OEI) ? k_lim_oei : k_lim_aeo;
+        azos_bool running = (st == ENG_IDLE) || delivering(st);
+        s->state[i] = (azos_u8)st;
+        s->ecu[i] = ecu_monitor(p1, i);
         s->overtemp[i] = exceeded(&e->exc_n[EXC_TOT], running && (p1->in.eng[i].tot > lim[LIM_TOT]),
                                   FCP_ENG_TOT_PERSIST);
         s->overtorque[i] = exceeded(&e->exc_n[EXC_TQ],
@@ -711,18 +861,18 @@ void fcs_proc_eng_monitor(void *arg)
                                     FCP_ENG_TQ_PERSIST);
         s->n1_high[i] = exceeded(&e->exc_n[EXC_N1], running && (p1->in.eng[i].n1 > lim[LIM_N1]),
                                  FCP_ENG_N1_PERSIST);
-        s->abort[i] = (e->state == ENG_ABORT) || (e->state == ENG_MOTOR);
-        s->abort_reason[i] = e->abort_reason;
-        s->relight[i] = (e->state == ENG_RELIGHT);
-        s->failed[i] = e->failed_latched;
+        s->abort[i] = (st == ENG_ABORT) || (st == ENG_MOTOR);
+        s->abort_reason[i] = p1->ecu[i].abort_reason;
+        s->relight[i] = (st == ENG_RELIGHT);
+        s->failed[i] = p1->ecu[i].failed;
     }
-    s->oei = (p1->e[0].state == ENG_OEI) || (p1->e[1].state == ENG_OEI);
+    s->oei = (p1->ecu[0].state == (azos_u8)ENG_OEI) || (p1->ecu[1].state == (azos_u8)ENG_OEI);
     s->nr = p1->in.nr;
     s->in_flight = !p1->in.on_ground;
     fcs_dt_read_aircraft(&p1->dt, l->hal);
     (void)memset(&c, 0, sizeof(c));
     for (i = 0u; i < HAL_ENGINES; i++) {
-        fcs_eng_state_t st = p1->e[i].state;
+        fcs_eng_state_t st = (fcs_eng_state_t)p1->ecu[i].state;
         c.running[i] = (st == ENG_IDLE) || delivering(st);
         c.n1[i] = p1->in.eng[i].n1;
         c.oil_press[i] = p1->in.eng[i].oil_press;

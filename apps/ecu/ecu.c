@@ -643,8 +643,10 @@ static azos_u16 fault_word(const ecu_t *u)
  *      and every ECU_STS2_FRAMES frames status 2, per docs/icd/engine-bus.md section 1.2, each
  *      protected (LLR-ECU-LNK-006) with the data ID of its DOC (ECU_DOC_STS1 or ECU_DOC_STS2 + 2 x
  *      engine + channel) and the lane, with its own alive counter per lane, and count the payloads
- *      written.
- * @trace HLR-ECU-015
+ *      written. Status 2 shall carry whether the reversion test has passed since power-up and
+ *      whether it failed, and its information word whether the transfer valve reports the
+ *      reversion and whether the test runs.
+ * @trace HLR-ECU-015, HLR-ECU-017
  */
 static void status(ecu_t *u)
 {
@@ -689,11 +691,15 @@ static void status(ecu_t *u)
             margin = (oei ? ECU_OEI_TQ_MAX : ECU_AEO_TQ_MAX) - u->val[ECU_S_TQ];
         }
         fl |= e->limiting ? ECU_STS_F_LIMIT : 0u;
+        fl |= u->rev.passed ? ECU_STS_F_REV_PASS : 0u;
+        fl |= u->rev.failed ? ECU_STS_F_REV_FAIL : 0u;
         info |= u->ground ? ECU_INFO_GROUND : 0u;
         info |= (azos_u32)u->train << ECU_INFO_TRAIN_SHIFT;
         info |= u->xch_ok ? ECU_INFO_XCH : 0u;
         info |= u->xeng_ok ? ECU_INFO_XENG : 0u;
         info |= (((azos_u32)io->dout & ECU_DOUT_CAUTION) != 0u) ? ECU_INFO_CAUTION : 0u;
+        info |= (((azos_u32)io->din & ECU_DIN_REV) != 0u) ? ECU_INFO_REV : 0u;
+        info |= (u->rev.phase != (azos_u8)ECU_REV_WAIT) ? ECU_INFO_TEST : 0u;
         for (l = 0u; l < (azos_u8)ECU_LANES; l++) {
             azos_u8 *p = io->sts[ECU_STS2][l];
             ecu_wr_t w;
@@ -716,7 +722,8 @@ static void status(ecu_t *u)
  * @llr LLR-ECU-OUT-001 link_out shall write, every frame, the cross-channel frame (in control,
  *      healthy, AUTONOMOUS, governor on, OEI, failure latched; the engine state, abort reason,
  *      relights, fuel demand, governor integrator, governor reference, the own readings and
- *      whether each is usable, the start timer in seconds) and the cross-engine frame (in control,
+ *      whether each is usable, the start timer in seconds, and the reversion byte: test passed,
+ *      failed, running, due, and the skipped starts) and the cross-engine frame (in control,
  *      delivering power, N1 and torque usable; the engine state, N1, torque, N2 and the engine
  *      number), each with the next sequence number, and count them.
  * @trace HLR-ECU-010, HLR-ECU-014
@@ -750,6 +757,9 @@ static void link_out(ecu_t *u)
         x.sens_ok[s] = u->sens[s].ok;
     }
     x.start_s = (azos_u8)((st > AZOS_U8_MAX) ? AZOS_U8_MAX : st);
+    x.rev = (azos_u8)((u->rev.passed ? ECU_XCH_REV_PASS : 0u) | (u->rev.failed ? ECU_XCH_REV_FAIL : 0u) |
+                      ((u->rev.phase != (azos_u8)ECU_REV_WAIT) ? ECU_XCH_REV_RUN : 0u) |
+                      (u->rev.due ? ECU_XCH_REV_DUE : 0u) | ((azos_u32)u->rev.skipped << ECU_XCH_REV_SKIP_SHIFT));
     ecu_xch_encode(&x, io->xch_tx);
     io->xch_tx_count++;
     fl = u->driving ? ECU_XENG_F_CONTROL : 0u;
@@ -769,12 +779,14 @@ static void link_out(ecu_t *u)
 /**
  * @brief Outputs of the frame.
  *
- * @llr LLR-ECU-OUT-002 outputs shall set the coil demand to the fuel demand; the DRIVE output and
- *      the shut-off valve, starter and igniter outputs (as the engine control commands them) only
- *      while the channel drives; the HEALTHY output while healthy; the caution output while the
- *      channel is in RUN and its partner has not been healthy for ECU_CAUTION_FRAMES, recording
- *      ECU_FLT_PARTNER; then the fault word, the status messages and the link frames.
- * @trace HLR-ECU-013, HLR-ECU-015, HLR-ECU-018
+ * @llr LLR-ECU-OUT-002 outputs shall set the coil demand to the fuel demand; the shut-off valve,
+ *      starter and igniter outputs (as the engine control commands them) only while the channel is
+ *      in control; the DRIVE output while it is in control, except while the reversion test has the
+ *      coil current removed; the TEST output while it is in control and the reversion test runs;
+ *      the HEALTHY output while healthy; the caution output while the channel is in RUN and its
+ *      partner has not been healthy for ECU_CAUTION_FRAMES (recording ECU_FLT_PARTNER) or while
+ *      the reversion test has failed; then the fault word, the status messages and the link frames.
+ * @trace HLR-ECU-013, HLR-ECU-015, HLR-ECU-017, HLR-ECU-018
  */
 static void outputs(ecu_t *u)
 {
@@ -789,13 +801,14 @@ static void outputs(ecu_t *u)
     ECU_FAULT(u, ECU_FLT_PARTNER, (azos_u32)u->partner_count >= ECU_CAUTION_FRAMES, u->partner_count);
     io->coil = e->wf;
     if (u->driving) {
-        d |= ECU_DOUT_DRIVE;
+        d |= (u->rev.phase != (azos_u8)ECU_REV_OPEN) ? ECU_DOUT_DRIVE : 0u;
+        d |= (u->rev.phase != (azos_u8)ECU_REV_WAIT) ? ECU_DOUT_TEST : 0u;
         d |= e->valve ? ECU_DOUT_VALVE : 0u;
         d |= e->starter ? ECU_DOUT_STARTER : 0u;
         d |= e->ign ? ECU_DOUT_IGN : 0u;
     }
     d |= u->healthy ? ECU_DOUT_HEALTHY : 0u;
-    d |= ((azos_u32)u->partner_count >= ECU_CAUTION_FRAMES) ? ECU_DOUT_CAUTION : 0u;
+    d |= (((azos_u32)u->partner_count >= ECU_CAUTION_FRAMES) || u->rev.failed) ? ECU_DOUT_CAUTION : 0u;
     io->dout = (azos_u8)d;
     u->faults = fault_word(u);
     status(u);
@@ -803,10 +816,33 @@ static void outputs(ecu_t *u)
 }
 
 /**
+ * @brief Reversion test state of the channel in standby.
+ *
+ * @llr LLR-ECU-REV-008 The channel in standby shall run no reversion test and take from its
+ *      partner's frame whether the test has passed, has failed and is due, and the count of
+ *      skipped starts; a start already taken to FLY on the ground with the test due is taken as
+ *      counted.
+ * @trace HLR-ECU-017, HLR-ECU-021
+ */
+static void rev_follow(ecu_t *u)
+{
+    ecu_rev_t *r = &u->rev;
+    azos_u32 b = (azos_u32)u->px.rev;
+    r->phase = (azos_u8)ECU_REV_WAIT;
+    r->timer = 0u;
+    r->passed = (b & ECU_XCH_REV_PASS) != 0u;
+    r->failed = (b & ECU_XCH_REV_FAIL) != 0u;
+    r->due = (b & ECU_XCH_REV_DUE) != 0u;
+    r->skipped = (azos_u8)((b >> ECU_XCH_REV_SKIP_SHIFT) & ECU_NIBBLE_MASK);
+    r->prev_state = u->e.state;
+    r->noted = r->due && ecu_delivering(u->e.state) && u->ground;
+}
+
+/**
  * @brief Start the channel.
  *
  * @llr LLR-ECU-INI-001 ecu_init shall clear the channel's data, keep the device registers, start in
- *      PBIT and AUTONOMOUS with the engine OFF, the NR reference ECU_NR_REF_AUTO, take the engine
+ *      PBIT and AUTONOMOUS with the engine OFF, the reversion test due, the NR reference ECU_NR_REF_AUTO, take the engine
  *      number and the channel letter from the pin-programming discretes, take the frame counts of
  *      the link and supervision registers as already seen, and drive no output.
  * @trace HLR-ECU-002, HLR-ECU-003, HLR-ECU-006
@@ -824,6 +860,7 @@ void ecu_init(ecu_t *u, ecu_io_t *io)
     u->mode = (azos_u8)ECU_MODE_AUTONOMOUS;
     u->nr_ref = ECU_NR_REF_AUTO;
     u->e.state = (azos_u8)ECU_ENG_OFF;
+    u->rev.due = true;
     u->eng = (((azos_u32)io->din & ECU_DIN_ENG2) != 0u) ? 1u : 0u;
     u->chan = (((azos_u32)io->din & ECU_DIN_CHB) != 0u) ? 1u : 0u;
     u->xch_seen = io->xch_count;
@@ -847,10 +884,11 @@ void ecu_init(ecu_t *u, ecu_io_t *io)
  * @llr LLR-ECU-STP-001 ecu_step shall count the frame and toggle the watchdog output, run the
  *      self-test, read the sensors, the switches, the links and the lanes' supervision, set the
  *      values used, monitor the coil drive, decide the health and what the channel drives, then,
- *      in RUN only: driving, run the engine control; in standby with a fresh frame of the partner
- *      in control, track it (LLR-ECU-CTL-028); otherwise run the engine control on its own inputs.
- *      Last it shall write the outputs.
- * @trace HLR-ECU-002, HLR-ECU-013, HLR-ECU-014
+ *      in RUN only: in control, run the engine control and the reversion test (LLR-ECU-REV-004);
+ *      in standby with a fresh frame of the partner in control, track it (LLR-ECU-CTL-028) and
+ *      take its reversion test state (LLR-ECU-REV-008); otherwise run the engine control on its
+ *      own inputs with no reversion test running. Last it shall write the outputs.
+ * @trace HLR-ECU-002, HLR-ECU-013, HLR-ECU-014, HLR-ECU-017
  */
 void ecu_step(ecu_t *u)
 {
@@ -871,10 +909,14 @@ void ecu_step(ecu_t *u)
             /* self-test or failed: no engine control */
         } else if (u->driving) {
             ecu_control(u);
+            ecu_rev_test(u);
         } else if (partner_ctl) {
             ecu_track(u);
+            rev_follow(u);
         } else {
             ecu_control(u);
+            u->rev.phase = (azos_u8)ECU_REV_WAIT;
+            u->rev.timer = 0u;
         }
         outputs(u);
     }

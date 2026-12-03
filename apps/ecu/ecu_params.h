@@ -448,6 +448,20 @@
 #define ECU_STS_F_LIMIT 0x20u
 
 /**
+ * Status 2 flag: the reversion test has passed since power-up.
+ *
+ * catalogue. Valid range 0x40 .. 0x40. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define ECU_STS_F_REV_PASS 0x40u
+
+/**
+ * Status 2 flag: the reversion test failed.
+ *
+ * catalogue. Valid range 0x80 .. 0x80. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define ECU_STS_F_REV_FAIL 0x80u
+
+/**
  * State word: shift of the abort reason, bits.
  *
  * catalogue. Valid range 4 .. 4 bits. Source: icd: docs/icd/engine-bus.md section 1.2.
@@ -530,6 +544,21 @@
  * catalogue. Valid range 0x1000 .. 0x1000. Source: icd: docs/icd/engine-bus.md section 1.2.
  */
 #define ECU_INFO_CAUTION 0x1000u
+
+/**
+ * Information word: the transfer valve of the fuel metering unit reports the reversion.
+ *
+ * catalogue. Valid range 0x2000 .. 0x2000. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define ECU_INFO_REV 0x2000u
+
+/**
+ * Information word: the reversion test runs (this channel has removed its coil current, or waits
+ * for the transfer valve to come back).
+ *
+ * catalogue. Valid range 0x4000 .. 0x4000. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define ECU_INFO_TEST 0x4000u
 
 /**
  * Fault word bit: own N1 not usable.
@@ -699,6 +728,42 @@
 #define ECU_XCH_F_FAILED 0x20u
 
 /**
+ * Cross-channel frame, reversion byte: the test has passed since power-up.
+ *
+ * layout. Valid range 0x01 .. 0x01. Source: icd: docs/icd/engine-bus.md section 2.
+ */
+#define ECU_XCH_REV_PASS 0x01u
+
+/**
+ * Cross-channel frame, reversion byte: the test failed.
+ *
+ * layout. Valid range 0x02 .. 0x02. Source: icd: docs/icd/engine-bus.md section 2.
+ */
+#define ECU_XCH_REV_FAIL 0x02u
+
+/**
+ * Cross-channel frame, reversion byte: the test runs.
+ *
+ * layout. Valid range 0x04 .. 0x04. Source: icd: docs/icd/engine-bus.md section 2.
+ */
+#define ECU_XCH_REV_RUN 0x04u
+
+/**
+ * Cross-channel frame, reversion byte: the test of this start has not been done.
+ *
+ * layout. Valid range 0x08 .. 0x08. Source: icd: docs/icd/engine-bus.md section 2.
+ */
+#define ECU_XCH_REV_DUE 0x08u
+
+/**
+ * Cross-channel frame, reversion byte: position of the count of starts in a row taken to FLY
+ * without a passed test (4 bits, saturating), bits.
+ *
+ * layout. Valid range 4 .. 4 bits. Source: icd: docs/icd/engine-bus.md section 2.
+ */
+#define ECU_XCH_REV_SKIP_SHIFT 4u
+
+/**
  * Cross-engine flag: in control.
  *
  * layout. Valid range 0x01 .. 0x01. Source: icd: docs/icd/engine-bus.md section 3.
@@ -834,6 +899,14 @@
  * pin assignment. Valid range 0x20 .. 0x20. Source: icd: docs/icd/engine-bus.md section 4.
  */
 #define ECU_DOUT_CAUTION 0x20u
+
+/**
+ * Discrete output: reversion test running, to the engine annunciator (holds the master caution
+ * input of the ENG n FUEL REV lamp off, on the ground, for a bounded time).
+ *
+ * pin assignment. Valid range 0x40 .. 0x40. Source: icd: docs/icd/engine-bus.md section 4.
+ */
+#define ECU_DOUT_TEST 0x40u
 
 /* ---- Self-test ------------------------------------------------------------------------------- */
 
@@ -1106,6 +1179,60 @@
  * design: docs/design/engine-control-units.md section 8.1.
  */
 #define ECU_CAUTION_FRAMES ECU_FRAMES(200u)
+
+/* ---- Reversion test -------------------------------------------------------------------------- */
+
+/**
+ * Time at ground idle with the switch at IDLE before the reversion test begins (10 s), frames.
+ *
+ * the idle governor has settled after the start, so the flow held by the reversion is the idle
+ * flow; short enough to be over before a normal run-up. Valid range 200 .. 12000 frames. Source:
+ * design: docs/design/engine-control-units.md section 8.
+ */
+#define ECU_REV_WAIT_FRAMES ECU_FRAMES(10000u)
+
+/**
+ * Time the channel in control keeps its coil current removed in the reversion test (3 s), frames.
+ *
+ * agreed with the project lead: long enough to see the gas generator hold on the hydromechanical
+ * governor, short for the crew. Valid range 200 .. 2000 frames. Source: design:
+ * docs/design/engine-control-units.md section 8.
+ */
+#define ECU_REV_OPEN_FRAMES ECU_FRAMES(3000u)
+
+/**
+ * Time allowed for the transfer valve to report its new position, both ways, in the reversion test
+ * (500 ms), frames.
+ *
+ * several times the travel time of a spring-loaded spool valve. Valid range 20 .. 400 frames.
+ * Source: assumed: docs/design/assumed-data.md (engine control units). Status: assumed.
+ */
+#define ECU_REV_SW_FRAMES ECU_FRAMES(500u)
+
+/**
+ * N1 below which the reversion test is stopped at once and counted as failed, %.
+ *
+ * agreed with the project lead: between the failure threshold ECU_N1_RUNNING_MIN and the ground
+ * idle reference, so that the engine is taken back before it is declared failed. Valid range 56 ..
+ * 68 %. Source: design: docs/design/engine-control-units.md section 8.
+ */
+#define ECU_REV_N1_FLOOR 60.0f
+
+/**
+ * Collective lever position above which the reversion test does not begin and is aborted, 1.
+ *
+ * agreed with the project lead: the lever on its lower stop, with the tolerance of the sensor.
+ * Valid range 0.01 .. 0.15 1. Source: design: docs/design/engine-control-units.md section 8.
+ */
+#define ECU_REV_LEVER_MAX 0.05f
+
+/**
+ * Largest count of starts in a row taken to FLY without a passed reversion test, starts.
+ *
+ * four bits of the cross-channel frame. Valid range 15 .. 15 starts. Source: icd:
+ * docs/icd/engine-bus.md section 2.
+ */
+#define ECU_REV_SKIP_MAX 15u
 
 /* ---- Start ----------------------------------------------------------------------------------- */
 
@@ -1575,6 +1702,18 @@
 #define ECU_N1_RUNNING_MIN 55.0f
 
 /**
+ * Own torque below which the engine is taken as not yet driving the rotor: the governed speed is
+ * then the higher of its own N2 and the N2 of the other engine when that one delivers power (the
+ * rotor speed), %.
+ *
+ * a free turbine below the rotor speed carries no torque (freewheel); above a few percent of torque
+ * the freewheel is engaged and the own N2 is the rotor speed, so the other unit's N2 is not needed
+ * and not used: a wrong N2 from the other unit cannot reach an engine that carries load. Valid
+ * range 2 .. 25 %. Source: design: docs/design/engine-control-units.md section 5.
+ */
+#define ECU_ENGAGE_TQ 10.0f
+
+/**
  * Persistence of the failure detection (0.3 s), frames.
  *
  * the tuning of partition P1 of the lanes, moved with the engine control. Valid range 1 .. 400
@@ -1765,6 +1904,8 @@ AZOS_STATIC_ASSERT(((ECU_STS_F_CONTROL) >= (0x20)) && ((ECU_STS_F_CONTROL) <= (0
 AZOS_STATIC_ASSERT(((ECU_STS_F_HEALTHY) >= (0x40)) && ((ECU_STS_F_HEALTHY) <= (0x40)), prm_ECU_STS_F_HEALTHY);
 AZOS_STATIC_ASSERT(((ECU_STS_F_AUTO) >= (0x80)) && ((ECU_STS_F_AUTO) <= (0x80)), prm_ECU_STS_F_AUTO);
 AZOS_STATIC_ASSERT(((ECU_STS_F_LIMIT) >= (0x20)) && ((ECU_STS_F_LIMIT) <= (0x20)), prm_ECU_STS_F_LIMIT);
+AZOS_STATIC_ASSERT(((ECU_STS_F_REV_PASS) >= (0x40)) && ((ECU_STS_F_REV_PASS) <= (0x40)), prm_ECU_STS_F_REV_PASS);
+AZOS_STATIC_ASSERT(((ECU_STS_F_REV_FAIL) >= (0x80)) && ((ECU_STS_F_REV_FAIL) <= (0x80)), prm_ECU_STS_F_REV_FAIL);
 AZOS_STATIC_ASSERT(((ECU_SW_ABORT_SHIFT) >= 4u) && ((ECU_SW_ABORT_SHIFT) <= 4u), prm_ECU_SW_ABORT_SHIFT);
 AZOS_STATIC_ASSERT(((ECU_SW_RELIGHT_SHIFT) >= 8u) && ((ECU_SW_RELIGHT_SHIFT) <= 8u), prm_ECU_SW_RELIGHT_SHIFT);
 AZOS_STATIC_ASSERT(((ECU_SW_OEI) >= (0x1000)) && ((ECU_SW_OEI) <= (0x1000)), prm_ECU_SW_OEI);
@@ -1777,6 +1918,8 @@ AZOS_STATIC_ASSERT(((ECU_INFO_TRAIN_SHIFT) >= 8u) && ((ECU_INFO_TRAIN_SHIFT) <= 
 AZOS_STATIC_ASSERT(((ECU_INFO_XCH) >= (0x400)) && ((ECU_INFO_XCH) <= (0x400)), prm_ECU_INFO_XCH);
 AZOS_STATIC_ASSERT(((ECU_INFO_XENG) >= (0x800)) && ((ECU_INFO_XENG) <= (0x800)), prm_ECU_INFO_XENG);
 AZOS_STATIC_ASSERT(((ECU_INFO_CAUTION) >= (0x1000)) && ((ECU_INFO_CAUTION) <= (0x1000)), prm_ECU_INFO_CAUTION);
+AZOS_STATIC_ASSERT(((ECU_INFO_REV) >= (0x2000)) && ((ECU_INFO_REV) <= (0x2000)), prm_ECU_INFO_REV);
+AZOS_STATIC_ASSERT(((ECU_INFO_TEST) >= (0x4000)) && ((ECU_INFO_TEST) <= (0x4000)), prm_ECU_INFO_TEST);
 AZOS_STATIC_ASSERT(((ECU_FW_N1) >= (0x1)) && ((ECU_FW_N1) <= (0x1)), prm_ECU_FW_N1);
 AZOS_STATIC_ASSERT(((ECU_FW_N2) >= (0x2)) && ((ECU_FW_N2) <= (0x2)), prm_ECU_FW_N2);
 AZOS_STATIC_ASSERT(((ECU_FW_TOT) >= (0x4)) && ((ECU_FW_TOT) <= (0x4)), prm_ECU_FW_TOT);
@@ -1799,6 +1942,11 @@ AZOS_STATIC_ASSERT(((ECU_XCH_F_AUTO) >= (0x04)) && ((ECU_XCH_F_AUTO) <= (0x04)),
 AZOS_STATIC_ASSERT(((ECU_XCH_F_GOV) >= (0x08)) && ((ECU_XCH_F_GOV) <= (0x08)), prm_ECU_XCH_F_GOV);
 AZOS_STATIC_ASSERT(((ECU_XCH_F_OEI) >= (0x10)) && ((ECU_XCH_F_OEI) <= (0x10)), prm_ECU_XCH_F_OEI);
 AZOS_STATIC_ASSERT(((ECU_XCH_F_FAILED) >= (0x20)) && ((ECU_XCH_F_FAILED) <= (0x20)), prm_ECU_XCH_F_FAILED);
+AZOS_STATIC_ASSERT(((ECU_XCH_REV_PASS) >= (0x01)) && ((ECU_XCH_REV_PASS) <= (0x01)), prm_ECU_XCH_REV_PASS);
+AZOS_STATIC_ASSERT(((ECU_XCH_REV_FAIL) >= (0x02)) && ((ECU_XCH_REV_FAIL) <= (0x02)), prm_ECU_XCH_REV_FAIL);
+AZOS_STATIC_ASSERT(((ECU_XCH_REV_RUN) >= (0x04)) && ((ECU_XCH_REV_RUN) <= (0x04)), prm_ECU_XCH_REV_RUN);
+AZOS_STATIC_ASSERT(((ECU_XCH_REV_DUE) >= (0x08)) && ((ECU_XCH_REV_DUE) <= (0x08)), prm_ECU_XCH_REV_DUE);
+AZOS_STATIC_ASSERT(((ECU_XCH_REV_SKIP_SHIFT) >= 4u) && ((ECU_XCH_REV_SKIP_SHIFT) <= 4u), prm_ECU_XCH_REV_SKIP_SHIFT);
 AZOS_STATIC_ASSERT(((ECU_XENG_F_CONTROL) >= (0x01)) && ((ECU_XENG_F_CONTROL) <= (0x01)), prm_ECU_XENG_F_CONTROL);
 AZOS_STATIC_ASSERT(((ECU_XENG_F_DELIVER) >= (0x02)) && ((ECU_XENG_F_DELIVER) <= (0x02)), prm_ECU_XENG_F_DELIVER);
 AZOS_STATIC_ASSERT(((ECU_XENG_F_DATA) >= (0x04)) && ((ECU_XENG_F_DATA) <= (0x04)), prm_ECU_XENG_F_DATA);
@@ -1818,6 +1966,7 @@ AZOS_STATIC_ASSERT(((ECU_DOUT_VALVE) >= (0x04)) && ((ECU_DOUT_VALVE) <= (0x04)),
 AZOS_STATIC_ASSERT(((ECU_DOUT_STARTER) >= (0x08)) && ((ECU_DOUT_STARTER) <= (0x08)), prm_ECU_DOUT_STARTER);
 AZOS_STATIC_ASSERT(((ECU_DOUT_IGN) >= (0x10)) && ((ECU_DOUT_IGN) <= (0x10)), prm_ECU_DOUT_IGN);
 AZOS_STATIC_ASSERT(((ECU_DOUT_CAUTION) >= (0x20)) && ((ECU_DOUT_CAUTION) <= (0x20)), prm_ECU_DOUT_CAUTION);
+AZOS_STATIC_ASSERT(((ECU_DOUT_TEST) >= (0x40)) && ((ECU_DOUT_TEST) <= (0x40)), prm_ECU_DOUT_TEST);
 AZOS_STATIC_ASSERT(((ECU_PBIT_FRAMES) >= 1u) && ((ECU_PBIT_FRAMES) <= 200u), prm_ECU_PBIT_FRAMES);
 AZOS_STATIC_ASSERT(((ECU_KAT_DID) >= (0x1234)) && ((ECU_KAT_DID) <= (0x1234)), prm_ECU_KAT_DID);
 AZOS_STATIC_ASSERT(((ECU_KAT_CRC) >= (0x96)) && ((ECU_KAT_CRC) <= (0x96)), prm_ECU_KAT_CRC);
@@ -1832,6 +1981,10 @@ AZOS_STATIC_ASSERT(((ECU_LANES_LOST_FRAMES) >= 4u) && ((ECU_LANES_LOST_FRAMES) <
 AZOS_STATIC_ASSERT(((ECU_LANES_BACK_FRAMES) >= 4u) && ((ECU_LANES_BACK_FRAMES) <= 2000u), prm_ECU_LANES_BACK_FRAMES);
 AZOS_STATIC_ASSERT(((ECU_DRIVE_FRAMES) >= 1u) && ((ECU_DRIVE_FRAMES) <= 40u), prm_ECU_DRIVE_FRAMES);
 AZOS_STATIC_ASSERT(((ECU_CAUTION_FRAMES) >= 1u) && ((ECU_CAUTION_FRAMES) <= 400u), prm_ECU_CAUTION_FRAMES);
+AZOS_STATIC_ASSERT(((ECU_REV_WAIT_FRAMES) >= 200u) && ((ECU_REV_WAIT_FRAMES) <= 12000u), prm_ECU_REV_WAIT_FRAMES);
+AZOS_STATIC_ASSERT(((ECU_REV_OPEN_FRAMES) >= 200u) && ((ECU_REV_OPEN_FRAMES) <= 2000u), prm_ECU_REV_OPEN_FRAMES);
+AZOS_STATIC_ASSERT(((ECU_REV_SW_FRAMES) >= 20u) && ((ECU_REV_SW_FRAMES) <= 400u), prm_ECU_REV_SW_FRAMES);
+AZOS_STATIC_ASSERT(((ECU_REV_SKIP_MAX) >= 15u) && ((ECU_REV_SKIP_MAX) <= 15u), prm_ECU_REV_SKIP_MAX);
 AZOS_STATIC_ASSERT(((ECU_CRANK_FRAMES) >= 1u) && ((ECU_CRANK_FRAMES) <= 10000u), prm_ECU_CRANK_FRAMES);
 AZOS_STATIC_ASSERT(((ECU_LIGHTOFF_FRAMES) >= 1u) && ((ECU_LIGHTOFF_FRAMES) <= 10000u), prm_ECU_LIGHTOFF_FRAMES);
 AZOS_STATIC_ASSERT(((ECU_HUNG_FRAMES) >= 1u) && ((ECU_HUNG_FRAMES) <= 10000u), prm_ECU_HUNG_FRAMES);

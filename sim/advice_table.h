@@ -7,6 +7,6 @@
 #define SIM_ADVICE_TABLE_H
 
 /** Entries of advice_table, in the order of the CAS table (fcs_cas_t). */
-#define ADVICE_ENTRIES 91u
+#define ADVICE_ENTRIES 99u
 
 #endif /* SIM_ADVICE_TABLE_H */

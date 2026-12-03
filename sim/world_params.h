@@ -41,6 +41,28 @@
  */
 #define WORLD_FMU_REV_WF_MIN 0.25
 
+/**
+ * Fuel metered when no coil is energised and the transfer valve is stuck in the normal position
+ * (injected failure): the metering valve at the null of its torque motor.
+ *
+ * a torque motor without current is biased to its minimum-flow stop; the value only has to be well
+ * below the idle flow so that the pre-flight test sees N1 fall. Valid range 0.0 .. 0.2. Source:
+ * assumed: docs/design/assumed-data.md (engine control units). Status: assumed.
+ */
+#define WORLD_FMU_NULL_WF 0.05
+
+/**
+ * Time the engine switch must stay out of IDLE and FLY before its own contact closes the fuel
+ * shut-off valve, whatever the engine control unit commands (the hold time of the valve's
+ * solenoid), ms.
+ *
+ * a break-before-make switch opens both contacts for a few milliseconds between FLY and IDLE and
+ * may bounce; the hard-wired path must not shut the engine down faster than the units' own debounce
+ * of the switch (100 ms, HLR-ECU-004). Valid range 30 .. 300 ms. Source: assumed:
+ * docs/design/assumed-data.md (engine control units). Status: assumed.
+ */
+#define WORLD_SOV_HOLD_MS 100u
+
 /* ---- Lanes and backplane --------------------------------------------------------------------- */
 
 /**
@@ -573,6 +595,7 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT(((WORLD_SOV_HOLD_MS) >= 30u) && ((WORLD_SOV_HOLD_MS) <= 300u), prm_WORLD_SOV_HOLD_MS);
 AZOS_STATIC_ASSERT(((WORLD_WDG_TIMEOUT_MS) >= 50u) && ((WORLD_WDG_TIMEOUT_MS) <= 2000u), prm_WORLD_WDG_TIMEOUT_MS);
 AZOS_STATIC_ASSERT(((WORLD_REBOOT_DELAY_MS) >= 1u) && ((WORLD_REBOOT_DELAY_MS) <= 5000u), prm_WORLD_REBOOT_DELAY_MS);
 AZOS_STATIC_ASSERT((WORLD_RNG_SEED) >= 1u, prm_WORLD_RNG_SEED);

@@ -18,7 +18,8 @@ AZOS_STATIC_ASSERT(ECU_CHANNELS == BP_ECU_CH_PER_ENG, ecu_channels_are_the_bus_c
 AZOS_STATIC_ASSERT(ECU_CAN_BYTES == BP_CAN_DATA_MAX, ecu_payload_is_a_can_payload);
 
 const char *const ecu_host_fault_names[ECUF_COUNT] = { "none", "halt", "n1", "n2", "lever", "xch",
-                                                       "xeng", "bus", "switch", "coil" };
+                                                       "xeng", "bus", "switch", "coil", "rx" };
+const char *const ecu_host_fmu_fault_names[FMUF_COUNT] = { "none", "revstuck", "revheld", "revline" };
 static const char *const k_levels[] = { "INFO", "INFO", "WARN", "ALERT", "ALERT" };
 static const uint8_t k_sts_def[ECU_STS_MSGS] = { (uint8_t)BC_ECU_STS1, (uint8_t)BC_ECU_STS2 };
 
@@ -93,6 +94,7 @@ static void inputs(world_t *w, uint8_t e, uint8_t c)
     din |= healthy_out(p) ? ECU_DIN_PARTNER_OK : 0u;
     din |= (e != 0u) ? ECU_DIN_ENG2 : 0u;
     din |= (c != 0u) ? ECU_DIN_CHB : 0u;
+    din |= ecu_host_lamp_line(w, e) ? ECU_DIN_REV : 0u;
     io->din = (uint8_t)din;
     io->fmv = (float)w->ecu.fmv[e];
     io->coil_fb = drives(u) ? io->coil : 0.0f;
@@ -116,18 +118,76 @@ static void restart(world_t *w, uint8_t e, uint8_t c)
     u->wdg_same = 0u;
     u->wdg_last = u->io.wdg;
     u->mode_seen = u->ecu.mode;
+    if (w->ecu.tested[e] && !u->booted) {
+        /* a simulator start with the engine running stands for a start done on the ground: the
+           reversion test of that start has passed */
+        u->ecu.rev.passed = true;
+        u->ecu.rev.due = false;
+    }
+    u->booted = true;
 }
 
 void ecu_host_init(world_t *w)
 {
     memset(&w->ecu, 0, sizeof(w->ecu));
+    w->ecu.authority = true; /* the units drive the fuel metering units */
+}
+
+bool ecu_host_lamp_line(const world_t *w, uint8_t e)
+{
+    return e < HAL_ENGINES && w->ecu.rev[e] && w->ecu.fmu_fault[e] != (uint8_t)FMUF_LINE;
+}
+
+/** The engine annunciator: the FUEL REV lamp from the position switch, the ECU lamp from the
+    caution discretes, and its input of MASTER CAUTION. While a channel of the unit holds its TEST
+    discrete, on the ground, for at most ECUH_TEST_HOLD_MS, the FUEL REV lamp does not light
+    MASTER CAUTION. */
+static void annunciator(world_t *w)
+{
+    uint8_t e, c;
+    bool mc = false;
+    for (e = 0; e < HAL_ENGINES; e++) {
+        ecu_lamps_t *l = &w->ecu.lamp[e];
+        bool rev = ecu_host_lamp_line(w, e);
+        bool ecu = false, test = false;
+        for (c = 0; c < ECU_CHANNELS; c++) {
+            const ecu_chan_t *u = &w->ecu.ch[e][c];
+            ecu = ecu || (alive(u) && (u->io.dout & ECU_DOUT_CAUTION) != 0u);
+            test = test || (alive(u) && (u->io.dout & ECU_DOUT_TEST) != 0u);
+        }
+        l->test_us = test ? (l->test_us + WORLD_STEP_US) : 0u;
+        l->test = test;
+        l->hold = test && w->heli.wow && l->test_us <= ECUH_TEST_HOLD_MS * PHYS_US_PER_MS;
+        if (rev != l->fuel_rev) {
+            world_event(w, rev && !l->hold ? "WARN" : "INFO", "ENG %u FUEL REV lamp %s%s", (unsigned)(e + 1u),
+                        rev ? "on" : "off", rev && l->hold ? " (reversion test)" : "");
+        }
+        if (ecu != l->ecu) {
+            world_event(w, ecu ? "WARN" : "INFO", "ENG %u ECU lamp %s", (unsigned)(e + 1u), ecu ? "on" : "off");
+        }
+        l->fuel_rev = rev;
+        l->ecu = ecu;
+        mc = mc || (rev && !l->hold) || ecu;
+        if (w->ecu.rev[e] && w->heli.wow && w->heli.eng[e].n1 < w->ecu.n1_min[e]) {
+            w->ecu.n1_min[e] = w->heli.eng[e].n1;
+        } else if (!w->ecu.rev[e]) {
+            w->ecu.n1_min[e] = w->heli.eng[e].n1;
+        } else {
+            /* kept */
+        }
+    }
+    w->ecu.master_caution = mc;
 }
 
 void ecu_host_start(world_t *w)
 {
     bool authority = w->ecu.authority;
+    uint8_t e;
     ecu_host_init(w);
     w->ecu.authority = authority; /* a configuration of the simulator, kept across starts */
+    for (e = 0; e < HAL_ENGINES; e++) {
+        w->ecu.tested[e] = w->heli.eng[e].lit;
+    }
 }
 
 /** New fault records and mode changes of a channel as events. */
@@ -293,6 +353,7 @@ void ecu_host_step(world_t *w)
         links(w);
         selection(w);
     }
+    annunciator(w);
 }
 
 void ecu_host_sup(world_t *w, uint8_t lane, uint8_t eng, uint32_t id, uint8_t dlc, const uint8_t *data)
@@ -303,7 +364,7 @@ void ecu_host_sup(world_t *w, uint8_t lane, uint8_t eng, uint32_t id, uint8_t dl
     }
     for (c = 0; c < ECU_CHANNELS; c++) {
         ecu_chan_t *u = &w->ecu.ch[eng][c];
-        if (alive(u) && u->fault != (uint8_t)ECUF_BUS) {
+        if (alive(u) && u->fault != (uint8_t)ECUF_BUS && u->fault != (uint8_t)ECUF_RX) {
             u->io.sup_id[lane] = id;
             u->io.sup_dlc[lane] = dlc;
             memcpy(u->io.sup[lane], data, sizeof(u->io.sup[lane]));
@@ -360,6 +421,7 @@ void ecu_host_fault_clear(world_t *w)
             }
             u->fault = (uint8_t)ECUF_NONE;
         }
+        w->ecu.fmu_fault[e] = (uint8_t)FMUF_NONE;
     }
 }
 
@@ -390,15 +452,28 @@ bool ecu_host_command(world_t *w, char **tok, int n, int first)
 {
     int e0, e1, c0, c1, e, c, k;
     if (first != 0) {
-        /* fault ecu <1|2|all> <A|B|both> <halt|n1|n2|lever|xch|xeng|bus|switch|coil|none> */
+        /* fault ecu <1|2|all> <A|B|both> <halt|n1|n2|lever|xch|xeng|bus|switch|coil|rx|revstuck|revheld|revline|none> */
         if (n != CMD_WORDS_3ARG) return false;
         if (!range_of(tok[CMD_ARG1], "1", "2", "all", &e0, &e1)) return false;
         if (!range_of(tok[CMD_ARG2], "A", "B", "both", &c0, &c1) &&
             !range_of(tok[CMD_ARG2], "a", "b", "both", &c0, &c1)) return false;
+        for (k = 1; k < FMUF_COUNT; k++) {
+            if (strcmp(tok[CMD_ARG3], ecu_host_fmu_fault_names[k]) == 0) {
+                /* a failure of the engine's fuel metering unit: the channel argument is not used */
+                for (e = e0; e <= e1; e++) {
+                    w->ecu.fmu_fault[e] = (uint8_t)k;
+                    world_event(w, "WARN", "Injected: ENG %d fuel metering unit %s", e + 1, tok[CMD_ARG3]);
+                }
+                return true;
+            }
+        }
         for (k = 0; k < ECUF_COUNT; k++) {
             if (strcmp(tok[CMD_ARG3], ecu_host_fault_names[k]) == 0) break;
         }
         if (k == ECUF_COUNT) return false;
+        for (e = e0; k == ECUF_NONE && e <= e1; e++) {
+            w->ecu.fmu_fault[e] = (uint8_t)FMUF_NONE;
+        }
         for (e = e0; e <= e1; e++) {
             for (c = c0; c <= c1; c++) {
                 ecu_chan_t *u = &w->ecu.ch[e][c];
