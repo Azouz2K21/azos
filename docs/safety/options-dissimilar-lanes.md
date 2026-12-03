@@ -18,7 +18,7 @@ This note says what each choice buys, what it does not, and what it costs in thi
 
 ## Where the project stands
 
-- Of the <!--n:loc_lanes sp-->32 055<!--/n--> lines of airborne software of a lane (kernel, port, HAL drivers and flight
+- Of the <!--n:loc_lanes sp-->32 064<!--/n--> lines of airborne software of a lane (kernel, port, HAL drivers and flight
   software, without the generated headers), only the control laws differ between the lanes:
   <!--n:loc_laws sp-->1 335<!--/n--> lines, <!--n:pct_laws-->4.2<!--/n--> % (978 lines before the envelope of the normal law). The other <!--n:pct_common-->95.8<!--/n--> % is the same in all three.
 - The backup control unit ([backup-fcs.md](../design/backup-fcs.md): <!--n:loc_backup sp-->1 256<!--/n--> lines of its own,
