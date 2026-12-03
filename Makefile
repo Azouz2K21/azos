@@ -15,7 +15,7 @@
 #   make nosdl      build and run the unit tests with SDL3 switched off (build/nosdl)
 #   make glossary   regenerate docs/design/glossary.md from the sources
 #   make params     regenerate the parameter headers and fault catalogues from params/ and faults/,
-#                   and the alert advice table from advice/
+#                   the alert advice table from advice/ and the robustness table from robustness/
 #   make params-check  check them (in step with the databases, in range, unique; every crew alert
 #                   has its advice) (CI)
 #   make clean
@@ -204,6 +204,7 @@ params:
 	$(PYTHON) tools/gen_params.py
 	$(PYTHON) tools/gen_func_names.py
 	$(PYTHON) tools/gen_advice.py
+	$(PYTHON) tools/gen_robustness.py
 
 params-check:
 	$(PYTHON) tools/gen_faults.py --check
@@ -211,6 +212,7 @@ params-check:
 	$(PYTHON) tools/gen_func_names.py --check
 	$(PYTHON) tools/gen_aural.py --check
 	$(PYTHON) tools/gen_advice.py --check
+	$(PYTHON) tools/gen_robustness.py --check
 	$(PYTHON) tests/tools/test_data_tools.py
 
 # The simulator and the unit tests with SDL3 switched off, as CI and the WSL build see them.

@@ -37,6 +37,7 @@ import gen_advice  # noqa: E402
 import gen_faults  # noqa: E402
 import gen_func_names  # noqa: E402
 import gen_params  # noqa: E402
+import gen_robustness  # noqa: E402
 import import_faults  # noqa: E402
 import import_params  # noqa: E402
 
@@ -741,6 +742,122 @@ void fcs_proc_cbit(fcs_p2_t *p2)
         rc, out = run(gen_func_names.main, ["--check"])
         self.assertEqual(rc, 1, out)
         self.assertIn("out of date", out)
+
+
+class GenRobustnessTests(TempRepo):
+    """The robustness table: generated from robustness/*.ini and checked against the code."""
+
+    DEMO_C = """#include "demo_params.h"
+void check(void)
+{
+    /* DEMO_GAIN is named only in this comment */
+    if (n > DEMO_TICKS) { report(DEMO_FLT_A); }
+    report(DEMO_FLT_B);
+}
+"""
+    TEST_C = """static void t_demo(void)
+{
+    expect(DEMO_FLT_A);
+}
+
+static void t_other(void)
+{
+}
+"""
+    ITEMS = """[group: Demo]
+
+[DEMO_MONITOR]
+kind      = monitor
+faults    = DEMO_FLT_*
+inputs    = HAL_BTN_X
+source    = The demo check (demo.c check())
+debounce  = more than {DEMO_TICKS} in a row
+hysteresis = none
+latch     = none
+stale     = none
+chatter   = none
+powerup   = clear
+failure   = fail passive
+tests     = t_other
+status    = ok
+"""
+
+    def setUp(self):
+        TempRepo.setUp(self)
+        self.write("params/demo.ini", PARAMS)
+        self.write("faults/demo.ini", FAULTS)
+        self.write("apps/demo/demo.c", self.DEMO_C)
+        self.write("tests/unit/test_demo.c", self.TEST_C)
+        self.write(gen_robustness.HAL_H, "enum { HAL_BTN_X = 1 };\n")
+        self.write(gen_robustness.DOC, "# Robustness\n\n<!-- BEGIN GENERATED: robustness-table (x) -->\n"
+                   "<!-- END GENERATED: robustness-table -->\n")
+
+    def gen(self, text, argv=()):
+        self.write("robustness/demo.ini", text)
+        return run(gen_robustness.main, list(argv))
+
+    def test_generates_the_table_and_checks_it(self):
+        rc, out = self.gen(self.ITEMS)
+        self.assertEqual(rc, 0, out)
+        doc = self.read(gen_robustness.DOC)
+        # the value of the parameter is written into the row; the requirement and the test using the
+        # fault codes are added to those named; an unusable requirement ('?') is not
+        self.assertIn("more than DEMO_TICKS = 10 ticks in a row", doc)
+        self.assertIn("| HLR-AZOS-061 | t_other t_demo |", doc)
+        self.assertIn("demo 1, 2", doc)
+        self.assertIn("1 item: 0 discrete inputs, 0 analog validity checks, 1 monitor, 0 functions; "
+                      "2 fault codes of 1 catalogue covered.", doc)
+        self.assertIn("| `DEMO_TICKS` | 10 | ticks |", doc)
+        rc, out = self.gen(self.ITEMS, ["--check"])
+        self.assertEqual(rc, 0, out)
+        # the parameter changes: the table is out of date
+        self.write("params/demo.ini", PARAMS.replace("value     = 10", "value     = 12"))
+        rc, out = self.gen(self.ITEMS, ["--check"])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("out of date", out)
+
+    def test_a_row_cannot_quote_what_the_code_does_not_use(self):
+        # a parameter the code of the item never uses (only in a comment), and one that does not exist
+        rc, out = self.gen(self.ITEMS.replace("hysteresis = none", "hysteresis = {DEMO_GAIN} and {DEMO_NONE}"))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("{DEMO_GAIN} is used neither where the item's faults are raised", out)
+        self.assertIn("{DEMO_NONE} is not a parameter of params/*.ini", out)
+
+    def test_every_fault_and_button_is_covered(self):
+        rc, out = self.gen(self.ITEMS.replace("DEMO_FLT_*", "DEMO_FLT_A").replace("inputs    = HAL_BTN_X\n", ""))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("fault DEMO_FLT_B (faults/demo.ini) is in no item of robustness/", out)
+        self.assertIn("push button HAL_BTN_X (hal/include/hal.h) is in no item's 'inputs'", out)
+        rc, out = self.gen(self.ITEMS.replace("DEMO_FLT_*", "DEMO_FLT_* NOPE_*"))
+        self.assertIn("'NOPE_*' matches no fault code", out)
+
+    def test_names_must_exist_and_statuses_need_a_note(self):
+        bad = (self.ITEMS.replace("tests     = t_other", "tests     = t_gone\nhlr       = HLR-AZOS-999")
+               .replace("inputs    = HAL_BTN_X", "inputs    = HAL_BTN_X no_such_input")
+               .replace("status    = ok", "status    = fixed\nfoo       = 1"))
+        rc, out = self.gen(bad)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("test t_gone is not a test function in tests/", out)
+        self.assertIn("requirement HLR-AZOS-999 does not exist", out)
+        self.assertIn("input no_such_input is not an identifier of the flight sources", out)
+        self.assertIn("a fixed item says what was done or why in 'note'", out)
+        self.assertIn("unknown key 'foo'", out)
+
+    def test_frames_macros_are_shown_as_times(self):
+        params = {}
+        for name, value, unit in (("A", "FCS_FRAMES(100u)", "frames"), ("B", "FCS_HALF_FRAMES(T)", "frames"),
+                                  ("T", "200", "ms")):
+            params[name] = db.Section("item", name, 1)
+            params[name].keys["value"] = value
+            params[name].keys["unit"] = unit
+        self.assertEqual(gen_robustness.shown("A", params), "100 ms (160 Hz frames)")
+        self.assertEqual(gen_robustness.shown("B", params), "200 ms (80 Hz frames)")
+        self.assertEqual(gen_robustness.shown("T", params), "200 ms")
+
+    def test_the_repository_table_is_in_step(self):
+        db.ROOT = self.old_root
+        rc, out = run(gen_robustness.main, ["--check"])
+        self.assertEqual(rc, 0, out)
 
 
 class RulesTests(unittest.TestCase):

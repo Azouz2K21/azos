@@ -306,18 +306,22 @@ the LLR.
 | [HLR-FCS-278](SRS-HLR.md#hlr-fcs-278-electrical-telemetry) | Electrical telemetry | D | 11 | 9 | 2 |
 | [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies) | Lanes while the backup control unit flies | A | 48 | 30 | 3 |
 | [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability) | Backup availability | B | 42 | 28 | 2 |
-| [HLR-BCU-001](SRS-HLR.md#hlr-bcu-001-independent-software) | Independent software | A | 2 | 2 | 2 |
+| [HLR-BCU-001](SRS-HLR.md#hlr-bcu-001-independent-software) | Independent software | A | 3 | 3 | 2 |
 | [HLR-BCU-002](SRS-HLR.md#hlr-bcu-002-frame) | Frame | A | 1 | 1 | 2 |
-| [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors) | Own sensors | A | 2 | 2 | 3 |
+| [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors) | Own sensors | A | 6 | 6 | 3 |
 | [HLR-BCU-004](SRS-HLR.md#hlr-bcu-004-direct-law-with-rate-damping) | Direct law with rate damping | A | 4 | 4 | 6 |
 | [HLR-BCU-005](SRS-HLR.md#hlr-bcu-005-servo-mixing) | Servo mixing | A | 4 | 4 | 2 |
 | [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link) | Backup link | A | 13 | 13 | 3 |
-| [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement) | Automatic engagement | A | 9 | 9 | 6 |
-| [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch) | Engagement by the guarded switch | A | 4 | 4 | 6 |
-| [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground) | Latch and reset on the ground | A | 4 | 4 | 5 |
-| [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step) | Trim and engagement without a step | A | 3 | 3 | 7 |
+| [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement) | Automatic engagement | A | 12 | 12 | 7 |
+| [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch) | Engagement by the guarded switch | A | 7 | 7 | 6 |
+| [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground) | Latch and reset on the ground | A | 7 | 7 | 6 |
+| [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step) | Trim and engagement without a step | A | 4 | 4 | 8 |
 | [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records) | Fault records | A | 7 | 7 | 1 |
 | [HLR-BCU-012](SRS-HLR.md#hlr-bcu-012-annunciation) | Annunciation | A | 2 | 2 | 3 |
+| [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit) | Discrete inputs of the unit | A | 10 | 10 | 1 |
+| [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation) | Sensor and link confirmation | A | 12 | 12 | 3 |
+| [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back) | Hand-back read-back | A | 8 | 8 | 1 |
+| [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart) | Engagement kept through a restart | A | 9 | 9 | 1 |
 | [HLR-VIS-001](SRS-HLR.md#hlr-vis-001-vision-computer-configuration) | Vision computer configuration | C | 10 | 0 | 2 |
 | [HLR-VIS-002](SRS-HLR.md#hlr-vis-002-picture-work-in-bounded-releases) | Picture work in bounded releases | C | 5 | 2 | 1 |
 | [HLR-VIS-003](SRS-HLR.md#hlr-vis-003-navigation-at-the-exposure) | Navigation at the exposure | C | 7 | 3 | 1 |
@@ -6383,20 +6387,21 @@ Tests naming this HLR: [`s_unit_failures`](../../tests/scenarios/test_backup_sce
 
 ### HLR-BCU-001 Independent software
 
-Tests naming this HLR: [`s_power`](../../tests/scenarios/test_backup_scenarios.c#L817), [`t_independent`](../../tests/unit/test_bcu.c#L729)
+Tests naming this HLR: [`s_power`](../../tests/scenarios/test_backup_scenarios.c#L817), [`t_independent`](../../tests/unit/test_bcu.c#L975)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-INI-001](SDD-LLR.md#llr-bcu-ini-001) | [`bcu_init`](../../apps/backup/bcu.c#L574) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L531) |
-| [LLR-BCU-STP-001](SDD-LLR.md#llr-bcu-stp-001) | [`bcu_step`](../../apps/backup/bcu.c#L600) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
+| [LLR-BCU-INI-001](SDD-LLR.md#llr-bcu-ini-001) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L765) |
+| [LLR-BCU-INI-002](SDD-LLR.md#llr-bcu-ini-002) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-STP-001](SDD-LLR.md#llr-bcu-stp-001) | [`bcu_step`](../../apps/backup/bcu.c#L833) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
 
 ### HLR-BCU-002 Frame
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`t_engage_auto`](../../tests/unit/test_bcu.c#L528)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-STP-001](SDD-LLR.md#llr-bcu-stp-001) | [`bcu_step`](../../apps/backup/bcu.c#L600) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
+| [LLR-BCU-STP-001](SDD-LLR.md#llr-bcu-stp-001) | [`bcu_step`](../../apps/backup/bcu.c#L833) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
 
 ### HLR-BCU-003 Own sensors
 
@@ -6404,19 +6409,23 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-SEN-001](SDD-LLR.md#llr-bcu-sen-001) | [`sensors`](../../apps/backup/bcu.c#L220) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268) |
-| [LLR-BCU-SEN-002](SDD-LLR.md#llr-bcu-sen-002) | [`sensors`](../../apps/backup/bcu.c#L220) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268) |
+| [LLR-BCU-SEN-001](SDD-LLR.md#llr-bcu-sen-001) | [`gyros`](../../apps/backup/bcu.c#L284) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268) |
+| [LLR-BCU-SEN-002](SDD-LLR.md#llr-bcu-sen-002) | [`inceptors`](../../apps/backup/bcu.c#L349) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268) |
+| [LLR-BCU-SEN-003](SDD-LLR.md#llr-bcu-sen-003) | [`stale_count`](../../apps/backup/bcu.c#L253) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268) |
+| [LLR-BCU-SEN-004](SDD-LLR.md#llr-bcu-sen-004) | [`gyros`](../../apps/backup/bcu.c#L284) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_glitches`](../../tests/unit/test_bcu.c#L375) |
+| [LLR-BCU-SEN-005](SDD-LLR.md#llr-bcu-sen-005) | [`gyros`](../../apps/backup/bcu.c#L284) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_glitches`](../../tests/unit/test_bcu.c#L375) |
+| [LLR-BCU-SEN-006](SDD-LLR.md#llr-bcu-sen-006) | [`inceptors`](../../apps/backup/bcu.c#L349) (bcu.c) | [`t_glitches`](../../tests/unit/test_bcu.c#L375) |
 
 ### HLR-BCU-004 Direct law with rate damping
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_how_it_flies`](../../tests/scenarios/test_backup_scenarios.c#L878), [`s_slower_pilot`](../../tests/scenarios/test_backup_scenarios.c#L914), [`t_law`](../../tests/unit/test_bcu.c#L161), [`t_trim`](../../tests/unit/test_bcu.c#L531)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_how_it_flies`](../../tests/scenarios/test_backup_scenarios.c#L878), [`s_slower_pilot`](../../tests/scenarios/test_backup_scenarios.c#L914), [`t_law`](../../tests/unit/test_bcu.c#L161), [`t_trim`](../../tests/unit/test_bcu.c#L765)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-BCU-LAW-001](SDD-LLR.md#llr-bcu-law-001) | [`limit`](../../apps/backup/bcu.c#L129) (bcu.c) | [`t_law`](../../tests/unit/test_bcu.c#L161) |
 | [LLR-BCU-LAW-002](SDD-LLR.md#llr-bcu-law-002) | [`bcu_law`](../../apps/backup/bcu.c#L152) (bcu.c) | [`t_law`](../../tests/unit/test_bcu.c#L161) |
-| [LLR-BCU-LAW-005](SDD-LLR.md#llr-bcu-law-005) | [`law`](../../apps/backup/bcu.c#L504) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L531) |
-| [LLR-BCU-LAW-006](SDD-LLR.md#llr-bcu-law-006) | [`law`](../../apps/backup/bcu.c#L504) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L531) |
+| [LLR-BCU-LAW-005](SDD-LLR.md#llr-bcu-law-005) | [`law`](../../apps/backup/bcu.c#L710) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723), [`t_trim`](../../tests/unit/test_bcu.c#L765) |
+| [LLR-BCU-LAW-006](SDD-LLR.md#llr-bcu-law-006) | [`law`](../../apps/backup/bcu.c#L710) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L765) |
 
 ### HLR-BCU-005 Servo mixing
 
@@ -6426,12 +6435,12 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 |---|---|---|
 | [LLR-BCU-LAW-003](SDD-LLR.md#llr-bcu-law-003) | [`bcu_mix`](../../apps/backup/bcu.c#L170) (bcu.c) | [`t_mix`](../../tests/unit/test_bcu.c#L210) |
 | [LLR-BCU-LAW-004](SDD-LLR.md#llr-bcu-law-004) | [`bcu_unmix`](../../apps/backup/bcu.c#L193) (bcu.c) | [`t_mix`](../../tests/unit/test_bcu.c#L210) |
-| [LLR-BCU-LAW-005](SDD-LLR.md#llr-bcu-law-005) | [`law`](../../apps/backup/bcu.c#L504) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L531) |
-| [LLR-BCU-LAW-006](SDD-LLR.md#llr-bcu-law-006) | [`law`](../../apps/backup/bcu.c#L504) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L531) |
+| [LLR-BCU-LAW-005](SDD-LLR.md#llr-bcu-law-005) | [`law`](../../apps/backup/bcu.c#L710) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723), [`t_trim`](../../tests/unit/test_bcu.c#L765) |
+| [LLR-BCU-LAW-006](SDD-LLR.md#llr-bcu-law-006) | [`law`](../../apps/backup/bcu.c#L710) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L765) |
 
 ### HLR-BCU-006 Backup link
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`t_link`](../../tests/unit/test_bcu.c#L91), [`t_link_in`](../../tests/unit/test_bcu.c#L350)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`t_link`](../../tests/unit/test_bcu.c#L91), [`t_link_in`](../../tests/unit/test_bcu.c#L473)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6442,83 +6451,160 @@ Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenar
 | [LLR-BCU-LNK-005](SDD-LLR.md#llr-bcu-lnk-005) | [`bcu_link_cmd_decode`](../../apps/backup/bcu_link.c#L88) (bcu_link.c) | [`t_link`](../../tests/unit/test_bcu.c#L91) |
 | [LLR-BCU-LNK-006](SDD-LLR.md#llr-bcu-lnk-006) | [`bcu_link_sts_encode`](../../apps/backup/bcu_link.c#L110) (bcu_link.c) | [`t_link`](../../tests/unit/test_bcu.c#L91) |
 | [LLR-BCU-LNK-007](SDD-LLR.md#llr-bcu-lnk-007) | [`bcu_link_sts_decode`](../../apps/backup/bcu_link.c#L129) (bcu_link.c) | [`t_link`](../../tests/unit/test_bcu.c#L91) |
-| [LLR-BCU-LNK-010](SDD-LLR.md#llr-bcu-lnk-010) | [`mid_pos`](../../apps/backup/bcu.c#L282) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L350) |
-| [LLR-BCU-LNK-011](SDD-LLR.md#llr-bcu-lnk-011) | [`link_in`](../../apps/backup/bcu.c#L325) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L350) |
-| [LLR-BCU-LNK-012](SDD-LLR.md#llr-bcu-lnk-012) | [`link_in`](../../apps/backup/bcu.c#L325) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L350), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
-| [LLR-BCU-LNK-013](SDD-LLR.md#llr-bcu-lnk-013) | [`link_in`](../../apps/backup/bcu.c#L325) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L350) |
-| [LLR-BCU-OUT-001](SDD-LLR.md#llr-bcu-out-001) | [`outputs`](../../apps/backup/bcu.c#L534) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
-| [LLR-BCU-OUT-002](SDD-LLR.md#llr-bcu-out-002) | [`outputs`](../../apps/backup/bcu.c#L534) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
+| [LLR-BCU-LNK-010](SDD-LLR.md#llr-bcu-lnk-010) | [`mid_pos`](../../apps/backup/bcu.c#L402) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L473) |
+| [LLR-BCU-LNK-011](SDD-LLR.md#llr-bcu-lnk-011) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_glitches`](../../tests/unit/test_bcu.c#L375), [`t_link_in`](../../tests/unit/test_bcu.c#L473) |
+| [LLR-BCU-LNK-012](SDD-LLR.md#llr-bcu-lnk-012) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L473), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-LNK-013](SDD-LLR.md#llr-bcu-lnk-013) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L473) |
+| [LLR-BCU-OUT-001](SDD-LLR.md#llr-bcu-out-001) | [`outputs`](../../apps/backup/bcu.c#L745) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-OUT-002](SDD-LLR.md#llr-bcu-out-002) | [`outputs`](../../apps/backup/bcu.c#L745) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_discretes`](../../tests/unit/test_bcu.c#L655), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
 
 ### HLR-BCU-007 Automatic engagement
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L663), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L690), [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1035), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L663), [`s_no_lane`](../../tests/scenarios/test_backup_scenarios.c#L690), [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1035), [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_discretes`](../../tests/unit/test_bcu.c#L655)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-ENG-001](SDD-LLR.md#llr-bcu-eng-001) | [`count`](../../apps/backup/bcu.c#L411) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
-| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
-| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478) |
-| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478) |
-| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
-| [LLR-BCU-LNK-011](SDD-LLR.md#llr-bcu-lnk-011) | [`link_in`](../../apps/backup/bcu.c#L325) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L350) |
-| [LLR-BCU-LNK-012](SDD-LLR.md#llr-bcu-lnk-012) | [`link_in`](../../apps/backup/bcu.c#L325) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L350), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
-| [LLR-BCU-LNK-013](SDD-LLR.md#llr-bcu-lnk-013) | [`link_in`](../../apps/backup/bcu.c#L325) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L350) |
-| [LLR-BCU-STP-002](SDD-LLR.md#llr-bcu-stp-002) | [`bcu_engaged`](../../apps/backup/bcu.c#L623) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
+| [LLR-BCU-ENG-001](SDD-LLR.md#llr-bcu-eng-001) | [`count`](../../apps/backup/bcu.c#L536) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-ENG-006](SDD-LLR.md#llr-bcu-eng-006) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-007](SDD-LLR.md#llr-bcu-eng-007) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-ENG-009](SDD-LLR.md#llr-bcu-eng-009) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-LNK-011](SDD-LLR.md#llr-bcu-lnk-011) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_glitches`](../../tests/unit/test_bcu.c#L375), [`t_link_in`](../../tests/unit/test_bcu.c#L473) |
+| [LLR-BCU-LNK-012](SDD-LLR.md#llr-bcu-lnk-012) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L473), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-LNK-013](SDD-LLR.md#llr-bcu-lnk-013) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L473) |
+| [LLR-BCU-STP-002](SDD-LLR.md#llr-bcu-stp-002) | [`bcu_engaged`](../../apps/backup/bcu.c#L857) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
 
 ### HLR-BCU-008 Engagement by the guarded switch
 
-Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_runaway_cruise`](../../tests/scenarios/test_backup_scenarios.c#L618), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L663), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L772), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
+Tests naming this HLR: [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_runaway_cruise`](../../tests/scenarios/test_backup_scenarios.c#L618), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L663), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L772), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
-| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478) |
-| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478) |
-| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
+| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-ENG-006](SDD-LLR.md#llr-bcu-eng-006) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-007](SDD-LLR.md#llr-bcu-eng-007) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-ENG-009](SDD-LLR.md#llr-bcu-eng-009) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
 
 ### HLR-BCU-009 Latch and reset on the ground
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L772), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_switch_and_reset`](../../tests/scenarios/test_backup_scenarios.c#L772), [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
-| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478) |
-| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478) |
-| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L441) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
+| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-ENG-006](SDD-LLR.md#llr-bcu-eng-006) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-007](SDD-LLR.md#llr-bcu-eng-007) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-ENG-009](SDD-LLR.md#llr-bcu-eng-009) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
 
 ### HLR-BCU-010 Trim and engagement without a step
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_runaway_cruise`](../../tests/scenarios/test_backup_scenarios.c#L618), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L663), [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_trim`](../../tests/unit/test_bcu.c#L531)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_freeze_cruise`](../../tests/scenarios/test_backup_scenarios.c#L544), [`s_halt_approach`](../../tests/scenarios/test_backup_scenarios.c#L595), [`s_runaway_cruise`](../../tests/scenarios/test_backup_scenarios.c#L618), [`s_transients`](../../tests/scenarios/test_backup_scenarios.c#L663), [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_resume`](../../tests/unit/test_bcu.c#L723), [`t_trim`](../../tests/unit/test_bcu.c#L765)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-INI-001](SDD-LLR.md#llr-bcu-ini-001) | [`bcu_init`](../../apps/backup/bcu.c#L574) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L531) |
-| [LLR-BCU-LAW-005](SDD-LLR.md#llr-bcu-law-005) | [`law`](../../apps/backup/bcu.c#L504) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L531) |
-| [LLR-BCU-LAW-006](SDD-LLR.md#llr-bcu-law-006) | [`law`](../../apps/backup/bcu.c#L504) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L531) |
+| [LLR-BCU-INI-001](SDD-LLR.md#llr-bcu-ini-001) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L765) |
+| [LLR-BCU-INI-002](SDD-LLR.md#llr-bcu-ini-002) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-LAW-005](SDD-LLR.md#llr-bcu-law-005) | [`law`](../../apps/backup/bcu.c#L710) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723), [`t_trim`](../../tests/unit/test_bcu.c#L765) |
+| [LLR-BCU-LAW-006](SDD-LLR.md#llr-bcu-law-006) | [`law`](../../apps/backup/bcu.c#L710) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L765) |
 
 ### HLR-BCU-011 Fault records
 
-Tests naming this HLR: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
+Tests naming this HLR: [`t_fault_log`](../../tests/unit/test_bcu.c#L816)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-CAT-001](SDD-LLR.md#llr-bcu-cat-001) | [`BCU_FAULTS`](../../apps/backup/bcu_faults.h#L78) (bcu_faults.h) | [`t_fault_log`](../../tests/unit/test_bcu.c#L582) |
-| [LLR-BCU-FLT-001](SDD-LLR.md#llr-bcu-flt-001) | [`fault_def`](../../apps/backup/bcu.c#L33) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L582) |
-| [LLR-BCU-FLT-002](SDD-LLR.md#llr-bcu-flt-002) | [`bcu_fault_severity`](../../apps/backup/bcu.c#L52) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L582) |
-| [LLR-BCU-FLT-003](SDD-LLR.md#llr-bcu-flt-003) | [`bcu_fault_text`](../../apps/backup/bcu.c#L65) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L582) |
-| [LLR-BCU-FLT-004](SDD-LLR.md#llr-bcu-flt-004) | [`bcu_fault`](../../apps/backup/bcu.c#L83) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L582) |
-| [LLR-BCU-FLT-005](SDD-LLR.md#llr-bcu-flt-005) | [`bcu_fault`](../../apps/backup/bcu.c#L83) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L582) |
-| [LLR-BCU-FLT-006](SDD-LLR.md#llr-bcu-flt-006) | [`bcu_fault_active`](../../apps/backup/bcu.c#L118) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L582) |
+| [LLR-BCU-CAT-001](SDD-LLR.md#llr-bcu-cat-001) | [`BCU_FAULTS`](../../apps/backup/bcu_faults.h#L100) (bcu_faults.h) | [`t_fault_log`](../../tests/unit/test_bcu.c#L816) |
+| [LLR-BCU-FLT-001](SDD-LLR.md#llr-bcu-flt-001) | [`fault_def`](../../apps/backup/bcu.c#L33) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L816) |
+| [LLR-BCU-FLT-002](SDD-LLR.md#llr-bcu-flt-002) | [`bcu_fault_severity`](../../apps/backup/bcu.c#L52) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L816) |
+| [LLR-BCU-FLT-003](SDD-LLR.md#llr-bcu-flt-003) | [`bcu_fault_text`](../../apps/backup/bcu.c#L65) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L816) |
+| [LLR-BCU-FLT-004](SDD-LLR.md#llr-bcu-flt-004) | [`bcu_fault`](../../apps/backup/bcu.c#L83) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L816) |
+| [LLR-BCU-FLT-005](SDD-LLR.md#llr-bcu-flt-005) | [`bcu_fault`](../../apps/backup/bcu.c#L83) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L816) |
+| [LLR-BCU-FLT-006](SDD-LLR.md#llr-bcu-flt-006) | [`bcu_fault_active`](../../apps/backup/bcu.c#L118) (bcu.c) | [`t_fault_log`](../../tests/unit/test_bcu.c#L816) |
 
 ### HLR-BCU-012 Annunciation
 
-Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L719), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
+Tests naming this HLR: [`s_halt_hover`](../../tests/scenarios/test_backup_scenarios.c#L509), [`s_unit_failures`](../../tests/scenarios/test_backup_scenarios.c#L719), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-BCU-OUT-001](SDD-LLR.md#llr-bcu-out-001) | [`outputs`](../../apps/backup/bcu.c#L534) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406) |
-| [LLR-BCU-OUT-002](SDD-LLR.md#llr-bcu-out-002) | [`outputs`](../../apps/backup/bcu.c#L534) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644) |
+| [LLR-BCU-OUT-001](SDD-LLR.md#llr-bcu-out-001) | [`outputs`](../../apps/backup/bcu.c#L745) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-OUT-002](SDD-LLR.md#llr-bcu-out-002) | [`outputs`](../../apps/backup/bcu.c#L745) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_discretes`](../../tests/unit/test_bcu.c#L655), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+
+### HLR-BCU-013 Discrete inputs of the unit
+
+Tests naming this HLR: [`t_discretes`](../../tests/unit/test_bcu.c#L655)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-BCU-DIN-001](SDD-LLR.md#llr-bcu-din-001) | [`wow_debounce`](../../apps/backup/bcu.c#L555) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-ENG-006](SDD-LLR.md#llr-bcu-eng-006) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-007](SDD-LLR.md#llr-bcu-eng-007) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-ENG-009](SDD-LLR.md#llr-bcu-eng-009) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-INI-001](SDD-LLR.md#llr-bcu-ini-001) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L765) |
+| [LLR-BCU-INI-002](SDD-LLR.md#llr-bcu-ini-002) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+
+### HLR-BCU-014 Sensor and link confirmation
+
+Tests naming this HLR: [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_glitches`](../../tests/unit/test_bcu.c#L375), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-BCU-INI-001](SDD-LLR.md#llr-bcu-ini-001) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L765) |
+| [LLR-BCU-INI-002](SDD-LLR.md#llr-bcu-ini-002) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-LNK-011](SDD-LLR.md#llr-bcu-lnk-011) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_glitches`](../../tests/unit/test_bcu.c#L375), [`t_link_in`](../../tests/unit/test_bcu.c#L473) |
+| [LLR-BCU-LNK-012](SDD-LLR.md#llr-bcu-lnk-012) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L473), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-LNK-013](SDD-LLR.md#llr-bcu-lnk-013) | [`link_in`](../../apps/backup/bcu.c#L448) (bcu.c) | [`t_link_in`](../../tests/unit/test_bcu.c#L473) |
+| [LLR-BCU-ROB-001](SDD-LLR.md#llr-bcu-rob-001) | [`bcu_confirm`](../../apps/backup/bcu.c#L213) (bcu.c) | [`t_glitches`](../../tests/unit/test_bcu.c#L375), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-ROB-002](SDD-LLR.md#llr-bcu-rob-002) | [`mag`](../../apps/backup/bcu.c#L241) (bcu.c) | [`t_glitches`](../../tests/unit/test_bcu.c#L375) |
+| [LLR-BCU-SEN-001](SDD-LLR.md#llr-bcu-sen-001) | [`gyros`](../../apps/backup/bcu.c#L284) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268) |
+| [LLR-BCU-SEN-002](SDD-LLR.md#llr-bcu-sen-002) | [`inceptors`](../../apps/backup/bcu.c#L349) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268) |
+| [LLR-BCU-SEN-004](SDD-LLR.md#llr-bcu-sen-004) | [`gyros`](../../apps/backup/bcu.c#L284) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_glitches`](../../tests/unit/test_bcu.c#L375) |
+| [LLR-BCU-SEN-005](SDD-LLR.md#llr-bcu-sen-005) | [`gyros`](../../apps/backup/bcu.c#L284) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_glitches`](../../tests/unit/test_bcu.c#L375) |
+| [LLR-BCU-SEN-006](SDD-LLR.md#llr-bcu-sen-006) | [`inceptors`](../../apps/backup/bcu.c#L349) (bcu.c) | [`t_glitches`](../../tests/unit/test_bcu.c#L375) |
+
+### HLR-BCU-015 Hand-back read-back
+
+Tests naming this HLR: [`t_discretes`](../../tests/unit/test_bcu.c#L655)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-ENG-006](SDD-LLR.md#llr-bcu-eng-006) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-007](SDD-LLR.md#llr-bcu-eng-007) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-ENG-008](SDD-LLR.md#llr-bcu-eng-008) | [`first_act`](../../apps/backup/bcu.c#L577) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-009](SDD-LLR.md#llr-bcu-eng-009) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+
+### HLR-BCU-016 Engagement kept through a restart
+
+Tests naming this HLR: [`t_resume`](../../tests/unit/test_bcu.c#L723)
+
+| LLR | Function | Verified by |
+|---|---|---|
+| [LLR-BCU-ENG-002](SDD-LLR.md#llr-bcu-eng-002) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528) |
+| [LLR-BCU-ENG-003](SDD-LLR.md#llr-bcu-eng-003) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-004](SDD-LLR.md#llr-bcu-eng-004) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-005](SDD-LLR.md#llr-bcu-eng-005) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878) |
+| [LLR-BCU-ENG-006](SDD-LLR.md#llr-bcu-eng-006) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-ENG-007](SDD-LLR.md#llr-bcu-eng-007) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_resume`](../../tests/unit/test_bcu.c#L723) |
+| [LLR-BCU-ENG-009](SDD-LLR.md#llr-bcu-eng-009) | [`engage`](../../apps/backup/bcu.c#L621) (bcu.c) | [`t_discretes`](../../tests/unit/test_bcu.c#L655) |
+| [LLR-BCU-INI-001](SDD-LLR.md#llr-bcu-ini-001) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_trim`](../../tests/unit/test_bcu.c#L765) |
+| [LLR-BCU-INI-002](SDD-LLR.md#llr-bcu-ini-002) | [`bcu_init`](../../apps/backup/bcu.c#L791) (bcu.c) | [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_resume`](../../tests/unit/test_bcu.c#L723) |
 
 ### HLR-VIS-001 Vision computer configuration
 
