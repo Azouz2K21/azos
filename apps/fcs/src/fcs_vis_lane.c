@@ -19,7 +19,8 @@ AZOS_STATIC_ASSERT((azos_u32)CCDL_CH_VISION < HAL_CCDL_CHANNELS, vision_channel_
  * @brief Read the link and the other lanes, then run the vision step.
  *
  * @llr LLR-FCS-FVS-040 fcs_vis_lane_in shall read this lane's vision link through the HAL (none
- *      when the HAL has no vis_recv) and check it (fcs_vis_link); receive each other lane's
+ *      when the HAL has no vis_recv), with its counts of good and of refused frames, and check it
+ *      (fcs_vis_link); receive each other lane's
  *      message on CCDL channel 2 (none in simplex mode) and take it when it passes
  *      fcs_vis_msg_decode (fcs_vis_peer), a failed check setting the bit of that check in the
  *      rejected-message indication of the lane and channel for FCS_CCDL_REJ_HOLD frames; and run
@@ -35,13 +36,14 @@ void fcs_vis_lane_in(fcs_lane_t *l)
     azos_u8 buf[HAL_CCDL_MAX];
     azos_u16 len = 0u;
     azos_u32 frames = v->rx_frames;
+    azos_u32 refused = v->rx_refused;
     azos_bool got = AZOS_FALSE;
     fcs_vis_nav_t nav;
     azos_u8 j;
     if (l->hal->ops->vis_recv != NULL) {
-        got = l->hal->ops->vis_recv(l->hal->ctx, buf, (azos_u16)sizeof(buf), &len, &frames) == HAL_OK;
+        got = l->hal->ops->vis_recv(l->hal->ctx, buf, (azos_u16)sizeof(buf), &len, &frames, &refused) == HAL_OK;
     }
-    fcs_vis_link(v, got, buf, len, frames);
+    fcs_vis_link(v, got, buf, len, frames, refused);
     for (j = 0u; j < HAL_LANES; j++) {
         v->fresh[j] = AZOS_FALSE;
         if (!l->simplex && (j != l->lane) &&

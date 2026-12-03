@@ -474,6 +474,12 @@
    "words": "height invalid"
   },
   {
+   "clip": "lidar-fail",
+   "text": "LIDAR FAIL",
+   "level": "caution",
+   "words": "lidar fail"
+  },
+  {
    "clip": "eng-1-fuel-rev",
    "text": "ENG 1 FUEL REV",
    "level": "caution",

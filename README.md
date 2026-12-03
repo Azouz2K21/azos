@@ -16,9 +16,9 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->405<!--/n--> high-level and
-<!--n:llr-->1653<!--/n--> low-level requirements; <!--n:cases-->644<!--/n--> test cases, <!--n:cases_unit-->441<!--/n--> unit and <!--n:cases_scn-->203<!--/n--> closed-loop scenarios, <!--n:tagged-->493<!--/n--> of them
-tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1410<!--/n--> of the <!--n:llr-->1653<!--/n--> low-level
+verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->420<!--/n--> high-level and
+<!--n:llr-->1685<!--/n--> low-level requirements; <!--n:cases-->681<!--/n--> test cases, <!--n:cases_unit-->463<!--/n--> unit and <!--n:cases_scn-->218<!--/n--> closed-loop scenarios, <!--n:tagged-->519<!--/n--> of them
+tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1443<!--/n--> of the <!--n:llr-->1685<!--/n--> low-level
 requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -584,7 +584,7 @@ on board, the three lanes on their own and in agreement:
   plus 10 m), whoever is flying, the caution **OBSTACLE** comes on and the stick shaker runs,
   stronger as the aircraft gets closer. With the FMS flying, it stops and hovers.
 - **Limits.** The obstacles known are the uploaded ones and, with the
-  [vision computer](#vision-computer), those the forward cameras find ahead (not at night). At most 32
+  [vision computer](#vision-computer), those the forward cameras and the obstacle lidar find ahead. At most 32
   obstacles and 48 path points. On each leg the planner uses two altitudes: the leg's own and one
   climb over the obstacles; a path needing more is flown round or refused. Planning takes a
   fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
@@ -648,13 +648,24 @@ pictures, and report each obstacle as a box (place, size, top, confidence, ident
 held for 3 pictures and is within 400 m. The report has a counter, the picture's time, a status
 that says whether it can be used (cameras, alignment, navigation, pace) and a CRC.
 
-- **See it.** In the camera window press **VISION ON** (or `vision on`): each reported obstacle
-  gets a box with its identity and range, and a line in the list below the picture. Draw a hidden
-  block or tower ahead (MISSION tab, HIDDEN) to give it something to find.
+- **See it.** The vision computer, its cameras and the obstacle lidar run from the start of the
+  app and whenever you fly freely (a scenario switches them itself; **VISION ON / OFF** in the
+  camera window, or `vision on|off`). Each reported obstacle gets a box with its identity and
+  range, and a line in the list below the picture. Draw a hidden block or tower ahead (MISSION
+  tab, HIDDEN) to give it something to find.
 - **Break it.** `cam fault right shift` (out of alignment), `vision nav 2 hdg 10` (the
   navigation sources disagree), `vision link a off`: the report says NOT VALID and why.
 - **Numbers** (rendered pictures, measured by `make vision-eval`): see
   [docs/design/vision.md](docs/design/vision.md) section 9.
+- **At night: the obstacle lidar.** An eye-safe 1.55 µm scanning lidar under the nose (40° × 24°,
+  10 scans a second with the camera frames) gives the vision computer ranges that do not need
+  light; its echoes go into the same map, so the report and the lanes' use of it are unchanged.
+  The unit fuses both while both are valid, leaves the cameras out once their pictures fail in
+  the dark and the lidar out when fog or rain shortens its reach; LIDAR FAIL tells the crew when it is lost. It also finds 25 mm wires, which the cameras
+  do not. On with the vision computer; `lidar off`, `lidar fault fail|freeze|bloom|blind|bit` to
+  break it. A unit that goes silent, restarts or has every report refused shows VISION FAIL
+  alone; after a restart the lanes hear it again within three reports
+  ([docs/design/night-sensing.md](docs/design/night-sensing.md)).
 
 **The flight computers use the reports** (since pull request #91, HLR-FCS-300 to 311). Each lane
 checks every report (CRC, counter, age, status), the three lanes exchange and vote what they
@@ -888,7 +899,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the <!--n:cases-->644<!--/n--> test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->681<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [docs/design/lane-monitor.md](docs/design/lane-monitor.md).
@@ -1157,9 +1168,15 @@ Each gap of the safety assessment is listed with what is proposed for it in
 
 **Flying and the flight computers**
 
-- **No vision at night.** From about 19:36 in the simulator's light the cameras' pictures fail the
-  vision computer's check and VISION FAIL comes on: only the uploaded obstacles are known then.
-  Night vision is in work.
+- **Night sensing is the lidar alone.** From about 19:36 in the simulator's light the cameras'
+  pictures fail their check and the obstacle lidar looks alone: to about 440 m for a 25 mm wire
+  at night, less in rain and fog (137 m in fog of 300 m, when the lidar is left out and LIDAR FAIL
+  comes). With the lidar off or failed at night, VISION FAIL comes on and only the uploaded
+  obstacles are known. A seen wire is flown over 15 m above it, as any obstacle with a known top;
+  by day the cameras still take steep ground for obstacles (the lidar does not); a vision
+  computer that never sends a frame gives no caution. No radar for heavy weather; the Unreal
+  image generator does not draw wires yet
+  ([night-sensing.md](docs/design/night-sensing.md) section 12).
 - **The cameras look ahead only**, to about 400 m in clear air (330 m in rain). Rain can make
   false obstacles, which cost detours and holds, not safety. Flown by hand, the aircraft is not
   steered round a sensed obstacle; OBSTACLE AHEAD is the cue
@@ -1196,11 +1213,11 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - It runs on a desktop computer through the host port, not on flight hardware: no memory
   protection unit, no worst-case execution time analysis, the same compiler for the lanes and the
   backup (G9). The tools are not qualified and nothing has had an independent review.
-- <!--n:llr_untested-->243<!--/n--> of the <!--n:llr-->1653<!--/n--> low-level requirements are not
+- <!--n:llr_untested-->242<!--/n--> of the <!--n:llr-->1685<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
-- <!--n:params_assumed-->1224<!--/n--> of the <!--n:params-->4610<!--/n--> parameters and the
-  severity of <!--n:faults_assumed-->156<!--/n--> of the <!--n:faults-->446<!--/n--> fault codes are
+- <!--n:params_assumed-->1261<!--/n--> of the <!--n:params-->4716<!--/n--> parameters and the
+  severity of <!--n:faults_assumed-->166<!--/n--> of the <!--n:faults-->456<!--/n--> fault codes are
   assumed: no document gives them ([assumed-data.md](docs/design/assumed-data.md)).
 - The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per
   tile request; AZOS caps it at 900 requests a month, inside Google's free 1,000.
@@ -1371,7 +1388,7 @@ runner): [docs/SETUP.md](docs/SETUP.md).
 
 ```
 make            # unit tests, scenario tests, the vision evaluation and the simulator
-make test       # <!--n:cases_unit-->441<!--/n--> unit test cases and <!--n:cases_scn-->203<!--/n--> closed-loop scenarios (scenarios in parallel)
+make test       # <!--n:cases_unit-->463<!--/n--> unit test cases and <!--n:cases_scn-->218<!--/n--> closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only

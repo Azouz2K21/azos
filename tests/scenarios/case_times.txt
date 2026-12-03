@@ -190,9 +190,18 @@
 0.2	power-up: PBIT passes and all lanes engage
 0.2	BIT: power-up BIT of three healthy lanes
 0.1	maintenance interlocks in flight
-43.6	engine control units: rotor speed with the lanes and with the units, start, OEI, relight
-24.9	engine control units: pre-flight reversion test, lamp without caution, abort, untested advisory
-10.5	backup: landings with both engine control units lost, the metering units on reversion
-7.7	engine control units: reversion test failures, valve stuck, lamp line open, valve not back
-2.7	engine control units: alerts with the lanes alive and silent, both channels lost, IDLE on reversion
-2.4	backup: ENG n ECU folded into BACKUP FCS for no lane heard, shown for a lost channel
+9.9	vision: no report accepted, VISION FAIL alone
+29.2	vision: the unit starts again, sensing back
+86.2	vision missions: a hidden block on the route, night
+84.6	vision missions: a hidden block on the route, clear noon, cameras alone
+104.3	vision missions: a hidden block on the route, rain, cameras alone
+90.1	vision missions: a hidden block on the route, dusk, cameras alone
+69.3	vision missions: a hidden block on the route, rain at night
+49.3	vision missions: an obstacle appearing close ahead on the descent, at night
+2.9	vision missions: too dark for the cameras, the lidar sees
+54.7	vision missions: camera failure in flight, the lidar on
+49.0	vision missions: lidar failure at night
+35.5	vision missions: a wire across the route, night
+48.9	vision missions: a wire across the route, clear noon
+54.9	vision missions: a hilly route at night
+70.0	vision missions: a hilly route at noon

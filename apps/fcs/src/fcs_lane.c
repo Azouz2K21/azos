@@ -347,6 +347,7 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "MON TRIP", CAS_CAUTION },          { "MON FAIL", CAS_CAUTION },
     { "FMS GA STRAIGHT", CAS_CAUTION },
     { "HEIGHT INVALID", CAS_CAUTION },
+    { "LIDAR FAIL", CAS_CAUTION },
     { "ENG 1 FUEL REV", CAS_CAUTION },    { "ENG 2 FUEL REV", CAS_CAUTION },
     { "ENG 1 REV FAIL", CAS_CAUTION },    { "ENG 2 REV FAIL", CAS_CAUTION },
     { "ENG 1 ECU", CAS_CAUTION },         { "ENG 2 ECU", CAS_CAUTION },

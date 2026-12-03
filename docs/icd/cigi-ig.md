@@ -211,7 +211,7 @@ first (the bit pattern split in two).
 | 13 System | 0 | 4 Aural alert | 0 none, 1 warning, 2 caution | 1: alert serial (a new one is a new alert to play), 2: CAS message number, 3: 1 while a warning is unacknowledged, 4: 1 when the IG is the player (unsigned integers) |
 | 13 System | 0 | 5 Menu input | 1 | presses of the controller, counted since the start (unsigned integers): 1 menu (OPTIONS [Menu], and `ig menu`), 2 up, 3 down, 4 select (cross [A]), 5 back (circle [B]), 6: left (low 16 bits) and right (high 16 bits) |
 | 13 System | 0 | 6 Aural text | 1 | the alert's CAS text, 4 ASCII characters a word, the first in the high byte, ending at a zero (at most 24) |
-| 0 Entity | obstacle entity 1000 + k | 20 Obstacle shape (with its entity) | shape: 0 block, 1 cylinder, 2 wall, 3 a channel's roof | 1: half length m (a cylinder's radius), 2: half width m, 3: height m from the entity's altitude to the top (floats); 4: flags: bit 0 it stands on the ground, bit 1 hidden from the flight computers; 5: the obstacle's number (bits 0-15) and its channel group (bits 16-31) |
+| 0 Entity | obstacle entity 1000 + k | 20 Obstacle shape (with its entity) | shape: 0 block, 1 cylinder, 2 wall, 3 a channel's roof, 4 wire | 1: half length m (a cylinder's radius), 2: half width m (a wire's radius), 3: height m from the entity's altitude to the top (floats); 4: flags: bit 0 it stands on the ground, bit 1 hidden from the flight computers; 5: the obstacle's number (bits 0-15) and its channel group (bits 16-31) |
 | 13 System | 0 | 9 Obstacle set (`f % 6 == 3`) | 1 | 1: the set's revision (`status.obstacles.rev`), 2: obstacles in the set (slots 0 .. n-1 are used, the rest not), 3: the obstacle of the flight computers' proximity alert (its number, 0: none), 4: the obstacle hit (0: none), 5: flags: bit 0 the destination is marked (unsigned integers) |
 | 13 System | 0 | 10 Route (`f % 6 == 5`) | 1 when a route is sent (the FMS has a path), 0 none | 1-2: latitude of the reference point deg (double), 3-4: its longitude deg (double), the IG origin's frame; 5: the points' serial (unsigned integer: a new one is a new set of points); 6: points n (bits 0-7), the active point (bits 8-15: the point the FMS flies to, from the one before; to point 0 straight from where the aircraft is, as after a new path), the path state (bits 16-23: 0 off, 1 planning, 2 ready, 3 failed, 4 hold), flags (bits 24-31): bit 0 the FMS is engaged, bit 1 the mission is under way, bit 2 flying the fly-by turn at the point before the active one, bit 3 the points are the last path while a new one is planned (a replan) |
 | 13 System | point k (0 .. n-1) | 11 Route point (as the frames have room) | 1 | 1: latitude deg from the reference point, 2: longitude deg from it (floats), 3: altitude m MSL (float, the IG origin's frame as the ownship's), 4: radius m of the fly-by turn the FMS flies at the point (float, 0: none: an end, another type or a turn it does not round), 5: the waypoint type (bits 0-7: 0 fly-by, 1 fly-over, 2 hover, 3 land), the planner's flags (bits 8-15, `PLN_F_*` of `apps/fcs/include/fcs_plan.h`: bit 0 the start of the path (after a replan, the lead-in point the FMS flies to first), bit 1 a point round an obstacle, bit 2 a point over obstacles (their raised altitude)) and the route waypoint it is or leads to (bits 16-23), 6: the serial of the set |
@@ -692,7 +692,7 @@ by the ground station's 3D view.
 
 **Entities.** Obstacle k of the set (0 to 31, the order of `status.obstacles.list`) is entity
 1000 + k: Entity Control, State 1 Active, no collision detection, no clamping, Entity Type 200 +
-its shape (200 block, 201 cylinder, 202 wall, 203 a channel's roof; a channel's walls are walls),
+its shape (200 block, 201 cylinder, 202 wall, 203 a channel's roof, 204 wire; a channel's walls are walls),
 Latitude and Longitude of its centre, Altitude of its bottom (m above mean sea level, in the IG
 origin's frame as the ownship: `ig origin` moves both), Yaw its heading (true, deg; the long side
 of a block or wall). With it, an entity component Obstacle shape (class 0, component 20, Instance
@@ -700,6 +700,14 @@ ID = the entity) gives the sizes, whether it stands on the ground (its bottom le
 the simulator's ground there) and its number. The destination is entity 1100, Entity Type 210,
 Ground/Ocean Clamp 1 (non-conformal: on the IG's terrain), at the last waypoint of the uploaded
 route when that is a landing, as the obstacle scenarios have it (`status.obstacles.dest`).
+
+**Wires.** A wire (power line, cable: [obstacles.md](../design/obstacles.md), TE-OBS-017) is sent
+as the other obstacles: Entity Type 204, shape 4, its half length along the span, its radius as
+the half width (OBS_WIRE_DIA_M / 2, 12.5 mm by default), the height from its bottom (the top less
+the diameter) to its top, usually not grounded and hidden from the flight computers. **Open:** the
+Unreal image generator does not draw shape 4 yet (it refuses a shape it does not know and draws
+nothing for it); in the simulator the lidar sees it as a wire and the camera pictures as a box as
+thin as the wire, which a pixel seldom hits beyond 50 m ([night-sensing.md](../design/night-sensing.md)).
 
 **Kept in step.** The simulator sends one slot in every frame (the 32 obstacle slots and the
 destination: all within 0.55 s), and every slot at once, as the frames have room, when the set's

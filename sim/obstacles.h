@@ -19,6 +19,8 @@
  *     obs add cyl n= e= r= [height=] [base=]
  *     obs add wall n1= e1= n2= e2= [thick=] [height=] [base=]
  *     obs add channel n1= e1= n2= e2= [gap=] [thick=] [height=] [base=] [roof=0|1]
+ *     obs add wire n1= e1= n2= e2= [dia=] [height=|top_msl=]  (a wire of that diameter, its top
+ *                        height= above the highest ground under it)
  *     obs move <id>|g<group> key=value...   (dn= de= shift it; the keys above set it; a wall
  *                        also takes n= e= len= hdg=, a channel n= e=, about their middle)
  *     obs del <id>|g<group>, obs clear, obs list, obs save <name>, obs load <name>, obs sets,
@@ -27,7 +29,8 @@
  *
  * Positions are n= e= (simulator frame, m) or lat= lon= (deg); heights are height= (from the
  * bottom to the top) and base= (bottom above the ground), or bottom_msl= top_msl= (m above
- * mean sea level). hidden=1 on any shape (add or move) makes it a hidden obstacle: it stands in
+ * mean sea level); a wire's height is that of its top and it is dia= thick (the ground station and
+ * the image generator draw it as a thin box). hidden=1 on any shape (add or move) makes it a hidden obstacle: it stands in
  * the world, is drawn, seen by the cameras (sim/camera.h) and can be hit, but the route upload
  * leaves it out, so the flight computers know of it only when they see it. A saved set (obstacles/<name>.obs) holds one `obs add` argument list per
  * line, in latitude, longitude and heights above mean sea level.
@@ -53,6 +56,8 @@ typedef enum {
     OBS_SHAPE_CYL,       /**< Vertical cylinder. */
     OBS_SHAPE_WALL,      /**< Thin box between two points (also each wall of a channel). */
     OBS_SHAPE_ROOF,      /**< Roof of a channel. */
+    OBS_SHAPE_WIRE,      /**< Wire (power line, cable) between two points: a box as thin as its
+                              diameter, hanging at its height (top) above the ground. */
     OBS_SHAPE_COUNT
 } obs_shape_t;
 

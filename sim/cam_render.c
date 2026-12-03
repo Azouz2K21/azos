@@ -338,6 +338,35 @@ static double daylight(double el_deg)
     return pow(CAM_TEN, table(el, lg, CAM_N_OF(el), el_deg) - lg[CAM_N_OF(el) - 1u]);
 }
 
+/** TE-CAM-L69: cam_mount_view shall give where a sensor is and how it is turned now: mounted at
+    pos (body axes from the reference point, m) with its nominal axes those of a camera of the
+    given tilt below the body x axis (x right, y down, z forward) turned by the rotation vector
+    rot (in those axes). The obstacle lidar (sim/lidar.c) is placed this way. */
+void cam_mount_view(const world_t *w, const double pos[AX_N], const double rot[AX_N], double tilt, cam_view_t *out)
+{
+    const heli_t *h = &w->heli;
+    double nb[AX_N][AX_N], nom[AX_N][AX_N], rm[AX_N][AX_N], cb[AX_N][AX_N];
+    int i;
+    body_to_ned(h, nb);
+    memset(nom, 0, sizeof(nom));
+    nom[AX_Y][AX_X] = 1.0;
+    nom[AX_X][AX_Y] = -sin(tilt);
+    nom[AX_Z][AX_Y] = cos(tilt);
+    nom[AX_X][AX_Z] = cos(tilt);
+    nom[AX_Z][AX_Z] = sin(tilt);
+    for (i = 0; i < AX_N; i++) out->pos[i] = h->pos[i] + nb[i][AX_X] * pos[AX_X] + nb[i][AX_Y] * pos[AX_Y] + nb[i][AX_Z] * pos[AX_Z];
+    rot_vector(rot, rm);
+    mat_mul(nom, rm, cb);
+    mat_mul(nb, cb, out->r);
+}
+
+/** TE-CAM-L70: cam_daylight shall return the light on the ground relative to a clear noon for a
+    sun elevation in degrees (daylight), for the other sensors of the simulator. */
+double cam_daylight(double el_deg)
+{
+    return daylight(el_deg);
+}
+
 /** TE-CAM-L17: cloud_threshold shall return the value of the cloud texture above which there is
     cloud for a cover: the table CAM_CLOUD_COVER, CAM_CLOUD_THR (the share of a normal
     distribution above the threshold is the cover). */

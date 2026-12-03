@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->405<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->234<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->315<!--/n--> at DAL A, <!--n:hlr_dal:B-->65<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->420<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->239<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->315<!--/n--> at DAL A, <!--n:hlr_dal:B-->70<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -1135,8 +1135,8 @@ rotor (one servo).
   8N1) through its own UART receive FIFO, deframe it (HLR-HAL-025) and keep the information
   field of the last good frame of address 0xB0, control 0x03 and channel 0 that is at most 256
   bytes long, with the number of such frames since start; every other frame end shall be counted
-  as refused. It shall give the latest report and the count on request (vis_recv), and say when
-  none has been received.
+  as refused. It shall give the latest report and both counts on request (vis_recv), and say
+  when no report has been received.
 - **Rationale:** The lanes judge the link by the reports themselves (HLR-FCS-300): the frame
   count tells a new report from the one already checked, so a report that stops coming is seen
   as silence, not as a repeated report.
@@ -1818,7 +1818,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 
 - **Requirement:** P2 shall inhibit crew alerts where they would be nuisance alerts: lane alerts
   during POWER_UP and PBIT, alerts for other lanes in single-lane (simplex) operation, DUAL ENG
-  OUT on the ground, and FCC FAULT LOGGED in flight and in maintenance mode.
+  OUT on the ground, FCC FAULT LOGGED in flight and in maintenance mode, and LIDAR FAIL while no
+  report of the vision computer is accepted (HLR-FCS-363).
 - **Rationale:** Nuisance alerts reduce the crew's trust in real ones.
 - **Allocation:** P2
 - **DAL:** B
@@ -4204,6 +4205,135 @@ the reasons for the level: [vision.md](../design/vision.md).
 - **Allocation:** vision computer, partition REPORT (vis_app)
 - **DAL:** C
 
+### HLR-VIS-050 Lidar calibration
+
+- **Requirement:** At every start of partition SENSE the vision computer shall read the obstacle
+  lidar's calibration record and accept it only when it fits the scan layout (160 x 96 beams, a
+  beam step from 0.1 to 0.5 deg, a positive reference range and reflectance); otherwise it shall
+  record why and work on no scan until the next start.
+- **Rationale:** The beams are placed in the aircraft's axes with the lidar's as-built mounting;
+  a wrong record would put every echo in the wrong place.
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_lidar)
+- **DAL:** C
+
+### HLR-VIS-051 One exposure, both sensors
+
+- **Requirement:** The vision computer shall work on the lidar scan of a frame sync together with
+  the camera pair of the same sync (the same exposure time), the aircraft's fix at that time
+  serving both; a pair whose scan has not come within 30 ms (VIS_SYNC_WAIT_US) shall be worked on
+  alone, and so shall a scan whose pair has not come or whose cameras are lost. When the cameras'
+  part of the work stops (a picture or the alignment check fails, or the cameras are not used),
+  the scan's part shall go on alone.
+- **Rationale:** The two sensors look at the same moment, so their sightings fall in the same map
+  with one fix; a failure of one sensor must not stop the other.
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-052 Lidar ground and obstacle echoes
+
+- **Requirement:** Each echo shall be placed in level axes with the attitude at the exposure and
+  the lidar's as-built mounting. Going up each column of the scan, an echo shall be ground when it
+  is farther than the ground below it and not steeper above it than 35 deg (the first ground of a
+  column: within a 15 % slope of the ground under the aircraft); an echo that is not ground and
+  stands more than 2 m plus 3 % of its range above the column's ground, and a first echo nearer
+  than the beam's last standing so, shall be an obstacle echo. Echoes nearer than 1 m are the
+  lidar's window.
+- **Rationale:** The lidar measures the shape of what is ahead: terrain, even rising, is followed
+  as ground; a face, a mast or a wire stands above it. The first echo catches a wire in front of
+  the ground behind it.
+- **Allocation:** vision computer, partition SENSE (vis_lidar)
+- **DAL:** C
+
+### HLR-VIS-053 Lidar sightings in the map
+
+- **Requirement:** An obstacle echo shall go into the obstacle map only when at least 2 of its 8
+  neighbouring beams (1 beyond 60 m) have an obstacle echo within 2 m plus 1 % of its range; it
+  shall go in as a camera sighting does (HLR-VIS-030), with its top above mean sea level, marking
+  the map from 1 m before it to 61 m behind it. Map cells shall lose evidence by the seen marks and
+  nearest sightings of both sensors of the exposure. Obstacle echoes left out nearer than 50 m
+  shall be counted.
+- **Rationale:** Rain drops and single noise echoes stand alone; a face, a mast or a wire is seen
+  in neighbouring beams. The lidar sees only the near face; the space hidden behind it is taken as
+  occupied, as deep as the deepest obstacle the missions cross (60 m), until a later look sees
+  through it, so the planner's margin is not measured from a box as thin as the face (a 40 m block
+  was passed at 24.7 m with 21 m of hidden depth). One map, one confirmation rule and one report for both sensors keep the
+  interface to the lanes (HLR-FCS-300 to HLR-FCS-311) the same.
+- **Allocation:** vision computer, partition SENSE (vis_lidar, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-054 Lidar checks
+
+- **Requirement:** The vision computer shall take the lidar as lost when no new scan has come for
+  300 ms, and check every scan worked on for being frozen (the same echoes as the one before, with
+  at least 64 echoes), bloomed (more than 80 % of the echoes saturated), blind (more than half the
+  beams seeing the window) and its built-in test. The lidar check shall go bad after 2 bad scans
+  and good after 3 good ones (VIS_CHK_BAD_N, VIS_CHK_GOOD_N); each cause shall be recorded. A
+  scan whose own check is not clean, or of a lidar whose check is bad, shall add nothing to the
+  map.
+- **Rationale:** The lidar fails as the cameras do: it stops, freezes, is dazzled or its window is
+  covered. Its own echoes must not make obstacles then.
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_lidar)
+- **DAL:** C
+
+### HLR-VIS-055 Lidar reach in the weather
+
+- **Requirement:** For every new scan the vision computer shall work out the range at which the
+  lidar sees a 25 mm wire of reflectance 0.4, from the extinction and background light the lidar
+  measures and its calibration. The reach shall be short once it has stayed below 200 m for 1 s,
+  and long enough again once it has stayed at least 250 m for 3 s; while it is short the cause
+  shall be recorded.
+- **Rationale:** Fog, rain and cloud shorten what the lidar sees; a wire must be seen far enough
+  ahead to stop before it at the route speed (about 210 m at 30 m/s).
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_lidar)
+- **DAL:** C
+
+### HLR-VIS-056 Light for the cameras
+
+- **Requirement:** The light shall be low for the cameras once their exposure time times gain has
+  stayed at least 120 ms for 1 s, and good again once it has stayed at most 64 ms for 3 s.
+- **Rationale:** At the end of the cameras' automatic exposure the pictures darken and their noise
+  grows until the picture check fails: low light tells the crew and maintenance that the cameras
+  are near their limit and a hand-over to the lidar alone is near (the vision status). It does not
+  choose the sensors (HLR-VIS-057); the hysteresis keeps the indication steady at dusk.
+- **Allocation:** vision computer, partition SENSE (vis_app)
+- **DAL:** C
+
+### HLR-VIS-057 Choice of sensors
+
+- **Requirement:** The pictures of every pair shall be checked (HLR-VIS-011). They shall be matched
+  unless the lidar is usable (calibrated, not lost, its check good) and a camera's picture check
+  is bad (held over 2 bad and 3 good pictures, HLR-VIS-011). The lidar's echoes shall go into the
+  map whenever its check is good and the scan's own check is clean, whatever the light.
+- **Rationale:** While both sensors are valid they add sightings to one map, so an obstacle's box
+  is the union of what each sees: the cameras' boxes are deeper than the face by their range
+  error, the lidar's sharper. The cameras are dropped only when their pictures actually fail (at
+  night the stereo matcher would only find noise), not on the light alone: at dusk the light is
+  low while the pictures still pass, and dropping the cameras there narrowed the berth round a
+  hidden block from 38.5 m to 24.7 m. Without a usable lidar the cameras are tried whatever the
+  light, as before it was fitted.
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-058 Lidar bit and report layout version 2
+
+- **Requirement:** The report status shall have a lidar bit (bit 7) when the lidar is usable and
+  its reach is not short. The valid bit shall be set when the navigation and the pace bits are,
+  and either both camera bits and the alignment bit or the lidar bit. The report layout version
+  shall be 2.
+- **Rationale:** The lanes take the obstacles from the cameras, the lidar or both; the crew is
+  told when the lidar is lost (HLR-FCS-361). A lane built for version 1 refuses a version-2
+  report (HLR-HAL-101) rather than misread the new bit.
+- **Allocation:** vision computer, partitions SENSE and REPORT (vis_app)
+- **DAL:** C
+
+### HLR-VIS-059 Lidar work in time
+
+- **Requirement:** The lidar's part of an exposure shall be done in at most 6 releases, so that an
+  exposure with both sensors needs at most 121 of the 128 releases of a frame period.
+- **Rationale:** The vision computer keeps the camera rate with both sensors (HLR-VIS-002).
+- **Allocation:** vision computer, partition SENSE (vis_pipe)
+- **DAL:** C
+
 
 ## 24 FCS: sensed obstacles (the vision computer's reports in the lanes)
 
@@ -4342,11 +4472,15 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 
 - **Requirement:** The caution VISION FAIL, with its aural alert, shall come on when no valid voted
   report of a new picture has been used for 1 s (the stale-data timeout), once one has been or
-  once the unit's first report is 10 s old (FLT_VIS_FAIL, with the last status bits), and end as
-  HLR-FCS-311 says. The kept sensed obstacles and the uploaded ones shall stay in the map.
+  once the unit has talked for 10 s: from the first frame a lane's link received from it,
+  accepted or refused, or the first voted report (FLT_VIS_FAIL, with the last status bits), and
+  end as HLR-FCS-311 says. The kept sensed obstacles and the uploaded ones shall stay in the map.
 - **Rationale:** The crew must know that obstacles not on the map are no longer looked for, also
-  when the unit cannot see from its start (too dark, a failed camera); the unit is taken as fitted
-  once it talks, so an aircraft without it gives no caution, and its start gives none either.
+  when the unit cannot see from its start (too dark, a failed camera) and when every report of a
+  fitted unit is refused from its start (another layout version, a corrupt link): a refusal alone
+  is a maintenance record the crew does not see in flight. The unit is taken as fitted once it
+  talks, so an aircraft without it gives no caution, and its start gives none either. A fitted
+  unit that never sends a frame gives none: no configuration tells the lanes it is fitted.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B
 
@@ -4409,6 +4543,77 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   condition ends inside it). Belief has its own hysteresis (HLR-FCS-310) and is
   never taken back, so the kept set, and with it the plan, changes once for a detection that
   comes and goes.
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-360 Report layout version
+
+- **Requirement:** Each lane shall refuse a report whose layout version is not the one it was
+  built for (2: with the lidar bit), recording FLT_VIS_REPORT, as any report failing its checks
+  (HLR-HAL-101).
+- **Rationale:** A version-1 unit never sets the lidar bit and a version-1 lane would not know it;
+  a refused report is never used, so its status is not misread. A unit that sends only the other
+  version is told to the crew by VISION FAIL 10 s after its first frame (HLR-FCS-308), alone
+  (HLR-FCS-363): the refusal itself, FLT_VIS_REPORT, is a maintenance record.
+- **Allocation:** FCS P0 (fcs_vis.c, vis_icd.c)
+- **DAL:** B
+
+### HLR-FCS-361 LIDAR FAIL
+
+- **Requirement:** The caution LIDAR FAIL, with its aural alert, shall come on when no valid voted
+  report of a new picture with the lidar bit has been used for 1 s, once one has been or once the
+  unit's first report is 10 s old (FLT_VIS_LIDAR, with the last status bits), and end once such
+  reports have come at most 0.3 s apart for 2 s; on at least 5 s, off at least 2 s, as VISION FAIL
+  (HLR-FCS-308, HLR-FCS-311). The kept sensed obstacles shall stay in the map.
+- **Rationale:** The crew must know that the night sensing is gone (lost, failed, switched off or
+  short in the weather): at night the obstacles not on the map are then no longer looked for
+  (VISION FAIL follows); in daylight the cameras still look, but wires are seen later. An
+  aircraft whose unit never reports the lidar gets the caution 10 s after the unit starts. It is
+  the caution for a lidar lost while reports are still accepted; without any report VISION FAIL
+  alone is shown (HLR-FCS-363).
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-362 Sensing state for the crew
+
+- **Requirement:** The lane telemetry shall give, from the last voted report, whether the cameras
+  (both camera bits and the alignment bit) and whether the lidar (the lidar bit) are available.
+- **Rationale:** The crew and the ground station see which sensing is working, not only that the
+  obstacle list is valid.
+- **Allocation:** FCS P0 (fcs_vis.c)
+- **DAL:** B
+
+### HLR-FCS-363 One caution when no report is accepted
+
+- **Requirement:** Each lane shall record FLT_VIS_NO_REPORT while no new report of the vision
+  computer has been voted for 1 s once the unit has talked (HLR-FCS-308), held with the times of
+  VISION FAIL (HLR-FCS-311), with the reason of the refusal held on its link or 0 for a silent
+  link. While it is active the caution LIDAR FAIL shall be inhibited (HLR-FCS-073) and the
+  telemetry shall not give it: VISION FAIL alone is shown.
+- **Rationale:** One cause, one caution. A silent unit, another layout version or a corrupt link
+  says nothing about the lidar; LIDAR FAIL is the caution for a lidar lost while reports are
+  still accepted (also at night, with VISION FAIL, when the reports say that nothing looks).
+  Holding it as VISION FAIL is held keeps LIDAR FAIL from sounding for the seconds in which a
+  returning unit's reports release both.
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-364 A vision computer that starts again
+
+- **Requirement:** A lane that has accepted no report for 0.5 s (FVS_LINK_MS: the link silent or
+  every report refused) shall take up a new sequence of message counters when 3 reports in a row
+  (FVS_RESYNC_N) pass their checks with counters rising by exactly 1, whatever the last counter
+  it accepted, and record FLT_VIS_RESTART. The lanes shall then take the unit's obstacle
+  identities as new ones: no picture counted before the restart shall count toward believing an
+  obstacle, and none of its identities shall be matched to a kept obstacle by its number. The
+  kept sensed obstacles shall stay, and a report after the restart shall grow the kept obstacle
+  it meets by position (HLR-FCS-303).
+- **Rationale:** A unit that starts again (a watchdog reset, a power interruption) counts its
+  reports from 1; the lanes refused every one as "counter not ahead" until the count passed the
+  old one, so they were blind for as long as the unit had been up before. Silence alone is not
+  the gate: a reset can be back within 0.5 s. One report played again or repeated never makes a
+  rising run, so the protection against stale data stays (HLR-FCS-300). The unit numbers its
+  obstacles anew after a start: an old number would lend its confirmation to another obstacle.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B
 

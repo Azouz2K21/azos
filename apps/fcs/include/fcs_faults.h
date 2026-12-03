@@ -405,7 +405,28 @@ typedef enum {
      * FLY selected on the ground and the reversion of the fuel metering unit has not been tested
      * since the unit's power-up. Detail: engine (0 ENG 1, 1 ENG 2).
      */
-    FLT_ECU_REV_UNTESTED = 404
+    FLT_ECU_REV_UNTESTED = 404,
+    /**
+     * No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been
+     * seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off
+     * or sees too short in the weather. Detail: status bits of the last report voted
+     * (HAL_VIS_ST_*).
+     */
+    FLT_VIS_LIDAR = 390,
+    /**
+     * The vision computer started again: after no accepted report for 0.5 s this lane's link
+     * carried 3 good reports in a row with message counters rising by 1 behind the last one
+     * accepted, and the lane took up the new sequence (held 2 s). Detail: new sequences taken up
+     * since the lane started (at most 255).
+     */
+    FLT_VIS_RESTART = 392,
+    /**
+     * No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come:
+     * the unit is silent or every report is refused (layout version, CRC, length); held as VISION
+     * FAIL is. Detail: reason of the last refusal on this lane's link while one is held (as
+     * FLT_VIS_REPORT), 0 when the link is silent.
+     */
+    FLT_VIS_NO_REPORT = 391
 } fcs_fault_t;
 
 /**
@@ -710,7 +731,19 @@ typedef azos_u16 fcs_fault_code_t;
       "An engine control unit hears no lane and governs alone, while this lane hears it")          \
     X(FLT_ECU_REV_UNTESTED, 404u, AZOS_SEV_ADVISORY,                                               \
       "FLY selected on the ground and the reversion of the fuel metering unit has not been "       \
-      "tested since the unit's power-up")
+      "tested since the unit's power-up")                                                          \
+    X(FLT_VIS_LIDAR, 390u, AZOS_SEV_CAUTION,                                                       \
+      "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one "      \
+      "has been seen or 10 s after the unit's first report: the obstacle lidar is lost, "          \
+      "failed, switched off or sees too short in the weather")                                     \
+    X(FLT_VIS_RESTART, 392u, AZOS_SEV_ADVISORY,                                                    \
+      "The vision computer started again: after no accepted report for 0.5 s this lane's link "    \
+      "carried 3 good reports in a row with message counters rising by 1 behind the last one "     \
+      "accepted, and the lane took up the new sequence (held 2 s)")                                \
+    X(FLT_VIS_NO_REPORT, 391u, AZOS_SEV_ADVISORY,                                                  \
+      "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has "      \
+      "come: the unit is silent or every report is refused (layout version, CRC, length); held "   \
+      "as VISION FAIL is")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -899,6 +932,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_ECU_REV_FAIL, 401u, "ENG REV FAIL")                                                      \
     X(FLT_ECU_CHANNEL, 402u, "ENG ECU CHANNEL")                                                    \
     X(FLT_ECU_NO_LANE, 403u, "ENG ECU NO LANE")                                                    \
-    X(FLT_ECU_REV_UNTESTED, 404u, "ENG REV UNTESTED")
+    X(FLT_ECU_REV_UNTESTED, 404u, "ENG REV UNTESTED")                                              \
+    X(FLT_VIS_LIDAR, 390u, "LIDAR FAIL")                                                           \
+    X(FLT_VIS_RESTART, 392u, "VISION RESTART")                                                     \
+    X(FLT_VIS_NO_REPORT, 391u, "VISION NO REPORT")
 
 #endif /* FCS_FAULTS_H */

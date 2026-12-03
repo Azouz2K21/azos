@@ -29,7 +29,7 @@
 #define OBS_N_OF(a) (sizeof(a) / sizeof((a)[0]))
 
 /** Names of the shapes in commands, saved sets and the status message. */
-static const char *const k_shape[OBS_SHAPE_COUNT] = { "block", "cyl", "wall", "roof" };
+static const char *const k_shape[OBS_SHAPE_COUNT] = { "block", "cyl", "wall", "roof", "wire" };
 /** Names of the scenario checks and of their results. */
 static const char *const k_check[OBS_CHECK_KIND_COUNT] = { "no_collision", "landed" };
 static const char *const k_res[OBS_RES_COUNT] = { "WAIT", "PASS", "FAIL" };
@@ -48,11 +48,11 @@ enum { CW_KIND = 0, CW_RADIUS, CW_LANDED_WORDS };
 /** Keys of the key=value words. */
 enum {
     K_N, K_E, K_LAT, K_LON, K_N1, K_E1, K_N2, K_E2, K_LAT1, K_LON1, K_LAT2, K_LON2, K_LEN, K_WID, K_R, K_HDG,
-    K_HEIGHT, K_BASE, K_BOTTOM_MSL, K_TOP_MSL, K_THICK, K_GAP, K_ROOF, K_DN, K_DE, K_HIDDEN, K_COUNT
+    K_HEIGHT, K_BASE, K_BOTTOM_MSL, K_TOP_MSL, K_THICK, K_GAP, K_ROOF, K_DN, K_DE, K_HIDDEN, K_DIA, K_COUNT
 };
 static const char *const k_keys[K_COUNT] = {
     "n", "e", "lat", "lon", "n1", "e1", "n2", "e2", "lat1", "lon1", "lat2", "lon2", "len", "wid", "r", "hdg",
-    "height", "base", "bottom_msl", "top_msl", "thick", "gap", "roof", "dn", "de", "hidden"
+    "height", "base", "bottom_msl", "top_msl", "thick", "gap", "roof", "dn", "de", "hidden", "dia"
 };
 
 #define KB(k) ((uint32_t)1u << (uint32_t)(k))
@@ -70,6 +70,7 @@ static const uint32_t k_allowed[OBS_SHAPE_COUNT + 1] = {
     KS_POS | KB(K_R) | KS_HEIGHTS | KB(K_HIDDEN),
     KS_ENDS | KB(K_THICK) | KS_HEIGHTS | KB(K_HIDDEN),
     0u,
+    KS_ENDS | KB(K_DIA) | KB(K_HEIGHT) | KB(K_TOP_MSL) | KB(K_HIDDEN),
     KS_ENDS | KB(K_GAP) | KB(K_THICK) | KB(K_ROOF) | KS_HEIGHTS | KB(K_HIDDEN),
 };
 /** Index of a channel's entry in k_allowed. */
@@ -384,6 +385,35 @@ static void build_channel(world_t *w, const sim_channel_t *ch)
     }
 }
 
+/** A wall or a wire: an obstacle given by its two ends. (TE-OBS-L65) */
+static bool by_ends(const sim_obst_t *o)
+{
+    return (o->shape == OBS_SHAPE_WALL) || (o->shape == OBS_SHAPE_WIRE);
+}
+
+/**
+ * A wire's diameter and top (m above mean sea level) from dia=, height= (above the highest
+ * ground under it, gmsl) and top_msl=; a new wire is OBS_WIRE_DIA_M thick at OBS_WIRE_HEIGHT_M,
+ * a moved one keeps its own. False when the diameter is outside OBS_WIRE_DIA_MIN_M to
+ * OBS_WIRE_DIA_MAX_M or the top is not above the ground by more than the diameter or is more
+ * than OBS_HEIGHT_MAX_M above it. (TE-OBS-L66)
+ */
+static bool wire_heights(const args_t *a, double gmsl, bool create, sim_obst_t *t)
+{
+    double dia = create ? OBS_WIRE_DIA_M : (t->half_wid + t->half_wid);
+    double top = create ? (gmsl + OBS_WIRE_HEIGHT_M) : t->top_msl;
+    if (a->set[K_DIA]) dia = a->v[K_DIA];
+    if (a->set[K_HEIGHT]) top = gmsl + a->v[K_HEIGHT];
+    if (a->set[K_TOP_MSL]) top = a->v[K_TOP_MSL];
+    if (!(dia >= OBS_WIRE_DIA_MIN_M) || !(dia <= OBS_WIRE_DIA_MAX_M) || !(top - gmsl > dia) || (top - gmsl > OBS_HEIGHT_MAX_M)) {
+        return false;
+    }
+    t->half_wid = dia * OBS_HALF;
+    t->top_msl = top;
+    t->bottom_msl = top - dia;
+    return true;
+}
+
 /**
  * Apply key=value arguments to an obstacle (a new one when create: its shape set, the rest
  * zero); false, and the obstacle unchanged, when they are incomplete or out of range.
@@ -395,7 +425,7 @@ static bool obst_apply(const world_t *w, const args_t *a, sim_obst_t *o, bool cr
     double p[AX_H] = { o->n, o->e };
     double hl = o->half_len, hw = o->half_wid, hdg = o->hdg;
     uint32_t allowed = k_allowed[o->shape];
-    if (!create) allowed |= KS_SHIFT | ((o->shape == OBS_SHAPE_WALL) ? (KS_POS | KB(K_LEN) | KB(K_HDG)) : 0u);
+    if (!create) allowed |= KS_SHIFT | (by_ends(o) ? (KS_POS | KB(K_LEN) | KB(K_HDG)) : 0u);
     if ((a->mask & ~allowed) != 0u) return false;
     if (any(a, KS_ENDS)) {
         double p1[AX_H], p2[AX_H];
@@ -405,7 +435,7 @@ static bool obst_apply(const world_t *w, const args_t *a, sim_obst_t *o, bool cr
         hl = hypot(p2[AX_X] - p1[AX_X], p2[AX_Y] - p1[AX_Y]) * OBS_HALF;
         hdg = atan2(p2[AX_Y] - p1[AX_Y], p2[AX_X] - p1[AX_X]) / PHYS_D2R;
         if (create) hw = OBS_WALL_THICK_M * OBS_HALF;
-    } else if (create && (o->shape == OBS_SHAPE_WALL)) {
+    } else if (create && by_ends(o)) {
         return false;
     }
     if (!create && any(a, KB(K_N) | KB(K_E)) && !any(a, KB(K_LAT) | KB(K_LON))) {
@@ -414,7 +444,7 @@ static bool obst_apply(const world_t *w, const args_t *a, sim_obst_t *o, bool cr
         if (a->set[K_E]) p[AX_Y] = a->v[K_E];
     } else if (any(a, KS_POS)) {
         if (!point(w, a, K_N, K_E, K_LAT, K_LON, p)) return false;
-    } else if (create && (o->shape != OBS_SHAPE_WALL)) {
+    } else if (create && !by_ends(o)) {
         return false;
     }
     if (a->set[K_DN]) p[AX_X] += a->v[K_DN];
@@ -431,10 +461,18 @@ static bool obst_apply(const world_t *w, const args_t *a, sim_obst_t *o, bool cr
     if (create && (o->shape == OBS_SHAPE_BLOCK) && !(a->set[K_LEN] && a->set[K_WID])) return false;
     if (create && (o->shape == OBS_SHAPE_CYL) && !a->set[K_R]) return false;
     hdg = (o->shape == OBS_SHAPE_CYL) ? 0.0 : wrap360(hdg);
-    if (!size_ok(hl) || !size_ok(hw) || (fabs(p[AX_X]) > OBS_POS_MAX_M) || (fabs(p[AX_Y]) > OBS_POS_MAX_M)) return false;
-    if (!heights(a, ground_msl(w, p[AX_X], p[AX_Y], hl, hw, hdg), OBS_HEIGHT_DEFAULT_M, create, &t.bottom_msl,
-                 &t.top_msl)) {
-        return false;
+    if (o->shape == OBS_SHAPE_WIRE) {
+        if (!size_ok(hl) || (fabs(p[AX_X]) > OBS_POS_MAX_M) || (fabs(p[AX_Y]) > OBS_POS_MAX_M) ||
+            !wire_heights(a, ground_msl(w, p[AX_X], p[AX_Y], hl, OBS_HALF_MIN_M, hdg), create, &t)) {
+            return false;
+        }
+        hw = t.half_wid;
+    } else {
+        if (!size_ok(hl) || !size_ok(hw) || (fabs(p[AX_X]) > OBS_POS_MAX_M) || (fabs(p[AX_Y]) > OBS_POS_MAX_M)) return false;
+        if (!heights(a, ground_msl(w, p[AX_X], p[AX_Y], hl, hw, hdg), OBS_HEIGHT_DEFAULT_M, create, &t.bottom_msl,
+                     &t.top_msl)) {
+            return false;
+        }
     }
     to_geo(w, p[AX_X], p[AX_Y], &t.lat, &t.lon);
     t.half_len = hl;
@@ -510,12 +548,13 @@ static bool channel_apply(const world_t *w, const args_t *a, sim_channel_t *ch, 
     return true;
 }
 
-/** Shape number of a word of `obs add` (block or box, cyl or cylinder, wall); -1 otherwise. (TE-OBS-L23) */
+/** Shape number of a word of `obs add` (block or box, cyl or cylinder, wall, wire); -1 otherwise. (TE-OBS-L23) */
 static int shape_of(const char *s)
 {
     if (strcmp(s, "block") == 0 || strcmp(s, "box") == 0) return OBS_SHAPE_BLOCK;
     if (strcmp(s, "cyl") == 0 || strcmp(s, "cylinder") == 0) return OBS_SHAPE_CYL;
     if (strcmp(s, "wall") == 0) return OBS_SHAPE_WALL;
+    if (strcmp(s, "wire") == 0) return OBS_SHAPE_WIRE;
     return -1;
 }
 
@@ -661,6 +700,12 @@ static void def_line(const world_t *w, int i, int ci, char *buf, size_t size)
             to_geo(w, o->n + o->half_len * o->c, o->e + o->half_len * o->s, &la2, &lo2);
             snprintf(buf, size, "%s lat1=%.7f lon1=%.7f lat2=%.7f lon2=%.7f thick=%.2f bottom_msl=%.2f top_msl=%.2f",
                      k_shape[o->shape], la1, lo1, la2, lo2, o->half_wid / OBS_HALF, o->bottom_msl, o->top_msl);
+        } else if (o->shape == OBS_SHAPE_WIRE) {
+            double la1, lo1, la2, lo2;
+            to_geo(w, o->n - o->half_len * o->c, o->e - o->half_len * o->s, &la1, &lo1);
+            to_geo(w, o->n + o->half_len * o->c, o->e + o->half_len * o->s, &la2, &lo2);
+            snprintf(buf, size, "%s lat1=%.7f lon1=%.7f lat2=%.7f lon2=%.7f dia=%.3f top_msl=%.2f", k_shape[o->shape], la1, lo1,
+                     la2, lo2, o->half_wid / OBS_HALF, o->top_msl);
         } else {
             snprintf(buf, size, "%s lat=%.7f lon=%.7f len=%.2f wid=%.2f hdg=%.2f bottom_msl=%.2f top_msl=%.2f",
                      k_shape[o->shape], o->lat, o->lon, o->half_len / OBS_HALF, o->half_wid / OBS_HALF, o->hdg,
@@ -920,7 +965,8 @@ void sim_obstacles_upload(world_t *w, hal_obstacles_t *out, uint32_t id, double 
         h->n = (float)o->n;
         h->e = (float)o->e;
         h->half_len = (float)o->half_len;
-        h->half_wid = (float)o->half_wid;
+        /* a wire goes as a box at least OBS_HALF_MIN_M wide (the planner's smallest) */
+        h->half_wid = (float)((o->shape == OBS_SHAPE_WIRE) ? fmax(o->half_wid, OBS_HALF_MIN_M) : o->half_wid);
         h->hdg_deg = (float)o->hdg;
         if (h->hdg_deg >= (float)BP_OBST_HDG_MAX) h->hdg_deg = 0.0f;
         h->bottom = (float)fmax(o->bottom_msl - elev, BP_OBST_ALT_MIN);
@@ -999,6 +1045,10 @@ static double prism_dist(const sim_obst_t *o, const double p[AX_N])
         double u = fmax(fabs(dn * o->c + de * o->s) - o->half_len, 0.0);
         double v = fmax(fabs(de * o->c - dn * o->s) - o->half_wid, 0.0);
         dh = sqrt(u * u + v * v);
+    }
+    if (o->shape == OBS_SHAPE_WIRE) {
+        /* a wire is touched within OBS_HALF_MIN_M: thinner, it could pass between two checks */
+        return fmax(sqrt(dh * dh + dz * dz) - (OBS_HALF_MIN_M - o->half_wid), 0.0);
     }
     return sqrt(dh * dh + dz * dz);
 }
