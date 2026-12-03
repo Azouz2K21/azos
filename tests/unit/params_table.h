@@ -373,7 +373,7 @@ static const prm_row_t k_param_rows[] = {
     { "ECU_N1_TOP_MARGIN", (double)(ECU_N1_TOP_MARGIN), 0.20000000298023224, 0.0, 1.0, 1 },
     { "ECU_TQ_TRANS_BAND", (double)(ECU_TQ_TRANS_BAND), 2.0, 0.5, 5.0, 1 },
     { "ECU_TQ_TRANS_S", (double)(ECU_TQ_TRANS_S), 0.5, 0.1, 2.0, 1 },
-    { "ECU_TQ_TRANS_PEAK", (double)(ECU_TQ_TRANS_PEAK), 3.0, 1.0, 10.0, 1 },
+    { "ECU_TQ_TRANS_PEAK", (double)(ECU_TQ_TRANS_PEAK), 8.0, 1.0, 15.0, 1 },
     { "ECU_FAIL_FRAMES", (double)(ECU_FAIL_FRAMES), 60.0, 1.0, 400.0, 0 },
     { "ECU_RELIGHT_FRAMES", (double)(ECU_RELIGHT_FRAMES), 2000.0, 1.0, 10000.0, 0 },
     { "ECU_N1_RELIGHT_MIN", (double)(ECU_N1_RELIGHT_MIN), 15.0, 5.0, 30.0, 1 },

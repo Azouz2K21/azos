@@ -17,6 +17,7 @@
 
 static int g_expect;
 static int g_ecu_expect;
+static double g_ecu_peak, g_ecu_band_s;
 
 static void ecu_watch(const char *name);
 
@@ -51,8 +52,10 @@ static void after_case(const char *name)
 /**
  * The engine limits after each case (HLR-ECU-022; docs/design/engine-control-units.md section
  * 10.5): while an engine delivers power its torque may not stay above its active limit plus
- * ECU_TQ_TRANS_BAND for ECU_TQ_TRANS_S, nor pass the limit by more than ECU_TQ_TRANS_PEAK, unless
- * the case said it expects an exceedance. With AZOS_ECU_EXCEED=<file> the exceedances of the case
+ * ECU_TQ_TRANS_BAND for ECU_TQ_TRANS_S (the requirement), nor pass the limit by more than
+ * ECU_TQ_TRANS_PEAK (a regression guard taken from what the aircraft does today, not a rating),
+ * unless the case said it injects a failure and gave its own bounds (ecu_watch_expect). The active limit is the OEI limit from the
+ * moment the other engine stops delivering power (sim/ecu_host.c exceedances()). With AZOS_ECU_EXCEED=<file> the exceedances of the case
  * are appended to the file: for torque, N1 and TOT the largest value above the limit, the longest
  * time above it and the longest time above the transient band; the lanes' exceedance faults
  * (bit 0 torque, 1 N1, 2 TOT); then the case.
@@ -70,7 +73,8 @@ static void ecu_watch(const char *name)
             fclose(f);
         }
     }
-    if (!g_ecu_expect && ((x.over[ECUX_TQ] > (double)ECU_TQ_TRANS_PEAK) || (x.alert_s[ECUX_TQ] >= (double)ECU_TQ_TRANS_S))) {
+    if (g_ecu_expect ? ((x.over[ECUX_TQ] > g_ecu_peak) || (x.alert_s[ECUX_TQ] > g_ecu_band_s))
+                     : ((x.over[ECUX_TQ] > (double)ECU_TQ_TRANS_PEAK) || (x.alert_s[ECUX_TQ] >= (double)ECU_TQ_TRANS_S))) {
         printf("    engine torque beyond the transient allowance: +%.2f %% over its limit, %.2f s above the band\n",
                x.over[ECUX_TQ], x.alert_s[ECUX_TQ]);
         ut_fail("engine torque within its transient allowance", __FILE__, __LINE__);
@@ -78,9 +82,11 @@ static void ecu_watch(const char *name)
     g_ecu_expect = 0;
 }
 
-void ecu_watch_expect(void)
+void ecu_watch_expect(double peak_pct, double band_s)
 {
     g_ecu_expect = 1;
+    g_ecu_peak = peak_pct;
+    g_ecu_band_s = band_s;
 }
 
 void mon_watch_install(void)

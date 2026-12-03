@@ -2490,7 +2490,9 @@ hal_status_t hal_sitl_ecu_write(void *ctx, const hal_ecu_sup_t *sup)
  *      running bits of the information word, the
  *      engine state, abort reason and relight count of the state word, the state, fault and
  *      information words, the fuel demand, the N2 reference and the torque margin, and return
- *      HAL_OK when both messages are valid (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
+ *      HAL_OK when both messages are fresh (LLR-HAL-BUS-127) and carry the valid flag (a channel
+ *      that reports itself not valid is not a bus fault: none is reported for it), and
+ *      HAL_E_INVALID otherwise.
  * @trace HLR-ECU-015, HLR-FCS-401
  */
 hal_status_t hal_sitl_ecu_read(void *ctx, azos_u8 eng, azos_u8 ch, hal_ecu_status_t *out)
@@ -2511,8 +2513,11 @@ hal_status_t hal_sitl_ecu_read(void *ctx, azos_u8 eng, azos_u8 ch, hal_ecu_statu
         azos_bool ok2;
         azos_u16 word;
         hal_sitl_bus_service(r);
-        ok1 = can_valid(r, (azos_u8)BC_ECU_STS1, inst, BP_F_VALID);
-        ok2 = can_valid(r, (azos_u8)BC_ECU_STS2, inst, BP_F_VALID);
+        /* fresh, and flagged valid by the channel: a channel that reports itself not valid (its
+           power-up self-test, or a failed one) is a state of the unit, announced as ENG n ECU,
+           not a fault of the bus */
+        ok1 = can_fresh(r, (azos_u8)BC_ECU_STS1, inst) && ((f1[BP_E2E_CTR_BYTE] & BP_F_VALID) != 0u);
+        ok2 = can_fresh(r, (azos_u8)BC_ECU_STS2, inst) && ((f2[BP_E2E_CTR_BYTE] & BP_F_VALID) != 0u);
         bus_can_unpack((azos_u8)BC_ECU_STS1, f1, v1);
         bus_can_unpack((azos_u8)BC_ECU_STS2, f2, v2);
         word = (azos_u16)v1[BP_ECU_STS_F_WORD];

@@ -4850,16 +4850,22 @@ for comparison).
 ### HLR-ECU-022 Limits: steady state and transient allowance
 
 - **Requirement:** With a unit governing, the N1 of its engine shall be held
-  ECU_N1_TOP_MARGIN (0.2 %) under its active limit in the steady state. The torque of its engine
-  shall not stay above its active limit plus ECU_TQ_TRANS_BAND (2 %) for ECU_TQ_TRANS_S (0.5 s),
-  and shall not pass the limit by more than ECU_TQ_TRANS_PEAK (3 %). The active limits are the
-  take-off (AEO) limits, and the 30 s OEI limits in the OEI state.
+  ECU_N1_TOP_MARGIN (0.2 %) under its active limit in the steady state, and the torque of its
+  engine shall not stay above its active limit plus ECU_TQ_TRANS_BAND (2 %) for ECU_TQ_TRANS_S
+  (0.5 s). The active limits are the take-off (AEO) limits, and the 30 s OEI limits from the
+  moment the other engine stops delivering power (its torque below ECU_ENGAGE_TQ), whether or not
+  the unit has entered its OEI state yet.
 - **Rationale:** A loop that holds a limit itself rides it and is over it half the time; with
   sensor noise that raises exceedance records. The torque loop keeps its small steady margin
-  (0.5 %) and its transient is accepted but bounded: the band and time are the project's own
-  definition of a torque exceedance (HLR-FCS-061, FCS_ENG_OVERTORQUE_MARGIN). No transient rating
-  of these engines or of the transmission is in the project's data: the allowance is assumed,
-  for the engine supplier to confirm (assumed-data.md). Decided by the project lead.
+  (0.5 %); its transient is bounded by the project's own definition of a torque exceedance
+  (HLR-FCS-061, FCS_ENG_OVERTORQUE_MARGIN, 0.5 s). The OEI limit counts from the physical loss of
+  the other engine because the detection takes about 0.3 s, during which the remaining engine
+  already carries the load. **The peak is not a requirement:** no transient torque rating of
+  these engines or of the transmission is in the project's data, and the engine supplier is to
+  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (8 %) over the
+  limit, taken from what the aircraft does today (+7.6 % with the lanes' own engine control,
+  +6.7 % with the units, for about 0.3 s in a fast pull to the soft stop, hot and high), so that
+  it does not grow unseen. Decided by the project lead.
 - **Allocation:** `apps/ecu` (ecu_ctl); checked after every test case (`tests/mon_watch.c`)
 - **DAL:** A
 

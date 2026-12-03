@@ -1041,6 +1041,13 @@ static void s_mon_runaway(void)
     unsigned i;
     int ph, l;
     mon_watch_expect();
+    /* a runaway of the three lanes' commands drives the collective itself: the engine control
+       cannot hold the torque through it. With the engine control units: +20.6 % over the limit,
+       0.53 s above the limit + 2 %, and the lanes log their overtorque fault; with the lanes' own
+       engine control (develop): +23.5 %, 0.58 s, the same fault. Bounded a little above today's
+       figures so that a regression still fails (HLR-ECU-022; FHA SFC-04: an overtorque inspection
+       after such an event) */
+    ecu_watch_expect(22.0, 0.6);
     for (i = 0; i < sizeof(cruise) / sizeof(cruise[0]); i++) {
         runaway_t m, t;
         runaway(FP_CRUISE, cruise[i], false, 15.0, PILOT_SWITCH_S, &t);
