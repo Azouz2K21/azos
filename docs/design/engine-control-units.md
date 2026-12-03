@@ -13,14 +13,15 @@ control lanes** (FHA SFC-31; software FHA open item 6).
 | Item | Code |
 | --- | --- |
 | Software of a channel: self-test, inputs, lane supervision, modes, engine control, limits, channel monitoring, outputs, fault records | `apps/ecu/ecu.c`, `apps/ecu/ecu_ctl.c`, `apps/ecu/ecu.h` |
+| Pre-flight test of the reversion | `apps/ecu/ecu_rev.c` |
 | Engine bus payloads, cross-channel and cross-engine frames | `apps/ecu/ecu_link.c`, `apps/ecu/ecu_link.h` |
 | Parameters, fault codes | `params/ecu.ini`, `faults/ecu.ini` |
 | The units in the simulator: power, sensors, switches, channel selection, fuel metering unit, failures | `sim/ecu_host.c`, `sim/ecu_host.h`, `params/sim_ecu.ini` |
 | Engine bus in the lanes | `hal/drivers/bus_icd.c` (CAN-E entries), `hal/sitl/hal_sitl_bus.c` (`hal_sitl_ecu_write`, `hal_sitl_ecu_read`), `sim/devices/dev_can.c` |
-| What the lanes send | `apps/fcs/src/fcs_engine.c` (`send_supervision`) |
+| What the lanes send, read and announce | `apps/fcs/src/fcs_engine.c` (`send_supervision`, `ecu_follow`, `ecu_monitor`), `apps/fcs/src/fcs_health.c` (faults 400 to 404, the alerts) |
 | Interface | [engine-bus.md](../icd/engine-bus.md) |
-| Requirements | HLR-ECU-001 to HLR-ECU-015, HLR-ECU-018, HLR-ECU-019, HLR-FCS-400 (HLR-ECU-016 and 017 kept for pull request 2) |
-| Tests | `tests/unit/test_ecu.c`, `tests/scenarios/test_ecu_scenarios.c`, `s_ecu_landings` in `tests/scenarios/test_backup_scenarios.c` |
+| Requirements | HLR-ECU-001 to HLR-ECU-021, HLR-FCS-400 to HLR-FCS-405 |
+| Tests | `tests/unit/test_ecu.c`, `tests/scenarios/test_ecu_scenarios.c`; `s_ecu_landings`, `s_rev_landings` and `s_ecu_backup_alerts` in `tests/scenarios/test_backup_scenarios.c` |
 | Robustness | `robustness/ecu.ini` |
 
 Demonstration project: the architecture follows published practice for full-authority digital
@@ -161,6 +162,33 @@ A step in the anticipation at the change (lanes' collective output against the l
 only while an autopilot mode moves the collective) is absorbed by the fuel rate limits
 (`ECU_WF_ACC`, `ECU_WF_DEC`) and the governor.
 
+### 4.1 What the lanes do: supervisors
+
+The units drive the fuel metering units. Partition P1 of each lane (HLR-FCS-400 to HLR-FCS-405):
+
+- sends the supervision message;
+- reads the status of the four channels every frame (`ecu_follow`). The engine state, abort
+  reason, relight count, failure latch and fuel demand that the lane publishes to the flight
+  control (P0), the health management and the crew alerts (P2) and the telemetry are those of
+  the **channel in control** of each unit. The crew sees the state of the controller that acts;
+- monitors the engines as before (exceedances on the engine interface unit's data, drive train,
+  oil, fuel) with the limits of the published state;
+- monitors the units (`ecu_monitor`) and raises the alerts of section 8.1.
+
+**The lane's own model.** P1 keeps the engine control law it had (start, idle, governing, limits,
+relight, OEI). It runs beside the units on the same engine data and is the source of the
+published engine state when no channel in control of a unit has been heard for
+`FCS_ENG_ECU_HOLD_FRAMES` (100 ms): both channels lost, the engine on its reversion governor, and
+the lanes must still know whether it delivers power. When that happens the model is first put in
+the last state the unit reported. Its fuel demand goes to the engine interface unit as before,
+but **no fuel metering unit takes it**. In the simulator `ecu authority off` gives it the metering
+units again, with the units in shadow: that configuration is how the "before" figures of
+section 10 are measured in the same program, and is not a configuration of the aircraft.
+
+Left open (section 11): the law in P1 is more than an observer needs. Replacing it by a small
+state observer, and retiring its requirements and its command message on CAN-B, is a pull request
+of its own.
+
 ## 5 Engine control
 
 The functions of P1, moved (HLR-ECU-007 to HLR-ECU-011): the state machine (OFF, CRANK, LIGHTOFF,
@@ -174,7 +202,7 @@ What differs from P1:
 
 | | P1 | ECU |
 | --- | --- | --- |
-| Governed speed | voted NR (lanes' sensors) | own N2 (power turbine), the partner's if its own has failed; equal to NR while the engine drives the rotor |
+| Governed speed | voted NR (lanes' sensors) | own N2 (power turbine), the partner's if its own has failed; equal to NR while the engine drives the rotor. While its own torque is below `ECU_ENGAGE_TQ` (10 %: the freewheel not engaged, after a relight or a late start) and the other engine delivers power, the higher of its own N2 and the other engine's N2 from the cross-engine link, which is the rotor speed |
 | Frame | 6.25 ms | 5 ms; every time constant and persistence is in seconds or ms and converted |
 | Other engine's state, torque, N1 (OEI, sharing) | the same partition | cross-engine link; without it: no torque sharing, OEI by droop (section 7.3) |
 | Engine switch | lanes' vote, debounced | own contacts, debounced the same way (section 7.1) |
@@ -219,7 +247,10 @@ IDLE and FLY; neither closed is OFF). The #98 semantics are kept (HLR-ECU-004):
   (`ECU_FLT_SW_BOTH`) is made when it lasts `ECU_SW_BOTH_FRAMES` (100 ms);
 - the transit of a break-before-make switch from FLY to IDLE reads OFF for less than the debounce
   and does not shut the engine down; a move to OFF does, 0.1 s later. Independently of the units,
-  the switch's own contact closes the shut-off valve at OFF.
+  the switch's own contact closes the shut-off valve at OFF after the hold time of the valve's
+  solenoid (`WORLD_SOV_HOLD_MS`, 100 ms, assumed): without that hold the hard-wired path shut the
+  engine down in the transit (found by the scenario `engine switch: FLY to IDLE through neither
+  contact` when the units took the authority).
 
 ### 7.2 Sensors and lever
 
@@ -251,46 +282,87 @@ state but keeps the AEO limits, so that no training uses the OEI ratings.
 ## 8 Reversion: the hydromechanical governor (G3-A)
 
 When neither channel of a unit energises a coil, a spring-loaded transfer valve in the fuel
-metering unit passes the metering to a hydromechanical governor: a flyweight governor on N2 that,
-from the last metered flow, adds fuel in proportion to the underspeed (`WORLD_FMU_REV_GAIN`, 0.03
-of the flow range per 1 % of N2: droop), never below `WORLD_FMU_REV_WF_MIN`. No start, no limits,
-no OEI rating; the engine switch at OFF still closes the shut-off valve.
+metering unit passes the metering to a hydromechanical governor (HLR-ECU-016): a flyweight
+governor on N2 that, from the last metered flow, adds fuel in proportion to the underspeed
+(`WORLD_FMU_REV_GAIN`, 0.03 of the flow range per 1 % of N2: droop), never below
+`WORLD_FMU_REV_WF_MIN`. No start, no limits, no OEI rating; the engine switch at OFF still closes
+the shut-off valve.
 
-To make it a defined function and not a latent one (event FMU of [FTA.md](../safety/FTA.md)):
+**Idle stop.** With the engine switch at IDLE the governor holds the last metered flow and only
+reduces it on an N2 overspeed: it never adds fuel. Without it the pre-flight test at ground idle
+would run the rotor up toward 100 %. In flight on the reversion, IDLE therefore does not bring the
+engine to idle: it keeps its flow and stops governing the underspeed; OFF stops it. **Assumed, and
+the engine supplier's to confirm** ([assumed-data.md](assumed-data.md)).
+
+To make the reversion a defined function and not a latent one (event FMU of
+[FTA.md](../safety/FTA.md)):
 
 - **Requirement** HLR-ECU-016: what it must hold (rotor 94 to 110 % through a landing from the
-  cruise, a descent and the hover on the backup unit with both engines on reversion).
-- **Indication**: a position switch on the transfer valve, read by both channels and by the
-  engine interface unit, tells the lanes that the reversion governs: caution **ENG 1 FUEL REV** /
-  **ENG 2 FUEL REV** (with its advice and aural clip). The same switch lights its lamp directly
-  (section 8.1).
-- **Pre-flight test** (HLR-ECU-017): at every start, on the ground only (weight on wheels, the
-  collective lever below 5 % of its travel), 10 s after the engine reached ground idle with the
-  switch at IDLE, the channel in control removes its coil current for 3 s: the transfer valve must
-  report the reversion and N1 must stay above its floor (60 %); then it drives again. The test
-  **aborts and restores the coil current at once** when the switch leaves IDLE, a fault of the unit
-  appears, the weight comes off the wheels, the lever is raised or N1 falls below the floor; an
-  aborted test is repeated at the next start, a failed one is recorded (`ECU_FLT_REV_TEST`) and
-  reported: caution **ENG 1 REV FAIL**, no-go. The N1 dip during the test is reported in the status
-  (and in section 10). The exposure of a reversion that does not take over drops from the 50 h of
-  the FTA to one flight.
+  cruise, a descent and the hover on the backup unit with both engines on reversion; measured in
+  section 10).
+- **Indication**: a position switch on the transfer valve, on one line to both channels, to the
+  engine interface unit (engine data 3) and to the ENG n FUEL REV lamp: caution
+  **ENG 1 FUEL REV** / **ENG 2 FUEL REV** (section 8.1).
+- **Pre-flight test** (HLR-ECU-017, `ecu_rev.c`): at every start, **on the ground only**, the
+  channel in control removes its coil current for 3 s.
+
+### 8.0 The pre-flight test
+
+| | |
+| --- | --- |
+| Conditions, all of them, to begin and to continue | the channel in control and healthy, its partner healthy, the cross-channel link fresh, its own N1 and lever sensors usable; the engine in IDLE and the switch (debounced) at IDLE; its own weight-on-wheels contact **and** the ground state in use on the ground; the collective lever below 5 % (`ECU_REV_LEVER_MAX`) |
+| Begins | 10 s (`ECU_REV_WAIT_FRAMES`) after ground idle, and 10 s after an aborted test |
+| Does | removes the coil current for 3 s (`ECU_REV_OPEN_FRAMES`); the shut-off valve stays open, the channel stays in control and healthy (no change-over); its fuel demand follows the metering valve, so the fuel does not step when it drives again |
+| Passes | the transfer valve reports the reversion within 0.5 s (`ECU_REV_SW_FRAMES`) and through the 3 s, N1 stays above 60 % (`ECU_REV_N1_FLOOR`), and the valve reports "normal" within 0.5 s of the channel driving again. Recorded with the N1 dip (`ECU_FLT_REV_PASS`, detail in 0.01 %) |
+| **Aborts, coil current restored in the same frame** | the switch leaves IDLE, a fault of the unit appears, the weight comes off the wheels, the lever is raised. The test stays due; no alert; recorded (`ECU_FLT_REV_ABORT`, the cause) |
+| **Fails, coil current restored in the same frame** | N1 below the floor; no report of the reversion (the line that lights the lamp: the test is the only check that path gets); the valve does not come back. Latched until a test passes or a power cycle; `ECU_FLT_REV_TEST` with the cause; caution **ENG n REV FAIL**, no-go |
+| While it runs | the channel sets its TEST discrete and reports "test running": the ENG n FUEL REV lamp lights for the 3 s, **without** MASTER CAUTION, aural or CAS line (section 8.1) |
+
+**Not tested.** The test of a start is due from the moment the engine leaves OFF. A crew that
+selects FLY within 13 s of ground idle skips it: the unit counts the start (starts in a row
+without a passed test, `ECU_FLT_REV_SKIP`, for maintenance; HLR-ECU-021) and, while no test has
+passed since the unit's power-up, the lanes show the advisory **ENG n REV UNTESTED** on the
+ground ("return to IDLE for 15 s to test, or accept"). Decided by the project lead: a test
+skipped without a word would make the reversion latent again. The count is lost at a power cycle
+(no non-volatile store is modelled).
+
+The standby channel holds the same test state (passed, failed, due, count) through the
+cross-channel frame, so a change-over does not lose it. The exposure of a reversion that does not
+take over drops from the 50 h of the FTA to one flight.
 
 ### 8.1 How the engine alerts reach the crew, with and without the lanes
 
 Agreed with the project lead (2026-12-03). The crew alerting system is in the lanes (P2), so each
-new alert has a second path that needs no lane:
+alert has a second path that needs no lane: the **engine annunciator**, two lamps per engine and a
+hard-wired OR into MASTER CAUTION, no software (HLR-ECU-020).
 
 | Alert | Raised by (lanes alive) | Without the lanes | Inhibit |
 | --- | --- | --- | --- |
-| **ENG n FUEL REV** (caution, aural) | the lanes, from the transfer valve switch (EIU, CAN-B) or no valid status from either channel with the engine running | the transfer valve switch lights the ENG n FUEL REV lamp of the engine annunciator and MASTER CAUTION through a hard-wired OR, no software | none |
-| **ENG n REV FAIL** (caution, ground) | the lanes, from status 2 of the unit (reversion test failed) | the unit's caution discrete (below) | in flight (the test is ground only) |
-| **ENG n ECU** (caution) | the lanes: a channel of the unit not healthy (from either channel's status), or the unit hears no lane while the lanes hear it | the unit's caution discrete, for a lost channel only | the "no lane heard" part is folded into BACKUP FCS: not raised while the backup unit is engaged (the cause is already announced); "one channel lost" always shows |
+| **ENG n FUEL REV** (caution, aural) | the lanes, after 50 ms, from the transfer valve switch (engine interface unit, or a channel's status 2); with the engine interface unit's data not valid, from 0.5 s of silence of both channels with the engine running (HLR-FCS-402) | the same switch lights the **ENG n FUEL REV lamp** and MASTER CAUTION | during the pre-flight test only: see below |
+| **ENG n REV FAIL** (caution, ground) | the lanes, from status 2 of either channel (HLR-FCS-403) | the unit's caution discrete lights the **ENG n ECU lamp** and MASTER CAUTION | in flight (the test is ground only) |
+| **ENG n ECU** (caution) | the lanes: for 1 s a channel not healthy or not heard, or the channel in control hearing no lane while the lanes hear it (HLR-FCS-404) | the unit's caution discrete, for a lost channel only, lights the **ENG n ECU lamp** and MASTER CAUTION | "no lane heard" is folded into BACKUP FCS: not shown while BACKUP FCS is on (the cause is already announced); "one channel lost" always shows |
+| **ENG n REV UNTESTED** (advisory: no aural, no master lamp) | the lanes, on the ground: the switch at FLY, the engine running, no test passed since the unit's power-up, for 0.5 s (HLR-FCS-405) | none: an advisory | in flight; cleared by a passed test |
+
+**The lamp during the test.** The test really moves the valve, so the lamp lights for 3 s at
+every start: it shows the crew that the test ran. It raises no caution because:
+
+- the lanes do not count the valve's report while a channel reports "test running", **on the
+  ground**, for **at most 4 s** (`FCP_ECU_TEST_HOLD`: 3 s + 0.5 s for the valve + 0.5 s);
+- the annunciator does not let the lamp light MASTER CAUTION while a channel holds its TEST
+  discrete, on the ground, for at most 4 s (its own timer, `ECUH_TEST_HOLD_MS`).
+
+A valve still on the reversion governor when the test ends, a report without "test running", or a
+test reported for longer than 4 s raises the full caution at once (tested: `revheld`, and both
+channels lost in flight).
 
 **Caution discrete** (HLR-ECU-018): each channel drives a discrete to the engine annunciator,
-diode-ORed between the two channels of a unit, lit while its partner is not healthy or the
-reversion test has failed; never for "no lane heard". The annunciator also lights MASTER CAUTION
-through its hard-wired OR with the lanes' output. A test with the lanes silent shows the lamps
-(pull request 2: `tests/scenarios/test_ecu_scenarios.c`).
+diode-ORed between the two channels of a unit, lit while its partner is not healthy (200 ms) or
+the reversion test has failed; never for "no lane heard". With the lanes lost, one lamp per
+engine therefore covers the lost channel and the failed test.
+
+The scenario `engine control units: alerts with the lanes alive and silent` shows each path: with
+the three lanes halted, a channel lost lights the ENG 1 ECU lamp and MASTER CAUTION, both lost
+light the ENG 1 FUEL REV lamp; "no lane heard" lights nothing.
 
 ## 9 Common modes and what remains
 
@@ -302,8 +374,10 @@ through its hard-wired OR with the lanes' output. A test with the lanes silent s
 | A lever sensor wrong in AUTONOMOUS | anticipation wrong | the governor corrects; anticipation only scales the feedforward |
 | Cross-engine link lost | no sharing, OEI by droop | section 7.3 |
 
-What remains for the safety documents: the reversion's own failure, now announced at each start
-(G5 narrowed), and the common software error of the units (a new basic event of the FTA, level A).
+What remains (safety documents updated with pull request 2): the reversion's own failure is found
+at each start (event FMU: one flight of exposure instead of 50 h; G5 narrowed), unless the crew
+skips the test, which the advisory shows; the common software error of the four channels is a
+basic event of the FTA (CM-ECU, level A), answered by the reversion.
 
 ## 10 What was measured
 

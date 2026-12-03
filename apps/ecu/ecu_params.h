@@ -1587,7 +1587,9 @@
 /**
  * Topping loop gain, 1.
  *
- * the tuning of partition P1 of the lanes, moved with the engine control. Valid range 0.001 .. 0.02
+ * the tuning of partition P1 of the lanes, moved with the engine control. Tried in pull request 2:
+ * 0.0032 (the same gain per second in the unit's 5 ms frame); it changed nothing of note in the
+ * one-engine-inoperative cases (design note section 10) and was not kept. Valid range 0.001 .. 0.02
  * 1. Source: design: docs/design/engine-control-units.md section 5 (the value of FCS_ENG_K_LIM in
  * params/fcs_engine.ini).
  */

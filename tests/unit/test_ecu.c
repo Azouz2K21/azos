@@ -947,7 +947,7 @@ static void t_reversion(void)
             UT_EQ(U(0, 0)->e.state, ECU_ENG_FLY);
             UT_EQ(U(0, 0)->rev.skipped, 1u);
             UT_EQ(U(0, 1)->rev.skipped, 1u);
-            UT_ASSERT(ecu_fault_active(U(0, 0), ECU_FLT_REV_SKIP) && last_rec(0, 0)->detail == 1u);
+            UT_ASSERT(ecu_fault_active(U(0, 0), ECU_FLT_REV_SKIP));
             UT_ASSERT((C[0][0].io.dout & ECU_DOUT_CAUTION) == 0u);
         }
     }

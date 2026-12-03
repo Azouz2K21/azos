@@ -637,9 +637,11 @@ static void ecu_follow(fcs_lane_t *l, azos_u8 i)
  * @llr LLR-FCS-ENG-602 After its own model it shall take the status of the engine control units
  *      (LLR-FCS-ENG-600, 601); what it publishes of each engine to P0 and in the telemetry (state,
  *      abort reason, relight count, fuel demand, and what follows from the state) shall be the
- *      published values of LLR-FCS-ENG-600.
+ *      published values of LLR-FCS-ENG-600. It shall tell P0 whether every engine published as
+ *      delivering power has its state from its unit (the unit's topping loops limit it).
  * @trace HLR-FCS-050, HLR-FCS-053, HLR-FCS-054, HLR-FCS-056, HLR-FCS-083, HLR-FCS-090,
- *        HLR-FCS-150, HLR-FCS-155, HLR-FCS-167, HLR-FCS-168, HLR-FCS-191, HLR-FCS-230, HLR-FCS-401
+ *        HLR-FCS-150, HLR-FCS-155, HLR-FCS-167, HLR-FCS-168, HLR-FCS-191, HLR-FCS-230, HLR-FCS-401,
+ *        HLR-FCS-406
  */
 void fcs_proc_engine(void *arg)
 {
@@ -687,10 +689,12 @@ void fcs_proc_engine(void *arg)
 
     (void)memset(&o, 0, sizeof(o));
     o.tq_margin = FCS_ENG_TQ_MARGIN_NONE;
+    o.unit_limits = true;
     for (i = 0u; i < HAL_ENGINES; i++) {
         fcs_eng_state_t st = (fcs_eng_state_t)p1->ecu[i].state;
         o.state[i] = (azos_u8)st;
         if (delivering(st)) {
+            o.unit_limits = o.unit_limits && p1->ecu[i].unit;
             const azos_f32 *lim = (st == ENG_OEI) ? k_lim_oei : k_lim_aeo;
             azos_f32 m = lim[LIM_TQ] - p1->in.eng[i].torque;
             azos_f32 m_tot = lim[LIM_TOT] - p1->in.eng[i].tot;

@@ -736,6 +736,18 @@
 #define GUI_K_TQ_COLL 0.0005f
 
 /**
+ * One engine inoperative with the engine control unit limiting the torque: torque above the active
+ * limit beyond which the collective limit lowers, %.
+ *
+ * the unit's topping loop holds the remaining engine at its OEI torque limit within about 1 %
+ * (measured peak 129.1 % for 128 %); the collective is then limited by the rotor speed
+ * (GUI_NR_DROOP), not by the missing torque margin, which cost 2 m of height in a hover engine
+ * failure. Beyond 3 % the unit is not limiting as it should and the collective comes down. Valid
+ * range 1 .. 10 %. Source: design: docs/design/engine-control-units.md section 10 (measured).
+ */
+#define GUI_TQ_OEI_OVER 3.0f
+
+/**
  * Rotor speed below which, airborne and outside autorotation, the collective limit lowers, %.
  *
  * 1 % above the power-on minimum rotor speed of the type certificate (97 %, HLT_NR_LOW), so that

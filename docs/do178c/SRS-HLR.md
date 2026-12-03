@@ -4922,3 +4922,18 @@ for comparison).
   latent again. The crew returns to IDLE for 15 s to test, or accepts.
 - **Allocation:** P1, P2
 - **DAL:** A
+
+### HLR-FCS-406 Collective limiting with one engine inoperative
+
+- **Requirement:** With one engine inoperative and every engine that delivers power controlled by
+  its engine control unit, the collective limit of HLR-FCS-040 shall not follow the torque margin:
+  the rotor speed term of that limit applies alone, and the torque only lowers the limit when it
+  exceeds the active limit by more than GUI_TQ_OEI_OVER (3 %). With all engines operating, or
+  with an engine not controlled by its unit, the limit of HLR-FCS-040 is unchanged.
+- **Rationale:** The unit holds the remaining engine at its OEI torque limit; a collective limit
+  that waits for a torque margin then never lets the collective come up, the rotor recovers to
+  100 % and the aircraft sinks (measured: 6.1 m lost in a hover engine failure against 4.0 m). A
+  pilot trades rotor speed for height down to the droop limit; so does the limit now. Asked for by
+  the project lead with the authority of the units.
+- **Allocation:** P0, P1
+- **DAL:** A

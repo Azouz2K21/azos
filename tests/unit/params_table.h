@@ -1019,6 +1019,7 @@ static const prm_row_t k_param_rows[] = {
     { "GUI_RATE_ROLL_DEG", (double)(GUI_RATE_ROLL_DEG), 40.0, 0.0, 100.0, 1 },
     { "GUI_TQ_MARGIN_LIM", (double)(GUI_TQ_MARGIN_LIM), 15.0, 0.0, 100.0, 1 },
     { "GUI_K_TQ_COLL", (double)(GUI_K_TQ_COLL), 0.0005000000237487257, 0.0, 0.01, 1 },
+    { "GUI_TQ_OEI_OVER", (double)(GUI_TQ_OEI_OVER), 3.0, 1.0, 10.0, 1 },
     { "GUI_NR_DROOP", (double)(GUI_NR_DROOP), 98.0, 80.0, 100.0, 1 },
     { "GUI_K_NR_COLL", (double)(GUI_K_NR_COLL), 0.00019999999494757503, 0.0, 0.01, 1 },
     { "GUI_COLL_MAX_MIN", (double)(GUI_COLL_MAX_MIN), 0.05000000074505806, 0.0, 1.0, 1 },
@@ -4549,6 +4550,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4458u
+#define PRM_ROWS 4459u
 
 #endif /* PARAMS_TABLE_H */

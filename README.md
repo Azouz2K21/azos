@@ -1156,9 +1156,13 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - **The lane monitors miss slow drifts.** A wrong command that the three lanes agree on is cut off
   when it leaves the monitors' band; a drift slower than the trim (0.005 per second) or a frozen
   command stays inside it and is still the pilot's to find (gap G1, narrowed).
-- **The engine control goes with the lanes** (gap G3): with all three lanes lost, the engines rely
-  on reversion governors of the fuel metering units that are assumed in the simulator. Being built:
-  engine control units, one per engine.
+- **Engine control without the lanes** (gap G3, reduced): each engine has its own dual-channel
+  engine control unit, which governs alone when the lanes are silent, and a hydromechanical
+  reversion in its fuel metering unit, tested at every start. What is left: the reversion and
+  the units' hardware are assumed, not a supplier's ([engine-control-units.md](docs/design/engine-control-units.md)
+  sections 9 and 11); the lanes still carry their old engine control law as a model of the engine,
+  to be replaced by a small observer; and the units share one software (level A), answered only
+  by the reversion.
 - **Radar altimeter, residual cases.** Without a height reference (no flight plan and no ground
   learned since power-up) the radar's "no data" above its range is still a failure, and ground
   more than 162 m below the reference can raise RADALT FAIL in a climb or descent through the

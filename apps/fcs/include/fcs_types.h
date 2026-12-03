@@ -517,6 +517,7 @@ typedef struct {
     azos_f32 n1_margin;          /**< Smallest N1 margin to the active limit, % (0: none delivers). */
     azos_bool tr_spd_ok;         /**< Tail gearbox speed monitored: transmission sensors valid and in range, rotor driven. */
     azos_bool tr_spd_low;        /**< Tail gearbox speed below the rotor speed, confirmed (DTS_TR_SPEED). */
+    azos_bool unit_limits;       /**< Every engine delivering power is controlled by its engine control unit (its limits are the unit's topping loops). */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */

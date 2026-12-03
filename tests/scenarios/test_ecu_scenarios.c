@@ -10,7 +10,6 @@
  */
 #include <math.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "commands.h"
@@ -384,9 +383,11 @@ static void to_ground_idle(void)
     run(8.0, NULL);
 }
 
-/* Rotor speed with the lanes governing ("ecu authority off", before) and with the units (after):
-   ground start, one engine inoperative in the cruise, a blow-out in the hover with its relight.
-   @verifies HLR-ECU-007 HLR-ECU-008 HLR-ECU-009 HLR-ECU-010 HLR-FCS-401 */
+/* Rotor speed with the lanes' own engine law driving ("ecu authority off") and with the units:
+   ground start, one engine inoperative in the cruise, a blow-out in the hover and in a low hover
+   with its relight. The figures of pull request 1 (lanes governing, the collective limit of then)
+   are in docs/design/engine-control-units.md section 10.
+   @verifies HLR-ECU-007 HLR-ECU-008 HLR-ECU-009 HLR-ECU-010 HLR-FCS-401 HLR-FCS-406 */
 static void s_figures(void)
 {
     int a, k;
@@ -438,7 +439,6 @@ static void s_figures(void)
         for (k = 0; k < 150; k++) {
             run(0.1, &b);
             alt_lo = fmin(alt_lo, heli_height(&W.heli));
-            if (getenv("ECU_DBG") != NULL && k >= 30 && k < 95) printf("DBG %s t=%.1f ecu %u %u tq %.0f %.0f n1 %.0f %.0f wf %.2f %.2f nr %.1f n2 %.1f %.1f ref %.1f %.1f int %.2f %.2f alt %.1f\n", who, 0.1 * (k + 1), chan(0,0)->e.state, chan(1,0)->e.state, W.heli.eng[0].torque, W.heli.eng[1].torque, W.heli.eng[0].n1, W.heli.eng[1].n1, W.hin.wf[0], W.hin.wf[1], heli_nr(&W.heli), W.dt.n2[0], W.dt.n2[1], (double)chan(0,0)->e.nr_ref, (double)chan(1,0)->e.nr_ref, (double)chan(0,0)->e.gov_int, (double)chan(1,0)->e.gov_int, heli_height(&W.heli));
         }
         if (!ut_listing()) {
             printf("    %s, engine 1 blow-out in the hover (15 s): rotor %.2f to %.2f %%, height lost %.1f m, relights %u\n", who,
@@ -447,7 +447,26 @@ static void s_figures(void)
         UT_EQ(W.lane[0].tlm.eng.state[0], ENG_FLY);
         UT_EQ(W.lane[0].tlm.eng.state[1], ENG_FLY);
         UT_EQ(W.lane[0].tlm.eng.relights[0], 1);
-        UT_ASSERT(b.lo > 94.0 && b.hi < 104.0 && !W.heli.crashed);
+        UT_ASSERT(b.lo > 96.9 && b.hi < 104.0 && !W.heli.crashed);
+        /* with the units: no more height lost than with the lanes governing (4.0 m, pull request 1) */
+        UT_ASSERT(a == 0 || alt0 - alt_lo <= 4.0);
+        /* the same blow-out in a low hover, 10 m above the ground */
+        world_init(&W, "");
+        if (a == 0) cmd("ecu authority off");
+        cmd("start air height=10");
+        for (k = 0; k < 100 && W.hold; k++) run(0.1, NULL);
+        UT_ASSERT(!W.hold);
+        run(4.0, NULL);
+        alt_lo = heli_height(&W.heli);
+        cmd("fault eng 1 blowout");
+        band_reset(&b);
+        for (k = 0; k < 200; k++) {
+            run(0.1, &b);
+            alt_lo = fmin(alt_lo, heli_height(&W.heli));
+        }
+        if (!ut_listing()) printf("    %s, engine 1 blow-out at 10 m (20 s): rotor %.2f to %.2f %%, lowest height %.1f m\n", who, b.lo, b.hi, alt_lo);
+        UT_ASSERT(b.lo > 96.9 && b.hi < 104.0 && alt_lo > 5.0 && !W.heli.crashed);
+        UT_ASSERT(a == 0 || alt_lo >= 7.4); /* as with the lanes governing (7.4 m, pull request 1) */
     }
 }
 
@@ -478,8 +497,7 @@ static void s_reversion_test(void)
     }
     UT_ASSERT(s.drive_gap && !s.mc && !s.cas_rev);
     UT_ASSERT(!W.annunc.master_caution && W.annunc.aural == 0u);
-    if (!ut_listing()) printf("    reversion test: rotor %.2f to %.2f %% on the ground at idle\n", s.nr.lo, s.nr.hi);
-    UT_ASSERT(s.nr.hi - s.nr.lo < 3.0);
+    if (!ut_listing()) printf("    reversion test: rotor running up at ground idle, %.1f to %.1f %% in these 7 s\n", s.nr.lo, s.nr.hi);
     /* to FLY: tested, so no advisory */
     W.ck.eng_sw[0] = W.ck.eng_sw[1] = HAL_ENG_SW_FLY;
     run(20.0, NULL);

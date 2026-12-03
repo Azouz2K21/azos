@@ -751,6 +751,11 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
  *      otherwise; outside autorotation and below GUI_NR_DROOP rotor speed it shall be lowered
  *      further to the present collective minus GUI_K_NR_COLL per percent below GUI_NR_DROOP. It
  *      shall stay within GUI_COLL_MAX_MIN to 1.
+ * @llr LLR-FCS-GUI-250 With one engine inoperative and every engine delivering power controlled by
+ *      its engine control unit, the torque term of LLR-FCS-GUI-015 shall not apply; instead, only
+ *      when the torque margin is below -GUI_TQ_OEI_OVER, the limit shall be the present collective
+ *      plus GUI_K_TQ_COLL per percent of the margin plus GUI_TQ_OEI_OVER. The rotor speed term of
+ *      LLR-FCS-GUI-015 applies unchanged.
  * @llr LLR-FCS-GUI-236 With the tail rotor drive failure latched in flight without the idle
  *      command, the collective limit shall be at most the present collective plus TRF_COLL_UP,
  *      and, with a valid sideslip estimate beyond +-TRF_BETA_LIM, the present collective minus
@@ -759,15 +764,24 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
  *      voted servo command of the previous frame, z0 = (left + right) / 2,
  *      collective = (z0 / CLAW_MIX_COLL + 1) / CLAW_COLL_SCALE, so that every lane computes the
  *      same limit.
- * @trace HLR-FCS-040, HLR-FCS-017, HLR-FCS-234
+ * @trace HLR-FCS-040, HLR-FCS-017, HLR-FCS-234, HLR-FCS-406
  */
 static void protections(fcs_p0_t *p0)
 {
     azos_f32 z0 = UTL_HALF * (p0->servo_voted[HAL_ACT_LEFT] + p0->servo_voted[HAL_ACT_RIGHT]);
     azos_f32 c = fcs_clamp(((z0 / CLAW_MIX_COLL) + 1.0f) / CLAW_COLL_SCALE, 0.0f, 1.0f);
     azos_f32 cmax = 1.0f;
-    if (p0->eng.tq_margin < GUI_TQ_MARGIN_LIM) {
+    if (p0->eng.oei && p0->eng.unit_limits) {
+        /* the unit holds the remaining engine at its torque limit: the rotor speed limits the
+           collective (below), and the torque only when the unit lets it go beyond its limit */
+        azos_f32 over = p0->eng.tq_margin + GUI_TQ_OEI_OVER;
+        if (over < 0.0f) {
+            cmax = c + (GUI_K_TQ_COLL * over);
+        }
+    } else if (p0->eng.tq_margin < GUI_TQ_MARGIN_LIM) {
         cmax = c + (GUI_K_TQ_COLL * p0->eng.tq_margin);
+    } else {
+        /* margin enough: no torque limit of the collective */
     }
     if ((p0->phase != PH_AUTOROTATION) && (p0->v.nr < GUI_NR_DROOP) && !p0->v.wow) {
         azos_f32 nr_lim = c - (GUI_K_NR_COLL * (GUI_NR_DROOP - p0->v.nr));
