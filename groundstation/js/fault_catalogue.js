@@ -28,6 +28,12 @@ export const FAULT_CATALOGUES = Object.freeze({
       16: { name: 'BCU_FLT_INCEPT_SPIKE', sev: 'CAUTION', text: 'Backup inceptor sensors: more than 8 samples held in 1 s', detail: 'samples held in the window', alert: '', maint: 'BCU INCEPTOR SPIKE' },
       17: { name: 'BCU_FLT_HANDBACK', sev: 'CAUTION', text: 'Backup in standby and an MCE channel still in backup mode', detail: 'actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL)', alert: '', maint: 'BCU HANDBACK' },
       18: { name: 'BCU_FLT_ENGAGE_RESUME', sev: 'WARNING', text: 'Backup engaged again after a restart: every actuator was in backup mode', detail: 'frames since the start of the unit', alert: 'BACKUP FCS', maint: 'BCU ENGAGE RESUME' },
+      19: { name: 'BCU_FLT_LINK_CHAN', sev: 'ADVISORY', text: 'One MCE channel does not take the backup unit\'s command frames; its actuator has another that does', detail: 'actuator x 4 + channel', alert: '', maint: 'BCU LINK CHANNEL' },
+      20: { name: 'BCU_FLT_LINK_ACT', sev: 'CAUTION', text: 'No MCE channel of an actuator takes the backup unit\'s command frames', detail: 'actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL)', alert: '', maint: 'BCU LINK ACTUATOR' },
+      21: { name: 'BCU_FLT_SELFTEST', sev: 'FATAL', text: 'Backup control unit: the known-answer test of its arithmetic failed; the unit has stopped', detail: '0', alert: '', maint: 'BCU SELFTEST' },
+      22: { name: 'BCU_FLT_CLOCK', sev: 'CAUTION', text: 'Backup control unit: frame time off by more than 10 % against the watchdog\'s oscillator', detail: 'oscillator counts in the last frame', alert: '', maint: 'BCU CLOCK' },
+      23: { name: 'BCU_FLT_GYRO_SPIKE', sev: 'CAUTION', text: 'Backup rate gyros: more than 8 samples held in 1 s', detail: 'samples held in the window', alert: '', maint: 'BCU GYRO SPIKE' },
+      24: { name: 'BCU_FLT_RESTART', sev: 'ADVISORY', text: 'Backup control unit restarted by its watchdog', detail: 'restarts since power-up', alert: '', maint: 'BCU RESTART' },
     }),
   }),
   ecu: Object.freeze({

@@ -27,6 +27,34 @@
 #define BCUH_TICKS_PER_FRAME 8u
 
 /**
+ * Simulator steps without a toggle of the watchdog output after which the unit's watchdog bites,
+ * steps.
+ *
+ * 15 ms, three frames of the unit: one late frame is not a stopped processor. Assumed: no watchdog
+ * is defined for this unit (docs/design/assumed-data.md). Valid range 9 .. 1024 steps. Source:
+ * design: docs/design/backup-fcs.md section 10. Status: assumed.
+ */
+#define BCUH_WDG_TICKS 24u
+
+/**
+ * Simulator steps the watchdog holds the unit in reset before its software starts again, steps.
+ *
+ * 100 ms: a reset pulse and the start of a small processor without an operating system. Assumed
+ * (docs/design/assumed-data.md); the outage of the backup after a restart is this, the 15 ms before
+ * it and the 50 ms of BCU_ENGAGE_FRAMES after it. Valid range 1 .. 16000 steps. Source: design:
+ * docs/design/backup-fcs.md section 10. Status: assumed.
+ */
+#define BCUH_RESTART_TICKS 160u
+
+/**
+ * Simulator steps added to each frame of the unit while the "clock" failure is injected, steps.
+ *
+ * a frame of 6.25 ms, 25 % long: outside the 10 % of BCU_OSC_TOL, inside the watchdog's 15 ms.
+ * Valid range 1 .. 64 steps. Source: design: docs/design/backup-fcs.md section 10.
+ */
+#define BCUH_CLOCK_SLOW_TICKS 2u
+
+/**
  * Time the BACKUP RESET button stays pressed after the "bcu reset" command, s.
  *
  * twice the 0.5 s the unit asks for (BCU_RESET_FRAMES). Valid range 0.1 .. 10.0 s. Source: design:
@@ -91,6 +119,9 @@
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((BCUH_TICKS_PER_FRAME) >= 1u) && ((BCUH_TICKS_PER_FRAME) <= 64u), prm_BCUH_TICKS_PER_FRAME);
+AZOS_STATIC_ASSERT(((BCUH_WDG_TICKS) >= 9u) && ((BCUH_WDG_TICKS) <= 1024u), prm_BCUH_WDG_TICKS);
+AZOS_STATIC_ASSERT(((BCUH_RESTART_TICKS) >= 1u) && ((BCUH_RESTART_TICKS) <= 16000u), prm_BCUH_RESTART_TICKS);
+AZOS_STATIC_ASSERT(((BCUH_CLOCK_SLOW_TICKS) >= 1u) && ((BCUH_CLOCK_SLOW_TICKS) <= 64u), prm_BCUH_CLOCK_SLOW_TICKS);
 AZOS_STATIC_ASSERT((BCUH_SEED) >= 1u, prm_BCUH_SEED);
 AZOS_STATIC_ASSERT(((BCUH_GYRO_FAIL_STATUS) >= 1u) && ((BCUH_GYRO_FAIL_STATUS) <= 255u), prm_BCUH_GYRO_FAIL_STATUS);
 

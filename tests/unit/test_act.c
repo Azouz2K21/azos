@@ -927,14 +927,26 @@ static void t_mce_backup(void)
     bk_run(0.2, 0u, 0.0);
     plant_run(1.0);
     UT_ASSERT(all_engaged());
-    /* the guarded switch closed and the unit engaged: every channel follows the unit at once */
+    /* the guarded switch closed and the unit engaged: every channel follows the unit at once. From
+       the cycle it enters backup mode a channel's command is the unit's: it never drives a cycle on
+       the last command of the lane it was taken from (review R1, question 7; lane 0.1, unit 0.2) */
     act_sys_backup_switch(&S, true);
-    bk_run(0.010, BCU_CMD_F_ENGAGE, 0.2);
+    {
+        long n = (long)(0.010 / DT + 0.5), per = (long)(0.005 / DT + 0.5), i;
+        for (i = 0; i < n; i++) {
+            if ((i % per) == 0) bk_send(BCU_CMD_F_ENGAGE, 0.2, false);
+            plant_step();
+            for (k = 0; k < ACT_CH; k++) {
+                const mce_chan_t *c = &S.u[0].ch[k];
+                if (c->bk_mode && c->state == HAL_MCE_ST_ENGAGED) UT_NEAR(c->pos_cmd, 0.2, 1e-3);
+            }
+        }
+    }
     UT_EQ(bk_count(), ACT_N * ACT_CH);
     bk_run(0.5, BCU_CMD_F_ENGAGE, 0.2);
     for (a = 0; a < ACT_N; a++) UT_NEAR(S.u[a].x, 0.2, 0.01);
     s = bk_status(3, 2);
-    UT_EQ(s.flags, BCU_STS_F_BACKUP | BCU_STS_F_SWITCH);
+    UT_EQ(s.flags, BCU_STS_F_BACKUP | BCU_STS_F_LATCH | BCU_STS_F_SWITCH);
     UT_EQ(disc_at_lane(3, 2) & (HAL_MCE_DISC_BACKUP | HAL_MCE_DISC_BK_LINK), HAL_MCE_DISC_BACKUP | HAL_MCE_DISC_BK_LINK);
     /* the lanes' commands and resets do nothing in backup mode; the switch may open again */
     act_sys_backup_switch(&S, false);
@@ -963,8 +975,10 @@ static void t_mce_backup(void)
     UT_ASSERT(fabs(S.u[0].x - 0.2) < 0.05); /* nothing drove the rams to the corrupted command */
     plant_run(0.5);
     UT_ASSERT(!all_engaged() && S.u[0].ch[0].state == HAL_MCE_ST_STANDBY);
+    /* standing by with nothing to follow, it says "latched in backup mode" and not "engaged in
+       backup mode" (IR-MCE-06): what a restarted unit and the hand-back read-back look for */
     s = bk_status(0, 0);
-    UT_EQ(s.flags, 0u);
+    UT_EQ(s.flags, BCU_STS_F_LATCH);
     /* the unit back: engaged again */
     bk_run(0.1, BCU_CMD_F_ENGAGE, 0.2);
     UT_EQ(bk_count(), ACT_N * ACT_CH);
@@ -975,6 +989,8 @@ static void t_mce_backup(void)
     for (a = 0; a < ACT_N; a++) {
         for (k = 0; k < ACT_CH; k++) UT_ASSERT(!S.u[a].ch[k].bk_mode);
     }
+    s = bk_status(0, 0);
+    UT_EQ(s.flags & (BCU_STS_F_BACKUP | BCU_STS_F_LATCH), 0u);
     bk_run(1.0, 0u, 0.2);
     UT_ASSERT(all_engaged());
     UT_NEAR(S.u[1].x, -0.5, 0.01);

@@ -162,6 +162,10 @@ static void backup_in(act_sys_t *s, act_unit_t *u, uint8_t k, double dt)
     if (!c->bk_mode) {
         if (fresh && c->bk_engage && (s->bk_switch || ((c->bk_nolane_t >= MCE_BACKUP_LANE_DELAY) && !other_lane))) {
             c->bk_mode = true;
+            /* the unit's command from this cycle on: the state machine below may engage the channel
+               in this same cycle, and the lane's last command is what the pilot switched away from */
+            c->pos_cmd = c->bk_pos;
+            c->have_cmd = true;
             c->bit &= ~(uint32_t)(HAL_MCE_BIT_CMD_TIMEOUT | HAL_MCE_BIT_CMD_INVALID);
             if (((c->bit & HAL_MCE_BIT_FAILING) == 0u) && (c->state != HAL_MCE_ST_TEST)) {
                 c->state = HAL_MCE_ST_STANDBY; /* engaged by the state machine below */

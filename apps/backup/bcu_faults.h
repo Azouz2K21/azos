@@ -88,6 +88,33 @@
  */
 #define BCU_FLT_ENGAGE_RESUME 18u
 
+/* ---- Command direction of the backup link, self-test and restarts ---------------------------- */
+
+/**
+ * One MCE channel does not take the backup unit's command frames; its actuator has another that
+ * does. Detail: actuator x 4 + channel.
+ */
+#define BCU_FLT_LINK_CHAN 19u
+/**
+ * No MCE channel of an actuator takes the backup unit's command frames. Detail: actuator (0 FWD, 1
+ * LEFT, 2 RIGHT, 3 TAIL).
+ */
+#define BCU_FLT_LINK_ACT 20u
+/**
+ * Backup control unit: the known-answer test of its arithmetic failed; the unit has stopped.
+ * Detail: 0.
+ */
+#define BCU_FLT_SELFTEST 21u
+/**
+ * Backup control unit: frame time off by more than 10 % against the watchdog's oscillator. Detail:
+ * oscillator counts in the last frame.
+ */
+#define BCU_FLT_CLOCK 22u
+/** Backup rate gyros: more than 8 samples held in 1 s. Detail: samples held in the window. */
+#define BCU_FLT_GYRO_SPIKE 23u
+/** Backup control unit restarted by its watchdog. Detail: restarts since power-up. */
+#define BCU_FLT_RESTART 24u
+
 /**
  * The codes above as X(name, code, severity, text).
  *
@@ -130,7 +157,20 @@
     X(BCU_FLT_HANDBACK, 17u, AZOS_SEV_CAUTION,                                                     \
       "Backup in standby and an MCE channel still in backup mode")                                 \
     X(BCU_FLT_ENGAGE_RESUME, 18u, AZOS_SEV_WARNING,                                                \
-      "Backup engaged again after a restart: every actuator was in backup mode")
+      "Backup engaged again after a restart: every actuator was in backup mode")                   \
+    X(BCU_FLT_LINK_CHAN, 19u, AZOS_SEV_ADVISORY,                                                   \
+      "One MCE channel does not take the backup unit's command frames; its actuator has "          \
+      "another that does")                                                                         \
+    X(BCU_FLT_LINK_ACT, 20u, AZOS_SEV_CAUTION,                                                     \
+      "No MCE channel of an actuator takes the backup unit's command frames")                      \
+    X(BCU_FLT_SELFTEST, 21u, AZOS_SEV_FATAL,                                                       \
+      "Backup control unit: the known-answer test of its arithmetic failed; the unit has "         \
+      "stopped")                                                                                   \
+    X(BCU_FLT_CLOCK, 22u, AZOS_SEV_CAUTION,                                                        \
+      "Backup control unit: frame time off by more than 10 % against the watchdog's oscillator")   \
+    X(BCU_FLT_GYRO_SPIKE, 23u, AZOS_SEV_CAUTION,                                                   \
+      "Backup rate gyros: more than 8 samples held in 1 s")                                        \
+    X(BCU_FLT_RESTART, 24u, AZOS_SEV_ADVISORY, "Backup control unit restarted by its watchdog")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -154,6 +194,12 @@
     X(BCU_FLT_GYRO_LATCH, 15u, "BCU GYRO LATCHED")                                                 \
     X(BCU_FLT_INCEPT_SPIKE, 16u, "BCU INCEPTOR SPIKE")                                             \
     X(BCU_FLT_HANDBACK, 17u, "BCU HANDBACK")                                                       \
-    X(BCU_FLT_ENGAGE_RESUME, 18u, "BCU ENGAGE RESUME")
+    X(BCU_FLT_ENGAGE_RESUME, 18u, "BCU ENGAGE RESUME")                                             \
+    X(BCU_FLT_LINK_CHAN, 19u, "BCU LINK CHANNEL")                                                  \
+    X(BCU_FLT_LINK_ACT, 20u, "BCU LINK ACTUATOR")                                                  \
+    X(BCU_FLT_SELFTEST, 21u, "BCU SELFTEST")                                                       \
+    X(BCU_FLT_CLOCK, 22u, "BCU CLOCK")                                                             \
+    X(BCU_FLT_GYRO_SPIKE, 23u, "BCU GYRO SPIKE")                                                   \
+    X(BCU_FLT_RESTART, 24u, "BCU RESTART")
 
 #endif /* BCU_FAULTS_H */

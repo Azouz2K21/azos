@@ -157,9 +157,33 @@ static const prm_row_t k_param_rows[] = {
     { "BCU_STS_F_BACKUP", (double)(BCU_STS_F_BACKUP), 2.0, 1.0, 255.0, 0 },
     { "BCU_STS_F_FAILED", (double)(BCU_STS_F_FAILED), 4.0, 1.0, 255.0, 0 },
     { "BCU_STS_F_SWITCH", (double)(BCU_STS_F_SWITCH), 8.0, 1.0, 255.0, 0 },
+    { "BCU_STS_F_LATCH", (double)(BCU_STS_F_LATCH), 16.0, 1.0, 255.0, 0 },
     { "BCU_CRC_POLY", (double)(BCU_CRC_POLY), 155.0, 1.0, 255.0, 0 },
     { "BCU_CRC_INIT", (double)(BCU_CRC_INIT), 255.0, 0.0, 255.0, 0 },
     { "BCU_CRC_TOP", (double)(BCU_CRC_TOP), 128.0, 128.0, 128.0, 0 },
+    { "BCU_KAT_STICK_COLL", (double)(BCU_KAT_STICK_COLL), 21000.0, 21000.0, 21000.0, 0 },
+    { "BCU_KAT_STICK_LON", (double)(BCU_KAT_STICK_LON), 9000.0, 9000.0, 9000.0, 0 },
+    { "BCU_KAT_STICK_LAT", (double)(BCU_KAT_STICK_LAT), -12000.0, -12000.0, -12000.0, 0 },
+    { "BCU_KAT_STICK_PED", (double)(BCU_KAT_STICK_PED), 6000.0, 6000.0, 6000.0, 0 },
+    { "BCU_KAT_RATE_P", (double)(BCU_KAT_RATE_P), 700.0, 700.0, 700.0, 0 },
+    { "BCU_KAT_RATE_Q", (double)(BCU_KAT_RATE_Q), -400.0, -400.0, -400.0, 0 },
+    { "BCU_KAT_RATE_R", (double)(BCU_KAT_RATE_R), 900.0, 900.0, 900.0, 0 },
+    { "BCU_KAT_LAW_COLL", (double)(BCU_KAT_LAW_COLL), 22936.0, 22936.0, 22936.0, 0 },
+    { "BCU_KAT_LAW_LON", (double)(BCU_KAT_LAW_LON), 3618.0, 3618.0, 3618.0, 0 },
+    { "BCU_KAT_LAW_LAT", (double)(BCU_KAT_LAW_LAT), -10275.0, -10275.0, -10275.0, 0 },
+    { "BCU_KAT_LAW_PED", (double)(BCU_KAT_LAW_PED), -5150.0, -5150.0, -5150.0, 0 },
+    { "BCU_KAT_MIX_FWD", (double)(BCU_KAT_MIX_FWD), 6415.0, 6415.0, 6415.0, 0 },
+    { "BCU_KAT_MIX_LEFT", (double)(BCU_KAT_MIX_LEFT), 3752.0, 3752.0, 3752.0, 0 },
+    { "BCU_KAT_MIX_RIGHT", (double)(BCU_KAT_MIX_RIGHT), 11972.0, 11972.0, 11972.0, 0 },
+    { "BCU_KAT_MIX_TAIL", (double)(BCU_KAT_MIX_TAIL), -5150.0, -5150.0, -5150.0, 0 },
+    { "BCU_KAT_UNMIX_COLL", (double)(BCU_KAT_UNMIX_COLL), 22935.0, 22935.0, 22935.0, 0 },
+    { "BCU_KAT_UNMIX_LON", (double)(BCU_KAT_UNMIX_LON), 3617.0, 3617.0, 3617.0, 0 },
+    { "BCU_KAT_UNMIX_LAT", (double)(BCU_KAT_UNMIX_LAT), -10275.0, -10275.0, -10275.0, 0 },
+    { "BCU_KAT_UNMIX_PED", (double)(BCU_KAT_UNMIX_PED), -5150.0, -5150.0, -5150.0, 0 },
+    { "BCU_OSC_PER_FRAME", (double)(BCU_OSC_PER_FRAME), 5000.0, 1.0, 65535.0, 0 },
+    { "BCU_OSC_TOL", (double)(BCU_OSC_TOL), 500.0, 0.0, 5000.0, 0 },
+    { "BCU_RESTARTS_STANDBY", (double)(BCU_RESTARTS_STANDBY), 1.0, 0.0, 255.0, 0 },
+    { "BCU_RESTARTS_ENGAGED", (double)(BCU_RESTARTS_ENGAGED), 3.0, 1.0, 255.0, 0 },
     { "BCU_LOG_N", (double)(BCU_LOG_N), 16.0, 4.0, 255.0, 0 },
     { "BCU_FAULT_CODES", (double)(BCU_FAULT_CODES), 32.0, 13.0, 32.0, 0 },
     { "ECU_FRAME_US", (double)(ECU_FRAME_US), 5000.0, 1000.0, 20000.0, 0 },
@@ -2430,6 +2454,9 @@ static const prm_row_t k_param_rows[] = {
     { "AURAL_BITS_PER_WORD", (double)(AURAL_BITS_PER_WORD), 32.0, 32.0, 32.0, 0 },
     { "AURAL_MSG_WORDS", (double)(AURAL_MSG_WORDS), 4.0, 2.0, 4.0, 0 },
     { "BCUH_TICKS_PER_FRAME", (double)(BCUH_TICKS_PER_FRAME), 8.0, 1.0, 64.0, 0 },
+    { "BCUH_WDG_TICKS", (double)(BCUH_WDG_TICKS), 24.0, 9.0, 1024.0, 0 },
+    { "BCUH_RESTART_TICKS", (double)(BCUH_RESTART_TICKS), 160.0, 1.0, 16000.0, 0 },
+    { "BCUH_CLOCK_SLOW_TICKS", (double)(BCUH_CLOCK_SLOW_TICKS), 2.0, 1.0, 64.0, 0 },
     { "BCUH_RESET_HOLD_S", (double)(BCUH_RESET_HOLD_S), 1.0, 0.1, 10.0, 2 },
     { "BCUH_SEED", (double)(BCUH_SEED), 48129.0, 1.0, 4294967295.0, 0 },
     { "BCUH_ROUND", (double)(BCUH_ROUND), 0.5, 0.5, 0.5, 2 },
@@ -4630,6 +4657,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4538u
+#define PRM_ROWS 4565u
 
 #endif /* PARAMS_TABLE_H */

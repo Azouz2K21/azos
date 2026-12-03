@@ -47,6 +47,12 @@ static const flt_row_t k_fault_rows[] = {
     { "bcu", "BCU_FLT_INCEPT_SPIKE", (unsigned long)(BCU_FLT_INCEPT_SPIKE), 16ul, 2, "Backup inceptor sensors: more than 8 samples held in 1 s", "BCU INCEPTOR SPIKE" },
     { "bcu", "BCU_FLT_HANDBACK", (unsigned long)(BCU_FLT_HANDBACK), 17ul, 2, "Backup in standby and an MCE channel still in backup mode", "BCU HANDBACK" },
     { "bcu", "BCU_FLT_ENGAGE_RESUME", (unsigned long)(BCU_FLT_ENGAGE_RESUME), 18ul, 3, "Backup engaged again after a restart: every actuator was in backup mode", "BCU ENGAGE RESUME" },
+    { "bcu", "BCU_FLT_LINK_CHAN", (unsigned long)(BCU_FLT_LINK_CHAN), 19ul, 1, "One MCE channel does not take the backup unit's command frames; its actuator has another that does", "BCU LINK CHANNEL" },
+    { "bcu", "BCU_FLT_LINK_ACT", (unsigned long)(BCU_FLT_LINK_ACT), 20ul, 2, "No MCE channel of an actuator takes the backup unit's command frames", "BCU LINK ACTUATOR" },
+    { "bcu", "BCU_FLT_SELFTEST", (unsigned long)(BCU_FLT_SELFTEST), 21ul, 4, "Backup control unit: the known-answer test of its arithmetic failed; the unit has stopped", "BCU SELFTEST" },
+    { "bcu", "BCU_FLT_CLOCK", (unsigned long)(BCU_FLT_CLOCK), 22ul, 2, "Backup control unit: frame time off by more than 10 % against the watchdog's oscillator", "BCU CLOCK" },
+    { "bcu", "BCU_FLT_GYRO_SPIKE", (unsigned long)(BCU_FLT_GYRO_SPIKE), 23ul, 2, "Backup rate gyros: more than 8 samples held in 1 s", "BCU GYRO SPIKE" },
+    { "bcu", "BCU_FLT_RESTART", (unsigned long)(BCU_FLT_RESTART), 24ul, 1, "Backup control unit restarted by its watchdog", "BCU RESTART" },
     { "ecu", "ECU_FLT_KAT", (unsigned long)(ECU_FLT_KAT), 1ul, 4, "ECU self-test: known-answer test failed", "ECU BIT FAIL" },
     { "ecu", "ECU_FLT_SENS_N1", (unsigned long)(ECU_FLT_SENS_N1), 2ul, 2, "ECU N1 sensor not usable", "ECU N1 SENSOR" },
     { "ecu", "ECU_FLT_SENS_N2", (unsigned long)(ECU_FLT_SENS_N2), 3ul, 2, "ECU N2 sensor not usable", "ECU N2 SENSOR" },
@@ -476,6 +482,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 444u
+#define FAULT_ROWS 450u
 
 #endif /* FAULTS_TABLE_H */

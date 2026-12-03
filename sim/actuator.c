@@ -96,6 +96,7 @@ void act_faults_clear(act_sys_t *s)
         }
         memset(u->cf, 0, sizeof(u->cf));
     }
+    memset(s->bk_open, 0, sizeof(s->bk_open));
 }
 
 void act_sys_reset(act_sys_t *s, const double pos[ACT_N])
@@ -166,6 +167,13 @@ void act_sys_backup_switch(act_sys_t *s, bool closed)
     s->bk_switch = closed;
 }
 
+void act_sys_backup_open(act_sys_t *s, uint8_t act, uint8_t ch, bool open)
+{
+    if ((act < ACT_N) && (ch < ACT_CH)) {
+        s->bk_open[act][ch] = open;
+    }
+}
+
 void act_sys_backup_cmd(act_sys_t *s, const uint8_t *frame)
 {
     bcu_cmd_frame_t f;
@@ -176,7 +184,7 @@ void act_sys_backup_cmd(act_sys_t *s, const uint8_t *frame)
     for (a = 0; a < ACT_N; a++) {
         for (k = 0; k < ACT_CH; k++) {
             mce_chan_t *c = &s->u[a].ch[k];
-            if (!c->powered || s->u[a].cf[k].on[MCE_F_HALT]) {
+            if (!c->powered || s->u[a].cf[k].on[MCE_F_HALT] || s->bk_open[a][k]) {
                 continue;
             }
             if (c->bk_have && f.seq == c->bk_seq) {
@@ -212,6 +220,7 @@ bool act_sys_backup_status(const act_sys_t *s, uint8_t act, uint8_t ch, uint8_t 
     f.flags = 0u;
     if (c->lane_drv) f.flags = (uint8_t)(f.flags | BCU_STS_F_LANE);
     if ((c->state == HAL_MCE_ST_ENGAGED) && c->bk_mode) f.flags = (uint8_t)(f.flags | BCU_STS_F_BACKUP);
+    if (c->bk_mode) f.flags = (uint8_t)(f.flags | BCU_STS_F_LATCH); /* engaged or standing by (IR-MCE-06) */
     if (c->state == HAL_MCE_ST_FAILED) f.flags = (uint8_t)(f.flags | BCU_STS_F_FAILED);
     if (s->bk_switch) f.flags = (uint8_t)(f.flags | BCU_STS_F_SWITCH);
     f.pos = (int16_t)lrint(x * (double)BCU_Q15_ONE);
