@@ -565,6 +565,54 @@ static void t_fms_sequence_flyby(void)
     UT_EQ(g_f.to, 2);
 }
 
+/* Before a small fly-by turn, with the L1 distance reaching past the turn's end, the reference
+   point lies on the next leg, not further round the turn's circle (which would pull the aircraft
+   inside the turn).
+ * @verifies LLR-FCS-FMS-058 LLR-FCS-FMS-028 HLR-FCS-125 */
+static void t_fms_ref_turn_end(void)
+{
+    fcs_fms_turn_t t;
+    float u2n = -200.0f / hypotf(200.0f, 2000.0f);
+    float u2e = 2000.0f / hypotf(200.0f, 2000.0f);
+    float l1 = fmaxf(FMS_L1_MIN, FMS_L1_PER_V * 30.0f);
+    float x0, s, turn, round, ex, rn, re, want, old_th, on, oe, old;
+    r_begin(2u, 0.0f);
+    r_add(0.0f, 2000.0f, 300.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(-200.0f, 4000.0f, 300.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(-200.0f, 8000.0f, 0.0f, 25.0f, HAL_WPT_LAND);
+    r_seal();
+    UT_ASSERT(fcs_fms_turn_plan(0.0f, 1.0f, u2n, u2e, 30.0f, 2000.0f, hypotf(200.0f, 2000.0f), &t));
+    UT_NEAR(t.dir, 1.0, 1e-6); /* a right turn of 5.7 deg */
+    fms_reset();
+    put(0.0f, 0.0f, 0.0f, 30.0f);
+    steps(1);
+    g_in.engaged = true;
+    steps(1);
+    x0 = 2000.0f - t.lead - 40.0f;
+    put(0.0f, x0, 0.0f, 30.0f);
+    steps((int)FMS_STEPS(4000u)); /* the bank command settles (10 deg/s) */
+    UT_EQ(g_f.to, 0);
+    UT_ASSERT(g_f.pl_ok && !g_f.turn);
+    /* the reference point: past the turn's end, on the next leg */
+    s = x0 + l1;
+    turn = 2.0f * atanf(t.lead / t.radius);
+    round = (s - (2000.0f - t.lead)) / t.radius;
+    UT_ASSERT(round > turn);
+    ex = t.lead + ((round - turn) * t.radius);
+    rn = u2n * ex;
+    re = 2000.0f + (u2e * ex);
+    want = atanf(fcs_fms_l1_accel(0.0f, 30.0f, rn, re - x0) / FCS_G);
+    /* the point the circle would have given, as before */
+    old_th = fminf(round, FMS_ARC_AHEAD_MAX);
+    on = -t.radius + (t.radius * cosf(old_th));
+    oe = (2000.0f - t.lead) + (t.radius * sinf(old_th));
+    old = atanf(fcs_fms_l1_accel(0.0f, 30.0f, on, oe - x0) / FCS_G);
+    printf("    bank %.2f deg: next leg %.2f deg, round the circle %.2f deg\n", (double)(g_f.cmd.phi_cmd * 57.29578f),
+           (double)(want * 57.29578f), (double)(old * 57.29578f));
+    UT_NEAR(g_f.cmd.phi_cmd, want, 0.005);
+    UT_ASSERT(old - want > 0.05f);
+}
+
 /* @verifies LLR-FCS-FMS-021 LLR-FCS-FMS-023 LLR-FCS-FMS-039 HLR-FCS-124 */
 static void t_fms_sequence_flyover_hover(void)
 {
@@ -1439,6 +1487,7 @@ void suite_fms(void)
         { "route agreement between lanes", t_fms_agreement },
         { "cross-lane equalisation of leg and phase, disagreement monitor", t_fms_equalise },
         { "sequencing: fly-by turn anticipation", t_fms_sequence_flyby },
+        { "guidance: reference point past a small turn's end on the next leg", t_fms_ref_turn_end },
         { "sequencing: fly-over and hover points", t_fms_sequence_flyover_hover },
         { "stabilised-approach gates and go-around", t_fms_gates },
         { "one engine inoperative: speed and climb limits", t_fms_oei },

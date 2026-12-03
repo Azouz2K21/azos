@@ -529,7 +529,8 @@ static void t_fmp_no_path(void)
 
 /* A first engagement away from the path's start, and a later one after a hold of the FMS, plan
    again from the present position, hovering meanwhile.
- * @verifies HLR-FCS-146 LLR-FCS-FMP-002 LLR-FCS-FMP-016 LLR-FCS-FMP-020 LLR-FCS-FMP-021 LLR-FCS-FMS-075 */
+ * @verifies HLR-FCS-146 LLR-FCS-FMP-002 LLR-FCS-FMP-016 LLR-FCS-FMP-020 LLR-FCS-FMP-021 LLR-FCS-FMS-075
+ *           LLR-FCS-FMP-036 */
 static void t_fmp_join(void)
 {
     fms_reset();
@@ -581,9 +582,11 @@ static void t_fmp_join(void)
     UT_ASSERT(g_f.cmd.lat);
 }
 
-/* An engine failure en route, or a new list for the route in flight, plans again from the present
-   position to the active waypoint, the path flown being kept until then.
- * @verifies HLR-FCS-146 LLR-FCS-FMP-006 LLR-FCS-FMP-010 LLR-FCS-FMP-018 */
+/* An engine failure en route, or a new list for the route in flight, plans again to the active
+   waypoint, the path flown being kept until then: from the present position in a hover, from the
+   lead-in point in forward flight (from the same one while still flying to it). A new route in
+   flight during the mission plans from the lead-in point to its first waypoint.
+ * @verifies HLR-FCS-146 LLR-FCS-FMP-006 LLR-FCS-FMP-010 LLR-FCS-FMP-018 LLR-FCS-FMP-035 */
 static void t_fmp_replan(void)
 {
     fms_reset();
@@ -616,6 +619,43 @@ static void t_fmp_replan(void)
     UT_EQ(g_f.pt[0].wpt, 0u);
     UT_ASSERT(g_f.started);
     UT_ASSERT(path_clear_of(1u));
+    /* in forward flight, east at 30 m/s: the engine back, then a new list while flying to the
+       lead-in point */
+    g_in.fwd = true;
+    g_in.ve = 30.0f;
+    steps(1);
+    g_in.oei = false;
+    until_planned();
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_ASSERT(g_f.plan_lead);
+    UT_NEAR(g_f.path_start.e, 900.0 + 30.0 * PLN_LEAD_S, 1.0);
+    UT_ASSERT((g_f.pt[0].flags & PLN_F_START) != 0u);
+    UT_EQ(g_f.to, 0u);
+    put(0.0f, 920.0f, 100.0f);
+    o_box(0.0f, 1800.0f, 200.0f, 10.0f, 0.0f, 400.0f);
+    o_seal();
+    until_planned();
+    UT_EQ(g_f.map.n, 3u);
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_NEAR(g_f.path_start.e, 900.0 + 30.0 * PLN_LEAD_S, 1.0);
+    UT_ASSERT(path_clear_of(1u) && path_clear_of(2u));
+    /* a new route in flight, the mission going on */
+    r_begin(16u);
+    r_add(300.0f, 2500.0f, 100.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(300.0f, 4500.0f, 0.0f, 20.0f, HAL_WPT_LAND);
+    r_seal();
+    o_begin(16u);
+    o_cyl(3000.0f, 3000.0f, 20.0f, 50.0f);
+    o_seal();
+    put(0.0f, 1000.0f, 100.0f);
+    steps(1);
+    until_planned();
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_ASSERT(g_f.started);
+    UT_EQ(g_f.route.n, 2u);
+    UT_NEAR(g_f.path_start.e, 1000.0 + 30.0 * PLN_LEAD_S, 1.0);
+    UT_ASSERT((g_f.pt[0].flags & PLN_F_START) != 0u);
+    UT_EQ(g_f.pt[1].wpt, 0u);
 }
 
 /* ---- Proximity monitor, go-around ------------------------------------------------------------- */
@@ -982,6 +1022,115 @@ static void t_fmp_sensed_stop(void)
     UT_EQ(g_f.ph_hold, FMS_PH_NOPATH);
 }
 
+/** Step until the FMS is no longer avoiding (at most 4000 steps). */
+static void until_avoided(void)
+{
+    int k;
+    for (k = 0; k < 4000 && g_f.sen_avoid; k++) steps(1);
+}
+
+/** Where path point k of the path flown is, in the frame of the route's reference point. */
+static fcs_pt_t path_pt(uint8_t k)
+{
+    fcs_pt_t q;
+    fcs_frame_point(&g_f.uf, g_f.gpt[k], &q.n, &q.e);
+    return q;
+}
+
+/* In forward flight the plan round a sensed obstacle starts at the lead-in point PLN_LEAD_S ahead
+   at the ground velocity: the path flown goes there first, a fly-by point at the next point's
+   speed; a new plan while flying to it starts from it again; a lead-in point inside a margin, or
+   a way there across one, is not used.
+ * @verifies HLR-FCS-305 LLR-FCS-FMP-035 LLR-FCS-FMP-006 LLR-FCS-FMP-008 LLR-FCS-FMP-032 LLR-FCS-FMS-256 */
+static void t_fmp_sensed_lead(void)
+{
+    static fcs_vis_set_t s;
+    fcs_pt_t l;
+    sensed_cruise(25u, &s, 300.0f);
+    g_in.fwd = true;
+    sensed_box(&s, 0u, 0.0f, 1500.0f, 20.0f, 20.0f, 300.0f);
+    steps(1);
+    UT_ASSERT(g_f.sen_avoid);
+    UT_ASSERT(g_f.plan_lead);
+    until_avoided();
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_NEAR(g_f.path_start.n, 0.0, 1.0);
+    UT_NEAR(g_f.path_start.e, 300.0 + 30.0 * PLN_LEAD_S, 1.0); /* planned from the lead-in point */
+    UT_ASSERT(g_f.np >= 2u);
+    UT_EQ(g_f.to, 0u);
+    UT_ASSERT((g_f.pt[0].flags & PLN_F_START) != 0u); /* flown to first */
+    UT_EQ(g_f.pt[0].type, HAL_WPT_FLYBY);
+    UT_NEAR(g_f.pt[0].spd, g_f.pt[1].spd, 1e-6);
+    l = path_pt(0u);
+    UT_NEAR(l.e, 300.0 + 30.0 * PLN_LEAD_S, 1.0);
+    UT_ASSERT(path_clear_of(2u));
+    /* on the way to it, another sensed obstacle across the path: planned again from it */
+    put(0.0f, 330.0f, 100.0f);
+    steps(1);
+    UT_EQ(g_f.to, 0u);
+    sensed_box(&s, 1u, 0.0f, 3000.0f, 20.0f, 20.0f, 300.0f);
+    steps(1);
+    UT_ASSERT(g_f.sen_avoid);
+    UT_ASSERT(g_f.plan_lead);
+    until_avoided();
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_NEAR(g_f.path_start.e, l.e, 1.0);
+    UT_NEAR(g_f.path_start.n, l.n, 1.0);
+    UT_ASSERT(path_clear_of(2u) && path_clear_of(3u));
+    /* a lead-in point inside a margin: planned from where the aircraft is */
+    sensed_cruise(26u, &s, 300.0f);
+    g_in.fwd = true;
+    sensed_box(&s, 0u, 0.0f, 400.0f, 5.0f, 5.0f, 300.0f);
+    steps(1);
+    UT_ASSERT(g_f.sen_avoid);
+    UT_ASSERT(!g_f.plan_lead);
+    until_avoided();
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_NEAR(g_f.path_start.e, 300.0, 1.0);
+    UT_ASSERT((g_f.pt[0].flags & PLN_F_START) == 0u);
+    /* inside the stopping distance, a hover held while planning: the lead-in point is flown while
+       ahead in forward flight */
+    sensed_cruise(28u, &s, 300.0f);
+    g_in.fwd = true;
+    sensed_box(&s, 0u, 0.0f, 600.0f, 5.0f, 5.0f, 300.0f);
+    steps(1);
+    UT_ASSERT(g_f.sen_avoid);
+    UT_ASSERT(g_f.plan_lead);
+    UT_EQ(g_f.ph_hold, FMS_PH_PLAN);
+    until_avoided();
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_EQ(g_f.ph_hold, FMS_PH_NONE);
+    UT_NEAR(g_f.path_start.e, 300.0 + 30.0 * PLN_LEAD_S, 1.0);
+    UT_ASSERT((g_f.pt[0].flags & PLN_F_START) != 0u);
+    /* but not once passed, nor out of forward flight (slowed in the hold) */
+    sensed_cruise(29u, &s, 300.0f);
+    g_in.fwd = true;
+    sensed_box(&s, 0u, 0.0f, 600.0f, 5.0f, 5.0f, 300.0f);
+    steps(1);
+    UT_ASSERT(g_f.plan_lead);
+    put(0.0f, 390.0f, 100.0f);
+    until_avoided();
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_ASSERT((g_f.pt[0].flags & PLN_F_START) == 0u);
+    sensed_cruise(30u, &s, 300.0f);
+    g_in.fwd = true;
+    sensed_box(&s, 0u, 0.0f, 600.0f, 5.0f, 5.0f, 300.0f);
+    steps(1);
+    UT_ASSERT(g_f.plan_lead);
+    g_in.fwd = false;
+    g_in.ve = 5.0f;
+    until_avoided();
+    UT_EQ(g_f.pstate, PATH_READY);
+    UT_ASSERT((g_f.pt[0].flags & PLN_F_START) == 0u);
+    /* not in forward flight: from where the aircraft is */
+    sensed_cruise(27u, &s, 300.0f);
+    g_in.fwd = false;
+    sensed_box(&s, 0u, 0.0f, 1500.0f, 20.0f, 20.0f, 300.0f);
+    steps(1);
+    UT_ASSERT(g_f.sen_avoid);
+    UT_ASSERT(!g_f.plan_lead);
+}
+
 void suite_fms_path(void)
 {
     static const ut_case_t cases[] = {
@@ -1000,6 +1149,7 @@ void suite_fms_path(void)
         { "lanes compare their path CRC", t_fmp_path_crc_compared },
         { "sensed obstacles: in the map after the uploaded ones, a plan round them", t_fmp_sensed_plan },
         { "sensed obstacles: stop short while planning; no room in the map", t_fmp_sensed_stop },
+        { "sensed obstacles: in forward flight the plan starts at the lead-in point", t_fmp_sensed_lead },
     };
     ut_run("FMS over obstacles", cases, UT_COUNT(cases));
 }

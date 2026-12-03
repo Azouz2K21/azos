@@ -4,6 +4,7 @@
 125.0	vision missions: a hidden block on the route, rain
 125.0	vision missions: a hidden wall with a gap
 125.0	vision missions: an obstacle appearing inside the stopping distance
+125.0	vision missions: an obstacle appearing close ahead on the descent, 8 m nearer
 125.0	vision missions: camera failure in flight, the obstacles kept
 122.0	vision missions: a lasting false detection, flown round
 120.0	vision missions: a brief false detection, ignored
