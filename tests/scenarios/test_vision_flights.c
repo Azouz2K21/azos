@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "commands.h"
+#include "fcs_internal.h"
 #include "obstacles.h"
 #include "scenario.h"
 #include "ut.h"
@@ -54,6 +55,50 @@ static uint8_t status_now(void)
 {
     const hal_vis_report_t *r = sim_vision_report(&W, 0u);
     return (r == NULL) ? 0u : r->status;
+}
+
+/** Lane A lists the crew alert c. */
+static bool has_cas(int c)
+{
+    const msg_tlm_health_t *h = &W.lane[0].tlm.health;
+    int i;
+    for (i = 0; i < h->n_cas && i < (int)FCS_CAS_MAX; i++) {
+        if (h->cas[i] == (uint8_t)c) return true;
+    }
+    return false;
+}
+
+/** Lane A's vision use holds the fault f. */
+static bool lane_flt(fcs_vis_flt_t f)
+{
+    return (W.lane[0].fcs.p0.vis.flt.active & (1u << f)) != 0u;
+}
+
+/** What a stretch of time showed of the two cautions. */
+typedef struct {
+    double fail_t;  /**< When VISION FAIL was first listed, s from the start of the stretch (-1: never). */
+    double lidar_t; /**< When LIDAR FAIL was first listed (-1: never). */
+    double both_s;  /**< How long LIDAR FAIL was listed while the lane held the no-report fault. */
+    double first_t; /**< When lane A first took the unit as talking (-1: it did not, or already had). */
+} cautions_t;
+
+/** Run s seconds, watching VISION FAIL and LIDAR FAIL of lane A. */
+static void watch_cautions(double s, cautions_t *c)
+{
+    const double dt = 1.0 / WORLD_STEPS_PER_S;
+    const bool talked0 = W.lane[0].fcs.p0.vis.talked;
+    double t;
+    c->fail_t = -1.0;
+    c->lidar_t = -1.0;
+    c->both_s = 0.0;
+    c->first_t = -1.0;
+    for (t = 0.0; t < s; t += dt) {
+        run(dt);
+        if (!talked0 && c->first_t < 0.0 && W.lane[0].fcs.p0.vis.talked) c->first_t = t;
+        if (c->fail_t < 0.0 && has_cas(CAS_VISION_FAIL)) c->fail_t = t;
+        if (c->lidar_t < 0.0 && has_cas(CAS_LIDAR_FAIL)) c->lidar_t = t;
+        if (has_cas(CAS_LIDAR_FAIL) && lane_flt(FVS_FLT_NOREP)) c->both_s += dt;
+    }
 }
 
 /** Hovering 40 m up heading east, the unit on and its map placed. */
@@ -240,6 +285,89 @@ static void s_calibration_and_power(void)
     UT_ASSERT(!W.vis.running);
 }
 
+/**
+ * @verifies HLR-FCS-308 HLR-FCS-363 HLR-FCS-073 HLR-HAL-102 LLR-FCS-CAS-010 LLR-FCS-CAS-830
+ * One caution per cause. On the ground at noon, every link corrupt before the unit is switched
+ * on (each frame fails the link's frame check in the lane's HAL): VISION FAIL comes 10 s after
+ * the first frame (FVS_START_MS), alone; the lane holds the no-report fault with the reason
+ * "frame" and its LIDAR FAIL fault, which is not shown. The links good again: VISION FAIL ends
+ * and LIDAR FAIL is never shown. The lidar switched off, the reports still accepted (valid by
+ * the cameras): LIDAR FAIL alone. Every link cut (the unit no longer heard): VISION FAIL comes
+ * and LIDAR FAIL goes with it, at once. The links back, the lidar still off: when VISION FAIL's
+ * fault ends LIDAR FAIL is shown again. A unit powered with every link cut (silent from power-up): no caution,
+ * for 15 s (no configuration tells the lanes that it is fitted).
+ */
+static void s_no_report(void)
+{
+    cautions_t c;
+    double first, fail;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start ground_run hdg=90"));
+    UT_ASSERT(sim_command(&W, "env cloud 1500 0"));
+    UT_ASSERT(sim_command(&W, "vision link all corrupt"));
+    UT_ASSERT(sim_command(&W, "vision on"));
+    watch_cautions(14.0, &c);
+    first = c.first_t;
+    fail = c.fail_t;
+    printf("    links corrupt from power-up: the first frame %.2f s after the switch, VISION FAIL %.2f s after it, LIDAR FAIL "
+           "%s; refused by the HAL %u, reports accepted %u\n",
+           first, fail - first, (c.lidar_t < 0.0) ? "never" : "SHOWN", (unsigned)W.vis.link[0].bad, (unsigned)W.vis.link[0].good);
+    UT_ASSERT(first >= 0.0);
+    UT_ASSERT(fail - first >= (double)FVS_START_MS / 1000.0 && fail - first <= (double)FVS_START_MS / 1000.0 + 0.2);
+    UT_ASSERT(c.lidar_t < 0.0);
+    UT_ASSERT(lane_flt(FVS_FLT_FAIL) && lane_flt(FVS_FLT_NOREP) && lane_flt(FVS_FLT_LIDAR));
+    UT_EQ(W.lane[0].fcs.p0.vis.flt.detail[FVS_FLT_NOREP], FVS_REF_FRAME);
+    UT_ASSERT(!lane_flt(FVS_FLT_REPORT)); /* the HAL's refusals are not the lane's */
+    UT_ASSERT(!W.lane[0].fcs.p0.vis.heard);
+    UT_EQ(W.vis.link[0].good, 0u);
+    /* the links good: VISION FAIL ends (on at least FVS_FAIL_MIN_ON_MS), LIDAR FAIL never shown */
+    UT_ASSERT(sim_command(&W, "vision link all ok"));
+    watch_cautions(8.0, &c);
+    UT_ASSERT(!has_cas(CAS_VISION_FAIL) && !has_cas(CAS_LIDAR_FAIL));
+    UT_ASSERT(c.lidar_t < 0.0);
+    UT_ASSERT(!lane_flt(FVS_FLT_NOREP) && !lane_flt(FVS_FLT_LIDAR));
+    UT_ASSERT((status_now() & (HAL_VIS_ST_VALID | HAL_VIS_ST_LIDAR)) == (HAL_VIS_ST_VALID | HAL_VIS_ST_LIDAR));
+    /* the lidar lost while the reports are accepted: LIDAR FAIL alone */
+    UT_ASSERT(sim_command(&W, "lidar off"));
+    watch_cautions(4.0, &c);
+    printf("    lidar off, the reports accepted: LIDAR FAIL %.2f s after the switch, VISION FAIL %s\n", c.lidar_t,
+           (c.fail_t < 0.0) ? "never" : "SHOWN");
+    UT_ASSERT(c.lidar_t >= 0.0 && c.lidar_t < 2.5);
+    UT_ASSERT(c.fail_t < 0.0);
+    UT_ASSERT(has_cas(CAS_LIDAR_FAIL));
+    /* every link cut (as a unit that stops sending): VISION FAIL, and LIDAR FAIL goes with it */
+    UT_ASSERT(sim_command(&W, "vision link all off"));
+    watch_cautions(4.0, &c);
+    printf("    links cut: VISION FAIL %.2f s after it; LIDAR FAIL shown with the no-report fault for %.3f s\n", c.fail_t,
+           c.both_s);
+    UT_ASSERT(c.fail_t >= (double)FVS_FAIL_MS / 1000.0 && c.fail_t < (double)FVS_FAIL_MS / 1000.0 + 0.3);
+    UT_ASSERT(has_cas(CAS_VISION_FAIL) && !has_cas(CAS_LIDAR_FAIL));
+    UT_ASSERT(c.both_s <= 0.05); /* gone in the fault-management run that showed VISION FAIL, not after the off-delay */
+    UT_ASSERT(lane_flt(FVS_FLT_NOREP) && lane_flt(FVS_FLT_LIDAR));
+    UT_EQ(W.lane[0].fcs.p0.vis.flt.detail[FVS_FLT_NOREP], 0u); /* silent */
+    /* the links back, the lidar still off: LIDAR FAIL again once the reports are accepted again
+       and the no-report fault has ended with VISION FAIL's */
+    UT_ASSERT(sim_command(&W, "vision link all ok"));
+    watch_cautions(10.0, &c);
+    printf("    links back, the lidar off: LIDAR FAIL %.2f s after it; shown with the no-report fault for %.3f s\n",
+           c.lidar_t, c.both_s);
+    UT_ASSERT(!has_cas(CAS_VISION_FAIL) && has_cas(CAS_LIDAR_FAIL));
+    UT_ASSERT(c.both_s <= 0.05);
+    UT_ASSERT(!lane_flt(FVS_FLT_NOREP) && !lane_flt(FVS_FLT_FAIL));
+    /* a unit that never sends a frame: nothing */
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start ground_run hdg=90"));
+    UT_ASSERT(sim_command(&W, "vision link all off"));
+    UT_ASSERT(sim_command(&W, "vision on"));
+    watch_cautions(15.0, &c);
+    printf("    every link cut from power-up, 15 s: VISION FAIL %s, LIDAR FAIL %s (the unit runs: %s)\n",
+           (c.fail_t < 0.0) ? "never" : "shown", (c.lidar_t < 0.0) ? "never" : "shown", W.vis.running ? "yes" : "no");
+    UT_ASSERT(W.vis.running);
+    UT_ASSERT(c.fail_t < 0.0 && c.lidar_t < 0.0);
+    UT_ASSERT(!W.lane[0].fcs.p0.vis.talked);
+    UT_EQ(W.lane[0].fcs.p0.vis.flt.active, 0u);
+}
+
 /** Distance from a point to the nearest obstacle of the simulator's list (its footprint), m. */
 static double to_truth(double n, double e)
 {
@@ -354,6 +482,7 @@ void suite_vision_flights(void)
         { "vision: navigation sources and alignment", s_nav_and_alignment },
         { "vision: links to the lanes", s_links },
         { "vision: calibration memory and power", s_calibration_and_power },
+        { "vision: no report accepted, VISION FAIL alone", s_no_report },
         { "vision: no false detection in the wall scenario", s_no_false_detection },
     };
     (void)ut_run("Vision flights", cases, UT_COUNT(cases));

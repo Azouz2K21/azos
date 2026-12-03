@@ -382,67 +382,93 @@ static void os_events(fcs_lane_t *l)
 }
 
 /**
+ * @brief Report a fault of a P0 fault word, whose detail may change while it is active.
+ *
+ * @llr LLR-FCS-HLT-206 word_fault shall first report as inactive every tracked fault of the code
+ *      that is active with another detail, then report the fault with its detail
+ *      (fcs_fault_report): one detail of a code is active at a time. (The details of the FMS and
+ *      vision fault words are a leg, an obstacle, lane bits, the report's status bits, a
+ *      refusal's reason: they change while the fault is on, and the fault tracked with the
+ *      earlier detail would stay active, and its caution shown, after P0 ended it.)
+ * @trace HLR-FCS-061, HLR-FCS-132, HLR-FCS-308, HLR-FCS-311
+ */
+static void word_fault(fcs_p2_t *p2, fcs_fault_t code, azos_u8 detail, azos_bool active)
+{
+    azos_u8 i;
+    for (i = 0u; i < p2->n_faults; i++) {
+        const fcs_fault_entry_t *f = &p2->faults[i];
+        if (f->active && (f->code == (azos_u16)code) && (f->detail != detail)) {
+            FCS_FAULT_CLEAR(p2, code, f->detail);
+        }
+    }
+    FCS_FAULT_IF(p2, code, detail, active);
+}
+
+/**
  * @brief Record the flight-management faults reported by P0.
  *
  * @llr LLR-FCS-HLT-201 fms_faults shall set or clear each flight-management fault (FLT_FMS_*)
- *      from the matching bit of the FMS fault word in the FCS status, with its detail.
+ *      from the matching bit of the FMS fault word in the FCS status, with its detail
+ *      (word_fault).
  * @trace HLR-FCS-132, HLR-FCS-061
  */
 static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
 {
     const azos_u8 *d = m->detail;
     azos_u32 a = m->active;
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_CRC, d[FMS_FLT_ROUTE_CRC], (a & (1u << FMS_FLT_ROUTE_CRC)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_COUNT, d[FMS_FLT_ROUTE_COUNT], (a & (1u << FMS_FLT_ROUTE_COUNT)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_VALUE, d[FMS_FLT_ROUTE_VALUE], (a & (1u << FMS_FLT_ROUTE_VALUE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_TYPE, d[FMS_FLT_ROUTE_TYPE], (a & (1u << FMS_FLT_ROUTE_TYPE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_LAND, d[FMS_FLT_ROUTE_LAND], (a & (1u << FMS_FLT_ROUTE_LAND)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_LEG, d[FMS_FLT_ROUTE_LEG], (a & (1u << FMS_FLT_ROUTE_LEG)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_FINAL, d[FMS_FLT_ROUTE_FINAL], (a & (1u << FMS_FLT_ROUTE_FINAL)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_MISMATCH, d[FMS_FLT_ROUTE_MISMATCH],
+    word_fault(p2, FLT_FMS_ROUTE_CRC, d[FMS_FLT_ROUTE_CRC], (a & (1u << FMS_FLT_ROUTE_CRC)) != 0u);
+    word_fault(p2, FLT_FMS_ROUTE_COUNT, d[FMS_FLT_ROUTE_COUNT], (a & (1u << FMS_FLT_ROUTE_COUNT)) != 0u);
+    word_fault(p2, FLT_FMS_ROUTE_VALUE, d[FMS_FLT_ROUTE_VALUE], (a & (1u << FMS_FLT_ROUTE_VALUE)) != 0u);
+    word_fault(p2, FLT_FMS_ROUTE_TYPE, d[FMS_FLT_ROUTE_TYPE], (a & (1u << FMS_FLT_ROUTE_TYPE)) != 0u);
+    word_fault(p2, FLT_FMS_ROUTE_LAND, d[FMS_FLT_ROUTE_LAND], (a & (1u << FMS_FLT_ROUTE_LAND)) != 0u);
+    word_fault(p2, FLT_FMS_ROUTE_LEG, d[FMS_FLT_ROUTE_LEG], (a & (1u << FMS_FLT_ROUTE_LEG)) != 0u);
+    word_fault(p2, FLT_FMS_ROUTE_FINAL, d[FMS_FLT_ROUTE_FINAL], (a & (1u << FMS_FLT_ROUTE_FINAL)) != 0u);
+    word_fault(p2, FLT_FMS_ROUTE_MISMATCH, d[FMS_FLT_ROUTE_MISMATCH],
                   (a & (1u << FMS_FLT_ROUTE_MISMATCH)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_SEQUENCE, d[FMS_FLT_SEQUENCE], (a & (1u << FMS_FLT_SEQUENCE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_UNSTABLE, d[FMS_FLT_UNSTABLE], (a & (1u << FMS_FLT_UNSTABLE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_GA_LIMIT, d[FMS_FLT_GA_LIMIT], (a & (1u << FMS_FLT_GA_LIMIT)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_BANK_LIMIT, d[FMS_FLT_BANK_LIMIT], (a & (1u << FMS_FLT_BANK_LIMIT)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_PATH_LIMIT, d[FMS_FLT_PATH_LIMIT], (a & (1u << FMS_FLT_PATH_LIMIT)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_NAV_LOST, d[FMS_FLT_NAV_LOST], (a & (1u << FMS_FLT_NAV_LOST)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_NAV_RANGE, d[FMS_FLT_NAV_RANGE], (a & (1u << FMS_FLT_NAV_RANGE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ELEV, d[FMS_FLT_ELEV], (a & (1u << FMS_FLT_ELEV)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_DISAGREE, d[FMS_FLT_DISAGREE], (a & (1u << FMS_FLT_DISAGREE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_OBST_CRC, d[FMS_FLT_OBST_CRC], (a & (1u << FMS_FLT_OBST_CRC)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_OBST_VALUE, d[FMS_FLT_OBST_VALUE], (a & (1u << FMS_FLT_OBST_VALUE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_OBST_MISMATCH, d[FMS_FLT_OBST_MISMATCH], (a & (1u << FMS_FLT_OBST_MISMATCH)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_OBST_MISSING, d[FMS_FLT_OBST_MISSING], (a & (1u << FMS_FLT_OBST_MISSING)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_PLAN_GOAL, d[FMS_FLT_PLAN_GOAL], (a & (1u << FMS_FLT_PLAN_GOAL)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_NO_PATH, d[FMS_FLT_NO_PATH], (a & (1u << FMS_FLT_NO_PATH)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_PROXIMITY, d[FMS_FLT_PROXIMITY], (a & (1u << FMS_FLT_PROXIMITY)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_GA_BLOCKED, d[FMS_FLT_GA_BLOCKED], (a & (1u << FMS_FLT_GA_BLOCKED)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_ROUTE_TERRAIN, d[FMS_FLT_ROUTE_TERRAIN],
+    word_fault(p2, FLT_FMS_SEQUENCE, d[FMS_FLT_SEQUENCE], (a & (1u << FMS_FLT_SEQUENCE)) != 0u);
+    word_fault(p2, FLT_FMS_UNSTABLE, d[FMS_FLT_UNSTABLE], (a & (1u << FMS_FLT_UNSTABLE)) != 0u);
+    word_fault(p2, FLT_FMS_GA_LIMIT, d[FMS_FLT_GA_LIMIT], (a & (1u << FMS_FLT_GA_LIMIT)) != 0u);
+    word_fault(p2, FLT_FMS_BANK_LIMIT, d[FMS_FLT_BANK_LIMIT], (a & (1u << FMS_FLT_BANK_LIMIT)) != 0u);
+    word_fault(p2, FLT_FMS_PATH_LIMIT, d[FMS_FLT_PATH_LIMIT], (a & (1u << FMS_FLT_PATH_LIMIT)) != 0u);
+    word_fault(p2, FLT_FMS_NAV_LOST, d[FMS_FLT_NAV_LOST], (a & (1u << FMS_FLT_NAV_LOST)) != 0u);
+    word_fault(p2, FLT_FMS_NAV_RANGE, d[FMS_FLT_NAV_RANGE], (a & (1u << FMS_FLT_NAV_RANGE)) != 0u);
+    word_fault(p2, FLT_FMS_ELEV, d[FMS_FLT_ELEV], (a & (1u << FMS_FLT_ELEV)) != 0u);
+    word_fault(p2, FLT_FMS_DISAGREE, d[FMS_FLT_DISAGREE], (a & (1u << FMS_FLT_DISAGREE)) != 0u);
+    word_fault(p2, FLT_FMS_OBST_CRC, d[FMS_FLT_OBST_CRC], (a & (1u << FMS_FLT_OBST_CRC)) != 0u);
+    word_fault(p2, FLT_FMS_OBST_VALUE, d[FMS_FLT_OBST_VALUE], (a & (1u << FMS_FLT_OBST_VALUE)) != 0u);
+    word_fault(p2, FLT_FMS_OBST_MISMATCH, d[FMS_FLT_OBST_MISMATCH], (a & (1u << FMS_FLT_OBST_MISMATCH)) != 0u);
+    word_fault(p2, FLT_FMS_OBST_MISSING, d[FMS_FLT_OBST_MISSING], (a & (1u << FMS_FLT_OBST_MISSING)) != 0u);
+    word_fault(p2, FLT_FMS_PLAN_GOAL, d[FMS_FLT_PLAN_GOAL], (a & (1u << FMS_FLT_PLAN_GOAL)) != 0u);
+    word_fault(p2, FLT_FMS_NO_PATH, d[FMS_FLT_NO_PATH], (a & (1u << FMS_FLT_NO_PATH)) != 0u);
+    word_fault(p2, FLT_FMS_PROXIMITY, d[FMS_FLT_PROXIMITY], (a & (1u << FMS_FLT_PROXIMITY)) != 0u);
+    word_fault(p2, FLT_FMS_GA_BLOCKED, d[FMS_FLT_GA_BLOCKED], (a & (1u << FMS_FLT_GA_BLOCKED)) != 0u);
+    word_fault(p2, FLT_FMS_ROUTE_TERRAIN, d[FMS_FLT_ROUTE_TERRAIN],
                   (a & (1u << FMS_FLT_ROUTE_TERRAIN)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_BELOW_MSA, d[FMS_FLT_BELOW_MSA], (a & (1u << FMS_FLT_BELOW_MSA)) != 0u);
-    FCS_FAULT_IF(p2, FLT_FMS_FUEL_DEST, d[FMS_FLT_FUEL_DEST], (a & (1u << FMS_FLT_FUEL_DEST)) != 0u);
+    word_fault(p2, FLT_FMS_BELOW_MSA, d[FMS_FLT_BELOW_MSA], (a & (1u << FMS_FLT_BELOW_MSA)) != 0u);
+    word_fault(p2, FLT_FMS_FUEL_DEST, d[FMS_FLT_FUEL_DEST], (a & (1u << FMS_FLT_FUEL_DEST)) != 0u);
 }
 
 /**
  * @brief Record the faults of the vision use reported by P0.
  *
  * @llr LLR-FCS-HLT-205 vis_faults shall set or clear each fault of the vision use (FLT_VIS_*) from
- *      the matching bit of the vision fault word in the FCS status, with its detail.
- * @trace HLR-FCS-300, HLR-FCS-301, HLR-FCS-302, HLR-FCS-304, HLR-FCS-307, HLR-FCS-308, HLR-FCS-361
+ *      the matching bit of the vision fault word in the FCS status, with its detail (word_fault).
+ * @trace HLR-FCS-300, HLR-FCS-301, HLR-FCS-302, HLR-FCS-304, HLR-FCS-307, HLR-FCS-308, HLR-FCS-361,
+ *        HLR-FCS-363
  */
 static void vis_faults(fcs_p2_t *p2, const fcs_vis_faults_t *m)
 {
     const azos_u8 *d = m->detail;
     azos_u32 a = m->active;
-    FCS_FAULT_IF(p2, FLT_VIS_FAIL, d[FVS_FLT_FAIL], (a & (1u << FVS_FLT_FAIL)) != 0u);
-    FCS_FAULT_IF(p2, FLT_VIS_LIDAR, d[FVS_FLT_LIDAR], (a & (1u << FVS_FLT_LIDAR)) != 0u);
-    FCS_FAULT_IF(p2, FLT_VIS_LINK, d[FVS_FLT_LINK], (a & (1u << FVS_FLT_LINK)) != 0u);
-    FCS_FAULT_IF(p2, FLT_VIS_REPORT, d[FVS_FLT_REPORT], (a & (1u << FVS_FLT_REPORT)) != 0u);
-    FCS_FAULT_IF(p2, FLT_VIS_VOTE, d[FVS_FLT_VOTE], (a & (1u << FVS_FLT_VOTE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_VIS_IMPLAUSIBLE, d[FVS_FLT_IMPLAUSIBLE], (a & (1u << FVS_FLT_IMPLAUSIBLE)) != 0u);
-    FCS_FAULT_IF(p2, FLT_VIS_AHEAD, d[FVS_FLT_AHEAD], (a & (1u << FVS_FLT_AHEAD)) != 0u);
-    FCS_FAULT_IF(p2, FLT_VIS_FULL, d[FVS_FLT_FULL], (a & (1u << FVS_FLT_FULL)) != 0u);
+    word_fault(p2, FLT_VIS_FAIL, d[FVS_FLT_FAIL], (a & (1u << FVS_FLT_FAIL)) != 0u);
+    word_fault(p2, FLT_VIS_LIDAR, d[FVS_FLT_LIDAR], (a & (1u << FVS_FLT_LIDAR)) != 0u);
+    word_fault(p2, FLT_VIS_NO_REPORT, d[FVS_FLT_NOREP], (a & (1u << FVS_FLT_NOREP)) != 0u);
+    word_fault(p2, FLT_VIS_LINK, d[FVS_FLT_LINK], (a & (1u << FVS_FLT_LINK)) != 0u);
+    word_fault(p2, FLT_VIS_REPORT, d[FVS_FLT_REPORT], (a & (1u << FVS_FLT_REPORT)) != 0u);
+    word_fault(p2, FLT_VIS_VOTE, d[FVS_FLT_VOTE], (a & (1u << FVS_FLT_VOTE)) != 0u);
+    word_fault(p2, FLT_VIS_IMPLAUSIBLE, d[FVS_FLT_IMPLAUSIBLE], (a & (1u << FVS_FLT_IMPLAUSIBLE)) != 0u);
+    word_fault(p2, FLT_VIS_AHEAD, d[FVS_FLT_AHEAD], (a & (1u << FVS_FLT_AHEAD)) != 0u);
+    word_fault(p2, FLT_VIS_FULL, d[FVS_FLT_FULL], (a & (1u << FVS_FLT_FULL)) != 0u);
 }
 
 /**
@@ -756,7 +782,8 @@ static azos_bool eng_starting(azos_u8 st)
  *      FLT_MON_FAIL is active.
  * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD is active (its latch
  *      already covers an obstacle left out of the map, FLT_VIS_FULL), VISION FAIL while
- *      FLT_VIS_FAIL is, and LIDAR FAIL while FLT_VIS_LIDAR is.
+ *      FLT_VIS_FAIL is, and LIDAR FAIL while FLT_VIS_LIDAR is and FLT_VIS_NO_REPORT is not
+ *      (LLR-FCS-CAS-010: without a report VISION FAIL alone tells the crew).
  * @llr LLR-FCS-CAS-802 FCC POWER shall be on while FLT_POWER_LOW, FLT_PWR_SHUTDOWN or
  *      FLT_PWR_LANE_AWAY is active; the electrical power system alerts shall be set by
  *      fcs_elec_cas.
@@ -768,7 +795,7 @@ static azos_bool eng_starting(azos_u8 st)
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
  *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331,
- *        HLR-FCS-361
+ *        HLR-FCS-361, HLR-FCS-363
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -860,7 +887,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_MON_FAIL] = fault_active(p2, FLT_MON_FAIL, FCS_DETAIL_ANY);
     cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY);
     cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
-    cond[CAS_LIDAR_FAIL] = fault_active(p2, FLT_VIS_LIDAR, FCS_DETAIL_ANY);
+    cond[CAS_LIDAR_FAIL] = fault_active(p2, FLT_VIS_LIDAR, FCS_DETAIL_ANY) && !fault_active(p2, FLT_VIS_NO_REPORT, FCS_DETAIL_ANY);
 }
 
 /**
@@ -869,8 +896,10 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
  * @llr LLR-FCS-CAS-010 cas_inhibited shall be true for a lane alert during POWER_UP and PBIT or
  *      without FCS status, and for another lane's alert in simplex operation; for DUAL ENG OUT on
  *      the ground or without FCS status; for FCC FAULT LOGGED in flight, in maintenance mode or
- *      without FCS status; and false otherwise.
- * @trace HLR-FCS-073
+ *      without FCS status; for LIDAR FAIL while FLT_VIS_NO_REPORT is active (no report of the
+ *      vision computer is voted: the lidar's state is not known and VISION FAIL tells the crew);
+ *      and false otherwise.
+ * @trace HLR-FCS-073, HLR-FCS-363
  */
 static azos_bool cas_inhibited(const fcs_lane_t *l, const fcs_p2_t *p2, azos_u8 c)
 {
@@ -883,6 +912,8 @@ static azos_bool cas_inhibited(const fcs_lane_t *l, const fcs_p2_t *p2, azos_u8 
         inh = !p2->fcs_ok || s->on_ground;
     } else if (c == (azos_u8)CAS_FCC_FAULT_LOGGED) {
         inh = !p2->fcs_ok || !s->on_ground || p2->maint;
+    } else if (c == (azos_u8)CAS_LIDAR_FAIL) {
+        inh = fault_active(p2, FLT_VIS_NO_REPORT, FCS_DETAIL_ANY);
     } else {
         /* no inhibition */
     }

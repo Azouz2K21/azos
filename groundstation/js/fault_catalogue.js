@@ -207,6 +207,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       285: { name: 'FLT_VIS_AHEAD', sev: 'CAUTION', text: 'A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)', detail: 'kept sensed obstacle', alert: 'OBSTACLE AHEAD', maint: 'OBSTACLE AHEAD' },
       286: { name: 'FLT_VIS_FULL', sev: 'CAUTION', text: 'A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover', detail: 'sensed obstacles left out', alert: 'OBSTACLE AHEAD', maint: 'VISION MAP FULL' },
       390: { name: 'FLT_VIS_LIDAR', sev: 'CAUTION', text: 'No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been seen or 10 s after the unit\'s first report: the obstacle lidar is lost, failed, switched off or sees too short in the weather', detail: 'status bits of the last report voted (HAL_VIS_ST_*)', alert: 'LIDAR FAIL', maint: 'LIDAR FAIL' },
+      391: { name: 'FLT_VIS_NO_REPORT', sev: 'ADVISORY', text: 'No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come: the unit is silent or every report is refused (layout version, CRC, length); held as VISION FAIL is', detail: 'reason of the last refusal on this lane\'s link while one is held (as FLT_VIS_REPORT), 0 when the link is silent', alert: '', maint: 'VISION NO REPORT' },
     }),
   }),
   hal_bus: Object.freeze({

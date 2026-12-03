@@ -391,7 +391,7 @@ static void lanes_feed(const hal_vis_obst_t *out, azos_u8 n, double speed)
     nav.hdg = (float)hdg;
     for (st = 0; st < 4; st++) {
         if (st == 0) g_ln_frames++;
-        fcs_vis_link(&g_ln, st == 0, buf, len, g_ln_frames);
+        fcs_vis_link(&g_ln, st == 0, buf, len, g_ln_frames, 0u);
         fcs_vis_step(&g_ln, 0u, &nav);
         fcs_vis_offer(&g_ln, 0u, (azos_u8)LS_OPERATE, &m);
     }

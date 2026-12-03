@@ -1817,7 +1817,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 
 - **Requirement:** P2 shall inhibit crew alerts where they would be nuisance alerts: lane alerts
   during POWER_UP and PBIT, alerts for other lanes in single-lane (simplex) operation, DUAL ENG
-  OUT on the ground, and FCC FAULT LOGGED in flight and in maintenance mode.
+  OUT on the ground, FCC FAULT LOGGED in flight and in maintenance mode, and LIDAR FAIL while no
+  report of the vision computer is accepted (HLR-FCS-363).
 - **Rationale:** Nuisance alerts reduce the crew's trust in real ones.
 - **Allocation:** P2
 - **DAL:** B
@@ -4304,11 +4305,15 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 
 - **Requirement:** The caution VISION FAIL, with its aural alert, shall come on when no valid voted
   report of a new picture has been used for 1 s (the stale-data timeout), once one has been or
-  once the unit's first report is 10 s old (FLT_VIS_FAIL, with the last status bits), and end as
-  HLR-FCS-311 says. The kept sensed obstacles and the uploaded ones shall stay in the map.
+  once the unit has talked for 10 s: from the first frame a lane's link received from it,
+  accepted or refused, or the first voted report (FLT_VIS_FAIL, with the last status bits), and
+  end as HLR-FCS-311 says. The kept sensed obstacles and the uploaded ones shall stay in the map.
 - **Rationale:** The crew must know that obstacles not on the map are no longer looked for, also
-  when the unit cannot see from its start (too dark, a failed camera); the unit is taken as fitted
-  once it talks, so an aircraft without it gives no caution, and its start gives none either.
+  when the unit cannot see from its start (too dark, a failed camera) and when every report of a
+  fitted unit is refused from its start (another layout version, a corrupt link): a refusal alone
+  is a maintenance record the crew does not see in flight. The unit is taken as fitted once it
+  talks, so an aircraft without it gives no caution, and its start gives none either. A fitted
+  unit that never sends a frame gives none: no configuration tells the lanes it is fitted.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B
 
@@ -4380,7 +4385,9 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   built for (2: with the lidar bit), recording FLT_VIS_REPORT, as any report failing its checks
   (HLR-HAL-101).
 - **Rationale:** A version-1 unit never sets the lidar bit and a version-1 lane would not know it;
-  refusing the other version leaves VISION FAIL to tell the crew rather than a misread status.
+  a refused report is never used, so its status is not misread. A unit that sends only the other
+  version is told to the crew by VISION FAIL 10 s after its first frame (HLR-FCS-308), alone
+  (HLR-FCS-363): the refusal itself, FLT_VIS_REPORT, is a maintenance record.
 - **Allocation:** FCS P0 (fcs_vis.c, vis_icd.c)
 - **DAL:** B
 
@@ -4394,7 +4401,9 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 - **Rationale:** The crew must know that the night sensing is gone (lost, failed, switched off or
   short in the weather): at night the obstacles not on the map are then no longer looked for
   (VISION FAIL follows); in daylight the cameras still look, but wires are seen later. An
-  aircraft whose unit never reports the lidar gets the caution 10 s after the unit starts.
+  aircraft whose unit never reports the lidar gets the caution 10 s after the unit starts. It is
+  the caution for a lidar lost while reports are still accepted; without any report VISION FAIL
+  alone is shown (HLR-FCS-363).
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B
 
@@ -4405,6 +4414,21 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 - **Rationale:** The crew and the ground station see which sensing is working, not only that the
   obstacle list is valid.
 - **Allocation:** FCS P0 (fcs_vis.c)
+- **DAL:** B
+
+### HLR-FCS-363 One caution when no report is accepted
+
+- **Requirement:** Each lane shall record FLT_VIS_NO_REPORT while no new report of the vision
+  computer has been voted for 1 s once the unit has talked (HLR-FCS-308), held with the times of
+  VISION FAIL (HLR-FCS-311), with the reason of the refusal held on its link or 0 for a silent
+  link. While it is active the caution LIDAR FAIL shall be inhibited (HLR-FCS-073) and the
+  telemetry shall not give it: VISION FAIL alone is shown.
+- **Rationale:** One cause, one caution. A silent unit, another layout version or a corrupt link
+  says nothing about the lidar; LIDAR FAIL is the caution for a lidar lost while reports are
+  still accepted (also at night, with VISION FAIL, when the reports say that nothing looks).
+  Holding it as VISION FAIL is held keeps LIDAR FAIL from sounding for the seconds in which a
+  returning unit's reports release both.
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B
 
 ## 25 Lane monitors (command/monitor pairs)

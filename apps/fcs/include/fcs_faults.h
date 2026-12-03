@@ -353,7 +353,14 @@ typedef enum {
      * or sees too short in the weather. Detail: status bits of the last report voted
      * (HAL_VIS_ST_*).
      */
-    FLT_VIS_LIDAR = 390
+    FLT_VIS_LIDAR = 390,
+    /**
+     * No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come:
+     * the unit is silent or every report is refused (layout version, CRC, length); held as VISION
+     * FAIL is. Detail: reason of the last refusal on this lane's link while one is held (as
+     * FLT_VIS_REPORT), 0 when the link is silent.
+     */
+    FLT_VIS_NO_REPORT = 391
 } fcs_fault_t;
 
 /**
@@ -634,7 +641,11 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_LIDAR, 390u, AZOS_SEV_CAUTION,                                                       \
       "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one "      \
       "has been seen or 10 s after the unit's first report: the obstacle lidar is lost, "          \
-      "failed, switched off or sees too short in the weather")
+      "failed, switched off or sees too short in the weather")                                     \
+    X(FLT_VIS_NO_REPORT, 391u, AZOS_SEV_ADVISORY,                                                  \
+      "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has "      \
+      "come: the unit is silent or every report is refused (layout version, CRC, length); held "   \
+      "as VISION FAIL is")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -814,6 +825,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_IMPLAUSIBLE, 284u, "VISION IMPLAUSIBLE")                                             \
     X(FLT_VIS_AHEAD, 285u, "OBSTACLE AHEAD")                                                       \
     X(FLT_VIS_FULL, 286u, "VISION MAP FULL")                                                       \
-    X(FLT_VIS_LIDAR, 390u, "LIDAR FAIL")
+    X(FLT_VIS_LIDAR, 390u, "LIDAR FAIL")                                                           \
+    X(FLT_VIS_NO_REPORT, 391u, "VISION NO REPORT")
 
 #endif /* FCS_FAULTS_H */

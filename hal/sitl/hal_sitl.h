@@ -99,7 +99,7 @@ void hal_sitl_bind(hal_t *hal, hal_sitl_io_t *io);
 
 /* HAL operations implemented by the bus drivers (hal_sitl_bus.c); ctx is the register block. */
 hal_status_t hal_sitl_imu_read(void *ctx, hal_imu_t *out);
-hal_status_t hal_sitl_vis_recv(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count);
+hal_status_t hal_sitl_vis_recv(void *ctx, azos_u8 *buf, azos_u16 size, azos_u16 *len, azos_u32 *count, azos_u32 *refused);
 hal_status_t hal_sitl_ahrs_read(void *ctx, hal_ahrs_t *out);
 hal_status_t hal_sitl_air_read(void *ctx, hal_air_t *out);
 hal_status_t hal_sitl_radalt_read(void *ctx, hal_radalt_t *out);

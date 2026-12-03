@@ -32,6 +32,7 @@ static hal_vis_report_t g_rep;
 static azos_u8 g_buf[HAL_VIS_RPT_HDR_BYTES + HAL_VIS_OBST_MAX * HAL_VIS_RPT_REC_BYTES + HAL_VIS_RPT_CRC_BYTES];
 static azos_u16 g_len;
 static azos_u32 g_frames;   /* frames the HAL has received */
+static azos_u32 g_bad;      /* frame ends the HAL has refused */
 static azos_u32 g_count;    /* message counter of the unit */
 static azos_u32 g_pic;      /* frame counter of the pictures */
 static azos_u32 g_t_ms;     /* their exposure */
@@ -50,6 +51,7 @@ static void reset(void)
     memset(&g_rep, 0, sizeof(g_rep));
     g_len = 0u;
     g_frames = 0u;
+    g_bad = 0u;
     g_count = 0u;
     g_pic = 0u;
     g_t_ms = 10000u;
@@ -108,7 +110,7 @@ static void rep_send(void)
 static void step(void)
 {
     fcs_vis_msg_t m;
-    fcs_vis_link(&g_v, g_len > 0u, g_buf, g_len, g_frames);
+    fcs_vis_link(&g_v, g_len > 0u, g_buf, g_len, g_frames, g_bad);
     fcs_vis_step(&g_v, 0u, &g_nav);
     fcs_vis_alert(&g_v, false, 0u);
     fcs_vis_offer(&g_v, 0u, (azos_u8)LS_OPERATE, &m);
@@ -190,7 +192,7 @@ static void t_fvs_link(void)
     UT_EQ(g_v.flt.detail[FVS_FLT_REPORT], VIS_ICD_E_CRC);
     /* no frame from the HAL: refused as too long */
     g_frames++;
-    fcs_vis_link(&g_v, false, NULL, 0u, g_frames);
+    fcs_vis_link(&g_v, false, NULL, 0u, g_frames, g_bad);
     UT_EQ(g_v.flt.detail[FVS_FLT_REPORT], FVS_REF_BIG);
     /* the refusal is held FVS_HOLD_MS, then clears */
     steps((int)FMS_STEPS(FVS_HOLD_MS));
@@ -213,6 +215,168 @@ static void t_fvs_link(void)
     UT_ASSERT(!flt(FVS_FLT_LINK));
     step();
     UT_ASSERT(flt(FVS_FLT_LINK));
+}
+
+/**
+ * A unit whose every report is refused from its first frame (how: the frame the lane's HAL gives
+ * at each picture): never heard, nothing kept, its refusals recorded with their reason;
+ * FVS_FLT_NOREP FVS_FAIL_MS after the first frame; VISION FAIL FVS_START_MS after it, no sooner;
+ * the lidar's latch is set with it but the telemetry does not give LIDAR FAIL.
+ */
+static void refused_from_start(void (*frame)(void), uint8_t reason, bool at_lane)
+{
+    fcs_vis_tlm_t t;
+    int k;
+    reset();
+    steps(80); /* the lanes have run 2 s before the unit's first frame */
+    UT_EQ(g_v.flt.active, 0u);
+    for (k = 0; k < (int)FMS_STEPS(FVS_START_MS); k++) {
+        if ((k % 4) == 0) frame();
+        step();
+        UT_ASSERT(flt(FVS_FLT_REPORT) == at_lane); /* the HAL's refusals are not the lane's */
+        if (at_lane) UT_EQ(g_v.flt.detail[FVS_FLT_REPORT], reason);
+        UT_ASSERT(!flt(FVS_FLT_FAIL));
+        UT_ASSERT(!flt(FVS_FLT_LIDAR));
+        UT_ASSERT(flt(FVS_FLT_NOREP) == (k >= (int)FMS_STEPS(FVS_FAIL_MS)));
+    }
+    step();
+    UT_ASSERT(flt(FVS_FLT_FAIL));
+    UT_ASSERT(flt(FVS_FLT_NOREP));
+    UT_EQ(g_v.flt.detail[FVS_FLT_NOREP], reason);
+    UT_ASSERT(flt(FVS_FLT_LIDAR));
+    fcs_vis_tlm(&g_v, &t);
+    UT_EQ(t.flags, FVS_TLM_FAIL); /* VISION FAIL alone: not LIDAR FAIL */
+    UT_ASSERT(!g_v.heard);
+    UT_ASSERT(!g_v.seen);
+    UT_ASSERT(!flt(FVS_FLT_LINK));
+    UT_EQ(g_v.set.n, 0u);
+}
+
+/** A version-1 report (a unit built before the lidar bit: its VALID meant both cameras) with a
+    correct CRC and an obstacle. */
+static void frame_v1(void)
+{
+    rep_begin((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R | HAL_VIS_ST_ALIGN), 100u);
+    g_rep.version = 1u;
+    rep_box(9u, 0.0f, 300.0f, 10.0f, 10.0f, 0.0f, 150.0f, 0u);
+    rep_send();
+}
+
+/** A good version-2 report with the lidar, a byte changed on the way. */
+static void frame_corrupt(void)
+{
+    rep_begin((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R | HAL_VIS_ST_ALIGN | HAL_VIS_ST_LIDAR), 100u);
+    rep_box(9u, 0.0f, 300.0f, 10.0f, 10.0f, 0.0f, 150.0f, 0u);
+    rep_send();
+    g_buf[1] ^= 0x10u;
+}
+
+/** A frame longer than a report: the HAL gives none. */
+static void frame_long(void)
+{
+    g_len = 0u;
+    g_frames++;
+}
+
+/** A frame that fails the link's frame check: the HAL refuses it and gives nothing new. */
+static void frame_bad_line(void)
+{
+    g_bad++;
+}
+
+/**
+ * @verifies HLR-FCS-360 HLR-FCS-308 HLR-FCS-363 LLR-FCS-FVS-006 LLR-FCS-FVS-031 LLR-FCS-FVS-032
+ *           LLR-FCS-FVS-035 LLR-FCS-FVS-048
+ * A report of layout version 1 with a correct CRC, from a unit that sent version 2 before: the
+ * lane refuses it for its version (FLT_VIS_REPORT, detail VIS_ICD_E_VERSION), keeps its last
+ * version-2 report as its own, counts none of its obstacles and, with nothing else coming, shows
+ * VISION FAIL after FVS_FAIL_MS with FVS_FLT_NOREP; what was kept stays; LIDAR FAIL is not given
+ * in the telemetry. Version 3 the same. Version-2 reports again without the lidar bit: the
+ * no-report fault ends with VISION FAIL and LIDAR FAIL is then given. A unit that sends only
+ * version 1 from its first frame, a link corrupt from the first frame and frames too long from
+ * the first, and a line whose every frame fails the link's frame check in the HAL (a corrupt
+ * link from power-up, counted by the HAL): VISION FAIL FVS_START_MS after the first frame, alone
+ * (refused_from_start). One bad frame on the line of a good unit: nothing. A unit that never
+ * sends a frame: no fault at all (no configuration says it is fitted).
+ */
+static void t_fvs_version(void)
+{
+    const uint8_t cams = (uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R | HAL_VIS_ST_ALIGN);
+    const uint8_t both = (uint8_t)(cams | HAL_VIS_ST_LIDAR);
+    fcs_vis_tlm_t t;
+    uint32_t count, crc;
+    int k;
+    UT_EQ(HAL_VIS_RPT_VERSION, 2u);
+    reset();
+    steps(2);
+    for (k = 0; k < 4; k++) {
+        rep_begin(both, 100u);
+        rep_box(4u, 0.0f, 300.0f, 10.0f, 10.0f, 0.0f, 150.0f, 0u);
+        rep_send();
+        steps(4);
+    }
+    UT_EQ(g_v.set.n, 1u);
+    UT_ASSERT(g_v.lid_seen);
+    count = g_v.own.count;
+    crc = g_v.set.crc;
+    for (k = 0; k < (int)(FVS_FAIL_MS / 100u); k++) {
+        UT_ASSERT(!flt(FVS_FLT_FAIL) && !flt(FVS_FLT_NOREP));
+        frame_v1();
+        steps(4);
+        UT_ASSERT(flt(FVS_FLT_REPORT));
+        UT_EQ(g_v.flt.detail[FVS_FLT_REPORT], VIS_ICD_E_VERSION);
+        UT_EQ(g_v.own.count, count);
+        UT_EQ(g_v.own.version, HAL_VIS_RPT_VERSION);
+    }
+    UT_ASSERT(flt(FVS_FLT_FAIL));
+    UT_ASSERT(flt(FVS_FLT_NOREP));
+    UT_EQ(g_v.flt.detail[FVS_FLT_NOREP], VIS_ICD_E_VERSION);
+    UT_ASSERT(flt(FVS_FLT_LIDAR)); /* recorded, not told: */
+    fcs_vis_tlm(&g_v, &t);
+    UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_FAIL | FVS_TLM_VALID | FVS_TLM_CAMS | FVS_TLM_LIDAR);
+    UT_EQ(g_v.set.n, 1u);
+    UT_EQ(g_v.set.crc, crc);
+    for (k = 0; k < (int)FVS_TRK_MAX; k++) UT_ASSERT(g_v.trk[k].id != 9u);
+    /* version 3: refused the same way */
+    rep_begin(both, 100u);
+    g_rep.version = 3u;
+    rep_send();
+    step();
+    UT_EQ(g_v.flt.detail[FVS_FLT_REPORT], VIS_ICD_E_VERSION);
+    UT_EQ(g_v.own.count, count);
+    /* version 2 again, the cameras alone: VISION FAIL and the no-report fault end together once
+       they have been on FVS_FAIL_MIN_ON_MS; LIDAR FAIL is given from then on */
+    for (k = 0; k < (int)(FVS_FAIL_MIN_ON_MS / FVS_PIC_MS) + 2; k++) {
+        UT_ASSERT(flt(FVS_FLT_FAIL) == flt(FVS_FLT_NOREP));
+        fcs_vis_tlm(&g_v, &t);
+        UT_ASSERT(((t.flags & FVS_TLM_LFAIL) != 0u) == !flt(FVS_FLT_NOREP));
+        status_pic(cams);
+    }
+    UT_ASSERT(!flt(FVS_FLT_FAIL) && !flt(FVS_FLT_NOREP));
+    UT_ASSERT(flt(FVS_FLT_LIDAR));
+    fcs_vis_tlm(&g_v, &t);
+    UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_VALID | FVS_TLM_CAMS | FVS_TLM_LFAIL);
+    /* every report refused from the first frame: another version, a corrupt link, frames too long */
+    refused_from_start(frame_v1, (uint8_t)VIS_ICD_E_VERSION, true);
+    refused_from_start(frame_corrupt, (uint8_t)VIS_ICD_E_CRC, true);
+    refused_from_start(frame_long, (uint8_t)FVS_REF_BIG, true);
+    refused_from_start(frame_bad_line, (uint8_t)FVS_REF_FRAME, false);
+    /* one bad frame on the line of a good unit: no fault, no refusal recorded */
+    reset();
+    steps(2);
+    for (k = 0; k < 20; k++) {
+        if (k == 10) frame_bad_line();
+        status_pic(both);
+        UT_EQ(g_v.flt.active, 0u);
+    }
+    /* a unit that never sends a frame, for twice FVS_START_MS: nothing */
+    reset();
+    steps((int)FMS_STEPS(FVS_START_MS) * 2);
+    UT_EQ(g_v.flt.active, 0u);
+    UT_ASSERT(!g_v.talked);
+    printf("    refused from the first frame (version 1, bad CRC, too long, bad on the line): VISION FAIL %u s after it, alone; silent "
+           "from power-up: no fault\n",
+           (unsigned)(FVS_START_MS / 1000u));
 }
 
 /* ---- Lane message, vote ----------------------------------------------------------------------- */
@@ -310,7 +474,7 @@ static void t_fvs_vote(void)
     rep_begin((uint8_t)HAL_VIS_ST_VALID, 100u);
     rep_box(3u, 0.0f, 300.0f, 10.0f, 10.0f, 0.0f, 150.0f, 0u);
     rep_send();
-    fcs_vis_link(&g_v, true, g_buf, g_len, g_frames);
+    fcs_vis_link(&g_v, true, g_buf, g_len, g_frames, g_bad);
     fcs_vis_offer(&g_v, 0u, (azos_u8)LS_OPERATE, &own);
     UT_EQ(own.offered, 1u);
     UT_EQ(own.count, 1u);
@@ -319,7 +483,7 @@ static void t_fvs_vote(void)
     c = peer_msg(2u, 8u, 1u, 310.0f);
     UT_ASSERT(fcs_vis_peer(&g_v, 1u, &b));
     UT_ASSERT(fcs_vis_peer(&g_v, 2u, &c));
-    fcs_vis_link(&g_v, true, g_buf, g_len, g_frames);
+    fcs_vis_link(&g_v, true, g_buf, g_len, g_frames, g_bad);
     fcs_vis_step(&g_v, 0u, &g_nav);
     UT_ASSERT(g_v.voted);
     UT_EQ(g_v.v_count, 1u);
@@ -335,7 +499,7 @@ static void t_fvs_vote(void)
         rep_begin((uint8_t)HAL_VIS_ST_VALID, 100u);
         rep_send();
     }
-    fcs_vis_link(&g_v, true, g_buf, g_len, g_frames);
+    fcs_vis_link(&g_v, true, g_buf, g_len, g_frames, g_bad);
     fcs_vis_offer(&g_v, 0u, (azos_u8)LS_OPERATE, &own); /* counter 2 */
     b = peer_msg(1u, 1u, 3u, 310.0f);
     c = peer_msg(2u, 1u, 9u, 310.0f);
@@ -1139,6 +1303,7 @@ void suite_fcs_vis(void)
 {
     static const ut_case_t cases[] = {
         { "sensed obstacles: link checks", t_fvs_link },
+        { "sensed obstacles: a version 1 report refused", t_fvs_version },
         { "sensed obstacles: lane message codec", t_fvs_codec },
         { "sensed obstacles: vote of the lanes' messages", t_fvs_vote },
         { "sensed obstacles: persistence before keeping", t_fvs_confirm },

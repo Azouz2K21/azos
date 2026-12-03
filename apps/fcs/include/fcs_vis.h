@@ -22,7 +22,7 @@
 
 /** Faults of the vision use (bit f of fcs_vis_faults_t::active). */
 typedef enum {
-    FVS_FLT_FAIL = 0,     /**< VISION FAIL (latched): no valid voted report of a new picture for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS. detail: status bits of the last voted report. */
+    FVS_FLT_FAIL = 0,     /**< VISION FAIL (latched): no valid voted report of a new picture for FVS_FAIL_MS once one was seen or the unit has talked (a frame on the link, accepted or refused, or a voted report) for FVS_START_MS. detail: status bits of the last voted report. */
     FVS_FLT_LINK,         /**< This lane's link silent for FVS_LINK_MS once heard (ends FVS_HOLD_MS after it is not). */
     FVS_FLT_REPORT,       /**< A report on this lane's link refused. detail: fcs_vis_refuse_t. */
     FVS_FLT_VOTE,         /**< The lanes disagree on the report or on the kept obstacles for FVS_VOTE_MS (ends FVS_HOLD_MS after they agree). detail: lane bits. */
@@ -30,6 +30,7 @@ typedef enum {
     FVS_FLT_AHEAD,        /**< OBSTACLE AHEAD (latched): a kept obstacle ahead, the flight management avoiding one, or one left out of the map. detail: kept obstacle. */
     FVS_FLT_FULL,         /**< A kept obstacle did not fit in the obstacle map: the flight management holds. detail: obstacles left out. */
     FVS_FLT_LIDAR,        /**< LIDAR FAIL (latched): no valid voted report of a new picture with the lidar bit for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS. detail: status bits of the last voted report. */
+    FVS_FLT_NOREP,        /**< No report voted for FVS_FAIL_MS once the unit has talked (latched as VISION FAIL is): it is silent or every report is refused. LIDAR FAIL is not shown with it. detail: reason of the refusal held on this lane's link (fcs_vis_refuse_t), 0 when silent. */
     FVS_FLT_COUNT
 } fcs_vis_flt_t;
 
@@ -37,7 +38,8 @@ typedef enum {
 typedef enum {
     FVS_REF_COUNTER = VIS_ICD_E_CONF + 1, /**< The message counter did not advance. */
     FVS_REF_AGE,          /**< Its pictures were older than FVS_AGE_MAX_MS. */
-    FVS_REF_BIG           /**< Longer than a report. */
+    FVS_REF_BIG,          /**< Longer than a report. */
+    FVS_REF_FRAME         /**< Refused by the HAL before the lane saw it (the link's frame check, address, length): only as the detail of FVS_FLT_NOREP. */
 } fcs_vis_refuse_t;
 
 /** Faults reported to P2 (bit f of active: fault f active, with detail[f]). */
@@ -130,7 +132,7 @@ enum {
     FVS_TLM_VALID = FVS_TLM_AHEAD << 1u,  /**< The last voted report was valid. */
     FVS_TLM_CAMS = FVS_TLM_VALID << 1u,   /**< The last voted report had both camera bits and the alignment bit: the cameras are available. */
     FVS_TLM_LIDAR = FVS_TLM_CAMS << 1u,   /**< It had the lidar bit: the lidar is available. */
-    FVS_TLM_LFAIL = FVS_TLM_LIDAR << 1u   /**< LIDAR FAIL. */
+    FVS_TLM_LFAIL = FVS_TLM_LIDAR << 1u   /**< LIDAR FAIL as the crew is told: not while no report is voted (FVS_FLT_NOREP). */
 };
 
 /** Vision part of the lane telemetry. */
@@ -147,6 +149,8 @@ typedef struct {
     /* This lane's link */
     azos_bool heard;            /**< A report has been accepted on the link since start. */
     azos_u32 rx_frames;         /**< Frames the HAL had received at the last read. */
+    azos_u32 rx_refused;        /**< Frame ends the HAL had refused at the last read. */
+    azos_u16 bad_hold;          /**< Steps since the HAL last refused one are fewer than FVS_HOLD_MS: this many left. */
     azos_u32 last_count;        /**< Message counter of the last accepted report. */
     hal_vis_report_t own;       /**< The last accepted report. */
     azos_u16 own_age;           /**< Steps since it was accepted (saturates). */
@@ -167,8 +171,10 @@ typedef struct {
     azos_u8 vote_lanes;         /**< Lanes disagreeing, bit per lane. */
     /* Validity */
     azos_bool seen;             /**< A valid voted report has been seen: the unit is fitted. */
-    azos_bool talked;           /**< A report has been voted (valid or not): the unit is fitted. */
-    azos_u16 talk;              /**< Steps since the first voted report (saturates). */
+    azos_bool talked;           /**< A frame has come on this lane's link (accepted or refused) or a report has been voted: the unit is fitted. */
+    azos_u16 talk;              /**< Steps since it first did (saturates; counted by fcs_vis_link). */
+    azos_u16 quiet;             /**< Steps since the last new voted report, or since the unit first talked (saturates; counted by fcs_vis_link). */
+    fcs_vis_latch_t rep_l;      /**< No report voted (FVS_FLT_NOREP). */
     azos_u16 invalid;           /**< Steps since the last valid voted report of a new picture (saturates). */
     fcs_vis_latch_t fail_l;     /**< VISION FAIL. */
     azos_bool lid_seen;         /**< A valid voted report with the lidar bit has been seen. */
@@ -195,7 +201,7 @@ typedef struct {
 
 /* Pure functions, used by the lane and verified by unit tests. */
 void fcs_vis_init(fcs_vis_t *v);
-void fcs_vis_link(fcs_vis_t *v, azos_bool got, const azos_u8 *buf, azos_u16 len, azos_u32 frames);
+void fcs_vis_link(fcs_vis_t *v, azos_bool got, const azos_u8 *buf, azos_u16 len, azos_u32 frames, azos_u32 refused);
 azos_u16 fcs_vis_msg_encode(const fcs_vis_msg_t *m, azos_u8 out[FVS_MSG_BYTES]);
 azos_u8 fcs_vis_msg_decode(const azos_u8 *b, azos_u16 len, azos_u8 from, fcs_vis_msg_t *m);
 azos_bool fcs_vis_peer(fcs_vis_t *v, azos_u8 from, const fcs_vis_msg_t *m);
