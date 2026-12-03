@@ -775,11 +775,13 @@ static void mag_heading(fcs_p0_t *p0)
  * @llr LLR-FCS-NAV-351 The radars shall have no track when, in flight (voted weight on wheels
  *      false) and without a valid voted radar altimeter, at least one lane's fresh sensor message
  *      has FCS_CCDL_RA_NCD set. With no track and the height above ground of LLR-FCS-NAV-202
- *      invalid or below FNP_RA_OOR_MIN for more than FNP_HGT_PERSIST frames, the height above
+ *      invalid or below FNP_RA_OOR_MIN for more than FNP_HGT_PERSIST frames, with a valid
+ *      attitude within FNP_HGT_ATT in bank and pitch (the radar's beam), the height above
  *      ground shall be declared invalid; the declaration shall end and its count restart when
  *      the radars no longer have no track, or when that height is valid and at least
- *      FNP_RA_OOR_MIN + FNP_HGT_HYST; between FNP_RA_OOR_MIN and that, the count shall restart
- *      and the declaration be kept. While declared, the height above ground shall be 0 and
+ *      FNP_RA_OOR_MIN + FNP_HGT_HYST; between FNP_RA_OOR_MIN and that, or with the attitude
+ *      beyond FNP_HGT_ATT or invalid, the count shall restart and the declaration be kept as it
+ *      was. While declared, the height above ground shall be 0 and
  *      invalid with source AGL_INVALID, hgt_inv set, and the detection NF_HGT_NOREF (no height
  *      without the radar) or NF_HGT_LOW (that height valid) reported.
  * @llr LLR-FCS-NAV-352 While the height is declared invalid with the height without the radar
@@ -795,6 +797,7 @@ static void hgt_check(fcs_p0_t *p0)
     azos_u8 ncd = 0u;
     azos_u8 j;
     azos_bool no_track;
+    azos_bool beam;
     azos_bool low = !n->agl_ok || (n->agl < FNP_RA_OOR_MIN);
     for (j = 0u; j < (azos_u8)HAL_LANES; j++) {
         if (p0->sens_fresh[j] && ((p0->rx_sens[j].valid & (azos_u16)FCS_CCDL_RA_NCD) != 0u)) {
@@ -802,17 +805,18 @@ static void hgt_check(fcs_p0_t *p0)
         }
     }
     no_track = (ncd != 0u) && !v->ok[SG_RADALT] && !v->wow;
+    beam = n->att_ok && (fcs_absf(n->phi) < FNP_HGT_ATT) && (fcs_absf(n->theta) < FNP_HGT_ATT);
     if (!no_track || (n->agl_ok && (n->agl >= (FNP_RA_OOR_MIN + FNP_HGT_HYST)))) {
         f->hgt_n = 0u;
         f->hgt_inv = false;
-    } else if (low) {
+    } else if (low && beam) {
         if (f->hgt_n < FNP_HGT_PERSIST) {
             f->hgt_n++;
         } else {
             f->hgt_inv = true;
         }
     } else {
-        f->hgt_n = 0u; /* within the hysteresis: as it was */
+        f->hgt_n = 0u; /* within the hysteresis, or beyond the radar's beam: as it was */
     }
     n->hgt_inv = f->hgt_inv;
     n->ra_nt = 0u;
@@ -851,12 +855,12 @@ static void hgt_check(fcs_p0_t *p0)
  *      management gives a valid one (source PLAN), else minus the learned ground elevation
  *      when one was learned (source HELD); otherwise it shall be 0 and invalid (source NONE),
  *      never the altitude alone.
- * @llr LLR-FCS-NAV-136 A radar altimeter without computed data shall not be failed (ra_oor)
- *      while the radar group is valid with the voted radar height at least FNP_RA_OOR_MIN, or
- *      while the radar group is not valid and the aircraft is in flight (voted weight on wheels
- *      false); it shall be failed otherwise (another radar tracks below FNP_RA_OOR_MIN, or on
- *      the ground). The height above ground without a radar track is checked by
- *      LLR-FCS-NAV-351.
+ * @llr LLR-FCS-NAV-136 A radar altimeter without computed data shall be accepted as out of range
+ *      (ra_oor), not failed, while the radar group is valid with the voted radar height at least
+ *      FNP_RA_OOR_MIN, or while the radar group is not valid and the aircraft is in flight
+ *      (voted weight on wheels false); it shall be failed otherwise (another radar tracks below
+ *      FNP_RA_OOR_MIN, or on the ground). The height above ground without a radar track is
+ *      checked by LLR-FCS-NAV-351.
  * @llr LLR-FCS-NAV-006 Airspeed shall be the voted calibrated airspeed when air data are valid
  *      and not declared unreliable, otherwise the predicted airspeed (LLR-FCS-NAV-111) when
  *      available, otherwise the ground speed; the load factor shall be -az / g.

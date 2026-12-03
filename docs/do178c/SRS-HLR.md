@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SRS | Draft A | Demonstration project. Not reviewed by a certification authority. |
+| AZOS-SRS | Draft B (`develop`, 2026-12-02) | Demonstration project. Not reviewed by a certification authority. |
 
 ## 1 Introduction
 
@@ -14,7 +14,15 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the hardware abstraction layer interface and its software-in-the-loop implementation (`hal/`);
 - the flight control software of the triplex flight control computer (`apps/fcs/`);
 - the application of the vision computer, which finds obstacles with the forward stereo cameras
-  (`apps/vision/`).
+  (`apps/vision/`);
+- the backup control unit, an independent computer that takes the actuators when no lane
+  drives them (`apps/backup/`, section 22);
+- the lane monitor beside each lane, which makes each lane a command/monitor pair
+  (`apps/monitor/`, section 25).
+
+On <!--n:date-->2026-12-02<!--/n--> it holds <!--n:hlr-->366<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->217<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->277<!--/n--> at DAL A, <!--n:hlr_dal:B-->64<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+--check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
 stated by the low-level requirements (LLR), which live in the Doxygen block of each function
@@ -2809,7 +2817,8 @@ described in `docs/design/noise-models.md`.
 - **Requirement:** In flight, while no radar altimeter tracks and at least one sends no computed
   data, the FCS shall use the height above ground without the radar (HLR-FCS-134) only while it
   is at least FNP_RA_OOR_MIN, which confirms the radars above their range. When that height is
-  missing or below FNP_RA_OOR_MIN for FNP_HGT_PERSIST (2 s), the height above ground shall be
+  missing or below FNP_RA_OOR_MIN for FNP_HGT_PERSIST (2 s) with the attitude within the
+  radar's beam (FNP_HGT_ATT, 25 deg of bank and pitch), the height above ground shall be
   declared invalid and not used (not guessed); the declaration shall end at once when a radar
   altimeter tracks or the aircraft is on the ground, or when the height without the radar is
   at least FNP_RA_OOR_MIN + FNP_HGT_HYST (620 m).
@@ -2819,7 +2828,8 @@ described in `docs/design/noise-models.md`.
   functions that need it are not available (HLR-FCS-353), rather than flown on an elevation
   measured elsewhere. With no height without the radar at all, the same holds. The persistence
   is the radar's own (2 s); the hysteresis keeps a climb or descent at 600 m from switching the
-  declaration on and off.
+  declaration on and off. Beyond its beam a radar altimeter loses the ground by design (a steep
+  turn, an upset): that is no disagreement, and the height without the radar is kept.
 - **Allocation:** P0
 - **DAL:** A
 

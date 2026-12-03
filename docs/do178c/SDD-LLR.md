@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 110 | 1533 | 1290 |
+| 110 | 1533 | 1291 |
 
 ## Contents
 
@@ -3799,7 +3799,7 @@ hal_sitl_gnss_read shall report BP_FLT_NULL_GNSS and return HAL_E_PARAM for a NU
 
 - Function: [`hal_sitl_gnss_read`](../../hal/sitl/hal_sitl_bus.c#L2006)
 - Parent HLRs: [HLR-HAL-002](SRS-HLR.md#hlr-hal-002-device-inputs-with-validity), [HLR-HAL-020](SRS-HLR.md#hlr-hal-020-arinc-429-sensor-interfaces), [HLR-HAL-021](SRS-HLR.md#hlr-hal-021-arinc-429-receive-validation), [HLR-HAL-033](SRS-HLR.md#hlr-hal-033-gnss-position-words)
-- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497)
+- Verified by: [`b_nominal`](../../tests/scenarios/test_bus_faults.c#L117), [`t_sitl_argument_faults`](../../tests/unit/test_buses.c#L497), [`t_geo_simulator_far`](../../tests/unit/test_geo.c#L547)
 
 ### LLR-HAL-BUS-148
 
@@ -5939,7 +5939,7 @@ In NORMAL law in flight the process shall move its pitch and roll references tow
 
 - Function: [`fcs_proc_claw`](../../apps/fcs/src/fcs_control.c#L43)
 - Parent HLRs: [HLR-FCS-014](SRS-HLR.md#hlr-fcs-014-output-command-voting), [HLR-FCS-017](SRS-HLR.md#hlr-fcs-017-lane-equalisation), [HLR-FCS-041](SRS-HLR.md#hlr-fcs-041-normal-law), [HLR-FCS-173](SRS-HLR.md#hlr-fcs-173-channel-data-exchange), [HLR-FCS-195](SRS-HLR.md#hlr-fcs-195-cross-lane-vote-of-the-cues), [HLR-FCS-210](SRS-HLR.md#hlr-fcs-210-ccdl-message-layout), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-141](SRS-HLR.md#hlr-fcs-141-obstacle-map), [HLR-FCS-231](SRS-HLR.md#hlr-fcs-231-tail-rotor-drive-failure-vote-and-latch), [HLR-FCS-233](SRS-HLR.md#hlr-fcs-233-tail-rotor-drive-failure-yaw-channel), [HLR-FCS-334](SRS-HLR.md#hlr-fcs-334-rate-of-the-attitude-references)
-- Verified by: *no test yet*
+- Verified by: [`s_hover_trc`](../../tests/scenarios/test_handling_scn.c#L139)
 
 ## apps/fcs/src/fcs_cue.c
 
@@ -9779,7 +9779,7 @@ The magnetic variation shall be the voted GNSS variation of the last frame with 
 
 - Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L738)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L447), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
+- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L447), [`t_geo_simulator_far`](../../tests/unit/test_geo.c#L547), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
 
 ### LLR-FCS-NAV-114
 
@@ -9791,25 +9791,25 @@ A magnetic heading that differs from the AHRS heading by more than FNP_HDG_DIFF 
 
 ### LLR-FCS-NAV-351
 
-The radars shall have no track when, in flight (voted weight on wheels false) and without a valid voted radar altimeter, at least one lane's fresh sensor message has FCS_CCDL_RA_NCD set. With no track and the height above ground of LLR-FCS-NAV-202 invalid or below FNP_RA_OOR_MIN for more than FNP_HGT_PERSIST frames, the height above ground shall be declared invalid; the declaration shall end and its count restart when the radars no longer have no track, or when that height is valid and at least FNP_RA_OOR_MIN + FNP_HGT_HYST; between FNP_RA_OOR_MIN and that, the count shall restart and the declaration be kept. While declared, the height above ground shall be 0 and invalid with source AGL_INVALID, hgt_inv set, and the detection NF_HGT_NOREF (no height without the radar) or NF_HGT_LOW (that height valid) reported.
+The radars shall have no track when, in flight (voted weight on wheels false) and without a valid voted radar altimeter, at least one lane's fresh sensor message has FCS_CCDL_RA_NCD set. With no track and the height above ground of LLR-FCS-NAV-202 invalid or below FNP_RA_OOR_MIN for more than FNP_HGT_PERSIST frames, with a valid attitude within FNP_HGT_ATT in bank and pitch (the radar's beam), the height above ground shall be declared invalid; the declaration shall end and its count restart when the radars no longer have no track, or when that height is valid and at least FNP_RA_OOR_MIN + FNP_HGT_HYST; between FNP_RA_OOR_MIN and that, or with the attitude beyond FNP_HGT_ATT or invalid, the count shall restart and the declaration be kept as it was. While declared, the height above ground shall be 0 and invalid with source AGL_INVALID, hgt_inv set, and the detection NF_HGT_NOREF (no height without the radar) or NF_HGT_LOW (that height valid) reported.
 
-- Function: [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L790)
+- Function: [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L792)
 - Parent HLRs: [HLR-FCS-351](SRS-HLR.md#hlr-fcs-351-height-above-ground-without-a-radar-track), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid)
-- Verified by: [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L801)
+- Verified by: [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L802)
 
 ### LLR-FCS-NAV-352
 
 While the height is declared invalid with the height without the radar valid and below FNP_RA_OOR_MIN, ra_nt shall hold the lanes whose fresh sensor message has FCS_CCDL_RA_NCD set; otherwise it shall be 0.
 
-- Function: [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L790)
+- Function: [`hgt_check`](../../apps/fcs/src/fcs_nav.c#L792)
 - Parent HLRs: [HLR-FCS-351](SRS-HLR.md#hlr-fcs-351-height-above-ground-without-a-radar-track), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid)
-- Verified by: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L801)
+- Verified by: [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`s_ra_height_invalid`](../../tests/scenarios/test_radalt_scn.c#L342), [`t_fcs_height_invalid`](../../tests/unit/test_noise.c#L802)
 
 ### LLR-FCS-NAV-002
 
 Attitude, rates and the lateral specific force shall be taken from the voted AHRS and IMU; the attitude shall be valid when both groups are valid and the rates when the IMU is.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L869)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track)
 - Verified by: *no test yet*
 
@@ -9817,7 +9817,7 @@ Attitude, rates and the lateral specific force shall be taken from the voted AHR
 
 Velocity and position shall come from the horizontal filter (LLR-FCS-NAV-104), and the heading-frame velocity shall be vx = vn cos(psi) + ve sin(psi), vy = -vn sin(psi) + ve cos(psi); ground speed shall be the horizontal magnitude.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L869)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track)
 - Verified by: *no test yet*
 
@@ -9825,7 +9825,7 @@ Velocity and position shall come from the horizontal filter (LLR-FCS-NAV-104), a
 
 The radar height shall be marked valid (ra_ok) only when the radar altimeter is valid and reads below FNP_RADALT_MAX; otherwise it shall be 0 and invalid. While it is valid, height above ground shall be the radar height (source RADAR).
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L869)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track)
 - Verified by: *no test yet*
 
@@ -9833,7 +9833,7 @@ The radar height shall be marked valid (ra_ok) only when the radar altimeter is 
 
 While the radar height and the altitude are valid, the ground elevation shall be learned from altitude minus radar height: set to it on the first such frame since power-up, then filtered with gain NAV_K_GND; it shall be held when they are not.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L869)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track)
 - Verified by: *no test yet*
 
@@ -9841,15 +9841,15 @@ While the radar height and the altitude are valid, the ground elevation shall be
 
 Without a valid radar height and with a valid altitude, height above ground shall be the altitude minus the flight-plan aerodrome elevation when the flight management gives a valid one (source PLAN), else minus the learned ground elevation when one was learned (source HELD); otherwise it shall be 0 and invalid (source NONE), never the altitude alone.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L869)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track)
 - Verified by: [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710)
 
 ### LLR-FCS-NAV-136
 
-A radar altimeter without computed data shall not be failed (ra_oor) while the radar group is valid with the voted radar height at least FNP_RA_OOR_MIN, or while the radar group is not valid and the aircraft is in flight (voted weight on wheels false); it shall be failed otherwise (another radar tracks below FNP_RA_OOR_MIN, or on the ground). The height above ground without a radar track is checked by LLR-FCS-NAV-351.
+A radar altimeter without computed data shall be accepted as out of range (ra_oor), not failed, while the radar group is valid with the voted radar height at least FNP_RA_OOR_MIN, or while the radar group is not valid and the aircraft is in flight (voted weight on wheels false); it shall be failed otherwise (another radar tracks below FNP_RA_OOR_MIN, or on the ground). The height above ground without a radar track is checked by LLR-FCS-NAV-351.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L869)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track)
 - Verified by: [`s_ra_high_cruise`](../../tests/scenarios/test_radalt_scn.c#L131), [`s_ra_no_data_low`](../../tests/scenarios/test_radalt_scn.c#L229), [`t_fcs_radar_out_of_range`](../../tests/unit/test_noise.c#L743)
 
@@ -9857,7 +9857,7 @@ A radar altimeter without computed data shall not be failed (ra_oor) while the r
 
 Airspeed shall be the voted calibrated airspeed when air data are valid and not declared unreliable, otherwise the predicted airspeed (LLR-FCS-NAV-111) when available, otherwise the ground speed; the load factor shall be -az / g.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L869)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track)
 - Verified by: [`t_fcs_agl_airspeed_nz`](../../tests/unit/test_noise.c#L710)
 
@@ -9865,7 +9865,7 @@ Airspeed shall be the voted calibrated airspeed when air data are valid and not 
 
 The navigation process shall clear the navigation detections each frame, run the filters and monitors, store the filter estimates in the delay history, and report NF_BTN_STUCK while a button is stuck.
 
-- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L869)
+- Function: [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L873)
 - Parent HLRs: [HLR-FCS-020](SRS-HLR.md#hlr-fcs-020-attitude-and-angular-rates), [HLR-FCS-021](SRS-HLR.md#hlr-fcs-021-velocity-and-position), [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-023](SRS-HLR.md#hlr-fcs-023-height-above-ground-airspeed-and-load-factor), [HLR-FCS-102](SRS-HLR.md#hlr-fcs-102-cockpit-button-debounce), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-136](SRS-HLR.md#hlr-fcs-136-radar-altimeter-out-of-range), [HLR-FCS-350](SRS-HLR.md#hlr-fcs-350-radar-altimeter-without-a-track)
 - Verified by: *no test yet*
 

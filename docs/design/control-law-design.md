@@ -1337,7 +1337,9 @@ with a normal SSM (the vote).
 without the radar only while it confirms the radars above their range (at least 600 m). When
 that height is missing, or below 600 m, the two disagree and the FCS cannot tell which is
 wrong: as on aircraft that lose the radio altitude, it does not guess. After `FNP_HGT_PERSIST`
-(2 s) the height above ground is declared invalid (`fcs_nav.c` hgt_check(), LLR-FCS-NAV-351):
+(2 s), with the bank and pitch within the radar's beam (`FNP_HGT_ATT`, 25 deg: beyond it a
+radar altimeter loses the ground by design, in a steep turn or an upset), the height above
+ground is declared invalid (`fcs_nav.c` hgt_check(), LLR-FCS-NAV-351):
 source `INVALID`, the radar height dashes, fault `FLT_HGT_INVALID` (385, detail 1 no reference,
 2 reference below 600 m) and the caution HEIGHT INVALID with its aural alert. It ends at once
 when a radar tracks or on the ground, or with the reference at 620 m (`FNP_HGT_HYST`, 20 m), and

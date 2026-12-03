@@ -6910,6 +6910,7 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `FNP_RA_OOR_MIN` | `600.0f` |  | m | Least height above ground at which a radar altimeter's no computed data is confirmed out of range: the voted radar height of another radar that tracks, or the height above ground without the radar when none tracks |
 | `FNP_HGT_PERSIST` | `FCS_FRAMES(2000u)` |  | frames | Time for which no radar tracks and the height without the radar does not confirm the radars out of range before the height above ground is declared invalid (2 s) |
 | `FNP_HGT_HYST` | `20.0f` |  | m | Hysteresis above FNP_RA_OOR_MIN of the height without the radar that ends a declaration of an invalid height above ground |
+| `FNP_HGT_ATT` | `0.436f` |  | rad | Bank or pitch beyond which a radar altimeter without a track is expected (its beam misses the ground) and does not count toward declaring the height above ground invalid |
 | `FNP_V_ALIGN` | `FCS_FRAMES(1000u)` |  | frames | Frames before a vertical filter started on an unbiased pressure altitude is valid |
 | `FNP_RA_AID_MAX` | `50.0f` |  | m | Radar-aided altitude below this radar height |
 | `FNP_GROUND_TAU` | `30.0f` |  | s | Ground elevation estimator time constant at and above FNP_GROUND_SPEED |
@@ -8504,7 +8505,6 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `CMD_DA_EXPONENT` | `0.234969` |  |  | Exponent of the density ratio in the density altitude: 1 / (g / (R L) - 1) = 1 / 4.25588 |
 | `CMD_DA_SIGMA_MIN` | `0.05` |  |  | Smallest density ratio used for the density altitude |
 | `CMD_TERRAIN_ERR_TEXT` | `256` |  | bytes | Size of the error text of a terrain grid that does not load |
-| `CMD_TERRAIN_PATH` | `400` |  | bytes | Longest path of a terrain grid file, with its terminating NUL |
 | `CMD_GEO_NAME` | `(CMD_ARG3 + 1)` | `5` |  | Position of the first word of the name in `geo origin &lt;lat> &lt;lon> &lt;elev m> [name]` |
 | `CMD_BREEZY_WIND_FROM_DEG` | `270.0` |  | deg | Preset breezy: wind direction (from) |
 | `CMD_BREEZY_WIND_MPS` | `8.0` |  | m/s | Preset breezy: mean wind speed |

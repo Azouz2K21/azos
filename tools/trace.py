@@ -334,6 +334,10 @@ def parse_tests(findings):
         while i < len(lines):
             m = VERIFIES_RE.match(lines[i])
             if not m:
+                if re.search(r"(?<!`)@verifies\b", lines[i]):  # `@verifies` in backticks is prose
+                    # not at the start of a comment line ("/*", "*" or "//"): the tag would be lost
+                    findings.warn("%s:%d" % (rel(path), i + 1),
+                                  "@verifies not at the start of a comment line: not read")
                 i += 1
                 continue
             start = i

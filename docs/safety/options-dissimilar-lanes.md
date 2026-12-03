@@ -18,10 +18,10 @@ This note says what each choice buys, what it does not, and what it costs in thi
 
 ## Where the project stands
 
-- Of the 31 317 lines of airborne software of a lane (kernel, port, HAL drivers and flight
+- Of the <!--n:loc_lanes sp-->31 928<!--/n--> lines of airborne software of a lane (kernel, port, HAL drivers and flight
   software, without the generated headers), only the control laws differ between the lanes:
-  978 lines, 3.1 %. The other 96.9 % is the same in all three.
-- The backup control unit ([backup-fcs.md](../design/backup-fcs.md): 985 lines of its own,
+  <!--n:loc_laws sp-->1 335<!--/n--> lines, <!--n:pct_laws-->4.2<!--/n--> % (978 lines before the envelope of the normal law). The other <!--n:pct_common-->95.8<!--/n--> % is the same in all three.
+- The backup control unit ([backup-fcs.md](../design/backup-fcs.md): <!--n:loc_backup sp-->1 256<!--/n--> lines of its own,
   its own sensors, its own path to the actuators) covers one of the two ways a shared mistake
   can show, not the other:
   - **The three lanes stop** (halt, crash, disconnect). The backup takes the actuators by itself

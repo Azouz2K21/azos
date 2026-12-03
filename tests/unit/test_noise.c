@@ -795,7 +795,8 @@ static bool hgt_frames(fcs_lane_t *l, azos_u32 n)
 }
 
 /* No radar tracks in flight: the height without the radar is used while it confirms the radars
- * above their range (FNP_RA_OOR_MIN); missing or below it for FNP_HGT_PERSIST the height is
+ * above their range (FNP_RA_OOR_MIN) or the attitude is beyond the radar's beam (FNP_HGT_ATT);
+ * missing or below it for FNP_HGT_PERSIST the height is
  * declared invalid with its reason, the radars without a track logged for maintenance when the
  * reference is valid; FNP_HGT_HYST of hysteresis; a radar track or the ground ends it at once.
  * @verifies HLR-FCS-351 HLR-FCS-352 LLR-FCS-NAV-351 LLR-FCS-NAV-352 */
@@ -807,8 +808,11 @@ static void t_fcs_height_invalid(void)
     memset(&l, 0, sizeof(l));
     p0->v.ok[SG_AIR] = true;
     p0->v.air.baro_alt = 2000.0f;
+    p0->v.ok[SG_IMU] = true;
+    p0->v.ok[SG_AHRS] = true;
+    p0->v.imu.az = -FCS_G;
     for (k = 0u; k <= FNP_V_ALIGN; k++) fcs_proc_nav(&l);
-    UT_ASSERT(p0->nav.alt_ok && !p0->nav.hgt_inv);
+    UT_ASSERT(p0->nav.alt_ok && p0->nav.att_ok && !p0->nav.hgt_inv);
     for (k = 0u; k < HAL_LANES; k++) {
         p0->sens_fresh[k] = true;
         p0->rx_sens[k].valid = (azos_u16)FCS_CCDL_RA_NCD;
@@ -846,6 +850,12 @@ static void t_fcs_height_invalid(void)
     p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - 10.0f;
     for (k = 0u; k < 2u * FNP_HGT_PERSIST; k++) fcs_proc_nav(&l);
     UT_ASSERT(!p0->nav.hgt_inv && p0->nav.agl_ok);
+    /* beyond the radar's beam (FNP_HGT_ATT of bank): no track is expected there, not counted */
+    p0->ground_elev = 1700.0f;
+    p0->v.ahrs.phi = FNP_HGT_ATT + 0.05f;
+    for (k = 0u; k < 2u * FNP_HGT_PERSIST; k++) fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv && p0->nav.agl_ok);
+    p0->v.ahrs.phi = 0.0f;
     /* below it: a frame out of the condition restarts the count */
     p0->ground_elev = 1700.0f;
     for (k = 0u; k < FNP_HGT_PERSIST - 1u; k++) fcs_proc_nav(&l);
@@ -853,6 +863,11 @@ static void t_fcs_height_invalid(void)
     fcs_proc_nav(&l);
     p0->ground_elev = 1700.0f;
     UT_ASSERT(hgt_frames(&l, FNP_HGT_PERSIST + 1u));
+    /* declared: beyond the beam it is kept */
+    p0->v.ahrs.theta = -(FNP_HGT_ATT + 0.05f);
+    fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.hgt_inv);
+    p0->v.ahrs.theta = 0.0f;
     /* a radar that tracks ends it at once */
     p0->v.ok[SG_RADALT] = true;
     p0->v.radalt.height = 300.0f;

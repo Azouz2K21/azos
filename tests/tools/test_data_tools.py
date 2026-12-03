@@ -4,7 +4,8 @@ gen_faults.py, gen_func_names.py, import_params.py, import_faults.py, and the ge
 exemption of check_rules.py), of the alert advice tool (gen_advice.py), of the AZOS app starter's
 helpers (tools/app/azos_app.pyw) and
 its constants against the parameter database and the Start-menu install script, and of the
-route geometry of the terrain tool (tools/build_terrain.py --route, no download).
+route geometry of the terrain tool (tools/build_terrain.py --route, no download) and of the
+markers of the document counts (tools/refresh_counts.py).
 
 Each test builds a small repository in a temporary directory, so the real databases are not
 touched. Plain Python 3.6 or later, standard library only:
@@ -40,6 +41,7 @@ import gen_params  # noqa: E402
 import gen_robustness  # noqa: E402
 import import_faults  # noqa: E402
 import import_params  # noqa: E402
+import refresh_counts  # noqa: E402
 
 SRS = """# SRS
 
@@ -867,6 +869,39 @@ class RulesTests(unittest.TestCase):
         self.assertTrue(check_rules.GENERATED.search(db.banner("faults/", db.GEN_FAULTS)))
         self.assertIsNone(check_rules.TABLE_HOME.search("apps/fcs/include/fcs_nav_params.h"))
         self.assertTrue(check_rules.TABLE_HOME.search("kernel/src/azos_tables.c"))
+
+
+class RefreshCountsTests(unittest.TestCase):
+    """tools/refresh_counts.py: the markers, their formats, the date and unknown names."""
+
+    def refresh(self, body, counts):
+        d = tempfile.mkdtemp()
+        try:
+            path = os.path.join(d, "x.md")
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(body)
+            return refresh_counts.refresh(path, counts, "2030-01-02")
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_counts_formats_and_date(self):
+        body = ("On <!--n:date-->2026-12-02<!--/n-->: <!--n:hlr-->1<!--/n--> HLRs, "
+                "<!--n:loc_lanes sp-->9<!--/n--> lines, <!--n:file_cases:tests/unit/t.c-->0 (0)<!--/n-->.")
+        c = {"hlr": 366, "loc_lanes": 31928, "file_cases:tests/unit/t.c": "9 (7)"}
+        old, new, missing = self.refresh(body, c)
+        self.assertEqual(missing, [])
+        self.assertIn("<!--n:hlr-->366<!--/n-->", new)
+        self.assertIn("<!--n:loc_lanes sp-->31 928<!--/n-->", new)
+        self.assertIn("<!--n:file_cases:tests/unit/t.c-->9 (7)<!--/n-->", new)
+        self.assertIn("<!--n:date-->2030-01-02<!--/n-->", new)
+        # in step: nothing changes, the date neither
+        old2, new2, _ = self.refresh(new.replace("2030-01-02", "2026-12-02"), c)
+        self.assertEqual(old2, new2)
+
+    def test_unknown_name_is_reported(self):
+        _, new, missing = self.refresh("<!--n:no_such_count-->3<!--/n-->", {})
+        self.assertEqual(missing, ["no_such_count"])
+        self.assertIn("-->3<!--/n-->", new)
 
 
 def load_starter():

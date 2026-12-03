@@ -191,6 +191,19 @@
 #define FNP_HGT_HYST 20.0f
 
 /**
+ * Bank or pitch beyond which a radar altimeter without a track is expected (its beam misses the
+ * ground) and does not count toward declaring the height above ground invalid, rad.
+ *
+ * 25 deg. A radar altimeter's antennas track within about 40 deg of bank and pitch and lose the
+ * ground beyond (the simulated radar loses its track at 40 deg and drops out more often from 25
+ * deg: sim NZP_RA_ATT_MAX, NZP_RA_DROP_ATT). An upset or a steep turn low down is not a
+ * disagreement between the radars and the height without them: the height without the radar is kept
+ * there, as the radar altimeters themselves only stop tracking. Valid range 0 .. 0.7 rad. Source:
+ * design: SRS-HLR.md HLR-FCS-351. Status: assumed.
+ */
+#define FNP_HGT_ATT 0.436f
+
+/**
  * Frames before a vertical filter started on an unbiased pressure altitude is valid, frames.
  *
  * 1 s: two FCP_RATE_TAU. Source: design: noise-models.md section 4 (valid only after 1 s).
