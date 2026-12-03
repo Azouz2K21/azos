@@ -1,7 +1,5 @@
 {
  "FAULT": {},
- "MAGIC": {
-  "apps/ecu/ecu_ctl.c": 1
- },
+ "MAGIC": {},
  "TYPES": {}
 }

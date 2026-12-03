@@ -17,10 +17,6 @@ enum { LIM_N1 = 0, LIM_TOT, LIM_TQ, LIM_COUNT };
 static const azos_f32 k_lim_aeo[LIM_COUNT] = { ECU_AEO_N1_MAX, ECU_AEO_TOT_MAX, ECU_AEO_TQ_MAX };
 static const azos_f32 k_lim_oei[LIM_COUNT] = { ECU_OEI_N1_MAX, ECU_OEI_TOT_MAX, ECU_OEI_TQ_MAX };
 
-/** Filter stages of the torque reading: on a steady rate the second stage is this many time
-    constants behind the reading. */
-#define ECU_TQ_LAG_STAGES 2.0f
-
 /**
  * @brief Whether an engine state delivers flight power.
  *
@@ -476,14 +472,14 @@ static void tq_filter(ecu_t *u)
  * @brief The torque the topping loop acts on: where the torque will be, at its present rate.
  *
  * @llr LLR-ECU-CTL-031 tq_ahead shall return the second filter stage of the torque (LLR-ECU-CTL-030)
- *      plus the torque rate times twice (ECU_TQ_TAU - ECU_DT), which is how far the two stages are
- *      behind the reading on a steady rate, plus the anticipation: the torque rate times
+ *      plus the torque rate times ECU_TQ_STAGES x (ECU_TQ_TAU - ECU_DT), which is how far the two
+ *      stages are behind the reading on a steady rate, plus the anticipation: the torque rate times
  *      ECU_TQ_LEAD_S. A falling torque is anticipated as a rising one.
  * @trace HLR-ECU-023
  */
 static azos_f32 tq_ahead(const ecu_eng_t *e)
 {
-    return e->tq_f2 + (((ECU_TQ_LAG_STAGES * (ECU_TQ_TAU - ECU_DT)) + ECU_TQ_LEAD_S) * e->tq_dot);
+    return e->tq_f2 + (((ECU_TQ_STAGES * (ECU_TQ_TAU - ECU_DT)) + ECU_TQ_LEAD_S) * e->tq_dot);
 }
 
 /**

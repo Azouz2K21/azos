@@ -1742,6 +1742,15 @@
 #define ECU_TQ_TAU 0.025f
 
 /**
+ * Filter stages of the torque reading: on a steady rate the second stage is this many times
+ * (ECU_TQ_TAU less one frame) behind the reading.
+ *
+ * two first-order stages, one after the other (ecu_ctl.c tq_filter). Valid range 2 .. 2. Source:
+ * definition.
+ */
+#define ECU_TQ_STAGES 2.0f
+
+/**
  * Anticipation of the torque topping loop: the loop acts on the torque this time ahead, at its
  * present rate, s.
  *

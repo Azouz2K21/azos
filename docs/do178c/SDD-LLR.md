@@ -4676,7 +4676,7 @@ Source: [apps/ecu/ecu_ctl.c](../../apps/ecu/ecu_ctl.c)
 
 ecu_delivering shall be true for FLY and OEI.
 
-- Function: [`ecu_delivering`](../../apps/ecu/ecu_ctl.c#L30)
+- Function: [`ecu_delivering`](../../apps/ecu/ecu_ctl.c#L26)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4684,7 +4684,7 @@ ecu_delivering shall be true for FLY and OEI.
 
 A state change shall reset the state timer and the failure counter.
 
-- Function: [`set_state`](../../apps/ecu/ecu_ctl.c#L41)
+- Function: [`set_state`](../../apps/ecu/ecu_ctl.c#L37)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4692,7 +4692,7 @@ A state change shall reset the state timer and the failure counter.
 
 An abort shall record its reason, record ECU_FLT_START_ABORT with the reason, and change to the given state: MOTOR after fuel has been injected, ABORT otherwise.
 
-- Function: [`abort_start`](../../apps/ecu/ecu_ctl.c#L57)
+- Function: [`abort_start`](../../apps/ecu/ecu_ctl.c#L53)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4700,7 +4700,7 @@ An abort shall record its reason, record ECU_FLT_START_ABORT with the reason, an
 
 rate_limit shall return the target when it is within the step of the value, and the value moved by the step toward the target otherwise.
 
-- Function: [`rate_limit`](../../apps/ecu/ecu_ctl.c#L72)
+- Function: [`rate_limit`](../../apps/ecu/ecu_ctl.c#L68)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4708,7 +4708,7 @@ rate_limit shall return the target when it is within the step of the value, and 
 
 CRANK shall change to LIGHTOFF when N1 reaches ECU_N1_FUEL_ON; LIGHTOFF to ACCEL at light-off (TOT above ECU_TOT_LIGHTOFF); ACCEL to IDLE when N1 reaches ECU_N1_IDLE_REACHED, with the idle governor integrator set to the present fuel.
 
-- Function: [`start_transitions`](../../apps/ecu/ecu_ctl.c#L91)
+- Function: [`start_transitions`](../../apps/ecu/ecu_ctl.c#L87)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4716,7 +4716,7 @@ CRANK shall change to LIGHTOFF when N1 reaches ECU_N1_FUEL_ON; LIGHTOFF to ACCEL
 
 A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or when CRANK lasts more than ECU_CRANK_FRAMES (CRANK); to MOTOR when LIGHTOFF lasts more than ECU_LIGHTOFF_FRAMES without light-off (NO_LIGHT), when TOT exceeds ECU_TOT_START_MAX in LIGHTOFF or ACCEL (HOT), when N1 rises by less than ECU_N1_HUNG_RISE in a window of ECU_HUNG_FRAMES of ACCEL (HUNG), or when the start has lasted more than ECU_START_FRAMES (TIMEOUT).
 
-- Function: [`start_transitions`](../../apps/ecu/ecu_ctl.c#L91)
+- Function: [`start_transitions`](../../apps/ecu/ecu_ctl.c#L87)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4724,7 +4724,7 @@ A start shall abort: to ABORT when the switch returns to OFF (SWITCH) or when CR
 
 other_data shall be true when the cross-engine frame is fresh and flags its N1 and torque usable.
 
-- Function: [`other_data`](../../apps/ecu/ecu_ctl.c#L144)
+- Function: [`other_data`](../../apps/ecu/ecu_ctl.c#L140)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
 - Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
@@ -4732,7 +4732,7 @@ other_data shall be true when the cross-engine frame is fresh and flags its N1 a
 
 With fresh cross-engine data, FLY shall become OEI in flight when the other engine does not deliver power, or when it is losing power: own torque above ECU_OEI_SPLIT_TQ, the other's below ECU_OEI_SPLIT_SHARE times this engine's and its N1 at least ECU_OEI_SPLIT_N1 below this engine's. OEI shall return to FLY on the ground, or when the other engine delivers power with a torque of at least ECU_OEI_EXIT_SHARE times this engine's.
 
-- Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L164)
+- Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
 - Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
@@ -4740,7 +4740,7 @@ With fresh cross-engine data, FLY shall become OEI in flight when the other engi
 
 Without fresh cross-engine data (OEI by droop), FLY shall become OEI in flight when own torque has been above ECU_AEO_TQ_MAX and N2 below ECU_OEI_DROOP_N2 for ECU_OEI_DROOP_FRAMES; OEI shall return to FLY on the ground, or when N2 is above the reference less ECU_OEI_DROOP_EXIT and own torque below ECU_AEO_TQ_MAX.
 
-- Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L164)
+- Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
 - Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
@@ -4748,7 +4748,7 @@ Without fresh cross-engine data (OEI by droop), FLY shall become OEI in flight w
 
 IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN. FLY and OEI: switch IDLE shall give IDLE; switch OFF shall give SHUTDOWN. On entering IDLE or FLY the governor integrator shall be set to the present fuel.
 
-- Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L215)
+- Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4756,7 +4756,7 @@ IDLE: switch FLY shall give FLY; switch OFF shall give SHUTDOWN. FLY and OEI: sw
 
 IDLE, FLY and OEI: N1 below ECU_N1_RUNNING_MIN for ECU_FAIL_FRAMES shall give RELIGHT with the fuel demand cleared, counting the attempt, in flight; FAILED with the failure latched and ECU_FLT_ENG_FAIL recorded on the ground. Then the OEI transitions (LLR-ECU-CTL-010, LLR-ECU-CTL-011) apply.
 
-- Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L215)
+- Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
 - Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
@@ -4764,7 +4764,7 @@ IDLE, FLY and OEI: N1 below ECU_N1_RUNNING_MIN for ECU_FAIL_FRAMES shall give RE
 
 While the idle request is in use, or OEI training selects this engine, a switch at FLY shall be taken as a switch at IDLE.
 
-- Function: [`switch_taken`](../../apps/ecu/ecu_ctl.c#L257)
+- Function: [`switch_taken`](../../apps/ecu/ecu_ctl.c#L253)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
@@ -4772,7 +4772,7 @@ While the idle request is in use, or OEI training selects this engine, a switch 
 
 OFF: a switch at IDLE or FLY with a usable N1 at or above ECU_N1_IDLE_REACHED (an engine already running when this channel starts) shall resume control in the state of the switch: in FLY with the fuel demand at ECU_WF_FF0 + ECU_WF_FF1 x collective (the governor then starts from that fuel, LLR-ECU-CTL-018), in IDLE with the fuel demand and the governor integrator at ECU_WF_RESUME_IDLE. Otherwise a switch at IDLE or FLY without the start inhibit and with a usable N1 shall begin a start in CRANK with no fuel, light-off not seen and no abort reason.
 
-- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L289)
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L285)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4780,7 +4780,7 @@ OFF: a switch at IDLE or FLY with a usable N1 at or above ECU_N1_IDLE_REACHED (a
 
 RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above ECU_N1_IDLE_REACHED shall give FLY when the switch is at FLY (the governor then starts from the present fuel, LLR-ECU-CTL-018: the relit engine's fuel does not step), or IDLE with the integrator at the present fuel; more than ECU_RELIGHT_FRAMES, or N1 below ECU_N1_RELIGHT_MIN, shall give FAILED with the failure latched.
 
-- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L289)
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L285)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
@@ -4788,7 +4788,7 @@ RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above ECU_N1_IDLE_REACHED shal
 
 SHUTDOWN shall become OFF when N1 falls below ECU_N1_STOPPED, or IDLE when the switch leaves OFF with N1 still at or above ECU_N1_IDLE_REACHED. MOTOR shall become ABORT after ECU_MOTOR_FRAMES, or OFF when the switch is set to OFF. FAILED and ABORT shall become OFF when the switch is set to OFF, clearing the latched failure and the overspeed trip.
 
-- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L289)
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L285)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4796,7 +4796,7 @@ SHUTDOWN shall become OFF when N1 falls below ECU_N1_STOPPED, or IDLE when the s
 
 governed_speed shall be the N2 in use; or, while the own torque is usable and below ECU_ENGAGE_TQ (the engine does not drive the rotor yet) and the other engine delivers power with usable cross-engine data, the other engine's N2 when it is the higher (the rotor speed, which a free turbine never exceeds).
 
-- Function: [`governed_speed`](../../apps/ecu/ecu_ctl.c#L392)
+- Function: [`governed_speed`](../../apps/ecu/ecu_ctl.c#L388)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
 - Verified by: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395)
 
@@ -4804,7 +4804,7 @@ governed_speed shall be the N2 in use; or, while the own torque is usable and be
 
 On entering FLY or OEI from another state, the governor reference shall start at the present governed speed (LLR-ECU-CTL-029), at most the NR reference in use, and the governor integrator shall be set so that the fuel does not step; the reference shall then move to the NR reference in use at ECU_NR_RAMP per second.
 
-- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L418)
+- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L414)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4812,7 +4812,7 @@ On entering FLY or OEI from another state, the governor reference shall start at
 
 The fuel shall be the feedforward ECU_WF_FF0 + ECU_WF_FF1 x collective plus a PI loop on the governed speed (LLR-ECU-CTL-029) toward the governor reference (ECU_K_GOV_P, ECU_K_GOV_I, integrator within +-ECU_GOV_INT_MAX), plus ECU_K_GOV_D times the reference rate less the filtered N2 rate, plus torque sharing when both engines deliver power, the cross-engine data is usable and the other engine's N1 is at least ECU_SHARE_N1_MIN: ECU_K_SHARE x (other torque - own torque), limited to 0..ECU_SHARE_MAX; while the other engine's torque is the higher, the integrator shall also rise by ECU_K_SHARE_I x the difference (at most ECU_SHARE_DIFF_MAX) per second.
 
-- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L418)
+- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L414)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4820,15 +4820,15 @@ The fuel shall be the feedforward ECU_WF_FF0 + ECU_WF_FF1 x collective plus a PI
 
 With a usable torque reading, tq_filter shall pass it through two first-order stages of time constant ECU_TQ_TAU, one after the other, and take the torque rate as the change of the second stage over ECU_DT. The first usable reading shall set both stages to it (rate 0). Without a usable reading the rate shall be 0 and the next usable reading shall start the stages again.
 
-- Function: [`tq_filter`](../../apps/ecu/ecu_ctl.c#L456)
+- Function: [`tq_filter`](../../apps/ecu/ecu_ctl.c#L452)
 - Parent HLRs: [HLR-ECU-023](SRS-HLR.md#hlr-ecu-023-torque-topping-anticipation)
 - Verified by: [`t_torque_lead`](../../tests/unit/test_ecu.c#L685)
 
 ### LLR-ECU-CTL-031
 
-tq_ahead shall return the second filter stage of the torque (LLR-ECU-CTL-030) plus the torque rate times twice (ECU_TQ_TAU - ECU_DT), which is how far the two stages are behind the reading on a steady rate, plus the anticipation: the torque rate times ECU_TQ_LEAD_S. A falling torque is anticipated as a rising one.
+tq_ahead shall return the second filter stage of the torque (LLR-ECU-CTL-030) plus the torque rate times ECU_TQ_STAGES x (ECU_TQ_TAU - ECU_DT), which is how far the two stages are behind the reading on a steady rate, plus the anticipation: the torque rate times ECU_TQ_LEAD_S. A falling torque is anticipated as a rising one.
 
-- Function: [`tq_ahead`](../../apps/ecu/ecu_ctl.c#L484)
+- Function: [`tq_ahead`](../../apps/ecu/ecu_ctl.c#L480)
 - Parent HLRs: [HLR-ECU-023](SRS-HLR.md#hlr-ecu-023-torque-topping-anticipation)
 - Verified by: [`s_lever_step`](../../tests/scenarios/test_ecu_scenarios.c#L765), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685)
 
@@ -4836,7 +4836,7 @@ tq_ahead shall return the second filter stage of the torque (LLR-ECU-CTL-030) pl
 
 The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1 (held ECU_N1_TOP_MARGIN under its limit, so that the steady state is below the limit and not on it), TOT and torque with the active limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop only with its reading usable; the torque loop on the anticipated torque of LLR-ECU-CTL-031), and by the N2 topping loop: for N2 above ECU_N2_TOP the present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
 
-- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L504)
+- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L500)
 - Parent HLRs: [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training), [HLR-ECU-022](SRS-HLR.md#hlr-ecu-022-limits-steady-state-and-transient-allowance), [HLR-ECU-023](SRS-HLR.md#hlr-ecu-023-torque-topping-anticipation)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685)
 
@@ -4844,7 +4844,7 @@ The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, s
 
 CRANK and MOTOR shall command the starter only, no fuel. LIGHTOFF shall command starter, ignition and the shut-off valve open, the fuel starting at ECU_WF_START and rising at ECU_WF_START_RAMP per second. ACCEL shall command the starter while N1 is below ECU_N1_STARTER_OFF, ignition, the valve open and fuel rising at ECU_WF_START_RAMP per second, above N1 ECU_ACCEL_N1_IDLE moved toward the idle N1 by ECU_K_IDLE_P x (ECU_N1_IDLE_REF - N1) x ECU_ACCEL_IDLE_GAIN per second.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L570)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L566)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4852,7 +4852,7 @@ CRANK and MOTOR shall command the starter only, no fuel. LIGHTOFF shall command 
 
 IDLE shall command the valve open and govern the fuel to N1 ECU_N1_IDLE_REF by a PI loop (ECU_K_IDLE_P, ECU_K_IDLE_I, integrator within ECU_IDLE_INT_MIN..ECU_IDLE_INT_MAX); in flight while the idle request is in use or OEI training selects this engine, toward ECU_N1_FLT_IDLE.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L570)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L566)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4860,7 +4860,7 @@ IDLE shall command the valve open and govern the fuel to N1 ECU_N1_IDLE_REF by a
 
 FLY and OEI shall command the valve open and the fuel of LLR-ECU-CTL-018 to LLR-ECU-CTL-020. RELIGHT shall command ignition and the valve open without the starter, the fuel starting at ECU_WF_RELIGHT and rising at ECU_WF_RELIGHT_RAMP per second up to ECU_WF_RELIGHT_MAX. OFF, SHUTDOWN, FAILED and ABORT shall command the valve closed, no fuel, no ignition and no starter.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L570)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L566)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4868,7 +4868,7 @@ FLY and OEI shall command the valve open and the fuel of LLR-ECU-CTL-018 to LLR-
 
 While running (IDLE, FLY, OEI) the fuel shall change by at most ECU_WF_ACC per second up and ECU_WF_DEC per second down and stay within ECU_WF_MIN_RUN..1; it shall always stay within 0..1. The governor shall be marked off in any state other than FLY and OEI.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L570)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L566)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4876,7 +4876,7 @@ While running (IDLE, FLY, OEI) the fuel shall change by at most ECU_WF_ACC per s
 
 The protection shall be armed while the valve may be open (LIGHTOFF, ACCEL, RELIGHT, IDLE, FLY, OEI), except in flight while the other engine is not known to deliver power (the cross-engine data not fresh, or the other engine not in FLY or OEI), so that it never shuts down the last engine delivering power. Armed, a usable N2 above ECU_N2_TRIP for ECU_N2_TRIP_FRAMES shall latch the trip, record ECU_FLT_OVERSPEED and change the engine to FAILED with the failure latched and the fuel demand cleared.
 
-- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L648)
+- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L644)
 - Parent HLRs: [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
 - Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
@@ -4884,7 +4884,7 @@ The protection shall be armed while the valve may be open (LIGHTOFF, ACCEL, RELI
 
 n2_rate shall update the filtered N2 rate with the difference of two successive values of the governed speed (LLR-ECU-CTL-029) over ECU_DT, filtered with the time constant ECU_NR_DOT_TAU (0 until two values have been seen).
 
-- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L680)
+- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L676)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4892,7 +4892,7 @@ n2_rate shall update the filtered N2 rate with the difference of two successive 
 
 ecu_control shall update the N2 rate and the filtered torque (LLR-ECU-CTL-030), then the state transitions, the overspeed protection and the fuel demand and discretes, in this order.
 
-- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L698)
+- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L694)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed), [HLR-ECU-023](SRS-HLR.md#hlr-ecu-023-torque-topping-anticipation)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4900,7 +4900,7 @@ ecu_control shall update the N2 rate and the filtered torque (LLR-ECU-CTL-030), 
 
 ecu_track shall update the N2 rate and the filtered torque (LLR-ECU-CTL-030, so that a change-over finds them current), take from the partner's frame the engine state (restarting the state timer when it changes), the abort reason, the relight count, the governor reference and integrator and the start timer, set the fuel demand to the metering valve position, mark the governor on in FLY and OEI and the engine lit in any running state, and the failure latched in FAILED; it shall command no discrete.
 
-- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L718)
+- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L714)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
 - Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L791)
 

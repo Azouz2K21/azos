@@ -8149,7 +8149,7 @@ Tests naming this HLR: [`s_shadow`](../../tests/scenarios/test_ecu_scenarios.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-014](SDD-LLR.md#llr-ecu-ctl-014) | [`switch_taken`](../../apps/ecu/ecu_ctl.c#L257) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-014](SDD-LLR.md#llr-ecu-ctl-014) | [`switch_taken`](../../apps/ecu/ecu_ctl.c#L253) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
 | [LLR-ECU-LNK-001](SDD-LLR.md#llr-ecu-lnk-001) | [`ecu_crc8`](../../apps/ecu/ecu_link.c#L17) (ecu_link.c) | [`t_bus`](../../tests/unit/test_ecu.c#L205) |
 | [LLR-ECU-LNK-002](SDD-LLR.md#llr-ecu-lnk-002) | [`ecu_e2e_crc`](../../apps/ecu/ecu_link.c#L40) (ecu_link.c) | [`t_bus`](../../tests/unit/test_ecu.c#L205) |
 | [LLR-ECU-LNK-003](SDD-LLR.md#llr-ecu-lnk-003) | [`ecu_data_id`](../../apps/ecu/ecu_link.c#L62) (ecu_link.c) | [`t_bus`](../../tests/unit/test_ecu.c#L205) |
@@ -8183,21 +8183,21 @@ Tests naming this HLR: [`s_shadow`](../../tests/scenarios/test_ecu_scenarios.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-001](SDD-LLR.md#llr-ecu-ctl-001) | [`ecu_delivering`](../../apps/ecu/ecu_ctl.c#L30) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-003](SDD-LLR.md#llr-ecu-ctl-003) | [`set_state`](../../apps/ecu/ecu_ctl.c#L41) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-004](SDD-LLR.md#llr-ecu-ctl-004) | [`abort_start`](../../apps/ecu/ecu_ctl.c#L57) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-006](SDD-LLR.md#llr-ecu-ctl-006) | [`start_transitions`](../../apps/ecu/ecu_ctl.c#L91) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-007](SDD-LLR.md#llr-ecu-ctl-007) | [`start_transitions`](../../apps/ecu/ecu_ctl.c#L91) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-012](SDD-LLR.md#llr-ecu-ctl-012) | [`running_transitions`](../../apps/ecu/ecu_ctl.c#L215) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-013](SDD-LLR.md#llr-ecu-ctl-013) | [`running_transitions`](../../apps/ecu/ecu_ctl.c#L215) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
-| [LLR-ECU-CTL-015](SDD-LLR.md#llr-ecu-ctl-015) | [`transitions`](../../apps/ecu/ecu_ctl.c#L289) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-016](SDD-LLR.md#llr-ecu-ctl-016) | [`transitions`](../../apps/ecu/ecu_ctl.c#L289) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
-| [LLR-ECU-CTL-017](SDD-LLR.md#llr-ecu-ctl-017) | [`transitions`](../../apps/ecu/ecu_ctl.c#L289) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-021](SDD-LLR.md#llr-ecu-ctl-021) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-022](SDD-LLR.md#llr-ecu-ctl-022) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-023](SDD-LLR.md#llr-ecu-ctl-023) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-024](SDD-LLR.md#llr-ecu-ctl-024) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L698) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-001](SDD-LLR.md#llr-ecu-ctl-001) | [`ecu_delivering`](../../apps/ecu/ecu_ctl.c#L26) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-003](SDD-LLR.md#llr-ecu-ctl-003) | [`set_state`](../../apps/ecu/ecu_ctl.c#L37) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-004](SDD-LLR.md#llr-ecu-ctl-004) | [`abort_start`](../../apps/ecu/ecu_ctl.c#L53) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-006](SDD-LLR.md#llr-ecu-ctl-006) | [`start_transitions`](../../apps/ecu/ecu_ctl.c#L87) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-007](SDD-LLR.md#llr-ecu-ctl-007) | [`start_transitions`](../../apps/ecu/ecu_ctl.c#L87) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-012](SDD-LLR.md#llr-ecu-ctl-012) | [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-013](SDD-LLR.md#llr-ecu-ctl-013) | [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-015](SDD-LLR.md#llr-ecu-ctl-015) | [`transitions`](../../apps/ecu/ecu_ctl.c#L285) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-016](SDD-LLR.md#llr-ecu-ctl-016) | [`transitions`](../../apps/ecu/ecu_ctl.c#L285) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-017](SDD-LLR.md#llr-ecu-ctl-017) | [`transitions`](../../apps/ecu/ecu_ctl.c#L285) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-021](SDD-LLR.md#llr-ecu-ctl-021) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-022](SDD-LLR.md#llr-ecu-ctl-022) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-023](SDD-LLR.md#llr-ecu-ctl-023) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-024](SDD-LLR.md#llr-ecu-ctl-024) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L694) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
 
 ### HLR-ECU-008 Fuel scheduling and N2 governing
 
@@ -8205,16 +8205,16 @@ Tests naming this HLR: [`s_shadow`](../../tests/scenarios/test_ecu_scenarios.c#L
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-005](SDD-LLR.md#llr-ecu-ctl-005) | [`rate_limit`](../../apps/ecu/ecu_ctl.c#L72) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-018](SDD-LLR.md#llr-ecu-ctl-018) | [`governor`](../../apps/ecu/ecu_ctl.c#L418) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-019](SDD-LLR.md#llr-ecu-ctl-019) | [`governor`](../../apps/ecu/ecu_ctl.c#L418) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-021](SDD-LLR.md#llr-ecu-ctl-021) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-022](SDD-LLR.md#llr-ecu-ctl-022) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-023](SDD-LLR.md#llr-ecu-ctl-023) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-024](SDD-LLR.md#llr-ecu-ctl-024) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-026](SDD-LLR.md#llr-ecu-ctl-026) | [`n2_rate`](../../apps/ecu/ecu_ctl.c#L680) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L698) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-029](SDD-LLR.md#llr-ecu-ctl-029) | [`governed_speed`](../../apps/ecu/ecu_ctl.c#L392) (ecu_ctl.c) | [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395) |
+| [LLR-ECU-CTL-005](SDD-LLR.md#llr-ecu-ctl-005) | [`rate_limit`](../../apps/ecu/ecu_ctl.c#L68) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-018](SDD-LLR.md#llr-ecu-ctl-018) | [`governor`](../../apps/ecu/ecu_ctl.c#L414) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-019](SDD-LLR.md#llr-ecu-ctl-019) | [`governor`](../../apps/ecu/ecu_ctl.c#L414) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-021](SDD-LLR.md#llr-ecu-ctl-021) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-022](SDD-LLR.md#llr-ecu-ctl-022) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-023](SDD-LLR.md#llr-ecu-ctl-023) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-024](SDD-LLR.md#llr-ecu-ctl-024) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-026](SDD-LLR.md#llr-ecu-ctl-026) | [`n2_rate`](../../apps/ecu/ecu_ctl.c#L676) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L694) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-029](SDD-LLR.md#llr-ecu-ctl-029) | [`governed_speed`](../../apps/ecu/ecu_ctl.c#L388) (ecu_ctl.c) | [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395) |
 | [LLR-ECU-UTL-001](SDD-LLR.md#llr-ecu-utl-001) | [`ecu_clamp`](../../apps/ecu/ecu.c#L142) (ecu.c) | [`t_self_test`](../../tests/unit/test_ecu.c#L360) |
 
 ### HLR-ECU-009 Limits
@@ -8223,12 +8223,12 @@ Tests naming this HLR: [`s_authority`](../../tests/scenarios/test_ecu_scenarios.
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-020](SDD-LLR.md#llr-ecu-ctl-020) | [`limits`](../../apps/ecu/ecu_ctl.c#L504) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
-| [LLR-ECU-CTL-021](SDD-LLR.md#llr-ecu-ctl-021) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-022](SDD-LLR.md#llr-ecu-ctl-022) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-023](SDD-LLR.md#llr-ecu-ctl-023) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-024](SDD-LLR.md#llr-ecu-ctl-024) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L698) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-020](SDD-LLR.md#llr-ecu-ctl-020) | [`limits`](../../apps/ecu/ecu_ctl.c#L500) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
+| [LLR-ECU-CTL-021](SDD-LLR.md#llr-ecu-ctl-021) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-022](SDD-LLR.md#llr-ecu-ctl-022) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-023](SDD-LLR.md#llr-ecu-ctl-023) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-024](SDD-LLR.md#llr-ecu-ctl-024) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L694) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
 
 ### HLR-ECU-010 One engine inoperative and the cross-engine link
 
@@ -8236,13 +8236,13 @@ Tests naming this HLR: [`s_authority`](../../tests/scenarios/test_ecu_scenarios.
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-001](SDD-LLR.md#llr-ecu-ctl-001) | [`ecu_delivering`](../../apps/ecu/ecu_ctl.c#L30) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-009](SDD-LLR.md#llr-ecu-ctl-009) | [`other_data`](../../apps/ecu/ecu_ctl.c#L144) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
-| [LLR-ECU-CTL-010](SDD-LLR.md#llr-ecu-ctl-010) | [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L164) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
-| [LLR-ECU-CTL-011](SDD-LLR.md#llr-ecu-ctl-011) | [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L164) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
-| [LLR-ECU-CTL-012](SDD-LLR.md#llr-ecu-ctl-012) | [`running_transitions`](../../apps/ecu/ecu_ctl.c#L215) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-013](SDD-LLR.md#llr-ecu-ctl-013) | [`running_transitions`](../../apps/ecu/ecu_ctl.c#L215) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
-| [LLR-ECU-CTL-029](SDD-LLR.md#llr-ecu-ctl-029) | [`governed_speed`](../../apps/ecu/ecu_ctl.c#L392) (ecu_ctl.c) | [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395) |
+| [LLR-ECU-CTL-001](SDD-LLR.md#llr-ecu-ctl-001) | [`ecu_delivering`](../../apps/ecu/ecu_ctl.c#L26) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-009](SDD-LLR.md#llr-ecu-ctl-009) | [`other_data`](../../apps/ecu/ecu_ctl.c#L140) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-010](SDD-LLR.md#llr-ecu-ctl-010) | [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-011](SDD-LLR.md#llr-ecu-ctl-011) | [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-012](SDD-LLR.md#llr-ecu-ctl-012) | [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-013](SDD-LLR.md#llr-ecu-ctl-013) | [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-029](SDD-LLR.md#llr-ecu-ctl-029) | [`governed_speed`](../../apps/ecu/ecu_ctl.c#L388) (ecu_ctl.c) | [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395) |
 | [LLR-ECU-INP-003](SDD-LLR.md#llr-ecu-inp-003) | [`links`](../../apps/ecu/ecu.c#L334) (ecu.c) | [`t_changeover`](../../tests/unit/test_ecu.c#L791) |
 | [LLR-ECU-LNK-018](SDD-LLR.md#llr-ecu-lnk-018) | [`ecu_xeng_encode`](../../apps/ecu/ecu_link.c#L353) (ecu_link.c) | [`t_links`](../../tests/unit/test_ecu.c#L283) |
 | [LLR-ECU-LNK-019](SDD-LLR.md#llr-ecu-lnk-019) | [`ecu_xeng_decode`](../../apps/ecu/ecu_link.c#L377) (ecu_link.c) | [`t_links`](../../tests/unit/test_ecu.c#L283) |
@@ -8254,8 +8254,8 @@ Tests naming this HLR: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-025](SDD-LLR.md#llr-ecu-ctl-025) | [`overspeed`](../../apps/ecu/ecu_ctl.c#L648) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
-| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L698) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-025](SDD-LLR.md#llr-ecu-ctl-025) | [`overspeed`](../../apps/ecu/ecu_ctl.c#L644) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L694) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
 
 ### HLR-ECU-012 Sensors and channel health
 
@@ -8286,7 +8286,7 @@ Tests naming this HLR: [`s_changeover`](../../tests/scenarios/test_ecu_scenarios
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-028](SDD-LLR.md#llr-ecu-ctl-028) | [`ecu_track`](../../apps/ecu/ecu_ctl.c#L718) (ecu_ctl.c) | [`t_changeover`](../../tests/unit/test_ecu.c#L791) |
+| [LLR-ECU-CTL-028](SDD-LLR.md#llr-ecu-ctl-028) | [`ecu_track`](../../apps/ecu/ecu_ctl.c#L714) (ecu_ctl.c) | [`t_changeover`](../../tests/unit/test_ecu.c#L791) |
 | [LLR-ECU-INP-003](SDD-LLR.md#llr-ecu-inp-003) | [`links`](../../apps/ecu/ecu.c#L334) (ecu.c) | [`t_changeover`](../../tests/unit/test_ecu.c#L791) |
 | [LLR-ECU-LNK-001](SDD-LLR.md#llr-ecu-lnk-001) | [`ecu_crc8`](../../apps/ecu/ecu_link.c#L17) (ecu_link.c) | [`t_bus`](../../tests/unit/test_ecu.c#L205) |
 | [LLR-ECU-LNK-007](SDD-LLR.md#llr-ecu-lnk-007) | [`ecu_put_u8`](../../apps/ecu/ecu_link.c#L134) (ecu_link.c) | [`t_bus`](../../tests/unit/test_ecu.c#L205) |
@@ -8367,12 +8367,12 @@ Tests naming this HLR: [`t_supervision`](../../tests/unit/test_ecu.c#L436), [`t_
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-014](SDD-LLR.md#llr-ecu-ctl-014) | [`switch_taken`](../../apps/ecu/ecu_ctl.c#L257) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
-| [LLR-ECU-CTL-020](SDD-LLR.md#llr-ecu-ctl-020) | [`limits`](../../apps/ecu/ecu_ctl.c#L504) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
-| [LLR-ECU-CTL-021](SDD-LLR.md#llr-ecu-ctl-021) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-022](SDD-LLR.md#llr-ecu-ctl-022) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-023](SDD-LLR.md#llr-ecu-ctl-023) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
-| [LLR-ECU-CTL-024](SDD-LLR.md#llr-ecu-ctl-024) | [`fuel`](../../apps/ecu/ecu_ctl.c#L570) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-014](SDD-LLR.md#llr-ecu-ctl-014) | [`switch_taken`](../../apps/ecu/ecu_ctl.c#L253) (ecu_ctl.c) | [`t_oei`](../../tests/unit/test_ecu.c#L849) |
+| [LLR-ECU-CTL-020](SDD-LLR.md#llr-ecu-ctl-020) | [`limits`](../../apps/ecu/ecu_ctl.c#L500) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
+| [LLR-ECU-CTL-021](SDD-LLR.md#llr-ecu-ctl-021) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-022](SDD-LLR.md#llr-ecu-ctl-022) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-023](SDD-LLR.md#llr-ecu-ctl-023) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
+| [LLR-ECU-CTL-024](SDD-LLR.md#llr-ecu-ctl-024) | [`fuel`](../../apps/ecu/ecu_ctl.c#L566) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629) |
 | [LLR-ECU-SUP-002](SDD-LLR.md#llr-ecu-sup-002) | [`supervision`](../../apps/ecu/ecu.c#L447) (ecu.c) | [`t_supervision`](../../tests/unit/test_ecu.c#L436) |
 | [LLR-ECU-SUP-003](SDD-LLR.md#llr-ecu-sup-003) | [`supervision`](../../apps/ecu/ecu.c#L447) (ecu.c) | [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491) |
 | [LLR-ECU-SUP-004](SDD-LLR.md#llr-ecu-sup-004) | [`supervision`](../../apps/ecu/ecu.c#L447) (ecu.c) | [`t_supervision`](../../tests/unit/test_ecu.c#L436), [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491) |
@@ -8404,7 +8404,7 @@ Tests naming this HLR: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-020](SDD-LLR.md#llr-ecu-ctl-020) | [`limits`](../../apps/ecu/ecu_ctl.c#L504) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
+| [LLR-ECU-CTL-020](SDD-LLR.md#llr-ecu-ctl-020) | [`limits`](../../apps/ecu/ecu_ctl.c#L500) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
 
 ### HLR-ECU-023 Torque topping: anticipation
 
@@ -8412,10 +8412,10 @@ Tests naming this HLR: [`s_cue_pull_through_stop_nr_settles`](../../tests/scenar
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-ECU-CTL-020](SDD-LLR.md#llr-ecu-ctl-020) | [`limits`](../../apps/ecu/ecu_ctl.c#L504) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
-| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L698) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
-| [LLR-ECU-CTL-030](SDD-LLR.md#llr-ecu-ctl-030) | [`tq_filter`](../../apps/ecu/ecu_ctl.c#L456) (ecu_ctl.c) | [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
-| [LLR-ECU-CTL-031](SDD-LLR.md#llr-ecu-ctl-031) | [`tq_ahead`](../../apps/ecu/ecu_ctl.c#L484) (ecu_ctl.c) | [`s_lever_step`](../../tests/scenarios/test_ecu_scenarios.c#L765), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
+| [LLR-ECU-CTL-020](SDD-LLR.md#llr-ecu-ctl-020) | [`limits`](../../apps/ecu/ecu_ctl.c#L500) (ecu_ctl.c) | [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
+| [LLR-ECU-CTL-027](SDD-LLR.md#llr-ecu-ctl-027) | [`ecu_control`](../../apps/ecu/ecu_ctl.c#L694) (ecu_ctl.c) | [`t_start`](../../tests/unit/test_ecu.c#L545) |
+| [LLR-ECU-CTL-030](SDD-LLR.md#llr-ecu-ctl-030) | [`tq_filter`](../../apps/ecu/ecu_ctl.c#L452) (ecu_ctl.c) | [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
+| [LLR-ECU-CTL-031](SDD-LLR.md#llr-ecu-ctl-031) | [`tq_ahead`](../../apps/ecu/ecu_ctl.c#L480) (ecu_ctl.c) | [`s_lever_step`](../../tests/scenarios/test_ecu_scenarios.c#L765), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685) |
 
 ### HLR-FCS-400 Supervision of the engine control units
 

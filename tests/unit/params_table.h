@@ -373,6 +373,7 @@ static const prm_row_t k_param_rows[] = {
     { "ECU_ENGAGE_TQ", (double)(ECU_ENGAGE_TQ), 10.0, 2.0, 25.0, 1 },
     { "ECU_N1_TOP_MARGIN", (double)(ECU_N1_TOP_MARGIN), 0.20000000298023224, 0.0, 1.0, 1 },
     { "ECU_TQ_TAU", (double)(ECU_TQ_TAU), 0.02500000037252903, 0.015, 0.04, 1 },
+    { "ECU_TQ_STAGES", (double)(ECU_TQ_STAGES), 2.0, 2.0, 2.0, 1 },
     { "ECU_TQ_LEAD_S", (double)(ECU_TQ_LEAD_S), 0.1120000034570694, 0.0, 0.5, 1 },
     { "ECU_TQ_TRANS_BAND", (double)(ECU_TQ_TRANS_BAND), 2.0, 0.5, 5.0, 1 },
     { "ECU_TQ_TRANS_S", (double)(ECU_TQ_TRANS_S), 0.5, 0.1, 2.0, 1 },
@@ -4715,6 +4716,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4623u
+#define PRM_ROWS 4624u
 
 #endif /* PARAMS_TABLE_H */
