@@ -570,7 +570,7 @@ TEST_TABLE = "tests/unit/faults_table.h"
 
 
 def include_of(path):
-    for d in ("kernel/include/", "apps/fcs/include/", "apps/vision/include/", "apps/backup/", "apps/monitor/", "hal/drivers/"):
+    for d in ("kernel/include/", "apps/fcs/include/", "apps/vision/include/", "apps/backup/", "apps/monitor/", "apps/ecu/", "hal/drivers/"):
         if path.startswith(d):
             return path[len(d):]
     return path

@@ -958,6 +958,15 @@
 #define BP_CAN_B_BPS 500000u
 
 /**
+ * Lane engine bus CAN-E (the four engine control unit channels), bit/s.
+ *
+ * 29 % worst-case load at 500 kbit/s (docs/icd/engine-bus.md section 1.4); the same rate as CAN-B
+ * keeps the cable length and the stub rules of the engine area. Valid range 125000 .. 1000000
+ * bit/s. Source: icd: docs/icd/engine-bus.md section 1.
+ */
+#define BP_CAN_E_BPS 500000u
+
+/**
  * CCDL RS-422 link, bit/s.
  *
  * Source: icd: docs/icd/avionics-buses.md section 1 and 4 (RS-422 10 Mbit/s). Status: imported.
@@ -1641,12 +1650,12 @@
  */
 
 /**
- * CAN buses per lane.
+ * CAN buses per lane: CAN-A, CAN-B and the engine bus CAN-E, count.
  *
- * Source: icd: docs/icd/avionics-buses.md section 3 (CAN-A and CAN-B of each lane). Status:
- * imported.
+ * Valid range 3 .. 3 count. Source: icd: docs/icd/avionics-buses.md section 3 (CAN-A and CAN-B of
+ * each lane) and docs/icd/engine-bus.md section 1 (CAN-E).
  */
-#define BP_CAN_BUSES 2u
+#define BP_CAN_BUSES 3u
 
 /**
  * Bus index of CAN-A, the actuator bus.
@@ -1663,6 +1672,13 @@
  * imported.
  */
 #define BP_CAN_B 1u
+
+/**
+ * Bus index of CAN-E, the engine bus to the engine control units.
+ *
+ * Valid range 0 .. 2. Source: icd: docs/icd/engine-bus.md section 1.
+ */
+#define BP_CAN_E 2u
 
 /* ---- CAN message catalogue (bus CAN-x of lane x: 1 Mbit/s, ARINC 825 one-to-many identifiers, LCC = NOC, LCL = 1, PVT = 0, RCI = lane, data big-endian, E2E bytes 0-1) ---- */
 
@@ -4231,8 +4247,204 @@
  */
 #define BP_ELEC_A_BAT 2u
 
+/* ---- Engine bus CAN-E (docs/icd/engine-bus.md) ----------------------------------------------- */
+
+/**
+ * ARINC 825 function code of the engine control units (ATA 76, engine controls).
+ *
+ * Valid range 0 .. 127. Source: icd: docs/icd/engine-bus.md section 1.1.
+ */
+#define BP_FID_ECU 76u
+
+/**
+ * Data object code of the supervision of engine 1 (engine 2: + 1), sent by the lanes.
+ *
+ * Valid range 0 .. 0x3FFF. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_DOC_ECU_SUP 0x500u
+
+/**
+ * Data object code of ECU status 1 of engine 1 channel A (+ 2 x engine + channel).
+ *
+ * Valid range 0 .. 0x3FFF. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_DOC_ECU_STS1 0x580u
+
+/**
+ * Data object code of ECU status 2 of engine 1 channel A (+ 2 x engine + channel).
+ *
+ * Valid range 0 .. 0x3FFF. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_DOC_ECU_STS2 0x590u
+
+/**
+ * Instances of an ECU status message: two engines x two channels (instance 2 x engine + channel),
+ * count.
+ *
+ * Valid range 4 .. 4 count. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_CHANNELS 4u
+
+/**
+ * Channels of an engine control unit (A, B), count.
+ *
+ * Valid range 2 .. 2 count. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_CH_PER_ENG 2u
+
+/**
+ * Transmit interval of ECU status 1, us.
+ *
+ * Valid range 5000 .. 100000 us. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_STS1_PERIOD_US 10000u
+
+/**
+ * Transmit interval of ECU status 2, us.
+ *
+ * Valid range 5000 .. 100000 us. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_STS2_PERIOD_US 20000u
+
+/**
+ * Supervision flag: on ground.
+ *
+ * Valid range 0x20 .. 0x20. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_GROUND 0x20u
+
+/**
+ * Supervision flag: idle request.
+ *
+ * Valid range 0x40 .. 0x40. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_IDLE 0x40u
+
+/**
+ * Supervision flag: start inhibit.
+ *
+ * Valid range 0x80 .. 0x80. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_INHIBIT 0x80u
+
+/**
+ * Status 1 flag: the channel is in control.
+ *
+ * Valid range 0x20 .. 0x20. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_CONTROL 0x20u
+
+/**
+ * Status 1 flag: the channel is healthy.
+ *
+ * Valid range 0x40 .. 0x40. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_HEALTHY 0x40u
+
+/**
+ * Status 1 flag: the channel governs alone (AUTONOMOUS).
+ *
+ * Valid range 0x80 .. 0x80. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_AUTO 0x80u
+
+/**
+ * Status 2 flag: a topping limit acts.
+ *
+ * Valid range 0x20 .. 0x20. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_F_ECU_LIMIT 0x20u
+
+/**
+ * State word of status 1: bits of the engine state.
+ *
+ * Valid range 0x0F .. 0x0F. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_STATE_MASK 0x0Fu
+
+/**
+ * State word of status 1: shift of the abort reason (4 bits), bits.
+ *
+ * Valid range 4 .. 4 bits. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_ABORT_SHIFT 4u
+
+/**
+ * State word of status 1: shift of the relight count (4 bits), bits.
+ *
+ * Valid range 8 .. 8 bits. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_RELIGHT_SHIFT 8u
+
+/**
+ * State word of status 1: OEI ratings in use.
+ *
+ * Valid range 0x1000 .. 0x1000. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_SW_OEI 0x1000u
+
+/**
+ * State word of status 1: failure latched.
+ *
+ * Valid range 0x2000 .. 0x2000. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_SW_FAILED 0x2000u
+
+/**
+ * State word of status 1: N2 overspeed trip latched.
+ *
+ * Valid range 0x4000 .. 0x4000. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_SW_OSP 0x4000u
+
+/**
+ * State word of status 1: start inhibited.
+ *
+ * Valid range 0x8000 .. 0x8000. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_SW_INHIBIT 0x8000u
+
+/**
+ * Field of the supervision that holds the selection word (OEI training in bits 0-1).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_SUP_F_SEL 2u
+
+/**
+ * Field of ECU status 1 (state word) and status 2 (fault word).
+ *
+ * Valid range 0 .. 0. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_STS_F_WORD 0u
+
+/**
+ * Field of ECU status 1 (fuel demand) and status 2 (information word).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_STS_F_WF 1u
+
+/**
+ * Field of ECU status 1 (N2 reference) and status 2 (torque margin).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/engine-bus.md section 1.2.
+ */
+#define BP_ECU_STS_F_REF 2u
+
+/**
+ * Detail of BP_FLT_NULL_ENG_MON from ecu_read: this value + 2 x engine + channel.
+ *
+ * above any engine number, so that the two callers are told apart. Valid range 0x100 .. 0x100.
+ * Source: definition.
+ */
+#define BP_ECU_DETAIL_READ 0x100u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT(((BP_CAN_E_BPS) >= 125000u) && ((BP_CAN_E_BPS) <= 1000000u), prm_BP_CAN_E_BPS);
+AZOS_STATIC_ASSERT(((BP_CAN_BUSES) >= 3u) && ((BP_CAN_BUSES) <= 3u), prm_BP_CAN_BUSES);
+AZOS_STATIC_ASSERT((BP_CAN_E) <= 2u, prm_BP_CAN_E);
 AZOS_STATIC_ASSERT((BP_DOC_OBST) <= (0x3FFF), prm_BP_DOC_OBST);
 AZOS_STATIC_ASSERT(((BP_OBST_PERIOD_US) >= 5000u) && ((BP_OBST_PERIOD_US) <= 1000000u), prm_BP_OBST_PERIOD_US);
 AZOS_STATIC_ASSERT(((BP_OBST_HDR_BYTES) >= 5u) && ((BP_OBST_HDR_BYTES) <= 5u), prm_BP_OBST_HDR_BYTES);
@@ -4283,6 +4495,33 @@ AZOS_STATIC_ASSERT(((BP_ELEC_A_COUNT) >= 3u) && ((BP_ELEC_A_COUNT) <= 3u), prm_B
 AZOS_STATIC_ASSERT((BP_ELEC_A_GEN1) <= 2u, prm_BP_ELEC_A_GEN1);
 AZOS_STATIC_ASSERT((BP_ELEC_A_GEN2) <= 2u, prm_BP_ELEC_A_GEN2);
 AZOS_STATIC_ASSERT((BP_ELEC_A_BAT) <= 2u, prm_BP_ELEC_A_BAT);
+AZOS_STATIC_ASSERT((BP_FID_ECU) <= 127u, prm_BP_FID_ECU);
+AZOS_STATIC_ASSERT((BP_DOC_ECU_SUP) <= (0x3FFF), prm_BP_DOC_ECU_SUP);
+AZOS_STATIC_ASSERT((BP_DOC_ECU_STS1) <= (0x3FFF), prm_BP_DOC_ECU_STS1);
+AZOS_STATIC_ASSERT((BP_DOC_ECU_STS2) <= (0x3FFF), prm_BP_DOC_ECU_STS2);
+AZOS_STATIC_ASSERT(((BP_ECU_CHANNELS) >= 4u) && ((BP_ECU_CHANNELS) <= 4u), prm_BP_ECU_CHANNELS);
+AZOS_STATIC_ASSERT(((BP_ECU_CH_PER_ENG) >= 2u) && ((BP_ECU_CH_PER_ENG) <= 2u), prm_BP_ECU_CH_PER_ENG);
+AZOS_STATIC_ASSERT(((BP_ECU_STS1_PERIOD_US) >= 5000u) && ((BP_ECU_STS1_PERIOD_US) <= 100000u), prm_BP_ECU_STS1_PERIOD_US);
+AZOS_STATIC_ASSERT(((BP_ECU_STS2_PERIOD_US) >= 5000u) && ((BP_ECU_STS2_PERIOD_US) <= 100000u), prm_BP_ECU_STS2_PERIOD_US);
+AZOS_STATIC_ASSERT(((BP_F_ECU_GROUND) >= (0x20)) && ((BP_F_ECU_GROUND) <= (0x20)), prm_BP_F_ECU_GROUND);
+AZOS_STATIC_ASSERT(((BP_F_ECU_IDLE) >= (0x40)) && ((BP_F_ECU_IDLE) <= (0x40)), prm_BP_F_ECU_IDLE);
+AZOS_STATIC_ASSERT(((BP_F_ECU_INHIBIT) >= (0x80)) && ((BP_F_ECU_INHIBIT) <= (0x80)), prm_BP_F_ECU_INHIBIT);
+AZOS_STATIC_ASSERT(((BP_F_ECU_CONTROL) >= (0x20)) && ((BP_F_ECU_CONTROL) <= (0x20)), prm_BP_F_ECU_CONTROL);
+AZOS_STATIC_ASSERT(((BP_F_ECU_HEALTHY) >= (0x40)) && ((BP_F_ECU_HEALTHY) <= (0x40)), prm_BP_F_ECU_HEALTHY);
+AZOS_STATIC_ASSERT(((BP_F_ECU_AUTO) >= (0x80)) && ((BP_F_ECU_AUTO) <= (0x80)), prm_BP_F_ECU_AUTO);
+AZOS_STATIC_ASSERT(((BP_F_ECU_LIMIT) >= (0x20)) && ((BP_F_ECU_LIMIT) <= (0x20)), prm_BP_F_ECU_LIMIT);
+AZOS_STATIC_ASSERT(((BP_ECU_STATE_MASK) >= (0x0F)) && ((BP_ECU_STATE_MASK) <= (0x0F)), prm_BP_ECU_STATE_MASK);
+AZOS_STATIC_ASSERT(((BP_ECU_ABORT_SHIFT) >= 4u) && ((BP_ECU_ABORT_SHIFT) <= 4u), prm_BP_ECU_ABORT_SHIFT);
+AZOS_STATIC_ASSERT(((BP_ECU_RELIGHT_SHIFT) >= 8u) && ((BP_ECU_RELIGHT_SHIFT) <= 8u), prm_BP_ECU_RELIGHT_SHIFT);
+AZOS_STATIC_ASSERT(((BP_ECU_SW_OEI) >= (0x1000)) && ((BP_ECU_SW_OEI) <= (0x1000)), prm_BP_ECU_SW_OEI);
+AZOS_STATIC_ASSERT(((BP_ECU_SW_FAILED) >= (0x2000)) && ((BP_ECU_SW_FAILED) <= (0x2000)), prm_BP_ECU_SW_FAILED);
+AZOS_STATIC_ASSERT(((BP_ECU_SW_OSP) >= (0x4000)) && ((BP_ECU_SW_OSP) <= (0x4000)), prm_BP_ECU_SW_OSP);
+AZOS_STATIC_ASSERT(((BP_ECU_SW_INHIBIT) >= (0x8000)) && ((BP_ECU_SW_INHIBIT) <= (0x8000)), prm_BP_ECU_SW_INHIBIT);
+AZOS_STATIC_ASSERT(((BP_ECU_SUP_F_SEL) >= 2u) && ((BP_ECU_SUP_F_SEL) <= 2u), prm_BP_ECU_SUP_F_SEL);
+AZOS_STATIC_ASSERT((BP_ECU_STS_F_WORD) <= 0u, prm_BP_ECU_STS_F_WORD);
+AZOS_STATIC_ASSERT(((BP_ECU_STS_F_WF) >= 1u) && ((BP_ECU_STS_F_WF) <= 1u), prm_BP_ECU_STS_F_WF);
+AZOS_STATIC_ASSERT(((BP_ECU_STS_F_REF) >= 2u) && ((BP_ECU_STS_F_REF) <= 2u), prm_BP_ECU_STS_F_REF);
+AZOS_STATIC_ASSERT(((BP_ECU_DETAIL_READ) >= (0x100)) && ((BP_ECU_DETAIL_READ) <= (0x100)), prm_BP_ECU_DETAIL_READ);
 
 #include "bus_faults.h"
 

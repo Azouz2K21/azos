@@ -16,6 +16,7 @@
 #include "bus_types.h"
 #include "camera.h"
 #include "drivetrain.h"
+#include "ecu_host.h"
 #include "elec.h"
 #include "fcs_lane.h"
 #include "hal_sitl.h"
@@ -217,6 +218,7 @@ typedef struct world_s {
     elec_t elec;                   /**< Electrical power system (elec.h). */
     bcu_host_t bcu;                /**< Backup control unit and its computer (bcu_host.h). */
     mon_unit_t mon[HAL_LANES];     /**< Lane monitors and their computers, one per lane (mon_host.h). */
+    ecu_host_t ecu;                /**< Engine control units and their computers (ecu_host.h). */
     double mon_reset_left;         /**< Time MON RESET stays pressed, s. */
     double fmu_hold[HELI_ENGINES]; /**< Last fuel demand a lane gave each fuel metering unit. */
     bool fmu_reversion;            /**< No lane commands the engines: the metering units govern by themselves. */

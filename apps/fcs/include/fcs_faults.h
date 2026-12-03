@@ -365,7 +365,20 @@ typedef enum {
      * Go-around flown without a terrain check: the route declares no go-around terrain minimum
      * (manual route, or terrain check off). Detail: none.
      */
-    FLT_FMS_GA_NO_TERRAIN = 382
+    FLT_FMS_GA_NO_TERRAIN = 382,
+    /**
+     * Height above ground declared invalid: no radar altimeter tracks and the height without the
+     * radar does not confirm them out of range. Detail: 1: no height without the radar (no flight
+     * plan, no ground learned); 2: the height without the radar below FNP_RA_OOR_MIN
+     * (HGT_WHY_NOREF, HGT_WHY_LOW).
+     */
+    FLT_HGT_INVALID = 385,
+    /**
+     * Radar altimeter without a track where the height without the radar is within its range
+     * (logged for maintenance; the crew sees HEIGHT INVALID). Detail: lane whose radar altimeter
+     * sends no computed data.
+     */
+    FLT_RA_NO_TRACK = 386
 } fcs_fault_t;
 
 /**
@@ -651,7 +664,13 @@ typedef azos_u16 fcs_fault_code_t;
       "another is flown")                                                                          \
     X(FLT_FMS_GA_NO_TERRAIN, 382u, AZOS_SEV_ADVISORY,                                              \
       "Go-around flown without a terrain check: the route declares no go-around terrain "          \
-      "minimum (manual route, or terrain check off)")
+      "minimum (manual route, or terrain check off)")                                              \
+    X(FLT_HGT_INVALID, 385u, AZOS_SEV_CAUTION,                                                     \
+      "Height above ground declared invalid: no radar altimeter tracks and the height without "    \
+      "the radar does not confirm them out of range")                                              \
+    X(FLT_RA_NO_TRACK, 386u, AZOS_SEV_ADVISORY,                                                    \
+      "Radar altimeter without a track where the height without the radar is within its range "    \
+      "(logged for maintenance; the crew sees HEIGHT INVALID)")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -833,6 +852,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_FULL, 286u, "VISION MAP FULL")                                                       \
     X(FLT_FMS_GA_STRAIGHT, 380u, "FMS GA STRAIGHT")                                                \
     X(FLT_FMS_GA_OTHER, 381u, "FMS GA OTHER SIDE")                                                 \
-    X(FLT_FMS_GA_NO_TERRAIN, 382u, "FMS GA TERRAIN NOT CHECKED")
+    X(FLT_FMS_GA_NO_TERRAIN, 382u, "FMS GA TERRAIN NOT CHECKED")                                   \
+    X(FLT_HGT_INVALID, 385u, "HEIGHT INVALID")                                                     \
+    X(FLT_RA_NO_TRACK, 386u, "RADALT NO TRACK")
 
 #endif /* FCS_FAULTS_H */

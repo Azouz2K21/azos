@@ -466,6 +466,12 @@
    "text": "FMS GA STRAIGHT",
    "level": "caution",
    "words": "F M S ga straight"
+  },
+  {
+   "clip": "height-invalid",
+   "text": "HEIGHT INVALID",
+   "level": "caution",
+   "words": "height invalid"
   }
  ]
 }

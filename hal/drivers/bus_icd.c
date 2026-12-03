@@ -91,7 +91,19 @@ const bus_can_def_t bus_can_defs[BC_N] = {
       "route segment", BP_CAN_B },
     { BP_DOC_OBST, 1u, BP_FID_MDL, BP_DLC_FULL, 1u, BR_OBST, BP_OBST_PERIOD_US, BP_NF_SEGMENT,
       { { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" }, { 0u, 0.0f, "", "" } },
-      "obstacle segment", BP_CAN_B }
+      "obstacle segment", BP_CAN_B },
+    { BP_DOC_ECU_SUP, HAL_ENGINES, BP_FID_FCC, BP_DLC_FULL, 0u, BT_ECU_SUP, BP_CMD_PERIOD_US, BP_NF_FULL,
+      { { 0u, BP_SCALE_WF, "collective", "" }, { 0u, BP_SCALE_PCT, "NR reference", "%" },
+        { 0u, BP_SCALE_BITW, "selection", "" } },
+      "ECU supervision", BP_CAN_E },
+    { BP_DOC_ECU_STS1, BP_ECU_CHANNELS, BP_FID_ECU, BP_DLC_FULL, 1u, BR_ECU_STS1, BP_ECU_STS1_PERIOD_US, BP_NF_FULL,
+      { { 0u, BP_SCALE_BITW, "state word", "" }, { 0u, BP_SCALE_WF, "fuel demand", "" },
+        { 0u, BP_SCALE_PCT, "N2 reference", "%" } },
+      "ECU status 1", BP_CAN_E },
+    { BP_DOC_ECU_STS2, BP_ECU_CHANNELS, BP_FID_ECU, BP_DLC_FULL, 1u, BR_ECU_STS2, BP_ECU_STS2_PERIOD_US, BP_NF_FULL,
+      { { 0u, BP_SCALE_BITW, "fault word", "" }, { 0u, BP_SCALE_BITW, "information word", "" },
+        { 1u, BP_SCALE_PCT, "torque margin", "%" } },
+      "ECU status 2", BP_CAN_E }
 };
 
 /**
@@ -316,13 +328,21 @@ void bus_can_unpack(azos_u8 def, const azos_u8 *data, azos_f32 *v)
 /**
  * @brief Bit rate of a lane CAN bus.
  *
- * @llr LLR-HAL-BUS-012 bus_can_bps shall return BP_CAN_A_BPS for BP_CAN_A and BP_CAN_B_BPS for
- *      any other bus.
+ * @llr LLR-HAL-BUS-012 bus_can_bps shall return BP_CAN_A_BPS for BP_CAN_A, BP_CAN_E_BPS for
+ *      BP_CAN_E and BP_CAN_B_BPS for any other bus.
  * @trace HLR-HAL-066
  */
 azos_u32 bus_can_bps(azos_u8 bus)
 {
-    return (bus == BP_CAN_A) ? BP_CAN_A_BPS : BP_CAN_B_BPS;
+    azos_u32 bps = BP_CAN_B_BPS;
+    if (bus == BP_CAN_A) {
+        bps = BP_CAN_A_BPS;
+    } else if (bus == BP_CAN_E) {
+        bps = BP_CAN_E_BPS;
+    } else {
+        /* CAN-B */
+    }
+    return bps;
 }
 
 /**

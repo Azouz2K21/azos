@@ -22,10 +22,23 @@ enum { CAN_F0 = 0, CAN_F1, CAN_F2 };
 
 static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, uint64_t ready, bool direct);
 
-/** Fault entry of a CAN bus (BUS_CAN: CAN-A, BUS_CANB: CAN-B). */
+/** Fault entry of a CAN bus (BUS_CAN: CAN-A, BUS_CANB: CAN-B, BUS_CANE: CAN-E). */
 static uint8_t fault_bus(uint8_t bus)
 {
-    return (bus == BP_CAN_A) ? (uint8_t)BUS_CAN : (uint8_t)BUS_CANB;
+    uint8_t fb = (uint8_t)BUS_CANB;
+    if (bus == BP_CAN_A) {
+        fb = (uint8_t)BUS_CAN;
+    } else if (bus == BP_CAN_E) {
+        fb = (uint8_t)BUS_CANE;
+    }
+    return fb;
+}
+
+/** The ECU status messages: sent by the engine control units when their frame writes them
+ *  (ecu_host.c, dev_can_ecu_send), not on the node schedule. */
+static bool ecu_def(uint8_t def)
+{
+    return def == (uint8_t)BC_ECU_STS1 || def == (uint8_t)BC_ECU_STS2;
 }
 
 /** Duration of n bit times on a CAN bus, us. */
@@ -65,7 +78,7 @@ void dev_can_boot(void *world, uint8_t lane)
         for (def = 0; def < (uint8_t)BC_N; def++) {
             const bus_can_def_t *d = &bus_can_defs[def];
             for (i = 0; d->rx != 0u && i < d->count; i++) {
-                c->next_us[d->first + i] = first_tx(w->us, d->period_us, i);
+                c->next_us[d->first + i] = ecu_def(def) ? UINT64_MAX : first_tx(w->us, d->period_us, i);
             }
         }
     }
@@ -74,7 +87,7 @@ void dev_can_boot(void *world, uint8_t lane)
     for (def = 0; def < (uint8_t)BC_N; def++) {
         const bus_can_def_t *d = &bus_can_defs[def];
         uint8_t k = w->bus.lane[lane].f[fault_bus(d->bus)].kind;
-        for (i = 0; d->rx != 0u && k != BF_OFF && k != BF_BUSOFF && i < d->count; i++) {
+        for (i = 0; d->rx != 0u && !ecu_def(def) && k != BF_OFF && k != BF_BUSOFF && i < d->count; i++) {
             node_message(w, lane, def, i, w->us, true);
         }
     }
@@ -375,7 +388,7 @@ static void node_schedule(world_t *w, uint8_t lane, uint8_t bus, uint64_t end)
     uint8_t def, i;
     for (def = 0; def < (uint8_t)BC_N; def++) {
         const bus_can_def_t *d = &bus_can_defs[def];
-        for (i = 0; d->rx != 0u && d->bus == bus && i < d->count; i++) {
+        for (i = 0; d->rx != 0u && d->bus == bus && !ecu_def(def) && i < d->count; i++) {
             uint64_t *next = &c->next_us[d->first + i];
             while (*next < end) {
                 node_message(w, lane, def, i, *next, false);
@@ -442,6 +455,8 @@ static void node_receive(world_t *w, uint8_t lane, const can_frame_t *f, uint64_
     }
     if (def == BC_ACT_CMD) {
         mce_receive(w, lane, inst, f, t_end);
+    } else if (def == BC_ECU_SUP) {
+        ecu_host_sup(w, lane, inst, f->id, f->dlc, f->data);
     } else if (def == BC_ENG_CMD) {
         dev_eiu_t *e = &c->eiu[inst];
         if (e2e_accept(e2e_check(&e->rx, bus_can_data_id(def, inst, lane), f->data, f->dlc, BP_E2E_MAX_DELTA))) {
@@ -487,7 +502,7 @@ static void babble_frame(world_t *w, uint8_t lane, uint8_t bus, can_frame_t *f)
     a825_id_t a;
     uint8_t k;
     a.lcc = BP_A825_LCC_EEC;
-    a.fid = (bus == BP_CAN_A) ? BP_FID_MCE : BP_FID_EIU;
+    a.fid = (bus == BP_CAN_A) ? BP_FID_MCE : ((bus == BP_CAN_E) ? BP_FID_ECU : BP_FID_EIU);
     a.lcl = BP_CAN_LCL;
     a.pvt = 0u;
     a.doc = DP_CAN_BABBLE_DOC;
@@ -651,6 +666,15 @@ static void bus_step(world_t *w, uint8_t lane, uint8_t b)
         }
     }
     c->bus_us = (t > now) ? t : now;
+}
+
+void dev_can_ecu_send(void *world, uint8_t lane, uint8_t def, uint8_t inst, const uint8_t *data)
+{
+    world_t *w = (world_t *)world;
+    const bus_can_def_t *d = &bus_can_defs[def];
+    if (ecu_def(def) && inst < d->count && fcc_on(w, lane)) {
+        node_send(w, lane, def, inst, data, w->us, false);
+    }
 }
 
 void dev_can_step(void *world, uint8_t lane)

@@ -454,6 +454,61 @@ static void s_mission_go_around(void)
 }
 
 /**
+ * Regression of the stop at the start of the descent seen once in an interactive KLAX to KSFO
+ * flight (pull request #85): the same transition flown as the simulator flies it interactively,
+ * with the forward cameras and the vision computer on and the collective lever in its detent,
+ * cruising above the radar altimeter's range. From the start of the descent the mission goes on:
+ * FMS engaged in every lane, no autopilot mode dropped, no hover or stop (ground speed kept), no
+ * FMS fault, no HEIGHT INVALID, no sensed obstacle; the descent goes on for 150 s. (The
+ * interactive stop was the simulator process ending, not the flight software:
+ * docs/design/mission-planning.md.)
+ * @verifies HLR-FCS-126 HLR-FCS-131 HLR-FCS-351
+ */
+static void s_mission_descent_start(void)
+{
+    mis_t m;
+    const fcs_p0_t *p = &W.lane[0].fcs.p0;
+    double t_des = -1.0, alt_des = 0.0, min_gs = 1e9;
+    bool dropped = false, stopped = false, hgt = false;
+    int i;
+    world_init(&W, "");
+    UT_ASSERT(sim_command(&W, "start air n=0 e=0 height=1500 hdg=90 speed=60"));
+    UT_ASSERT(sim_command(&W, "route load 0,3000,1500,60,flyby 0,26000,0,30,land"));
+    UT_ASSERT(sim_command(&W, "vision on"));
+    run(2.0);
+    engage();
+    mis_reset(&m);
+    while (m.t < 900.0 && !m.crashed && (t_des < 0.0 || m.t < t_des + 150.0)) {
+        fly(&m, m.t + 0.5, -1.0, NULL);
+        if (t_des < 0.0 && fms(0)->phase == FMS_DESCENT) {
+            t_des = m.t;
+            alt_des = (double)p->nav.alt;
+        }
+        if (t_des >= 0.0) {
+            for (i = 0; i < (int)HAL_LANES; i++) {
+                if ((ap(i) & AP_FMS) == 0u || W.lane[i].fcs.p0.ap_disc_timer != 0u) dropped = true;
+                if (W.lane[i].fcs.p0.nav.hgt_inv) hgt = true;
+            }
+            if (fms(0)->phase < FMS_APPROACH && gs() < min_gs) min_gs = gs();
+            if (fms(0)->dwell || fms(0)->flt.active != 0u) stopped = true;
+        }
+    }
+    print_order(&m);
+    printf("    descent started after %.0f s at %.0f m; 150 s on: phase %u, %.0f m lower, "
+           "ground speed at least %.1f m/s before the approach, vision %s\n",
+           t_des, alt_des, (unsigned)fms(0)->phase, alt_des - (double)p->nav.alt, min_gs,
+           W.vis.running ? "running" : "OFF");
+    UT_ASSERT(!m.crashed);
+    UT_ASSERT(t_des > 0.0);
+    UT_ASSERT(W.cam.on && W.vis.running);
+    UT_ASSERT(!dropped && !stopped && !hgt);
+    UT_ASSERT(min_gs > 25.0);
+    UT_ASSERT(fms(0)->phase == FMS_DESCENT || fms(0)->phase == FMS_APPROACH);
+    UT_ASSERT(alt_des - (double)p->nav.alt > 200.0);
+    UT_ASSERT(!m.lane_mismatch);
+}
+
+/**
  * Engine 1 flames out in cruise: the FMS reports OEI, slows to the safe single-engine speed,
  * continues the route and lands with its own gentle descent.
  * @verifies HLR-FCS-130
@@ -1314,6 +1369,7 @@ void suite_missions(void)
         { "mission in wind with fly-over and hover points", s_mission_wind },
         { "mission: unstable approach, go-around and second approach", s_mission_go_around },
         { "mission: engine failure in cruise", s_mission_oei },
+        { "mission: through the start of the descent as flown interactively (KLAX-KSFO stop)", s_mission_descent_start },
         { "mission: pilot override and re-engagement", s_mission_pilot_override },
         { "mission: why the FMS did not engage, one-press ENGAGE with a controller", s_engage_reasons },
         { "height above ground at Seattle-Tacoma (132 m), above the radar range", s_agl_elevated_field },

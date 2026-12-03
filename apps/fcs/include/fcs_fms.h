@@ -292,6 +292,7 @@ typedef struct {
     azos_bool oei;       /**< One engine inoperative. */
     azos_bool no_ga;     /**< No go-around: the tail rotor drive has failed (the approach ends in an autorotative landing). */
     azos_bool agl_ok;    /**< Height above ground valid. */
+    azos_bool hgt_inv;   /**< Height above ground declared invalid (no radar track, HLR-FCS-351): no AUTO LAND. */
     azos_bool ra_ok;     /**< Radar height valid and within the radar's range. */
     azos_bool gnd_ok;    /**< Ground elevation learned from the radar altimeter. */
     azos_f32 gnd_elev;   /**< That ground elevation (filtered), m above mean sea level. */

@@ -159,6 +159,7 @@ typedef enum {
     CAS_MON_TRIP,      /**< A lane monitor has tripped: that lane is cut off (FLT_MON_TRIP). */
     CAS_MON_FAIL,      /**< A lane monitor is not able to check (FLT_MON_FAIL). */
     CAS_FMS_GA_STRAIGHT, /**< No go-around racetrack clear: straight ahead to a safe altitude, then hover (FLT_FMS_GA_STRAIGHT). */
+    CAS_HGT_INVALID,   /**< Height above ground declared invalid: no radar tracks (FLT_HGT_INVALID). */
     CAS_COUNT
 } fcs_cas_t;
 
@@ -177,7 +178,15 @@ enum {
     NF_AIRSPEED = 1u, NF_BARO_ALT = NF_AIRSPEED << 1u, NF_BARO_VS = NF_BARO_ALT << 1u,
     NF_HDG = NF_BARO_VS << 1u, NF_GNSS_REJECT = NF_HDG << 1u, NF_RESET = NF_GNSS_REJECT << 1u,
     NF_BTN_STUCK = NF_RESET << 1u,
-    NF_LAW_GS = NF_BTN_STUCK << 1u /**< Forward-flight mode selected without air data (ground speed less the last wind). */
+    NF_LAW_GS = NF_BTN_STUCK << 1u, /**< Forward-flight mode selected without air data (ground speed less the last wind). */
+    NF_HGT_NOREF = NF_LAW_GS << 1u, /**< Height above ground declared invalid: no radar tracks, no height without the radar. */
+    NF_HGT_LOW = NF_HGT_NOREF << 1u /**< Height above ground declared invalid: no radar tracks, the height without the radar below FNP_RA_OOR_MIN. */
+};
+
+/** Detail of FLT_HGT_INVALID: why the height above ground is declared invalid. */
+enum {
+    HGT_WHY_NOREF = 1u, /**< No height without the radar (no flight plan, no ground learned). */
+    HGT_WHY_LOW = HGT_WHY_NOREF + 1u /**< The height without the radar is below FNP_RA_OOR_MIN. */
 };
 
 /** Tail rotor drive monitor and response (ccdl_cmd_msg_t::tail, msg_fcs_status_t::tail,
@@ -384,6 +393,8 @@ typedef enum {
     AGL_RADAR,    /**< Radar altimeter. */
     AGL_PLAN,     /**< Altitude minus the flight-plan aerodrome elevation. */
     AGL_HELD,     /**< Altitude minus the last ground elevation learned from the radar. */
+    AGL_INVALID,  /**< Declared invalid (LLR-FCS-NAV-351): no radar tracks and the height without
+                       the radar does not confirm the radars out of range. */
     AGL_SRC_COUNT
 } fcs_agl_src_t;
 
@@ -425,8 +436,13 @@ typedef struct {
     azos_bool agl_ok;        /**< Height valid. */
     azos_bool ra_ok;         /**< Radar height valid and within the radar's range. */
     azos_bool gnd_ok;        /**< Ground elevation learned since power-up. */
-    azos_bool ra_oor;        /**< High enough for a radar altimeter to be out of range
-                                  (LLR-FCS-NAV-136): its no computed data is not a failure. */
+    azos_bool ra_oor;        /**< A radar altimeter without computed data is not failed
+                                  (LLR-FCS-NAV-136): in flight, with no other radar tracking
+                                  below FNP_RA_OOR_MIN. */
+    azos_bool hgt_inv;       /**< Height above ground declared invalid (LLR-FCS-NAV-351). */
+    azos_u8 ra_nt;           /**< Bit per lane: its radar altimeter has no track while the height
+                                  without the radar is valid and below FNP_RA_OOR_MIN, the height
+                                  declared invalid (LLR-FCS-NAV-352): for the fault log. */
 } fcs_nav_t;
 
 /** Outer-loop commands to the control law. */
@@ -559,7 +575,8 @@ typedef struct {
     azos_bool lvdt_ok;                /**< Servo positions valid. */
     azos_u32 cond_faults;             /**< This lane's conditioning detections (CF_*). */
     azos_u16 nav_faults;              /**< Navigation and cross-lane detections (NF_*). */
-    azos_u8 tat_miscompare;           /**< Bit l: lane l's air temperature probe disagrees. */
+    azos_u8 ra_notrack;               /**< Bit l: lane l's radar altimeter has no track low down (fcs_nav_t::ra_nt). */
+    azos_u8 tat_miscompare;          /**< Bit l: lane l's air temperature probe disagrees. */
     azos_u8 cue_fault;                /**< Tactile cue faults (CUE_FLT_*, fcs_cue.h). */
     azos_u8 act[FCS_ACT_VIEW_BYTES];  /**< Actuators and MCE channels, serialised (fcs_act_pack_view). */
     fcs_fms_faults_t fms;             /**< Flight-management faults. */

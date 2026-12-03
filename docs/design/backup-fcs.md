@@ -24,7 +24,7 @@ a dissimilar backup, but no part of it has been reviewed by an authority.
 ## 1 Why, and what "dissimilar" means here
 
 The three lanes vote, so one wrong lane is outvoted. They cannot outvote an error they share.
-The lanes' control laws are three different implementations, but that is <!--n:loc_laws sp-->1 335<!--/n--> of the <!--n:loc_lanes sp-->32 741<!--/n--> lines
+The lanes' control laws are three different implementations, but that is <!--n:loc_laws sp-->1 335<!--/n--> of the <!--n:loc_lanes sp-->32 970<!--/n--> lines
 each lane runs; the kernel, the HAL drivers, the voting, the modes, the mission functions and the
 health monitoring are the same code three times.
 
@@ -40,7 +40,7 @@ The backup control unit (BCU) shares none of it:
 | Data from other computers | CCDL, votes | none; from the MCE only "is a lane driving you" and the ram position |
 | Path to the actuators | CAN-A to its own MCE channel | the backup link to all twelve MCE channels |
 | Power | DC BUS 1, DC BUS 2, essential bus | essential bus (with lane C) |
-| Size | <!--n:loc_lanes sp-->32 741<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-03<!--/n-->) | <!--n:loc_backup sp-->1 256<!--/n--> lines in four files |
+| Size | <!--n:loc_lanes sp-->32 970<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-03<!--/n-->) | <!--n:loc_backup sp-->1 256<!--/n--> lines in four files |
 
 The check that the unit shares no source is in the build: `apps/backup` includes only its own
 headers and `azos/azos_types.h` (which brings the port's basic type names with it), and a unit

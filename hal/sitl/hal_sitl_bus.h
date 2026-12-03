@@ -83,7 +83,7 @@ typedef struct {
     azos_u32 a429_tx[BP_A429_TX_FIFO];               /**< ARINC 429 transmit FIFO. */
     azos_u8 a429_tx_head;                            /**< Oldest word to send. */
     azos_u8 a429_tx_n;                               /**< Words to send. */
-    hal_sitl_can_hw_t can[BP_CAN_BUSES];             /**< CAN controllers: [BP_CAN_A] actuator bus, [BP_CAN_B] engine and airframe bus. */
+    hal_sitl_can_hw_t can[BP_CAN_BUSES];             /**< CAN controllers: [BP_CAN_A] actuator bus, [BP_CAN_B] engine and airframe bus, [BP_CAN_E] engine bus. */
     hal_sitl_fifo_t ccdl_tx;                         /**< CCDL UART transmit FIFO. */
     hal_sitl_fifo_t ccdl_rx[HAL_LANES];              /**< CCDL UART receive FIFOs, by sending lane. */
     hal_sitl_fifo_t vis_rx;                          /**< Receive FIFO of the UART on the vision computer's RS-422 link. */

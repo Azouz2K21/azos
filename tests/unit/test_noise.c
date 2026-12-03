@@ -13,6 +13,7 @@
 #include <time.h>
 
 #include "commands.h"
+#include "fcs_ccdl_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 #include "noise.h"
@@ -736,9 +737,10 @@ static void t_fcs_agl_airspeed_nz(void)
     UT_NEAR(p0->nav.ias, p0->nav.gs, 1e-6);
 }
 
-/* The radar altimeter may be out of range only high above the ground: the voted radar height
- * while one tracks, otherwise the height above ground without the radar; never without either.
- * @verifies HLR-FCS-136 LLR-FCS-NAV-136 */
+/* A radar altimeter without a track is out of range, not failed, in flight unless another one
+ * tracks below FNP_RA_OOR_MIN; on the ground it is failed. The height without the radar does not
+ * decide (HLR-FCS-350).
+ * @verifies HLR-FCS-136 HLR-FCS-350 LLR-FCS-NAV-136 */
 static void t_fcs_radar_out_of_range(void)
 {
     static fcs_lane_t l;
@@ -752,28 +754,153 @@ static void t_fcs_radar_out_of_range(void)
     p0->v.radalt.height = FNP_RA_OOR_MIN - 1.0f;
     fcs_proc_nav(&l);
     UT_ASSERT(!p0->nav.ra_oor);
-    /* no radar and no height above ground: never */
+    /* no radar tracks, in flight: out of range, with or without a height above ground */
     memset(&l, 0, sizeof(l));
     p0->v.ok[SG_AIR] = true;
     p0->v.air.baro_alt = 2000.0f;
     for (k = 0u; k <= FNP_V_ALIGN; k++) fcs_proc_nav(&l);
     UT_ASSERT(p0->nav.alt_ok && !p0->nav.agl_ok);
-    UT_ASSERT(!p0->nav.ra_oor);
-    /* no radar: the altitude above the ground last learned, against FNP_RA_OOR_MIN */
+    UT_ASSERT(p0->nav.ra_oor);
     p0->gnd_learned = true;
-    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - 5.0f;
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN + 5.0f; /* the ground learned 595 m below */
     fcs_proc_nav(&l);
     UT_EQ(p0->nav.agl_src, (uint8_t)AGL_HELD);
     UT_ASSERT(p0->nav.ra_oor);
-    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN + 5.0f;
+    /* on the ground: never */
+    p0->v.wow = true;
     fcs_proc_nav(&l);
-    UT_ASSERT(p0->nav.agl_ok && !p0->nav.ra_oor);
+    UT_ASSERT(!p0->nav.ra_oor);
     /* a radar that tracks decides, whatever the other height says */
+    p0->v.wow = false;
     p0->ground_elev = 0.0f;
     p0->v.ok[SG_RADALT] = true;
     p0->v.radalt.height = 300.0f;
     fcs_proc_nav(&l);
     UT_ASSERT(!p0->nav.ra_oor);
+}
+
+/** n frames of the navigation; true when the height above ground was declared invalid in none
+ *  but the last one. */
+static bool hgt_frames(fcs_lane_t *l, azos_u32 n)
+{
+    azos_u32 k;
+    for (k = 1u; k < n; k++) {
+        fcs_proc_nav(l);
+        if (l->p0.nav.hgt_inv) {
+            return false;
+        }
+    }
+    fcs_proc_nav(l);
+    return l->p0.nav.hgt_inv;
+}
+
+/* No radar tracks in flight: the height without the radar is used while it confirms the radars
+ * above their range (FNP_RA_OOR_MIN) or the attitude is beyond the radar's beam (FNP_HGT_ATT, for
+ * FNP_HGT_BEAM_HOLD at most);
+ * missing or below it for FNP_HGT_PERSIST the height is
+ * declared invalid with its reason, the radars without a track logged for maintenance when the
+ * reference is valid; FNP_HGT_HYST of hysteresis; a radar track or the ground ends it at once.
+ * @verifies HLR-FCS-351 HLR-FCS-352 LLR-FCS-NAV-351 LLR-FCS-NAV-352 */
+static void t_fcs_height_invalid(void)
+{
+    static fcs_lane_t l;
+    fcs_p0_t *p0 = &l.p0;
+    azos_u32 k;
+    memset(&l, 0, sizeof(l));
+    p0->v.ok[SG_AIR] = true;
+    p0->v.air.baro_alt = 2000.0f;
+    p0->v.ok[SG_IMU] = true;
+    p0->v.ok[SG_AHRS] = true;
+    p0->v.imu.az = -FCS_G;
+    for (k = 0u; k <= FNP_V_ALIGN; k++) fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.alt_ok && p0->nav.att_ok && !p0->nav.hgt_inv);
+    for (k = 0u; k < HAL_LANES; k++) {
+        p0->sens_fresh[k] = true;
+        p0->rx_sens[k].valid = (azos_u16)FCS_CCDL_RA_NCD;
+    }
+    /* 1. no flight plan, no ground learned: declared after FNP_HGT_PERSIST, reason 1 */
+    UT_ASSERT(hgt_frames(&l, FNP_HGT_PERSIST + 1u));
+    UT_ASSERT(!p0->nav.agl_ok);
+    UT_EQ(p0->nav.agl_src, (uint8_t)AGL_INVALID);
+    UT_EQ(p0->navf.faults & (NF_HGT_NOREF | NF_HGT_LOW), NF_HGT_NOREF);
+    UT_EQ(p0->nav.ra_nt, 0u);                    /* nothing says the radars should track */
+    /* 2. the ground learned 300 m below: still invalid, reason 2, every radar logged */
+    p0->gnd_learned = true;
+    p0->ground_elev = 1700.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.hgt_inv && !p0->nav.agl_ok);
+    UT_EQ(p0->navf.faults & (NF_HGT_NOREF | NF_HGT_LOW), NF_HGT_LOW);
+    UT_EQ(p0->nav.ra_nt, 7u);
+    /* a stale lane is not logged */
+    p0->sens_fresh[1] = false;
+    fcs_proc_nav(&l);
+    UT_EQ(p0->nav.ra_nt, 5u);
+    p0->sens_fresh[1] = true;
+    /* within the hysteresis (610 m): kept, the radars no longer logged */
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - 10.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.hgt_inv);
+    UT_EQ(p0->nav.ra_nt, 0u);
+    /* at FNP_RA_OOR_MIN + FNP_HGT_HYST: ends at once, the held height is used */
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - FNP_HGT_HYST;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv && p0->nav.agl_ok);
+    UT_EQ(p0->nav.agl_src, (uint8_t)AGL_HELD);
+    UT_EQ(p0->navf.faults & (NF_HGT_NOREF | NF_HGT_LOW), 0u);
+    /* back in the band: not declared again */
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - 10.0f;
+    for (k = 0u; k < 2u * FNP_HGT_PERSIST; k++) fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv && p0->nav.agl_ok);
+    /* beyond the radar's beam (FNP_HGT_ATT of bank): no track is expected there, not counted */
+    p0->ground_elev = 1700.0f;
+    p0->v.ahrs.phi = FNP_HGT_ATT + 0.05f;
+    p0->v.imu.az = -FCS_G / cosf(p0->v.ahrs.phi); /* a level turn */
+    for (k = 0u; k < 2u * FNP_HGT_PERSIST; k++) fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv && p0->nav.agl_ok);
+    /* ... for FNP_HGT_BEAM_HOLD at most: then declared as within the beam (a sustained turn) */
+    UT_ASSERT(hgt_frames(&l, FNP_HGT_BEAM_HOLD - (2u * FNP_HGT_PERSIST) + FNP_HGT_PERSIST + 1u));
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - FNP_HGT_HYST - 1.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv);
+    p0->v.ahrs.phi = 0.0f;
+    p0->v.imu.az = -FCS_G;
+    /* below it: a frame out of the condition restarts the count */
+    p0->ground_elev = 1700.0f;
+    for (k = 0u; k < FNP_HGT_PERSIST - 1u; k++) fcs_proc_nav(&l);
+    p0->ground_elev = 2000.0f - FNP_RA_OOR_MIN - FNP_HGT_HYST;
+    fcs_proc_nav(&l);
+    p0->ground_elev = 1700.0f;
+    UT_ASSERT(hgt_frames(&l, FNP_HGT_PERSIST + 1u));
+    /* declared: beyond the beam it is kept */
+    p0->v.ahrs.theta = -(FNP_HGT_ATT + 0.05f);
+    fcs_proc_nav(&l);
+    UT_ASSERT(p0->nav.hgt_inv);
+    p0->v.ahrs.theta = 0.0f;
+    /* a radar that tracks ends it at once */
+    p0->v.ok[SG_RADALT] = true;
+    p0->v.radalt.height = 300.0f;
+    fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv && p0->nav.agl_ok);
+    UT_EQ(p0->nav.agl_src, (uint8_t)AGL_RADAR);
+    /* on the ground, or without fresh messages: never declared */
+    p0->v.ok[SG_RADALT] = false;
+    p0->v.wow = true;
+    for (k = 0u; k < 2u * FNP_HGT_PERSIST; k++) fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv);
+    p0->v.wow = false;
+    for (k = 0u; k < HAL_LANES; k++) {
+        p0->sens_fresh[k] = false;
+    }
+    for (k = 0u; k < 2u * FNP_HGT_PERSIST; k++) fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv);
+    /* failed radars (no NCD): the reference is used, as before */
+    for (k = 0u; k < HAL_LANES; k++) {
+        p0->sens_fresh[k] = true;
+        p0->rx_sens[k].valid = 0u;
+    }
+    for (k = 0u; k < 2u * FNP_HGT_PERSIST; k++) fcs_proc_nav(&l);
+    UT_ASSERT(!p0->nav.hgt_inv && p0->nav.agl_ok);
+    UT_NEAR(p0->nav.agl, 300.0f, 1.0f);
 }
 
 void suite_noise(void);
@@ -795,7 +922,8 @@ void suite_noise(void)
         { "conditioning: TOT lag compensation", t_fcs_tot_lead },
         { "conditioning: dead band, detent hysteresis, button debounce", t_fcs_pilot_shaping },
         { "conditioning: invalid persistence per sensor group", t_fcs_invalid_persistence },
-        { "navigation: radar altimeter out of range only high above the ground", t_fcs_radar_out_of_range },
+        { "navigation: radar altimeter without a track is out of range in flight", t_fcs_radar_out_of_range },
+        { "navigation: height above ground declared invalid without a radar track", t_fcs_height_invalid },
         { "conditioning: one fault code per detection", t_fcs_detection_codes },
         { "sensor models: World Magnetic Model WMM2025 against NOAA test values", t_wmm },
         { "navigation: magnetic heading with the GNSS magnetic variation", t_fcs_mag_heading },
