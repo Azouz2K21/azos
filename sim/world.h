@@ -15,6 +15,7 @@
 #include "azos_port_host.h"
 #include "bus_types.h"
 #include "camera.h"
+#include "lidar.h"
 #include "drivetrain.h"
 #include "elec.h"
 #include "fcs_lane.h"
@@ -273,6 +274,7 @@ typedef struct world_s {
     sim_obstacles_t obs;           /**< Obstacles, collisions and scenario checks (sim/obstacles.h). */
     sim_camera_t cam;              /**< Forward stereo camera pair and its renderer (sim/camera.h). */
     sim_vision_t vis;              /**< Vision computer: obstacle detection with the cameras (sim/vision_unit.h). */
+    sim_lidar_t lid;               /**< Obstacle lidar, read by the vision computer (sim/lidar.h). */
 } world_t;
 
 

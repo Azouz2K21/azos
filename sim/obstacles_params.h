@@ -143,6 +143,36 @@
 #define OBS_HEIGHT_DEFAULT_M 60.0
 
 /**
+ * Diameter of a wire when none is given, m.
+ *
+ * A medium-voltage overhead conductor (ACSR 20 to 30 mm). Valid range 0.005 .. 0.2 m. Source:
+ * assumed. Status: assumed.
+ */
+#define OBS_WIRE_DIA_M 0.025
+
+/**
+ * Thinnest wire, m.
+ *
+ * Valid range 0.001 .. 0.1 m. Source: design.
+ */
+#define OBS_WIRE_DIA_MIN_M 0.003
+
+/**
+ * Thickest wire (thicker: a block or a wall), m.
+ *
+ * Valid range 0.01 .. 1.0 m. Source: design.
+ */
+#define OBS_WIRE_DIA_MAX_M 0.2
+
+/**
+ * Height of a wire's top above the ground when none is given, m.
+ *
+ * A distribution line strung between 20 to 30 m poles. Valid range 1.0 .. 300.0 m. Source: assumed.
+ * Status: assumed.
+ */
+#define OBS_WIRE_HEIGHT_M 25.0
+
+/**
  * Thickness of a wall when none is given, m.
  *
  * Valid range 1.0 .. 100.0 m. Source: design.

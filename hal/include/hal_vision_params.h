@@ -58,6 +58,55 @@
  */
 #define HAL_VIS_H 270u
 
+/* ---- Obstacle lidar (docs/design/night-sensing.md) ------------------------------------------- */
+
+/**
+ * Beams across a lidar scan (columns), count.
+ *
+ * Valid range 8 .. 1024 count. Source: icd: obstacle lidar (docs/design/night-sensing.md section
+ * 4). Status: assumed.
+ */
+#define HAL_VIS_LID_COLS 160u
+
+/**
+ * Beams down a lidar scan (rows), count.
+ *
+ * Valid range 8 .. 1024 count. Source: icd: obstacle lidar (docs/design/night-sensing.md section
+ * 4). Status: assumed.
+ */
+#define HAL_VIS_LID_ROWS 96u
+
+/**
+ * Beams of a lidar scan, count.
+ *
+ * Valid range 64 .. 1048576 count. Source: definition.
+ */
+#define HAL_VIS_LID_BEAMS (HAL_VIS_LID_COLS * HAL_VIS_LID_ROWS)
+
+/**
+ * Range of one count of an echo's range word (a 16-bit word spans 3276 m), m.
+ *
+ * Valid range 0.001 .. 1.0 m. Source: icd: obstacle lidar (docs/design/night-sensing.md section 4).
+ * Status: assumed.
+ */
+#define HAL_VIS_LID_LSB_M 0.05f
+
+/**
+ * Strength code of an echo per dB above the detection threshold, 1/dB.
+ *
+ * Valid range 1.0 .. 16.0 1/dB. Source: icd: obstacle lidar (docs/design/night-sensing.md section
+ * 4). Status: assumed.
+ */
+#define HAL_VIS_LID_AMP_PER_DB 4.0f
+
+/**
+ * Strength code of a saturated echo, code.
+ *
+ * Valid range 1 .. 255 code. Source: icd: obstacle lidar (docs/design/night-sensing.md section 4).
+ * Status: assumed.
+ */
+#define HAL_VIS_LID_AMP_SAT 255u
+
 /* ---- Sensed-obstacle report (avionics-buses.md section 12) ----------------------------------- */
 
 /**
@@ -69,11 +118,12 @@
 #define HAL_VIS_OBST_MAX 8u
 
 /**
- * Layout version of the report.
+ * Layout version of the report (2: status bit 7 is the obstacle lidar's, HAL_VIS_ST_LIDAR; a
+ * version-1 report is refused).
  *
  * Valid range 1 .. 255. Source: icd: avionics-buses.md section 12.
  */
-#define HAL_VIS_RPT_VERSION 1u
+#define HAL_VIS_RPT_VERSION 2u
 
 /**
  * Serialised header: version, message counter, frame counter, exposure, age, status, count, bytes.
@@ -185,6 +235,10 @@ AZOS_STATIC_ASSERT(((HAL_VIS_AXES) >= 3u) && ((HAL_VIS_AXES) <= 3u), prm_HAL_VIS
 AZOS_STATIC_ASSERT(((HAL_VIS_NAV_SOURCES) >= 1u) && ((HAL_VIS_NAV_SOURCES) <= 2u), prm_HAL_VIS_NAV_SOURCES);
 AZOS_STATIC_ASSERT(((HAL_VIS_W) >= 64u) && ((HAL_VIS_W) <= 4096u), prm_HAL_VIS_W);
 AZOS_STATIC_ASSERT(((HAL_VIS_H) >= 64u) && ((HAL_VIS_H) <= 4096u), prm_HAL_VIS_H);
+AZOS_STATIC_ASSERT(((HAL_VIS_LID_COLS) >= 8u) && ((HAL_VIS_LID_COLS) <= 1024u), prm_HAL_VIS_LID_COLS);
+AZOS_STATIC_ASSERT(((HAL_VIS_LID_ROWS) >= 8u) && ((HAL_VIS_LID_ROWS) <= 1024u), prm_HAL_VIS_LID_ROWS);
+AZOS_STATIC_ASSERT(((HAL_VIS_LID_BEAMS) >= 64u) && ((HAL_VIS_LID_BEAMS) <= 1048576u), prm_HAL_VIS_LID_BEAMS);
+AZOS_STATIC_ASSERT((HAL_VIS_LID_AMP_SAT) >= 1u, prm_HAL_VIS_LID_AMP_SAT);
 AZOS_STATIC_ASSERT(((HAL_VIS_OBST_MAX) >= 1u) && ((HAL_VIS_OBST_MAX) <= 8u), prm_HAL_VIS_OBST_MAX);
 AZOS_STATIC_ASSERT((HAL_VIS_RPT_VERSION) >= 1u, prm_HAL_VIS_RPT_VERSION);
 AZOS_STATIC_ASSERT(((HAL_VIS_RPT_HDR_BYTES) >= 17u) && ((HAL_VIS_RPT_HDR_BYTES) <= 17u), prm_HAL_VIS_RPT_HDR_BYTES);

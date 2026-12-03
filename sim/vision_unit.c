@@ -102,6 +102,48 @@ static hal_status_t frame_read(void *ctx, azos_u8 eye, hal_vis_frame_t *out)
     return HAL_OK;
 }
 
+/** TE-VIS-L22: lid_calib_read shall give the calibration record of the obstacle lidar as built
+    (sim_lidar_calib); HAL_E_INVALID when a failure of the calibration memory is injected. */
+static hal_status_t lid_calib_read(void *ctx, hal_vis_lid_cal_t *out)
+{
+    const world_t *w = (const world_t *)ctx;
+    if (w->vis.calib_fail) return HAL_E_INVALID;
+    sim_lidar_calib(out);
+    return HAL_OK;
+}
+
+/** TE-VIS-L23: lid_read shall give the newest scan of the obstacle lidar: when it delivered a
+    scan the unit does not hold yet, copy it in first. Its time shall be on the unit's clock (as
+    frame_read). HAL_E_INVALID when the lidar is off, has delivered no scan, did not deliver the
+    last one (failed), or the scan was taken before the unit started. */
+static hal_status_t lid_read(void *ctx, hal_vis_scan_t *out)
+{
+    world_t *w = (world_t *)ctx;
+    sim_vision_t *v = &w->vis;
+    const sim_lidar_t *l = &w->lid;
+    uint64_t now = azos_time_us(&v->os);
+    uint64_t ago;
+    memset(out, 0, sizeof(*out));
+    if (!l->on || l->d_seq == 0u || !l->d_valid) return HAL_E_INVALID;
+    if (l->d_seq != v->lid_seq) {
+        memcpy(v->lid_beam, l->beam[l->cur], sizeof(v->lid_beam));
+        v->lid_seq = l->d_seq;
+        v->lid_us = l->d_t_us;
+        v->lid_sigma = l->d_sigma;
+        v->lid_bg = l->d_bg;
+        v->lid_bit = l->d_bit;
+    }
+    ago = w->us - v->lid_us;
+    if (ago > now) return HAL_E_INVALID;
+    out->beam = v->lid_beam;
+    out->seq = v->lid_seq;
+    out->t_us = now - ago;
+    out->sigma = (azos_f32)v->lid_sigma;
+    out->bg = (azos_f32)v->lid_bg;
+    out->bit = v->lid_bit;
+    return HAL_OK;
+}
+
 /** TE-VIS-L04: nav_read shall give what the source's words carry now (nav_step). */
 static hal_status_t nav_read(void *ctx, azos_u8 src, hal_vis_nav_t *out)
 {
@@ -176,7 +218,7 @@ static hal_status_t link_send(void *ctx, azos_u8 lane, const azos_u8 *bytes, azo
     return HAL_OK;
 }
 
-static const hal_vis_ops_t k_ops = { calib_read, frame_read, nav_read, link_send };
+static const hal_vis_ops_t k_ops = { calib_read, frame_read, nav_read, lid_calib_read, lid_read, link_send };
 
 /* ---- Navigation sources ------------------------------------------------------------------- */
 
@@ -292,6 +334,7 @@ static void boot(world_t *w)
     v->hal.ops = &k_ops;
     v->hal.ctx = w;
     memset(v->grab_seq, 0, sizeof(v->grab_seq));
+    v->lid_seq = 0u;
     for (i = 0; i < (int)HAL_LANES; i++) {
         v->link[i].tx_n = 0u;
         hdlc_rx_reset(&v->link[i].mon);

@@ -35,6 +35,7 @@ void suite_safety(void);
 void suite_elec(void);
 void suite_camera(void);
 void suite_vision(void);
+void suite_lidar(void);
 void suite_bcu(void);
 void suite_mon(void);
 void suite_advice(void);
@@ -75,6 +76,7 @@ int main(int argc, char **argv)
     suite_elec();
     suite_camera();
     suite_vision();
+    suite_lidar();
     suite_bcu();
     suite_mon();
     suite_advice();
