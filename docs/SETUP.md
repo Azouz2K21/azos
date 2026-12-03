@@ -79,7 +79,7 @@ The launcher's settings are kept in `groundstation/app_settings.json` (gitignore
 | Visual Studio | Visual Studio 2022 or its Build Tools | workload "Desktop development with C++", MSVC v143, a Windows 10/11 SDK, and the ".NET Framework 4.8 SDK" component (the editor build needs it) |
 | Cesium for Unreal | v2.31.0 | `setup.ps1` downloads `CesiumForUnreal-58-v2.31.0.zip` from the Cesium GitHub release into the project, unless the engine already has the plugin |
 | GPU | DirectX 12 | the IG draws Cesium's terrain, buildings and imagery, volumetric clouds and the cockpit displays |
-| Disk | about 100 GB in all | the engine itself takes most of it; the project's large folders (Binaries, Intermediate, Saved, DerivedDataCache, the Cesium plugin and its tile cache) live in `D:\AzosIG\project`, about 18 GB after a few weeks of use; the engine's shared caches in `D:\AzosIG\DDC` and `D:\AzosIG\Zen` grow with use (under 1 GB here); the packaged IG in `D:\AzosIG\package` is about 1.6 GB |
+| Disk | about 70 GB in all | the engine about 31 GB, Visual Studio Build Tools and the SDK 10 to 20 GB; the project's large folders (Binaries, Intermediate, Saved, DerivedDataCache, the Cesium plugin and its tile cache) live in `D:\AzosIG\project`, about 18 GB after a few weeks of use; the engine's shared caches in `D:\AzosIG\DDC` and `D:\AzosIG\Zen` grow with use (under 1 GB here); the packaged IG in `D:\AzosIG\package` is about 1.6 GB |
 
 ```
 powershell -ExecutionPolicy Bypass -File ig\unreal\setup.ps1   # once: Cesium for Unreal, compile, materials

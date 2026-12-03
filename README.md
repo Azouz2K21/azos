@@ -38,7 +38,7 @@ How it works, with a glossary of every term and variable, is explained in
 (standard library only, nothing to install with pip), and Edge or Chrome. A PS5, PS4 or Xbox
 controller is optional (the keyboard flies too), and so is SDL3 for the controller's feedback.
 The Unreal image generator needs Unreal Engine 5.8, Visual Studio 2022 Build Tools, Cesium for
-Unreal, a DirectX 12 graphics card, about 100 GB of disk and a free Cesium ion token. Linux and
+Unreal, a DirectX 12 graphics card, about 70 GB of disk and a free Cesium ion token. Linux and
 WSL build the simulator and run every test. Versions, install steps, keys and ports:
 **[docs/SETUP.md](docs/SETUP.md)**.
 
