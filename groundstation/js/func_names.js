@@ -348,6 +348,7 @@ export const FUNC_NAMES = {
     0x8139: 'slip_measure',
     0x8A1A: 'baro_monitor',
     0x9CFA: 'tat_vote',
+    0xAB08: 'hgt_check',
     0xD69A: 'accel_up',
     0xE742: 'fcs_nav_delta',
     0xE8AA: 'horiz_filter',

@@ -1370,7 +1370,9 @@ static void missed_approach(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_
  *      and below FMS_LAND_GS for FMS_LAND_STABLE_MS, or after FMS_LAND_WAIT_MS within
  *      FMS_LAND_WAIT_D of the point; with one engine inoperative it shall start its own descent
  *      to touchdown (LLR-FCS-FMS-060) instead of AUTO LAND.
- * @trace HLR-FCS-128
+ * @llr LLR-FCS-FMS-353 While the height above ground is declared invalid (hgt_inv) the FMS shall
+ *      not engage AUTO LAND: it holds the hover over the landing point.
+ * @trace HLR-FCS-128, HLR-FCS-353
  */
 static void landing(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fcs_fms_out_t *out)
 {
@@ -1388,8 +1390,10 @@ static void landing(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, fc
         ((f->timer >= FMS_STEPS(FMS_LAND_WAIT_MS)) && (g->d_wpt < FMS_LAND_WAIT_D))) {
         if (in->oei || f->oei_land) {
             f->oei_land = true;
-        } else {
+        } else if (!in->hgt_inv) {
             out->ap_set = (azos_u16)(out->ap_set | AP_AUTO_LAND);
+        } else {
+            /* no height above ground: the hover is held (HLR-FCS-353) */
         }
     }
 }
@@ -2279,6 +2283,7 @@ void fcs_proc_fms(void *arg)
     in.oei = p0->eng.oei;
     in.no_ga = p0->tail.fail;
     in.agl_ok = n->agl_ok;
+    in.hgt_inv = n->hgt_inv;
     in.ra_ok = n->ra_ok;
     in.gnd_ok = n->gnd_ok;
     in.gnd_elev = n->gnd_elev;

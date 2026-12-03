@@ -1318,20 +1318,49 @@ elevation); otherwise the altitude minus the flight-plan aerodrome elevation whe
 management gives a valid one (section 5.9), else minus the ground elevation learned from the
 radar, else invalid (`fcs_nav.c:fcs_proc_nav`, LLR-FCS-NAV-005, 201, 202; HLR-FCS-134).
 
-**Radar altimeter out of range (HLR-FCS-136).** The radar tracks to 2500 ft (762 m) above the
-ground and above that sends its height with SSM no computed data (NCD). The HAL tells NCD apart
-from a failure (`HAL_E_NCD`), the lane sets `FCS_CCDL_RA_NCD` in its sensor message, and every
-lane takes an NCD radar as out of range, not failed, while the height above ground is at least
-`FNP_RA_OOR_MIN` (600 m): the voted radar height while a radar tracks, otherwise the height
-above ground without the radar (`fcs_nav.c` LLR-FCS-NAV-136, `fcs_p0_io.c` LLR-FCS-OUT-136,
-137). An out-of-range radar is not invalid and keeps the radar group usable, so a cruise above
-the range shows no RADALT FAIL and logs nothing. Still reported: a radar that sends failure
-warning or goes stale at any height, one with NCD below 600 m (within its persistence, 2 s), and
-one that reads wrong with a normal SSM (the vote). Limits: without a flight plan or a ground
-learned since power-up (a start in the air above the range) NCD stays a failure; ground more
-than 162 m below the reference can show RADALT FAIL in a climb or descent through the range;
-all three radars without data over ground that has risen 200 m or more above the reference are
-taken as out of range (the minimum safe altitude of a mission leg protects that case).
+**Radar altimeter out of range (HLR-FCS-136, HLR-FCS-350).** The radar tracks to 2500 ft (762 m)
+above the ground and above that sends its height with SSM no computed data (NCD). The HAL tells
+NCD apart from a failure (`HAL_E_NCD`), the lane sets `FCS_CCDL_RA_NCD` in its sensor message,
+and every lane takes NCD as *no track*, as a radar altimeter means it: in flight an NCD radar is
+out of range, not failed, unless another radar tracks below `FNP_RA_OOR_MIN` (600 m), which is a
+real cross-check; on the ground it is failed (`fcs_nav.c` LLR-FCS-NAV-136, `fcs_p0_io.c`
+LLR-FCS-OUT-136, 137). The height without the radar no longer decides: it is an elevation
+measured elsewhere (the plan's aerodrome, the last ground seen), and with ground more than 162 m
+below it, or with none at all (no plan, no ground learned: a start in the air above the range),
+it turned a working radar into RADALT FAIL and three sensor faults. An out-of-range radar is not
+invalid and keeps the radar group usable, so a cruise above the range shows no RADALT FAIL and
+logs nothing. Still reported: a radar that sends failure warning or goes stale at any height, one
+with NCD beside another that tracks low (within its persistence, 2 s), and one that reads wrong
+with a normal SSM (the vote).
+
+**Height declared invalid (HLR-FCS-351 to 353).** When no radar tracks, the FCS uses the height
+without the radar only while it confirms the radars above their range (at least 600 m). When
+that height is missing, or below 600 m, the two disagree and the FCS cannot tell which is
+wrong: as on aircraft that lose the radio altitude, it does not guess. After `FNP_HGT_PERSIST`
+(2 s) the height above ground is declared invalid (`fcs_nav.c` hgt_check(), LLR-FCS-NAV-351):
+source `INVALID`, the radar height dashes, fault `FLT_HGT_INVALID` (385, detail 1 no reference,
+2 reference below 600 m) and the caution HEIGHT INVALID with its aural alert. It ends at once
+when a radar tracks or on the ground, or with the reference at 620 m (`FNP_HGT_HYST`, 20 m), and
+the caution then goes after the off-delay of every alert (1 s, HLR-FCS-336). With the reference
+valid and below 600 m every radar without a track is also logged as `FLT_RA_NO_TRACK` (386,
+detail the lane) for maintenance, with no crew alert: a common-mode radar problem stays in the
+fault log. The modes that need the height: the AUTO LAND button is refused, an engaged AUTO LAND
+is dropped (AP DISCONNECT) and HOVER holds the altitude, and the FMS holds the hover over the
+landing point instead of engaging AUTO LAND (`fcs_modes.c` LLR-FCS-MOD-353, `fcs_fms.c`
+LLR-FCS-FMS-353); the height-based descent limit and the automatic autorotation flare behave as
+without a height. The altitude itself loses only the radar aid of HLR-FCS-118 (GNSS height, as
+with RADALT FAIL). In the scenario `s_ra_autoland_no_height` all three radars stop tracking at
+8 m in AUTO LAND: dropped 2.0 s later at 5.9 m, the descent arrested 0.4 m lower, then the hover
+holds 4.0 to 6.3 m for 30 s (radars failed instead: 4.7 to 6.2 m; radars working: 6.5 to 6.7 m).
+With all radars failed (failure warning) nothing changes: RADALT FAIL, the reference used.
+
+| Radars | Height without the radar | Height used | Crew | Fault log |
+|---|---|---|---|---|
+| one tracks | any | radar below 400 m, else the reference | - | - |
+| none tracks (NCD), in flight | at least 600 m | the reference | - | - |
+| none tracks (NCD), in flight | below 600 m for 2 s | none (invalid) | HEIGHT INVALID | 385 detail 2, 386 per lane |
+| none tracks (NCD), in flight | none for 2 s | none (invalid) | HEIGHT INVALID | 385 detail 1 |
+| all failed (FW or stale) | any | the reference, else none | RADALT FAIL | sensor faults |
 
 **Analysis.** With the heave PI of section 3.2, altitude hold gives
 $s^3 + 1.72 s^2 + 1.67 s + 0.53 = 0$: a pair at ωn 1.03 rad/s, ζ 0.59, and a real pole at

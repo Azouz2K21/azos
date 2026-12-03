@@ -544,8 +544,9 @@ static void check_wrap(fcs_lane_t *l)
  * @llr LLR-FCS-OUT-136 ra_out_of_range shall return true when the lane's sensor message is fresh
  *      with FCS_CCDL_RA_NCD set (no computed data) and the navigation solution allows the radar to
  *      be out of range (ra_oor, LLR-FCS-NAV-136); a radar that reports a failure, a stale one, or
- *      one without data below FNP_RA_OOR_MIN is not out of range.
- * @trace HLR-FCS-136
+ *      one without data while another tracks below FNP_RA_OOR_MIN or on the ground is not out of
+ *      range.
+ * @trace HLR-FCS-136, HLR-FCS-350
  */
 static azos_bool ra_out_of_range(const fcs_p0_t *p0, azos_u8 lane)
 {
@@ -566,6 +567,8 @@ static azos_bool ra_out_of_range(const fcs_p0_t *p0, azos_u8 lane)
  * @llr LLR-FCS-OUT-137 The FCS status shall report a lane's radar altimeter that is out of range
  *      (ra_out_of_range) neither invalid now nor invalid, and the radar altimeter group usable
  *      while the voted group is valid or at least one lane's radar altimeter is out of range.
+ * @llr LLR-FCS-OUT-352 The FCS status shall carry the lanes whose radar altimeter has no track
+ *      low down (fcs_nav_t::ra_nt, LLR-FCS-NAV-352).
  * @llr LLR-FCS-OUT-601 The FCS status and the P0 telemetry shall carry the actuator view of
  *      fcs_act_pack_view.
  * @llr LLR-FCS-OUT-201 The FCS status shall carry the flight-management faults and the P0
@@ -589,7 +592,7 @@ static azos_bool ra_out_of_range(const fcs_p0_t *p0, azos_u8 lane)
  *      the side-force balance (slip indication).
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
  *        HLR-FCS-136, HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278,
- *        HLR-FCS-232, HLR-FCS-239, HLR-FCS-279, HLR-FCS-280
+ *        HLR-FCS-232, HLR-FCS-239, HLR-FCS-279, HLR-FCS-280, HLR-FCS-352
  */
 static void publish(fcs_lane_t *l)
 {
@@ -682,6 +685,7 @@ static void publish(fcs_lane_t *l)
     s.inc_ok = p0->v.ok[SG_INCEPT];
     s.cond_faults = p0->cond.faults;
     s.nav_faults = p0->navf.faults;
+    s.ra_notrack = p0->nav.ra_nt;
     s.tat_miscompare = p0->navf.tat_bad;
     fcs_act_pack_view(&p0->act, s.act);
     s.fms = p0->fms.flt;

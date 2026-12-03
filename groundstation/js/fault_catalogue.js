@@ -206,6 +206,8 @@ export const FAULT_CATALOGUES = Object.freeze({
       284: { name: 'FLT_VIS_IMPLAUSIBLE', sev: 'ADVISORY', text: 'A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)', detail: 'its identity', alert: '', maint: 'VISION IMPLAUSIBLE' },
       285: { name: 'FLT_VIS_AHEAD', sev: 'CAUTION', text: 'A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)', detail: 'kept sensed obstacle', alert: 'OBSTACLE AHEAD', maint: 'OBSTACLE AHEAD' },
       286: { name: 'FLT_VIS_FULL', sev: 'CAUTION', text: 'A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover', detail: 'sensed obstacles left out', alert: 'OBSTACLE AHEAD', maint: 'VISION MAP FULL' },
+      385: { name: 'FLT_HGT_INVALID', sev: 'CAUTION', text: 'Height above ground declared invalid: no radar altimeter tracks and the height without the radar does not confirm them out of range', detail: '1: no height without the radar (no flight plan, no ground learned); 2: the height without the radar below FNP_RA_OOR_MIN (HGT_WHY_NOREF, HGT_WHY_LOW)', alert: 'HEIGHT INVALID', maint: 'HEIGHT INVALID' },
+      386: { name: 'FLT_RA_NO_TRACK', sev: 'ADVISORY', text: 'Radar altimeter without a track where the height without the radar is within its range (logged for maintenance; the crew sees HEIGHT INVALID)', detail: 'lane whose radar altimeter sends no computed data', alert: '', maint: 'RADALT NO TRACK' },
     }),
   }),
   hal_bus: Object.freeze({

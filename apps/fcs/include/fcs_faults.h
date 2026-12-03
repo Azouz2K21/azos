@@ -346,7 +346,20 @@ typedef enum {
      * A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover.
      * Detail: sensed obstacles left out.
      */
-    FLT_VIS_FULL = 286
+    FLT_VIS_FULL = 286,
+    /**
+     * Height above ground declared invalid: no radar altimeter tracks and the height without the
+     * radar does not confirm them out of range. Detail: 1: no height without the radar (no flight
+     * plan, no ground learned); 2: the height without the radar below FNP_RA_OOR_MIN
+     * (HGT_WHY_NOREF, HGT_WHY_LOW).
+     */
+    FLT_HGT_INVALID = 385,
+    /**
+     * Radar altimeter without a track where the height without the radar is within its range
+     * (logged for maintenance; the crew sees HEIGHT INVALID). Detail: lane whose radar altimeter
+     * sends no computed data.
+     */
+    FLT_RA_NO_TRACK = 386
 } fcs_fault_t;
 
 /**
@@ -623,7 +636,13 @@ typedef azos_u16 fcs_fault_code_t;
       "(and for 3 s after)")                                                                       \
     X(FLT_VIS_FULL, 286u, AZOS_SEV_CAUTION,                                                        \
       "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a "      \
-      "hover")
+      "hover")                                                                                     \
+    X(FLT_HGT_INVALID, 385u, AZOS_SEV_CAUTION,                                                     \
+      "Height above ground declared invalid: no radar altimeter tracks and the height without "    \
+      "the radar does not confirm them out of range")                                              \
+    X(FLT_RA_NO_TRACK, 386u, AZOS_SEV_ADVISORY,                                                    \
+      "Radar altimeter without a track where the height without the radar is within its range "    \
+      "(logged for maintenance; the crew sees HEIGHT INVALID)")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -802,6 +821,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_VOTE, 283u, "VISION VOTE")                                                           \
     X(FLT_VIS_IMPLAUSIBLE, 284u, "VISION IMPLAUSIBLE")                                             \
     X(FLT_VIS_AHEAD, 285u, "OBSTACLE AHEAD")                                                       \
-    X(FLT_VIS_FULL, 286u, "VISION MAP FULL")
+    X(FLT_VIS_FULL, 286u, "VISION MAP FULL")                                                       \
+    X(FLT_HGT_INVALID, 385u, "HEIGHT INVALID")                                                     \
+    X(FLT_RA_NO_TRACK, 386u, "RADALT NO TRACK")
 
 #endif /* FCS_FAULTS_H */
