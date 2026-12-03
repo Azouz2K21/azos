@@ -48,7 +48,7 @@ monitor still shares with its lane:
 
 | What is common | What stands against it | Left over |
 |---|---|---|
-| Source code | **None shared.** `apps/monitor` includes only its own headers and the type names of `azos_types.h`; the unit test `MON source` reads its source for any other include and counts its lines (695 without comments). No kernel, no HAL, no floating point, no shared library with the backup unit either | The type-name header |
+| Source code | **None shared.** `apps/monitor` includes only its own headers and the type names of `azos_types.h`; the unit test `MON source` reads its source for any other include and counts its lines (<!--n:loc_monitor sp-->1 227<!--/n--> in four files, <!--n:loc_monitor_code-->754<!--/n--> without comments and blank lines). No kernel, no HAL, no floating point, no shared library with the backup unit either | The type-name header |
 | Requirements | Its own <!--n:hlr_pre:MON-->16<!--/n--> (HLR-MON); the band is a bound on the law, not the law | **The direct law and the swashplate mixing** are the lanes' requirements, restated: an error in them is in the centre of the band too |
 | Sensors | Its own receivers and converters | **The lane's gyros and inceptor sensors themselves**, deliberately: the monitor judges the command against what the lane was told. A wrong rate or stick position moves the centre with the command (gap G6 for the gyros) |
 | What it checks | The command the MCE channel took, after the bus and the channel's decoding (tap frame) | The MCE firmware that sends the tap and the servo loop after it (1.4, G4) |
