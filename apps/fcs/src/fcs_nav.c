@@ -7,6 +7,7 @@
  */
 #include <math.h>
 
+#include "fcs_ccdl_params.h"
 #include "fcs_geo.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
@@ -763,6 +764,85 @@ static void mag_heading(fcs_p0_t *p0)
 }
 
 /**
+ * @brief Height above ground when no radar altimeter tracks (HLR-FCS-351, HLR-FCS-352).
+ *
+ * The radars send no computed data (NCD) when they have no track: above their range, or when
+ * they cannot see the ground. Without a radar that tracks, the height without the radar
+ * (LLR-FCS-NAV-202) is only an estimate from an elevation measured elsewhere; it is used when it
+ * agrees with the radars (at least FNP_RA_OOR_MIN: above the range), and the height is declared
+ * invalid when it does not or is missing, rather than guessed.
+ *
+ * @llr LLR-FCS-NAV-351 The radars shall have no track when, in flight (voted weight on wheels
+ *      false) and without a valid voted radar altimeter, at least one lane's fresh sensor message
+ *      has FCS_CCDL_RA_NCD set. With no track and the height above ground of LLR-FCS-NAV-202
+ *      invalid or below FNP_RA_OOR_MIN for more than FNP_HGT_PERSIST frames, with a valid
+ *      attitude within FNP_HGT_ATT in bank and pitch (the radar's beam), the height above
+ *      ground shall be declared invalid; the declaration shall end and its count restart when
+ *      the radars no longer have no track, or when that height is valid and at least
+ *      FNP_RA_OOR_MIN + FNP_HGT_HYST; between FNP_RA_OOR_MIN and that, the count shall restart
+ *      and the declaration be kept as it was. With the attitude beyond FNP_HGT_ATT or invalid,
+ *      the count shall restart and the declaration be kept as it was for at most
+ *      FNP_HGT_BEAM_HOLD such frames since a radar last tracked (or the height without the
+ *      radar was last at FNP_RA_OOR_MIN + FNP_HGT_HYST); after them the attitude shall not
+ *      matter. While declared, the height above ground shall be 0 and
+ *      invalid with source AGL_INVALID, hgt_inv set, and the detection NF_HGT_NOREF (no height
+ *      without the radar) or NF_HGT_LOW (that height valid) reported.
+ * @llr LLR-FCS-NAV-352 While the height is declared invalid with the height without the radar
+ *      valid and below FNP_RA_OOR_MIN, ra_nt shall hold the lanes whose fresh sensor message has
+ *      FCS_CCDL_RA_NCD set; otherwise it shall be 0.
+ * @trace HLR-FCS-351, HLR-FCS-352
+ */
+static void hgt_check(fcs_p0_t *p0)
+{
+    fcs_navf_t *f = &p0->navf;
+    fcs_nav_t *n = &p0->nav;
+    const fcs_voted_t *v = &p0->v;
+    azos_u8 ncd = 0u;
+    azos_u8 j;
+    azos_bool no_track;
+    azos_bool beam;
+    azos_bool low = !n->agl_ok || (n->agl < FNP_RA_OOR_MIN);
+    for (j = 0u; j < (azos_u8)HAL_LANES; j++) {
+        if (p0->sens_fresh[j] && ((p0->rx_sens[j].valid & (azos_u16)FCS_CCDL_RA_NCD) != 0u)) {
+            ncd = (azos_u8)(ncd | (azos_u8)(1u << j));
+        }
+    }
+    no_track = (ncd != 0u) && !v->ok[SG_RADALT] && !v->wow;
+    beam = n->att_ok && (fcs_absf(n->phi) < FNP_HGT_ATT) && (fcs_absf(n->theta) < FNP_HGT_ATT);
+    if (!no_track || (n->agl_ok && (n->agl >= (FNP_RA_OOR_MIN + FNP_HGT_HYST)))) {
+        f->hgt_n = 0u;
+        f->beam_n = 0u;
+        f->hgt_inv = false;
+    } else if (low && (beam || (f->beam_n >= FNP_HGT_BEAM_HOLD))) {
+        if (f->hgt_n < FNP_HGT_PERSIST) {
+            f->hgt_n++;
+        } else {
+            f->hgt_inv = true;
+        }
+    } else if (low) {
+        f->beam_n++; /* beyond the radar's beam: the reference held, for FNP_HGT_BEAM_HOLD at most */
+        f->hgt_n = 0u;
+    } else {
+        f->hgt_n = 0u; /* within the hysteresis: as it was */
+    }
+    n->hgt_inv = f->hgt_inv;
+    n->ra_nt = 0u;
+    if (f->hgt_inv) {
+        if (n->agl_ok) {
+            f->faults |= (azos_u16)NF_HGT_LOW;
+            if (n->agl < FNP_RA_OOR_MIN) {
+                n->ra_nt = ncd;
+            }
+        } else {
+            f->faults |= (azos_u16)NF_HGT_NOREF;
+        }
+        n->agl = 0.0f;
+        n->agl_ok = false;
+        n->agl_src = (azos_u8)AGL_INVALID;
+    }
+}
+
+/**
  * @brief Compute the navigation solution from the voted sensors.
  *
  * @llr LLR-FCS-NAV-002 Attitude, rates and the lateral specific force shall be taken from the
@@ -782,10 +862,12 @@ static void mag_heading(fcs_p0_t *p0)
  *      management gives a valid one (source PLAN), else minus the learned ground elevation
  *      when one was learned (source HELD); otherwise it shall be 0 and invalid (source NONE),
  *      never the altitude alone.
- * @llr LLR-FCS-NAV-136 The radar altimeter shall be accepted as out of range (ra_oor) only when
- *      the height above ground is at least FNP_RA_OOR_MIN: the voted radar height while the
- *      radar group is valid, otherwise the height above ground of LLR-FCS-NAV-202 while it is
- *      valid; never when neither is valid.
+ * @llr LLR-FCS-NAV-136 A radar altimeter without computed data shall be accepted as out of range
+ *      (ra_oor), not failed, while the radar group is valid with the voted radar height at least
+ *      FNP_RA_OOR_MIN, or while the radar group is not valid and the aircraft is in flight
+ *      (voted weight on wheels false); it shall be failed otherwise (another radar tracks below
+ *      FNP_RA_OOR_MIN, or on the ground). The height above ground without a radar track is
+ *      checked by LLR-FCS-NAV-351.
  * @llr LLR-FCS-NAV-006 Airspeed shall be the voted calibrated airspeed when air data are valid
  *      and not declared unreliable, otherwise the predicted airspeed (LLR-FCS-NAV-111) when
  *      available, otherwise the ground speed; the load factor shall be -az / g.
@@ -793,7 +875,7 @@ static void mag_heading(fcs_p0_t *p0)
  *      run the filters and monitors, store the filter estimates in the delay history, and report
  *      NF_BTN_STUCK while a button is stuck.
  * @trace HLR-FCS-020, HLR-FCS-021, HLR-FCS-022, HLR-FCS-023, HLR-FCS-102, HLR-FCS-114,
- *        HLR-FCS-134, HLR-FCS-135, HLR-FCS-136
+ *        HLR-FCS-134, HLR-FCS-135, HLR-FCS-136, HLR-FCS-350
  */
 void fcs_proc_nav(void *arg)
 {
@@ -860,8 +942,9 @@ void fcs_proc_nav(void *arg)
     if (v->ok[SG_RADALT]) {
         n->ra_oor = v->radalt.height >= FNP_RA_OOR_MIN;
     } else {
-        n->ra_oor = n->agl_ok && (n->agl >= FNP_RA_OOR_MIN);
+        n->ra_oor = !v->wow;
     }
+    hgt_check(p0);
 
     tat_vote(p0);
     air_data(p0);

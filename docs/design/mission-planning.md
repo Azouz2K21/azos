@@ -354,3 +354,19 @@ and other builds, and the simulator gives way when it cannot keep up), with no g
 most 6.4 m off the track in the cruise, 448 kg used and 111 kg on board at the landing, as the
 scenario.
 
+**The stop at the start of the descent** (one interactive flight of pull request #85) was the
+simulator process ending, not the flight software. The flight entered DESCENT at 7266 s of
+flight, normally (engaged, on the track, fuel as planned); 26 s later both WebSocket clients lost
+the simulator in the same second, and its log ends without the line it writes on every orderly
+stop ("Stopping: saving lane NVM.") and without a crash report. In that second another simulator
+was started on the same host by a script that stops simulators by a process number kept in a
+file: a stale number that Windows has given to another process ends that process without a
+trace. The same build flew the whole flight in the next run (above). Flown again on develop at
+887e02f (the interactive simulator, cameras on, `sim speed 4`), the flight went through the
+start of the descent at 7265 s and landed after 8524 s with no caution. The scenario `mission:
+through the start of the descent as flown interactively` (`test_missions.c`) keeps it: the start
+of the descent above the radar altimeter's range with the cameras and the vision computer on,
+the mission going on for 150 s with nothing dropped, no stop and no HEIGHT INVALID. A simulator
+should be stopped only by a process number checked against its instance file (`app_host.c`
+checks the image of the process).
+

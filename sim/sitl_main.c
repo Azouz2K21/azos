@@ -83,7 +83,7 @@ static const char *const k_heave[] = { "GROUND", "ALT HOLD", "VSPEED", "NR GOV",
 static const char *const k_ap[] = { "ALT", "HDG", "SPD", "NAV", "HOVER", "AUTO T/O", "AUTO LAND", "FMS" };
 static const char *const k_hover[] = { "NONE", "DECEL", "HOLD" };
 static const char *const k_arl[] = { "OFF", "GLIDE", "FLARE", "LEVEL" };
-static const char *const k_agl_src[] = { "NONE", "RADAR", "PLAN", "HELD" };
+static const char *const k_agl_src[] = { "NONE", "RADAR", "PLAN", "HELD", "INVALID" };
 static const char *const k_cas_level[] = { "NONE", "ADVISORY", "CAUTION", "WARNING" };
 #define k_sw sim_sw_names
 #define k_act sim_act_names
