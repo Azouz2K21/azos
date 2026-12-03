@@ -151,7 +151,8 @@ typedef enum {
     CAS_AUTOROT_LAND,  /**< Engines at idle by the flight computers: automatic autorotative landing. */
     /* Backup control unit (docs/design/backup-fcs.md) */
     CAS_BACKUP_FCS,    /**< The backup control unit flies the aircraft (FLT_BACKUP_ACTIVE). */
-    CAS_BACKUP_FAIL,   /**< The backup control unit is not heard: no backup (FLT_BACKUP_UNAVAIL). */
+    CAS_BACKUP_FAIL,   /**< The backup control unit is not heard, or cannot reach an actuator: no backup (FLT_BACKUP_UNAVAIL). */
+    CAS_BACKUP_DEGR,   /**< One MCE channel does not hear the backup control unit; the backup can still take over (FLT_BACKUP_DEGRADED). */
     CAS_DEST_FUEL,     /**< Fuel predicted at the destination below the final reserve (FLT_FMS_FUEL_DEST). */
     CAS_OBST_AHEAD,    /**< A sensed obstacle ahead, the FMS avoiding one or one left out of its map (FLT_VIS_AHEAD, latched). */
     CAS_VISION_FAIL,   /**< No valid sensed-obstacle report (FLT_VIS_FAIL). */
@@ -567,7 +568,8 @@ typedef struct {
     azos_u8 pwr_away;                 /**< Bit l: lane l announced its power-down and has not rejoined. */
     azos_u8 pwr_rejoins[HAL_LANES];   /**< Rejoins of each lane after an announced power-down. */
     azos_bool backup_active;          /**< An own MCE channel is in backup mode: the backup control unit flies. */
-    azos_bool backup_link;            /**< An own MCE channel hears the backup control unit. */
+    azos_bool backup_link;            /**< An own MCE channel hears the backup control unit, and a known channel of every actuator does. */
+    azos_u16 backup_deaf;             /**< Bit actuator x FCS_ACT_BK_ID + lane: that MCE channel is known and does not hear it. */
     azos_bool backup_known;           /**< A fresh status of an own MCE channel says so. */
     azos_u16 pwr_interrupts;          /**< Supply interrupts this lane rode through since start. */
     azos_u16 pwr_last_frames;         /**< Length of the last one, frames. */

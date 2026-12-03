@@ -203,7 +203,7 @@ static bool cmd_fault(world_t *w, char **tok, int n)
         sim_vision_fault_clear(w);
         sim_lidar_fault_clear(w);
         world_common_fault(w, CF_NONE, 0.0);
-        w->bcu.fault = BCUF_NONE;
+        bcu_host_fault_clear(w);
         mon_host_fault_clear(w);
         ecu_host_fault_clear(w);
         world_event(w, "INFO", "All injected faults removed");

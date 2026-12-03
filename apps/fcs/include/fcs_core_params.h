@@ -167,10 +167,10 @@
 /**
  * Persistence counters of the CBIT monitors of partition P2 (fcs_p2_t::persist), count.
  *
- * At least the monitors of fcs_health.c (PS_COUNT, 9), with room for more. Valid range 1 .. 255
+ * At least the monitors of fcs_health.c (PS_COUNT, 17), with room for more. Valid range 1 .. 255
  * count. Source: design. Status: imported.
  */
-#define FCS_CBIT_PERSIST_MAX 16u
+#define FCS_CBIT_PERSIST_MAX 20u
 
 /**
  * Faults waiting to be written to the NVM fault log (fcs_p2_t::pending), count.

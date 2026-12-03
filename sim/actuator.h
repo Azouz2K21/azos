@@ -180,6 +180,8 @@ typedef struct {
     bool discrete[ACT_CH];    /**< Engage discrete of each lane. */
     double supply[ACT_CH];    /**< Supply voltage of each lane's channels (the bus that feeds the lane), V. */
     bool bk_switch;           /**< Guarded BACKUP FCS switch closed (hardwired to every channel). */
+    bool bk_open[ACT_N][ACT_CH]; /**< Injected: the backup link is open towards this channel (it takes no command
+                                      frame of the unit; its status frames still come back). */
 } act_sys_t;
 
 /** Names of the injectable channel failures, by mce_fault_id_t ("coil_open", ...). */
@@ -210,6 +212,8 @@ bool act_sys_mon_tap(const act_sys_t *s, uint8_t act, uint8_t ch, uint8_t *frame
 void act_sys_mon_status(act_sys_t *s, uint8_t ch, const uint8_t *frame);
 /** The guarded BACKUP FCS switch as every channel sees it. */
 void act_sys_backup_switch(act_sys_t *s, bool closed);
+/** Fault injection: the backup link open towards a channel, in the command direction only. */
+void act_sys_backup_open(act_sys_t *s, uint8_t act, uint8_t ch, bool open);
 /** Fault injection of a common software error of the lanes: the channel's status echoes cmd as the
     command it took (what the lane meant to send) while on is true. */
 void act_sys_echo(act_sys_t *s, uint8_t lane, uint8_t act, bool on, double cmd);

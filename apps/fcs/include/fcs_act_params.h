@@ -328,6 +328,19 @@
  */
 #define FCS_ACT_IBIT_PROGRESS 80u
 
+/* ---- Backup link as the lanes see it --------------------------------------------------------- */
+
+/**
+ * A channel in the record of channels that do not hear the backup control unit, and in the detail
+ * of FLT_BACKUP_DEGRADED: actuator x this + lane.
+ *
+ * the identity of the status frames of the backup link (BCU_STS_ID_ACT, written again here: the
+ * lanes include nothing of the backup control unit), so that the lanes and the unit name a channel
+ * alike; four actuators give 16 bits. Valid range 3 .. 4. Source: icd: docs/icd/avionics-buses.md
+ * section 11 (backup link).
+ */
+#define FCS_ACT_BK_ID 4u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT((FCS_ACT_COUNT_MAX) <= 255u, prm_FCS_ACT_COUNT_MAX);
@@ -344,5 +357,6 @@ AZOS_STATIC_ASSERT((FCS_ACT_UNIT_EQ) <= 2u, prm_FCS_ACT_UNIT_EQ);
 AZOS_STATIC_ASSERT((FCS_ACT_UNIT_FF) <= 3u, prm_FCS_ACT_UNIT_FF);
 AZOS_STATIC_ASSERT((FCS_ACT_UNIT_FLAGS) <= 3u, prm_FCS_ACT_UNIT_FLAGS);
 AZOS_STATIC_ASSERT((FCS_ACT_IBIT_PROGRESS) <= 100u, prm_FCS_ACT_IBIT_PROGRESS);
+AZOS_STATIC_ASSERT(((FCS_ACT_BK_ID) >= 3u) && ((FCS_ACT_BK_ID) <= 4u), prm_FCS_ACT_BK_ID);
 
 #endif /* FCS_ACT_PARAMS_H */

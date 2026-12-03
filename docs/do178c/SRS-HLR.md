@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->420<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->239<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->315<!--/n--> at DAL A, <!--n:hlr_dal:B-->70<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->423<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->240<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->18<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->317<!--/n--> at DAL A, <!--n:hlr_dal:B-->71<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -1788,7 +1788,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
 | BACKUP FCS | Warning | FLT_BACKUP_ACTIVE active: an MCE channel of the lane follows the backup control unit (HLR-FCS-279) |
-| BACKUP FCS FAIL | Caution | FLT_BACKUP_UNAVAIL active: the backup control unit is not heard (HLR-FCS-280) |
+| BACKUP FCS FAIL | Caution | FLT_BACKUP_UNAVAIL active: the backup control unit is not heard, or cannot reach an actuator (HLR-FCS-280) |
+| BACKUP FCS DEGR | Advisory | FLT_BACKUP_DEGRADED active and BACKUP FCS FAIL not shown: one MCE channel does not hear the backup control unit, its actuator has another that does (HLR-FCS-450) |
 | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | Warning | see HLR-FCS-181 |
 | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | Caution | see HLR-FCS-180 |
 | FMS DISAGREE | Caution | FLT_FMS_DISAGREE active (HLR-FCS-213) |
@@ -3768,11 +3769,31 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
 
 ### HLR-FCS-280 Backup availability
 
-- **Requirement:** A lane whose own MCE channels have a fresh status, of which none has received
-  a valid command frame of the backup control unit and none is in backup mode, for
-  HLT_PERSIST_BACKUP (1 s), shall raise FLT_BACKUP_UNAVAIL and the caution BACKUP FCS FAIL.
+- **Requirement:** A lane whose own MCE channels have a fresh status, none of them in backup mode,
+  shall raise FLT_BACKUP_UNAVAIL and the caution BACKUP FCS FAIL when, for HLT_PERSIST_BACKUP (1 s),
+  none of them has received a valid command frame of the backup control unit, or an actuator has
+  no channel that has, among the channels the lane knows: its own with a fresh status, and those
+  of the other lanes whose record on the CCDL is fresh and in an MCE state. A channel the lane
+  knows nothing of (no fresh record, or lost) shall not count as hearing the unit.
 - **Rationale:** The backup control unit is used once in the life of an aircraft, if ever; its
-  loss (its power, its processor, its link) must not stay hidden until the day it is needed.
+  loss (its power, its processor, its link) must not stay hidden until the day it is needed. The
+  backup that cannot reach one actuator cannot fly the aircraft (review finding R1-008: the lane
+  used to ask only whether any of its four channels heard the unit). One channel of an actuator
+  that does not hear it is a loss of redundancy, not of the backup: HLR-FCS-450.
+- **Allocation:** P0 (status), P2 (fault, alert)
+- **DAL:** B
+
+### HLR-FCS-450 Backup degraded
+
+- **Requirement:** While no own MCE channel is in backup mode and FLT_BACKUP_UNAVAIL is not
+  active, a lane shall raise FLT_BACKUP_DEGRADED (detail: actuator x 4 + lane of the channel) and
+  the advisory BACKUP FCS DEGR when, for HLT_PERSIST_BACKUP (1 s), a channel it knows (HLR-FCS-280)
+  has not received a valid command frame of the backup control unit. BACKUP FCS DEGR shall not be
+  shown while BACKUP FCS FAIL is.
+- **Rationale:** One channel of an actuator that does not hear the backup control unit leaves the
+  backup able to fly through the other channels, with less redundancy. The crew is told so in
+  those words and not that the backup is lost; one message at a time. On the ground it is a
+  reason not to take off (alert-advice.md).
 - **Allocation:** P0 (status), P2 (fault, alert)
 - **DAL:** B
 
@@ -3839,12 +3860,14 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
 ### HLR-BCU-006 Backup link
 
 - **Requirement:** Every frame the unit shall send one command frame to every MCE channel (sync,
-  sequence number, flags engage and reset, four positions, CRC-8) and take the status frame of
-  each channel (identity, flags driven-by-its-lane, in-backup-mode, failed and switch-seen, ram
+  sequence number, flags engage, reset and fault, four positions, CRC-8) and take the status frame
+  of each channel (identity, the sequence number of the last command frame it took, flags
+  driven-by-its-lane, engaged-in-backup-mode, failed, switch-seen and latched-in-backup-mode, ram
   position, CRC-8) only when its sync, identity and CRC are right. A channel not heard for
   BCU_LINK_TIMEOUT_FRAMES (25 ms) shall not be used; the position of an actuator shall be the
-  middle value of the channels heard. An actuator with no channel heard, a frame refused, and an
-  actuator that does not follow the engaged unit shall each have a fault code.
+  middle value of the channels heard that do not report themselves failed, and not known when
+  there is none. An actuator with no channel heard, a frame refused, and an actuator that does
+  not follow the engaged unit shall each have a fault code.
 - **Rationale:** The unit's own path to the actuators, and its only knowledge of the primary
   system: whether each actuator is driven by a lane, and where it is.
 - **Allocation:** `apps/backup` (bcu, bcu_link)
@@ -3878,9 +3901,13 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
   with its weight-on-wheels discrete on the ground, the guarded switch open and its reset discrete
   closed for BCU_RESET_FRAMES (0.5 s) after it was seen open (HLR-BCU-013); it shall then send the
   reset flag for BCU_RESET_SEND_FRAMES frames and must be armed again before it engages by itself.
+  In standby the same conditions (on the ground, the switch open, the reset closed for 0.5 s after
+  it was seen open since the last reset) shall send the reset flag again, and change nothing else.
   A restart of the unit does not end the engagement (HLR-BCU-016).
 - **Rationale:** A primary system that has been declared unfit in flight is not given the
-  aircraft back in flight.
+  aircraft back in flight. The reset flag is sent in ten frames; a channel that missed them stays
+  latched in backup mode with nothing to follow, and before review finding R1-006 only a new
+  engagement and reset, or a power cycle, freed it. The crew now presses BACKUP RESET again.
 - **Allocation:** `apps/backup` (bcu)
 - **DAL:** A
 
@@ -3888,13 +3915,20 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
 
 - **Requirement:** In standby, with every actuator known, the trim of each axis shall follow the
   difference between the axis that gives the measured servo positions and the axis of the law,
-  with a time constant of BCU_TRIM_DIV frames (2.56 s); engaged, the trims shall be frozen. At an
-  engagement from steady flight the servo commands of the unit shall be within 0.02 of the
-  measured positions.
+  with a time constant of BCU_TRIM_DIV frames (2.56 s); engaged, the trims shall be frozen. After
+  its start the unit shall set each trim to that whole difference in the first frame in which
+  the position of every actuator is known, and again in the frame of an engagement made while
+  the engagement may still be taken back (HLR-BCU-016), or as soon after it as every position is
+  known. At an engagement from steady flight the servo commands of the unit shall be within 0.02
+  of the measured positions.
 - **Rationale:** The primary law holds the swashplate and the tail rotor away from the positions
   the inceptors alone would give; without a trim the engagement would throw the controls to the
   stick positions. The slow follow-up keeps the last seconds of a wrong primary command mostly
-  out of the trim.
+  out of the trim. A unit that has just started has no such history to protect: trims of zero are
+  certainly wrong and the rams are where the aircraft is being flown. Without this, an engagement
+  in the first ten seconds after a start stepped the controls by what the trim had not yet
+  followed: the whole of it when the unit restarted with the guarded switch closed (review finding
+  R1-002: 0.30 of the half stroke).
 - **Allocation:** `apps/backup` (bcu)
 - **DAL:** A
 
@@ -3940,34 +3974,83 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
   again only after BCU_SEN_OK_FRAMES (200 ms) without one, and shall stay failed after
   BCU_GYRO_TRIPS failures until the unit is powered again. Every sensor and link fault of the unit
   shall be reported only after its condition has held for its confirmation time and shall clear
-  only after BCU_SEN_OK_FRAMES without it; more than BCU_SPIKE_MAX held inceptor samples in 1 s
-  shall be reported.
+  only after BCU_SEN_OK_FRAMES without it; more than BCU_SPIKE_MAX held inceptor samples in 1 s,
+  and more than BCU_SPIKE_MAX held gyro samples in 1 s, shall each be reported.
 - **Rationale:** One bad sample must not step the servo commands (rate damping off for one
   frame is a step of up to 0.2 of an axis) or switch the backup's availability at the frame
-  rate; an intermittent sensor is found and, for the gyros, taken out for good.
+  rate; an intermittent sensor is found and, for the gyros, taken out for good. A gyro set that
+  gives three bad samples of every four never fails for four frames in a row; the count per second
+  finds it (review R1, question 5), as it does for the inceptors.
 - **Allocation:** `apps/backup` (bcu)
 - **DAL:** A
 
 ### HLR-BCU-015 Hand-back read-back
 
-- **Requirement:** In standby, after the reset flag has been sent, a heard MCE channel that still
-  reports backup mode for BCU_HANDBACK_FRAMES (200 ms) shall be reported as a fault of the unit.
-- **Rationale:** A channel left in backup mode with the unit in standby stands its actuator by
-  (IR-MCE-04): the lanes cannot drive it. The read-back of the hand-back finds it on the ground
-  before take-off.
+- **Requirement:** In standby, while the reset flag is not being sent, a heard MCE channel that
+  reports itself latched in backup mode (status flag BCU_STS_F_LATCH) for BCU_HANDBACK_FRAMES
+  (200 ms) shall be reported as a fault of the unit.
+- **Rationale:** A channel left in backup mode with the unit in standby stands by (IR-MCE-04): its
+  lane cannot drive it. The read-back of the hand-back finds it on the ground before take-off.
+  It reads the latch, not "engaged in backup mode": a channel that stands by is not engaged, so
+  the first read-back could never fire (review finding R1-006).
 - **Allocation:** `apps/backup` (bcu)
 - **DAL:** A
 
 ### HLR-BCU-016 Engagement kept through a restart
 
 - **Requirement:** Within BCU_RESUME_FRAMES (1 s) of its start, before any engagement or reset,
-  the unit shall engage again when every actuator is known and in backup mode and none is driven
-  by a lane for BCU_ENGAGE_FRAMES (50 ms), with its trims set so that its first commands are the
-  measured ram positions.
+  the unit shall engage again when every actuator is known and has a heard channel that reports
+  itself latched in backup mode (BCU_STS_F_LATCH: engaged or standing by) and none is driven by a
+  lane for BCU_RESUME_CONFIRM_FRAMES (20 ms) in a row. Every engagement in that time, this one and one by the
+  guarded switch, shall set the trims so that the first commands are the measured ram positions
+  (HLR-BCU-010).
 - **Rationale:** The engagement is latched in the MCE (IR-MCE-05) as well as in the unit. A unit
   that restarts while engaged (watchdog, power interrupt) would otherwise come back in standby,
   unarmed, while every channel stands by waiting for engaged frames: no lane and no backup would
-  drive the actuators.
+  drive the actuators. The first build waited for "engaged in backup mode", which a channel that
+  stands by does not report: each waited for the other (review finding R1-001). The guarded
+  switch is a toggle that normally stays closed after the pilot has selected the backup, and it
+  engages the unit in the same 20 ms (R1-002). The confirmation was 50 ms at first, as for the
+  automatic engagement; nothing drives the rams meanwhile and they drift under load, so it is the
+  four frames of the switch: enough that one to three wrong status frames engage nothing.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-017 Command direction of the backup link
+
+- **Requirement:** The unit shall take an MCE channel as following it while the sequence number
+  the channel echoes in its status frames has moved within BCU_LINK_TIMEOUT_FRAMES (25 ms). A
+  heard channel that does not follow, while another heard channel of its actuator does, shall be
+  recorded for maintenance (BCU_FLT_LINK_CHAN) without making the backup unavailable. An actuator
+  with a channel heard and none following shall be reported as a fault of the unit
+  (BCU_FLT_LINK_ACT).
+- **Rationale:** The status frames come back on their own wires. A branch of the link that is
+  open towards an actuator leaves all its channels heard and the unit unable to move it; nothing
+  reported that (review finding R1-008). One channel of three is a loss of redundancy for
+  maintenance to find; a whole actuator is the loss of the backup, and the crew must know before
+  the day it is needed. A channel that repeats an old status frame is found the same way.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-018 Self-test and restart
+
+- **Requirement:** Every frame, before anything else, the unit shall compute its law, its mixing
+  and the inverse of the mixing on stored inputs and compare the results with stored answers. On
+  a difference it shall send no command frame, set its fault output, stop toggling its watchdog
+  output and do nothing more until it is started again. Every frame it shall compare the counts of
+  the watchdog's independent oscillator since the last frame with BCU_OSC_PER_FRAME and report
+  counts outside BCU_OSC_TOL (10 %) for BCU_SEN_BAD_FRAMES frames in a row as a fault of the unit.
+  Every frame it shall give its watchdog the number of restarts it may make in all since power-up:
+  BCU_RESTARTS_ENGAGED (3) while it is engaged, or may still take the engagement back and a
+  channel reports itself latched in backup mode; BCU_RESTARTS_STANDBY (1) otherwise. It shall
+  record a restart by the watchdog (BCU_FLT_RESTART).
+- **Rationale:** The unit stands by for the life of the aircraft and is then alone: a processor
+  that computes wrongly, or a frame timer at the wrong rate, must not be found by flying on it
+  (review finding R1-012). A wrong answer is not flown on: the unit stops, and a restart clears a
+  single upset. The restarts are bounded so that a hard fault does not restart the unit for ever:
+  one in standby, then it stays out and the crew is told; three when it is the only thing flying,
+  each of which must pass the test before a frame is sent. The watchdog itself is hardware
+  (IR-BCU-01 to 03, backup-fcs.md section 10).
 - **Allocation:** `apps/backup` (bcu)
 - **DAL:** A
 ## 23 Vision computer (obstacle detection with the forward stereo cameras)

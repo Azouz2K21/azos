@@ -287,9 +287,15 @@ typedef enum {
      */
     FLT_BACKUP_ACTIVE = 360,
     /**
-     * The backup control unit is not heard by the MCE channels of the lane for 1 s. Detail: lane.
+     * The backup control unit is not heard by the MCE channels of the lane, or by any known channel
+     * of an actuator, for 1 s. Detail: lane.
      */
     FLT_BACKUP_UNAVAIL = 361,
+    /**
+     * One MCE channel does not hear the backup control unit for 1 s; the backup can still take
+     * over. Detail: actuator x 4 + lane of the channel.
+     */
+    FLT_BACKUP_DEGRADED = 430,
     /* Lane monitors as the lanes see them, through the status of the MCE channels
        (fcs_health.c); detail: the lane whose monitor it is */
     /**
@@ -673,7 +679,11 @@ typedef azos_u16 fcs_fault_code_t;
       "The backup control unit flies the aircraft: an MCE channel of the lane is in backup "       \
       "mode")                                                                                      \
     X(FLT_BACKUP_UNAVAIL, 361u, AZOS_SEV_CAUTION,                                                  \
-      "The backup control unit is not heard by the MCE channels of the lane for 1 s")              \
+      "The backup control unit is not heard by the MCE channels of the lane, or by any known "     \
+      "channel of an actuator, for 1 s")                                                           \
+    X(FLT_BACKUP_DEGRADED, 430u, AZOS_SEV_ADVISORY,                                                \
+      "One MCE channel does not hear the backup control unit for 1 s; the backup can still "       \
+      "take over")                                                                                 \
     X(FLT_MON_TRIP, 370u, AZOS_SEV_CAUTION,                                                        \
       "A lane monitor has tripped: the lane's command stayed outside its band and the lane is "    \
       "cut off")                                                                                   \
@@ -913,6 +923,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_PWR_REJOIN_LIMIT, 354u, "PWR REJOIN LIMIT")                                              \
     X(FLT_BACKUP_ACTIVE, 360u, "BACKUP ACTIVE")                                                    \
     X(FLT_BACKUP_UNAVAIL, 361u, "BACKUP UNAVAILABLE")                                              \
+    X(FLT_BACKUP_DEGRADED, 430u, "BACKUP LINK CHANNEL")                                            \
     X(FLT_MON_TRIP, 370u, "MON TRIP")                                                              \
     X(FLT_MON_FAIL, 371u, "MON FAIL")                                                              \
     X(FLT_ENGAGE_RB, 372u, "ENGAGE RELAY")                                                         \

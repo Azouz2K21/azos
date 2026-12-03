@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Coding-rule checker for AZOS.
 
-Three project rules are checked in the C sources:
+Four project rules are checked in the C sources:
 
   TYPES  Airborne code (kernel/, hal/, apps/, ports/) uses only the project's own type names.
          Built-in C types (int, unsigned, char, float, double, bool, size_t, uint8_t, ...) may
@@ -18,6 +18,13 @@ Three project rules are checked in the C sources:
          azos_hm_raise / AZOS_HM_RAISE, which log the 8-field record with the call site, fcs_fault_set,
          the FCS_FAULT* and HAL fault macros, the fault-log service) in the same block. An unbraced "if (...) return AZOS_E_x;" never
          passes: give it a block and report first.
+  BARE   The two units that run without an operating system and compute in integers, the backup
+         control unit (apps/backup) and the lane monitor (apps/monitor), use no floating point
+         (float, double, azos_f32, azos_f64, <math.h>, a constant with a decimal point or an
+         exponent), no dynamic memory (malloc, calloc, realloc, free, alloca, <stdlib.h>) and no
+         recursion (no function reaches itself through the functions of its unit, across its
+         files; calls through pointers are not followed). HLR-BCU-001, HLR-MON-001. This rule
+         is not a ratchet: it has no baseline, and one finding fails the check.
 
 --check also compares the pilot's eye point the image generator is sent (sim/ig_params.h IG_EYE_*)
 with the one the ground station's 3D view and glTF model use (AIRCRAFT.EYE in
@@ -53,7 +60,10 @@ SCOPE = {
     "TYPES": AIRBORNE,
     "MAGIC": AIRBORNE + ("sim/",),
     "FAULT": AIRBORNE,
+    "BARE": ("apps/backup/", "apps/monitor/"),
 }
+# Rules without a baseline: any finding fails --check, and --update-baseline never records one.
+ZERO = ("BARE",)
 
 # Files where the rule does not apply: they are where the types and the constants are defined.
 TYPES_HOME = re.compile(r"(^|/)(azos_types\.h|azos_port_types\.h|[a-z0-9_]*_port_types\.h)$")
@@ -176,7 +186,82 @@ def find_faults(code):
             yield line_of(code, pos), " ".join(m.group(0).split())[:70]
 
 
-FINDERS = {"TYPES": find_types, "MAGIC": find_magic, "FAULT": find_faults}
+BARE_WORD = re.compile(r"\b(float|double|azos_f32|azos_f64|malloc|calloc|realloc|free|alloca)\b")
+BARE_INCLUDE = re.compile(r"#\s*include\s*[<\"](math|stdlib|tgmath|fenv|complex)\.h[>\"]")
+BARE_FLOAT = re.compile(r"(?<![A-Za-z0-9_.])(?:\d+\.\d*|\.\d+|\d+[eE][+-]?\d+)(?:[eE][+-]?\d+)?[fFlL]?(?![A-Za-z0-9_.])")
+# A function definition at file level: name, parameter list, opening brace.
+FUNC_DEF = re.compile(r"\b([A-Za-z_]\w*)\s*\(([^;{}()]|\([^()]*\))*\)\s*\{")
+CALL = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
+NOT_A_FUNCTION = {"if", "for", "while", "switch", "return", "sizeof", "do", "else"}
+
+
+def find_bare(code):
+    """Floating point and dynamic memory in a file of a bare-metal unit (src is given for the includes)."""
+    for m in BARE_WORD.finditer(code):
+        yield line_of(code, m.start()), m.group(1)
+    for m in BARE_FLOAT.finditer(code):
+        start = code.rfind("\n", 0, m.start()) + 1
+        if not re.match(r"\s*#\s*(include|line|pragma)\b", code[start:m.start()]):
+            yield line_of(code, m.start()), "floating-point constant " + m.group(0)
+
+
+def find_bare_includes(src):
+    """The banned headers; looked for in the source itself, since strip() blanks the "..." of an include."""
+    for m in BARE_INCLUDE.finditer(strip_comments(src)):
+        yield line_of(src, m.start()), "#include of %s.h" % m.group(1)
+
+
+def strip_comments(src):
+    """Blank out comments only, keeping every newline in place."""
+    return re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group(0)), src, flags=re.S)
+
+
+def functions(code):
+    """{name: (line, body)} of the functions defined in stripped code."""
+    out = {}
+    depth, i, n = 0, 0, len(code)
+    while i < n:
+        c = code[i]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        elif depth == 0:
+            m = FUNC_DEF.match(code, i)
+            if m and m.group(1) not in NOT_A_FUNCTION and (i == 0 or not (code[i - 1].isalnum() or code[i - 1] == "_")):
+                j, d = m.end(), 1
+                while j < n and d > 0:
+                    d += (code[j] == "{") - (code[j] == "}")
+                    j += 1
+                out[m.group(1)] = (line_of(code, m.start()), code[m.end():j])
+                i = j
+                continue
+        i += 1
+    return out
+
+
+def find_recursion(files):
+    """files: {rel: stripped code} of ONE unit. Yields (rel, line, text) for every function that can
+    reach itself through the functions the unit defines."""
+    defs = {}
+    for rel, code in files.items():
+        for name, (ln, body) in functions(code).items():
+            defs[name] = (rel, ln, body)
+    calls = {name: {c for c in CALL.findall(body) if c in defs} for name, (_, _, body) in defs.items()}
+    for name in sorted(defs):
+        seen, todo = set(), list(calls[name])
+        while todo:
+            f = todo.pop()
+            if f == name:
+                rel, ln, _ = defs[name]
+                yield rel, ln, "recursion: %s can call itself" % name
+                break
+            if f not in seen:
+                seen.add(f)
+                todo.extend(calls[f])
+
+
+FINDERS = {"TYPES": find_types, "MAGIC": find_magic, "FAULT": find_faults, "BARE": find_bare}
 
 
 def sources():
@@ -190,11 +275,17 @@ def sources():
 def scan():
     """{rule: {file: [(line, text), ...]}}"""
     found = {r: {} for r in FINDERS}
+    units = {}
     for rel in sources():
         with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace") as fh:
             src = fh.read()
         code = strip(src)
         waived = waivers(src)
+        if rel.startswith(SCOPE["BARE"]):
+            units.setdefault(os.path.dirname(rel), {})[rel] = code
+            extra = list(find_bare_includes(src))
+            if extra:
+                found["BARE"].setdefault(rel, []).extend(extra)
         for rule, finder in FINDERS.items():
             if not rel.startswith(SCOPE[rule]):
                 continue
@@ -202,14 +293,17 @@ def scan():
                 continue
             if rule == "MAGIC" and (TABLE_HOME.search(rel) or GENERATED.search(src[:600])):
                 continue
-            hits = [(ln, t) for ln, t in finder(code) if rule not in waived.get(ln, ())]
+            hits = [(ln, t) for ln, t in finder(code) if rule not in waived.get(ln, ()) or rule in ZERO]
             if hits:
-                found[rule][rel] = hits
+                found[rule].setdefault(rel, []).extend(hits)
+    for files in units.values():
+        for rel, ln, text in find_recursion(files):
+            found["BARE"].setdefault(rel, []).append((ln, text))
     return found
 
 
 def counts(found):
-    return {r: {f: len(h) for f, h in sorted(files.items())} for r, files in found.items()}
+    return {r: {f: len(h) for f, h in sorted(files.items())} for r, files in found.items() if r not in ZERO}
 
 
 def area(rel):
@@ -234,10 +328,12 @@ def check(found):
         return 1
     now = counts(found)
     worse, better = [], []
+    for rule in ZERO:  # no baseline: a finding is a failure, whatever the baseline file says
+        now[rule] = {f: len(h) for f, h in sorted(found[rule].items())}
     for rule in FINDERS:
-        files = set(now[rule]) | set(base.get(rule, {}))
+        files = set(now[rule]) | (set() if rule in ZERO else set(base.get(rule, {})))
         for f in sorted(files):
-            a, b = now[rule].get(f, 0), base.get(rule, {}).get(f, 0)
+            a, b = now[rule].get(f, 0), (0 if rule in ZERO else base.get(rule, {}).get(f, 0))
             if a > b:
                 worse.append((rule, f, b, a))
             elif a < b:

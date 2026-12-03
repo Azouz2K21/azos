@@ -47,6 +47,12 @@ static const flt_row_t k_fault_rows[] = {
     { "bcu", "BCU_FLT_INCEPT_SPIKE", (unsigned long)(BCU_FLT_INCEPT_SPIKE), 16ul, 2, "Backup inceptor sensors: more than 8 samples held in 1 s", "BCU INCEPTOR SPIKE" },
     { "bcu", "BCU_FLT_HANDBACK", (unsigned long)(BCU_FLT_HANDBACK), 17ul, 2, "Backup in standby and an MCE channel still in backup mode", "BCU HANDBACK" },
     { "bcu", "BCU_FLT_ENGAGE_RESUME", (unsigned long)(BCU_FLT_ENGAGE_RESUME), 18ul, 3, "Backup engaged again after a restart: every actuator was in backup mode", "BCU ENGAGE RESUME" },
+    { "bcu", "BCU_FLT_LINK_CHAN", (unsigned long)(BCU_FLT_LINK_CHAN), 19ul, 1, "One MCE channel does not take the backup unit's command frames; its actuator has another that does", "BCU LINK CHANNEL" },
+    { "bcu", "BCU_FLT_LINK_ACT", (unsigned long)(BCU_FLT_LINK_ACT), 20ul, 2, "No MCE channel of an actuator takes the backup unit's command frames", "BCU LINK ACTUATOR" },
+    { "bcu", "BCU_FLT_SELFTEST", (unsigned long)(BCU_FLT_SELFTEST), 21ul, 4, "Backup control unit: the known-answer test of its arithmetic failed; the unit has stopped", "BCU SELFTEST" },
+    { "bcu", "BCU_FLT_CLOCK", (unsigned long)(BCU_FLT_CLOCK), 22ul, 2, "Backup control unit: frame time off by more than 10 % against the watchdog's oscillator", "BCU CLOCK" },
+    { "bcu", "BCU_FLT_GYRO_SPIKE", (unsigned long)(BCU_FLT_GYRO_SPIKE), 23ul, 2, "Backup rate gyros: more than 8 samples held in 1 s", "BCU GYRO SPIKE" },
+    { "bcu", "BCU_FLT_RESTART", (unsigned long)(BCU_FLT_RESTART), 24ul, 1, "Backup control unit restarted by its watchdog", "BCU RESTART" },
     { "ecu", "ECU_FLT_KAT", (unsigned long)(ECU_FLT_KAT), 1ul, 4, "ECU self-test: known-answer test failed", "ECU BIT FAIL" },
     { "ecu", "ECU_FLT_SENS_N1", (unsigned long)(ECU_FLT_SENS_N1), 2ul, 2, "ECU N1 sensor not usable", "ECU N1 SENSOR" },
     { "ecu", "ECU_FLT_SENS_N2", (unsigned long)(ECU_FLT_SENS_N2), 3ul, 2, "ECU N2 sensor not usable", "ECU N2 SENSOR" },
@@ -232,7 +238,8 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_PWR_REJOIN", (unsigned long)(FLT_PWR_REJOIN), 353ul, 2, "A lane re-engaged by itself after a power loss", "PWR REJOIN" },
     { "fcs", "FLT_PWR_REJOIN_LIMIT", (unsigned long)(FLT_PWR_REJOIN_LIMIT), 354ul, 2, "A lane lost its power PWR_REJOIN_MAX times: its next power-down is a lane failure", "PWR REJOIN LIMIT" },
     { "fcs", "FLT_BACKUP_ACTIVE", (unsigned long)(FLT_BACKUP_ACTIVE), 360ul, 3, "The backup control unit flies the aircraft: an MCE channel of the lane is in backup mode", "BACKUP ACTIVE" },
-    { "fcs", "FLT_BACKUP_UNAVAIL", (unsigned long)(FLT_BACKUP_UNAVAIL), 361ul, 2, "The backup control unit is not heard by the MCE channels of the lane for 1 s", "BACKUP UNAVAILABLE" },
+    { "fcs", "FLT_BACKUP_UNAVAIL", (unsigned long)(FLT_BACKUP_UNAVAIL), 361ul, 2, "The backup control unit is not heard by the MCE channels of the lane, or by any known channel of an actuator, for 1 s", "BACKUP UNAVAILABLE" },
+    { "fcs", "FLT_BACKUP_DEGRADED", (unsigned long)(FLT_BACKUP_DEGRADED), 430ul, 1, "One MCE channel does not hear the backup control unit for 1 s; the backup can still take over", "BACKUP LINK CHANNEL" },
     { "fcs", "FLT_MON_TRIP", (unsigned long)(FLT_MON_TRIP), 370ul, 2, "A lane monitor has tripped: the lane's command stayed outside its band and the lane is cut off", "MON TRIP" },
     { "fcs", "FLT_MON_FAIL", (unsigned long)(FLT_MON_FAIL), 371ul, 2, "A lane monitor is not able to check for 1 s: the lane has no protection against a common wrong command", "MON FAIL" },
     { "fcs", "FLT_ENGAGE_RB", (unsigned long)(FLT_ENGAGE_RB), 372ul, 1, "The engage relay of this lane reads other than the lane commands it: failed open, welded, or opened by a cause the lane does not know", "ENGAGE RELAY" },
@@ -488,6 +495,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 456u
+#define FAULT_ROWS 463u
 
 #endif /* FAULTS_TABLE_H */

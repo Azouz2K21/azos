@@ -388,6 +388,19 @@
  */
 #define BCU_RESUME_FRAMES 200u
 
+/**
+ * Frames in a row with every actuator latched in backup mode and none driven by a lane before a
+ * unit that has just started takes the engagement back (20 ms), frames.
+ *
+ * the rams are not driven while the unit is away and drift under their loads (0.065 of the half
+ * stroke at the tail in 141 ms in the hover), so every frame counts. The 50 ms of BCU_ENGAGE_FRAMES
+ * are there to outlast the 25 ms an MCE channel waits for its lane; here the channels are latched,
+ * which is not a matter of timing. Four frames, as for the guarded switch: one, two or three status
+ * frames that pass their CRC with wrong flags, from all twelve channels at once, engage nothing.
+ * Valid range 2 .. 200 frames. Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_RESUME_CONFIRM_FRAMES 4u
+
 /* ---- Discretes ------------------------------------------------------------------------------- */
 
 /**
@@ -591,6 +604,17 @@
 #define BCU_STS_F_SWITCH 0x08u
 
 /**
+ * Status flag: the channel is latched in backup mode, whether its power stage is on (it follows the
+ * backup link) or it stands by waiting for engaged frames.
+ *
+ * bit 4, added in revision 2 of the status frame (review finding R1-001): BCU_STS_F_BACKUP is set
+ * only while the power stage is on, so a unit that restarted while engaged could not see that the
+ * channels wait for it. Valid range 1 .. 255. Source: icd: docs/icd/avionics-buses.md section 11
+ * (backup link).
+ */
+#define BCU_STS_F_LATCH 0x10u
+
+/**
  * Polynomial of the frame CRC-8 (x^8 + x^7 + x^4 + x^3 + x + 1), most significant bit first.
  *
  * not the polynomial of the end-to-end protection of the primary buses. Valid range 1 .. 255.
@@ -612,6 +636,201 @@
  * definition. Valid range 0x80 .. 0x80. Source: definition.
  */
 #define BCU_CRC_TOP 0x80u
+
+/* ---- Self-test: known answers, frame clock, restarts (docs/design/backup-fcs.md section 10) ---- */
+
+/**
+ * Known-answer test: lever at 0.7 of its travel, counts.
+ *
+ * worked out by hand with the integer rules of the C language (truncating division); every term of
+ * the law, the mixing and its inverse is exercised, the cyclic and pedal terms with both signs.
+ * Valid range 21000 .. 21000 counts. Source: design: docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_STICK_COLL 21000
+
+/**
+ * Known-answer test: longitudinal stick, counts.
+ *
+ * see BCU_KAT_STICK_COLL. Valid range 9000 .. 9000 counts. Source: design:
+ * docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_STICK_LON 9000
+
+/**
+ * Known-answer test: lateral stick, counts.
+ *
+ * see BCU_KAT_STICK_COLL. Valid range -12000 .. -12000 counts. Source: design:
+ * docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_STICK_LAT (-12000)
+
+/**
+ * Known-answer test: pedals, counts.
+ *
+ * see BCU_KAT_STICK_COLL. Valid range 6000 .. 6000 counts. Source: design:
+ * docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_STICK_PED 6000
+
+/**
+ * Known-answer test: roll rate (14 deg/s), counts.
+ *
+ * see BCU_KAT_STICK_COLL. Valid range 700 .. 700 counts. Source: design: docs/design/backup-fcs.md
+ * section 10.
+ */
+#define BCU_KAT_RATE_P 700
+
+/**
+ * Known-answer test: pitch rate (-8 deg/s), counts.
+ *
+ * see BCU_KAT_STICK_COLL. Valid range -400 .. -400 counts. Source: design:
+ * docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_RATE_Q (-400)
+
+/**
+ * Known-answer test: yaw rate (18 deg/s), counts.
+ *
+ * see BCU_KAT_STICK_COLL. Valid range 900 .. 900 counts. Source: design: docs/design/backup-fcs.md
+ * section 10.
+ */
+#define BCU_KAT_RATE_R 900
+
+/**
+ * Known answer of bcu_law: collective, Q15.
+ *
+ * 21000 x 32767 / 30000 = 22936.9, truncated. Valid range 22936 .. 22936 Q15. Source: design:
+ * docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_LAW_COLL 22936
+
+/**
+ * Known answer of bcu_law: longitudinal, Q15.
+ *
+ * (168 x 9000 + 1464 x -400) / 256 = 926400 / 256 = 3618.75, truncated. Valid range 3618 .. 3618
+ * Q15. Source: design: docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_LAW_LON 3618
+
+/**
+ * Known answer of bcu_law: lateral, Q15.
+ *
+ * (168 x -12000 - 878 x 700) / 256 = -2630600 / 256 = -10275.8, truncated towards zero. Valid range
+ * -10275 .. -10275 Q15. Source: design: docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_LAW_LAT (-10275)
+
+/**
+ * Known answer of bcu_law: pedal, Q15.
+ *
+ * (168 x 6000 - 1464 x 900 - 154 x (22936 - 16384)) / 256 = -1318608 / 256 = -5150.8, truncated
+ * towards zero. Valid range -5150 .. -5150 Q15. Source: design: docs/design/backup-fcs.md section
+ * 10.
+ */
+#define BCU_KAT_LAW_PED (-5150)
+
+/**
+ * Known answer of bcu_mix of the law's answers: forward servo, Q15.
+ *
+ * z0 = 19660 x (2 x 22936 - 32767) / 32767 = 7862; 13107 x 3618 / 32767 = 1447; 7862 - 1447. Valid
+ * range 6415 .. 6415 Q15. Source: design: docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_MIX_FWD 6415
+
+/**
+ * Known answer of bcu_mix: left servo, Q15.
+ *
+ * 13107 x -10275 / 32767 = -4110; 7862 - 4110. Valid range 3752 .. 3752 Q15. Source: design:
+ * docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_MIX_LEFT 3752
+
+/**
+ * Known answer of bcu_mix: right servo, Q15.
+ *
+ * 7862 + 4110. Valid range 11972 .. 11972 Q15. Source: design: docs/design/backup-fcs.md section
+ * 10.
+ */
+#define BCU_KAT_MIX_RIGHT 11972
+
+/**
+ * Known answer of bcu_mix: tail servo, Q15.
+ *
+ * the pedal axis. Valid range -5150 .. -5150 Q15. Source: design: docs/design/backup-fcs.md section
+ * 10.
+ */
+#define BCU_KAT_MIX_TAIL (-5150)
+
+/**
+ * Known answer of bcu_unmix of the mixed servos: collective, Q15.
+ *
+ * z0 = (3752 + 11972) / 2 = 7862; 7862 x 16384 / 19660 = 6551; 6551 + 16384 (one count below the
+ * law's answer: the two truncations). Valid range 22935 .. 22935 Q15. Source: design:
+ * docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_UNMIX_COLL 22935
+
+/**
+ * Known answer of bcu_unmix: longitudinal, Q15.
+ *
+ * (7862 - 6415) x 16384 / 6553 = 3617.8, truncated. Valid range 3617 .. 3617 Q15. Source: design:
+ * docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_UNMIX_LON 3617
+
+/**
+ * Known answer of bcu_unmix: lateral, Q15.
+ *
+ * (3752 - 11972) x 16384 / 13107 = -10275.2, truncated towards zero. Valid range -10275 .. -10275
+ * Q15. Source: design: docs/design/backup-fcs.md section 10.
+ */
+#define BCU_KAT_UNMIX_LAT (-10275)
+
+/**
+ * Known answer of bcu_unmix: pedal, Q15.
+ *
+ * the tail servo. Valid range -5150 .. -5150 Q15. Source: design: docs/design/backup-fcs.md section
+ * 10.
+ */
+#define BCU_KAT_UNMIX_PED (-5150)
+
+/**
+ * Counts of the watchdog's independent 1 MHz oscillator in one frame, counts.
+ *
+ * 1 MHz x 5 ms. Valid range 1 .. 65535 counts. Source: design: docs/design/backup-fcs.md section
+ * 10. Status: assumed.
+ */
+#define BCU_OSC_PER_FRAME 5000u
+
+/**
+ * Tolerance of the counts in one frame (10 %), counts.
+ *
+ * far above the jitter of the frame start and the tolerance of two crystals; a frame 10 % long or
+ * short changes the trim follow-up and every confirmation time by 10 % and the damping not at all,
+ * so the law flies the same inside it. Valid range 0 .. 5000 counts. Source: design:
+ * docs/design/backup-fcs.md section 10. Status: assumed.
+ */
+#define BCU_OSC_TOL 500u
+
+/**
+ * Restarts the unit allows its watchdog, in all since power-up, while it stands by, count.
+ *
+ * one restart clears a single upset; a unit that stops a second time is not fit to be a backup and
+ * stays stopped with its fault output set (no restart loop). Valid range 0 .. 255 count. Source:
+ * design: docs/design/backup-fcs.md section 10.
+ */
+#define BCU_RESTARTS_STANDBY 1u
+
+/**
+ * Restarts the unit allows its watchdog, in all since power-up, while it is engaged or about to
+ * take the engagement back, count.
+ *
+ * nothing else flies the aircraft, so a restart is tried more than once; each must pass the
+ * self-test before a frame is sent. Three is a small number that still ends: beyond it a recovery
+ * is not credible. Valid range 1 .. 255 count. Source: design: docs/design/backup-fcs.md section
+ * 10. Status: assumed.
+ */
+#define BCU_RESTARTS_ENGAGED 3u
 
 /* ---- Fault log ------------------------------------------------------------------------------- */
 
@@ -675,6 +894,7 @@ AZOS_STATIC_ASSERT(((BCU_LINK_BAD_FRAMES) >= 1u) && ((BCU_LINK_BAD_FRAMES) <= 25
 AZOS_STATIC_ASSERT(((BCU_RESET_STUCK_FRAMES) >= 1u) && ((BCU_RESET_STUCK_FRAMES) <= 65535u), prm_BCU_RESET_STUCK_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_HANDBACK_FRAMES) >= 1u) && ((BCU_HANDBACK_FRAMES) <= 2000u), prm_BCU_HANDBACK_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_RESUME_FRAMES) >= 1u) && ((BCU_RESUME_FRAMES) <= 65535u), prm_BCU_RESUME_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_RESUME_CONFIRM_FRAMES) >= 2u) && ((BCU_RESUME_CONFIRM_FRAMES) <= 200u), prm_BCU_RESUME_CONFIRM_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_DIN_SWITCH) >= 1u) && ((BCU_DIN_SWITCH) <= 255u), prm_BCU_DIN_SWITCH);
 AZOS_STATIC_ASSERT(((BCU_DIN_WOW) >= 1u) && ((BCU_DIN_WOW) <= 255u), prm_BCU_DIN_WOW);
 AZOS_STATIC_ASSERT(((BCU_DIN_RESET) >= 1u) && ((BCU_DIN_RESET) <= 255u), prm_BCU_DIN_RESET);
@@ -701,9 +921,33 @@ AZOS_STATIC_ASSERT(((BCU_STS_F_LANE) >= 1u) && ((BCU_STS_F_LANE) <= 255u), prm_B
 AZOS_STATIC_ASSERT(((BCU_STS_F_BACKUP) >= 1u) && ((BCU_STS_F_BACKUP) <= 255u), prm_BCU_STS_F_BACKUP);
 AZOS_STATIC_ASSERT(((BCU_STS_F_FAILED) >= 1u) && ((BCU_STS_F_FAILED) <= 255u), prm_BCU_STS_F_FAILED);
 AZOS_STATIC_ASSERT(((BCU_STS_F_SWITCH) >= 1u) && ((BCU_STS_F_SWITCH) <= 255u), prm_BCU_STS_F_SWITCH);
+AZOS_STATIC_ASSERT(((BCU_STS_F_LATCH) >= 1u) && ((BCU_STS_F_LATCH) <= 255u), prm_BCU_STS_F_LATCH);
 AZOS_STATIC_ASSERT(((BCU_CRC_POLY) >= 1u) && ((BCU_CRC_POLY) <= 255u), prm_BCU_CRC_POLY);
 AZOS_STATIC_ASSERT((BCU_CRC_INIT) <= 255u, prm_BCU_CRC_INIT);
 AZOS_STATIC_ASSERT(((BCU_CRC_TOP) >= (0x80)) && ((BCU_CRC_TOP) <= (0x80)), prm_BCU_CRC_TOP);
+AZOS_STATIC_ASSERT(((BCU_KAT_STICK_COLL) >= 21000) && ((BCU_KAT_STICK_COLL) <= 21000), prm_BCU_KAT_STICK_COLL);
+AZOS_STATIC_ASSERT(((BCU_KAT_STICK_LON) >= 9000) && ((BCU_KAT_STICK_LON) <= 9000), prm_BCU_KAT_STICK_LON);
+AZOS_STATIC_ASSERT(((BCU_KAT_STICK_LAT) >= (-12000)) && ((BCU_KAT_STICK_LAT) <= (-12000)), prm_BCU_KAT_STICK_LAT);
+AZOS_STATIC_ASSERT(((BCU_KAT_STICK_PED) >= 6000) && ((BCU_KAT_STICK_PED) <= 6000), prm_BCU_KAT_STICK_PED);
+AZOS_STATIC_ASSERT(((BCU_KAT_RATE_P) >= 700) && ((BCU_KAT_RATE_P) <= 700), prm_BCU_KAT_RATE_P);
+AZOS_STATIC_ASSERT(((BCU_KAT_RATE_Q) >= (-400)) && ((BCU_KAT_RATE_Q) <= (-400)), prm_BCU_KAT_RATE_Q);
+AZOS_STATIC_ASSERT(((BCU_KAT_RATE_R) >= 900) && ((BCU_KAT_RATE_R) <= 900), prm_BCU_KAT_RATE_R);
+AZOS_STATIC_ASSERT(((BCU_KAT_LAW_COLL) >= 22936) && ((BCU_KAT_LAW_COLL) <= 22936), prm_BCU_KAT_LAW_COLL);
+AZOS_STATIC_ASSERT(((BCU_KAT_LAW_LON) >= 3618) && ((BCU_KAT_LAW_LON) <= 3618), prm_BCU_KAT_LAW_LON);
+AZOS_STATIC_ASSERT(((BCU_KAT_LAW_LAT) >= (-10275)) && ((BCU_KAT_LAW_LAT) <= (-10275)), prm_BCU_KAT_LAW_LAT);
+AZOS_STATIC_ASSERT(((BCU_KAT_LAW_PED) >= (-5150)) && ((BCU_KAT_LAW_PED) <= (-5150)), prm_BCU_KAT_LAW_PED);
+AZOS_STATIC_ASSERT(((BCU_KAT_MIX_FWD) >= 6415) && ((BCU_KAT_MIX_FWD) <= 6415), prm_BCU_KAT_MIX_FWD);
+AZOS_STATIC_ASSERT(((BCU_KAT_MIX_LEFT) >= 3752) && ((BCU_KAT_MIX_LEFT) <= 3752), prm_BCU_KAT_MIX_LEFT);
+AZOS_STATIC_ASSERT(((BCU_KAT_MIX_RIGHT) >= 11972) && ((BCU_KAT_MIX_RIGHT) <= 11972), prm_BCU_KAT_MIX_RIGHT);
+AZOS_STATIC_ASSERT(((BCU_KAT_MIX_TAIL) >= (-5150)) && ((BCU_KAT_MIX_TAIL) <= (-5150)), prm_BCU_KAT_MIX_TAIL);
+AZOS_STATIC_ASSERT(((BCU_KAT_UNMIX_COLL) >= 22935) && ((BCU_KAT_UNMIX_COLL) <= 22935), prm_BCU_KAT_UNMIX_COLL);
+AZOS_STATIC_ASSERT(((BCU_KAT_UNMIX_LON) >= 3617) && ((BCU_KAT_UNMIX_LON) <= 3617), prm_BCU_KAT_UNMIX_LON);
+AZOS_STATIC_ASSERT(((BCU_KAT_UNMIX_LAT) >= (-10275)) && ((BCU_KAT_UNMIX_LAT) <= (-10275)), prm_BCU_KAT_UNMIX_LAT);
+AZOS_STATIC_ASSERT(((BCU_KAT_UNMIX_PED) >= (-5150)) && ((BCU_KAT_UNMIX_PED) <= (-5150)), prm_BCU_KAT_UNMIX_PED);
+AZOS_STATIC_ASSERT(((BCU_OSC_PER_FRAME) >= 1u) && ((BCU_OSC_PER_FRAME) <= 65535u), prm_BCU_OSC_PER_FRAME);
+AZOS_STATIC_ASSERT((BCU_OSC_TOL) <= 5000u, prm_BCU_OSC_TOL);
+AZOS_STATIC_ASSERT((BCU_RESTARTS_STANDBY) <= 255u, prm_BCU_RESTARTS_STANDBY);
+AZOS_STATIC_ASSERT(((BCU_RESTARTS_ENGAGED) >= 1u) && ((BCU_RESTARTS_ENGAGED) <= 255u), prm_BCU_RESTARTS_ENGAGED);
 AZOS_STATIC_ASSERT(((BCU_LOG_N) >= 4u) && ((BCU_LOG_N) <= 255u), prm_BCU_LOG_N);
 AZOS_STATIC_ASSERT(((BCU_FAULT_CODES) >= 13u) && ((BCU_FAULT_CODES) <= 32u), prm_BCU_FAULT_CODES);
 

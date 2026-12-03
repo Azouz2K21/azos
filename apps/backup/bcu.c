@@ -263,8 +263,35 @@ static void stale_count(azos_u8 *last, azos_u8 *n, azos_u8 seq)
 }
 
 /**
+ * @brief Count the held samples of a sensor per window.
+ *
+ * @llr LLR-BCU-ROB-003 spike_window shall count the frames with a held sample in a window of
+ *      BCU_SPIKE_WINDOW frames, keep the count of the window before, and return true while the
+ *      count of this window is above BCU_SPIKE_MAX or the count of the window before was.
+ * @trace HLR-BCU-014
+ */
+static azos_bool spike_window(bcu_spike_t *s, azos_bool held)
+{
+    if (held && (s->n < AZOS_U16_MAX)) {
+        s->n++;
+    }
+    s->win++;
+    if ((azos_u32)s->win >= BCU_SPIKE_WINDOW) {
+        s->hold = ((azos_u32)s->n > BCU_SPIKE_MAX);
+        s->last = s->n;
+        s->win = 0u;
+        s->n = 0u;
+    }
+    return s->hold || ((azos_u32)s->n > BCU_SPIKE_MAX);
+}
+
+/**
  * @brief Read and check the unit's rate gyros.
  *
+ * @llr LLR-BCU-SEN-007 A frame in which the gyro set is usable and its sample is out of range or
+ *      has a failure status is a held sample: more than BCU_SPIKE_MAX of them in a window
+ *      (LLR-BCU-ROB-003) shall report BCU_FLT_GYRO_SPIKE (detail: the count) until the end of the
+ *      following window. The set shall stay in use.
  * @llr LLR-BCU-SEN-001 The gyros are stale when their sample counter has not changed for
  *      BCU_STALE_FRAMES frames (BCU_FLT_GYRO_STALE), out of range when a count is at or beyond
  *      +-BCU_GYRO_SAT (BCU_FLT_GYRO_RANGE, detail: the axis) and failed when their status word is
@@ -316,6 +343,8 @@ static void gyros(bcu_t *b)
     }
     BCU_FAULT(b, BCU_FLT_GYRO_LATCH, b->gyro_latched, b->gyro_trips);
     b->gyro_ok = !b->gyro_fail.on && !b->gyro_latched;
+    BCU_FAULT(b, BCU_FLT_GYRO_SPIKE, spike_window(&b->gyro_spike, b->gyro_ok && (range || status)),
+              (b->gyro_spike.n > b->gyro_spike.last) ? b->gyro_spike.n : b->gyro_spike.last);
     for (i = 0u; i < (azos_u32)BCU_GYROS; i++) {
         if (!b->gyro_ok) {
             b->rate[i] = 0;
@@ -376,24 +405,15 @@ static void inceptors(bcu_t *b)
             spike = AZOS_TRUE;
         }
     }
-    if (spike && (b->spike_n < AZOS_U16_MAX)) {
-        b->spike_n++;
-    }
-    b->spike_win++;
-    if ((azos_u32)b->spike_win >= BCU_SPIKE_WINDOW) {
-        b->spike_hold = ((azos_u32)b->spike_n > BCU_SPIKE_MAX);
-        b->spike_last = b->spike_n;
-        b->spike_win = 0u;
-        b->spike_n = 0u;
-    }
     BCU_REPORT(b, BCU_FLT_INCEPT_STALE, stale, 1u, b->incept_stale);
     BCU_REPORT(b, BCU_FLT_INCEPT_RANGE, range, BCU_SEN_BAD_FRAMES, bad_axis);
-    BCU_FAULT(b, BCU_FLT_INCEPT_SPIKE, b->spike_hold || ((azos_u32)b->spike_n > BCU_SPIKE_MAX),
-              (b->spike_n > b->spike_last) ? b->spike_n : b->spike_last);
+    BCU_FAULT(b, BCU_FLT_INCEPT_SPIKE, spike_window(&b->incept_spike, spike),
+              (b->incept_spike.n > b->incept_spike.last) ? b->incept_spike.n : b->incept_spike.last);
 }
 
 /**
- * @brief Middle of the ram positions the heard channels of an actuator report.
+ * @brief Middle of the ram positions that the heard channels of an actuator report, without those
+ *        of channels that report themselves failed (their LVDT may be what failed).
  *
  * @llr LLR-BCU-LNK-010 mid_pos shall return the middle value of three positions, the mean of
  *      two, the position of one, and 0 for none.
@@ -434,16 +454,26 @@ static azos_s32 mid_pos(const azos_s32 v[BCU_MCE_CH], azos_u32 n)
  *      BCU_STS_ID_ACT + channel of the last), cleared after BCU_SEN_OK_FRAMES frames without one.
  * @llr LLR-BCU-LNK-012 A channel is heard while its age is below BCU_LINK_TIMEOUT_FRAMES. For
  *      each actuator: it is known when a channel is heard, driven by a lane when a heard channel
- *      has the flag BCU_STS_F_LANE, in backup when a heard channel has BCU_STS_F_BACKUP, and its
- *      position is mid_pos of the heard channels. The numbers of actuators known, driven by a
- *      lane and in backup, of channels heard and of channels heard with BCU_STS_F_SWITCH shall
- *      be counted, and the actuators in backup kept as a bit mask. BCU_FLT_LINK_NONE (detail: the
- *      actuator) shall be set while an actuator is not known and clear after BCU_SEN_OK_FRAMES
- *      frames with every actuator known.
+ *      has the flag BCU_STS_F_LANE, in backup when a heard channel has BCU_STS_F_BACKUP (engaged
+ *      in backup mode), latched when a heard channel has BCU_STS_F_LATCH (in backup mode, engaged
+ *      or standing by), and its position is mid_pos of the heard channels without the flag
+ *      BCU_STS_F_FAILED; with no such channel it has no position and keeps the last value. The
+ *      numbers of actuators known, driven by a lane, in backup, latched and with a position, of
+ *      channels heard and of channels heard with BCU_STS_F_SWITCH shall be counted, and the
+ *      latched actuators kept as a bit mask. BCU_FLT_LINK_NONE (detail: the actuator) shall be set
+ *      while an actuator is not known and clear after BCU_SEN_OK_FRAMES frames with every actuator
+ *      known.
  * @llr LLR-BCU-LNK-013 BCU_FLT_NO_CHANNEL (detail: the actuator) shall be reported when the
  *      unit has been engaged with an actuator not in backup for BCU_LINK_TIMEOUT_FRAMES frames in
  *      a row, and clear after BCU_SEN_OK_FRAMES frames without it.
- * @trace HLR-BCU-006, HLR-BCU-007, HLR-BCU-014
+ * @llr LLR-BCU-LNK-014 The echo age of a channel shall be cleared by a status frame taken whose
+ *      sequence number differs from the one of its last status frame taken, and grow by one frame
+ *      otherwise (saturating). A heard channel follows the unit while its echo age is below
+ *      BCU_LINK_TIMEOUT_FRAMES. An actuator with a heard channel that does not follow shall report
+ *      BCU_FLT_LINK_CHAN (detail: actuator x BCU_STS_ID_ACT + channel) when another heard channel
+ *      of it follows and BCU_FLT_LINK_ACT (detail: the actuator) when none does; each shall clear
+ *      after BCU_SEN_OK_FRAMES frames without it.
+ * @trace HLR-BCU-006, HLR-BCU-007, HLR-BCU-014, HLR-BCU-015, HLR-BCU-016, HLR-BCU-017
  */
 static void link_in(bcu_t *b)
 {
@@ -451,30 +481,43 @@ static void link_in(bcu_t *b)
     azos_bool crc_bad = AZOS_FALSE;
     azos_bool none = AZOS_FALSE;
     azos_bool no_chan = AZOS_FALSE;
+    azos_bool chan_deaf = AZOS_FALSE;
+    azos_bool act_deaf = AZOS_FALSE;
     azos_u32 crc_id = 0u;
     azos_u32 none_act = 0u;
     azos_u32 no_chan_act = 0u;
+    azos_u32 chan_id = 0u;
+    azos_u32 deaf_act = 0u;
     azos_u32 a;
     azos_u32 k;
 
     b->n_known = 0u;
     b->n_lane = 0u;
     b->n_backup = 0u;
+    b->n_latch = 0u;
+    b->n_pos = 0u;
     b->n_heard = 0u;
     b->n_switch = 0u;
     b->bk_mask = 0u;
     for (a = 0u; a < (azos_u32)BCU_ACTS; a++) {
         azos_s32 pos[BCU_MCE_CH];
         azos_u32 heard = 0u;
+        azos_u32 with_pos = 0u;
+        azos_u32 follow = 0u;
+        azos_u32 deaf_id = 0u;
         azos_bool lane = AZOS_FALSE;
         azos_bool backup = AZOS_FALSE;
+        azos_bool latch = AZOS_FALSE;
         for (k = 0u; k < BCU_MCE_CH; k++) {
             bcu_chan_t *c = &b->ch[a][k];
             azos_bool fresh = AZOS_FALSE;
+            azos_bool moved = AZOS_FALSE;
             if (io->rx_count[a][k] != c->seen) {
                 bcu_sts_frame_t s;
                 c->seen = io->rx_count[a][k];
                 if (bcu_link_sts_decode(io->rx[a][k], &s) && ((azos_u32)s.act == a) && ((azos_u32)s.ch == k)) {
+                    moved = (s.seq != c->echo);
+                    c->echo = s.seq;
                     c->flags = s.flags;
                     c->pos = s.pos;
                     fresh = AZOS_TRUE;
@@ -490,19 +533,38 @@ static void link_in(bcu_t *b)
             } else {
                 /* saturated */
             }
+            if (moved) {
+                c->echo_age = 0u;
+            } else if (c->echo_age < AZOS_U8_MAX) {
+                c->echo_age++;
+            } else {
+                /* saturated */
+            }
             if ((azos_u32)c->age < BCU_LINK_TIMEOUT_FRAMES) {
-                pos[heard] = (azos_s32)c->pos;
                 heard++;
+                if (((azos_u32)c->flags & BCU_STS_F_FAILED) == 0u) {
+                    pos[with_pos] = (azos_s32)c->pos;
+                    with_pos++;
+                }
                 lane = lane || (((azos_u32)c->flags & BCU_STS_F_LANE) != 0u);
                 backup = backup || (((azos_u32)c->flags & BCU_STS_F_BACKUP) != 0u);
+                latch = latch || (((azos_u32)c->flags & BCU_STS_F_LATCH) != 0u);
                 b->n_heard++;
                 if (((azos_u32)c->flags & BCU_STS_F_SWITCH) != 0u) {
                     b->n_switch++;
                 }
+                if ((azos_u32)c->echo_age < BCU_LINK_TIMEOUT_FRAMES) {
+                    follow++;
+                } else {
+                    deaf_id = (a * BCU_STS_ID_ACT) + k;
+                }
             }
         }
         b->act_known[a] = (heard > 0u);
-        b->act_pos[a] = mid_pos(pos, heard);
+        if (with_pos > 0u) {
+            b->act_pos[a] = mid_pos(pos, with_pos);
+            b->n_pos++;
+        }
         if (heard > 0u) {
             b->n_known++;
         } else {
@@ -512,18 +574,32 @@ static void link_in(bcu_t *b)
         if (lane) {
             b->n_lane++;
         }
+        if (latch) {
+            b->n_latch++;
+            b->bk_mask = (azos_u8)((azos_u32)b->bk_mask | ((azos_u32)1u << a));
+        }
         if (backup) {
             b->n_backup++;
-            b->bk_mask = (azos_u8)((azos_u32)b->bk_mask | ((azos_u32)1u << a));
         } else {
             no_chan = AZOS_TRUE;
             no_chan_act = a;
+        }
+        if ((heard > 0u) && (follow == 0u)) {
+            act_deaf = AZOS_TRUE;
+            deaf_act = a;
+        } else if (follow < heard) {
+            chan_deaf = AZOS_TRUE;
+            chan_id = deaf_id;
+        } else {
+            /* every heard channel follows */
         }
     }
     BCU_REPORT(b, BCU_FLT_LINK_CRC, crc_bad, BCU_LINK_BAD_FRAMES, crc_id);
     BCU_REPORT(b, BCU_FLT_LINK_NONE, none, 1u, none_act);
     BCU_REPORT(b, BCU_FLT_NO_CHANNEL, (b->state == (azos_u8)BCU_ST_ENGAGED) && no_chan, BCU_LINK_TIMEOUT_FRAMES,
                no_chan_act);
+    BCU_REPORT(b, BCU_FLT_LINK_CHAN, chan_deaf, 1u, chan_id);
+    BCU_REPORT(b, BCU_FLT_LINK_ACT, act_deaf, 1u, deaf_act);
 }
 
 /**
@@ -601,6 +677,15 @@ static azos_u32 first_act(azos_u32 mask)
  *      switch is open and the reset discrete has been closed for BCU_RESET_FRAMES frames after it
  *      was seen open while engaged; it shall then disarm, report BCU_FLT_RESET for one frame and
  *      send the reset flag in its command frames for BCU_RESET_SEND_FRAMES frames.
+ * @llr LLR-BCU-ENG-010 In standby, in a frame in which it does not engage, the unit shall send the
+ *      reset flag for BCU_RESET_SEND_FRAMES frames again and report BCU_FLT_RESET for one frame
+ *      when its debounced weight on wheels says on the ground, the guarded switch is open and the
+ *      reset discrete has been closed for BCU_RESET_FRAMES frames after it was seen open since the
+ *      start or the last reset; it shall stay armed as it is.
+ * @llr LLR-BCU-ENG-011 An engagement while the engagement may still be taken back
+ *      (LLR-BCU-ENG-007), by the guarded switch or by taking it back, shall ask for the trims to be
+ *      set to the measured positions (LLR-BCU-LAW-005), and shall be recorded as taken back
+ *      (BCU_FLT_ENGAGE_RESUME) when every actuator is latched in backup mode in that frame.
  * @llr LLR-BCU-ENG-005 BCU_FLT_SWITCH shall be reported when for BCU_SWITCH_DIS_FRAMES frames in a
  *      row the unit's switch discrete is closed and no heard MCE channel reports the switch closed
  *      (detail 1), or the discrete is open and a heard channel reports it closed (detail 2), with a
@@ -609,14 +694,14 @@ static azos_u32 first_act(azos_u32 mask)
  *      for BCU_RESET_STUCK_FRAMES frames without a break.
  * @llr LLR-BCU-ENG-007 In standby, while no engagement or reset has happened since bcu_init and
  *      for at most BCU_RESUME_FRAMES frames after it, the unit shall engage again when every
- *      actuator is known and in backup mode and none has been driven by a lane for
- *      BCU_ENGAGE_FRAMES frames (BCU_FLT_ENGAGE_RESUME, detail: the frame), and shall set its trims
- *      to the measured positions in that frame (LLR-BCU-LAW-005).
- * @llr LLR-BCU-ENG-009 In standby, once the reset flag is no longer sent, BCU_FLT_HANDBACK
+ *      actuator is known and latched in backup mode (LLR-BCU-LNK-012) and none has been driven by
+ *      a lane for BCU_RESUME_CONFIRM_FRAMES frames in a row (BCU_FLT_ENGAGE_RESUME, detail: the
+ *      frame).
+ * @llr LLR-BCU-ENG-009 In standby, while the reset flag is not sent, BCU_FLT_HANDBACK
  *      (detail: the lowest such actuator) shall be reported when a heard channel has reported
- *      backup mode for BCU_HANDBACK_FRAMES frames in a row, and clear after BCU_SEN_OK_FRAMES
- *      frames without it.
- * @trace HLR-BCU-007, HLR-BCU-008, HLR-BCU-009, HLR-BCU-013, HLR-BCU-015, HLR-BCU-016
+ *      itself latched in backup mode for BCU_HANDBACK_FRAMES frames in a row, and clear after
+ *      BCU_SEN_OK_FRAMES frames without it.
+ * @trace HLR-BCU-007, HLR-BCU-008, HLR-BCU-009, HLR-BCU-010, HLR-BCU-013, HLR-BCU-015, HLR-BCU-016
  */
 static void engage(bcu_t *b)
 {
@@ -631,7 +716,7 @@ static void engage(bcu_t *b)
     BCU_REPORT(b, BCU_FLT_SWITCH, (b->n_heard > 0u) && (sw != sw_mce), BCU_SWITCH_DIS_FRAMES, sw ? 1u : BCU_PAIR);
     count(&b->arm_count, (azos_u32)b->n_lane == (azos_u32)BCU_ACTS);
     count(&b->lost_count, none_driven);
-    count(&b->resume_count, none_driven && ((azos_u32)b->n_backup == (azos_u32)BCU_ACTS));
+    count(&b->resume_count, none_driven && ((azos_u32)b->n_latch == (azos_u32)BCU_ACTS));
     count(&b->switch_count, sw);
     count(&b->reset_held, rst);
     BCU_FAULT(b, BCU_FLT_RESET_STUCK, (azos_u32)b->reset_held >= BCU_RESET_STUCK_FRAMES, 0u);
@@ -644,42 +729,52 @@ static void engage(bcu_t *b)
     if (b->reset_send > 0u) {
         b->reset_send--;
     }
+    if (!rst) {
+        b->reset_open_seen = AZOS_TRUE;
+    }
+    count(&b->reset_count, wow && !sw && rst && b->reset_open_seen);
     if (b->state == (azos_u8)BCU_ST_STANDBY) {
         b->engaged_frames = 0u;
-        b->reset_open_seen = AZOS_FALSE;
         if ((azos_u32)b->switch_count >= BCU_SWITCH_FRAMES) {
             b->state = (azos_u8)BCU_ST_ENGAGED;
             b->by_pilot = AZOS_TRUE;
         } else if (b->armed && !wow && ((azos_u32)b->lost_count >= BCU_ENGAGE_FRAMES)) {
             b->state = (azos_u8)BCU_ST_ENGAGED;
             b->by_pilot = AZOS_FALSE;
-        } else if (b->resume_ok && ((azos_u32)b->resume_count >= BCU_ENGAGE_FRAMES)) {
+        } else if (b->resume_ok && ((azos_u32)b->resume_count >= BCU_RESUME_CONFIRM_FRAMES)) {
             b->state = (azos_u8)BCU_ST_ENGAGED;
             b->by_pilot = AZOS_FALSE;
-            b->resumed = AZOS_TRUE;
-            b->snap_trim = AZOS_TRUE;
+        } else if ((azos_u32)b->reset_count >= BCU_RESET_FRAMES) {
+            /* a channel that missed the reset flag is freed by pressing BACKUP RESET again */
+            b->reset_send = (azos_u16)BCU_RESET_SEND_FRAMES;
+            did_reset = AZOS_TRUE;
         } else {
             /* standing by */
         }
-        b->reset_count = 0u;
+        if (b->state == (azos_u8)BCU_ST_ENGAGED) {
+            /* in its first second the unit has no trim of its own: it takes the rams where they are */
+            b->resumed = b->resume_ok && ((azos_u32)b->n_latch == (azos_u32)BCU_ACTS);
+            b->snap_trim = b->snap_trim || b->resume_ok;
+            b->reset_open_seen = AZOS_FALSE;
+            b->reset_count = 0u;
+        }
     } else {
         if (b->engaged_frames < AZOS_U16_MAX) {
             b->engaged_frames++;
         }
-        if (!rst) {
-            b->reset_open_seen = AZOS_TRUE;
-        }
-        count(&b->reset_count, wow && !sw && rst && b->reset_open_seen);
         if ((azos_u32)b->reset_count >= BCU_RESET_FRAMES) {
             b->state = (azos_u8)BCU_ST_STANDBY;
             b->armed = AZOS_FALSE;
             b->resumed = AZOS_FALSE;
             b->arm_count = 0u;
             b->lost_count = 0u;
-            b->reset_count = 0u;
             b->reset_send = (azos_u16)BCU_RESET_SEND_FRAMES;
             did_reset = AZOS_TRUE;
         }
+    }
+    if (did_reset) {
+        b->reset_count = 0u;
+        b->reset_open_seen = AZOS_FALSE;
     }
     if ((b->state == (azos_u8)BCU_ST_ENGAGED) || did_reset) {
         b->resume_ok = AZOS_FALSE;
@@ -697,22 +792,24 @@ static void engage(bcu_t *b)
 /**
  * @brief The law around its trim, and the trim itself.
  *
- * @llr LLR-BCU-LAW-005 In standby, with every actuator known, each trim shall follow the
- *      difference between the axis that gives the measured ram positions (bcu_unmix) and the
- *      axis of the law (bcu_law): it shall move by 1 / BCU_TRIM_DIV of its error per frame. In the
- *      frame of an engagement taken back after a restart (LLR-BCU-ENG-007) each trim shall be set
- *      to that whole difference. With an actuator not known, and otherwise while engaged, the
- *      trims shall stay as they are.
+ * @llr LLR-BCU-LAW-005 In standby, with the position of every actuator known (LLR-BCU-LNK-012),
+ *      each trim shall follow the difference between the axis that gives the measured ram
+ *      positions (bcu_unmix) and the axis of the law (bcu_law): it shall move by 1 / BCU_TRIM_DIV
+ *      of its error per frame. When the trims are asked to be set (at the start, LLR-BCU-INI-001;
+ *      at an engagement in the first second, LLR-BCU-ENG-011), each trim shall be set to that whole
+ *      difference in the first frame, in standby or engaged, in which the position of every
+ *      actuator is known, once. With a position not known, and otherwise while engaged, the trims
+ *      shall stay as they are.
  * @llr LLR-BCU-LAW-006 The axis commands shall be the axes of the law plus their trims, and the
  *      servo commands their mix (bcu_mix).
- * @trace HLR-BCU-004, HLR-BCU-005, HLR-BCU-010
+ * @trace HLR-BCU-004, HLR-BCU-005, HLR-BCU-010, HLR-BCU-016
  */
 static void law(bcu_t *b)
 {
     azos_s32 ax[BCU_AXES];
     azos_u32 i;
     bcu_law(b->stick, b->rate, ax);
-    if (((b->state == (azos_u8)BCU_ST_STANDBY) || b->snap_trim) && ((azos_u32)b->n_known == (azos_u32)BCU_ACTS)) {
+    if (((b->state == (azos_u8)BCU_ST_STANDBY) || b->snap_trim) && ((azos_u32)b->n_pos == (azos_u32)BCU_ACTS)) {
         azos_s32 meas[BCU_AXES];
         bcu_unmix(b->act_pos, meas);
         for (i = 0u; i < (azos_u32)BCU_AXES; i++) {
@@ -723,8 +820,8 @@ static void law(bcu_t *b)
                 b->trim[i] += (target - b->trim[i]) / BCU_TRIM_DIV;
             }
         }
+        b->snap_trim = AZOS_FALSE;
     }
-    b->snap_trim = AZOS_FALSE;
     for (i = 0u; i < (azos_u32)BCU_AXES; i++) {
         b->axis[i] = ax[i] + (b->trim[i] / BCU_TRIM_ONE);
     }
@@ -739,8 +836,13 @@ static void law(bcu_t *b)
  *      engaged and the flag BCU_CMD_F_RESET while the reset is being sent, and count it.
  * @llr LLR-BCU-OUT-002 The discrete output BCU_DOUT_ENGAGED shall be set while engaged; the
  *      discrete output BCU_DOUT_FAULT and the flag BCU_CMD_F_FAULT of the command frame while any
- *      fault other than the engagement and reset records and BCU_FLT_RESET_STUCK is active.
- * @trace HLR-BCU-006, HLR-BCU-012
+ *      fault other than the engagement and reset records, BCU_FLT_RESET_STUCK and the maintenance
+ *      records BCU_FLT_LINK_CHAN and BCU_FLT_RESTART is active.
+ * @llr LLR-BCU-OUT-003 Every frame the unit shall write the restarts its watchdog may make in all
+ *      since power-up: BCU_RESTARTS_ENGAGED while it is engaged, or while the engagement may still
+ *      be taken back (LLR-BCU-ENG-007) and an actuator is latched in backup mode;
+ *      BCU_RESTARTS_STANDBY otherwise.
+ * @trace HLR-BCU-006, HLR-BCU-012, HLR-BCU-017, HLR-BCU-018
  */
 static void outputs(bcu_t *b)
 {
@@ -749,7 +851,9 @@ static void outputs(bcu_t *b)
     azos_u32 flags = 0u;
     azos_u32 quiet = ((azos_u32)1u << BCU_FLT_ENGAGE_AUTO) | ((azos_u32)1u << BCU_FLT_ENGAGE_PILOT) |
                      ((azos_u32)1u << BCU_FLT_ENGAGE_RESUME) | ((azos_u32)1u << BCU_FLT_RESET) |
-                     ((azos_u32)1u << BCU_FLT_RESET_STUCK);
+                     ((azos_u32)1u << BCU_FLT_RESET_STUCK) | ((azos_u32)1u << BCU_FLT_LINK_CHAN) |
+                     ((azos_u32)1u << BCU_FLT_RESTART);
+    azos_bool flying = (b->state == (azos_u8)BCU_ST_ENGAGED) || (b->resume_ok && (b->bk_mask != 0u));
     azos_u32 dout = 0u;
     azos_u32 a;
     if (b->state == (azos_u8)BCU_ST_ENGAGED) {
@@ -772,21 +876,87 @@ static void outputs(bcu_t *b)
     bcu_link_cmd_encode(&c, io->tx);
     io->tx_count++;
     io->dout = (azos_u8)dout;
+    io->wdg_budget = (azos_u8)(flying ? BCU_RESTARTS_ENGAGED : BCU_RESTARTS_STANDBY);
+}
+
+/** The unit's table of the known-answer test. */
+static const bcu_kat_t k_kat = {
+    { BCU_KAT_STICK_COLL, BCU_KAT_STICK_LON, BCU_KAT_STICK_LAT, BCU_KAT_STICK_PED },
+    { BCU_KAT_RATE_P, BCU_KAT_RATE_Q, BCU_KAT_RATE_R },
+    { BCU_KAT_LAW_COLL, BCU_KAT_LAW_LON, BCU_KAT_LAW_LAT, BCU_KAT_LAW_PED },
+    { BCU_KAT_MIX_FWD, BCU_KAT_MIX_LEFT, BCU_KAT_MIX_RIGHT, BCU_KAT_MIX_TAIL },
+    { BCU_KAT_UNMIX_COLL, BCU_KAT_UNMIX_LON, BCU_KAT_UNMIX_LAT, BCU_KAT_UNMIX_PED }
+};
+
+/**
+ * @brief Known-answer test of the unit's arithmetic.
+ *
+ * @llr LLR-BCU-BIT-001 bcu_kat shall compute bcu_law of the table's inceptor and gyro counts,
+ *      bcu_mix of that result and bcu_unmix of the mixed servos, and return true only when every
+ *      axis of the law, every servo and every axis of the inverse equals the table's answer. A
+ *      NULL table shall return false.
+ * @trace HLR-BCU-018
+ */
+azos_bool bcu_kat(const bcu_kat_t *t)
+{
+    azos_bool pass = (t != NULL);
+    if (pass) {
+        azos_s32 ax[BCU_AXES];
+        azos_s32 back[BCU_AXES];
+        azos_s32 sv[BCU_ACTS];
+        azos_s16 servo[BCU_ACTS];
+        azos_u32 i;
+        bcu_law(t->stick, t->rate, ax);
+        bcu_mix(ax, servo);
+        for (i = 0u; i < (azos_u32)BCU_ACTS; i++) {
+            sv[i] = (azos_s32)servo[i];
+        }
+        bcu_unmix(sv, back);
+        for (i = 0u; i < (azos_u32)BCU_AXES; i++) {
+            pass = pass && (ax[i] == t->law[i]) && (back[i] == t->unmix[i]);
+        }
+        for (i = 0u; i < (azos_u32)BCU_ACTS; i++) {
+            pass = pass && (sv[i] == t->mix[i]);
+        }
+    }
+    return pass;
+}
+
+/**
+ * @brief The frame clock against the watchdog's oscillator, and the record of a restart.
+ *
+ * @llr LLR-BCU-BIT-002 Every frame the count of the watchdog's oscillator since the last frame
+ *      (16 bits, wrapping) shall be compared with BCU_OSC_PER_FRAME: a difference beyond
+ *      BCU_OSC_TOL in BCU_SEN_BAD_FRAMES frames in a row shall report BCU_FLT_CLOCK (detail: the
+ *      count), cleared after BCU_SEN_OK_FRAMES frames within it. BCU_FLT_RESTART (detail: the
+ *      count) shall be set while the watchdog's restart count is not 0.
+ * @trace HLR-BCU-018
+ */
+static void self_test(bcu_t *b)
+{
+    const bcu_io_t *io = b->io;
+    azos_u32 d = (azos_u32)(azos_u16)(io->osc - b->osc_prev);
+    azos_bool off = ((d + BCU_OSC_TOL) < BCU_OSC_PER_FRAME) || (d > (BCU_OSC_PER_FRAME + BCU_OSC_TOL));
+    b->osc_prev = io->osc;
+    BCU_REPORT(b, BCU_FLT_CLOCK, off, BCU_SEN_BAD_FRAMES, d);
+    BCU_FAULT(b, BCU_FLT_RESTART, io->restarts != 0u, io->restarts);
 }
 
 /**
  * @brief Start the unit.
  *
  * @llr LLR-BCU-INI-001 bcu_init shall clear the unit's data, keep the device registers, start in
- *      standby, not armed, with trims of zero (the axes are those of the inceptors alone until
- *      the trims have followed), and take the present sample counters of the sensors. A NULL
- *      register argument shall leave the unit without registers, so that bcu_step reports it.
+ *      standby, not armed, with trims of zero and the request to set them to the measured
+ *      positions (the axes are those of the inceptors alone until every position is known,
+ *      LLR-BCU-LAW-005), with its own table of the known-answer test, and take the present sample
+ *      counters of the sensors and the present count of the watchdog's oscillator. A NULL register
+ *      argument shall leave the unit without registers, so that bcu_step reports it.
  * @llr LLR-BCU-INI-002 bcu_init shall start the unit on the ground (weight on wheels), with the
  *      gyro set failed until it is confirmed (LLR-BCU-SEN-004), every MCE channel not heard and its
  *      present frame counter taken as seen, each present inceptor position in range taken as the
  *      position used (the first samples are not held as jumps), and the engagement allowed to be
  *      taken back (LLR-BCU-ENG-007).
- * @trace HLR-BCU-001, HLR-BCU-010, HLR-BCU-013, HLR-BCU-014, HLR-BCU-016
+ * @trace HLR-BCU-001, HLR-BCU-010, HLR-BCU-013, HLR-BCU-014, HLR-BCU-016, HLR-BCU-018
  */
 void bcu_init(bcu_t *b, bcu_io_t *io)
 {
@@ -801,12 +971,15 @@ void bcu_init(bcu_t *b, bcu_io_t *io)
         b->wow = AZOS_TRUE;
         b->gyro_fail.on = AZOS_TRUE;
         b->resume_ok = AZOS_TRUE;
+        b->snap_trim = AZOS_TRUE;
+        b->kat = &k_kat;
         for (i = 0u; i < ((azos_u32)BCU_ACTS * BCU_MCE_CH); i++) {
             b->ch[i / BCU_MCE_CH][i % BCU_MCE_CH].age = (azos_u8)BCU_LINK_TIMEOUT_FRAMES;
         }
         if (io != NULL) {
             b->gyro_seq = io->gyro_seq;
             b->incept_seq = io->incept_seq;
+            b->osc_prev = io->osc;
             for (i = 0u; i < ((azos_u32)BCU_ACTS * BCU_MCE_CH); i++) {
                 b->ch[i / BCU_MCE_CH][i % BCU_MCE_CH].seen = io->rx_count[i / BCU_MCE_CH][i % BCU_MCE_CH];
             }
@@ -824,11 +997,15 @@ void bcu_init(bcu_t *b, bcu_io_t *io)
 /**
  * @brief One frame of the unit.
  *
- * @llr LLR-BCU-STP-001 bcu_step shall count the frame, toggle the watchdog output, then read the
- *      sensors, read the backup link, decide the engagement, compute the law and write the
- *      outputs, in this order. Without device registers it shall report BCU_FLT_PARAM and do
- *      nothing else; a NULL unit shall do nothing.
- * @trace HLR-BCU-001, HLR-BCU-002
+ * @llr LLR-BCU-STP-001 bcu_step shall count the frame, run the known-answer test, toggle the
+ *      watchdog output, check the frame clock, then read the sensors, read the backup link, decide
+ *      the engagement, compute the law and write the outputs, in this order. Without device
+ *      registers it shall report BCU_FLT_PARAM and do nothing else; a NULL unit shall do nothing.
+ * @llr LLR-BCU-BIT-003 When the known-answer test (LLR-BCU-BIT-001) of the unit's table fails,
+ *      bcu_step shall report BCU_FLT_SELFTEST, write the discrete outputs as BCU_DOUT_FAULT alone
+ *      and stop: in that frame and in every frame until bcu_init it shall not toggle the watchdog
+ *      output, not write a command frame and not change the restarts allowed.
+ * @trace HLR-BCU-001, HLR-BCU-002, HLR-BCU-018
  */
 void bcu_step(bcu_t *b)
 {
@@ -836,8 +1013,15 @@ void bcu_step(bcu_t *b)
         b->frame++;
         if (b->io == NULL) {
             BCU_FAULT(b, BCU_FLT_PARAM, AZOS_TRUE, 0u);
+        } else if (b->halted) {
+            /* stopped: the watchdog restarts the unit, or leaves it stopped (LLR-BCU-OUT-003) */
+        } else if (!bcu_kat(b->kat)) {
+            b->halted = AZOS_TRUE;
+            BCU_FAULT(b, BCU_FLT_SELFTEST, AZOS_TRUE, 0u);
+            b->io->dout = (azos_u8)BCU_DOUT_FAULT;
         } else {
             b->io->wdg = (azos_u8)(b->io->wdg ^ 1u);
+            self_test(b);
             gyros(b);
             inceptors(b);
             link_in(b);

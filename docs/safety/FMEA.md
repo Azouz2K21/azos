@@ -80,20 +80,27 @@ code is in [fault-catalogue.md](../design/fault-catalogue.md).
 
 | ID | Item | Failure mode | Local effect | Effect on the system and the aircraft | Detection and alert | Compensation | Class | Test |
 |---|---|---|---|---|---|---|---|---|
-| B1 | Unit processor | Halts | No command frames | None while the lanes fly; no backup | MCE channels: link not heard; BACKUP FCS FAIL after 1 s | Watchdog restart; lanes | MIN | backup: failures of the unit, no take-over from healthy lanes, BACKUP FCS FAIL |
+| B1 | Unit processor | Halts | No command frames | None while the lanes fly; no backup | MCE channels: link not heard; BACKUP FCS FAIL after 1 s | Watchdog: one restart while standing by, three while engaged, then left stopped (B15, B16); lanes | MIN | backup: failures of the unit, no take-over from healthy lanes, BACKUP FCS FAIL |
 | B2 | Unit | **Sends engaged frames with wrong commands** | Every channel receives them | **None: no channel follows while a lane drives its actuator and the switch is open** | Channels report "not available"; BACKUP FCS FAIL | Arbitration in the MCE | MIN | the same; `t_mce_backup` (unit) |
 | B3 | Unit gyros | Stale, out of range, failed | Rates taken as zero | Standing by: announced. Engaged: no rate damping, the stick still flies the aircraft | Unit fault flag; BACKUP FCS FAIL | - | MIN standing by; HAZ engaged (the scripted pilot lands from the hover with three times the inceptor travel) | the same (landing from the hover without rate damping) |
 | B4 | Unit inceptor sensors | Converter stops or a value out of range | Last valid position held | Standing by: announced. Engaged: that axis no longer follows the pilot | Unit fault flag; BACKUP FCS FAIL | - | MIN standing by; **CAT engaged** | the same (standing by only) |
 | B5 | Unit power (essential bus) | Lost | Unit off | As B1, with lane C (E5) | BACKUP FCS FAIL, ESS BUS OFF | Two lanes | MAJ | backup: power interrupts, essential bus lost, battery only |
-| B6 | Unit power | Interrupt up to 200 ms / longer | Rides through / restarts | Armed again 1 s after the restart; its trim follows with a time constant of 2.6 s | BACKUP FCS FAIL while off | Hold-up | MIN | the same |
+| B6 | Unit power | Interrupt up to 200 ms / longer | Rides through / restarts | Armed again 1 s after the restart; its trims are set to the rams in its first frame (an engagement 1.5 s later: step 0.012 in the hover, 0.006 in the cruise) | BACKUP FCS FAIL while off | Hold-up | MIN | the same |
 | B7 | Guarded switch, pole to the unit | Shorted closed | The unit engages and sends engaged frames | None: the channels do not see their pole closed and their lanes drive them | BCU_FLT_SWITCH; BACKUP FCS FAIL | Two poles | MIN | `t_switch_monitor` (`test_bcu.c`), `t_mce_backup` (`test_act.c`) |
 | B8 | Guarded switch, pole to the MCE | Shorted closed | The channels would follow an engaged unit at once | None until the unit engages; then no delay protection | BCU_FLT_SWITCH; BACKUP FCS FAIL | Two poles | MIN (latent part of SFC-12) | `t_switch_monitor` |
 | B9 | Guarded switch | Open circuit (both poles) | Pilot cannot select the backup | None; the automatic engagement is not affected | **Not detected** | Pre-flight test | MAJ (latent) | - |
 | B10 | Unit weight-on-wheels discrete | Stuck at "ground" | The unit will not engage by itself in flight | None; the guarded switch still engages it | **Not detected** | Pre-flight test | MAJ (latent) | `t_engage_auto` (no automatic engagement with the discrete at "ground") |
 | B11 | Unit weight-on-wheels discrete | Stuck at "air" | The unit engages when the lanes are switched off on the ground; the reset is refused | Nuisance on the ground | BACKUP FCS on the ground | Maintenance | MIN | `t_engage_pilot_and_reset` (no reset in the air) |
-| B12 | Backup link, one channel | Open or corrupted | That channel is not heard, or refuses frames (CRC) | Standing by: none. Engaged: that channel stands by, two channels drive | BCU_FLT_LINK_CRC; channel not heard | 2 of 3 channels | MIN | `t_link_in`, `t_mce_backup` |
-| B13 | Backup link, all channels of one actuator | Open | The unit cannot see or drive that actuator | No automatic engagement (the unit does not know the state of the primary system) | BCU_FLT_LINK_NONE; BACKUP FCS FAIL | Lanes | MIN while the lanes fly | `t_link_in`, `t_engage_auto` |
+| B12 | Backup link, one channel, status direction | Open or corrupted | That channel is not heard, or refuses frames (CRC) | Standing by: none. Engaged: that channel stands by, two channels drive | BCU_FLT_LINK_CRC; channel not heard | 2 of 3 channels | MIN | `t_link_in`, `t_mce_backup` |
+| B13 | Backup link, all channels of one actuator, status direction | Open | The unit cannot see or drive that actuator | No automatic engagement (the unit does not know the state of the primary system) | BCU_FLT_LINK_NONE; BACKUP FCS FAIL | Lanes | MIN while the lanes fly | `t_link_in`, `t_engage_auto` |
 | B14 | Unit software | Error | Any | Standing by: at worst B2. Engaged: SFC-12 | Development assurance (level A), small size | - | CAT when engaged | all backup cases |
+| B15 | Unit | **Restarts while engaged** (its watchdog after an upset or a failed self-test; a power interrupt) | No command frames for 136 ms; every MCE channel stays latched in backup mode and stands by | Nothing drives the actuators for 111 ms and the rams drift under load (tail 0.044 of the half stroke in the hover, 0.020 in the cruise). The unit takes them back where they are: no step (0.002). The drift stays in its trim: hands off, the heading moves about 10 deg in 3 s in the hover (0.7 deg in the cruise) with 1.2 deg of attitude, until the pilot corrects with the pedals. This is already beyond the first failure: the backup flies because the lanes are lost or were switched away from | BACKUP FCS is given again (MASTER WARNING, voice); BCU ENGAGE RESUME, BCU RESTART | The engagement is latched in the MCE and taken back (HLR-BCU-016); the pilot | HAZ | backup: the unit restarts while engaged, by itself and by the switch, hover and cruise; `t_real_restart_auto`, `t_real_restart_switch` |
+| B16 | Unit processor | Computes wrongly (the known-answer test fails) | The unit stops itself: no frame, fault output, watchdog not toggled | Standing by: restarted once; a second failure leaves it stopped, no backup. Engaged: up to three restarts, each of which must pass the test before a frame is sent (B15 when it passes); with a hard fault it is stopped for good after 361 ms, every channel latched in backup mode and standing by: **nothing drives the actuators, and the lanes cannot take them. The end of the redundancy** | BCU SELFTEST; a stopped unit is not heard: BACKUP FCS FAIL after 1 s when a lane is alive | Restart, bounded; the lanes when alive | MIN standing by; **CAT engaged with a hard fault** | `t_self_test`; backup: self-test, one restart in standby and three engaged, then stopped |
+| B17 | Unit frame timer | More than 10 % fast or slow | Confirmation times and the trim follow-up change with it; the damping gains do not | Standing by: announced. Engaged: flies on (a timer that stops is B1) | BCU CLOCK on the fault output; BACKUP FCS FAIL | - | MIN | the same |
+| B18 | Backup link, one channel, command direction | Open (the channel still answers) | That channel takes no frame of the unit | Standing by: none. Engaged: that channel does not follow, two channels drive | Unit: BCU LINK CHANNEL, a maintenance record. Lanes: **BACKUP FCS DEGR**, advisory, naming the channel (on the ground: no take-off) | 2 of 3 channels | MIN | `t_link_follow`, `t_real_link_open`, `t_act_backup_view`; backup: link open to one channel (BACKUP FCS DEGR) and to an actuator (BACKUP FCS FAIL) |
+| B19 | Backup link, all channels of one actuator, command direction | Open (every channel still answers: B13 does not see it) | The unit cannot move that actuator | None while the lanes fly; no backup. Engaged: that actuator does not follow (BCU NO CHANNEL) | Unit: BCU LINK ACTUATOR on the fault output. Lanes, by themselves: no channel they know of on that actuator hears the unit. BACKUP FCS FAIL after 1 s | Lanes | MIN while the lanes fly; **CAT engaged** | the same |
+| B20 | MCE channel, status to the unit | **Says "driven by my lane" when it is not** (it repeats an old status frame, or the flag is stuck) | The unit takes that actuator as driven by a lane | Hidden. When the lanes are lost the unit does not engage by itself; the guarded switch engages it and every channel follows (IR-MCE-02) | A repeated frame: BCU LINK CHANNEL, a maintenance record only (the lanes see nothing: the channel itself hears the unit). A stuck flag in live frames: **not detected** | Guarded switch | MAJ (latent). **Open** (review R1, question 4): a fix is proposed in backup-fcs.md section 9; the MCE's own FMEA must give the rate | `t_link_follow` (the behaviour as it stands) |
+| B21 | MCE channel | Reports itself failed, its ram position wrong (its LVDT) | The unit does not use the position of a failed channel | None: the middle or the mean of the others; with every heard channel of an actuator failed the trims wait | Failed flag of the status frame | Other channels | MIN | `t_failed_channel` |
 
 ## 6 Lane monitors
 
@@ -116,17 +123,18 @@ with the lane's engage relay.
 
 ## 7 Summary
 
-- 70 failure modes. Single failures with a catastrophic effect: **A5** (ram jam: mechanical,
+- 77 failure modes. Single failures with a catastrophic effect: **A5** (ram jam: mechanical,
   outside this assessment), **A8** (both hydraulic systems: two failures, listed for
   completeness), **A10** (common MCE firmware) and **L8b near the ground** (a common wrong
   command inside the band of the lane monitors: a drift or a frozen command). L8a (outside the
   band, now from the reference runaway of 0.05/s up) is cut off without the pilot; from 0.2/s the
   backup has the actuators within 0.55 s with at most 1.9 deg of upset, and the scripted pilot
   recovers every case of the runaway table, in the cruise, the hover and on the approach.
-  B4 and B14 are catastrophic only once the backup is engaged, that is after the loss of the
-  three lanes.
+  B4, B14, B16 and B19 are catastrophic only once the backup is engaged, that is after the loss
+  of the three lanes; B19 is announced before that day (BACKUP FCS FAIL), B16 cannot be.
 - Failures that stay hidden: **B9** and **B10** (the guarded switch open, the unit's
-  weight-on-wheels discrete stuck). Both need a pre-flight test, which is not built. **M7** (a
+  weight-on-wheels discrete stuck), and **B20** (an MCE channel that says "driven by my lane"
+  when it is not: open). B9 and B10 need a pre-flight test, which is not built. **M7** (a
   monitor's relay welded) is hidden for one flight at most: the monitor tests its relay at every
   start on the ground.
 - Every other row is detected, announced, and shown by a test.
