@@ -2229,6 +2229,9 @@ static const prm_row_t k_param_rows[] = {
     { "AZOS_PORT_HOST_STACK_MARGIN", (double)(AZOS_PORT_HOST_STACK_MARGIN), 256.0, 0.0, 4096.0, 0 },
     { "AZOS_PORT_HOST_STACK_PATTERN", (double)(AZOS_PORT_HOST_STACK_PATTERN), 2781043260.0, 0.0, 4294967295.0, 0 },
     { "AZOS_PORT_HOST_STACK_WORD", (double)(AZOS_PORT_HOST_STACK_WORD), 4.0, 4.0, 4.0, 0 },
+    { "AZOS_PORT_HOST_STACK_PAIR_BYTES", (double)(AZOS_PORT_HOST_STACK_PAIR_BYTES), 8.0, 8.0, 8.0, 0 },
+    { "AZOS_PORT_HOST_STACK_PAIR", (double)(AZOS_PORT_HOST_STACK_PAIR), 11944489853242268220.0, 0.0, 18446744073709551615.0, 0 },
+    { "AZOS_PORT_HOST_STACK_GROUP_BYTES", (double)(AZOS_PORT_HOST_STACK_GROUP_BYTES), 32.0, 32.0, 32.0, 0 },
     { "ACT_SUBSTEPS", (double)(ACT_SUBSTEPS), 8.0, -2147483648.0, 2147483647.0, 0 },
     { "ACT_EPS", (double)(ACT_EPS), 1e-09, -1.0e308, 1.0e308, 2 },
     { "ACT_GAUSS_N", (double)(ACT_GAUSS_N), 4.0, -2147483648.0, 2147483647.0, 0 },
@@ -4520,6 +4523,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4429u
+#define PRM_ROWS 4432u
 
 #endif /* PARAMS_TABLE_H */

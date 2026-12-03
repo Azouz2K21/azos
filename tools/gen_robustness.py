@@ -63,6 +63,7 @@ LLR_TAG = re.compile(r"@llr\s+(LLR-[A-Z0-9-]+)\s*(.*)$")
 TEST_FN = re.compile(r"^static\s+void\s+([A-Za-z_]\w*)\s*\(\s*void\s*\)", re.M)
 FRAMES_MACRO = re.compile(r"^FCS_(HALF_)?FRAMES\(\s*([A-Za-z0-9_]+?)u?\s*\)$")
 TIME_UNIT = re.compile(r"frame|tick|cycle|sample|count|^s$|^ms$|^us$|second|minute", re.I)
+WORD = re.compile(r"\w+")
 
 
 class Item(object):
@@ -144,10 +145,35 @@ def load_tests():
     return out
 
 
+class Uses(object):
+    """Which texts of a {key: text} use a name as a whole word (the expression \\bname\\b).
+
+    The checks ask this for every fault code against every source file, test function and
+    low-level requirement: searching each text for each name is a million searches. A name that
+    is one word (letters, digits and '_') is found by \\bname\\b in a text exactly when it is one
+    of the text's words, so the words of every text are listed once and each question is one
+    look-up. Any other name is searched for in every text."""
+
+    def __init__(self, texts):
+        self.texts = texts
+        self.index = None  # {word: [keys, in the order of the texts]}, made at the first question
+
+    def keys(self, name):
+        """Keys of the texts that use the name, in the order of the texts."""
+        if WORD.fullmatch(name) is None:
+            pat = re.compile(r"\b%s\b" % re.escape(name))
+            return [k for k, t in self.texts.items() if pat.search(t)]
+        if self.index is None:
+            self.index = {}
+            for k, t in self.texts.items():
+                for w in set(WORD.findall(t)):
+                    self.index.setdefault(w, []).append(k)
+        return list(self.index.get(name, ()))
+
+
 def tests_of(name, tests):
-    """Test functions whose body uses a fault name, in name order."""
-    pat = re.compile(r"\b%s\b" % re.escape(name))
-    return sorted(t for t, body in tests.items() if pat.search(body))
+    """Test functions whose body uses a fault name, in name order (tests: Uses of load_tests)."""
+    return sorted(tests.keys(name))
 
 
 def hal_buttons():
@@ -155,9 +181,9 @@ def hal_buttons():
 
 
 def raising_files(sources, name):
-    """Source files (comments removed, generated headers skipped) that use a fault name."""
-    pat = re.compile(r"\b%s\b" % re.escape(name))
-    return [p for p, t in sources.items() if pat.search(t)]
+    """Source files (comments removed, generated headers skipped) that use a fault name
+    (sources: Uses of the source texts)."""
+    return sources.keys(name)
 
 
 def load_items():
@@ -201,6 +227,8 @@ def render(text, params):
 
 def check(items, params, faults, hlrs, llrs, tests, sources):
     errors = []
+    src_uses, test_uses = Uses(sources), Uses(tests)
+    llr_uses = Uses({k: t for k, (t, _) in llrs.items()})
     names = set()
     covered = {}
     btn_cov = set()
@@ -234,7 +262,7 @@ def check(items, params, faults, hlrs, llrs, tests, sources):
         for w in words(s.get("inputs")):
             if w.startswith("HAL_BTN_"):
                 btn_cov.add(w)
-            if not any(re.search(r"\b%s\b" % re.escape(w), t) for t in sources.values()):
+            if not src_uses.keys(w):
                 errors.append("%s: input %s is not an identifier of the flight sources" % (s.where(f, "inputs"), w))
         for w in words(s.get("hlr")):
             ok = (HLR_RE.match(w) and w in hlrs) or (LLR_RE.match(w) and w in llrs)
@@ -249,9 +277,8 @@ def check(items, params, faults, hlrs, llrs, tests, sources):
                 errors.append("%s: file %s does not exist" % (s.where(f, "files"), p))
         texts = []
         for n in it.faults:
-            files.update(raising_files(sources, n))
-            pat = re.compile(r"\b%s\b" % re.escape(n))
-            texts.extend(t for t, _ in llrs.values() if pat.search(t))
+            files.update(raising_files(src_uses, n))
+            texts.extend(llrs[k][0] for k in llr_uses.keys(n))
         body = "\n".join(db.strip_c_comments(db.read_text(p)) for p in sorted(files)
                          if os.path.exists(os.path.join(db.ROOT, p)))
         body += "\n" + "\n".join(texts)
@@ -274,7 +301,7 @@ def check(items, params, faults, hlrs, llrs, tests, sources):
             for w in words(faults[n][1].get("hlr")):
                 if (HLR_RE.match(w) or LLR_RE.match(w)) and w not in it.reqs:
                     it.reqs.append(w)
-            for t in tests_of(n, tests):
+            for t in tests_of(n, test_uses):
                 if t not in it.tests and t not in found:
                     found.append(t)
         it.tests += found[:max(0, MAX_TESTS - len(it.tests))]
@@ -357,11 +384,12 @@ def summary(items, faults):
 
 def facts(pattern, faults, llrs, sources, params, tests):
     hit = sorted(n for n in faults if fnmatch.fnmatchcase(n, pattern))
+    src_uses, test_uses = Uses(sources), Uses(tests)
+    llr_uses = Uses({k: t for k, (t, _) in llrs.items()})
     for n in hit:
         cat, s = faults[n]
-        pat = re.compile(r"\b%s\b" % re.escape(n))
-        ids = sorted(k for k, (t, _) in llrs.items() if pat.search(t))
-        files = raising_files(sources, n)
+        ids = sorted(llr_uses.keys(n))
+        files = raising_files(src_uses, n)
         found = set(IDENT.findall(s.text("detection")))
         for k in ids:
             found.update(IDENT.findall(llrs[k][0]))
@@ -371,7 +399,7 @@ def facts(pattern, faults, llrs, sources, params, tests):
         print("    files: %s" % " ".join(files))
         print("    time params: %s" % " ".join("%s=%s%s" % (p, params[p].get("value"), params[p].get("unit"))
                                               for p in timed))
-        print("    tests: %s" % " ".join(tests_of(n, tests)[:4]))
+        print("    tests: %s" % " ".join(tests_of(n, test_uses)[:4]))
         if s.text("response"):
             print("    response: %s" % s.text("response")[:160])
 
