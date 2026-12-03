@@ -288,24 +288,25 @@
 #define MON_BAND_COLL 19660
 
 /**
- * Half-width of the band of the longitudinal axis on the side that pushes the aircraft (0.60), Q15.
+ * Half-width of the longitudinal band: 0.2 of full authority, Q15.
  *
- * measured: the normal law steps its attitude reference, so a correct command leaves the direct law
- * by up to 1.0 for up to 0.3 s (go-around, flight on the fin, a heading step); 0.60 with the trip
- * persistence keeps every scenario inside with a margin of 1.6 in time. Valid range 0 .. 32767 Q15.
- * Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
+ * the lanes keep their output within CLAW_ENV_CYC (0.14) of the same follower of it the monitor's
+ * trim is (control-law-design.md 3.10); 0.2 leaves 0.06 for the monitor's own sensors, read-back
+ * filter and timing. Narrow enough that the reference runaway (0.05/s of the forward servo, 0.125/s
+ * on this axis) trips the monitors in 1.2 to 1.4 s. Valid range 0 .. 32767 Q15. Source: analysis:
+ * docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
-#define MON_BAND_LON 19660
+#define MON_BAND_LON 6554
 
 /**
- * Half-width of the band of the lateral axis on the side that pushes the aircraft (0.60), Q15.
+ * Half-width of the lateral band: 0.2 of full authority, Q15.
  *
- * measured: the normal law steps its attitude reference, so a correct command leaves the direct law
- * by up to 1.0 for up to 0.3 s (go-around, flight on the fin, a heading step); 0.60 with the trip
- * persistence keeps every scenario inside with a margin of 1.6 in time. Valid range 0 .. 32767 Q15.
- * Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
+ * as MON_BAND_LON: the lanes keep their roll output within CLAW_ENV_CYC (0.14) of the same follower
+ * of it the monitor's trim is; 0.2 leaves 0.06 for the monitor's own sensors, read-back filter and
+ * timing. Valid range 0 .. 32767 Q15. Source: analysis: docs/design/lane-monitor.md section 13
+ * (every scenario traced frame by frame).
  */
-#define MON_BAND_LAT 19660
+#define MON_BAND_LAT 6554
 
 /**
  * Half-width of the band of the pedal axis on the side that pushes the aircraft (0.60), Q15.
@@ -316,6 +317,18 @@
  * Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
 #define MON_BAND_PED 19660
+
+/**
+ * Largest fall of the widening of a band edge in one frame (2 per second), Q15 per frame.
+ *
+ * the read-back of the servos lags the lanes' command by 10 to 20 ms; in a roll reversal the rate
+ * widening fell by 0.36 in 0.09 s and the read-back, still where the lanes had put it inside the
+ * wider band, came within 0.01 of the edge (lane-monitor.md section 13.1). Falling at no more than
+ * 0.01 per frame keeps the edge where the command was a few frames ago; a rotation that stops gives
+ * a wrong command that much more room for a fraction of a second. Valid range 1 .. 32767 Q15 per
+ * frame. Source: analysis: docs/design/lane-monitor.md section 13.1. Status: assumed.
+ */
+#define MON_WIDEN_FALL 328
 
 /**
  * Widening of the longitudinal band on the stabilising side per pitch rate count (0.03 per deg/s),
@@ -349,15 +362,16 @@
 #define MON_WR 5033
 
 /**
- * Widening of the cyclic and pedal bands on the side of the pilot's input, per inceptor count (1.0
- * of authority per unit of travel), 1/256.
+ * Widening of the cyclic and pedal bands on the side of the pilot's input, per inceptor count (0.6
+ * of authority per unit of travel, the direct law's stick gain), 1/256.
  *
- * what the pilot asks for, the normal law may give with all its authority (it winds up against a
- * jammed servo); a wrong command with the pilot's hands off gets no widening: 32767 / 30000 x 256.
- * Valid range 0 .. 32767 1/256. Source: analysis: docs/design/lane-monitor.md section 13 (every
- * scenario traced frame by frame).
+ * the centre leaves the stick out unless DIRECT LAW is selected: the direct law a lane may have
+ * taken by itself (body rates lost), and what the normal and degraded laws add toward what the
+ * pilot asks for, stay inside; a wrong command with the pilot's hands off gets no widening: MON_KS.
+ * Valid range 0 .. 32767 1/256. Source: design: control-law-design.md 3.10, lane-monitor.md section
+ * 6. Status: assumed.
  */
-#define MON_WSTICK 280
+#define MON_WSTICK 168
 
 /**
  * Hysteresis: an axis out of the band comes back in only this far inside its edge (0.02), Q15.
@@ -379,8 +393,8 @@
 #define MON_RATE_MAX 3277
 
 /**
- * Time constant of the trim, frames: it follows the deviation by 1/MON_TRIM_DIV per frame while in
- * the band (2 s), frames.
+ * Time constant of the trim of the collective and pedal axes, frames: it follows the deviation by
+ * 1/MON_TRIM_DIV per frame while in the band (2 s), frames.
  *
  * absorbs the trim the normal law holds and the slow work of the autopilot and the integrators;
  * held while out of the band, so a runaway cannot drag it. 2 s: a runaway faster than 0.30/s (band
@@ -393,22 +407,53 @@
 /* ---- Debounce, arming and masks -------------------------------------------------------------- */
 
 /**
- * Confirmation count that trips the monitor (500 ms out of the band), frames.
+ * Largest step of the trim of the longitudinal and lateral axes in one frame (0.035/s), 1/256 Q15
+ * per frame.
  *
- * up while out, down while in: the longest excursion of a correct lane counts to 61 (a go-around, a
- * roll onto the fin); 100 keeps a margin of 1.6, and a hard-over is cut off within 0.5 s. Valid
+ * the lanes follow their own outputs at the same rate (CLAW_ENV_RATE) and keep within CLAW_ENV_CYC
+ * of that, so the two followers keep their difference; much slower than the reference runaway
+ * (0.125/s on the longitudinal axis): 0.035 x 0.005 x 32767 x 256. Valid range 1 .. 1000000 1/256
+ * Q15 per frame. Source: design: control-law-design.md 3.10, lane-monitor.md section 6. Status:
+ * assumed.
+ */
+#define MON_TRIM_STEP_CYC 1468
+
+/**
+ * Widening of the longitudinal and lateral bands per unit of measured collective away from the
+ * followed collective (1.5), 1/256.
+ *
+ * the lanes' envelope widens the same way (CLAW_AUG_KC): at speed the cyclic trim moves with the
+ * collective faster than a trim can follow; 1.5 x 256. Valid range 0 .. 32767 1/256. Source:
+ * design: control-law-design.md 3.10, lane-monitor.md section 6. Status: assumed.
+ */
+#define MON_KC 384
+
+/**
+ * Time constant with which the band follows the measured collective (3 s), frames.
+ *
+ * CLAW_AUG_TC of the lanes, in monitor frames: 3 s / 5 ms. Valid range 1 .. 32767 frames. Source:
+ * design: control-law-design.md 3.10. Status: assumed.
+ */
+#define MON_COLL_DIV 600
+
+/**
+ * Confirmation count that trips the monitor (125 ms out of the band), frames.
+ *
+ * the narrow band of a bounded law: a correct lane counts to at most 5 frames, the hand-over when
+ * the vote disconnects a lane (lane-monitor.md section 13.1); 125 ms brings the trip on the
+ * reference runaway to 1.4 s, before the pilot's 1.5 s, and on a fast runaway to 0.18 s. Valid
  * range 1 .. 65535 frames. Source: analysis: docs/design/lane-monitor.md section 13 (every scenario
  * traced frame by frame).
  */
-#define MON_TRIP_FRAMES 100u
+#define MON_TRIP_FRAMES 25u
 
 /**
- * Confirmation count reported as an excursion (half of the trip), frames.
+ * Confirmation count reported as an excursion (half of the trip, rounded down), frames.
  *
  * records how close a correct lane came to a trip, for the margins. Valid range 1 .. 65535 frames.
  * Source: design: docs/design/lane-monitor.md section 7.
  */
-#define MON_EXCURSION_FRAMES 50u
+#define MON_EXCURSION_FRAMES 12u
 
 /**
  * Frames an axis newly watched is re-centred before it is checked (100 ms), frames.
@@ -1053,6 +1098,7 @@ AZOS_STATIC_ASSERT(((MON_BAND_COLL) >= 0) && ((MON_BAND_COLL) <= 32767), prm_MON
 AZOS_STATIC_ASSERT(((MON_BAND_LON) >= 0) && ((MON_BAND_LON) <= 32767), prm_MON_BAND_LON);
 AZOS_STATIC_ASSERT(((MON_BAND_LAT) >= 0) && ((MON_BAND_LAT) <= 32767), prm_MON_BAND_LAT);
 AZOS_STATIC_ASSERT(((MON_BAND_PED) >= 0) && ((MON_BAND_PED) <= 32767), prm_MON_BAND_PED);
+AZOS_STATIC_ASSERT(((MON_WIDEN_FALL) >= 1) && ((MON_WIDEN_FALL) <= 32767), prm_MON_WIDEN_FALL);
 AZOS_STATIC_ASSERT(((MON_WQ) >= 0) && ((MON_WQ) <= 32767), prm_MON_WQ);
 AZOS_STATIC_ASSERT(((MON_WP) >= 0) && ((MON_WP) <= 32767), prm_MON_WP);
 AZOS_STATIC_ASSERT(((MON_WR) >= 0) && ((MON_WR) <= 32767), prm_MON_WR);
@@ -1060,6 +1106,9 @@ AZOS_STATIC_ASSERT(((MON_WSTICK) >= 0) && ((MON_WSTICK) <= 32767), prm_MON_WSTIC
 AZOS_STATIC_ASSERT(((MON_HYST) >= 0) && ((MON_HYST) <= 8192), prm_MON_HYST);
 AZOS_STATIC_ASSERT(((MON_RATE_MAX) >= 1) && ((MON_RATE_MAX) <= 32767), prm_MON_RATE_MAX);
 AZOS_STATIC_ASSERT(((MON_TRIM_DIV) >= 1) && ((MON_TRIM_DIV) <= 32767), prm_MON_TRIM_DIV);
+AZOS_STATIC_ASSERT(((MON_TRIM_STEP_CYC) >= 1) && ((MON_TRIM_STEP_CYC) <= 1000000), prm_MON_TRIM_STEP_CYC);
+AZOS_STATIC_ASSERT(((MON_KC) >= 0) && ((MON_KC) <= 32767), prm_MON_KC);
+AZOS_STATIC_ASSERT(((MON_COLL_DIV) >= 1) && ((MON_COLL_DIV) <= 32767), prm_MON_COLL_DIV);
 AZOS_STATIC_ASSERT(((MON_TRIP_FRAMES) >= 1u) && ((MON_TRIP_FRAMES) <= 65535u), prm_MON_TRIP_FRAMES);
 AZOS_STATIC_ASSERT(((MON_EXCURSION_FRAMES) >= 1u) && ((MON_EXCURSION_FRAMES) <= 65535u), prm_MON_EXCURSION_FRAMES);
 AZOS_STATIC_ASSERT((MON_SETTLE_FRAMES) <= 65535u, prm_MON_SETTLE_FRAMES);

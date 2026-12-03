@@ -44,6 +44,7 @@
 21.0	obstacles: round a wall too high to climb
 17.9	obstacles: point landing in a courtyard, steep approach
 16.5	monitors: trip latched in the air, landing on the backup, MON RESET on the ground
+14.6	handling: go-around of an unstable approach
 14.4	height above ground at Seattle-Tacoma (132 m), above the radar range
 14.4	raw faults detected: IMU
 14.0	elec: battery only, endurance counts down to the end
@@ -60,6 +61,7 @@
 9.0	terrain: below the minimum safe altitude in flight, caution and recovery
 8.0	mission: pilot override and re-engagement
 7.2	raw faults detected: magnetometer and heading
+6.6	handling: engine failure in the hover and the cruise
 6.0	hot and high: pull through the soft stop and back, rotor speed settles
 5.9	rotor governing: run-up without overtorque, hover band
 5.9	take-off and hover hold
@@ -68,8 +70,10 @@
 5.0	elec: DC BUS 2 short, lane B lost, the others ride through
 4.9	elec: nominal flight, no alert, lanes on three buses
 4.6	start anywhere: trimmed at any height, heading, speed, climb
+4.6	handling: cruise, speed step
 4.5	real-world terrain: on a slope, radar altimeter over a hill, landing on it
 4.5	tactile cue: soft stop at the N1 limit in a hot and high climb
+4.5	handling: hover, translational rate step and stop
 4.2	HOVER from cruise: decelerate and hold position
 3.9	actuators: main valve slide jam and bypass valve open
 3.8	elec: battery bus short, no lane lost
@@ -85,15 +89,19 @@
 3.2	BIT: initiated BIT failures and abort
 3.2	hung start: abort, dry motoring
 3.2	obstacles: planner not told, the route flown into a wall
+3.2	handling: cruise, bank step and wings level
 3.1	elec: worst combination, both DC buses lost, one lane on the battery
 3.0	drive train: no false alerts on the ground, in the hover and in cruise
 3.0	elec: DC BUS 1 short, lane A lost, the others ride through
 3.0	translational-rate command and stop
+2.9	handling: hover, lever step and vertical speed
 2.8	BIT: initiated BIT accepted, run and passed; rejections; reset count
+2.8	handling: tail rotor drive failure in the cruise
 2.4	tail rotor drive failure: lower the collective, the fin holds
 2.3	hot and high: density altitude, power and TOT
 2.2	elec: essential bus short, lane C lost, the others ride through
 2.2	monitors: one lane hard over, the vote takes it out
+2.2	handling: hover, pedal step and heading capture
 2.1	IBIT passes, and fails with a jammed actuator
 2.0	engine blow-out in a low hover: OEI kept through the relight
 2.0	one engine inoperative in cruise

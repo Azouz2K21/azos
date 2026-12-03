@@ -111,10 +111,12 @@
 /**
  * Pitch and roll integrator limit (fraction of the cyclic authority).
  *
- * Half of the authority for trim leaves the other half to the proportional and damping terms. Valid
- * range 0 .. 1. Source: design: control-law-design.md 3.8.
+ * The integrator is the trim of the envelope (control-law-design.md 3.10): it must hold the whole
+ * steady cyclic, since the augmentation beyond the direct law is limited to 0.12; at 0.5 the 70 m/s
+ * cruise of the missions reached 60 m/s only. Its rate limit (CLAW_TRIM_RATE) keeps a wind-up slow.
+ * Valid range 0 .. 1. Source: design: control-law-design.md 3.8, 3.10. Status: assumed.
  */
-#define CLAW_INT_ATT 0.5f
+#define CLAW_INT_ATT 0.8f
 
 /**
  * Yaw integrator limit (fraction of the pedal authority).
@@ -267,6 +269,156 @@
  */
 #define CLAW_GROUND_STICK 0.3f
 
+/* ---- Envelope of NORMAL and DEGRADED laws: direct law, bounded augmentation, rate-limited trim (control-law-design.md 3.10) ---- */
+
+/**
+ * Largest rate of the pitch attitude reference given to the NORMAL law in flight (10 deg/s), rad/s.
+ *
+ * A step of the reference becomes a ramp the aircraft follows, so the attitude error and with it
+ * the augmentation stay small; 10 deg/s is above the pitch rates of the go-around and the flare.
+ * The lane monitor's band depends on it (lane-monitor.md section 6). Valid range 0.01 .. 2 rad/s.
+ * Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_THETA_REF_RATE 0.349f
+
+/**
+ * Largest rate of the roll attitude reference given to the NORMAL law in flight (20 deg/s), rad/s.
+ *
+ * Roll-in to 30 deg in 1.5 s; the bank step of the handling suite keeps its rise time within 0.3 s
+ * of the unlimited law. Valid range 0.01 .. 3 rad/s. Source: design: control-law-design.md 3.10.
+ * Status: assumed.
+ */
+#define CLAW_PHI_REF_RATE 0.524f
+
+/**
+ * Largest augmentation of the pitch axis: NORMAL or DEGRADED output minus direct law minus trim, 1.
+ *
+ * What the attitude loop may add to the direct law in a transient: enough for the handling suite,
+ * the missions and the autorotative landings (with the collective widening). Below CLAW_ENV_CYC
+ * (0.14), so the band the lanes keep to binds only after a lasting augmentation reverses. Valid
+ * range 0 .. 1 1. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_LON 0.12f
+
+/**
+ * Largest augmentation of the roll axis, 1.
+ *
+ * As CLAW_AUG_LON (MON_BAND_LAT 0.2). Valid range 0 .. 1 1. Source: design: control-law-design.md
+ * 3.10. Status: assumed.
+ */
+#define CLAW_AUG_LAT 0.12f
+
+/**
+ * Largest augmentation of the yaw axis, 1.
+ *
+ * The pedal band of the monitor is not narrowed (0.6: the tail servo goes to mid-travel after a
+ * tail rotor drive failure, which the monitor does not know); 0.4 keeps the yaw loop as it was and
+ * inside that band. Valid range 0 .. 1 1. Source: design: control-law-design.md 3.10. Status:
+ * assumed.
+ */
+#define CLAW_AUG_PED 0.4f
+
+/**
+ * Widening of the pitch augmentation on the side that opposes the pitch rate (0.03 per deg/s),
+ * s/rad.
+ *
+ * The rate damping of the NORMAL (CLAW_KQ) and DEGRADED (CLAW_KQR) laws beyond the direct law's
+ * (CLAW_KQD) is at most 0.93 s/rad, so it is never cut; equal to the monitor's MON_WQ. Valid range
+ * 0 .. 10 s/rad. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_WQ 1.719f
+
+/**
+ * Widening of the roll augmentation on the side that opposes the roll rate (0.03 per deg/s), s/rad.
+ *
+ * Equal to MON_WP; above the extra roll damping (0.24 s/rad). Valid range 0 .. 10 s/rad. Source:
+ * design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_WP 1.719f
+
+/**
+ * Widening of the yaw augmentation on the side that opposes the yaw rate (0.03 per deg/s), s/rad.
+ *
+ * Equal to MON_WR; above the extra yaw damping (0.5 s/rad). Valid range 0 .. 10 s/rad. Source:
+ * design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_WR 1.719f
+
+/**
+ * Widening of the pitch and roll augmentation per unit of collective away from the followed
+ * collective, 1.
+ *
+ * At speed the cyclic trim moves with the collective (1.4 of pitch axis per unit of collective
+ * measured in the autorotation entries): the governor of the rotor speed moves the collective by
+ * 0.5 in 0.6 s, faster than a trim can follow. The envelope widens while the collective moves and
+ * closes as it settles; the monitor computes the same from the collective it reads back. Valid
+ * range 0 .. 5 1. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_KC 1.5f
+
+/**
+ * Time constant with which the envelope follows the collective, s.
+ *
+ * The pitch response to a collective change lasts 2 to 3 s (autorotation entries); the trim may
+ * move by CLAW_AUG_KC times the change of the followed collective, so it takes the coupling over as
+ * the widening closes. Valid range 0.1 .. 30 s. Source: design: control-law-design.md 3.10. Status:
+ * assumed.
+ */
+#define CLAW_AUG_TC 3.0f
+
+/**
+ * Half-width of the band of the lane monitor the pitch and roll outputs are kept in.
+ *
+ * The monitor cannot tell the trim from a lasting augmentation: its trim takes in whatever the
+ * output holds for seconds. The lanes therefore follow their own output exactly as the monitor does
+ * (CLAW_ENV_RATE) and keep it within this much of it. The monitor's band (MON_BAND_LON and
+ * MON_BAND_LAT, 0.2) leaves 0.06 for its own sensors, read-back filter and timing; above
+ * CLAW_AUG_LON and CLAW_AUG_LAT (0.12), so it limits only where the monitor's trim has taken in an
+ * augmentation (lane-monitor.md section 13.2). Valid range 0 .. 1. Source: design:
+ * control-law-design.md 3.10, lane-monitor.md 13.2. Status: assumed.
+ */
+#define CLAW_ENV_CYC 0.14f
+
+/**
+ * Rate at which the lanes follow their pitch and roll outputs (the monitor's trim), 1/s.
+ *
+ * Equal to the monitor's trim step MON_TRIM_STEP_CYC (0.035/s): while both followers move at their
+ * limit they keep their difference, so the band the lane keeps to and the monitor's agree. Valid
+ * range 0 .. 1 1/s. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_ENV_RATE 0.035f
+
+/**
+ * Time in NORMAL or DEGRADED law in flight before the lanes keep to the monitor's band, ms.
+ *
+ * The monitor starts watching 2 s after the lift-off or the end of DIRECT LAW (MON_AIR_FRAMES,
+ * MON_MASK_LAW_FRAMES) and sets its trim to the read-back in the next 0.1 s (MON_SETTLE_FRAMES);
+ * until then the lanes follow their output without limiting it, so that both start from the same
+ * command. Valid range 0 .. 30000 ms. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_ENV_ARM 2100u
+
+/**
+ * Largest rate of the pitch and roll integrators (the trim) in NORMAL and DEGRADED laws, 1/s.
+ *
+ * The trim follows the speed and the loading, not the transients: the handling suite and every
+ * mission fly with it (control-law-design.md 3.11). At 0.03/s the automatic autorotative landing
+ * from 45 m/s ended in an overstress; at 0.035/s it lands at 1.8 m/s. The monitor's band no longer
+ * depends on it: the lanes keep to the band about their own followed output (CLAW_ENV_CYC,
+ * CLAW_ENV_RATE). Valid range 0.001 .. 1 1/s. Source: design: control-law-design.md 3.10. Status:
+ * assumed.
+ */
+#define CLAW_TRIM_RATE 0.035f
+
+/**
+ * Largest rate of the yaw integrator in NORMAL and DEGRADED laws, 1/s.
+ *
+ * The yaw trim moves with the power faster than the cyclic trim (engine failure, lever steps); the
+ * pedal band of the monitor is not narrowed. Valid range 0.001 .. 2 1/s. Source: design:
+ * control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_TRIM_RATE_YAW 0.2f
+
 /* ---- Mixing (control-law-design.md 3.7) ------------------------------------------------------ */
 
 /**
@@ -380,6 +532,7 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT((CLAW_ENV_ARM) <= 30000u, prm_CLAW_ENV_ARM);
 AZOS_STATIC_ASSERT(((CLB_ONE) >= 65536) && ((CLB_ONE) <= 65536), prm_CLB_ONE);
 AZOS_STATIC_ASSERT(((CLB_HALF_LSB) >= 32768) && ((CLB_HALF_LSB) <= 32768), prm_CLB_HALF_LSB);
 

@@ -591,7 +591,9 @@ static void t_band(void)
         frame();
     }
     UT_ASSERT(!M.tripped);
-    UT_NEAR(M.trim[MON_AX_LON] / (double)MON_TRIM_ONE / MON_Q15_ONE, 0.4 - 0.4 * MON_TRIM_DIV / 4000.0, 0.01); /* the lag of a ramp */
+    /* the cyclic axes follow at up to MON_TRIM_STEP_CYC (no lag at 0.02/s), the pedal with its time constant */
+    UT_NEAR(M.trim[MON_AX_LON] / (double)MON_TRIM_ONE / MON_Q15_ONE, 0.4, 0.01);
+    UT_NEAR(M.trim[MON_AX_PED] / (double)MON_TRIM_ONE / MON_Q15_ONE, 0.4 - 0.4 * MON_TRIM_DIV / 4000.0, 0.01);
     /* ... and holds while out of the band: a runaway cannot drag it */
     n = 0u;
     for (i = 0; i < 2000u && !M.tripped; i++) {
@@ -601,7 +603,32 @@ static void t_band(void)
     }
     /* out after about (band + lag) / rate, then the persistence: a trim that followed would never trip */
     UT_ASSERT(M.tripped && n < (unsigned)(1.5 * band * 200.0) + MON_TRIP_FRAMES && M.trip_axis == MON_AX_LON);
-    UT_ASSERT(fabs(M.trim[MON_AX_LON] / (double)MON_TRIM_ONE / MON_Q15_ONE - 0.36) < band / 2.0);
+    UT_ASSERT(fabs(M.trim[MON_AX_LON] / (double)MON_TRIM_ONE / MON_Q15_ONE - 0.4) < band / 2.0);
+    /* a slow runaway (0.125/s, the reference): the trim follows at 0.05/s, so it leaves the band */
+    armed();
+    n = 0u;
+    for (i = 0; i < 2000u && !M.tripped; i++) {
+        command(0.5, -0.125 * i / 200.0, 0.0, 0.0);
+        frame();
+        n++;
+    }
+    UT_ASSERT(M.tripped && M.trip_axis == MON_AX_LON && n < (unsigned)(band / (0.125 - 0.05) * 200.0) + MON_TRIP_FRAMES + 10u);
+    /* the stick, DIRECT LAW off: the centre is the damping alone, the stick widens its own side by
+       the direct law's gain; a command the other way gets the bare band */
+    armed();
+    sticks(0.5, 0.5, 0.0, 0.0);
+    command(0.5, 0.6 * 0.5 + band - 0.03, 0.0, 0.0);
+    frames(400u);
+    UT_ASSERT(!M.tripped && M.center[MON_AX_LON] == 0);
+    sticks(0.5, 0.0, 0.0, 0.0);
+    command(0.5, 0.0, 0.0, 0.0);
+    frames(400u);
+    UT_ASSERT(!M.tripped);
+    sticks(0.5, 0.5, 0.0, 0.0);
+    command(0.5, -band - 0.05, 0.0, 0.0);
+    n = until_trip(200u);
+    UT_ASSERT(M.tripped && M.trip_axis == MON_AX_LON);
+    sticks(0.5, 0.0, 0.0, 0.0);
 
     /* rate damping beyond the direct law: allowed on the stabilising side only */
     armed();
@@ -615,6 +642,29 @@ static void t_band(void)
     command(0.5, 0.5 * 20.0 * M_PI / 180.0 - band - 0.08, 0.0, 0.0);
     n = until_trip(200u);
     UT_ASSERT(M.tripped && M.trip_axis == MON_AX_LON);
+
+    /* the rotation stops quickly: the widening falls by MON_WIDEN_FALL per frame, not with it */
+    armed();
+    for (i = 1; i <= 20u; i++) {
+        rates(0.0, (double)i, 0.0);
+        command(0.5, 1.43 * i * M_PI / 180.0, 0.0, 0.0);
+        frame();
+    }
+    frames(10u);
+    {
+        azos_s32 wide = M.lim_hi[MON_AX_LON] - MON_BAND_LON;
+        UT_ASSERT(all_watched() && wide > 20 * MON_WIDEN_FALL);
+        for (i = 1; i <= 10u; i++) {
+            rates(0.0, 20.0 - 2.0 * i, 0.0); /* 0.06 of widening less per frame */
+            command(0.5, 1.43 * (20.0 - 2.0 * i) * M_PI / 180.0, 0.0, 0.0);
+            frame();
+        }
+        UT_ASSERT(!M.tripped && all_watched());
+        UT_ASSERT(M.lim_hi[MON_AX_LON] - MON_BAND_LON >= wide - 10 * MON_WIDEN_FALL);
+        UT_ASSERT(M.lim_hi[MON_AX_LON] - MON_BAND_LON < wide);
+        frames(400u);
+        UT_ASSERT(M.lim_hi[MON_AX_LON] == MON_BAND_LON && M.lim_lo[MON_AX_LON] == -MON_BAND_LON);
+    }
 
     /* the rate check: a command shaking inside the band trips on rate */
     armed();

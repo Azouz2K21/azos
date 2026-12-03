@@ -126,10 +126,20 @@ that does not go with the flight control lanes should be decided together with t
      in the hover or on the approach.
 
    Gap G1 is narrowed, not closed.
-2. **Next, as a separate change: a normal law the monitor can bound.** Rate-limit the steps of
-   the attitude references and split the normal law into the direct law, an augmentation limited
-   in size and a trim limited in rate; then tighten the band to that envelope so that the 0.05/s
-   runaway is caught, re-tune, and report the handling before and after.
+2. **Next, as a separate change: a normal law the monitor can bound. Done the same day.** The
+   steps of the attitude references are rate-limited (20 and 30 deg/s), the normal law is the
+   direct law plus a trim limited in rate plus an augmentation limited in size, and the lanes keep
+   their pitch and roll outputs inside the monitor's band about the same follower of their output
+   the monitor uses (control-law-design.md section 3.10). The band is 0.2 instead of 0.6 and the
+   trip comes after 125 ms instead of 0.5 s, with no false trip in the 591 test cases. Measured:
+   - every runaway of the table is caught without the pilot: the reference one (0.05/s) at 1.22
+     to 1.43 s, the backup having the actuators at 1.31 to 1.48 s with 7.4 to 7.8 deg of upset;
+     from 0.2/s within 0.55 s and 1.9 deg; the scripted pilot recovers all 15 cases;
+   - not caught: a drift slower than the trim (0.005/s: 12.9 deg in 8 s), a frozen command, an
+     error on a side the band widens (rate, stick, collective in motion);
+   - the handling cost: a roll step takes 1.0 s to 90 % instead of 0.64 s (settling in 1.1 s
+     instead of 3.3 s), the go-around pitches 11.6 deg instead of 22.1 deg, the hover stop
+     overshoots 0.5 m/s instead of 0.34 (control-law-design.md section 3.11).
 3. **C (N-version): not now.**
 4. **D (three tool chains): not now; to be revisited when target hardware is chosen.**
 

@@ -121,6 +121,8 @@ typedef struct {
     /** Its state (64-bit aligned storage). */
     azos_u64 claw_state[FCS_CLAW_STATE_BYTES / sizeof(azos_u64)];
     fcs_claw_in_t claw_in;                       /**< Last input. */
+    azos_f32 theta_ref;                          /**< Pitch reference after the rate limit, rad. */
+    azos_f32 phi_ref;                            /**< Roll reference after the rate limit, rad. */
     fcs_claw_out_t claw_out;                     /**< Last output. */
     /* Output */
     azos_f32 servo_voted[HAL_ACTS];              /**< Voted servo command. */

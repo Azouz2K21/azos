@@ -526,6 +526,11 @@ The proportional term pushes toward the commanded attitude, the rate term oppose
 rate (it damps the motion), and the integrator removes the steady error: it finds the cyclic
 needed to *trim* (hold the attitude against the steady aerodynamic moments).
 
+These are the loop terms. Since 2026-12 the output is not the loop terms themselves but the
+direct law plus the integrator plus the loop terms' difference from the direct law, limited to an
+envelope, and the attitude references reach the law at a limited rate: section 3.10. Inside the
+envelope the law is the one written here.
+
 **Yaw: rate command with collective feedforward** (LLR-FCS-CLA-007):
 
 $$e_r = r_{cmd} - r, \qquad I_y \mathrel{+}= K_{Ir}\, e_r\, \Delta t, \quad |I_y| \le 0.8$$
@@ -669,7 +674,13 @@ parameter database they were `#define`s in each lane (A_KTH and so on in `claw_a
 | `CLAW_KPR`, `CLAW_KIPR` | 0.4, 0.8 | | DEGRADED roll rate | |
 | `CLAW_KDIR` | 0.6 | | DIRECT stick gain | 0.6 of full authority at full stick |
 | `CLAW_KQD`, `CLAW_KPD`, `CLAW_KRD` | 0.5, 0.3, 0.5 | per rad/s | DIRECT damping | adds damping without integrators (Analysis) |
-| `CLAW_INT_ATT`, `CLAW_INT_YAW` | 0.5, 0.8 | | integrator limits | half (pitch, roll) or most (yaw) of the authority for trim |
+| `CLAW_INT_ATT`, `CLAW_INT_YAW` | 0.8, 0.8 | | integrator limits | most of the authority for trim: with the envelope the trim holds the whole steady cyclic (0.5 until 2026-12) |
+| `CLAW_AUG_LON`, `CLAW_AUG_LAT`, `CLAW_AUG_PED` | 0.12, 0.12, 0.4 | | augmentation limits (section 3.10) | the monitor's band 0.2 less 0.08 for its own sensors; the pedal band is not narrowed |
+| `CLAW_ENV_CYC`, `CLAW_ENV_RATE`, `CLAW_ENV_ARM` | 0.14, 0.035/s, 2.1 s | | the monitor's band kept to (section 3.10) | the monitor's band 0.2 less 0.06; its trim's rate; its start of watching |
+| `CLAW_AUG_WQ`, `CLAW_AUG_WP`, `CLAW_AUG_WR` | 1.719 | per rad/s | widening on the damping side | 0.03 per deg/s, as the monitor; more than the extra damping of the loops |
+| `CLAW_AUG_KC`, `CLAW_AUG_TC` | 1.5, 3 s | | collective widening | the cyclic trim moves with the collective at speed (section 3.10) |
+| `CLAW_TRIM_RATE`, `CLAW_TRIM_RATE_YAW` | 0.035, 0.2 | per s | rate of the integrators | the trim changes of speed changes; 0.03/s overstressed the autorotative landing from 45 m/s |
+| `CLAW_THETA_REF_RATE`, `CLAW_PHI_REF_RATE` | 20, 30 | deg/s | rate of the attitude references | steps become ramps; 10 deg/s in pitch spoiled the hover stop |
 | fader (`A_FADE`, `B_FADE`, `k_fade`) | 1 − Δt | | fader | 1 s time constant; each lane derives it from the frame period (`FCS_DT`, lane B `CLB_DT`) |
 
 **Analysis: hover dynamics of the model.** Small open-loop steps of each control from a 300 m
@@ -742,6 +753,120 @@ within the output monitor threshold (0.06) in every law. The unit tests run the 
 back to back on shaped inputs and require agreement within 0.02 (`tests/unit/test_fcs.c`:
 `t_claw_normal_agree`, `t_claw_degraded_agree`, `t_claw_direct`, `t_claw_ground`,
 `t_claw_equalize`, `t_claw_limits_and_mixing`, `t_claw_rigging`, `t_claw_transition_fade`).
+
+### 3.10 The envelope: direct law, bounded augmentation, rate-limited trim
+
+Each lane has a monitor beside it (`docs/design/lane-monitor.md`) that knows only the direct law,
+the inceptors, the rates and the collective it reads back. For the monitor to catch a slow wrong
+command, a correct lane must stay close to what the monitor can compute. In NORMAL and DEGRADED
+laws in flight each of pitch, roll and yaw is therefore built from three parts (HLR-FCS-333,
+LLR-FCS-CLA-330 to LLR-FCS-CLA-333):
+
+$$u = \underbrace{K_{dir}\,s + D\,\omega}_{\text{direct law}} + \underbrace{T}_{\text{trim}} + \text{clamp}\big(u_{loop} - (K_{dir}\,s + D\,\omega),\ lo,\ hi\big)$$
+
+- **Direct law**: the DIRECT-law output with its rate damping (section 3.4), plus the pedal
+  feedforward in yaw. The monitor computes the same.
+- **Trim** $T$: the integrator of the axis ($-I_p$ in pitch, $I_r$, $I_y$), whose change per frame
+  is limited to `CLAW_TRIM_RATE` (0.035/s) in pitch and roll and `CLAW_TRIM_RATE_YAW` (0.2/s) in
+  yaw, plus, in pitch and roll, `CLAW_AUG_KC` (1.5) times the change of the followed collective.
+  Its limit `CLAW_INT_ATT` is 0.8 (was 0.5): the trim must now hold the whole steady cyclic; at
+  0.5 the 70 m/s cruise of the missions reached 60 m/s only.
+- **Augmentation**: the loop terms of section 3.2 (3.3 in DEGRADED) minus the direct law, limited
+  to `CLAW_AUG_LON` / `CLAW_AUG_LAT` (0.12) or `CLAW_AUG_PED` (0.4) either side, widened
+  - on the side that opposes the body rate by `CLAW_AUG_WQ`, `CLAW_AUG_WP`, `CLAW_AUG_WR` (0.03 per
+    deg/s) times the rate: the extra damping of the loops is never cut;
+  - on the side opposite the pilot's input by $K_{dir}$ times the input: in NORMAL law the stick
+    commands an attitude, so the attitude loop takes back what the direct law gives the stick;
+  - in pitch and roll by `CLAW_AUG_KC` times |collective − followed collective|, the collective
+    being followed with a time constant `CLAW_AUG_TC` (3 s).
+
+Unclamped, $u = u_{loop} + T$: the law of section 3.2. The clamp is what changes the handling.
+
+**The monitor's band, kept to** (LLR-FCS-CLA-334 and 335). The monitor cannot see $T$: its trim
+follows the read-back, so it takes in whatever augmentation the output holds for seconds. In a
+long acceleration toward an obstacle the attitude lagged its reference by 1.6 deg for over 2 s,
+the augmentation sat at +0.095, and the monitor's trim followed the whole output; when the
+guidance then commanded the stop, the augmentation went to -0.09 and the output left the
+monitor's band by 0.03 (lane A tripped in 24 of 179 scenario cases). An envelope about $T$ alone
+cannot prevent that. Each lane therefore also follows its own pitch and roll outputs, less the
+direct law's rate damping, exactly as the monitor follows the read-back (at `CLAW_ENV_RATE`,
+0.035/s, plus the collective step), and keeps each output within `CLAW_ENV_CYC` (0.14) of that
+followed value, widened as the monitor widens its band (rate, stick, collective). The monitor's
+band is 0.2: 0.06 is left for its own sensors, read-back filter and timing. The lane starts
+keeping to it `CLAW_ENV_ARM` (2.1 s) after lift-off or the end of DIRECT law, when the monitor
+starts watching and sets its trim to the read-back; until then the followed value is the output.
+A correct lane then cannot leave the monitor's band by its own command, whatever the augmentation
+has been; the limit binds only after a lasting augmentation reverses, and then holds the output
+back by up to 0.06 at first, by less as the followed value moves at 0.035/s.
+
+**Why the collective widens the envelope.** At speed the cyclic trim of the model moves with the
+collective: in the autorotation entries the longitudinal axis moves by about 1.4 per unit of
+collective, and the rotor speed governor moves the collective by 0.5 in 0.6 s. Neither a trim
+limited to 0.03/s nor an augmentation of 0.12 follows that; without the widening the automatic
+autorotative landings end in an overstress (measured: an augmentation of 0.4 is still not
+enough). The widening is computed from the collective, which the monitor reads back, so it costs
+the monitor nothing when the collective is steady; while the collective moves, the band is wider
+(section 14 of the monitor note).
+
+**The attitude references** (HLR-FCS-334, LLR-FCS-CTL-334). In NORMAL law in flight the pitch and
+roll references the guidance gives move toward the law at no more than `CLAW_THETA_REF_RATE`
+(20 deg/s) and `CLAW_PHI_REF_RATE` (30 deg/s), in `fcs_control.c`. A step (mode change, capture,
+the stick in the cruise) becomes a ramp; the attitude error, and with it the augmentation, stays
+small. 10 deg/s in pitch doubled the overshoot of the translational-rate stop in the hover; 20
+deg/s leaves it at 0.6 m/s.
+
+**What the monitor does with it.** Centre: the direct law without the stick (the stick only
+widens its side) unless DIRECT LAW is selected; band 0.2 in pitch and roll (the lanes keep to
+0.14), widened by the rate, the stick and the collective as above; trim following at 0.035/s plus
+the collective step; a trip after 125 ms out of the band. The pedal and collective bands are not
+narrowed (0.6). `docs/design/lane-monitor.md` sections 6 and 13.
+
+### 3.11 Handling before and after the envelope
+
+Measured on the same scenarios with the law of PR #94 (before: references stepped, no envelope,
+`CLAW_INT_ATT` 0.5) and the law of section 3.10 (after). The handling suite is
+`tests/scenarios/test_handling_scn.c` (8 cases); the other rows are scenario cases that print
+these numbers. Times are from the input to 90 % of the change and to staying within 10 % of it;
+overshoot is past the final value.
+
+| Manoeuvre | Measure | Before | After |
+|---|---|---|---|
+| Hover, stick 0.5 forward (translational rate) | 90 %, overshoot, settled | 3.66 s, 0.42 m/s, 3.86 s | 3.84 s, 0.38 m/s, 4.04 s |
+| | nose down in the first 3 s | 15.2 deg | 15.9 deg |
+| Hover, stick centred (stop) | 90 %, overshoot, settled | 3.70 s, 0.34 m/s, 3.90 s | 3.88 s, 0.50 m/s, 4.06 s |
+| Cruise 40 m/s, stick 0.5 right (bank) | 90 %, overshoot, settled | 0.64 s, 1.57 deg, 3.34 s | 1.00 s, 0.76 deg, 1.12 s |
+| Cruise, stick centred (wings level) | 90 %, overshoot, settled | 0.72 s, 3.02 deg, 2.94 s | 1.48 s, 2.46 deg, 3.48 s |
+| Cruise, stick 0.3 aft for 5 s | nose up; airspeed back, settled | 4.6 deg; 39.9 to 36.6 m/s, 6.20 s | the same |
+| Hover, pedal 0.5 for 2 s | yaw rate, turn; heading settled | 15.2 deg/s, 29.6 deg; 0.16 s | 14.8 deg/s, 29.1 deg; 0.18 s |
+| Hover, lever up 0.15 and back | 90 %, overshoot, settled | 1.14 s, 0.20 m/s, 0.96 s | the same (the heave law is unchanged) |
+| Engine failure, hover (20 s) | pitch, bank, height lost, NR | 0.6, 0.9 deg, 22.4 m, 97.1 % | 0.6, 0.9 deg, 22.5 m, 97.1 % |
+| Engine failure, cruise (20 s) | pitch, bank, height lost | 0.5, 2.2 deg, 1.1 m | the same |
+| Tail rotor drive failure, cruise 50 m/s (20 s) | pitch, bank, pitch/roll rate, height lost | 9.8, 6.4 deg, 11.2 deg/s, 46.1 m | 10.6, 6.9 deg, 10.6 deg/s, 48.4 m |
+| Tail rotor drive failure, collective lowered | largest attitude, height lost | 15 deg, 62 m | 16 deg, 68 m |
+| Tail rotor drive failure, AUTO LAND | touchdown | 1.71 m/s | 1.70 m/s |
+| Go-around of an unstable approach (15 s) | pitch, bank, pitch/roll rate | 22.1, 23.0 deg, 15.6 deg/s | 11.6, 23.5 deg, 14.6 deg/s |
+| Mission with a go-around | touchdown | 0.43 m from the point at 0.34 m/s | the same |
+| HOVER from the cruise | largest attitude, height band | 8.7 deg, 300.0 to 302.2 m | 8.7 deg, 300.0 to 302.4 m |
+| Autorotative landing, both engines, from 30 m/s and 45 m/s | touchdown | 1.81, 1.88 m/s | 1.81, 1.79 m/s |
+| Microburst in the hover | height band | 149.5 to 151.1 m | the same |
+| Missions: the 70 m/s cruise | airspeed reached | 70 m/s | 70 m/s (60 m/s with `CLAW_INT_ATT` 0.5) |
+
+What changed in feel:
+
+- **Roll is softer to start and quicker to settle.** The bank reference moves at 30 deg/s, so a
+  stick step takes 1.0 s to 90 % instead of 0.64 s, with half the overshoot and settled in 1.1 s
+  instead of 3.3 s. Rolling back to wings level takes 1.5 s instead of 0.7 s: the bank reference
+  runs down at the same rate.
+- **Pitch is much gentler in the go-around**: 11.6 deg of pitch instead of 22.1 deg, because the
+  pitch reference moves at 20 deg/s instead of stepping. The go-around itself (height lost,
+  second approach, touchdown) is the same.
+- **The hover translation is 0.2 s slower** both ways, with a 0.5 m/s overshoot at the stop
+  (0.34 before); the pitch reference lags the guidance by up to 11.6 deg in the stop. 10 deg/s
+  doubled that overshoot; 20 deg/s is the compromise.
+- **The tail rotor drive failure** costs 2 m more height in the cruise and 6 m more when the
+  collective is lowered; the attitudes are within 1 deg of before.
+- **Unchanged**: the speed response, the yaw and heave responses, engine failures, the
+  autorotative landings (within 0.1 m/s at touchdown), the hover holds and the missions.
 
 ## 4 Response types and mode logic
 

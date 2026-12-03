@@ -169,7 +169,10 @@ typedef struct {
     azos_s32 meas[MON_AXES];            /**< Read-back as axes, Q15. */
     azos_s32 err_prev[MON_AXES];        /**< meas - center of the last frame. */
     azos_s32 trim[MON_AXES];            /**< Trim: slow follower of meas - center, Q15 times MON_TRIM_ONE. */
+    azos_s32 c_slow;                    /**< Measured collective followed with MON_COLL_DIV, Q15 times MON_TRIM_ONE. */
     azos_s32 dev[MON_AXES];             /**< meas - center - trim, Q15. */
+    azos_s32 w_hi[MON_AXES];            /**< Widening of the upper edge, held (MON_WIDEN_FALL), Q15. */
+    azos_s32 w_lo[MON_AXES];            /**< Widening of the lower edge (negative), held, Q15. */
     azos_s32 lim_hi[MON_AXES];          /**< Upper edge of the band for dev, Q15. */
     azos_s32 lim_lo[MON_AXES];          /**< Lower edge of the band for dev (a negative number), Q15. */
     azos_bool out[MON_AXES];            /**< dev outside the band (with hysteresis). */

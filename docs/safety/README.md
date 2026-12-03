@@ -33,16 +33,16 @@ do not change these findings.
 2. **The loss of all three lanes by one software error is covered**: the backup control unit
    takes the actuators 70 ms later with an attitude transient below 0.7 deg, and a scripted
    pilot lands it from the hover, the cruise and an approach.
-3. **A wrong command that the three lanes agree on is caught on board only when it is large.**
+3. **A wrong command that the three lanes agree on is caught on board unless it is slow.**
    Since 2026-12-02 a monitor beside each lane (option B of the options note,
    [lane-monitor.md](../design/lane-monitor.md)) cuts its lane off when the command leaves its
-   band, and the backup takes over by itself: a runaway from about 0.2/s is in the backup's hands
-   0.7 to 1.5 s after it starts, with 17 to 34 deg of upset, which the scripted pilot does not
-   always recover. Inside the band (the slow runaway of the reference, a frozen command) the
-   pilot's guarded switch is still the only barrier: a runaway in the cruise is recovered when
-   the backup is selected within about 2 s; near the ground there is no time. This is still the
-   dominant cut set (gap G1, narrowed); the follow-up limits the normal law's reference steps so
-   that the band can be narrowed.
+   band, and the backup takes over by itself. The normal law now keeps to an envelope the monitor
+   can compute (control-law-design.md section 3.10), so the band is narrow: every runaway from the
+   reference one (0.05/s) up is in the backup's hands 0.23 to 1.48 s after it starts, with 0.9 to
+   7.8 deg of upset, and the scripted pilot recovers all of them, in the hover and on the
+   approach too. A drift slower than the trim and a frozen command stay inside the band: there the
+   pilot's guarded switch is still the only barrier, and near the ground there is no time. This
+   is still the dominant cut set (gap G1, narrowed).
 4. **The motor control electronics are common** to all channels and to the backup path, and hold
    the arbitration between lanes and backup: a single point for common-mode errors.
 5. **The engine control goes with the lanes.** A landing on the backup needed reversion governors

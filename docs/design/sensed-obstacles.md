@@ -423,6 +423,13 @@ wall +0.3 and 0.0 m, block appearing 250 m ahead +14.1 and +2.2 m, camera failur
 -0.4 m; the uploaded-obstacle missions of [obstacle-avoidance.md](obstacle-avoidance.md) are
 unchanged to 0.1 m.
 
+**With the NORMAL law of PR #95** (the numbers above were measured before it): the 27
+placements give no proximity hover, least clearance 22.7 m (Linux 22.0 m), median 23.6 m (Linux
+23.5 m). The missions' clearances, Windows (Linux): clear noon 46.3 m (50.6 m), rain 42.2 m
+(36.4 m), dusk 34.8 m (40.5 m), wall 26.3 m (26.3 m), block appearing 250 m ahead 29.3 m (29.3 m),
+camera failure 35.8 m (33.8 m), block appearing 150 m ahead 23.2 m (25.9 m), 8 m nearer 26.1 m
+(23.4 m); every mission lands within 2.1 m and none stops in the proximity hover.
+
 **Before and after section 4.1** (HLR-FCS-310) and the debounce (HLR-FCS-311), the eleven missions
 that existed before on both builds, the same binaries but for the lanes' vision code (develop at
 e4bb05e for "before"). The twelfth, the toggling one, passes on both builds after:

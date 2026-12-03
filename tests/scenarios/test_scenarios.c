@@ -32,6 +32,7 @@ void suite_bit_scenarios(void); /* test_bit_scenarios.c */
 void suite_elec_scenarios(void); /* test_elec_scenarios.c */
 void suite_backup_scenarios(void); /* test_backup_scenarios.c */
 void suite_monitor_scenarios(void); /* test_backup_scenarios.c */
+void suite_handling_scenarios(void); /* test_handling_scn.c */
 static uint32_t g_rep_seen;
 
 void suite_missions(void); /* test_missions.c */
@@ -1098,8 +1099,9 @@ static void s_scenario_library(void)
         UT_ASSERT(W.scn_t0 >= 0.0);
         if (wt.crashed) printf("    scenario %s crashed: %s\n", sc->id, W.heli.crash_reason);
         UT_ASSERT(!wt.crashed);
-        if (strcmp(sc->id, "monitor_runaway_cruise") == 0) {
-            /* the one scenario made to trip the lane monitors: the three trip, the backup has the actuators */
+        if ((strcmp(sc->id, "monitor_runaway_cruise") == 0) || (strcmp(sc->id, "backup_runaway_cruise") == 0)) {
+            /* the two common runaways (50 %/s and 5 %/s): the three monitors trip, the backup has
+               the actuators */
             int l;
             for (l = 0; l < (int)HAL_LANES; l++) UT_ASSERT(W.mon[l].mon.tripped);
             UT_ASSERT(bcu_host_engaged(&W));
@@ -1619,6 +1621,7 @@ int main(int argc, char **argv)
     suite_elec_scenarios();
     suite_backup_scenarios();
     suite_monitor_scenarios();
+    suite_handling_scenarios();
     suite_noise_scenarios(); /* test_noise_scn.c */
     suite_missions();
     suite_long_flights();

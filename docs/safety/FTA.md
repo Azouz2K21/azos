@@ -39,12 +39,12 @@ Per flight hour, for a flight of 1 h unless a latency is given. **All assumed.**
 | JAM | Ram of a swashplate servo jammed | 1e-9 (design of the servo, outside this assessment) | ACT x JAM |
 | PILOT | The pilot does not select the backup in time after a wrong command common to the lanes | 1 near the ground; 0.1 at height (a guess, not a human-factors figure) | - |
 | **CM-SW-L** | An error in the software common to the three lanes halts or disconnects all of them | CM | backup unit (automatic) |
-| **CM-SW-E** | An error in the software or the requirements common to the three lanes gives the same wrong command in all. Split by what the lane monitors see: **CM-SW-E/out**, the command leaves the band (a forward servo runaway from about 0.2/s) and **CM-SW-E/in**, it stays inside or the trim follows it (slower or smaller errors) | CM | /out: the lane monitors, which cut the three lanes off (the backup then engages by itself); /in: the pilot |
+| **CM-SW-E** | An error in the software or the requirements common to the three lanes gives the same wrong command in all. Split by what the lane monitors see: **CM-SW-E/out**, the command leaves the band (a forward servo runaway from the reference 0.05/s up) and **CM-SW-E/in**, it stays inside or the trim follows it (a drift slower than the trim, a frozen command, an error on a widened side) | CM | /out: the lane monitors, which cut the three lanes off (the backup then engages by itself); /in: the pilot |
 | MON | A lane monitor cannot check (processor, clock, its sensors or read-back lost), announced | 5e-5 | MON FAIL (lanes, through the MCE status) |
 | MON-R | A lane monitor's relay cannot open (contact welded), latent until the relay test at the next start | 1e-6, exposure 1 h | relay test at start; the monitor when it trips |
 | MON-T | A lane monitor trips a correct lane (false trip) | 1e-5 | MON TRIP; the other two lanes fly on |
 | **CM-MON** | An error common to the three monitors (one source, one compiler) trips the three correct lanes, or keeps any of them from tripping | CM | trips: the backup engages by itself; no trip: as CM-SW-E/in |
-| RECOV | After the hand-over, the backup does not recover the upset of a common runaway (17 to 34 deg at the hand-over, [lane-monitor.md](../design/lane-monitor.md) section 13.3) | 0.7 at height (the scripted pilot recovered 2 of 6 cases in the cruise); 1 in the hover and near the ground (0 of 6) | - |
+| RECOV | After the hand-over, the backup does not recover the upset of a common runaway (0.9 to 7.8 deg at the hand-over, [lane-monitor.md](../design/lane-monitor.md) section 13.3) | 0.1 at height and 0.3 near the ground: the scripted pilot recovered all 15 cases, the approach ones from 25 m; a script, not a pilot (G11). With the first band (17 to 34 deg) it was 0.7 at height and 1 near the ground | - |
 | **CM-MCE** | An error in the MCE firmware, the same in all twelve channels, in the primary and in the backup path | CM | nothing |
 | **CM-PWR** | One event takes all buses beyond the hold-up time (not found in the model; see [CCA.md](CCA.md)) | CM | - |
 | **CM-ENV** | Lightning, HIRF, fire, water in the avionics bay: lanes and backup unit together | CM (zonal assumptions) | - |
@@ -153,9 +153,10 @@ flowchart TD
 ```
 SFC-03  OR
   E1 wrong command common to the three lanes not removed   OR
-    CM-SW-E/in and PILOT                                   inside the band: the pilot, as before
-    CM-SW-E/out and RECOV                                  cut off by the monitors; the backup
-                                                           does not recover the upset
+    CM-SW-E/in and PILOT                                   inside the band (drift, frozen): the
+                                                           pilot, as before
+    CM-SW-E/out and RECOV                                  cut off by the monitors (0.05/s and
+                                                           up); the backup does not recover
     CM-SW-E/out and a monitor that cannot cut its lane     OR
       off, and PILOT                                         MON (x3), MON-R (x3), CM-MON
                                                            one lane keeps driving: no automatic
@@ -181,8 +182,8 @@ Minimal cut sets:
 | Order | Cut set | Illustrative probability per hour | Comment |
 |---|---|---|---|
 | 1 | CM-MCE | - | As tree 1 |
-| 2 | **CM-SW-E/in, PILOT** | CM x (0.1 to 1) | **Still the dominant set.** Errors smaller or slower than the band (the reference runaway of 0.05/s among them): the only barrier is a human action with about 2 s to spare in the cruise ([verification-matrix.md](verification-matrix.md), SFC-04) and none near the ground (SFC-05). Gap G1 |
-| 2 | **CM-SW-E/out, RECOV** | CM x (0.7 to 1) | The lane monitors take the pilot's reaction time out: the backup has the actuators 0.68 to 1.52 s after the fault, with 17 to 34 deg of upset instead of 53 to 166 deg at a 1.5 s switch. The scripted pilot then recovers 2 of 6 cases in the cruise, none in the hover or on the approach. Gap G1 |
+| 2 | **CM-SW-E/in, PILOT** | CM x (0.1 to 1) | **Still the dominant set, smaller.** Errors slower than the trim (a drift: 12.9 deg in 8 s at 0.005/s), a frozen command, an error on a side the band widens: the only barrier is a human action, with seconds to spare in the cruise and none near the ground (SFC-05). The reference runaway (0.05/s) is no longer in it. Gap G1 |
+| 2 | **CM-SW-E/out, RECOV** | CM x (0.1 to 0.3) | The lane monitors take the pilot's reaction time out: the backup has the actuators 0.23 to 0.55 s after a runaway from 0.2/s (0.9 to 1.9 deg of upset instead of 34 to 166 deg at a 1.5 s switch) and 1.31 to 1.48 s after the reference one (7.4 to 7.8 deg). The scripted pilot recovers all 15 cases, in the cruise, the hover and on the approach (with the first band, 0.6 wide: 2 of 6 in the cruise). RECOV is kept because the pilot is a script (G11). Gap G1 |
 | 3 | CM-SW-E/out, MON or MON-R, PILOT | CM x 1.5e-4 x PILOT | One lane whose monitor cannot cut it off keeps driving the wrong command, and the backup does not engage while it drives. MON is announced (MON FAIL); MON-R is found by the relay test at every start |
 | 2 | LANE-E, LANE-E (same direction, same hour) | 1e-10 x (same direction) | Within the target |
 | 2 | BCU-E, SW-P (latent 50 h) | 1e-6 x 5e-5 = 5e-11 | SW-P is monitored by the unit (BCU_FLT_SWITCH), so its latency is short in practice |
@@ -201,13 +202,15 @@ Minimal cut sets:
 3. **Erroneous control by a common software error of the lanes** (CM-SW-E). Since option B of
    the options note was built (2026-12-02), a lane monitor beside each lane cuts its lane off when
    the command it reads back from the MCE stays outside its band, and the backup takes the
-   actuators when all three are cut off. That removes the pilot's reaction time for errors that
-   leave the band (a forward servo runaway from about 0.2/s), but the upset at the hand-over is
-   still 17 to 34 deg and is not always recovered (RECOV). Errors that stay inside the band are
-   still covered only by the pilot, and they remain the weakest branch of both trees: the band
-   has to be wide because the normal law steps its attitude references at full authority. The
-   follow-up decided on the same day limits those steps so that the band can be narrowed
-   ([lane-monitor.md](../design/lane-monitor.md) section 15).
+   actuators when all three are cut off. The follow-up decided on the same day keeps the normal
+   law in an envelope the monitor can compute (references rate-limited, augmentation limited,
+   the lanes' output kept to the monitor's band: control-law-design.md section 3.10), so the band
+   is 0.2 instead of 0.6 and the trip comes after 125 ms instead of 0.5 s. Every runaway from the
+   reference one (0.05/s) up is now cut off without the pilot, with at most 7.8 deg of upset at
+   the hand-over, and the scripted pilot recovers all of them. Errors that stay inside the band (a
+   drift slower than the trim, a frozen command, an error on a side the band widens) are still
+   covered only by the pilot, and they remain the weakest branch of both trees
+   ([lane-monitor.md](../design/lane-monitor.md) section 14).
 4. **The MCE firmware is common to every channel and to both paths** (CM-MCE). The arbitration
    that makes the backup independent of the lanes is in that firmware. A real design would give
    the backup a path that does not pass through the channel's processor (an analogue or

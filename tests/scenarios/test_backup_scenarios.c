@@ -626,6 +626,9 @@ static void s_runaway_cruise(void)
         seen_t ref;
         double h0;
         boot(FP_CRUISE);
+        /* the aircraft without lane monitors: the reference of the options note; what the monitors
+           make of this runaway is in "monitors: common runaway ..." */
+        cmd("fault mon all halt");
         ref = look();
         h0 = heli_height(&W.heli);
         watch_reset(&wt);
@@ -1043,16 +1046,14 @@ static void s_mon_runaway(void)
         say_runaway(FP_CRUISE, cruise[i], false, &t);
         runaway(FP_CRUISE, cruise[i], true, 15.0, PILOT_SWITCH_S, &m);
         say_runaway(FP_CRUISE, cruise[i], true, &m);
-        if (fabs(cruise[i]) >= 0.3) {
-            /* above the band: every monitor cuts its lane off, the backup takes over by itself,
-               earlier and with less upset than the pilot's switch */
-            UT_ASSERT(m.t_all > 0.0 && m.t_all < 1.3 && m.t_backup > 0.0 && m.t_backup < m.t_all + 0.1);
-            UT_ASSERT(m.att_cut < t.att_cut && m.att_max < t.att_max);
-            for (l = 0; l < (int)HAL_LANES; l++) {
-                UT_ASSERT(fault_on(l, FLT_MON_TRIP) && has_cas(l, CAS_MON_TRIP) && has_cas(l, CAS_BACKUP_FCS));
-            }
-        } else if (fabs(cruise[i]) < 0.1) {
-            UT_ASSERT(m.t_first < 0.0); /* inside the band: the limit of the monitors, as today */
+        /* every monitor cuts its lane off and the backup takes over by itself, before the pilot's
+           switch and with less upset; the reference runaway (0.05/s) too, since the law has an
+           envelope the band can follow (control-law-design.md 3.10) */
+        UT_ASSERT(m.t_all > 0.0 && m.t_all < ((fabs(cruise[i]) >= 0.2) ? 0.6 : PILOT_SWITCH_S - 0.05));
+        UT_ASSERT(m.t_backup > 0.0 && m.t_backup < m.t_all + 0.1);
+        UT_ASSERT(m.att_cut < t.att_cut && m.att_max <= t.att_max && !m.crashed);
+        for (l = 0; l < (int)HAL_LANES; l++) {
+            UT_ASSERT(fault_on(l, FLT_MON_TRIP) && has_cas(l, CAS_MON_TRIP) && has_cas(l, CAS_BACKUP_FCS));
         }
     }
     for (ph = (int)FP_HOVER; ph < (int)FP_N; ph++) {
@@ -1061,7 +1062,7 @@ static void s_mon_runaway(void)
             runaway_t m;
             runaway((phase_t)ph, low[i], true, 15.0, PILOT_SWITCH_S, &m);
             say_runaway((phase_t)ph, low[i], true, &m);
-            if (fabs(low[i]) >= 0.3) UT_ASSERT(m.t_all > 0.0 && m.t_all < 1.3);
+            UT_ASSERT(m.t_all > 0.0 && m.t_all < ((fabs(low[i]) >= 0.2) ? 0.6 : PILOT_SWITCH_S - 0.05) && !m.crashed);
         }
     }
 }
