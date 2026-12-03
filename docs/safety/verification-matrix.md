@@ -71,7 +71,7 @@ value measured today in brackets.
 | G7 | The hold-up time (200 ms) is assumed; an interrupt of all buses beyond it is not tested | SFC-26 | Data of a real supply; a test with all buses interrupted |
 | G8 | The backup shares the essential bus with lane C | One failure removes a lane and the backup | A second feed for the unit |
 | G9 | The same compiler and host for the lanes and the backup unit in this project | A tool error would be common to both | Target hardware and tool chains; option D of the options note |
-| G10 | An error of the backup's own software when it is engaged has no barrier | SFC-12 | Kept small (985 lines, integers, no modes) for review; independent verification |
+| G10 | An error of the backup's own software when it is engaged has no barrier | SFC-12 | Kept small (<!--n:loc_backup sp-->1 256<!--/n--> lines, integers, no modes) for review; independent verification |
 | G11 | A scripted pilot, not a human: workload and reaction times are those of the script. With a delay of 0.8 s the script oscillates | SFC-02, SFC-04 | Piloted evaluation in the simulator |
 | G12 | Double and triple failures are flown only where the FHA names them (both generators, both main buses, two lanes, lanes and then the unit's gyros) | - | - |
 | ~~G13~~ | **Closed** by pull request #82 (merge commit 6546fbf): the flight software now detects a tail rotor drive failure, alerts and responds; the cruise, the 3 m and 30 m hover, the climb-out and the mission are flown in scenario tests, with a test for no false trip ([FHA.md](FHA.md) section 5). What it left open is G14 | SFC-50, SFC-52, SFC-53 | - |
