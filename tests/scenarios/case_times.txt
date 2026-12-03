@@ -1,6 +1,7 @@
 446.3	long flight: 250 km over a mountain, planned safe, take-off to landing
 95.9	vision missions: a hidden block on the route, rain
 92.9	vision missions: a hidden block on the route, clear noon
+91.7	mission: through the start of the descent as flown interactively (KLAX-KSFO stop)
 91.6	vision missions: a hidden wall with a gap
 90.4	vision missions: an obstacle appearing close ahead on the descent, believed
 89.8	vision missions: an obstacle appearing close ahead on the descent, 8 m nearer
@@ -16,6 +17,7 @@
 75.7	obstacle scenarios: obstacles, destination, pending checks
 64.6	monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach
 64.4	scenario library: every scenario starts and runs
+63.1	radar altimeter: no track without a height that confirms it: HEIGHT INVALID
 59.8	vision missions: camera failure in flight, the obstacles kept
 59.8	long flight at high noise: cruise
 59.2	radar altimeter: cruise above its range raises nothing, the descent hands back
@@ -31,6 +33,7 @@
 38.6	mission: climb at the climb speed, then the 70 m/s cruise
 35.6	mission in wind with fly-over and hover points
 35.4	mission: engine failure in cruise
+31.1	radar altimeter: no track at a mission's landing hover: the hover held
 30.7	buses: every injected bus fault detected by the lane's software
 29.9	tail rotor drive failure during a mission: on to the destination, autorotative landing
 27.9	obstacles: round a tall block
@@ -53,6 +56,7 @@
 14.6	obstacles: landing check at a landing point on the map
 13.9	obstacles: an obstacle beside the aircraft, OBSTACLE and hover
 13.8	actuators: each MCE channel failure detected and isolated in flight
+13.4	radar altimeter: no track in the flare of AUTO LAND: dropped, the hover held
 13.1	backup: how it flies: inceptors untouched, rough air
 12.8	engine control units: shadow beside the lanes, ground start, hover, cruise
 12.3	law on airspeed: 20 m/s tail wind, acceleration down wind, HOVER
@@ -107,6 +111,7 @@
 3.3	tail rotor drive failure: lower the collective, the fin holds
 3.2	elec: a lane that keeps losing its power is voted failed after three rejoins
 3.2	backup: no lane engaged with two lanes alive
+3.2	radar altimeter: no track in a 30 deg orbit: HEIGHT INVALID after the 10 s bound
 3.1	law on airspeed: air data lost in a head wind, FCS GND SPEED
 3.0	BIT: initiated BIT accepted, run and passed; rejections; reset count
 3.0	elec: worst combination, both DC buses lost, one lane on the battery
