@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->399<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->223<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->295<!--/n--> at DAL A, <!--n:hlr_dal:B-->69<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->403<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->227<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->299<!--/n--> at DAL A, <!--n:hlr_dal:B-->69<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -1797,6 +1797,7 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | FCS GND SPEED | Advisory | FLT_LAW_GND_SPEED active: airborne without usable air data, the forward-flight mode is selected on the ground speed less the last estimated wind (HLR-FCS-241) |
 | BELOW MSA | Caution | FLT_FMS_BELOW_MSA active: in a mission, below the minimum safe altitude that applies (HLR-FCS-257) |
 | DEST FUEL LOW | Caution | FLT_FMS_FUEL_DEST active: the fuel predicted at the destination is below the final reserve (HLR-FCS-258) |
+| HEIGHT INVALID | Caution | FLT_HGT_INVALID active: no radar altimeter tracks and the height without the radar does not confirm them out of range, so the height above ground is declared invalid (HLR-FCS-351, HLR-FCS-352) |
 
 ### HLR-FCS-074 Master warning, master caution and aural alerts
 
@@ -2780,20 +2781,89 @@ described in `docs/design/noise-models.md`.
 ### HLR-FCS-136 Radar altimeter out of range
 
 - **Requirement:** A lane's radar altimeter that sends no computed data shall be taken as out of
-  range, not failed, while the height above ground is at least FNP_RA_OOR_MIN (600 m): the
-  voted radar height while a radar tracks, otherwise the height above ground of HLR-FCS-134.
-  Every lane shall know which radars send no computed data (FCS_CCDL_RA_NCD in the sensor
-  message), so that the lanes decide alike. An out-of-range radar shall not count as invalid
-  and shall keep the radar group usable (no RADALT FAIL); a radar that reports a failure, goes
-  stale, sends no computed data below that height, or disagrees with the others shall still be
-  reported as before (HLR-FCS-103, HLR-FCS-012).
+  range, not failed, as HLR-FCS-350 says. Every lane shall know which radars send no computed
+  data (FCS_CCDL_RA_NCD in the sensor message), so that the lanes decide alike. An
+  out-of-range radar shall not count as invalid and shall keep the radar group usable (no
+  RADALT FAIL); a radar that reports a failure, goes stale, sends no computed data while another
+  tracks below FNP_RA_OOR_MIN (600 m) or on the ground, or disagrees with the others shall still
+  be reported as before (HLR-FCS-103, HLR-FCS-012).
 - **Rationale:** The radar altimeter tracks to 2500 ft (762 m) above the ground and sends no
   computed data above it, which is not a failure. Before this, a cruise more than 762 m above
   the ground showed RADALT FAIL and logged three sensor faults for the whole cruise (the KLAX to
-  KSFO flight). The height below which no data is a failure is known without the radar from
-  the altitude above the flight plan's aerodrome or the last ground the radar saw, and is well
-  above 400 m, the highest radar height the FCS uses. Without any height above ground (no plan,
-  no ground learned since power-up), no computed data stays a failure.
+  KSFO flight). Two cases were left open (no flight plan and no ground learned; ground more than
+  162 m below the reference): HLR-FCS-350 to HLR-FCS-353 close them.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-350 Radar altimeter without a track
+
+- **Requirement:** In flight, a radar altimeter that sends no computed data shall be failed only
+  while another lane's radar altimeter tracks with a voted height below FNP_RA_OOR_MIN; on the
+  ground (weight on wheels) it shall be failed. Otherwise it has no track, which is not a
+  failure: the height above ground without the radar shall not make it a failure.
+- **Rationale:** No computed data (SSM NCD) is how a working radar altimeter says it has no track
+  (ARINC 429; docs/icd/avionics-buses.md, label 164): above its range, or when it cannot see the
+  ground. On aircraft a radar altimeter is failed by its failure warning, by stale data or by a
+  cross-check, not by NCD alone. The height without the radar is an elevation measured
+  elsewhere (the flight plan's aerodrome, the last ground the radar saw): ground more than
+  162 m below it turned NCD into RADALT FAIL and three sensor faults in a climb or a descent
+  through the range, and with no such height at all (no plan, no ground learned since
+  power-up) NCD was always a failure. A radar that tracks low beside one that does not is a
+  real cross-check; on the ground the radar must see the ground.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-351 Height above ground without a radar track
+
+- **Requirement:** In flight, while no radar altimeter tracks and at least one sends no computed
+  data, the FCS shall use the height above ground without the radar (HLR-FCS-134) only while it
+  is at least FNP_RA_OOR_MIN, which confirms the radars above their range. When that height is
+  missing or below FNP_RA_OOR_MIN for FNP_HGT_PERSIST (2 s) with the attitude within the
+  radar's beam (FNP_HGT_ATT, 25 deg of bank and pitch; beyond it for FNP_HGT_BEAM_HOLD, 10 s,
+  at most), the height above ground shall be
+  declared invalid and not used (not guessed); the declaration shall end at once when a radar
+  altimeter tracks or the aircraft is on the ground, or when the height without the radar is
+  at least FNP_RA_OOR_MIN + FNP_HGT_HYST (620 m).
+- **Rationale:** Without a track the radars say the ground is more than 762 m below; a height
+  without the radar below 600 m says it is not. One of them is wrong and the FCS cannot tell
+  which: as on aircraft that lose the radio altitude, the height is then invalid and the
+  functions that need it are not available (HLR-FCS-353), rather than flown on an elevation
+  measured elsewhere. With no height without the radar at all, the same holds. The persistence
+  is the radar's own (2 s); the hysteresis keeps a climb or descent at 600 m from switching the
+  declaration on and off. Beyond its beam a radar altimeter loses the ground by design (a steep
+  turn, an upset): that is no disagreement, and the height without the radar is kept, but only
+  for the time a recovery takes: a sustained steep turn or an unrecovered upset must not bring
+  back the guessed height.
+- **Allocation:** P0
+- **DAL:** A
+
+### HLR-FCS-352 HEIGHT INVALID
+
+- **Requirement:** While the height above ground is declared invalid (HLR-FCS-351) each lane shall
+  report FLT_HGT_INVALID with the reason as detail (1: no height without the radar; 2: that
+  height below FNP_RA_OOR_MIN) and P2 shall show the caution HEIGHT INVALID with its aural
+  alert; the radar height display shows dashes. When the reason is 2, each lane shall also
+  report FLT_RA_NO_TRACK for every radar altimeter that sends no computed data, with that lane
+  as detail and no crew alert of its own.
+- **Rationale:** The crew must know that the FCS has no height above ground and why the modes
+  that need it are not available; a caution, because the height-based protections are gone.
+  Every radar without a track where the plan or the last ground says the ground is within its
+  range may be a common-mode radar fault: it stays in the fault log for maintenance, while the
+  crew sees one alert, not a radar failure the FCS cannot confirm.
+- **Allocation:** P0, P2
+- **DAL:** A
+
+### HLR-FCS-353 Modes that need the height above ground
+
+- **Requirement:** While the height above ground is declared invalid, the AUTO LAND button shall
+  not engage AUTO LAND, an engaged AUTO LAND shall be dropped with the AP DISCONNECT annunciation
+  (HOVER staying engaged and holding the altitude), and the FMS shall not engage AUTO LAND at
+  the landing point but hold the hover over it. Every other function that needs the height
+  shall behave as without a height (HLR-FCS-134): AUTO T/O ends, no height-based descent-rate
+  limit, no automatic flare of the autorotative landing.
+- **Rationale:** An automatic landing schedules its descent on the height above ground; without a
+  radar track it would descend on an elevation measured elsewhere. A hover held on the altitude
+  is safe, and the crew lands by hand with the HEIGHT INVALID caution showing.
 - **Allocation:** P0
 - **DAL:** A
 

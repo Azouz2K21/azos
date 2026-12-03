@@ -872,7 +872,17 @@ static const advice_cause_t k_cause_90[] = { /* MON FAIL */
 static const advice_fault_ref_t k_fault_90[] = { /* MON FAIL */
     { (uint16_t)FLT_MON_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_fault_ref_t k_fault_91[] = { /* LIDAR FAIL */
+static const advice_cause_t k_cause_91[] = { /* HEIGHT INVALID */
+    { "bus ra * ncd", "The radar altimeters send no data (no track)" },
+};
+static const advice_fault_ref_t k_fault_91[] = { /* HEIGHT INVALID */
+    { (uint16_t)FLT_HGT_INVALID, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+    { (uint16_t)FLT_RA_NO_TRACK, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_value_t k_value_91[] = { /* HEIGHT INVALID */
+    { "ALT", "fcs.alt", "m", ADVICE_LIMIT_NONE, 0.0 },
+};
+static const advice_fault_ref_t k_fault_92[] = { /* LIDAR FAIL */
     { (uint16_t)FLT_VIS_LIDAR, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
 
@@ -998,7 +1008,7 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       "AZOS design: LLR-FCS-GUI-007 (attitude command without valid velocity), LLR-FCS-MOD-010",
       k_cause_23, 1u, k_fault_23, 3u, NULL, 0u, NULL, 0u },
     { "RADALT FAIL", /* 24, advisory */
-      "No radar height: the radars failed, or give none below 600 m. Height above ground: plan, last ground or none.",
+      "No radar height: the radars failed. Height above ground: plan, last ground or none.",
       { "Judge the height by the altimeter and the view outside.", "Land by eye; AUTO LAND still works, at its slow descent." }, 2u,
       "AZOS design: LLR-FCS-GUI-013 and -014 (descent without a valid height above ground)",
       k_cause_24, 1u, k_fault_24, 2u, NULL, 0u, NULL, 0u },
@@ -1332,9 +1342,14 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Carry on: the flight computers fly the aircraft.", "Land as soon as practicable: a wrong command common to the lanes is not caught." }, 2u,
       "AZOS design: HLR-MON-014 (fail passive), HLR-FCS-331, HLT_PERSIST_MON (1 s); docs/design/lane-monitor.md; EHEST leaflet HE 11: land as soon as practicable",
       k_cause_90, 1u, k_fault_90, 1u, NULL, 0u, NULL, 0u },
-    { "LIDAR FAIL", /* 91, caution */
+    { "HEIGHT INVALID", /* 91, caution */
+      "No radar has a track and nothing shows you above 600 m: height above ground unknown.",
+      { "Fly by the altimeter, the safe altitude and the view outside; climb if in doubt.", "No AUTO LAND: land by hand, or descend until the radar height comes back.", "A mission holds its hover at the landing point: take over to land." }, 3u,
+      "AZOS design: HLR-FCS-351 (FNP_RA_OOR_MIN 600 m, FNP_HGT_PERSIST 2 s, FNP_HGT_HYST 20 m), HLR-FCS-353 (AUTO LAND not available); docs/design/control-law-design.md section 5.6; EHEST leaflet HE 11: continue flight",
+      k_cause_91, 1u, k_fault_91, 2u, k_value_91, 1u, NULL, 0u },
+    { "LIDAR FAIL", /* 92, caution */
       "The obstacle lidar has given no usable report for 1 s: failed, switched off, or limited by weather.",
       { "In daylight carry on: the cameras still look, but wires are seen later.", "At night, or with VISION FAIL also on: keep clear of anything not on the map by eye.", "Climb above known obstacles; land as soon as practicable if you must fly low." }, 3u,
       "AZOS design: HLR-FCS-361, FVS_FAIL_MS; docs/design/night-sensing.md; EHEST leaflet HE 11: land as soon as practicable",
-      NULL, 0u, k_fault_91, 1u, NULL, 0u, NULL, 0u },
+      NULL, 0u, k_fault_92, 1u, NULL, 0u, NULL, 0u },
 };

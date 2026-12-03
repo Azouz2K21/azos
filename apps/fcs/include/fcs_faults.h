@@ -348,6 +348,19 @@ typedef enum {
      */
     FLT_VIS_FULL = 286,
     /**
+     * Height above ground declared invalid: no radar altimeter tracks and the height without the
+     * radar does not confirm them out of range. Detail: 1: no height without the radar (no flight
+     * plan, no ground learned); 2: the height without the radar below FNP_RA_OOR_MIN
+     * (HGT_WHY_NOREF, HGT_WHY_LOW).
+     */
+    FLT_HGT_INVALID = 385,
+    /**
+     * Radar altimeter without a track where the height without the radar is within its range
+     * (logged for maintenance; the crew sees HEIGHT INVALID). Detail: lane whose radar altimeter
+     * sends no computed data.
+     */
+    FLT_RA_NO_TRACK = 386,
+    /**
      * No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been
      * seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off
      * or sees too short in the weather. Detail: status bits of the last report voted
@@ -645,6 +658,12 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_FULL, 286u, AZOS_SEV_CAUTION,                                                        \
       "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a "      \
       "hover")                                                                                     \
+    X(FLT_HGT_INVALID, 385u, AZOS_SEV_CAUTION,                                                     \
+      "Height above ground declared invalid: no radar altimeter tracks and the height without "    \
+      "the radar does not confirm them out of range")                                              \
+    X(FLT_RA_NO_TRACK, 386u, AZOS_SEV_ADVISORY,                                                    \
+      "Radar altimeter without a track where the height without the radar is within its range "    \
+      "(logged for maintenance; the crew sees HEIGHT INVALID)")                                    \
     X(FLT_VIS_LIDAR, 390u, AZOS_SEV_CAUTION,                                                       \
       "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one "      \
       "has been seen or 10 s after the unit's first report: the obstacle lidar is lost, "          \
@@ -836,6 +855,8 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_IMPLAUSIBLE, 284u, "VISION IMPLAUSIBLE")                                             \
     X(FLT_VIS_AHEAD, 285u, "OBSTACLE AHEAD")                                                       \
     X(FLT_VIS_FULL, 286u, "VISION MAP FULL")                                                       \
+    X(FLT_HGT_INVALID, 385u, "HEIGHT INVALID")                                                     \
+    X(FLT_RA_NO_TRACK, 386u, "RADALT NO TRACK")                                                    \
     X(FLT_VIS_LIDAR, 390u, "LIDAR FAIL")                                                           \
     X(FLT_VIS_RESTART, 392u, "VISION RESTART")                                                     \
     X(FLT_VIS_NO_REPORT, 391u, "VISION NO REPORT")

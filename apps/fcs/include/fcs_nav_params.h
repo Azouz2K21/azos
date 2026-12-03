@@ -152,19 +152,68 @@
 #define FNP_RADALT_MAX 400.0f
 
 /**
- * Least height above ground at which a radar altimeter's no computed data is taken as out of range,
- * not as a failure, m.
+ * Least height above ground at which a radar altimeter's no computed data is confirmed out of
+ * range: the voted radar height of another radar that tracks, or the height above ground without
+ * the radar when none tracks, m.
  *
  * The radar altimeter tracks to 2500 ft (762 m) and sends no computed data above it
- * (docs/icd/avionics-buses.md, label 164). The height compared is the voted radar height while one
- * radar tracks, else the height above ground without the radar (altitude above the flight plan's
- * aerodrome or the ground last learned, LLR-FCS-NAV-202). 162 m below the range: the returns weaken
- * near the top of the range, and ground up to 162 m lower than the reference still gives no false
- * failure in a climb through the range. Below it, a radar without data is failed, well above
- * FNP_RADALT_MAX (400 m), the highest radar height used. Valid range 0 .. 762 m. Source: design.
- * Status: assumed.
+ * (docs/icd/avionics-buses.md, label 164). While another radar tracks below this height, a radar
+ * without data is failed (the cross-check of HLR-FCS-350). When none tracks, the height above
+ * ground without the radar (altitude above the flight plan's aerodrome or the ground last learned,
+ * LLR-FCS-NAV-202) must be at least this to use that height; below it, or without it, the height
+ * above ground is declared invalid (HLR-FCS-351), since the radars and the reference disagree and
+ * either may be wrong. 162 m below the range: the returns weaken near the top of the range; well
+ * above FNP_RADALT_MAX (400 m), the highest radar height used. Valid range 0 .. 762 m. Source:
+ * design. Status: assumed.
  */
 #define FNP_RA_OOR_MIN 600.0f
+
+/**
+ * Time for which no radar tracks and the height without the radar does not confirm the radars out
+ * of range before the height above ground is declared invalid (2 s), frames.
+ *
+ * The radar altimeter's own invalid persistence (2 s, HLR-FCS-103): a radar that loses its track
+ * for a moment near the top of its range, or the votes changing over as the radars lose their
+ * tracks one after the other, does not declare the height invalid. Source: design: SRS-HLR.md
+ * HLR-FCS-351. Status: assumed.
+ */
+#define FNP_HGT_PERSIST FCS_FRAMES(2000u)
+
+/**
+ * Hysteresis above FNP_RA_OOR_MIN of the height without the radar that ends a declaration of an
+ * invalid height above ground, m.
+ *
+ * A climb or descent at FNP_RA_OOR_MIN with the altitude's noise (a few metres) does not switch the
+ * declaration on and off; 20 m is 10 s of climb at the slowest rate the FMS flies (2 m/s) and far
+ * less than the 162 m to the top of the range. Valid range 0 .. 162 m. Source: design: SRS-HLR.md
+ * HLR-FCS-351. Status: assumed.
+ */
+#define FNP_HGT_HYST 20.0f
+
+/**
+ * Bank or pitch beyond which a radar altimeter without a track is expected (its beam misses the
+ * ground) and does not count toward declaring the height above ground invalid, rad.
+ *
+ * 25 deg. A radar altimeter's antennas track within about 40 deg of bank and pitch and lose the
+ * ground beyond (the simulated radar loses its track at 40 deg and drops out more often from 25
+ * deg: sim NZP_RA_ATT_MAX, NZP_RA_DROP_ATT). An upset or a steep turn low down is not a
+ * disagreement between the radars and the height without them: the height without the radar is kept
+ * there, as the radar altimeters themselves only stop tracking. Valid range 0 .. 0.7 rad. Source:
+ * design: SRS-HLR.md HLR-FCS-351. Status: assumed.
+ */
+#define FNP_HGT_ATT 0.436f
+
+/**
+ * Longest time for which an attitude beyond FNP_HGT_ATT keeps the height without the radar in use
+ * while no radar tracks (10 s); after it the height is declared invalid as within the beam, frames.
+ *
+ * The longest unusual attitude a recovery should take: an upset is recovered within a few seconds
+ * (the attitude envelope and its references, HLR-FCS-333, 334), and a steep turn held longer than
+ * that is a manoeuvre (a 30 deg orbit at 40 m/s takes 44 s). Beyond it the held height would again
+ * be the stale elevation measured elsewhere that HLR-FCS-351 does not fly on. Source: design:
+ * SRS-HLR.md HLR-FCS-351. Status: assumed.
+ */
+#define FNP_HGT_BEAM_HOLD FCS_FRAMES(10000u)
 
 /**
  * Frames before a vertical filter started on an unbiased pressure altitude is valid, frames.

@@ -793,10 +793,12 @@ static azos_bool eng_starting(azos_u8 st)
  *      speed is confirmed low (LLR-FCS-CAS-501, DTS_TR_SPEED),
  *      HOVER UNAVAIL while FLT_TR_NO_HOVER is, and AUTOROT LAND while FLT_TR_AUTOROT is; DUAL ENG
  *      OUT shall not be shown while the flight computers command the engines to idle.
+ * @llr LLR-FCS-CAS-352 HEIGHT INVALID shall be on while FLT_HGT_INVALID is active with any
+ *      detail; FLT_RA_NO_TRACK shall raise no alert.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
  *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331,
- *        HLR-FCS-361, HLR-FCS-363
+ *        HLR-FCS-352, HLR-FCS-361, HLR-FCS-363
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -888,6 +890,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_MON_FAIL] = fault_active(p2, FLT_MON_FAIL, FCS_DETAIL_ANY);
     cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY);
     cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
+    cond[CAS_HGT_INVALID] = fault_active(p2, FLT_HGT_INVALID, FCS_DETAIL_ANY);
     cond[CAS_LIDAR_FAIL] = fault_active(p2, FLT_VIS_LIDAR, FCS_DETAIL_ANY) && !fault_active(p2, FLT_VIS_NO_REPORT, FCS_DETAIL_ANY);
 }
 

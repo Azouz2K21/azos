@@ -239,6 +239,8 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_IMPLAUSIBLE", (unsigned long)(FLT_VIS_IMPLAUSIBLE), 284ul, 1, "A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)", "VISION IMPLAUSIBLE" },
     { "fcs", "FLT_VIS_AHEAD", (unsigned long)(FLT_VIS_AHEAD), 285ul, 2, "A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)", "OBSTACLE AHEAD" },
     { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
+    { "fcs", "FLT_HGT_INVALID", (unsigned long)(FLT_HGT_INVALID), 385ul, 2, "Height above ground declared invalid: no radar altimeter tracks and the height without the radar does not confirm them out of range", "HEIGHT INVALID" },
+    { "fcs", "FLT_RA_NO_TRACK", (unsigned long)(FLT_RA_NO_TRACK), 386ul, 1, "Radar altimeter without a track where the height without the radar is within its range (logged for maintenance; the crew sees HEIGHT INVALID)", "RADALT NO TRACK" },
     { "fcs", "FLT_VIS_LIDAR", (unsigned long)(FLT_VIS_LIDAR), 390ul, 2, "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off or sees too short in the weather", "LIDAR FAIL" },
     { "fcs", "FLT_VIS_RESTART", (unsigned long)(FLT_VIS_RESTART), 392ul, 1, "The vision computer started again: after no accepted report for 0.5 s this lane's link carried 3 good reports in a row with message counters rising by 1 behind the last one accepted, and the lane took up the new sequence (held 2 s)", "VISION RESTART" },
     { "fcs", "FLT_VIS_NO_REPORT", (unsigned long)(FLT_VIS_NO_REPORT), 391ul, 1, "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come: the unit is silent or every report is refused (layout version, CRC, length); held as VISION FAIL is", "VISION NO REPORT" },
@@ -474,6 +476,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 442u
+#define FAULT_ROWS 444u
 
 #endif /* FAULTS_TABLE_H */

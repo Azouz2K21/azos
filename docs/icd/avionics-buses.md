@@ -169,8 +169,10 @@ A label is valid when all three of these hold:
 A HAL read returns `HAL_OK` only when every label it uses is valid. Otherwise it returns
 `HAL_E_INVALID`, which clears the FCS sensor-group valid bit. The radar altimeter's read returns
 `HAL_E_NCD` instead for a fresh label with NCD, and the lane sets `FCS_CCDL_RA_NCD` in its sensor
-message: the lanes take it as out of range, not failed, at 600 m or more above the ground
-(`FNP_RA_OOR_MIN`, HLR-FCS-136).
+message: in flight the lanes take it as no track (out of range), not failed, unless another radar
+tracks below 600 m (`FNP_RA_OOR_MIN`, HLR-FCS-136, HLR-FCS-350); when no radar tracks and the
+height without the radar does not confirm 600 m, the height above ground is declared invalid
+(HEIGHT INVALID, HLR-FCS-351).
 
 ### Label catalogue
 
@@ -843,7 +845,7 @@ that lane (for the CCDL, on that lane's transmitter, so the partners detect it).
 
 | Bus | Faults (default value) | Detected by |
 |---|---|---|
-| ahrs, adc, ra, gnss | `ber` (1e-3 per bit), `drop` (0.5), `babble`, `label` (XOR 0200), `ssm` (failure), `ncd` (no computed data, BNR words), `sdi` (wrong installation), `off` | parity, label, SDI, SSM, timeout; CBIT 0-2; `ncd`: the label is invalid without a bus fault (the radar altimeter's below FNP_RA_OOR_MIN: HLR-FCS-136) |
+| ahrs, adc, ra, gnss | `ber` (1e-3 per bit), `drop` (0.5), `babble`, `label` (XOR 0200), `ssm` (failure), `ncd` (no computed data, BNR words), `sdi` (wrong installation), `off` | parity, label, SDI, SSM, timeout; CBIT 0-2; `ncd`: the label is invalid without a bus fault (the radar altimeter's: no track, HLR-FCS-136, HLR-FCS-350; all three low down: HEIGHT INVALID, HLR-FCS-351) |
 | wrap | `ber`, `drop`, `off` | CBIT 3 |
 | can (CAN-A) | `ber`, `drop`, `babble` (a high-priority node, 50 % of arbitrations), `stuck` (frozen counters), `crc`, `rci`, `dlc`, `off` (cut stub), `busoff`, `echo` | E2E, ID, RCI, DLC, timeout, bus errors, passive, bus-off; CBIT 4-8 |
 | canb (CAN-B) | as for `can` | as for `can`, on CAN-B |

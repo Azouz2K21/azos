@@ -462,6 +462,12 @@
    "words": "mon fail"
   },
   {
+   "clip": "height-invalid",
+   "text": "HEIGHT INVALID",
+   "level": "caution",
+   "words": "height invalid"
+  },
+  {
    "clip": "lidar-fail",
    "text": "LIDAR FAIL",
    "level": "caution",
