@@ -17,6 +17,7 @@
 #include "fcs_guid_params.h"
 #include "fcs_internal.h"
 #include "fcs_ser.h"
+#include "fcs_health_params.h"
 #include "fcs_vis.h"
 #include "geo_ut.h"
 #include "vis_icd.h"
@@ -38,9 +39,17 @@ static azos_u32 g_pic;      /* frame counter of the pictures */
 static azos_u32 g_t_ms;     /* their exposure */
 
 /** A clean state, the aircraft at the reference point, 100 m up over ground at 0 m, still. */
+/** What the FMS gives the alert in step(): avoiding, which kept obstacle, how many left out. */
+static bool g_avoid;
+static uint8_t g_avoid_box;
+static uint8_t g_out;
+
 static void reset(void)
 {
     fcs_vis_init(&g_v);
+    g_avoid = false;
+    g_avoid_box = AZOS_U8_MAX;
+    g_out = 0u;
     memset(&g_nav, 0, sizeof(g_nav));
     g_nav.pos = ut_ref();
     g_nav.pos_ok = true;
@@ -112,7 +121,7 @@ static void step(void)
     fcs_vis_msg_t m;
     fcs_vis_link(&g_v, g_len > 0u, g_buf, g_len, g_frames, g_bad);
     fcs_vis_step(&g_v, 0u, &g_nav);
-    fcs_vis_alert(&g_v, false, 0u);
+    fcs_vis_alert(&g_v, g_avoid, g_avoid_box, g_out);
     fcs_vis_offer(&g_v, 0u, (azos_u8)LS_OPERATE, &m);
 }
 
@@ -1197,7 +1206,8 @@ static void t_fvs_lidar_fail(void)
 
 /* ---- OBSTACLE AHEAD, telemetry ---------------------------------------------------------------- */
 
-/* @verifies HLR-FCS-307 HLR-FCS-311 LLR-FCS-FVS-029 LLR-FCS-FVS-030 LLR-FCS-FVS-034 LLR-FCS-FVS-045 */
+/* @verifies HLR-FCS-307 HLR-FCS-311 HLR-FCS-345 LLR-FCS-FVS-029 LLR-FCS-FVS-030 LLR-FCS-FVS-034 LLR-FCS-FVS-045
+ *           LLR-FCS-FVS-051 LLR-FCS-FVS-024 LLR-FCS-FVS-025 */
 static void t_fvs_ahead(void)
 {
     const float side = -10.0f - FVS_AHEAD_D_M; /* east of the aircraft where the inflated box ends */
@@ -1286,34 +1296,76 @@ static void t_fvs_ahead(void)
     }
     step();
     UT_ASSERT(!flt(FVS_FLT_AHEAD));
-    /* the condition again at once: not on before it has been off FVS_AHEAD_MIN_OFF_MS */
-    nav_at(0.0f, 0.0f, 100.0f, 30.0f, 0.0f);
+    UT_EQ(g_v.told[0], 1u);
+    /* the FMS avoiding an obstacle not told at once: not on before it has been off
+       FVS_AHEAD_MIN_OFF_MS (an obstacle it gives beyond the kept ones counts as not told) */
+    g_avoid = true;
+    g_avoid_box = 7u;
     for (k = 1; k < (int)FMS_STEPS(FVS_AHEAD_MIN_OFF_MS); k++) {
         step();
-        UT_ASSERT(g_v.ahead);
         UT_ASSERT(!flt(FVS_FLT_AHEAD));
     }
     step();
     UT_ASSERT(flt(FVS_FLT_AHEAD));
     /* on longer than FVS_AHEAD_MIN_ON_MS: it ends FVS_AHEAD_HOLD_MS after its condition */
     steps((int)FMS_STEPS(FVS_AHEAD_MIN_ON_MS));
-    nav_at(0.0f, 0.0f, 100.0f, 0.0f, 30.0f);
+    g_avoid = false;
     for (k = 1; k < (int)FMS_STEPS(FVS_AHEAD_HOLD_MS); k++) {
         step();
         UT_ASSERT(flt(FVS_FLT_AHEAD));
     }
     step();
     UT_ASSERT(!flt(FVS_FLT_AHEAD));
-    /* the FMS avoiding, or an obstacle left out of the map */
+    /* the same obstacle ahead again, and the FMS planning round it again: told, not on again.
+       Before HLR-FCS-345 it came on again here, and the CAS off-delay (HLR-FCS-336) could not hide
+       it: the off-delay is shorter than the minimum off-time, so a repeat comes after the caution
+       has left the crew's list, as a new caution with its voice */
+    UT_ASSERT(((double)CAS_OFF_DELAY * 2.0 * (double)AZOS_MINOR_US / 1000.0) < (double)FVS_AHEAD_MIN_OFF_MS);
     steps((int)FMS_STEPS(FVS_AHEAD_MIN_OFF_MS));
-    fcs_vis_alert(&g_v, true, 0u);
+    nav_at(0.0f, 0.0f, 100.0f, 30.0f, 0.0f);
+    g_avoid = true;
+    g_avoid_box = 0u;
+    for (k = 0; k < (int)FMS_STEPS(FVS_AHEAD_MIN_ON_MS); k++) {
+        step();
+        UT_ASSERT(g_v.ahead);
+        UT_ASSERT(!flt(FVS_FLT_AHEAD));
+    }
+    /* ... nor when its box grows */
+    picture(4u, 300.0f, 0.0f, 10.0f, 25.0f, 160.0f);
+    UT_EQ(g_v.set.n, 1u);
+    UT_ASSERT(g_v.set.box[0].half_wid > 20.0f);
+    steps(8);
+    UT_ASSERT(!flt(FVS_FLT_AHEAD));
+    /* a new obstacle ahead, beyond the first (both ahead): on, the new one given */
+    g_avoid = false;
+    confirm(5u, 400.0f, 0.0f, 10.0f, 10.0f, 150.0f);
+    UT_EQ(g_v.set.n, 2u);
+    step();
+    UT_ASSERT(g_v.ahead);
     UT_ASSERT(flt(FVS_FLT_AHEAD));
-    fcs_vis_alert(&g_v, false, 2u);
+    UT_EQ(g_v.told[1], 1u);
+    /* forgotten, the first's mark goes with it: the last kept moves into its place, told */
+    nav_at(0.0f, 0.0f, 100.0f, 0.0f, 30.0f);
+    steps((int)FMS_STEPS(FVS_AHEAD_MIN_ON_MS) + (int)FMS_STEPS(FVS_AHEAD_HOLD_MS) + 1);
+    UT_ASSERT(!flt(FVS_FLT_AHEAD));
+    nav_at(300.0f + FVS_KEEP_M + 50.0f, 0.0f, 100.0f, 0.0f, 30.0f); /* the first beyond FVS_KEEP_M, the second not */
+    step();
+    UT_EQ(g_v.set.n, 1u);
+    UT_EQ(g_v.told[0], 1u);
+    UT_EQ(g_v.told[1], 0u);
+    /* an obstacle left out of the map: on; FVS_FLT_FULL while any is */
+    steps((int)FMS_STEPS(FVS_AHEAD_MIN_OFF_MS));
+    g_out = 2u;
+    step();
+    UT_ASSERT(flt(FVS_FLT_AHEAD));
     UT_ASSERT(flt(FVS_FLT_FULL));
     UT_EQ(g_v.flt.detail[FVS_FLT_FULL], 2u);
-    fcs_vis_alert(&g_v, false, 0u);
+    UT_EQ(g_v.out_told, 2u);
+    g_out = 0u;
+    step();
     UT_ASSERT(!flt(FVS_FLT_FULL));
     UT_ASSERT(flt(FVS_FLT_AHEAD));
+    UT_EQ(g_v.out_told, 0u);
 }
 
 /* ---- A detection toggling at the thresholds --------------------------------------------------- */

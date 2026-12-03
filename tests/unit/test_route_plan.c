@@ -305,6 +305,27 @@ static void t_plan_profiles(void)
     UT_ASSERT(p->climb.margin > 0.0);
     UT_ASSERT(p->descent.done && p->descent.margin < 0.0);
     UT_NEAR(p->descent.terrain, 300.0, 1e-6);
+    /* the go-around terrain minimum (HLR-FCS-343): the highest terrain under any racetrack plus
+       RPL_GA_CLR_M, rounded up. Level ground: the field's 100 m. The racetrack in RPL_GA_WIND_MS
+       reaches twice its radius (534 m) and the margin to the side of the final */
+    ground_flat();
+    profile_route();
+    UT_ASSERT(p->ga_done);
+    UT_NEAR(p->ga_terrain, 100.0, 1e-6);
+    UT_NEAR(p->ga_msa, 150.0, 1e-6);
+    UT_NEAR(p->ga_half_m, 2.0 * (double)fcs_fms_ga_radius((float)RPL_GA_WIND_MS) + (double)PLN_MARGIN, 1e-6);
+    UT_NEAR(p->ga_half_m, 1093.0, 1.0);
+    /* a hill 1 km beside the landing point, 1 km beyond it (the racetrack's first turn): 233 m */
+    hill(-1000.0, 64000.0, 233.0f);
+    profile_route();
+    UT_ASSERT(p->ga_done);
+    UT_NEAR(p->ga_terrain, 333.0, 1e-6);
+    UT_NEAR(p->ga_msa, 390.0, 1e-6);
+    /* the same hill 1.6 km beside the final, beyond any racetrack: not counted */
+    ground_flat();
+    hill(-1600.0, 64000.0, 233.0f);
+    profile_route();
+    UT_NEAR(p->ga_terrain, 100.0, 1e-6);
     /* a leg too short for its climb */
     ground_flat();
     world_on(G_NX);
@@ -424,7 +445,8 @@ static void t_upload_msa(void)
     UT_ASSERT(sim_command(&W, "route add 0 63000 0 30 land"));
     UT_ASSERT(sim_command(&W, "route activate"));
     UT_EQ(W.mis.up.wpt[0].msa_cm, HAL_ROUTE_MSA_NONE);
-    /* on: every en-route leg carries its minimum, the landing leg none, under the route's CRC */
+    /* on: every en-route leg carries its minimum, the landing point the go-around terrain minimum
+       (level ground there: 100 m + RPL_GA_CLR_M), under the route's CRC */
     UT_ASSERT(sim_command(&W, "route terrain on"));
     UT_ASSERT(W.mis.msa_on);
     id = W.mis.up.id;
@@ -432,7 +454,7 @@ static void t_upload_msa(void)
     UT_EQ(W.mis.up.id, id + 1u);
     UT_EQ(W.mis.up.wpt[0].msa_cm, 90000);
     UT_EQ(W.mis.up.wpt[1].msa_cm, 40000);
-    UT_EQ(W.mis.up.wpt[2].msa_cm, HAL_ROUTE_MSA_NONE);
+    UT_EQ(W.mis.up.wpt[2].msa_cm, 15000);
     UT_NEAR(W.mis.loc.wpt[0].msa, 900.0, 1e-9);
     UT_ASSERT(has_event("leg 1 is 500 m below its minimum safe altitude 900 m (terrain 600 m + 300 m)"));
     UT_ASSERT(W.mis.up_plan.valid && W.mis.up_plan.worst == 0);
@@ -452,6 +474,17 @@ static void t_upload_msa(void)
     UT_ASSERT(sim_command(&W, "route activate"));
     UT_EQ(W.mis.up.id, id + 1u);
     UT_EQ(W.mis.up.wpt[0].msa_cm, HAL_ROUTE_MSA_NONE);
+    /* on, with the go-around's area off the grids (the landing point 300 m inside their east
+       edge): the route goes up, its landing point with none (the go-around's terrain not checked) */
+    UT_ASSERT(sim_command(&W, "route terrain on"));
+    UT_ASSERT(sim_command(&W, "route clear"));
+    UT_ASSERT(sim_command(&W, "route add 0 40000 300 50 flyby"));
+    UT_ASSERT(sim_command(&W, "route add 0 69700 0 30 land"));
+    UT_ASSERT(sim_command(&W, "route activate"));
+    UT_EQ(W.mis.up.id, id + 2u);
+    UT_EQ(W.mis.up.wpt[0].msa_cm, 90000);
+    UT_EQ(W.mis.up.wpt[1].msa_cm, HAL_ROUTE_MSA_NONE);
+    UT_ASSERT(!W.mis.up_plan.ga_done);
 }
 
 /* ---- The terrain-building job ------------------------------------------------------------------ */

@@ -72,6 +72,29 @@ struct FAzosHostState
 	AzosScene::FObstacleSet ObstSet {};
 	bool bHaveDest = false;
 	AzosCigi::FEntity Dest {};
+	// the FMS route (docs/icd/cigi-ig.md "Route"): the header and the points by index; a drawing uses
+	// the points only when all of them carry the header's serial
+	bool bHaveRoute = false;
+	double RouteTime = 0.0;
+	AzosScene::FRoute Route {};
+	AzosScene::FRoutePoint RoutePoints[AzosScene::MaxRoutePoints] = {};
+	// the vision camera, its presses, the vision computer's report and the sensed boxes (index = slot:
+	// entity SensedEntityBase + slot; docs/icd/cigi-ig.md "Vision camera")
+	bool bHaveVisionCamera = false;
+	AzosScene::FVisionCamera VisionCamera {};
+	bool bHaveVisionPresses = false;
+	uint32 VisionPresses = 0;
+	bool bHaveVisionReport = false;
+	double VisionReportTime = 0.0;
+	AzosScene::FVisionReport VisionReport {};
+	struct FSensedSlot
+	{
+		bool bActive = false;
+		bool bHaveBox = false;
+		AzosCigi::FEntity Entity {};
+		AzosScene::FSensedBox Box {};
+	};
+	FSensedSlot Sensed[AzosScene::MaxSensed];
 	// the hull of the ownship: collision detection segments (index = Segment ID; body axes, z up)
 	AzosScene::FHullSegment Hull[AzosScene::MaxHullSegments] = {};
 	int32 HullCount = 0; // highest Segment ID received + 1

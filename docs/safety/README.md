@@ -45,10 +45,12 @@ do not change these findings.
    is still the dominant cut set (gap G1, narrowed).
 4. **The motor control electronics are common** to all channels and to the backup path, and hold
    the arbitration between lanes and backup: a single point for common-mode errors.
-5. **The engine control goes with the lanes.** A landing on the backup needed reversion governors
-   in the fuel metering units, assumed in the simulator. The options note sets out the choices
-   (gap G3) and recommends an engine control unit of its own per engine, with a hydromechanical
-   reversion; not built.
+5. **The engine control no longer goes with the lanes** (gap G3, reduced 2026-12-03). Each engine
+   has an engine control unit of its own, which governs alone when the lanes are silent, and a
+   hydromechanical reversion in its fuel metering unit, tested at every start and announced
+   ([engine-control-units.md](../design/engine-control-units.md)). Left: the units share one
+   software, the reversion is assumed and not a supplier's, and the lanes still carry their old
+   engine law as a model.
 6. **The backup has latent failure modes** (guarded switch open, weight-on-wheels discrete
    stuck) that only a pre-flight test would find; none is built.
 7. **Tail rotor drive failure**: since pull request #82 the flight software detects it in 0.30

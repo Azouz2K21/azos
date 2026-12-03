@@ -412,6 +412,7 @@ are these (TE-VIS); the low-level ones are named in the comment of the function 
 | TE-VIS-L21 | `sim_vision_sensed_json` | sim_vision_sensed_json shall gather the kept obstacles of a lane's telemetry and write the `sensed` object of the mission status, with the sensors the lane says are available and LIDAR FAIL. | TE-VIS-008 |
 | TE-VIS-L22 | `lid_calib_read` | lid_calib_read shall give the calibration record of the obstacle lidar as built (sim_lidar_calib); HAL_E_INVALID when a failure of the calibration memory is injected. | TE-VIS-002 |
 | TE-VIS-L23 | `lid_read` | lid_read shall give the newest scan of the obstacle lidar, copying in a delivered scan the unit does not hold yet, its time on the unit's clock; HAL_E_INVALID when the lidar is off, has delivered no scan, did not deliver the last one, or the scan was taken before the unit started. | TE-VIS-002 |
+| TE-VIS-L24 | `sim_vision_newest` | sim_vision_newest shall return the newest report a link carried and the time it ended on the wire, NULL when none (the image generator's vision camera inset, [cigi-ig.md](../icd/cigi-ig.md#vision-camera)). | TE-VIS-005 |
 
 ## 11 Why no learned model, and where one would go
 

@@ -222,7 +222,8 @@ typedef struct world_s {
     ecu_host_t ecu;                /**< Engine control units and their computers (ecu_host.h). */
     double mon_reset_left;         /**< Time MON RESET stays pressed, s. */
     double fmu_hold[HELI_ENGINES]; /**< Last fuel demand a lane gave each fuel metering unit. */
-    bool fmu_reversion;            /**< No lane commands the engines: the metering units govern by themselves. */
+    bool fmu_reversion;            /**< A fuel metering unit gets no fuel demand: it governs by itself. */
+    uint32_t sw_off_us[HELI_ENGINES]; /**< Time each engine switch has been out of IDLE and FLY, us (saturating at the valve's hold time). */
     uint8_t common_fault;          /**< CF_*: common software fault of the three lanes. */
     double common_cmd[HELI_ACTS];  /**< Servo commands frozen when it began. */
     double common_t0;              /**< When it began, simulation s. */

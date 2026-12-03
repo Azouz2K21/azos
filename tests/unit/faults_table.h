@@ -66,6 +66,10 @@ static const flt_row_t k_fault_rows[] = {
     { "ecu", "ECU_FLT_OVERSPEED", (unsigned long)(ECU_FLT_OVERSPEED), 16ul, 3, "ECU N2 overspeed trip", "ECU N2 OVERSPEED" },
     { "ecu", "ECU_FLT_ENG_FAIL", (unsigned long)(ECU_FLT_ENG_FAIL), 17ul, 3, "ECU engine failed", "ECU ENG FAIL" },
     { "ecu", "ECU_FLT_START_ABORT", (unsigned long)(ECU_FLT_START_ABORT), 18ul, 0, "ECU start aborted", "ECU START ABORT" },
+    { "ecu", "ECU_FLT_REV_TEST", (unsigned long)(ECU_FLT_REV_TEST), 20ul, 2, "ECU reversion test failed", "ECU REV TEST" },
+    { "ecu", "ECU_FLT_REV_PASS", (unsigned long)(ECU_FLT_REV_PASS), 21ul, 0, "ECU reversion test passed", "ECU REV PASS" },
+    { "ecu", "ECU_FLT_REV_ABORT", (unsigned long)(ECU_FLT_REV_ABORT), 22ul, 0, "ECU reversion test aborted", "ECU REV ABORT" },
+    { "ecu", "ECU_FLT_REV_SKIP", (unsigned long)(ECU_FLT_REV_SKIP), 23ul, 0, "ECU start taken to FLY without a reversion test", "ECU REV SKIPPED" },
     { "fcs", "FLT_PBIT_CPU", (unsigned long)(FLT_PBIT_CPU), 1ul, 2, "PBIT: processor test failed", "PBIT CPU" },
     { "fcs", "FLT_PBIT_RAM", (unsigned long)(FLT_PBIT_RAM), 2ul, 2, "PBIT: RAM test failed", "PBIT RAM" },
     { "fcs", "FLT_PBIT_ROM", (unsigned long)(FLT_PBIT_ROM), 3ul, 2, "PBIT: program CRC wrong", "PBIT ROM CRC" },
@@ -239,8 +243,16 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_IMPLAUSIBLE", (unsigned long)(FLT_VIS_IMPLAUSIBLE), 284ul, 1, "A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)", "VISION IMPLAUSIBLE" },
     { "fcs", "FLT_VIS_AHEAD", (unsigned long)(FLT_VIS_AHEAD), 285ul, 2, "A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)", "OBSTACLE AHEAD" },
     { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
+    { "fcs", "FLT_FMS_GA_STRAIGHT", (unsigned long)(FLT_FMS_GA_STRAIGHT), 380ul, 2, "No go-around racetrack is clear of the obstacles or the terrain: the FMS climbs straight ahead to a safe altitude and hovers there", "FMS GA STRAIGHT" },
+    { "fcs", "FLT_FMS_GA_OTHER", (unsigned long)(FLT_FMS_GA_OTHER), 381ul, 1, "The first go-around racetrack (to the right, the re-entry fix 3 km out) is not clear: another is flown", "FMS GA OTHER SIDE" },
+    { "fcs", "FLT_FMS_GA_NO_TERRAIN", (unsigned long)(FLT_FMS_GA_NO_TERRAIN), 382ul, 1, "Go-around flown without a terrain check: the route declares no go-around terrain minimum (manual route, or terrain check off)", "FMS GA TERRAIN NOT CHECKED" },
     { "fcs", "FLT_HGT_INVALID", (unsigned long)(FLT_HGT_INVALID), 385ul, 2, "Height above ground declared invalid: no radar altimeter tracks and the height without the radar does not confirm them out of range", "HEIGHT INVALID" },
     { "fcs", "FLT_RA_NO_TRACK", (unsigned long)(FLT_RA_NO_TRACK), 386ul, 1, "Radar altimeter without a track where the height without the radar is within its range (logged for maintenance; the crew sees HEIGHT INVALID)", "RADALT NO TRACK" },
+    { "fcs", "FLT_ECU_FUEL_REV", (unsigned long)(FLT_ECU_FUEL_REV), 400ul, 2, "A fuel metering unit is on its hydromechanical reversion governor: no channel of the engine control unit drives it", "ENG FUEL REV" },
+    { "fcs", "FLT_ECU_REV_FAIL", (unsigned long)(FLT_ECU_REV_FAIL), 401ul, 2, "The pre-flight test of a fuel metering unit's reversion failed", "ENG REV FAIL" },
+    { "fcs", "FLT_ECU_CHANNEL", (unsigned long)(FLT_ECU_CHANNEL), 402ul, 2, "A channel of an engine control unit is not healthy or not heard: the unit has no standby", "ENG ECU CHANNEL" },
+    { "fcs", "FLT_ECU_NO_LANE", (unsigned long)(FLT_ECU_NO_LANE), 403ul, 2, "An engine control unit hears no lane and governs alone, while this lane hears it", "ENG ECU NO LANE" },
+    { "fcs", "FLT_ECU_REV_UNTESTED", (unsigned long)(FLT_ECU_REV_UNTESTED), 404ul, 1, "FLY selected on the ground and the reversion of the fuel metering unit has not been tested since the unit's power-up", "ENG REV UNTESTED" },
     { "fcs", "FLT_VIS_LIDAR", (unsigned long)(FLT_VIS_LIDAR), 390ul, 2, "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off or sees too short in the weather", "LIDAR FAIL" },
     { "fcs", "FLT_VIS_RESTART", (unsigned long)(FLT_VIS_RESTART), 392ul, 1, "The vision computer started again: after no accepted report for 0.5 s this lane's link carried 3 good reports in a row with message counters rising by 1 behind the last one accepted, and the lane took up the new sequence (held 2 s)", "VISION RESTART" },
     { "fcs", "FLT_VIS_NO_REPORT", (unsigned long)(FLT_VIS_NO_REPORT), 391ul, 1, "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come: the unit is silent or every report is refused (layout version, CRC, length); held as VISION FAIL is", "VISION NO REPORT" },
@@ -476,6 +488,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 444u
+#define FAULT_ROWS 456u
 
 #endif /* FAULTS_TABLE_H */

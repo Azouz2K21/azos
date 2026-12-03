@@ -53,7 +53,7 @@ Assumptions (also those of the software FHA):
 | SFC-01 | SF1 | **Total loss of flight control**: no lane and no backup drives the actuators | all flight | The rotor controls are free; loss of the aircraft | CAT | FC1 |
 | SFC-02 | SF1 | Loss of the three primary lanes, **backup engaged** | all flight | Direct law with rate damping: no hold, no protection, no upper mode. Flight displays lost when the lanes are dead. Landing as soon as possible, high workload | HAZ | FC1, FC5 |
 | SFC-03 | SF1 | **Erroneous control not removed**: a wrong servo command (hardover, runaway, oscillation, frozen) reaches the actuators and stays | all flight | Loss of control or structural overload | CAT | FC2 |
-| SFC-04 | SF1 | Erroneous control from the primary system **removed by the pilot** selecting the backup, **or by the lane monitors** (the three lanes cut off, the backup engages by itself) | C, H at height | An upset limited by the pilot's reaction, or by the monitors' trip time (0.6 to 1.5 s), then SFC-02 | HAZ | FC2 |
+| SFC-04 | SF1 | Erroneous control from the primary system **removed by the pilot** selecting the backup, **or by the lane monitors** (the three lanes cut off, the backup engages by itself) | C, H at height | An upset limited by the pilot's reaction, or by the monitors' trip time (0.6 to 1.5 s), then SFC-02. A runaway that raises the collective also overtorques the engines: about 21 % over the torque limit for 0.5 s (measured 2026-12-03 at a runaway of 2 per second; 23 % with the engine control in the lanes), which no engine control can hold; the lanes log the overtorque: an overtorque inspection after such an event | HAZ | FC2 |
 | SFC-05 | SF1 | Erroneous control from the primary system common to the lanes **close to the ground** | A, H low | No time to recognise and select the backup: ground contact | CAT | FC2 |
 | SFC-06 | SF1 | Erroneous command of **one** lane | all | Outvoted and disconnected by the other two; a transient within limits | MIN | FC3 |
 | SFC-07 | SF4 | Loss of one lane (any cause) | all | Two lanes fly on; no effect on handling | MIN | FC3 |
@@ -76,7 +76,7 @@ Assumptions (also those of the software FHA):
 | SFC-26 | SF5 | Power interrupt on all buses longer than the hold-up (200 ms) | flight | All lanes and the backup restart together: SFC-01 for the restart time | CAT | - |
 | SFC-27 | SF5 | Wrong electrical indication (endurance, bus state) | flight | Crew lands too late or without need | MAJ | - |
 | SFC-30 | SF6 | Loss of control of both engines, or of the rotor speed | flight | Autorotation, or rotor overspeed | CAT | FC9, FC12 |
-| SFC-31 | SF6 | **Loss of engine control with the lanes** (SFC-02 by halt) | flight on the backup | The rotor is governed only by the reversion governors of the fuel metering units (assumed): several per cent of droop, no torque or temperature limit, no restart. Without them: rotor overspeed or droop, no landing from a descent | HAZ with the governors, CAT without | FC9 |
+| SFC-31 | SF6 | **Loss of engine control with the lanes** (SFC-02 by halt). Since 2026-12-03 the engine control is not in the lanes: each engine's control unit governs alone when the lanes are silent (limits, OEI logic and relight kept). The condition is now the loss of **both channels of a unit**, or of the four by their common software | flight; flight on the backup | One unit lost: that engine on the reversion governor of its fuel metering unit (droop, no torque or temperature limit, no restart), the other normal: ENG n FUEL REV. Both units lost: both on reversion, rotor 96.3 to 106.9 % through a landing on the backup. Without the reversion governors: rotor overspeed or droop | HAZ with the governors, CAT without (classification unchanged; the loss of one unit alone is not classified separately here) | FC9 |
 | SFC-40 | SF7 | BACKUP FCS not announced when the backup flies | flight on the backup | Crew flies a direct law believing it has holds | HAZ | FC14 |
 | SFC-41 | SF7 | Loss of the flight displays with the lanes | flight on the backup | Attitude by outside view only | MAJ in visual conditions (CAT in cloud) | FC13 |
 | SFC-50 | SF8 | Loss of the tail rotor drive | all flight | No anti-torque: yaw to the right. At speed the fin holds the heading with reduced power; the landing is an autorotation or a run-on. In the hover the aircraft spins unless the torque is removed at once | HAZ in the cruise, CAT in the hover (between about 13 m and 280 m even with the response of section 5) | - |
@@ -99,9 +99,12 @@ Assumptions (also those of the software FHA):
 - **SFC-26** sets the requirement that no single power failure interrupts more than one bus
   for longer than the hold-up time: the feed table and the selective protection of
   [electrical-power.md](../design/electrical-power.md).
-- **SFC-31** shows that the backup flight control is of use only if the rotor speed is still
-  governed when the lanes are lost. The engine control is in the lanes; the simulator's fuel
-  metering units were given a reversion governor, assumed. This is an open architecture item.
+- **SFC-31** showed that the backup flight control is of use only if the rotor speed is still
+  governed when the lanes are lost. Answered on 2026-12-03 (gap G3): an engine control unit per
+  engine that governs alone without the lanes, and behind it the reversion governor of each fuel
+  metering unit as a defined function (HLR-ECU-016), tested at every start and announced
+  ([engine-control-units.md](../design/engine-control-units.md)). The reversion governor itself
+  is still assumed and not a supplier's.
 - **SFC-50** (tail rotor drive) has no redundancy to manage: the flight control system can
   only help the pilot with the right response (section 5).
 

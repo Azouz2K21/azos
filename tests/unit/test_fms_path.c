@@ -726,44 +726,232 @@ static void t_fmp_prox(void)
     UT_EQ(g_f.ph_hold, FMS_PH_NONE);
 }
 
-/* @verifies HLR-FCS-149 LLR-FCS-FMP-025 LLR-FCS-FMP-008 */
+/** Plan a go-around east from (0, 3800) at the given altitude with the map of the list given. */
+static void ga_at(float alt)
+{
+    put(0.0f, 3800.0f, alt);
+    g_f.fin_un = 0.0f;
+    g_f.fin_ue = 1.0f;
+    fcs_fms_ga_plan(&g_f, &g_in);
+}
+
+/** The map of route 17 (east, landing at 4000 m) with the obstacles given in g_o. */
+static void ga_map(void)
+{
+    g_o.id = 17u;
+    o_seal();
+    until_planned();
+    UT_EQ(g_f.pstate, PATH_READY);
+}
+
+/* @verifies HLR-FCS-340 LLR-FCS-FMP-340 LLR-FCS-FMP-341 LLR-FCS-FMP-342 LLR-FCS-FMP-343 */
+static void t_fmp_ga_geometry(void)
+{
+    fcs_ga_geo_t g;
+    float r0 = 35.0f * 35.0f / (9.80665f * tanf(20.0f * 3.14159265f / 180.0f));
+    float r20 = 55.0f * 55.0f / (9.80665f * tanf(30.0f * 3.14159265f / 180.0f));
+    UT_NEAR(fcs_fms_ga_radius(0.0f), r0, 0.1);   /* 343 m */
+    UT_NEAR(fcs_fms_ga_radius(5.0f), r0, 0.1);   /* 40 m/s at 30 deg: 283 m, less */
+    UT_NEAR(fcs_fms_ga_radius(20.0f), r20, 0.1); /* 534 m */
+    UT_NEAR(fcs_fms_ga_grad(false), 0.1, 1e-6);
+    UT_ASSERT(fcs_fms_ga_grad(true) < fcs_fms_ga_grad(false));
+    /* east, to the right (south), 1000 m climb-out, fix 3000 m before the landing point at 4000 */
+    fcs_fms_ga_geo(pt(0.0f, 3800.0f), pt(0.0f, 4000.0f), pt(0.0f, 1.0f), 1000.0f, 1.0f, 3000.0f, 300.0f, &g);
+    UT_NEAR(g.b.e, 4800.0, 1e-3);
+    UT_NEAR(g.c1.n, -300.0, 1e-3);
+    UT_NEAR(g.b2.n, -600.0, 1e-3);
+    UT_NEAR(g.b2.e, 4800.0, 1e-3);
+    UT_NEAR(g.fx.e, 1000.0, 1e-3);
+    UT_NEAR(g.c2.n, -300.0, 1e-3);
+    UT_NEAR(g.f2.n, -600.0, 1e-3);
+    UT_NEAR(g.f2.e, 1000.0, 1e-3);
+    UT_NEAR(g.out_len, 3800.0, 1e-3);
+    /* to the left the same, north */
+    fcs_fms_ga_geo(pt(0.0f, 3800.0f), pt(0.0f, 4000.0f), pt(0.0f, 1.0f), 1000.0f, -1.0f, 3000.0f, 300.0f, &g);
+    UT_NEAR(g.c1.n, 300.0, 1e-3);
+    UT_NEAR(g.f2.n, 600.0, 1e-3);
+    /* round the first half circle to the right: start 0, a quarter pi/2, its end pi */
+    fcs_fms_ga_geo(pt(0.0f, 3800.0f), pt(0.0f, 4000.0f), pt(0.0f, 1.0f), 1000.0f, 1.0f, 3000.0f, 300.0f, &g);
+    UT_NEAR(fcs_fms_ga_covered(g.c1, g.b, 1.0f, g.b), 0.0, 1e-4);
+    UT_NEAR(fcs_fms_ga_covered(g.c1, g.b, 1.0f, pt(-300.0f, 5100.0f)), 3.14159265 / 2.0, 1e-4);
+    UT_NEAR(fcs_fms_ga_covered(g.c1, g.b, 1.0f, pt(-600.0f, 4790.0f)), 3.14159265 + 0.0333, 1e-3);
+    UT_ASSERT(fcs_fms_ga_covered(g.c1, g.b, 1.0f, pt(-10.0f, 4700.0f)) < 0.0f); /* not yet round */
+}
+
+/* @verifies HLR-FCS-149 HLR-FCS-340 HLR-FCS-341 HLR-FCS-342 LLR-FCS-FMP-344 LLR-FCS-FMP-345 LLR-FCS-FMP-346
+ *           LLR-FCS-FMP-347 LLR-FCS-FMP-348 LLR-FCS-FMP-349 LLR-FCS-FMP-350 LLR-FCS-FMP-008 */
 static void t_fmp_go_around(void)
+{
+    float r;
+    fms_reset();
+    r_east(17u);
+    o_begin(17u);
+    o_cyl(-5000.0f, -5000.0f, 10.0f, 20.0f); /* out of the way */
+    ga_map();
+    /* nothing near: to the right, fix 3 km out; 100 m to climb at 0.1: 1000 m of climb-out */
+    ga_at(30.0f);
+    r = fcs_fms_ga_radius(0.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    UT_NEAR(g_f.ga_dir, 1.0, 0.0);
+    UT_NEAR(g_f.ga_len, 1000.0, 0.5);
+    UT_NEAR(g_f.ga_r, r, 0.01);
+    UT_NEAR(g_f.ga_alt, 150.0, 0.01);
+    UT_NEAR(g_f.ga_fix, 3000.0, 0.0);
+    UT_ASSERT(!flt(FMS_FLT_GA_BLOCKED) && !flt(FMS_FLT_GA_STRAIGHT) && !flt(FMS_FLT_GA_OTHER));
+    UT_ASSERT(g_f.ga_ops > 0u);
+    /* the hook for a side a route would name (none does yet): the left first, as the first tried */
+    g_f.ga_pref = -1.0f;
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_LEFT);
+    UT_NEAR(g_f.ga_dir, -1.0, 0.0);
+    UT_ASSERT(!flt(FMS_FLT_GA_OTHER));
+    g_f.ga_pref = 1.0f;
+    /* above the climb-out's target: the shortest climb-out */
+    ga_at(200.0f);
+    UT_NEAR(g_f.ga_len, 30.0f * 2.5f, 0.01);
+    /* a wind of 20 m/s widens the racetrack */
+    g_in.uwind_n = 20.0f;
+    ga_at(30.0f);
+    UT_NEAR(g_f.ga_r, fcs_fms_ga_radius(20.0f), 0.01);
+    g_in.uwind_n = 0.0f;
+
+    /* an obstacle inside the right turn (east of its centre, on the circle): the left one */
+    o_begin(17u);
+    o_cyl(-r, 4800.0f + r, 20.0f, 200.0f);
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_LEFT);
+    UT_NEAR(g_f.ga_dir, -1.0, 0.0);
+    UT_ASSERT(flt(FMS_FLT_GA_OTHER));
+    UT_EQ(g_f.flt.detail[FMS_FLT_GA_OTHER], FMS_GA_LEFT);
+    /* below the altitude reached at the climb-out's end it does not count */
+    o_begin(17u);
+    o_cyl(-r, 4800.0f + r, 20.0f, 100.0f); /* raised top 115 m, under 130 */
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    UT_ASSERT(!flt(FMS_FLT_GA_OTHER));
+    /* inside the left turn: the right one */
+    o_begin(17u);
+    o_cyl(r, 4800.0f + r, 20.0f, 200.0f);
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    UT_ASSERT(!flt(FMS_FLT_GA_OTHER));
+    /* on the outbound legs of both sides (fix 3 km): the right one with the fix 2 km out */
+    o_begin(17u);
+    o_cyl(-2.0f * r, 1500.0f, 20.0f, 200.0f);
+    o_cyl(2.0f * r, 1500.0f, 20.0f, 200.0f);
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT_NEAR);
+    UT_NEAR(g_f.ga_fix, 2000.0, 0.0);
+    UT_EQ(g_f.flt.detail[FMS_FLT_GA_OTHER], FMS_GA_RIGHT_NEAR);
+    /* in the second turn to the right with the fix 2 km out as well: the left one, 2 km */
+    o_cyl(-r, 2000.0f - r, 20.0f, 200.0f);
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_LEFT_NEAR);
+    /* in both first turns: no racetrack; straight ahead to above the highest */
+    o_begin(17u);
+    o_cyl(-r, 4800.0f + r, 20.0f, 200.0f);
+    o_cyl(r, 4800.0f + r, 20.0f, 230.0f);
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_STRAIGHT);
+    UT_ASSERT(flt(FMS_FLT_GA_STRAIGHT));
+    UT_EQ(g_f.flt.detail[FMS_FLT_GA_STRAIGHT], 0u);
+    UT_NEAR(g_f.ga_alt, 230.0 + 15.0, 0.5); /* the raised top of the higher */
+    UT_ASSERT(!flt(FMS_FLT_GA_OTHER));
+    /* ... at most PLN_ALT_MAX above the origin */
+    o_begin(17u);
+    o_cyl(-r, 4800.0f + r, 20.0f, 600.0f);
+    o_cyl(r, 4800.0f + r, 20.0f, 600.0f);
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_STRAIGHT);
+    UT_NEAR(g_f.ga_alt, 300.0, 0.5);
+    /* on the final from the fix, above the approach path: every racetrack re-enters there */
+    o_begin(17u);
+    o_box(0.0f, 2500.0f, 10.0f, 10.0f, 0.0f, 300.0f);
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_STRAIGHT);
+
+    /* the climb-out blocked: hover where it began */
+    o_begin(17u);
+    o_cyl(0.0f, 4600.0f, 20.0f, 150.0f);
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_BLOCKED);
+    UT_ASSERT(flt(FMS_FLT_GA_BLOCKED));
+    UT_EQ(g_f.flt.detail[FMS_FLT_GA_BLOCKED], 0u);
+    UT_ASSERT(!flt(FMS_FLT_GA_STRAIGHT));
+    /* above its raised top: clear */
+    ga_at(200.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    UT_ASSERT(!flt(FMS_FLT_GA_BLOCKED));
+    /* a new path clears the fault */
+    ga_at(30.0f);
+    UT_ASSERT(flt(FMS_FLT_GA_BLOCKED));
+    o_cyl(-5000.0f, -5000.0f, 10.0f, 20.0f);
+    ga_map();
+    UT_ASSERT(!flt(FMS_FLT_GA_BLOCKED));
+}
+
+/* @verifies HLR-FCS-343 LLR-FCS-FMP-349 LLR-FCS-FMP-350 LLR-FCS-FMP-351 LLR-FCS-FMS-286 */
+static void t_fmp_ga_terrain(void)
 {
     fms_reset();
     r_east(17u);
     o_begin(17u);
-    o_cyl(0.0f, 4600.0f, 20.0f, 150.0f); /* beyond the landing point, on the climb-out */
-    o_seal();
-    until_planned();
-    UT_EQ(g_f.pstate, PATH_READY);
-    /* low on final: the climb-out east is blocked */
-    put(0.0f, 3800.0f, 30.0f);
-    UT_ASSERT(!fcs_fms_ga_clear(&g_f, &g_in, 0.0f, 1.0f));
-    UT_ASSERT(flt(FMS_FLT_GA_BLOCKED));
-    UT_EQ(g_f.flt.detail[FMS_FLT_GA_BLOCKED], 0u);
-    /* above the cylinder's raised top: clear */
-    put(0.0f, 3800.0f, 200.0f);
-    UT_ASSERT(fcs_fms_ga_clear(&g_f, &g_in, 0.0f, 1.0f));
-    UT_ASSERT(!flt(FMS_FLT_GA_BLOCKED));
-    /* a climb-out to the north: clear */
-    put(0.0f, 3800.0f, 30.0f);
-    UT_ASSERT(fcs_fms_ga_clear(&g_f, &g_in, 1.0f, 0.0f));
-    /* a block on the final from the re-entry fix */
-    o_box(0.0f, 2000.0f, 10.0f, 10.0f, 0.0f, 300.0f);
-    g_o.obst[1].n = 0.0f;
-    g_o.obst[1].e = 2500.0f;
-    o_seal();
-    until_planned();
-    UT_EQ(g_f.pstate, PATH_READY);
-    put(0.0f, 3800.0f, 400.0f);
-    UT_ASSERT(!fcs_fms_ga_clear(&g_f, &g_in, 0.0f, 1.0f));
-    UT_EQ(g_f.flt.detail[FMS_FLT_GA_BLOCKED], 1u);
-    /* a new path clears the fault */
     o_cyl(-5000.0f, -5000.0f, 10.0f, 20.0f);
-    o_seal();
-    until_planned();
-    UT_EQ(g_f.pstate, PATH_READY);
-    UT_ASSERT(!flt(FMS_FLT_GA_BLOCKED));
+    ga_map();
+    /* route 17 declares no minimum on its landing point: terrain not checked */
+    UT_ASSERT(!g_f.ga_tmin_ok);
+    UT_NEAR(g_f.ga_pref, 1.0, 0.0);
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    UT_ASSERT(flt(FMS_FLT_GA_NO_TERRAIN));
+    /* a minimum at or below the altitude reached at the climb-out's end (130 m) */
+    g_f.ga_tmin_ok = true;
+    g_f.ga_tmin = 130.0f;
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    UT_ASSERT(!flt(FMS_FLT_GA_NO_TERRAIN));
+    /* above it: no racetrack, straight ahead to the minimum */
+    g_f.ga_tmin = 180.0f;
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_STRAIGHT);
+    UT_EQ(g_f.flt.detail[FMS_FLT_GA_STRAIGHT], FMS_GA_TERRAIN);
+    UT_NEAR(g_f.ga_alt, 180.0, 0.01);
+    /* the climb-out blocked: hover, climbing to the higher of the two */
+    o_begin(17u);
+    o_cyl(0.0f, 4600.0f, 20.0f, 150.0f);
+    ga_map();
+    g_f.ga_tmin_ok = true;
+    g_f.ga_tmin = 180.0f;
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_BLOCKED);
+    UT_NEAR(g_f.ga_alt, 180.0, 0.01);
+    /* the landing point's minimum of a route as uploaded */
+    r_begin(18u);
+    r_add(0.0f, 2000.0f, 100.0f, 30.0f, HAL_WPT_FLYBY);
+    r_add(0.0f, 4000.0f, 0.0f, 20.0f, HAL_WPT_LAND);
+    g_r.wpt[1].msa_cm = 9000;
+    r_seal();
+    g_in.obst_sup = false;
+    steps(1);
+    UT_EQ(g_f.route.id, 18u);
+    UT_ASSERT(g_f.ga_tmin_ok);
+    UT_NEAR(g_f.ga_tmin, 90.0, 0.01);
+    UT_ASSERT(!g_f.msa_ok[1]); /* still not a leg's minimum */
+    /* without a map the terrain alone decides */
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    g_f.ga_tmin = 140.0f;
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_STRAIGHT);
 }
 
 /* ---- Climb hold, steep descent, equalisation --------------------------------------------------- */
@@ -927,6 +1115,54 @@ static void sensed_cruise(uint32_t id, fcs_vis_set_t *s, float e)
     g_in.vn = 0.0f; /* ground velocity along true north and east */
     g_in.ve = 30.0f;
     steps(1);
+}
+
+/* A racetrack flown and a sensed obstacle on its rest, or on what was flown already.
+   @verifies HLR-FCS-344 LLR-FCS-FMP-352 LLR-FCS-FMP-353 */
+static void t_fmp_ga_sensed(void)
+{
+    static fcs_vis_set_t s;
+    float r;
+    fms_reset();
+    memset(&s, 0, sizeof(s));
+    g_in.sensed = &s;
+    r_east(17u);
+    o_begin(17u);
+    o_cyl(-5000.0f, -5000.0f, 10.0f, 20.0f); /* out of the way */
+    ga_map();
+    ga_at(30.0f);
+    UT_EQ(g_f.ga_way, FMS_GA_RIGHT);
+    r = g_f.ga_r;
+    /* on the outbound leg (2r south of the final, westbound), halfway */
+    g_f.started = true;
+    g_f.phase = FMS_GO_AROUND;
+    g_f.ga_seg = FMS_GA_SEG_OUT;
+    put(-2.0f * r, 3000.0f, 130.0f);
+    UT_ASSERT(fcs_fms_ga_rest_clear(&g_f, &g_in));
+    /* a sensed obstacle on the part already flown: the go-around goes on */
+    sensed_box(&s, 0u, -2.0f * r, 4000.0f, 20.0f, 20.0f, 200.0f);
+    fcs_fms_path_step(&g_f, &g_in);
+    UT_EQ(g_f.map.n, g_f.map_up + 1u);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_OUT);
+    UT_ASSERT(!g_f.ga_hold);
+    UT_ASSERT(!flt(FMS_FLT_GA_BLOCKED));
+    /* one lower than the altitude flown (raised top 115 m) ahead on it: no matter */
+    sensed_box(&s, 1u, -2.0f * r, 2000.0f, 20.0f, 20.0f, 100.0f);
+    fcs_fms_path_step(&g_f, &g_in);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_OUT);
+    /* higher: hover, climbing, FMS GA BLOCKED with that obstacle (map index) */
+    sensed_box(&s, 1u, -2.0f * r, 2000.0f, 20.0f, 20.0f, 200.0f);
+    fcs_fms_path_step(&g_f, &g_in);
+    UT_ASSERT(g_f.ga_hold);
+    UT_EQ(g_f.ga_seg, FMS_GA_SEG_NONE);
+    UT_ASSERT(!g_f.fix);
+    UT_ASSERT(flt(FMS_FLT_GA_BLOCKED));
+    UT_EQ(g_f.flt.detail[FMS_FLT_GA_BLOCKED], g_f.map_up + 1u);
+    /* the hover is not checked again: a later set does not change it */
+    sensed_box(&s, 2u, 3000.0f, 3000.0f, 20.0f, 20.0f, 200.0f);
+    fcs_fms_path_step(&g_f, &g_in);
+    UT_ASSERT(g_f.ga_hold);
+    UT_ASSERT(flt(FMS_FLT_GA_BLOCKED));
 }
 
 /* @verifies HLR-FCS-304 HLR-FCS-305 LLR-FCS-FMP-030 LLR-FCS-FMP-031 LLR-FCS-FMP-032 LLR-FCS-FMS-077 */
@@ -1144,7 +1380,10 @@ void suite_fms_path(void)
         { "joining the path: new plan from the present position, hover meanwhile", t_fmp_join },
         { "new plan after an engine failure or a new list in flight", t_fmp_replan },
         { "obstacle proximity monitor: caution, cue, hover", t_fmp_prox },
-        { "go-around blocked by an obstacle", t_fmp_go_around },
+        { "go-around racetrack: its places, radius and climb", t_fmp_ga_geometry },
+        { "go-around racetrack: the check and the choice", t_fmp_go_around },
+        { "go-around racetrack: the terrain minimum", t_fmp_ga_terrain },
+        { "go-around racetrack: a sensed obstacle on the rest of it", t_fmp_ga_sensed },
         { "no descent before a climb's end, steep approach descent rate", t_fmp_hold_steep },
         { "lanes compare their path CRC", t_fmp_path_crc_compared },
         { "sensed obstacles: in the map after the uploaded ones, a plan round them", t_fmp_sensed_plan },

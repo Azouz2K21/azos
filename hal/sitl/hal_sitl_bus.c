@@ -2406,11 +2406,11 @@ hal_status_t hal_sitl_engine_write(void *ctx, const hal_engine_cmd_t *cmd)
  *
  * @llr LLR-HAL-BUS-180 hal_sitl_engine_mon_read shall report BP_FLT_NULL_ENG_MON and return
  *      HAL_E_PARAM for a NULL output or an engine not below HAL_ENGINES; otherwise give N2, fuel
- *      flow and fuel pressure from engine data 3 and oil temperature, chip and filter-bypass flags
- *      from engine data 2 of that engine, and return HAL_OK when engine data 3 is valid with the
+ *      flow, fuel pressure and the fuel reversion flag from engine data 3 and oil temperature, chip
+ *      and filter-bypass flags from engine data 2 of that engine, and return HAL_OK when engine data 3 is valid with the
  *      data-valid flag and engine data 2 with the monitoring-valid flag (LLR-HAL-BUS-128), and
  *      HAL_E_INVALID otherwise.
- * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-061
+ * @trace HLR-HAL-002, HLR-HAL-024, HLR-HAL-060, HLR-HAL-061, HLR-ECU-016
  */
 hal_status_t hal_sitl_engine_mon_read(void *ctx, azos_u8 eng, hal_engine_mon_t *out)
 {
@@ -2436,6 +2436,7 @@ hal_status_t hal_sitl_engine_mon_read(void *ctx, azos_u8 eng, hal_engine_mon_t *
         out->oil_temp = v2[BP_ENG2_F_OIL_TEMP];
         out->chip = (f2[BP_E2E_CTR_BYTE] & BP_F_ENG_CHIP) != 0u;
         out->filter_bypass = (f2[BP_E2E_CTR_BYTE] & BP_F_ENG_FILTER) != 0u;
+        out->fuel_rev = (r->drv.can[BR_ENG_DAT3 + eng].data[BP_E2E_CTR_BYTE] & BP_F_ENG_REV) != 0u;
         st = (ok2 && ok3) ? HAL_OK : HAL_E_INVALID;
     }
     return st;
@@ -2485,10 +2486,14 @@ hal_status_t hal_sitl_ecu_write(void *ctx, const hal_ecu_sup_t *sup)
  *      engine + channel and return HAL_E_PARAM for a NULL output, an engine not below HAL_ENGINES or
  *      a channel not below BP_ECU_CH_PER_ENG; otherwise give, from status 1 and status 2 of
  *      instance 2 x engine + channel, the in control, healthy, AUTONOMOUS and topping flags, the
+ *      reversion test passed and failed flags, the failure latch, the transfer valve and test
+ *      running bits of the information word, the
  *      engine state, abort reason and relight count of the state word, the state, fault and
  *      information words, the fuel demand, the N2 reference and the torque margin, and return
- *      HAL_OK when both messages are valid (LLR-HAL-BUS-128) and HAL_E_INVALID otherwise.
- * @trace HLR-ECU-015
+ *      HAL_OK when both messages are fresh (LLR-HAL-BUS-127) and carry the valid flag (a channel
+ *      that reports itself not valid is not a bus fault: none is reported for it), and
+ *      HAL_E_INVALID otherwise.
+ * @trace HLR-ECU-015, HLR-FCS-401
  */
 hal_status_t hal_sitl_ecu_read(void *ctx, azos_u8 eng, azos_u8 ch, hal_ecu_status_t *out)
 {
@@ -2508,8 +2513,11 @@ hal_status_t hal_sitl_ecu_read(void *ctx, azos_u8 eng, azos_u8 ch, hal_ecu_statu
         azos_bool ok2;
         azos_u16 word;
         hal_sitl_bus_service(r);
-        ok1 = can_valid(r, (azos_u8)BC_ECU_STS1, inst, BP_F_VALID);
-        ok2 = can_valid(r, (azos_u8)BC_ECU_STS2, inst, BP_F_VALID);
+        /* fresh, and flagged valid by the channel: a channel that reports itself not valid (its
+           power-up self-test, or a failed one) is a state of the unit, announced as ENG n ECU,
+           not a fault of the bus */
+        ok1 = can_fresh(r, (azos_u8)BC_ECU_STS1, inst) && ((f1[BP_E2E_CTR_BYTE] & BP_F_VALID) != 0u);
+        ok2 = can_fresh(r, (azos_u8)BC_ECU_STS2, inst) && ((f2[BP_E2E_CTR_BYTE] & BP_F_VALID) != 0u);
         bus_can_unpack((azos_u8)BC_ECU_STS1, f1, v1);
         bus_can_unpack((azos_u8)BC_ECU_STS2, f2, v2);
         word = (azos_u16)v1[BP_ECU_STS_F_WORD];
@@ -2517,12 +2525,17 @@ hal_status_t hal_sitl_ecu_read(void *ctx, azos_u8 eng, azos_u8 ch, hal_ecu_statu
         out->healthy = (f1[BP_E2E_CTR_BYTE] & BP_F_ECU_HEALTHY) != 0u;
         out->autonomous = (f1[BP_E2E_CTR_BYTE] & BP_F_ECU_AUTO) != 0u;
         out->limiting = (f2[BP_E2E_CTR_BYTE] & BP_F_ECU_LIMIT) != 0u;
+        out->rev_pass = (f2[BP_E2E_CTR_BYTE] & BP_F_ECU_REV_PASS) != 0u;
+        out->rev_fail = (f2[BP_E2E_CTR_BYTE] & BP_F_ECU_REV_FAIL) != 0u;
         out->state_word = word;
         out->state = (azos_u8)(word & BP_ECU_STATE_MASK);
         out->abort_reason = (azos_u8)((word >> BP_ECU_ABORT_SHIFT) & BP_ECU_STATE_MASK);
         out->relights = (azos_u8)((word >> BP_ECU_RELIGHT_SHIFT) & BP_ECU_STATE_MASK);
         out->faults = (azos_u16)v2[BP_ECU_STS_F_WORD];
         out->info = (azos_u16)v2[BP_ECU_STS_F_WF];
+        out->failed = ((azos_u32)word & BP_ECU_SW_FAILED) != 0u;
+        out->rev = ((azos_u32)out->info & BP_ECU_INFO_REV) != 0u;
+        out->rev_test = ((azos_u32)out->info & BP_ECU_INFO_TEST) != 0u;
         out->wf = v1[BP_ECU_STS_F_WF];
         out->nr_ref = v1[BP_ECU_STS_F_REF];
         out->tq_margin = v2[BP_ECU_STS_F_REF];
