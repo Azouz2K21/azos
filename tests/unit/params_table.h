@@ -808,6 +808,8 @@ static const prm_row_t k_param_rows[] = {
     { "HLT_PERSIST_NR_LOW", (double)(HLT_PERSIST_NR_LOW), 40.0, 1.0, 65535.0, 0 },
     { "HLT_PERSIST_NR_HIGH", (double)(HLT_PERSIST_NR_HIGH), 16.0, 1.0, 65535.0, 0 },
     { "HLT_PERSIST_ACT", (double)(HLT_PERSIST_ACT), 40.0, 1.0, 65535.0, 0 },
+    { "HLT_PERSIST_RELAY", (double)(HLT_PERSIST_RELAY), 8.0, 1.0, 65535.0, 0 },
+    { "CAS_OFF_DELAY", (double)(CAS_OFF_DELAY), 80.0, 1.0, 255.0, 0 },
     { "HLT_GROUP_DETAIL", (double)(HLT_GROUP_DETAIL), 16.0, 4.0, 64.0, 0 },
     { "HLT_SCRUB_WORDS", (double)(HLT_SCRUB_WORDS), 16.0, 1.0, 4294967295.0, 0 },
     { "LNP_P0_TICKS", (double)(LNP_P0_TICKS), 31.0, 0.0, 1023.0, 0 },
@@ -1108,6 +1110,9 @@ static const prm_row_t k_param_rows[] = {
     { "VOT_THR_SEL_ALT", (double)(VOT_THR_SEL_ALT), 5.0, 0.0, 1.0e308, 1 },
     { "VOT_THR_SEL_SPD", (double)(VOT_THR_SEL_SPD), 1.0, 0.0, 1.0e308, 1 },
     { "VOT_THR_SEL_WP", (double)(VOT_THR_SEL_WP), 5.0, 0.0, 1.0e308, 1 },
+    { "VOT_WOW_DEBOUNCE", (double)(VOT_WOW_DEBOUNCE), 8.0, 1.0, 255.0, 0 },
+    { "VOT_SWITCH_DEBOUNCE", (double)(VOT_SWITCH_DEBOUNCE), 8.0, 1.0, 255.0, 0 },
+    { "VOT_ENG_SW_DEBOUNCE", (double)(VOT_ENG_SW_DEBOUNCE), 16.0, 1.0, 255.0, 0 },
     { "VOT_CCDL_STALE_LIMIT", (double)(VOT_CCDL_STALE_LIMIT), 5.0, 1.0, 65535.0, 0 },
     { "VOT_OUTPUT_THRESHOLD", (double)(VOT_OUTPUT_THRESHOLD), 0.05999999865889549, 0.0, 2.0, 1 },
     { "VOT_OUTPUT_PERSIST", (double)(VOT_OUTPUT_PERSIST), 8.0, 1.0, 255.0, 0 },
@@ -1570,6 +1575,7 @@ static const prm_row_t k_param_rows[] = {
     { "BP_DIN_MAINT", (double)(BP_DIN_MAINT), 32.0, 0.0, 4294967295.0, 0 },
     { "BP_DIN_DIRECT", (double)(BP_DIN_DIRECT), 64.0, 0.0, 4294967295.0, 0 },
     { "BP_DIN_RELAY", (double)(BP_DIN_RELAY), 128.0, 0.0, 4294967295.0, 0 },
+    { "BP_DIN_BOTH_READS", (double)(BP_DIN_BOTH_READS), 16.0, 1.0, 255.0, 0 },
     { "BP_DOUT_ENGAGE", (double)(BP_DOUT_ENGAGE), 1.0, 0.0, 4294967295.0, 0 },
     { "BP_DOUT_AUX_PUMP", (double)(BP_DOUT_AUX_PUMP), 2.0, 0.0, 4294967295.0, 0 },
     { "BP_DOUT_MW", (double)(BP_DOUT_MW), 4.0, 0.0, 4294967295.0, 0 },
@@ -1902,6 +1908,8 @@ static const prm_row_t k_param_rows[] = {
     { "MON_RELAY_FRAMES", (double)(MON_RELAY_FRAMES), 10.0, 1.0, 255.0, 0 },
     { "MON_RESET_FRAMES", (double)(MON_RESET_FRAMES), 100.0, 1.0, 65535.0, 0 },
     { "MON_CLOSE_FRAMES", (double)(MON_CLOSE_FRAMES), 10.0, 1.0, 255.0, 0 },
+    { "MON_RESET_STUCK_FRAMES", (double)(MON_RESET_STUCK_FRAMES), 1000.0, 1.0, 65535.0, 0 },
+    { "MON_GROUND_FRAMES", (double)(MON_GROUND_FRAMES), 10.0, 1.0, 255.0, 0 },
     { "MON_OSC_PER_FRAME", (double)(MON_OSC_PER_FRAME), 5000.0, 1.0, 65535.0, 0 },
     { "MON_OSC_TOL", (double)(MON_OSC_TOL), 250.0, 0.0, 5000.0, 0 },
     { "MON_CLOCK_FRAMES", (double)(MON_CLOCK_FRAMES), 4.0, 1.0, 65535.0, 0 },
@@ -4265,6 +4273,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4176u
+#define PRM_ROWS 4184u
 
 #endif /* PARAMS_TABLE_H */

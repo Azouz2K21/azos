@@ -2035,9 +2035,17 @@ stateDiagram-v2
     Off --> Unacknowledged: condition true, warning or caution
     Off --> Acknowledged: condition true, advisory
     Unacknowledged --> Acknowledged: MASTER WARNING or MASTER CAUTION lamp pressed
-    Unacknowledged --> Off: condition false
-    Acknowledged --> Off: condition false
+    Unacknowledged --> Off: condition false for CAS_OFF_DELAY, inhibited or replaced
+    Acknowledged --> Off: condition false for CAS_OFF_DELAY, inhibited or replaced
 ```
+
+- *Off-delay* (`fcs_health.c:cas_hold`, HLR-FCS-336): an alert stays in its state, listed, for
+  CAS_OFF_DELAY (1 s) after its condition clears, so a condition at the edge of its threshold does
+  not make the message, the lamp and the voice come and go; a condition back within it continues
+  the alert without a new annunciation. There is no on-delay: an alert is listed in the run its
+  condition becomes true. An inhibited alert (HLR-FCS-073) goes at once, and so does an alert
+  replaced by another: an actuator's DEGRADED by its FAIL, FCS DEGRADED and FCS DIRECT by each
+  other.
 
 - The MASTER WARNING lamp is lit while any warning is unacknowledged, the MASTER CAUTION lamp while
   any caution is. Pressing a lamp acknowledges all the alerts of its level.

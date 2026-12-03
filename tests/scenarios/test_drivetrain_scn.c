@@ -270,7 +270,7 @@ static void d_chip_lights(void)
     UT_ASSERT(W.annunc.master_caution && !W.annunc.master_warning);
     UT_ASSERT(fault_seen(FLT_ENG_CHIP, 0u) && fault_seen(FLT_MGB_CHIP, 0u) && fault_seen(FLT_TGB_CHIP, 0u));
     UT_ASSERT(cmd("fault chip mgb none"));
-    run(0.3);
+    run(1.3); /* the alert goes CAS_OFF_DELAY (1 s) after its condition */
     UT_ASSERT(!has_cas(0, CAS_MGB_CHIP) && has_cas(0, CAS_TGB_CHIP));
 }
 
@@ -378,7 +378,7 @@ static void d_vibration(void)
     UT_ASSERT(t > 4.5 && t < 6.0);
     UT_ASSERT(fault_seen(FLT_VIB_MR_1R, 0u) && !fault_seen(FLT_VIB_TR_SHAFT, 0u));
     UT_ASSERT(cmd("fault vib mr none"));
-    run(0.3);
+    run(1.3); /* the alert goes CAS_OFF_DELAY (1 s) after its condition */
     UT_ASSERT(!has_cas(0, CAS_VIBRATION));
     /* tail shaft hanger bearing, two and a half minutes into its failure (preset) */
     UT_ASSERT(cmd("fault vib tr on"));

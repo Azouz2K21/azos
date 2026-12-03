@@ -220,6 +220,7 @@ typedef struct {
     azos_u32 mag_ok_us;                        /**< Time of the last good frame, us. */
     azos_bool mag_have;                        /**< A good frame was read since start. */
     azos_u8 eng_sw[HAL_ENGINES];               /**< Last valid engine switch positions. */
+    azos_u8 sw_both[HAL_ENGINES];              /**< Reads in a row with both contacts closed (saturating). */
     azos_bool nr_bad;                          /**< Rotor speed signal fault reported. */
     azos_f32 vbus;                             /**< Last good bus voltage, V. */
     azos_u32 page_crc[BP_FRAM_PAGES];          /**< CRC-32 of each NVM page as last learnt. */

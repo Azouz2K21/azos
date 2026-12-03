@@ -152,13 +152,15 @@ An axis is checked only when all of these hold (HLR-MON-007):
 | Condition | Mask |
 | --- | --- |
 | The monitor is able to check (section 10) and has not tripped | - |
-| Off the ground for MON_AIR_FRAMES | 2 s after lift-off (the lane's ground law and the lift-off transient) |
+| Off the ground for MON_AIR_FRAMES | 2 s after lift-off (the lane's ground law and the lift-off transient); the ground discrete is taken after MON_GROUND_FRAMES (50 ms) steady, so a glitch in flight does not restart the count (HLR-MON-016) |
 | No change of the DIRECT LAW switch for MON_MASK_LAW_FRAMES | 2 s after each change (the law transient) |
 | The lane drives every channel of the axis | engagement, backup handover: an axis newly checked is re-centred for MON_SETTLE_FRAMES (100 ms) first |
 
 A trip is latched. MON RESET (a discrete) clears a trip or a relay failure only on the ground,
 held for MON_RESET_FRAMES (0.5 s); the monitor then pulses the closing coil for 50 ms. In the air
-the reset does nothing (HLR-MON-010). In the simulator `mon reset` holds the discrete for 1 s; the
+the reset does nothing (HLR-MON-010). The press must be a fresh one: the discrete must have been
+seen open since the trip or the relay failure, so a reset held from the air through the
+touchdown, or stuck, does nothing; closed for 5 s it is reported (MON RESET STUCK, HLR-MON-016). In the simulator `mon reset` holds the discrete for 1 s; the
 FCS tab has a MON RESET button.
 
 ## 9 Self-test, clock and watchdog

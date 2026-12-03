@@ -421,6 +421,7 @@ static void s_interrupts(void)
     UT_ASSERT(t < 1.5);
     UT_ASSERT(W.lane[1].fcs.p0.voted_out == 0u && W.lane[1].fcs.p0.pwr.rejoins[0] == 1u);
     UT_ASSERT(after.max_step < 0.01 && after.max_att < 0.5);
+    fly(1.1, NULL); /* the alerts go CAS_OFF_DELAY (1 s) after their conditions */
     UT_ASSERT(!fault_on(1, FLT_PWR_LANE_AWAY, -1) && !has_cas(1, CAS_POWER) && !has_cas(1, CAS_LANE_A));
     UT_ASSERT(nvm_log_has(0, "PWR SHUTDOWN"));
     /* 1 s: lane A stops, restarts, passes its power-up BIT and re-engages by itself */

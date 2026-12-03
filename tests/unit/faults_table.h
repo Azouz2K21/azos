@@ -211,6 +211,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_BACKUP_UNAVAIL", (unsigned long)(FLT_BACKUP_UNAVAIL), 361ul, 2, "The backup control unit is not heard by the MCE channels of the lane for 1 s", "BACKUP UNAVAILABLE" },
     { "fcs", "FLT_MON_TRIP", (unsigned long)(FLT_MON_TRIP), 370ul, 2, "A lane monitor has tripped: the lane's command stayed outside its band and the lane is cut off", "MON TRIP" },
     { "fcs", "FLT_MON_FAIL", (unsigned long)(FLT_MON_FAIL), 371ul, 2, "A lane monitor is not able to check for 1 s: the lane has no protection against a common wrong command", "MON FAIL" },
+    { "fcs", "FLT_ENGAGE_RB", (unsigned long)(FLT_ENGAGE_RB), 372ul, 1, "The engage relay of this lane reads other than the lane commands it: failed open, welded, or opened by a cause the lane does not know", "ENGAGE RELAY" },
     { "fcs", "FLT_VIS_FAIL", (unsigned long)(FLT_VIS_FAIL), 280ul, 2, "No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the vision computer, its cameras or its links have failed, or it cannot see", "VISION FAIL" },
     { "fcs", "FLT_VIS_LINK", (unsigned long)(FLT_VIS_LINK), 281ul, 1, "This lane's link from the vision computer has carried no accepted report for 0.5 s, once one has been heard", "VISION LINK" },
     { "fcs", "FLT_VIS_REPORT", (unsigned long)(FLT_VIS_REPORT), 282ul, 1, "A report on this lane's link from the vision computer was refused (held 2 s)", "VISION REPORT" },
@@ -306,7 +307,7 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_I2C_ID", (unsigned long)(BP_FLT_I2C_ID), 1285ul, 2, "Device ID wrong (I/O test)", "I2C device ID" },
     { "hal_bus", "BP_FLT_I2C_TEMP", (unsigned long)(BP_FLT_I2C_TEMP), 1286ul, 1, "Temperature reading implausible", "temp implausible" },
     { "hal_bus", "BP_FLT_NVM_RANGE", (unsigned long)(BP_FLT_NVM_RANGE), 1287ul, 1, "NVM access outside the FRAM", "NVM range" },
-    { "hal_bus", "BP_FLT_DIN_SWITCH", (unsigned long)(BP_FLT_DIN_SWITCH), 1537ul, 1, "Engine switch with both contacts closed", "engine switch" },
+    { "hal_bus", "BP_FLT_DIN_SWITCH", (unsigned long)(BP_FLT_DIN_SWITCH), 1537ul, 1, "Engine switch with both contacts closed for 100 ms (the last valid position is kept)", "engine switch" },
     { "hal_bus", "BP_FLT_NR_SIGNAL", (unsigned long)(BP_FLT_NR_SIGNAL), 1538ul, 2, "Rotor speed pickup: no signal (onset)", "NR no signal" },
     { "hal_bus", "BP_FLT_CB_A429_PARITY", (unsigned long)(BP_FLT_CB_A429_PARITY), 1793ul, 2, "CBIT: ARINC 429 parity error rate", "CBIT A429 parity" },
     { "hal_bus", "BP_FLT_CB_A429_SSM", (unsigned long)(BP_FLT_CB_A429_SSM), 1794ul, 2, "CBIT: ARINC 429 SSM error rate", "CBIT A429 SSM" },
@@ -424,6 +425,7 @@ static const flt_row_t k_fault_rows[] = {
     { "mon", "MON_FLT_RELAY", (unsigned long)(MON_FLT_RELAY), 14ul, 2, "Monitor: its relay does not follow its coils", "MON RELAY" },
     { "mon", "MON_FLT_TRIP", (unsigned long)(MON_FLT_TRIP), 15ul, 3, "Monitor: the lane's command stayed out of the band; relay opened", "MON TRIP" },
     { "mon", "MON_FLT_RESET", (unsigned long)(MON_FLT_RESET), 16ul, 0, "Monitor: trip reset on the ground", "MON RESET" },
+    { "mon", "MON_FLT_RESET_STUCK", (unsigned long)(MON_FLT_RESET_STUCK), 19ul, 1, "Monitor: MON RESET closed for 5 s: stuck, or held; a reset needs it open first", "MON RESET STUCK" },
     { "mon", "MON_FLT_PARAM", (unsigned long)(MON_FLT_PARAM), 17ul, 2, "Monitor: started without its device registers", "MON PARAM" },
     { "mon", "MON_FLT_EXCURSION", (unsigned long)(MON_FLT_EXCURSION), 18ul, 0, "Monitor: the lane's command was out of the band for half the trip time", "MON EXCURSION" },
     { "vision", "VIS_FLT_CALIB", (unsigned long)(VIS_FLT_CALIB), 1ul, 2, "Camera calibration not read or not accepted", "VIS CALIBRATION" },
@@ -442,6 +444,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 411u
+#define FAULT_ROWS 413u
 
 #endif /* FAULTS_TABLE_H */

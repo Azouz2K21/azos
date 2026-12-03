@@ -21,6 +21,7 @@ enum {
     PS_POWER_B, PS_POWER_C, /* after PS_POWER (lane A): one counter per lane's supply */
     PS_BACKUP_LINK,
     PS_MON_A, PS_MON_B, PS_MON_C, /* one counter per lane's monitor */
+    PS_RELAY,                     /* this lane's engage relay read-back */
     PS_COUNT
 };
 
@@ -30,7 +31,8 @@ AZOS_STATIC_ASSERT((azos_u32)PS_COUNT <= FCS_CBIT_PERSIST_MAX, hlt_persist_count
 static const azos_u16 k_persist[PS_COUNT] = {
     HLT_PERSIST_HYD, HLT_PERSIST_HYD, HLT_PERSIST_POWER, HLT_PERSIST_NR_LOW, HLT_PERSIST_NR_HIGH,
     HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT,
-    HLT_PERSIST_POWER, HLT_PERSIST_POWER, HLT_PERSIST_BACKUP, HLT_PERSIST_MON, HLT_PERSIST_MON, HLT_PERSIST_MON
+    HLT_PERSIST_POWER, HLT_PERSIST_POWER, HLT_PERSIST_BACKUP, HLT_PERSIST_MON, HLT_PERSIST_MON, HLT_PERSIST_MON,
+    HLT_PERSIST_RELAY
 };
 
 /**
@@ -501,6 +503,35 @@ static void mon_faults(fcs_p2_t *p2)
 }
 
 /**
+ * @brief The read-back of this lane's engage relay through its MCE channels.
+ *
+ * @llr LLR-FCS-HLT-842 FLT_ENGAGE_RB (detail: this lane) shall be set when, for HLT_PERSIST_RELAY
+ *      runs, a channel of this lane with a valid status (FCS_CH_TEST to FCS_CH_FAILED) sees the
+ *      lane's engage discrete (HAL_MCE_DISC_ENGAGE_IN) other than this lane's engaged state,
+ *      unless this lane is voted out or a channel of this lane reports its monitor tripped
+ *      (HAL_MCE_DISC_MON_TRIP): both open the engage line by design.
+ * @trace HLR-FCS-337
+ */
+static void relay_faults(const fcs_lane_t *l, fcs_p2_t *p2)
+{
+    const msg_fcs_status_t *s = &p2->fcs;
+    azos_u8 me = (azos_u8)(1u << l->lane);
+    azos_bool engaged = (s->engaged & me) != 0u;
+    azos_bool excused = (s->voted_out & me) != 0u;
+    azos_bool differs = AZOS_FALSE;
+    azos_u8 a;
+    for (a = 0u; a < HAL_ACTS; a++) {
+        fcs_act_chan_t c;
+        fcs_act_view_chan(s->act, a, l->lane, &c);
+        if ((c.state >= FCS_CH_TEST) && (c.state <= FCS_CH_FAILED)) {
+            excused = excused || ((c.disc & HAL_MCE_DISC_MON_TRIP) != 0u);
+            differs = differs || (engaged != ((c.disc & HAL_MCE_DISC_ENGAGE_IN) != 0u));
+        }
+    }
+    FCS_FAULT_IF(p2, FLT_ENGAGE_RB, l->lane, persist(p2, PS_RELAY, differs && !excused));
+}
+
+/**
  * @brief Faults of the lanes' power supplies.
  *
  * @llr LLR-FCS-HLT-801 For each lane whose supply voltage is from a fresh message and which is
@@ -578,10 +609,10 @@ static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
  * @llr LLR-FCS-HLT-603 With FCS status available, CBIT shall report the flight-management faults
  *      (fms_faults) and the CCDL message rejections (ccdl_faults).
  * @llr LLR-FCS-HLT-840 With FCS status available, CBIT shall report the lane monitor faults
- *      (mon_faults).
+ *      (mon_faults) and the read-back of this lane's engage relay (relay_faults).
  * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197,
  *        HLR-FCS-211, HLR-FCS-213, HLR-FCS-270, HLR-FCS-275, HLR-FCS-279, HLR-FCS-280, HLR-FCS-330,
- *        HLR-FCS-331
+ *        HLR-FCS-331, HLR-FCS-337
  */
 void fcs_proc_cbit(void *arg)
 {
@@ -635,6 +666,7 @@ void fcs_proc_cbit(void *arg)
         FCS_FAULT_IF(p2, FLT_HYD_LOW, 1u, persist(p2, PS_HYD2, driven && (s->hyd[1] < HLT_HYD_LOW_BAR)));
         pwr_faults(p2, s, l->lane);
         mon_faults(p2);
+        relay_faults(l, p2);
         FCS_FAULT_IF(p2, FLT_BACKUP_ACTIVE, l->lane, s->backup_active);
         FCS_FAULT_IF(p2, FLT_BACKUP_UNAVAIL, l->lane,
                      persist(p2, PS_BACKUP_LINK, s->backup_known && !s->backup_link && !s->backup_active));
@@ -829,6 +861,86 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
 }
 
 /**
+ * @brief Whether a crew alert is inhibited now (HLR-FCS-073).
+ *
+ * @llr LLR-FCS-CAS-010 cas_inhibited shall be true for a lane alert during POWER_UP and PBIT or
+ *      without FCS status, and for another lane's alert in simplex operation; for DUAL ENG OUT on
+ *      the ground or without FCS status; for FCC FAULT LOGGED in flight, in maintenance mode or
+ *      without FCS status; and false otherwise.
+ * @trace HLR-FCS-073
+ */
+static azos_bool cas_inhibited(const fcs_lane_t *l, const fcs_p2_t *p2, azos_u8 c)
+{
+    const msg_fcs_status_t *s = &p2->fcs;
+    azos_bool booted = p2->fcs_ok && (s->phase != (azos_u8)PH_POWER_UP) && (s->phase != (azos_u8)PH_PBIT);
+    azos_bool inh = AZOS_FALSE;
+    if ((c >= (azos_u8)CAS_LANE_A) && (c < ((azos_u8)CAS_LANE_A + HAL_LANES))) {
+        inh = !booted || (l->simplex && ((azos_u8)(c - (azos_u8)CAS_LANE_A) != l->lane));
+    } else if (c == (azos_u8)CAS_DUAL_ENG_OUT) {
+        inh = !p2->fcs_ok || s->on_ground;
+    } else if (c == (azos_u8)CAS_FCC_FAULT_LOGGED) {
+        inh = !p2->fcs_ok || !s->on_ground || p2->maint;
+    } else {
+        /* no inhibition */
+    }
+    return inh;
+}
+
+/**
+ * @brief The crew alert that replaces an alert when it comes on, or CAS_COUNT for none.
+ *
+ * @llr LLR-FCS-CAS-011 cas_replaced_by shall give, for an actuator's DEGRADED alert, the FAIL
+ *      alert of the same actuator; for FCS DEGRADED, FCS DIRECT; for FCS DIRECT, FCS DEGRADED;
+ *      and CAS_COUNT for every other alert.
+ * @trace HLR-FCS-336
+ */
+static azos_u8 cas_replaced_by(azos_u8 c)
+{
+    azos_u8 r = (azos_u8)CAS_COUNT;
+    if ((c >= (azos_u8)CAS_ACT_FWD_DEG) && (c < ((azos_u8)CAS_ACT_FWD_DEG + HAL_ACTS))) {
+        r = (azos_u8)((azos_u8)CAS_ACT_FWD_FAIL + (azos_u8)(c - (azos_u8)CAS_ACT_FWD_DEG));
+    } else if (c == (azos_u8)CAS_FCS_DEGRADED) {
+        r = (azos_u8)CAS_FCS_DIRECT;
+    } else if (c == (azos_u8)CAS_FCS_DIRECT) {
+        r = (azos_u8)CAS_FCS_DEGRADED;
+    } else {
+        /* replaced by none */
+    }
+    return r;
+}
+
+/**
+ * @brief Off-delay of the crew alerts.
+ *
+ * @llr LLR-FCS-CAS-009 A crew alert whose condition is true shall start its hold at CAS_OFF_DELAY
+ *      runs. An alert whose condition is false while its hold is not zero, it is not inhibited
+ *      (LLR-FCS-CAS-010) and the alert that replaces it (LLR-FCS-CAS-011) has a false condition
+ *      shall be taken as true for this run and its hold counted down; otherwise it shall lose
+ *      its hold at once. So an alert goes out CAS_OFF_DELAY runs after its condition clears, a
+ *      condition back within them continues the alert without a new annunciation, and an alert
+ *      replaced by another goes at once.
+ * @trace HLR-FCS-336
+ */
+static void cas_hold(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
+{
+    azos_bool raw[CAS_COUNT];
+    azos_u8 c;
+    (void)memcpy(raw, cond, sizeof(raw));
+    for (c = 0u; c < (azos_u8)CAS_COUNT; c++) {
+        azos_u8 r = cas_replaced_by(c);
+        azos_bool gone = cas_inhibited(l, p2, c) || ((r < (azos_u8)CAS_COUNT) && raw[r]);
+        if (raw[c]) {
+            p2->cas_hold[c] = (azos_u8)CAS_OFF_DELAY;
+        } else if ((p2->cas_hold[c] > 0u) && !gone) {
+            p2->cas_hold[c]--;
+            cond[c] = AZOS_TRUE;
+        } else {
+            p2->cas_hold[c] = 0u;
+        }
+    }
+}
+
+/**
  * @brief Master warning and caution, acknowledgement and aural alert.
  *
  * @llr LLR-FCS-CAS-005 A pending acknowledgement of the warnings (cautions) shall mark every
@@ -883,14 +995,14 @@ static void cas_alerting(const fcs_lane_t *l, fcs_p2_t *p2, const azos_bool cond
  * @brief Fault-management process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-HLT-014 The fault-management process shall list the active crew alerts by level
- *      (LLR-FCS-CAS-003) and update the master warning, master caution and aural alert
- *      (LLR-FCS-CAS-005 to 008).
+ *      (LLR-FCS-CAS-003), after their off-delay (LLR-FCS-CAS-009), and update the master warning,
+ *      master caution and aural alert (LLR-FCS-CAS-005 to 008).
  * @llr LLR-FCS-HLT-015 The lane health shall be FAILED when the power-up BIT failed or this
  *      lane's state is FAILED, DEGRADED when any tracked fault is active, and OK otherwise.
  * @llr LLR-FCS-HLT-016 The process shall write at most one queued fault record to the fault log
  *      and publish the health telemetry, with the unacknowledged alerts, the master lamps and the
  *      aural alert.
- * @trace HLR-FCS-061, HLR-FCS-062, HLR-FCS-072, HLR-FCS-074, HLR-FCS-090
+ * @trace HLR-FCS-061, HLR-FCS-062, HLR-FCS-072, HLR-FCS-074, HLR-FCS-090, HLR-FCS-336
  */
 void fcs_proc_faults(void *arg)
 {
@@ -905,6 +1017,7 @@ void fcs_proc_faults(void *arg)
     azos_u16 active = 0u;
 
     evaluate_cas(l, p2, cond);
+    cas_hold(l, p2, cond);
     p2->n_cas = 0u;
     for (lvl = (azos_u8)CAS_WARNING; lvl >= (azos_u8)CAS_ADVISORY; lvl--) {
         for (c = 0u; c < (azos_u8)CAS_COUNT; c++) {

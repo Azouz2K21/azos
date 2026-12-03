@@ -266,6 +266,40 @@
  */
 #define VOT_THR_SEL_WP 5.0f
 
+/* ---- Debounce of the voted switches (docs/design/robustness.md section 6) -------------------- */
+
+/**
+ * Frames a new voted weight-on-wheels state must be steady before it is taken, both ways (50 ms),
+ * frames.
+ *
+ * the oleo switches bounce for some tens of ms at touchdown and in ground resonance, and the three
+ * lanes' switches do not close together; 50 ms is longer than one bounce and short against every
+ * use of the ground state (law, engines, FMS, auto take-off and landing, the autorotative
+ * touchdown): none of them needs it faster than 0.1 s (robustness.md section 6). Valid range 1 ..
+ * 255 frames. Source: design: docs/design/robustness.md section 6.
+ */
+#define VOT_WOW_DEBOUNCE FCS_FRAMES(50u)
+
+/**
+ * Frames a new voted DIRECT LAW or maintenance switch state must be steady before it is taken, both
+ * ways (50 ms), frames.
+ *
+ * contact bounce of a toggle switch lasts a few ms to some tens of ms; 50 ms takes it out and is
+ * not felt by the pilot selecting the direct law. Valid range 1 .. 255 frames. Source: design:
+ * docs/design/robustness.md section 6.
+ */
+#define VOT_SWITCH_DEBOUNCE FCS_FRAMES(50u)
+
+/**
+ * Frames a new voted engine switch position must be steady before it is taken (100 ms), frames.
+ *
+ * a break-before-make switch moved between FLY and IDLE reads neither contact (OFF) for a few ms,
+ * and its contacts bounce for some tens of ms; an OFF read in the transit must not shut the engine
+ * down. 100 ms is longer than the transit and the bounce, and short against the seconds of a start
+ * or a shutdown. Valid range 1 .. 255 frames. Source: design: docs/design/robustness.md section 6.
+ */
+#define VOT_ENG_SW_DEBOUNCE FCS_FRAMES(100u)
+
 /* ---- Output voting, lane monitoring and engagement (control-law-design.md 2.7) --------------- */
 
 /**
@@ -355,6 +389,9 @@ AZOS_STATIC_ASSERT(((VOT_GROUP_MAX) >= 1u) && ((VOT_GROUP_MAX) <= 255u), prm_VOT
 AZOS_STATIC_ASSERT(((VOT_BUTTON_BITS) >= 13u) && ((VOT_BUTTON_BITS) <= 32u), prm_VOT_BUTTON_BITS);
 AZOS_STATIC_ASSERT(((VOT_SENSOR_PERSIST) >= 1u) && ((VOT_SENSOR_PERSIST) <= 255u), prm_VOT_SENSOR_PERSIST);
 AZOS_STATIC_ASSERT(((VOT_DISCRETE_PERSIST) >= 1u) && ((VOT_DISCRETE_PERSIST) <= 255u), prm_VOT_DISCRETE_PERSIST);
+AZOS_STATIC_ASSERT(((VOT_WOW_DEBOUNCE) >= 1u) && ((VOT_WOW_DEBOUNCE) <= 255u), prm_VOT_WOW_DEBOUNCE);
+AZOS_STATIC_ASSERT(((VOT_SWITCH_DEBOUNCE) >= 1u) && ((VOT_SWITCH_DEBOUNCE) <= 255u), prm_VOT_SWITCH_DEBOUNCE);
+AZOS_STATIC_ASSERT(((VOT_ENG_SW_DEBOUNCE) >= 1u) && ((VOT_ENG_SW_DEBOUNCE) <= 255u), prm_VOT_ENG_SW_DEBOUNCE);
 AZOS_STATIC_ASSERT(((VOT_CCDL_STALE_LIMIT) >= 1u) && ((VOT_CCDL_STALE_LIMIT) <= 65535u), prm_VOT_CCDL_STALE_LIMIT);
 AZOS_STATIC_ASSERT(((VOT_OUTPUT_PERSIST) >= 1u) && ((VOT_OUTPUT_PERSIST) <= 255u), prm_VOT_OUTPUT_PERSIST);
 AZOS_STATIC_ASSERT(((VOT_COMPARE_MIN) >= 2u) && ((VOT_COMPARE_MIN) <= 3u), prm_VOT_COMPARE_MIN);

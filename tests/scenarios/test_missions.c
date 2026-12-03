@@ -1018,6 +1018,7 @@ static void s_fms_equalisation(void)
         UT_EQ(fms(i)->to, fms(0)->to);
     }
     UT_EQ(fms(1)->eq_count, 2);
+    run(1.0); /* the caution goes CAS_OFF_DELAY (1 s) after its condition */
     UT_ASSERT(!has_cas(0, CAS_FMS_DISAGREE));
     UT_ASSERT(all_engaged());
 }

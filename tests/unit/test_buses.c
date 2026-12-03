@@ -580,6 +580,50 @@ static void t_sitl_argument_faults(void)
     }
 }
 
+/* @verifies LLR-HAL-BUS-153 HLR-HAL-031 HLR-FCS-335 */
+static void t_sitl_engine_switch(void)
+{
+    static hal_sitl_io_t io;
+    static hal_t hal;
+    const hal_ops_t *o;
+    hal_cockpit_t ck;
+    uint32_t i;
+    memset(&io, 0, sizeof(io));
+    hal_sitl_bind(&hal, &io);
+    o = hal.ops;
+    io.hw.time_us = 1000u;
+    /* FLY, IDLE and neither (OFF) are taken as they read */
+    io.hw.din = BP_DIN_ENG1_FLY | BP_DIN_ENG2_IDLE;
+    UT_EQ(o->cockpit_read(hal.ctx, &ck), HAL_OK);
+    UT_EQ(ck.eng_switch[0], HAL_ENG_SW_FLY);
+    UT_EQ(ck.eng_switch[1], HAL_ENG_SW_IDLE);
+    io.hw.din = BP_DIN_ENG2_IDLE;
+    UT_EQ(o->cockpit_read(hal.ctx, &ck), HAL_OK);
+    UT_EQ(ck.eng_switch[0], HAL_ENG_SW_OFF);
+    /* both contacts closed, chattering: the last valid position, nothing reported */
+    io.hw.din = BP_DIN_ENG1_IDLE | BP_DIN_ENG2_IDLE;
+    (void)o->cockpit_read(hal.ctx, &ck);
+    for (i = 0u; i < 4u * BP_DIN_BOTH_READS; i++) {
+        io.hw.din = (uint8_t)(BP_DIN_ENG2_IDLE | BP_DIN_ENG1_IDLE | (((i % 3u) != 2u) ? BP_DIN_ENG1_FLY : 0u));
+        UT_EQ(o->cockpit_read(hal.ctx, &ck), HAL_OK);
+        UT_EQ(ck.eng_switch[0], HAL_ENG_SW_IDLE);
+    }
+    io.hw.din = BP_DIN_ENG1_IDLE | BP_DIN_ENG2_IDLE;
+    (void)o->cockpit_read(hal.ctx, &ck);
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_DIN_SWITCH), 0u);
+    /* closed for BP_DIN_BOTH_READS reads in a row: reported once, with the engine, and held */
+    io.hw.din = BP_DIN_ENG1_IDLE | BP_DIN_ENG1_FLY | BP_DIN_ENG2_IDLE;
+    for (i = 0u; i + 1u < BP_DIN_BOTH_READS; i++) (void)o->cockpit_read(hal.ctx, &ck);
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_DIN_SWITCH), 0u);
+    (void)o->cockpit_read(hal.ctx, &ck);
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_DIN_SWITCH), 1u);
+    UT_EQ(io.drv.log[(io.drv.log_head + BP_FLT_LOG - 1u) % BP_FLT_LOG].detail, 0u);
+    for (i = 0u; i < 300u; i++) (void)o->cockpit_read(hal.ctx, &ck);
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_DIN_SWITCH), 1u);
+    UT_EQ(ck.eng_switch[0], HAL_ENG_SW_IDLE);
+    UT_EQ(ck.eng_switch[1], HAL_ENG_SW_IDLE);
+}
+
 void suite_buses(void);
 void suite_buses(void)
 {
@@ -596,6 +640,7 @@ void suite_buses(void)
         { "buses: I2C power monitor, temperature sensor, FRAM", t_i2c_devices },
         { "buses: worst-case load of every bus within 50 %", t_bus_load },
         { "buses: SITL HAL argument checks and BIT failures recorded", t_sitl_argument_faults },
+        { "buses: SITL engine switch, both contacts closed held and reported after a persistence", t_sitl_engine_switch },
     };
     (void)ut_run("Avionics bus drivers", cases, UT_COUNT(cases));
 }

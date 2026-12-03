@@ -77,6 +77,7 @@ typedef struct {
     azos_u8 ccdl_rej_hold[HAL_LANES][CCDL_CHANNELS]; /**< Frames left to hold them. */
     azos_u8 ccdl_ok;                             /**< Links currently healthy, lane bits. */
     fcs_voted_t v;                               /**< Voted sensors. */
+    fcs_settle_t settle[SET_COUNT];              /**< Debounce of the voted switches. */
     azos_u8 sens_failed[SG_COUNT];               /**< Latched sensor failures, lane bits. */
     azos_u8 in_miscount[IN_COUNT][HAL_LANES];    /**< Input miscompare persistence counters. */
     azos_u8 in_failed[IN_COUNT];                 /**< Latched input failures, lane bits. */
@@ -238,6 +239,7 @@ typedef struct {
     azos_u8 n_cas;                     /**< Number of active alerts. */
     azos_bool cas_on[CAS_COUNT];       /**< Alert condition in the last frame. */
     azos_bool cas_unack[CAS_COUNT];    /**< Warning or caution not yet acknowledged. */
+    azos_u8 cas_hold[CAS_COUNT];       /**< Runs an alert is still listed after its condition cleared (CAS_OFF_DELAY). */
     azos_bool ack_warn;                /**< MASTER WARNING pressed since the last frame. */
     azos_bool ack_caut;                /**< MASTER CAUTION pressed since the last frame. */
     hal_annunc_t annunc;               /**< Annunciator outputs. */
