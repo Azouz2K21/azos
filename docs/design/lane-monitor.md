@@ -33,7 +33,7 @@ fly-by-wire computers, but no part of it has been reviewed by an authority.
 | What it computes | modes, holds, envelope, three laws | the direct law and a band around it |
 | Inputs | everything the lane has | the lane's rate gyros and inceptor sensors, through its own receivers; the commands its MCE channels took |
 | Outputs | servo commands | one relay in series with the lane's engage relay; a status frame to the MCE |
-| Size | <!--n:loc_lanes sp-->32 087<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-03<!--/n-->) | <!--n:loc_monitor sp-->1 227<!--/n--> lines in four files, <!--n:loc_monitor_code-->754<!--/n--> without comments and blank lines |
+| Size | <!--n:loc_lanes sp-->32 158<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-03<!--/n-->) | <!--n:loc_monitor sp-->1 227<!--/n--> lines in four files, <!--n:loc_monitor_code-->754<!--/n--> without comments and blank lines |
 | Software level | A | A |
 
 It shares no source with the lanes or the backup unit (HLR-MON-001; the unit test

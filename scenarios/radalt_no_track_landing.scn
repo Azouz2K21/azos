@@ -1,0 +1,15 @@
+name Radar altimeters lose track in AUTO LAND
+category Systems
+order 60
+desc Hovering at 30 m, AUTO LAND engaged after 3 s. At 25 s, about 8 m above the ground, all three
+desc radar altimeters stop tracking (no computed data). After 2 s the height above ground is
+desc declared invalid: HEIGHT INVALID (caution), AUTO LAND drops (AP DISCONNECT) and HOVER holds the
+desc altitude; the AUTO LAND button is refused. Land by hand, or wait: the radars track again at
+desc 70 s and AUTO LAND is available.
+start air height=30
+btn hover
+at 3 btn auto_land
+at 25 bus ra A ncd
+at 25 bus ra B ncd
+at 25 bus ra C ncd
+at 70 bus clear

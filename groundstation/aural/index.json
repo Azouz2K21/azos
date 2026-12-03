@@ -460,6 +460,12 @@
    "text": "MON FAIL",
    "level": "caution",
    "words": "mon fail"
+  },
+  {
+   "clip": "height-invalid",
+   "text": "HEIGHT INVALID",
+   "level": "caution",
+   "words": "height invalid"
   }
  ]
 }

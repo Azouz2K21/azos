@@ -145,7 +145,10 @@ static void ap_drop(fcs_p0_t *p0, azos_u16 modes)
  *      override, in the same frame as its engagement or later, gives its cause (law, collective
  *      out of the detent, cyclic out of its dead band, pedals, in that order); an engagement, or a
  *      disengagement by the FMS, AP OFF or another mode button, clears the reason.
- * @trace HLR-FCS-037, HLR-FCS-038, HLR-FCS-101, HLR-FCS-123, HLR-FCS-216, HLR-FCS-235
+ * @llr LLR-FCS-MOD-353 While the height above ground is declared invalid (LLR-FCS-NAV-351) the
+ *      AUTO LAND button shall not engage AUTO LAND, and an engaged AUTO LAND shall be dropped
+ *      (LLR-FCS-MOD-008), HOVER staying engaged.
+ * @trace HLR-FCS-037, HLR-FCS-038, HLR-FCS-101, HLR-FCS-123, HLR-FCS-216, HLR-FCS-235, HLR-FCS-353
  */
 static void autopilot(fcs_p0_t *p0)
 {
@@ -179,7 +182,8 @@ static void autopilot(fcs_p0_t *p0)
         p0->ap = (azos_u16)(AP_AUTO_TO | AP_HOVER);
         p0->pos_hold = false;
     }
-    if (((b & HAL_BTN_AUTO_LAND) != 0u) && lat_ok && airborne && hov_ok && (n->gs < MOD_AUTOLAND_GS_MAX)) {
+    if (((b & HAL_BTN_AUTO_LAND) != 0u) && lat_ok && airborne && hov_ok && !n->hgt_inv &&
+        (n->gs < MOD_AUTOLAND_GS_MAX)) {
         p0->ap = (azos_u16)((p0->ap | AP_AUTO_LAND | AP_HOVER) & (azos_u16)~(AP_ALT | AP_NAV | AP_SPD));
     }
     if ((b & (HAL_BTN_AP_ALT | HAL_BTN_AP_HDG | HAL_BTN_AP_SPD | HAL_BTN_AP_NAV | HAL_BTN_HOVER |
@@ -216,6 +220,9 @@ static void autopilot(fcs_p0_t *p0)
     }
     if (p0->guid.law != LAW_NORMAL) {
         ap_drop(p0, AZOS_U16_MAX); /* every mode */
+    }
+    if (n->hgt_inv) {
+        ap_drop(p0, (azos_u16)AP_AUTO_LAND); /* HOVER stays: the altitude is held */
     }
     if (fms_on && ((p0->ap & AP_FMS) == 0u)) {
         if (p0->guid.law != LAW_NORMAL) {
