@@ -715,7 +715,7 @@ static void t_pad_mapping_matches_input_js(void)
     UT_NEAR(js_const(src, "ENG_DOWN_HOLD_MS") / 1000.0, PAD_ENG_DOWN_HOLD_S, 1e-12);
     UT_NEAR(js_const(src, "BACKUP_HOLD_MS") / 1000.0, PAD_BACKUP_HOLD_S, 1e-12);
     UT_ASSERT(strstr(src, "CREATE: 8") != NULL && PAD_BTN_SHARE == 8); /* the BACKUP FCS hold button */
-    UT_ASSERT(strstr(src, "CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13") != NULL);
+    UT_ASSERT(strstr(src, "CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, R3: 11, UP: 12, DOWN: 13") != NULL);
     UT_EQ(PAD_BTN_OPTIONS, 9);
     UT_EQ(PAD_BTN_UP, 12);
     UT_EQ(PAD_BTN_DOWN, 13);
