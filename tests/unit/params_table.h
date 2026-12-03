@@ -1868,6 +1868,7 @@ static const prm_row_t k_param_rows[] = {
     { "MON_BAND_LON", (double)(MON_BAND_LON), 6554.0, 0.0, 32767.0, 0 },
     { "MON_BAND_LAT", (double)(MON_BAND_LAT), 6554.0, 0.0, 32767.0, 0 },
     { "MON_BAND_PED", (double)(MON_BAND_PED), 19660.0, 0.0, 32767.0, 0 },
+    { "MON_WIDEN_FALL", (double)(MON_WIDEN_FALL), 328.0, 1.0, 32767.0, 0 },
     { "MON_WQ", (double)(MON_WQ), 5033.0, 0.0, 32767.0, 0 },
     { "MON_WP", (double)(MON_WP), 5033.0, 0.0, 32767.0, 0 },
     { "MON_WR", (double)(MON_WR), 5033.0, 0.0, 32767.0, 0 },
@@ -4251,6 +4252,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4162u
+#define PRM_ROWS 4163u
 
 #endif /* PARAMS_TABLE_H */

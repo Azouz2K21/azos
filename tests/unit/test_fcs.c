@@ -334,6 +334,48 @@ static void t_claw_envelope(void)
     }
 }
 
+/* @verifies LLR-FCS-CLA-334 LLR-FCS-CLA-335 LLR-FCS-CLB-334 LLR-FCS-CLB-335 LLR-FCS-CLC-334 LLR-FCS-CLC-335
+   LLR-FCS-CLA-001 LLR-FCS-CLB-006 LLR-FCS-CLC-001 HLR-FCS-333 HLR-FCS-047 */
+static void t_claw_monitor_band(void)
+{
+    /* frames before the band binds, the current one included (LLR-FCS-CLA-335) */
+    const unsigned arm = (unsigned)((CLAW_ENV_ARM / FCS_DT) + 0.5f);
+    const double step = CLAW_ENV_RATE * FCS_DT;
+    fcs_claw_out_t out[3];
+    fcs_claw_in_t in;
+    double at[3];
+    unsigned i, k;
+    for (i = 0; i < 3u; i++) {
+        double f = 0.0, low = 0.0, before = 1.0;
+        k_claws[i]->init(g_state[i]);
+        for (k = 0; k < FCS_FRAMES(9000u); k++) {
+            double x, d;
+            base_input(&in);
+            in.heave_mode = HV_DIRECT; /* a steady collective: no collective widening */
+            /* an attitude error the trim takes seconds to remove, so the monitor's trim takes the
+               augmentation in; then its reverse */
+            in.theta_cmd = (k < FCS_FRAMES(5000u)) ? -0.03f : 0.03f;
+            k_claws[i]->step(g_state[i], &in, &out[i]);
+            x = out[i].axis[AXIS_LON]; /* less the rate damping, CLAW_KQD q = 0 */
+            if (k + 1u < arm) {
+                f = x; /* not binding yet: no limit, the follower is the output */
+            } else {
+                d = x - f;
+                UT_ASSERT(fabs(d) <= CLAW_ENV_CYC + 0.002); /* inside the band about the follower */
+                if (d < low) low = d;
+                if (k == FCS_FRAMES(4990u)) before = d;
+                f += (d > step) ? step : ((d < -step) ? -step : d);
+            }
+            if (k == FCS_FRAMES(5500u)) at[i] = x;
+        }
+        UT_ASSERT(fabs(before) < 0.01);                 /* the follower had taken the augmentation in */
+        UT_ASSERT(low < -(CLAW_ENV_CYC - 0.005));       /* the reverse was limited by the band */
+        UT_ASSERT(out[i].axis[AXIS_LON] - f < -0.05);  /* and the band still holds it back */
+    }
+    UT_NEAR(at[1], at[0], 0.01);
+    UT_NEAR(at[2], at[0], 0.01);
+}
+
 /* @verifies LLR-FCS-CLA-009 LLR-FCS-CLB-009 LLR-FCS-CLC-005 HLR-FCS-043 */
 static void t_claw_direct(void)
 {
@@ -980,6 +1022,7 @@ void suite_fcs(void)
         { "control laws A, B, C agree in DEGRADED law", t_claw_degraded_agree },
         { "control laws in DIRECT law", t_claw_direct },
         { "control laws: envelope of the augmentation and rate of the trim", t_claw_envelope },
+        { "control laws: pitch and roll kept inside the lane monitor's band", t_claw_monitor_band },
         { "control laws on the ground", t_claw_ground },
         { "control laws: equalisation", t_claw_equalize },
         { "control laws: collective limit and mixing", t_claw_limits_and_mixing },

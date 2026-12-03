@@ -4268,20 +4268,23 @@ simulator.
 - **Requirement:** For each axis checked the monitor shall compare the read-back minus the centre
   minus a trim with the band: MON_BAND_* either side, widened on the stabilising side in proportion
   to the body rate (MON_WQ, MON_WP, MON_WR) and, for the cyclic and pedal axes, on the side of
-  the pilot's input in proportion to it (MON_WSTICK). The trim shall follow the
+  the pilot's input in proportion to it (MON_WSTICK), a widening falling by no more than
+  MON_WIDEN_FALL per frame (the read-back lags the command); the longitudinal and lateral bands shall
+  also be widened either side by MON_KC times the measured collective's distance from the
+  collective followed with MON_COLL_DIV. The trim shall follow the
   deviation only while inside the band: on the longitudinal and lateral axes at no more than
-  MON_TRIM_STEP_CYC per frame, on the collective and pedal with a time constant of MON_TRIM_DIV
-  frames. An axis outside shall come back
+  MON_TRIM_STEP_CYC per frame plus MON_KC times the followed collective's change, on the
+  collective and pedal with a time constant of MON_TRIM_DIV frames. An axis outside shall come back
   inside only MON_HYST within the edge; a change of the deviation by more than MON_RATE_MAX in one
   frame shall count as outside. A counter shall go up each frame outside and down each frame
   inside; at MON_TRIP_FRAMES the monitor shall trip and open its relay.
-- **Rationale:** The band holds what the augmentation of a correct lane may add: the lanes keep
-  their augmentation within CLAW_AUG_* of the direct law and their trim within CLAW_TRIM_RATE
-  (HLR-FCS-333), may oppose a rotation with their rate damping, and may add toward what the
-  pilot asks for as much as the direct law would. The cyclic trim follows no faster than the law's trim can
-  move, so a runaway faster than that leaves the band; the collective and pedal bands are not
-  narrowed. The counter, the hysteresis and the rate check make a passing excursion harmless and
-  a lasting one a trip in 125 ms (measured margins: docs/design/lane-monitor.md section 13).
+- **Rationale:** The band holds what a correct lane may command: the lanes keep their pitch and
+  roll outputs within CLAW_ENV_CYC of the same follower of their output, with the same widenings
+  (HLR-FCS-333), so the band leaves MON_BAND_LON - CLAW_ENV_CYC for the monitor's own sensors,
+  read-back filter and timing. The cyclic trim follows no faster than a slow trim change, so a
+  runaway faster than that leaves the band; the collective and pedal bands are not narrowed. The
+  counter, the hysteresis and the rate check make a passing excursion harmless and a lasting one
+  a trip in 125 ms (measured margins: docs/design/lane-monitor.md section 13).
 - **Allocation:** `apps/monitor` (mon)
 - **DAL:** A
 
@@ -4394,11 +4397,19 @@ simulator.
   the axis) that changes by no more than CLAW_TRIM_RATE per second in pitch and roll and
   CLAW_TRIM_RATE_YAW in yaw, plus an augmentation (the rest of the law) limited to CLAW_AUG_LON,
   CLAW_AUG_LAT or CLAW_AUG_PED either side, widened on the side that opposes the body rate by
-  CLAW_AUG_WQ, CLAW_AUG_WP or CLAW_AUG_WR times the rate and on the side opposite the pilot's
-  input by CLAW_KDIR times the input.
+  CLAW_AUG_WQ, CLAW_AUG_WP or CLAW_AUG_WR times the rate, on the side opposite the pilot's
+  input by CLAW_KDIR times the input and, in pitch and roll, either side by CLAW_AUG_KC times the
+  collective's distance from the collective followed with CLAW_AUG_TC (whose change also adds to
+  the trim's). From CLAW_ENV_ARM after lift-off or the end of DIRECT law, the pitch and roll
+  outputs shall moreover be kept within CLAW_ENV_CYC (widened as above, the stick term on the
+  stick's side) of the output less the direct law's rate damping, followed at CLAW_ENV_RATE plus
+  the collective's change: the lane monitor's band (HLR-MON-008) less a margin.
 - **Rationale:** A correct lane's output then stays in an envelope the lane monitor computes from
-  the inceptors and the rates alone (HLR-MON-008), and the band can be narrow enough to catch the
-  slow common runaway of the reference (docs/design/lane-monitor.md section 13.3). Inside the
+  the inceptors, the rates and the collective (HLR-MON-008), and the band can be narrow enough to
+  catch the slow common runaway of the reference (docs/design/lane-monitor.md section 13.3). The
+  monitor's trim follows the read-back, so it takes in a lasting augmentation; following the
+  output the same way inside the lane keeps a reversal of that augmentation inside the band
+  (docs/design/control-law-design.md section 3.10). Inside the
   envelope the laws are those of HLR-FCS-041 and HLR-FCS-042; the handling before and after is in
   docs/design/control-law-design.md section 3.11.
 - **Allocation:** P0 (control-law implementation of each lane)

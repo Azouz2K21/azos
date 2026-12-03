@@ -118,6 +118,14 @@ augmentation (size-limited). The band is that envelope plus a margin. For each a
 - With the pilot's hands off, the collective steady and the aircraft not rotating, the band is
   0.2 either side of the direct law and the trim. That is where a common wrong command shows.
 
+The monitor's trim follows the read-back, so it cannot tell the lanes' trim from an augmentation
+they hold for seconds. The lanes therefore run the same follower on their own pitch and roll
+outputs and keep each output within CLAW_ENV_CYC (0.14) of it, with the same widenings
+(control-law-design.md section 3.10, HLR-FCS-333): what is left of the band, 0.06, is the margin
+for the monitor's own sensors, read-back filter and timing. They start doing so 2.1 s after
+lift-off or the end of DIRECT LAW (CLAW_ENV_ARM), when the monitor has started watching and set
+its trim to the read-back.
+
 The pedal band is not narrowed because the tail servo goes to mid-travel after a tail rotor drive
 failure, which the monitor does not know; the collective band, because the heave loop moves the
 collective far from the lever (autorotation, height hold). Until 2026-12-02 (PR #94) the band was
@@ -300,7 +308,17 @@ Two findings shaped it:
   cyclic trim moves by about 1.4 per unit of collective and the rotor speed governor moves the
   collective by 0.5 in 0.6 s. Even 0.4 was not enough. The envelope and the band now widen with
   the collective's distance from its followed value (MON_KC, MON_COLL_DIV), which the monitor
-  reads back, so a steady collective costs nothing.
+  reads back, so a steady collective costs nothing;
+- the monitor's trim takes in an augmentation the lanes hold for long. In the first full run of
+  the narrow band, lane A tripped in 24 of the 179 cases, all of them missions: on a long
+  acceleration the attitude lagged its reference by 1.6 deg for over 2 s, the augmentation sat at
+  +0.095 and the monitor's trim followed the whole output; when the guidance commanded the stop
+  the augmentation reversed to -0.09 and the output left the band by 0.03. An envelope about the
+  lanes' own trim cannot prevent that, so the lanes now keep to the monitor's band about the
+  same follower (section 6). (The measurement campaign before that run had missed these cases:
+  in measurement mode the trip coil was not driven at all, so the relay test at power-up failed
+  and the monitors never watched a case that started on the ground. The relay test now drives
+  it.)
 
 ### 13.3 A wrong command common to the three lanes
 
@@ -312,44 +330,45 @@ over by itself; the same pilot starts flying after 1.5 s. Attitude is the larges
 attitude before the fault, at the hand-over and over the whole run (15 s);
 `tests/scenarios/test_backup_scenarios.c`, "monitors: common runaway ...".
 
-| Where | Rate, /s | Today: attitude at the switch (1.5 s), largest, outcome | Monitors trip | Backup has the actuators | Attitude at the hand-over, largest | Outcome |
-|---|---|---|---|---|---|---|
-| Cruise | +2 | 165.6, 234.1 deg, crashed | 0.63 s | 0.68 s | 30.7, 161.2 deg | not recovered |
-| Cruise | -2 | crashed before the switch (59.6 deg) | 0.63 s | 0.68 s | 17.5, 53.3 deg | crashed |
-| Cruise | +0.5 | 126.3, 163.7 deg, not recovered | 0.93 s | 0.98 s | 28.0, 62.8 deg | not recovered |
-| Cruise | -0.5 | 53.5, 181.4 deg, crashed | 0.93 s | 0.97 s | 22.4, 48.5 deg | **recovered** |
-| Cruise | +0.3 | 55.2, 181.7 deg, not recovered | 1.17 s | 1.22 s | 29.9, 53.0 deg | **recovered** |
-| Cruise | +0.2 | 34.4, 58.1 deg, not recovered | 1.47 s | 1.52 s | 34.4, 57.6 deg | not recovered |
-| Cruise | +0.05 | 8.2, 10.4 deg, recovered | no trip | (switch at 1.5 s) | 8.2, 10.4 deg | recovered |
-| Hover | +2 / -2 | - | 0.63 s | 0.68 s | 27.7 / 28.3, 174 / 172 deg | crashed |
-| Hover | +0.5 | - | 0.92 s | 0.97 s | 30.8, 88.2 deg | crashed |
-| Hover | +0.05 | - | no trip | (switch at 1.5 s) | 11.6, 16.3 deg | recovered |
-| Approach | +2 / -2 | - | 0.63 s | 0.68 s | 29.1 / 22.8, 182 / 97 deg | not recovered |
-| Approach | +0.5 | - | 0.93 s | 0.98 s | 29.0, 79.8 deg | not recovered |
-| Approach | +0.05 | - | no trip | (switch at 1.5 s) | 8.8, 11.7 deg | recovered |
+| Where | Rate, /s | Today: attitude at the switch (1.5 s), largest, outcome | First band (PR #94): trip; attitude at the hand-over, largest; outcome | Now: monitors trip | Backup has the actuators | Attitude at the hand-over, largest | Outcome |
+|---|---|---|---|---|---|---|---|
+| Cruise | +2 | 165.6, 234.1 deg, crashed | 0.63 s; 30.7, 161.2 deg; not recovered | 0.18 s | 0.23 s | 0.9, 9.6 deg | recovered |
+| Cruise | -2 | crashed before the switch (59.6 deg) | 0.63 s; 17.5, 53.3 deg; crashed | 0.17 to 0.18 s | 0.23 s | 1.0, 10.8 deg | recovered |
+| Cruise | +0.5 | 126.3, 163.7 deg, not recovered | 0.93 s; 28.0, 62.8 deg; not recovered | 0.30 s | 0.34 s | 1.1, 5.0 deg | recovered |
+| Cruise | -0.5 | 53.5, 181.3 deg, crashed | 0.93 s; 22.4, 48.5 deg; recovered | 0.29 to 0.30 s | 0.35 s | 1.1, 5.3 deg | recovered |
+| Cruise | +0.3 | 55.2, 181.7 deg, not recovered | 1.17 s; 29.9, 53.0 deg; recovered | 0.38 s | 0.44 s | 1.4, 4.9 deg | recovered |
+| Cruise | +0.2 | 34.4, 58.1 deg, not recovered | 1.47 s; 34.4, 57.6 deg; not recovered | 0.49 to 0.50 s | 0.55 s | 1.9, 5.3 deg | recovered |
+| Cruise | +0.05 | 8.2, 10.4 deg, recovered | no trip (the pilot's switch: 8.2, 10.4 deg) | 1.41 to 1.43 s | 1.48 s | 7.6, 9.7 deg | recovered |
+| Hover | +2 / -2 | - | 0.63 s; 27.7 / 28.3, 174 / 172 deg; crashed | 0.18 s | 0.23 s | 1.0, 14.6 / 18.7 deg | recovered |
+| Hover | +0.5 | - | 0.92 s; 30.8, 88.2 deg; crashed | 0.29 to 0.30 s | 0.35 s | 1.2, 8.0 deg | recovered |
+| Hover | +0.05 | - | no trip (switch: 11.6, 16.3 deg) | 1.22 to 1.25 s | 1.31 s | 7.8, 12.7 deg | recovered |
+| Approach | +2 / -2 | - | 0.63 s; 29.1 / 22.8, 182 / 97 deg; not recovered | 0.18 s | 0.23 s | 0.9 / 1.0, 10.9 / 13.9 deg | recovered |
+| Approach | +0.5 | - | 0.93 s; 29.0, 79.8 deg; not recovered | 0.29 to 0.30 s | 0.35 s | 1.1, 5.8 deg | recovered |
+| Approach | +0.05 | - | no trip (switch: 8.8, 11.7 deg) | 1.35 to 1.38 s | 1.43 s | 7.4, 10.4 deg | recovered |
 
 The reference of the options note is the slow runaway (0.05/s) in the cruise: 13 deg when the
 pilot switches after 1.5 s and 28 deg after 2 s (backup scenario "runaway command of three lanes
 in the cruise, recovery by reaction time": 4.5, 13.2, 27.7, 43.9 and 60.1 deg after 1.0 to 3.0 s).
 What the table says:
 
-- **From about 0.2/s** the monitors cut the three lanes off and the backup has the actuators
-  without the pilot, 0.68 to 1.52 s after the fault: the time to leave the band plus 0.5 s. A
-  runaway faster than the pilot's 1.5 s now ends at the hand-over with 17 to 34 deg of upset
-  instead of 53 to 166 deg. The trip times do not depend on the flight condition.
-- **That upset is still large.** The scripted pilot recovers two of the six caught runaways in
-  the cruise and none in the hover or on the approach: the backup is a rate-damped helicopter
-  with no holds, and 30 deg with the rate the runaway built is more than the script recovers
-  from. It is a script, not a pilot (gap G11), but the result is reported as it is, not as a pass.
-- **The slow runaway of the reference is not caught**: at 0.05/s the command needs longer to
-  leave the band than the pilot needs to switch, and the trim follows part of it. With or
-  without the monitors the pilot switches, at the same 8.2 deg in this script (13.2 deg in the
-  reference scenario, whose pilot is the reaction-time test's).
+- **Every runaway is now caught without the pilot**, the reference one too. From 0.2/s the
+  backup has the actuators 0.23 to 0.55 s after the fault (0.68 to 1.52 s with the first band),
+  with 0.9 to 1.9 deg of upset (17 to 34 deg) and at most 18.7 deg over the whole run; the
+  scripted pilot recovers all fifteen (two of six cruise cases before, none in the hover or on
+  the approach). The trip time is the time to leave the band, 0.2 either side, plus 125 ms.
+- **The reference runaway (0.05/s) is caught at 1.22 to 1.43 s** and the backup has the
+  actuators at 1.31 to 1.48 s, with 7.4 to 7.8 deg of upset. That is barely sooner than the
+  script's pilot (8.2 deg at 1.5 s in the cruise; 13.2 deg at 1.5 s and 27.7 deg at 2 s in the
+  reference scenario, whose pilot is the reaction-time test's). What changes is that it no longer
+  depends on a pilot who notices and acts in 1.5 s.
+- With the first band nothing slower than about 0.2/s was caught, and what was caught came too
+  late to recover in the hover or on the approach: the narrow band, not the faster trip, makes
+  the difference (the first band would have needed 0.6 of authority to be crossed).
 
-The assertions: for every rate of at least 0.3/s, all three monitors trip within 1.3 s, the
-backup has the actuators within 0.1 s of the last trip, every lane shows MON TRIP and BACKUP FCS,
-and the attitude at the hand-over and the largest attitude are less than today's; at 0.05/s no
-monitor trips.
+The assertions: for every rate, all three monitors trip, within 0.6 s from 0.2/s and before the
+pilot's 1.5 s (less 50 ms) at 0.05/s; the backup has the actuators within 0.1 s of the last trip;
+every lane shows MON TRIP and BACKUP FCS; the attitude at the hand-over is less than today's and
+the largest not more; nothing crashes.
 
 ### 13.4 The other injected failures
 
@@ -364,28 +383,32 @@ monitor trips.
 
 ## 14 What the band cannot catch
 
-- **A common wrong command smaller or slower than the band.** On the side that pushes the
-  aircraft the band is 0.6 of full authority (0.24 of the forward servo's stroke); more on the
-  other side while the aircraft rotates or the pilot moves the stick; and the trim follows what
-  stays inside for 2 s. The runaway of the reference, 0.05/s, is not caught: the pilot must
-  switch, as before. A drift of 0.005/s is not caught either. Below about 0.2/s the monitors add
-  nothing to the pilot.
+- **A common wrong command slower than the trim.** The cyclic trim follows what stays inside the
+  band at 0.035/s (0.014 half strokes per second of the forward servo): a drift slower than that
+  is followed, not caught (section 13.4). Between that and the reference runaway, the time to
+  leave the band grows as the rate comes down to the trim's.
 - **A wrong command on the stabilising side, or on the side the pilot asks for.** The band is
-  widened there for the normal law's own authority: a wrong command that drives the aircraft
-  further into a rotation that is already there, or further than the pilot asked, has up to the
-  full authority before it shows.
-- **The collective.** The collective axis has no rate damping; its band is 0.6 either side of
-  the lever and the trim follows the rest: a collective error is caught only when it is large and
-  fast.
-- **A frozen common command** stays inside the band (2 deg in 4 s) until the aircraft drifts far
-  enough for the law to want more than the band; the pilot finds it, as before.
-- **The time.** 0.5 s of persistence plus the time to leave the band: the upset at the hand-over
-  is 17 to 34 deg, and the scripted pilot does not recover it in the hover or on the approach.
-  Close to the ground (SFC-05) nothing is shown recoverable.
+  widened there by the rate (0.03 per deg/s) and by the stick (0.6 per unit): a wrong command that
+  drives the aircraft further into a rotation that is already there, or further than the pilot
+  asked, has that much before it shows.
+- **While the collective moves.** The cyclic bands widen either side by 1.5 times the collective's
+  distance from its followed value (3 s), and the trim may follow that much faster: a cyclic error
+  during a collective change (an engine failure, an autorotation entry, a lever movement) has
+  that much more room. The coupling is real (section 13.2), and the monitor cannot tell it from
+  an error.
+- **The collective and the pedal.** Their bands are not narrowed: 0.6 either side, with a trim
+  that follows in 2 s; a collective or tail rotor error is caught only when it is large and fast.
+  The pedal cannot be narrowed while the monitor does not know of a tail rotor drive failure.
+- **A frozen common command** stays inside the band until the aircraft drifts far enough for the
+  law to want more than the band (section 13.4); the pilot finds it, as before.
+- **The time.** 125 ms of persistence plus the time to leave the band: 0.2 to 0.55 s for a fast
+  runaway, 1.2 to 1.4 s for the reference one, with 7.4 to 7.8 deg of upset then.
 - **What the monitor shares with the lanes.** The requirement of the direct law, the swashplate
   mixing and the sensors: a wrong gyro or inceptor reading common to the lane and its monitor
   moves the centre with the command. And whatever comes after the tap in the MCE (servo loop,
-  firmware: gap G4).
+  firmware: gap G4). The lanes now also carry the monitor's band (HLR-FCS-333): an error common
+  to that code and the monitor's (one requirement, two implementations) could make the lanes keep
+  to a wrong band; the monitor's own band is not changed by it.
 - **Where it does not look.** On the ground, for 2 s after lift-off, for 2 s after a change of the
   DIRECT LAW switch, for 100 ms after an axis comes back to the lane, and on an axis the lane does
   not drive. While a monitor cannot check (MON FAIL) its lane is not protected.

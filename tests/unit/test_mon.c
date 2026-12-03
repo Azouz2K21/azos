@@ -643,6 +643,29 @@ static void t_band(void)
     n = until_trip(200u);
     UT_ASSERT(M.tripped && M.trip_axis == MON_AX_LON);
 
+    /* the rotation stops quickly: the widening falls by MON_WIDEN_FALL per frame, not with it */
+    armed();
+    for (i = 1; i <= 20u; i++) {
+        rates(0.0, (double)i, 0.0);
+        command(0.5, 1.43 * i * M_PI / 180.0, 0.0, 0.0);
+        frame();
+    }
+    frames(10u);
+    {
+        azos_s32 wide = M.lim_hi[MON_AX_LON] - MON_BAND_LON;
+        UT_ASSERT(all_watched() && wide > 20 * MON_WIDEN_FALL);
+        for (i = 1; i <= 10u; i++) {
+            rates(0.0, 20.0 - 2.0 * i, 0.0); /* 0.06 of widening less per frame */
+            command(0.5, 1.43 * (20.0 - 2.0 * i) * M_PI / 180.0, 0.0, 0.0);
+            frame();
+        }
+        UT_ASSERT(!M.tripped && all_watched());
+        UT_ASSERT(M.lim_hi[MON_AX_LON] - MON_BAND_LON >= wide - 10 * MON_WIDEN_FALL);
+        UT_ASSERT(M.lim_hi[MON_AX_LON] - MON_BAND_LON < wide);
+        frames(400u);
+        UT_ASSERT(M.lim_hi[MON_AX_LON] == MON_BAND_LON && M.lim_lo[MON_AX_LON] == -MON_BAND_LON);
+    }
+
     /* the rate check: a command shaking inside the band trips on rate */
     armed();
     for (i = 0; i < 400u && !M.tripped; i++) {

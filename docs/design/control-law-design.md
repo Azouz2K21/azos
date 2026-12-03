@@ -676,9 +676,10 @@ parameter database they were `#define`s in each lane (A_KTH and so on in `claw_a
 | `CLAW_KQD`, `CLAW_KPD`, `CLAW_KRD` | 0.5, 0.3, 0.5 | per rad/s | DIRECT damping | adds damping without integrators (Analysis) |
 | `CLAW_INT_ATT`, `CLAW_INT_YAW` | 0.8, 0.8 | | integrator limits | most of the authority for trim: with the envelope the trim holds the whole steady cyclic (0.5 until 2026-12) |
 | `CLAW_AUG_LON`, `CLAW_AUG_LAT`, `CLAW_AUG_PED` | 0.12, 0.12, 0.4 | | augmentation limits (section 3.10) | the monitor's band 0.2 less 0.08 for its own sensors; the pedal band is not narrowed |
+| `CLAW_ENV_CYC`, `CLAW_ENV_RATE`, `CLAW_ENV_ARM` | 0.14, 0.035/s, 2.1 s | | the monitor's band kept to (section 3.10) | the monitor's band 0.2 less 0.06; its trim's rate; its start of watching |
 | `CLAW_AUG_WQ`, `CLAW_AUG_WP`, `CLAW_AUG_WR` | 1.719 | per rad/s | widening on the damping side | 0.03 per deg/s, as the monitor; more than the extra damping of the loops |
 | `CLAW_AUG_KC`, `CLAW_AUG_TC` | 1.5, 3 s | | collective widening | the cyclic trim moves with the collective at speed (section 3.10) |
-| `CLAW_TRIM_RATE`, `CLAW_TRIM_RATE_YAW` | 0.03, 0.2 | per s | rate of the integrators | below the monitor's 0.035/s, above the trim changes of speed changes |
+| `CLAW_TRIM_RATE`, `CLAW_TRIM_RATE_YAW` | 0.035, 0.2 | per s | rate of the integrators | the trim changes of speed changes; 0.03/s overstressed the autorotative landing from 45 m/s |
 | `CLAW_THETA_REF_RATE`, `CLAW_PHI_REF_RATE` | 20, 30 | deg/s | rate of the attitude references | steps become ramps; 10 deg/s in pitch spoiled the hover stop |
 | fader (`A_FADE`, `B_FADE`, `k_fade`) | 1 − Δt | | fader | 1 s time constant; each lane derives it from the frame period (`FCS_DT`, lane B `CLB_DT`) |
 
@@ -766,7 +767,7 @@ $$u = \underbrace{K_{dir}\,s + D\,\omega}_{\text{direct law}} + \underbrace{T}_{
 - **Direct law**: the DIRECT-law output with its rate damping (section 3.4), plus the pedal
   feedforward in yaw. The monitor computes the same.
 - **Trim** $T$: the integrator of the axis ($-I_p$ in pitch, $I_r$, $I_y$), whose change per frame
-  is limited to `CLAW_TRIM_RATE` (0.03/s) in pitch and roll and `CLAW_TRIM_RATE_YAW` (0.2/s) in
+  is limited to `CLAW_TRIM_RATE` (0.035/s) in pitch and roll and `CLAW_TRIM_RATE_YAW` (0.2/s) in
   yaw, plus, in pitch and roll, `CLAW_AUG_KC` (1.5) times the change of the followed collective.
   Its limit `CLAW_INT_ATT` is 0.8 (was 0.5): the trim must now hold the whole steady cyclic; at
   0.5 the 70 m/s cruise of the missions reached 60 m/s only.
@@ -780,6 +781,23 @@ $$u = \underbrace{K_{dir}\,s + D\,\omega}_{\text{direct law}} + \underbrace{T}_{
     being followed with a time constant `CLAW_AUG_TC` (3 s).
 
 Unclamped, $u = u_{loop} + T$: the law of section 3.2. The clamp is what changes the handling.
+
+**The monitor's band, kept to** (LLR-FCS-CLA-334 and 335). The monitor cannot see $T$: its trim
+follows the read-back, so it takes in whatever augmentation the output holds for seconds. In a
+long acceleration toward an obstacle the attitude lagged its reference by 1.6 deg for over 2 s,
+the augmentation sat at +0.095, and the monitor's trim followed the whole output; when the
+guidance then commanded the stop, the augmentation went to -0.09 and the output left the
+monitor's band by 0.03 (lane A tripped in 24 of 179 scenario cases). An envelope about $T$ alone
+cannot prevent that. Each lane therefore also follows its own pitch and roll outputs, less the
+direct law's rate damping, exactly as the monitor follows the read-back (at `CLAW_ENV_RATE`,
+0.035/s, plus the collective step), and keeps each output within `CLAW_ENV_CYC` (0.14) of that
+followed value, widened as the monitor widens its band (rate, stick, collective). The monitor's
+band is 0.2: 0.06 is left for its own sensors, read-back filter and timing. The lane starts
+keeping to it `CLAW_ENV_ARM` (2.1 s) after lift-off or the end of DIRECT law, when the monitor
+starts watching and sets its trim to the read-back; until then the followed value is the output.
+A correct lane then cannot leave the monitor's band by its own command, whatever the augmentation
+has been; the limit binds only after a lasting augmentation reverses, and then holds the output
+back by up to 0.06 at first, by less as the followed value moves at 0.035/s.
 
 **Why the collective widens the envelope.** At speed the cyclic trim of the model moves with the
 collective: in the autorotation entries the longitudinal axis moves by about 1.4 per unit of
@@ -798,9 +816,9 @@ small. 10 deg/s in pitch doubled the overshoot of the translational-rate stop in
 deg/s leaves it at 0.6 m/s.
 
 **What the monitor does with it.** Centre: the direct law without the stick (the stick only
-widens its side) unless DIRECT LAW is selected; band 0.2 in pitch and roll (0.12 + 0.08 for its
-own sensors and trim estimate), widened by the rate, the stick and the collective as above;
-trim following at 0.035/s plus the collective step; a trip after 125 ms out of the band. The pedal and collective bands are not
+widens its side) unless DIRECT LAW is selected; band 0.2 in pitch and roll (the lanes keep to
+0.14), widened by the rate, the stick and the collective as above; trim following at 0.035/s plus
+the collective step; a trip after 125 ms out of the band. The pedal and collective bands are not
 narrowed (0.6). `docs/design/lane-monitor.md` sections 6 and 13.
 
 ## 4 Response types and mode logic

@@ -293,10 +293,10 @@
 /**
  * Largest augmentation of the pitch axis: NORMAL or DEGRADED output minus direct law minus trim, 1.
  *
- * What the attitude loop may add to the direct law in a transient. The monitor's band (MON_BAND_LON
- * 0.2) leaves 0.08 for the difference of its sensors and trim estimate; the closest a correct lane
- * came to the edge in every scenario was 0.97 of it. Valid range 0 .. 1 1. Source: design:
- * control-law-design.md 3.10. Status: assumed.
+ * What the attitude loop may add to the direct law in a transient: enough for the handling suite,
+ * the missions and the autorotative landings (with the collective widening). Below CLAW_ENV_CYC
+ * (0.14), so the band the lanes keep to binds only after a lasting augmentation reverses. Valid
+ * range 0 .. 1 1. Source: design: control-law-design.md 3.10. Status: assumed.
  */
 #define CLAW_AUG_LON 0.12f
 
@@ -402,11 +402,11 @@
  * Largest rate of the pitch and roll integrators (the trim) in NORMAL and DEGRADED laws, 1/s.
  *
  * The trim follows the speed and the loading, not the transients: the handling suite and every
- * mission fly with it (control-law-design.md 3.11). The monitor's trim may follow at
- * MON_TRIM_STEP_CYC (0.035/s); the slower both are, the sooner the reference runaway (0.125/s on
- * the pitch axis) leaves the band: at 0.04/s and 0.05/s the monitors tripped at 1.51 s in the
- * cruise, at 0.03/s and 0.035/s at 1.43 s, before the pilot's 1.5 s. Valid range 0.001 .. 1 1/s.
- * Source: design: control-law-design.md 3.10. Status: assumed.
+ * mission fly with it (control-law-design.md 3.11). At 0.03/s the automatic autorotative landing
+ * from 45 m/s ended in an overstress; at 0.035/s it lands at 1.8 m/s. The monitor's band no longer
+ * depends on it: the lanes keep to the band about their own followed output (CLAW_ENV_CYC,
+ * CLAW_ENV_RATE). Valid range 0.001 .. 1 1/s. Source: design: control-law-design.md 3.10. Status:
+ * assumed.
  */
 #define CLAW_TRIM_RATE 0.035f
 

@@ -290,10 +290,10 @@
 /**
  * Half-width of the longitudinal band: 0.2 of full authority, Q15.
  *
- * the law's augmentation is at most CLAW_AUG_LON (0.12) beyond the direct law and its trim
- * (control-law-design.md 3.10); 0.2 leaves 0.08 for the monitor's own sensors, read-back filter and
- * trim estimate. Narrow enough that the reference runaway (0.05/s of the forward servo, 0.125/s on
- * this axis) leaves it in about 1 s. Valid range 0 .. 32767 Q15. Source: analysis:
+ * the lanes keep their output within CLAW_ENV_CYC (0.14) of the same follower of it the monitor's
+ * trim is (control-law-design.md 3.10); 0.2 leaves 0.06 for the monitor's own sensors, read-back
+ * filter and timing. Narrow enough that the reference runaway (0.05/s of the forward servo, 0.125/s
+ * on this axis) trips the monitors in 1.2 to 1.4 s. Valid range 0 .. 32767 Q15. Source: analysis:
  * docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
 #define MON_BAND_LON 6554
@@ -301,11 +301,10 @@
 /**
  * Half-width of the lateral band: 0.2 of full authority, Q15.
  *
- * the law's augmentation is at most CLAW_AUG_LAT (0.12) beyond the direct law and its trim
- * (control-law-design.md 3.10); 0.2 leaves 0.08 for the monitor's own sensors, read-back filter and
- * trim estimate. Narrow enough that the reference runaway (0.05/s of the forward servo, 0.125/s on
- * this axis) leaves it in about 1 s. Valid range 0 .. 32767 Q15. Source: analysis:
- * docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
+ * as MON_BAND_LON: the lanes keep their roll output within CLAW_ENV_CYC (0.14) of the same follower
+ * of it the monitor's trim is; 0.2 leaves 0.06 for the monitor's own sensors, read-back filter and
+ * timing. Valid range 0 .. 32767 Q15. Source: analysis: docs/design/lane-monitor.md section 13
+ * (every scenario traced frame by frame).
  */
 #define MON_BAND_LAT 6554
 
@@ -318,6 +317,18 @@
  * Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
 #define MON_BAND_PED 19660
+
+/**
+ * Largest fall of the widening of a band edge in one frame (2 per second), Q15 per frame.
+ *
+ * the read-back of the servos lags the lanes' command by 10 to 20 ms; in a roll reversal the rate
+ * widening fell by 0.36 in 0.09 s and the read-back, still where the lanes had put it inside the
+ * wider band, came within 0.01 of the edge (lane-monitor.md section 13.1). Falling at no more than
+ * 0.01 per frame keeps the edge where the command was a few frames ago; a rotation that stops gives
+ * a wrong command that much more room for a fraction of a second. Valid range 1 .. 32767 Q15 per
+ * frame. Source: analysis: docs/design/lane-monitor.md section 13.1. Status: assumed.
+ */
+#define MON_WIDEN_FALL 328
 
 /**
  * Widening of the longitudinal band on the stabilising side per pitch rate count (0.03 per deg/s),
@@ -399,10 +410,11 @@
  * Largest step of the trim of the longitudinal and lateral axes in one frame (0.035/s), 1/256 Q15
  * per frame.
  *
- * the law's own trim moves at most CLAW_TRIM_RATE (0.03/s); the monitor's follows it a little
- * faster so it keeps up, and much slower than the reference runaway (0.125/s on the longitudinal
- * axis): 0.035 x 0.005 x 32767 x 256. Valid range 1 .. 1000000 1/256 Q15 per frame. Source: design:
- * control-law-design.md 3.10, lane-monitor.md section 6. Status: assumed.
+ * the lanes follow their own outputs at the same rate (CLAW_ENV_RATE) and keep within CLAW_ENV_CYC
+ * of that, so the two followers keep their difference; much slower than the reference runaway
+ * (0.125/s on the longitudinal axis): 0.035 x 0.005 x 32767 x 256. Valid range 1 .. 1000000 1/256
+ * Q15 per frame. Source: design: control-law-design.md 3.10, lane-monitor.md section 6. Status:
+ * assumed.
  */
 #define MON_TRIM_STEP_CYC 1468
 
@@ -1085,6 +1097,7 @@ AZOS_STATIC_ASSERT(((MON_BAND_COLL) >= 0) && ((MON_BAND_COLL) <= 32767), prm_MON
 AZOS_STATIC_ASSERT(((MON_BAND_LON) >= 0) && ((MON_BAND_LON) <= 32767), prm_MON_BAND_LON);
 AZOS_STATIC_ASSERT(((MON_BAND_LAT) >= 0) && ((MON_BAND_LAT) <= 32767), prm_MON_BAND_LAT);
 AZOS_STATIC_ASSERT(((MON_BAND_PED) >= 0) && ((MON_BAND_PED) <= 32767), prm_MON_BAND_PED);
+AZOS_STATIC_ASSERT(((MON_WIDEN_FALL) >= 1) && ((MON_WIDEN_FALL) <= 32767), prm_MON_WIDEN_FALL);
 AZOS_STATIC_ASSERT(((MON_WQ) >= 0) && ((MON_WQ) <= 32767), prm_MON_WQ);
 AZOS_STATIC_ASSERT(((MON_WP) >= 0) && ((MON_WP) <= 32767), prm_MON_WP);
 AZOS_STATIC_ASSERT(((MON_WR) >= 0) && ((MON_WR) <= 32767), prm_MON_WR);

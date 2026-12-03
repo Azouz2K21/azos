@@ -595,8 +595,10 @@ static void arm(mon_t *m, azos_bool watch[MON_AXES])
  *      each when it is negative. The stabilising widening is MON_WQ x pitch rate (longitudinal),
  *      -MON_WP x roll rate (lateral), -MON_WR x yaw rate (pedal); the pilot's widening is MON_WSTICK
  *      x the axis's inceptor (longitudinal, lateral, pedal); each / MON_GAIN_ONE, and none for the
- *      collective. An axis inside the band shall go out above the upper or below the lower edge;
- *      an axis out shall come back only inside both edges narrowed by MON_HYST.
+ *      collective. While the axis is watched, the widening of each side (stabilising plus pilot's)
+ *      shall fall by no more than MON_WIDEN_FALL per frame; while it is not, it shall be the
+ *      widening of the frame. An axis inside the band shall go out above the upper or below the
+ *      lower edge; an axis out shall come back only inside both edges narrowed by MON_HYST.
  * @llr LLR-MON-BND-008 While the collective is not watched the followed collective shall be set to the
  *      measured collective; while it is, it shall follow it by 1 / MON_COLL_DIV of the difference per
  *      frame. The edges of the longitudinal and lateral axes shall be widened either side by MON_KC x
@@ -658,8 +660,16 @@ static void band(mon_t *m, const azos_bool watch[MON_AXES])
             m->settle[x] = (azos_u16)MON_SETTLE_FRAMES;
         }
         m->watched[x] = watch[x];
-        m->lim_hi[x] = k_band[x] + ((widen[x] > 0) ? widen[x] : 0) + ((pilot[x] > 0) ? pilot[x] : 0);
-        m->lim_lo[x] = -k_band[x] + ((widen[x] < 0) ? widen[x] : 0) + ((pilot[x] < 0) ? pilot[x] : 0);
+        {
+            azos_s32 w_hi = ((widen[x] > 0) ? widen[x] : 0) + ((pilot[x] > 0) ? pilot[x] : 0);
+            azos_s32 w_lo = ((widen[x] < 0) ? widen[x] : 0) + ((pilot[x] < 0) ? pilot[x] : 0);
+            /* the read-back lags the command: a widening that falls at once would leave a
+               correct command that followed it outside for a few frames */
+            m->w_hi[x] = (!watch[x] || (w_hi > (m->w_hi[x] - MON_WIDEN_FALL))) ? w_hi : (m->w_hi[x] - MON_WIDEN_FALL);
+            m->w_lo[x] = (!watch[x] || (w_lo < (m->w_lo[x] + MON_WIDEN_FALL))) ? w_lo : (m->w_lo[x] + MON_WIDEN_FALL);
+        }
+        m->lim_hi[x] = k_band[x] + m->w_hi[x];
+        m->lim_lo[x] = -k_band[x] + m->w_lo[x];
         if ((x == (azos_u32)MON_AX_LON) || (x == (azos_u32)MON_AX_LAT)) {
             m->lim_hi[x] += c_wide;
             m->lim_lo[x] -= c_wide;
