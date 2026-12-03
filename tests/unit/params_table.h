@@ -2532,7 +2532,6 @@ static const prm_row_t k_param_rows[] = {
     { "CMD_DA_EXPONENT", (double)(CMD_DA_EXPONENT), 0.234969, 0.2349, 0.235, 2 },
     { "CMD_DA_SIGMA_MIN", (double)(CMD_DA_SIGMA_MIN), 0.05, 0.001, 1.0, 2 },
     { "CMD_TERRAIN_ERR_TEXT", (double)(CMD_TERRAIN_ERR_TEXT), 256.0, 64.0, 4096.0, 0 },
-    { "CMD_TERRAIN_PATH", (double)(CMD_TERRAIN_PATH), 400.0, 64.0, 4096.0, 0 },
     { "CMD_GEO_NAME", (double)(CMD_GEO_NAME), 5.0, 5.0, 5.0, 0 },
     { "CMD_BREEZY_WIND_FROM_DEG", (double)(CMD_BREEZY_WIND_FROM_DEG), 270.0, 0.0, 360.0, 2 },
     { "CMD_BREEZY_WIND_MPS", (double)(CMD_BREEZY_WIND_MPS), 8.0, -1.0e308, 1.0e308, 2 },
@@ -4277,6 +4276,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4188u
+#define PRM_ROWS 4187u
 
 #endif /* PARAMS_TABLE_H */

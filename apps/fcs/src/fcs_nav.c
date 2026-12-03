@@ -782,10 +782,10 @@ static void mag_heading(fcs_p0_t *p0)
  *      management gives a valid one (source PLAN), else minus the learned ground elevation
  *      when one was learned (source HELD); otherwise it shall be 0 and invalid (source NONE),
  *      never the altitude alone.
- * @llr LLR-FCS-NAV-136 The radar altimeter may be out of range (ra_oor) only when the height
- *      above ground is at least FNP_RA_OOR_MIN: the voted radar height while the radar group is
- *      valid, otherwise the height above ground of LLR-FCS-NAV-202 while it is valid; never
- *      when neither is valid.
+ * @llr LLR-FCS-NAV-136 The radar altimeter shall be accepted as out of range (ra_oor) only when
+ *      the height above ground is at least FNP_RA_OOR_MIN: the voted radar height while the
+ *      radar group is valid, otherwise the height above ground of LLR-FCS-NAV-202 while it is
+ *      valid; never when neither is valid.
  * @llr LLR-FCS-NAV-006 Airspeed shall be the voted calibrated airspeed when air data are valid
  *      and not declared unreliable, otherwise the predicted airspeed (LLR-FCS-NAV-111) when
  *      available, otherwise the ground speed; the load factor shall be -az / g.

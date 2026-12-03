@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SRS | Draft A | Demonstration project. Not reviewed by a certification authority. |
+| AZOS-SRS | Draft B (`develop`, 2026-12-02) | Demonstration project. Not reviewed by a certification authority. |
 
 ## 1 Introduction
 
@@ -14,7 +14,15 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the hardware abstraction layer interface and its software-in-the-loop implementation (`hal/`);
 - the flight control software of the triplex flight control computer (`apps/fcs/`);
 - the application of the vision computer, which finds obstacles with the forward stereo cameras
-  (`apps/vision/`).
+  (`apps/vision/`);
+- the backup control unit, an independent computer that takes the actuators when no lane
+  drives them (`apps/backup/`, section 22);
+- the lane monitor beside each lane, which makes each lane a command/monitor pair
+  (`apps/monitor/`, section 25).
+
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->372<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->223<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->282<!--/n--> at DAL A, <!--n:hlr_dal:B-->65<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+--check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
 stated by the low-level requirements (LLR), which live in the Doxygen block of each function

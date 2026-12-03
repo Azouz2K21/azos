@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SCS | Draft B (`develop`, 2026-12-01) | Demonstration project. Not reviewed by a certification authority. No qualified static analysis tool is used. |
+| AZOS-SCS | Draft C (`develop`, 2026-12-02) | Demonstration project. Not reviewed by a certification authority. No qualified static analysis tool is used. |
 
 ## 1 Scope
 
@@ -89,7 +89,7 @@ of the past (they are gone); the baseline counts the literals left in code.
 ### 4.1 Waivers
 
 Each line below carries `/* rules: allow RULE -- reason */` and is not counted by
-`tools/check_rules.py`. The list is every such line in the repository on 2026-12-01
+`tools/check_rules.py`. The list is every such line in the repository on 2026-12-02
 (`git grep -n "rules: allow" -- '*.c' '*.h'`; `tools/check_rules.py` itself has one in its
 help text). A waiver is reviewed with the change that adds it; none has a review record yet
 (SVCP.md section 2.6).
@@ -100,11 +100,15 @@ help text). A waiver is reviewed with the change that adds it; none has a review
 | `apps/fcs/src/fcs_cond.c` | `fcs_bq_lowpass`, `fcs_bq_notch` | MAGIC | 3 | 2: coefficients of the bilinear transform |
 | `apps/fcs/src/fcs_fms.c` | `fcs_fms_turn_plan` | MAGIC | 1 | 0.5: tangent of the half turn angle |
 | `apps/fcs/src/fcs_fms.c` | `fcs_fms_stop_speed`, `fcs_fms_app_speed` | MAGIC | 2 | 2: v^2 = v0^2 + 2 a d (LLR-FCS-FMS-012, -013) |
+| `apps/fcs/src/fcs_fms.c` | `path_ref` | MAGIC | 1 | 2: the turn angle from its lead, lead = r tan(change / 2) |
 | `apps/fcs/src/fcs_lane.c` | `fcs_lane_init` | FAULT | 1 | `AZOS_E_PARAM` before `azos_init`: no fault log exists yet |
+| `apps/vision/src/vis_app.c` | `vis_app_init` | FAULT | 1 | as above, for the vision computer |
 | `kernel/src/azos_core.c` | `azos_init`, `azos_start` | FAULT | 2 | `AZOS_E_PARAM` for a null or uninitialised instance: no fault log to write to |
 | `kernel/src/azos_faults.c` | `azos_fault_clear`, `azos_fault_clear_all`, `azos_fault_flush`, `azos_fault_erase` | FAULT | 4 | as above |
+| `hal/sitl/hal_sitl_bus.c` | `hal_sitl_radalt_read` | FAULT | 2 | `HAL_E_NCD`: the radar out of track above its range is not a failure (HLR-FCS-136); the receiver recorded `BP_FLT_A429_TIMEOUT` or `_SSM` |
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_power_read` | FAULT | 1 | `HAL_E_HW`: `i2c_xfer` recorded `BP_FLT_I2C_NACK` |
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_ccdl_recv` | FAULT | 1 | `HAL_E_INVALID`: no message yet is not a failure |
+| `hal/sitl/hal_sitl_bus.c` | `hal_sitl_vis_recv` | FAULT | 1 | `HAL_E_INVALID`: no vision report yet is not a failure |
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_bit_io` | FAULT | 1 | `HAL_E_HW`: `ain_sample` recorded `BP_FLT_AIN_XFER`, `_CRC` or `_STATUS` |
 | `sim/heli.c` | `heli_decode_swash`, `encode_swash` | MAGIC | 3 | 0.5 and 2: mean of two servos; collective -1 .. 1 to 0 .. 1 and back |
 | `sim/heli.c` | `axial_fit` | MAGIC | 1 | 2 and 4: momentum theory, windmill brake state |
@@ -116,15 +120,16 @@ help text). A waiver is reviewed with the change that adds it; none has a review
 | `sim/world.c` | `microburst`, `env_step` | MAGIC | 2 | 0.5: microburst outflow profile; 1-cosine gust |
 | `sim/world.c` | macro `VOTE_MAJORITY`, `engine_commands` | MAGIC | 2 | 2: majority 2 k >= n; 0.5: mean of the two voting lanes |
 
-45 lines: 35 MAGIC (7 airborne, 28 simulator) and 10 FAULT. Every waiver line is at most 120
-characters except `sim/world.c` line 233 (136), left to its owner.
+<!--n:waivers-->51<!--/n--> lines: <!--n:waivers_magic-->37<!--/n--> MAGIC (<!--n:waivers_magic_air-->9<!--/n--> airborne, <!--n:waivers_magic_sim-->28<!--/n--> simulator) and <!--n:waivers_fault-->14<!--/n--> FAULT (airborne). Every waiver line is at most 120
+characters.
 
 ## 5 Style
 
-- Four spaces, no tabs (followed). Lines up to 100 characters (target). Measured on 2026-12-01,
-  414 hand-written lines of the airborne code are longer (kernel 1, HAL 201, flight software
-  212), 67 of them over 120 characters, the longest 157 (`fcs_types.h`); the generated headers
-  are not counted. To be tidied.
+- Four spaces, no tabs (followed). Lines up to 100 characters (target). Measured on 2026-12-02,
+  1026 hand-written lines of the airborne code are longer (kernel 2, HAL 269 of which 85 in the
+  SITL HAL, flight software 470, vision computer 166, lane monitor 84, backup unit 35), 167 of
+  them over 120 characters, the longest 216 (`fcs_vis.h`); the generated headers are not
+  counted. To be tidied (on 2026-12-01: 414 lines).
 - Names in `lower_snake_case`; macros and enumeration constants in `UPPER_SNAKE_CASE`. External
   functions start with `azos_` (kernel and port), `hal_` (HAL) or `fcs_` (flight software).
 - Constants with units in the comment (`/**< Rotor speed low warning in flight, %. */`).

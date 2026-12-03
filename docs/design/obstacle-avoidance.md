@@ -159,7 +159,9 @@ way.
 
 ## 7 Limits
 
-- Obstacles are known in advance (the uplinked list); nothing is sensed in flight.
+- The planner of this note knows the uplinked list. Obstacles the forward cameras find are added
+  by the vision computer's reports since pull request #91 ([sensed-obstacles.md](sensed-obstacles.md));
+  without the vision computer, or at night, only the uplinked obstacles are known.
 - Two altitudes per leg: the leg's own, and one climb over the obstacles the straight leg crosses.
   A path that would need a different climb altitude, or a climb and a descent in between, is not
   found; the planner goes round instead or refuses.

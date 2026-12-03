@@ -544,7 +544,7 @@ static world_t W;
    (KSFO from an origin at KLAX) its north axis is 2.3 deg from true north: the receivers must
    give WGS-84 positions and true velocities, the AHRS and the magnetometers a true heading, and
    the image generator the geodetic position.
-   @verifies HLR-FCS-250 LLR-HAL-BUS-147 LLR-FCS-NAV-113 */
+ * @verifies HLR-FCS-250 LLR-HAL-BUS-147 LLR-FCS-NAV-113 */
 static void t_geo_simulator_far(void)
 {
     const fcs_p0_t *p0 = &W.lane[0].fcs.p0;

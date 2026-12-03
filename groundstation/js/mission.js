@@ -990,8 +990,10 @@ export class MissionPanel {
   /** The input flying: the game controller (read by the simulator or by this page) or the keyboard. */
   _inputKind() {
     const pad = (this.store.status && this.store.status.pad) || {};
-    if ((this.input.nativeOwns && !this.input.kbdDriving) || this.input.source === 'gamepad') {
-      const xbox = pad.kind === 'XBOX' || /xbox|xinput|045e/i.test(this.input.padName || '');
+    const inp = this.input; // null on a page that only shows (the telemetry window)
+    const padFlies = inp ? (inp.nativeOwns && !inp.kbdDriving) || inp.source === 'gamepad' : !!(pad.enabled && pad.connected);
+    if (padFlies) {
+      const xbox = pad.kind === 'XBOX' || /xbox|xinput|045e/i.test((inp && inp.padName) || '');
       return { kind: 'pad', tri: xbox ? 'Y' : '\u25B3 (Y)' };
     }
     return { kind: 'kbd', tri: 'C' };
