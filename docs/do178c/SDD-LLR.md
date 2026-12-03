@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 110 | 1524 | 1281 |
+| 110 | 1525 | 1282 |
 
 ## Contents
 
@@ -94,7 +94,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/fcs/src/fcs_fms_path.c](#appsfcssrcfcs_fms_pathc) (33)
 - [apps/fcs/src/fcs_geo.c](#appsfcssrcfcs_geoc) (18)
 - [apps/fcs/src/fcs_guidance.c](#appsfcssrcfcs_guidancec) (43)
-- [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (66)
+- [apps/fcs/src/fcs_health.c](#appsfcssrcfcs_healthc) (67)
 - [apps/fcs/src/fcs_io.c](#appsfcssrcfcs_ioc) (5)
 - [apps/fcs/src/fcs_lane.c](#appsfcssrcfcs_lanec) (19)
 - [apps/fcs/src/fcs_maint.c](#appsfcssrcfcs_maintc) (33)
@@ -5363,7 +5363,7 @@ ACT <actuator> FAIL shall be shown while the actuator is jammed, has no engaged 
 
 - Function: [`fcs_act_cas`](../../apps/fcs/src/fcs_act_health.c#L104)
 - Parent HLRs: [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert)
-- Verified by: [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L349)
+- Verified by: [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L350)
 
 ### LLR-FCS-ACT-034
 
@@ -5479,7 +5479,7 @@ For each lane in turn for FCS_ACT_IBIT_SLOT_FRAMES, only that lane's MCE channel
 
 - Function: [`ibit_channels`](../../apps/fcs/src/fcs_bit.c#L276)
 - Parent HLRs: [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560)
+- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L561)
 
 ### LLR-FCS-BIT-013
 
@@ -5511,7 +5511,7 @@ After the stroke step, the channel step (ibit_channels) shall run before the eng
 
 - Function: [`fcs_bit_ibit_step`](../../apps/fcs/src/fcs_bit.c#L321)
 - Parent HLRs: [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560)
+- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L561)
 
 ### LLR-FCS-BIT-016
 
@@ -5575,7 +5575,7 @@ The process shall publish to P0 the lane whose MCE channels alone are to be enga
 
 - Function: [`fcs_proc_bit`](../../apps/fcs/src/fcs_bit.c#L409)
 - Parent HLRs: [HLR-FCS-018](SRS-HLR.md#hlr-fcs-018-fcc-reset-and-re-engagement), [HLR-FCS-060](SRS-HLR.md#hlr-fcs-060-power-up-bit), [HLR-FCS-065](SRS-HLR.md#hlr-fcs-065-initiated-bit), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-080](SRS-HLR.md#hlr-fcs-080-maintenance-mode), [HLR-FCS-081](SRS-HLR.md#hlr-fcs-081-servo-rigging), [HLR-FCS-183](SRS-HLR.md#hlr-fcs-183-ibit-channel-test)
-- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L560)
+- Verified by: [`s_act_ibit_channels`](../../tests/scenarios/test_act_scenarios.c#L561)
 
 ## apps/fcs/src/fcs_ccdl.c
 
@@ -6863,7 +6863,7 @@ fcs_fms_route_msa shall keep, for each waypoint of the route as uploaded, the mi
 
 - Function: [`fcs_fms_route_msa`](../../apps/fcs/src/fcs_fms.c#L320)
 - Parent HLRs: [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1069), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1070), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
 
 ### LLR-FCS-FMS-072
 
@@ -7079,7 +7079,7 @@ The climb state shall be set when the altitude target of the step before is more
 
 - Function: [`climb_state`](../../apps/fcs/src/fcs_fms.c#L971)
 - Parent HLRs: [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed-descent-at-the-descent-speed)
-- Verified by: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1199), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
+- Verified by: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1200), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
 
 ### LLR-FCS-FMS-282
 
@@ -7103,7 +7103,7 @@ While the mission climbs to its altitude target (LLR-FCS-FMS-280) the speed targ
 
 - Function: [`speed_target`](../../apps/fcs/src/fcs_fms.c#L1029)
 - Parent HLRs: [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-259](SRS-HLR.md#hlr-fcs-259-climb-at-the-climb-speed-descent-at-the-descent-speed)
-- Verified by: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1199), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
+- Verified by: [`s_climb_speed`](../../tests/scenarios/test_missions.c#L1200), [`t_fms_climb_speed`](../../tests/unit/test_fms.c#L1192)
 
 ### LLR-FCS-FMS-284
 
@@ -7151,7 +7151,7 @@ leg_msa shall give the minimum safe altitude of the route leg the active path po
 
 - Function: [`leg_msa`](../../apps/fcs/src/fcs_fms.c#L1184)
 - Parent HLRs: [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1069), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1070), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
 
 ### LLR-FCS-FMS-262
 
@@ -7159,7 +7159,7 @@ On a leg that declares a minimum safe altitude, msa_floor shall return the lower
 
 - Function: [`msa_floor`](../../apps/fcs/src/fcs_fms.c#L1208)
 - Parent HLRs: [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1069), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1070), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
 
 ### LLR-FCS-FMS-285
 
@@ -7207,7 +7207,7 @@ En route (outside GO_AROUND and LANDING) the altitude target shall not be below 
 
 - Function: [`vertical`](../../apps/fcs/src/fcs_fms.c#L1243)
 - Parent HLRs: [HLR-FCS-126](SRS-HLR.md#hlr-fcs-126-vertical-guidance), [HLR-FCS-128](SRS-HLR.md#hlr-fcs-128-approach-and-automatic-landing), [HLR-FCS-129](SRS-HLR.md#hlr-fcs-129-stabilised-approach-and-go-around), [HLR-FCS-130](SRS-HLR.md#hlr-fcs-130-one-engine-inoperative), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-256](SRS-HLR.md#hlr-fcs-256-vertical-path-not-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1069), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1070), [`t_fms_msa_floor`](../../tests/unit/test_fms.c#L978)
 
 ### LLR-FCS-FMS-033
 
@@ -7327,7 +7327,7 @@ The FMS telemetry shall give the phase, the route status, the route waypoint the
 
 - Function: [`telemetry`](../../apps/fcs/src/fcs_fms.c#L1622)
 - Parent HLRs: [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-146](SRS-HLR.md#hlr-fcs-146-flying-the-planned-path), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_below_msa`](../../tests/scenarios/test_missions.c#L1143), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382)
+- Verified by: [`s_below_msa`](../../tests/scenarios/test_missions.c#L1144), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058), [`t_fmp_round_wall`](../../tests/unit/test_fms_path.c#L382)
 
 ### LLR-FCS-FMS-064
 
@@ -7383,7 +7383,7 @@ In a mission (started, whoever is flying), airborne, with finite navigation and 
 
 - Function: [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L1862)
 - Parent HLRs: [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1069), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1143), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1070), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1144), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
 
 ### LLR-FCS-FMS-265
 
@@ -7391,7 +7391,7 @@ An altitude more than FMS_MSA_TOL below the minimum that applies for FMS_MSA_MS 
 
 - Function: [`msa_monitor`](../../apps/fcs/src/fcs_fms.c#L1862)
 - Parent HLRs: [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_below_msa`](../../tests/scenarios/test_missions.c#L1143), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
+- Verified by: [`s_below_msa`](../../tests/scenarios/test_missions.c#L1144), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
 
 ### LLR-FCS-FMS-270
 
@@ -7399,7 +7399,7 @@ In a mission (started), airborne, with finite navigation data, in CRUISE, DESCEN
 
 - Function: [`fuel_monitor`](../../apps/fcs/src/fcs_fms.c#L1908)
 - Parent HLRs: [HLR-FCS-258](SRS-HLR.md#hlr-fcs-258-fuel-at-the-destination)
-- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1244), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304), [`t_fms_fuel_accel`](../../tests/unit/test_fms.c#L1437)
+- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1245), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304), [`t_fms_fuel_accel`](../../tests/unit/test_fms.c#L1437)
 
 ### LLR-FCS-FMS-271
 
@@ -7407,7 +7407,7 @@ A prediction below the final reserve for FMS_FUEL_MS shall report FMS_FLT_FUEL_D
 
 - Function: [`fuel_monitor`](../../apps/fcs/src/fcs_fms.c#L1908)
 - Parent HLRs: [HLR-FCS-258](SRS-HLR.md#hlr-fcs-258-fuel-at-the-destination)
-- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1244), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304)
+- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1245), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304)
 
 ### LLR-FCS-FMS-254
 
@@ -7455,7 +7455,7 @@ Each step shall work on a copy of its inputs in which the position and the veloc
 
 - Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2087)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1069)
+- Verified by: [`s_mission_far`](../../tests/scenarios/test_missions.c#L294), [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1070)
 
 ### LLR-FCS-FMS-048
 
@@ -7519,7 +7519,7 @@ Each step shall run the fuel monitor (fuel_monitor) after the mission logic, wit
 
 - Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2087)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1244), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304)
+- Verified by: [`s_dest_fuel`](../../tests/scenarios/test_missions.c#L1245), [`t_fms_fuel`](../../tests/unit/test_fms.c#L1304)
 
 ### LLR-FCS-FMS-266
 
@@ -7527,7 +7527,7 @@ Each step shall run the minimum safe altitude monitor (msa_monitor), with naviga
 
 - Function: [`fcs_fms_step`](../../apps/fcs/src/fcs_fms.c#L2087)
 - Parent HLRs: [HLR-FCS-120](SRS-HLR.md#hlr-fcs-120-flight-management-mode-and-mission-phases), [HLR-FCS-123](SRS-HLR.md#hlr-fcs-123-flight-management-autopilot-mode-pilot-override), [HLR-FCS-131](SRS-HLR.md#hlr-fcs-131-mission-telemetry), [HLR-FCS-132](SRS-HLR.md#hlr-fcs-132-flight-management-monitoring), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-212](SRS-HLR.md#hlr-fcs-212-flight-management-state-equalisation), [HLR-FCS-140](SRS-HLR.md#hlr-fcs-140-obstacle-list-with-the-route), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-251](SRS-HLR.md#hlr-fcs-251-legs-flown-as-great-circles-in-the-frame-of-their-end), [HLR-FCS-257](SRS-HLR.md#hlr-fcs-257-below-the-minimum-safe-altitude)
-- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1069), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1143), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
+- Verified by: [`s_terrain_route`](../../tests/scenarios/test_missions.c#L1070), [`s_below_msa`](../../tests/scenarios/test_missions.c#L1144), [`t_fms_msa_monitor`](../../tests/unit/test_fms.c#L1058)
 
 ### LLR-FCS-FMS-070
 
@@ -8551,7 +8551,7 @@ For each lane whose supply voltage is from a fresh message and which is not away
 
 - Function: [`pwr_faults`](../../apps/fcs/src/fcs_health.c#L549)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-271](SRS-HLR.md#hlr-fcs-271-ride-through-of-supply-interrupts), [HLR-FCS-272](SRS-HLR.md#hlr-fcs-272-orderly-shutdown-on-loss-of-supply), [HLR-FCS-273](SRS-HLR.md#hlr-fcs-273-lane-away-for-loss-of-supply), [HLR-FCS-274](SRS-HLR.md#hlr-fcs-274-restart-in-flight-and-re-engagement)
-- Verified by: [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526)
+- Verified by: [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L527)
 
 ### LLR-FCS-HLT-802
 
@@ -8767,7 +8767,7 @@ FCC POWER shall be on while FLT_POWER_LOW, FLT_PWR_SHUTDOWN or FLT_PWR_LANE_AWAY
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L771)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check)
-- Verified by: [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L526)
+- Verified by: [`s_supply_low`](../../tests/scenarios/test_elec_scenarios.c#L527)
 
 ### LLR-FCS-CAS-241
 
@@ -8793,11 +8793,19 @@ cas_inhibited shall be true for a lane alert during POWER_UP and PBIT or without
 - Parent HLRs: [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition)
 - Verified by: [`t_cas_off_delay`](../../tests/unit/test_fcs_faults.c#L588)
 
+### LLR-FCS-CAS-011
+
+cas_replaced_by shall give, for an actuator's DEGRADED alert, the FAIL alert of the same actuator; for FCS DEGRADED, FCS DIRECT; for FCS DIRECT, FCS DEGRADED; and CAS_COUNT for every other alert.
+
+- Function: [`cas_replaced_by`](../../apps/fcs/src/fcs_health.c#L897)
+- Parent HLRs: [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
+- Verified by: [`s_act_second_and_third_channel`](../../tests/scenarios/test_act_scenarios.c#L350)
+
 ### LLR-FCS-CAS-009
 
-A crew alert whose condition is true shall start its hold at CAS_OFF_DELAY runs. An alert whose condition is false while its hold is not zero and it is not inhibited (LLR-FCS-CAS-010) shall be taken as true for this run and its hold counted down; an inhibited alert shall lose its hold at once. So an alert goes out CAS_OFF_DELAY runs after its condition clears, and a condition back within them continues the alert without a new annunciation.
+A crew alert whose condition is true shall start its hold at CAS_OFF_DELAY runs. An alert whose condition is false while its hold is not zero, it is not inhibited (LLR-FCS-CAS-010) and the alert that replaces it (LLR-FCS-CAS-011) has a false condition shall be taken as true for this run and its hold counted down; otherwise it shall lose its hold at once. So an alert goes out CAS_OFF_DELAY runs after its condition clears, a condition back within them continues the alert without a new annunciation, and an alert replaced by another goes at once.
 
-- Function: [`cas_hold`](../../apps/fcs/src/fcs_health.c#L900)
+- Function: [`cas_hold`](../../apps/fcs/src/fcs_health.c#L924)
 - Parent HLRs: [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: [`t_cas_off_delay`](../../tests/unit/test_fcs_faults.c#L588)
 
@@ -8805,7 +8813,7 @@ A crew alert whose condition is true shall start its hold at CAS_OFF_DELAY runs.
 
 A pending acknowledgement of the warnings (cautions) shall mark every warning (caution) acknowledged and be cleared, before new alerts are taken.
 
-- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L929)
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L957)
 - Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
@@ -8813,7 +8821,7 @@ A pending acknowledgement of the warnings (cautions) shall mark every warning (c
 
 A warning or caution whose condition has become true since the last frame shall be unacknowledged; an alert whose condition is false shall be acknowledged.
 
-- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L929)
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L957)
 - Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
@@ -8821,7 +8829,7 @@ A warning or caution whose condition has become true since the last frame shall 
 
 MASTER WARNING (MASTER CAUTION) shall be on while any warning (caution) is unacknowledged; the aural alert shall be the first unacknowledged warning in the order of the CAS table, as its message number + 1, or 0 when there is none.
 
-- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L929)
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L957)
 - Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
@@ -8829,7 +8837,7 @@ MASTER WARNING (MASTER CAUTION) shall be on while any warning (caution) is unack
 
 The annunciator outputs shall be written through the HAL every fault-management frame, independently of the display path through P3.
 
-- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L929)
+- Function: [`cas_alerting`](../../apps/fcs/src/fcs_health.c#L957)
 - Parent HLRs: [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-HAL-008](SRS-HLR.md#hlr-hal-008-crew-annunciator-outputs)
 - Verified by: *no test yet*
 
@@ -8837,7 +8845,7 @@ The annunciator outputs shall be written through the HAL every fault-management 
 
 The fault-management process shall list the active crew alerts by level (LLR-FCS-CAS-003), after their off-delay (LLR-FCS-CAS-009), and update the master warning, master caution and aural alert (LLR-FCS-CAS-005 to 008).
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L979)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1007)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: [`t_cas_off_delay`](../../tests/unit/test_fcs_faults.c#L588)
 
@@ -8845,7 +8853,7 @@ The fault-management process shall list the active crew alerts by level (LLR-FCS
 
 The lane health shall be FAILED when the power-up BIT failed or this lane's state is FAILED, DEGRADED when any tracked fault is active, and OK otherwise.
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L979)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1007)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: *no test yet*
 
@@ -8853,7 +8861,7 @@ The lane health shall be FAILED when the power-up BIT failed or this lane's stat
 
 The process shall write at most one queued fault record to the fault log and publish the health telemetry, with the unacknowledged alerts, the master lamps and the aural alert.
 
-- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L979)
+- Function: [`fcs_proc_faults`](../../apps/fcs/src/fcs_health.c#L1007)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-062](SRS-HLR.md#hlr-fcs-062-fault-log), [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-074](SRS-HLR.md#hlr-fcs-074-master-warning-master-caution-and-aural-alerts), [HLR-FCS-090](SRS-HLR.md#hlr-fcs-090-telemetry), [HLR-FCS-336](SRS-HLR.md#hlr-fcs-336-crew-alert-off-delay)
 - Verified by: *no test yet*
 
@@ -8861,7 +8869,7 @@ The process shall write at most one queued fault record to the fault log and pub
 
 scrub_read shall return the given word of the lane's test region.
 
-- Function: [`scrub_read`](../../apps/fcs/src/fcs_health.c#L1047)
+- Function: [`scrub_read`](../../apps/fcs/src/fcs_health.c#L1075)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit)
 - Verified by: *no test yet*
 
@@ -8869,7 +8877,7 @@ scrub_read shall return the given word of the lane's test region.
 
 scrub_write shall write the given word of the lane's test region.
 
-- Function: [`scrub_write`](../../apps/fcs/src/fcs_health.c#L1059)
+- Function: [`scrub_write`](../../apps/fcs/src/fcs_health.c#L1087)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit)
 - Verified by: *no test yet*
 
@@ -8877,7 +8885,7 @@ scrub_write shall write the given word of the lane's test region.
 
 Each slack step shall alternately run the March C- test over the lane's background test region and the AZOS configuration CRC check; a RAM test failure shall be reported to the AZOS health monitor as a hardware error (the configuration check reports its own error). The step shall return false (no more work in this window).
 
-- Function: [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L1074)
+- Function: [`fcs_slack_health`](../../apps/fcs/src/fcs_health.c#L1102)
 - Parent HLRs: [HLR-FCS-063](SRS-HLR.md#hlr-fcs-063-continuous-bit), [HLR-AZOS-016](SRS-HLR.md#hlr-azos-016-integrity-checks)
 - Verified by: *no test yet*
 

@@ -330,6 +330,7 @@ static void s_act_channel_reset(void)
     view_chan(0, HAL_ACT_RIGHT, 1, &v);
     UT_EQ(v.state, FCS_CH_ENGAGED);
     UT_EQ(fault_state(0, FLT_MCE_COIL_OPEN, detail(HAL_ACT_RIGHT, 1)), 0);
+    run(1.0); /* the alert goes CAS_OFF_DELAY (1 s) after its condition */
     UT_ASSERT(!any_act_cas(0));
     UT_EQ(engaged_lanes(), 3);
     UT_ASSERT(all_channels_engaged());
@@ -346,7 +347,7 @@ static void s_act_channel_reset(void)
     }
 }
 
-/* @verifies HLR-FCS-176 HLR-FCS-178 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 LLR-FCS-ACT-033 */
+/* @verifies HLR-FCS-176 HLR-FCS-178 HLR-FCS-179 HLR-FCS-180 HLR-FCS-181 LLR-FCS-ACT-033 LLR-FCS-CAS-011 HLR-FCS-336 */
 static void s_act_second_and_third_channel(void)
 {
     obs_t o;

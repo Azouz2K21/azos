@@ -887,23 +887,51 @@ static azos_bool cas_inhibited(const fcs_lane_t *l, const fcs_p2_t *p2, azos_u8 
 }
 
 /**
+ * @brief The crew alert that replaces an alert when it comes on, or CAS_COUNT for none.
+ *
+ * @llr LLR-FCS-CAS-011 cas_replaced_by shall give, for an actuator's DEGRADED alert, the FAIL
+ *      alert of the same actuator; for FCS DEGRADED, FCS DIRECT; for FCS DIRECT, FCS DEGRADED;
+ *      and CAS_COUNT for every other alert.
+ * @trace HLR-FCS-336
+ */
+static azos_u8 cas_replaced_by(azos_u8 c)
+{
+    azos_u8 r = (azos_u8)CAS_COUNT;
+    if ((c >= (azos_u8)CAS_ACT_FWD_DEG) && (c < ((azos_u8)CAS_ACT_FWD_DEG + HAL_ACTS))) {
+        r = (azos_u8)((azos_u8)CAS_ACT_FWD_FAIL + (azos_u8)(c - (azos_u8)CAS_ACT_FWD_DEG));
+    } else if (c == (azos_u8)CAS_FCS_DEGRADED) {
+        r = (azos_u8)CAS_FCS_DIRECT;
+    } else if (c == (azos_u8)CAS_FCS_DIRECT) {
+        r = (azos_u8)CAS_FCS_DEGRADED;
+    } else {
+        /* replaced by none */
+    }
+    return r;
+}
+
+/**
  * @brief Off-delay of the crew alerts.
  *
  * @llr LLR-FCS-CAS-009 A crew alert whose condition is true shall start its hold at CAS_OFF_DELAY
- *      runs. An alert whose condition is false while its hold is not zero and it is not inhibited
- *      (LLR-FCS-CAS-010) shall be taken as true for this run and its hold counted down; an
- *      inhibited alert shall lose its hold at once. So an alert goes out CAS_OFF_DELAY runs after
- *      its condition clears, and a condition back within them continues the alert without a new
- *      annunciation.
+ *      runs. An alert whose condition is false while its hold is not zero, it is not inhibited
+ *      (LLR-FCS-CAS-010) and the alert that replaces it (LLR-FCS-CAS-011) has a false condition
+ *      shall be taken as true for this run and its hold counted down; otherwise it shall lose
+ *      its hold at once. So an alert goes out CAS_OFF_DELAY runs after its condition clears, a
+ *      condition back within them continues the alert without a new annunciation, and an alert
+ *      replaced by another goes at once.
  * @trace HLR-FCS-336
  */
 static void cas_hold(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
+    azos_bool raw[CAS_COUNT];
     azos_u8 c;
+    (void)memcpy(raw, cond, sizeof(raw));
     for (c = 0u; c < (azos_u8)CAS_COUNT; c++) {
-        if (cond[c]) {
+        azos_u8 r = cas_replaced_by(c);
+        azos_bool gone = cas_inhibited(l, p2, c) || ((r < (azos_u8)CAS_COUNT) && raw[r]);
+        if (raw[c]) {
             p2->cas_hold[c] = (azos_u8)CAS_OFF_DELAY;
-        } else if ((p2->cas_hold[c] > 0u) && !cas_inhibited(l, p2, c)) {
+        } else if ((p2->cas_hold[c] > 0u) && !gone) {
             p2->cas_hold[c]--;
             cond[c] = AZOS_TRUE;
         } else {

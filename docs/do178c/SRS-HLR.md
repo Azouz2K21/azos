@@ -4523,8 +4523,9 @@ discretes.
 
 - **Requirement:** A crew alert shall stay listed, with its acknowledgement and its master
   warning, master caution and aural alert, for CAS_OFF_DELAY (1 s) after its condition clears,
-  unless it is inhibited (HLR-FCS-073); a condition that comes back within that time shall
-  continue the alert without annunciating it again. An alert shall still be listed in the run
+  unless it is inhibited (HLR-FCS-073) or the alert that replaces it has come on (an actuator's
+  FAIL its DEGRADED; FCS DIRECT and FCS DEGRADED each other); a condition that comes back within
+  that time shall continue the alert without annunciating it again. An alert shall still be listed in the run
   its condition becomes true.
 - **Rationale:** A condition at the edge of its threshold must not make its message, the master
   lamps and the voice come and go faster than the crew can read them; the off-delay never makes
