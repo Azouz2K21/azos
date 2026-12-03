@@ -62,7 +62,7 @@ typedef azos_s32 q16_t;
 #define B_C_ALPHA Q((azos_f64)CLB_DT / (azos_f64)CLAW_AUG_TC)
 #define B_ENV_CYC QP(CLAW_ENV_CYC)
 #define B_ENV_STEP QP_DT(CLAW_ENV_RATE)
-#define B_ENV_ARM ((azos_u32)(((azos_f64)CLAW_ENV_ARM / CLB_DT) + 0.5))
+#define B_ENV_ARM FCS_FRAMES(CLAW_ENV_ARM)
 #define B_FADE Q(1.0 - CLB_DT)
 #define B_HV_ERR_MAX QP(CLAW_HV_ERR_MAX)
 #define B_GROUND_STICK QP(CLAW_GROUND_STICK)
@@ -85,7 +85,7 @@ typedef struct {
     q16_t hv_lent;          /**< Proportional term the collective limit has taken off the heave integrator. */
     q16_t hv_lim;           /**< Collective limit when it last took something off. */
     q16_t c_slow;           /**< Collective followed with CLAW_AUG_TC (envelope). */
-    q16_t env_f[2];         /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
+    q16_t env_f[AXIS_COUNT]; /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
     azos_u32 env_arm;       /**< Frames left before the outputs keep to the monitor's band. */
 } claw_b_t;
 
@@ -324,21 +324,18 @@ static q16_t aug_b(q16_t aug, q16_t size, q16_t stick_term, q16_t stab)
  *      LLR-FCS-CLA-334 does, in Q16.16 arithmetic.
  * @trace HLR-FCS-333, HLR-FCS-047
  */
-static q16_t env_b(q16_t *f, q16_t u, q16_t d0, const q16_t term[2], q16_t wide, q16_t step, azos_bool bind)
+static q16_t env_b(q16_t *f, q16_t u, q16_t d0, q16_t stick_term, q16_t stab, q16_t wide, q16_t step,
+                   azos_bool bind)
 {
     q16_t y = u;
     q16_t x;
     if (bind) {
         q16_t lo = q_add(q_add(*f, -B_ENV_CYC), -wide);
         q16_t hi = q_add(q_add(*f, B_ENV_CYC), wide);
-        azos_u8 i;
-        for (i = 0u; i < 2u; i++) {
-            if (term[i] > 0) {
-                hi = q_add(hi, term[i]);
-            } else {
-                lo = q_add(lo, term[i]);
-            }
-        }
+        hi = q_add(hi, (stick_term > 0) ? stick_term : 0);
+        lo = q_add(lo, (stick_term < 0) ? stick_term : 0);
+        hi = q_add(hi, (stab > 0) ? stab : 0);
+        lo = q_add(lo, (stab < 0) ? stab : 0);
         y = q_add(d0, q_lim(q_add(u, -d0), lo, hi));
     }
     y = q_lim(y, -Q_ONE, Q_ONE);
@@ -372,7 +369,6 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     q16_t c_wide;
     q16_t c_step;
     q16_t z0;
-    q16_t term[2];
     azos_bool env;
     azos_u8 k;
     q16_t q = q_from(in->q);
@@ -476,14 +472,10 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     } else {
         /* binding */
     }
-    term[0] = q_mul(B_KDIR, q_from(in->stick_lon));
-    term[1] = q_mul(B_AUG_WQ, q);
-    ax[AXIS_LON] = env_b(&s->env_f[0], ax[AXIS_LON], q_mul(B_KQD, q), term, c_wide, q_add(B_ENV_STEP, c_step),
-                         env && (s->env_arm == 0u));
-    term[0] = q_mul(B_KDIR, q_from(in->stick_lat));
-    term[1] = -q_mul(B_AUG_WP, p);
-    ax[AXIS_LAT] = env_b(&s->env_f[1], ax[AXIS_LAT], -q_mul(B_KPD, p), term, c_wide, q_add(B_ENV_STEP, c_step),
-                         env && (s->env_arm == 0u));
+    ax[AXIS_LON] = env_b(&s->env_f[AXIS_LON], ax[AXIS_LON], q_mul(B_KQD, q), q_mul(B_KDIR, q_from(in->stick_lon)),
+                         q_mul(B_AUG_WQ, q), c_wide, q_add(B_ENV_STEP, c_step), env && (s->env_arm == 0u));
+    ax[AXIS_LAT] = env_b(&s->env_f[AXIS_LAT], ax[AXIS_LAT], -q_mul(B_KPD, p), q_mul(B_KDIR, q_from(in->stick_lat)),
+                         -q_mul(B_AUG_WP, p), c_wide, q_add(B_ENV_STEP, c_step), env && (s->env_arm == 0u));
     s->prev[AXIS_LON] = q_add(ax[AXIS_LON], -s->fade[AXIS_LON]);
     s->prev[AXIS_LAT] = q_add(ax[AXIS_LAT], -s->fade[AXIS_LAT]);
     s->prev_law = (azos_u8)in->law;

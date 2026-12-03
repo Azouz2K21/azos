@@ -437,12 +437,13 @@
 #define MON_COLL_DIV 600
 
 /**
- * Confirmation count that trips the monitor (500 ms out of the band), frames.
+ * Confirmation count that trips the monitor (125 ms out of the band), frames.
  *
- * the narrow band of a bounded law: a correct lane counts to at most 9 frames, a jammed swashplate
- * servo (lane-monitor.md section 13.1); 125 ms brings the trip on the reference runaway to 1.4 s,
- * before the pilot's 1.5 s, and on a fast runaway to 0.18 s. Valid range 1 .. 65535 frames. Source:
- * analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
+ * the narrow band of a bounded law: a correct lane counts to at most 5 frames, the hand-over when
+ * the vote disconnects a lane (lane-monitor.md section 13.1); 125 ms brings the trip on the
+ * reference runaway to 1.4 s, before the pilot's 1.5 s, and on a fast runaway to 0.18 s. Valid
+ * range 1 .. 65535 frames. Source: analysis: docs/design/lane-monitor.md section 13 (every scenario
+ * traced frame by frame).
  */
 #define MON_TRIP_FRAMES 25u
 

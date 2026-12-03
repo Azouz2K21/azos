@@ -277,7 +277,7 @@ static const prm_row_t k_param_rows[] = {
     { "CLAW_AUG_TC", (double)(CLAW_AUG_TC), 3.0, 0.1, 30.0, 1 },
     { "CLAW_ENV_CYC", (double)(CLAW_ENV_CYC), 0.14000000059604645, 0.0, 1.0, 1 },
     { "CLAW_ENV_RATE", (double)(CLAW_ENV_RATE), 0.03500000014901161, 0.0, 1.0, 1 },
-    { "CLAW_ENV_ARM", (double)(CLAW_ENV_ARM), 2.0999999046325684, 0.0, 30.0, 1 },
+    { "CLAW_ENV_ARM", (double)(CLAW_ENV_ARM), 2100.0, 0.0, 30000.0, 0 },
     { "CLAW_TRIM_RATE", (double)(CLAW_TRIM_RATE), 0.03500000014901161, 0.001, 1.0, 1 },
     { "CLAW_TRIM_RATE_YAW", (double)(CLAW_TRIM_RATE_YAW), 0.20000000298023224, 0.001, 2.0, 1 },
     { "CLAW_COLL_SCALE", (double)(CLAW_COLL_SCALE), 2.0, 2.0, 2.0, 1 },

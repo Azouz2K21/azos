@@ -30,12 +30,12 @@ typedef struct {
     azos_f32 hv_lent;               /**< Proportional term the collective limit has taken off the heave integrator. */
     azos_f32 hv_lim;                /**< Collective limit when it last took something off. */
     azos_f32 c_slow;                /**< Collective followed with CLAW_AUG_TC (envelope). */
-    azos_f32 env_f[2];              /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
+    azos_f32 env_f[AXIS_COUNT];     /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
     azos_u32 env_arm;               /**< Frames left before the outputs keep to the monitor's band. */
 } claw_a_t;
 
 /** Frames in NORMAL or DEGRADED law in flight before the outputs keep to the monitor's band. */
-#define ENV_ARM_FRAMES ((azos_u32)((CLAW_ENV_ARM / FCS_DT) + 0.5f))
+#define ENV_ARM_FRAMES FCS_FRAMES(CLAW_ENV_ARM)
 
 /**
  * @brief Reset lane A's control-law state.
@@ -212,21 +212,23 @@ static azos_f32 aug_a(azos_f32 aug, azos_f32 size, azos_f32 stick_term, azos_f32
  *      most step. While not binding, u shall only be limited to -1..1 and f set to u - d0.
  * @trace HLR-FCS-333
  */
-static azos_f32 env_a(azos_f32 *f, azos_f32 u, azos_f32 d0, const azos_f32 term[2], azos_f32 wide, azos_f32 step,
-                      azos_bool bind)
+static azos_f32 env_a(azos_f32 *f, azos_f32 u, azos_f32 d0, azos_f32 stick_term, azos_f32 stab, azos_f32 wide,
+                      azos_f32 step, azos_bool bind)
 {
     azos_f32 y = u;
     azos_f32 x;
     if (bind) {
         azos_f32 lo = (*f - CLAW_ENV_CYC) - wide;
         azos_f32 hi = (*f + CLAW_ENV_CYC) + wide;
-        azos_u8 i;
-        for (i = 0u; i < 2u; i++) {
-            if (term[i] > 0.0f) {
-                hi += term[i];
-            } else {
-                lo += term[i];
-            }
+        if (stick_term > 0.0f) {
+            hi += stick_term; /* the side the pilot asks for */
+        } else {
+            lo += stick_term;
+        }
+        if (stab > 0.0f) {
+            hi += stab; /* the side that opposes the rotation */
+        } else {
+            lo += stab;
         }
         y = d0 + fcs_clamp(u - d0, lo, hi);
     }
@@ -291,7 +293,6 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     azos_f32 c_prev;
     azos_f32 c_wide;
     azos_f32 c_step;
-    azos_f32 term[2];
     azos_bool env;
     azos_u8 i;
 
@@ -384,14 +385,10 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     } else {
         /* binding */
     }
-    term[0] = CLAW_KDIR * in->stick_lon;
-    term[1] = CLAW_AUG_WQ * in->q;
-    ax[AXIS_LON] = env_a(&s->env_f[0], ax[AXIS_LON], CLAW_KQD * in->q, term, c_wide,
-                         (CLAW_ENV_RATE * FCS_DT) + c_step, env && (s->env_arm == 0u));
-    term[0] = CLAW_KDIR * in->stick_lat;
-    term[1] = -CLAW_AUG_WP * in->p;
-    ax[AXIS_LAT] = env_a(&s->env_f[1], ax[AXIS_LAT], -CLAW_KPD * in->p, term, c_wide,
-                         (CLAW_ENV_RATE * FCS_DT) + c_step, env && (s->env_arm == 0u));
+    ax[AXIS_LON] = env_a(&s->env_f[AXIS_LON], ax[AXIS_LON], CLAW_KQD * in->q, CLAW_KDIR * in->stick_lon,
+                         CLAW_AUG_WQ * in->q, c_wide, (CLAW_ENV_RATE * FCS_DT) + c_step, env && (s->env_arm == 0u));
+    ax[AXIS_LAT] = env_a(&s->env_f[AXIS_LAT], ax[AXIS_LAT], -CLAW_KPD * in->p, CLAW_KDIR * in->stick_lat,
+                         -CLAW_AUG_WP * in->p, c_wide, (CLAW_ENV_RATE * FCS_DT) + c_step, env && (s->env_arm == 0u));
     s->prev_axis[AXIS_LON] = ax[AXIS_LON] - s->fade[AXIS_LON];
     s->prev_axis[AXIS_LAT] = ax[AXIS_LAT] - s->fade[AXIS_LAT];
     s->prev_law = in->law;

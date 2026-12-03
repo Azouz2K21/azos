@@ -339,7 +339,7 @@ static void t_claw_envelope(void)
 static void t_claw_monitor_band(void)
 {
     /* frames before the band binds, the current one included (LLR-FCS-CLA-335) */
-    const unsigned arm = (unsigned)((CLAW_ENV_ARM / FCS_DT) + 0.5f);
+    const unsigned arm = FCS_FRAMES(CLAW_ENV_ARM);
     const double step = CLAW_ENV_RATE * FCS_DT;
     fcs_claw_out_t out[3];
     fcs_claw_in_t in;

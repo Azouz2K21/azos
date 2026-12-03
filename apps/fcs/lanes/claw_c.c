@@ -69,7 +69,7 @@ static const azos_f32 k_ped_ff = CLAW_KPED_FF;
 /** Ground stick gain for pitch and roll. */
 static const azos_f32 k_ground = CLAW_GROUND_STICK;
 /** Frames in NORMAL or DEGRADED law in flight before the outputs keep to the monitor's band. */
-static const azos_s32 k_env_arm = (azos_s32)((CLAW_ENV_ARM / FCS_DT) + 0.5f);
+static const azos_s32 k_env_arm = (azos_s32)FCS_FRAMES(CLAW_ENV_ARM);
 /** Transition offset decay per frame (1 s time constant). */
 static const azos_f32 k_fade = 1.0f - FCS_DT;
 /** Sign of each axis output relative to its loop (pitch output is nose-down positive). */
@@ -89,7 +89,7 @@ typedef struct {
     azos_f32 lent;               /**< Proportional part the collective limit has taken off the heave state. */
     azos_f32 lent_at;            /**< Collective limit when it last took something off. */
     azos_f32 c_slow;             /**< Collective followed with CLAW_AUG_TC (envelope). */
-    azos_f32 env_f[2];           /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
+    azos_f32 env_f[LOOP_AXES];   /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
     azos_s32 env_arm;            /**< Frames left before the outputs keep to the monitor's band. */
 } claw_c_t;
 
@@ -349,8 +349,8 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     s->env_arm = (((in->law == LAW_NORMAL) || (in->law == LAW_DEGRADED)) && (ground == 0))
                      ? ((s->env_arm > 0) ? (s->env_arm - 1) : 0)
                      : k_env_arm;
-    for (k = 0u; k < 2u; k++) {
-        azos_f32 d0 = (k == 0u) ? (k_direct[1] * w[0]) : (-k_direct[2] * w[1]);
+    for (k = 0u; k < (azos_u8)LOOP_YAW; k++) { /* pitch and roll */
+        azos_f32 d0 = (k == 0u) ? (k_direct[1] * w[0]) : (-k_direct[k + 1u] * w[k]);
         if (s->env_arm == 0) {
             y[k + 1u] = env_c(&s->env_f[k], y[k + 1u], d0, k_direct[0] * stick[k], k_aug_w[k] * w[k], c_wide,
                               (CLAW_ENV_RATE * FCS_DT) + c_step);

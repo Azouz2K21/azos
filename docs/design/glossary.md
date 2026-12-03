@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 133 headers: every `typedef struct`, 291 structures with 3580 fields. Unit and meaning come from the comment of each field.
+Generated from 133 headers: every `typedef struct`, 291 structures with 3582 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1479,6 +1479,8 @@ Generated from 133 headers: every `typedef struct`, 291 structures with 3580 fie
 | `claw` | `const fcs_claw_ops_t *` |  | This lane's implementation |
 | `claw_state` | `azos_u64[FCS_CLAW_STATE_BYTES/sizeof(azos_u64)]` |  | Its state (64-bit aligned storage) |
 | `claw_in` | `fcs_claw_in_t` |  | Last input |
+| `theta_ref` | `azos_f32` | rad | Pitch reference after the rate limit |
+| `phi_ref` | `azos_f32` | rad | Roll reference after the rate limit |
 | `claw_out` | `fcs_claw_out_t` |  | Last output |
 | `servo_voted` | `azos_f32[HAL_ACTS]` |  | Voted servo command |
 | `servo_lane` | `azos_f32[HAL_LANES][HAL_ACTS]` |  | Commands of each lane |
@@ -5993,7 +5995,7 @@ Generated from 133 headers: every `typedef struct`, 291 structures with 3580 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3636 constants.
+Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3665 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6129,7 +6131,7 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `CLAW_KIR` | `1.5f` |  |  | Yaw rate integral gain, 1/rad |
 | `CLAW_KPED_FF` | `0.6f` |  |  | Collective-to-pedal feedforward, pedal per unit collective above CLAW_COLL_MID |
 | `CLAW_COLL_MID` | `0.5f` |  |  | Collective at which the pedal feedforward is zero (the middle of the 0 .. 1 travel) |
-| `CLAW_INT_ATT` | `0.5f` |  |  | Pitch and roll integrator limit (fraction of the cyclic authority) |
+| `CLAW_INT_ATT` | `0.8f` |  |  | Pitch and roll integrator limit (fraction of the cyclic authority) |
 | `CLAW_INT_YAW` | `0.8f` |  |  | Yaw integrator limit (fraction of the pedal authority) |
 | `CLAW_KH` | `0.06f` |  | s/m | Vertical-speed gain (collective per m/s of error) |
 | `CLAW_KIH` | `0.04f` |  |  | Vertical-speed integral gain, 1/m |
@@ -6149,6 +6151,21 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `CLAW_KPD` | `0.3f` |  | s/rad | DIRECT-law roll damping |
 | `CLAW_KRD` | `0.5f` |  | s/rad | DIRECT-law yaw damping |
 | `CLAW_GROUND_STICK` | `0.3f` |  |  | Cyclic authority on the ground in NORMAL law (axis per unit stick) |
+| `CLAW_THETA_REF_RATE` | `0.349f` |  | rad/s | Largest rate of the pitch attitude reference given to the NORMAL law in flight (10 deg/s) |
+| `CLAW_PHI_REF_RATE` | `0.524f` |  | rad/s | Largest rate of the roll attitude reference given to the NORMAL law in flight (20 deg/s) |
+| `CLAW_AUG_LON` | `0.12f` |  |  | Largest augmentation of the pitch axis: NORMAL or DEGRADED output minus direct law minus trim, 1 |
+| `CLAW_AUG_LAT` | `0.12f` |  |  | Largest augmentation of the roll axis, 1 |
+| `CLAW_AUG_PED` | `0.4f` |  |  | Largest augmentation of the yaw axis, 1 |
+| `CLAW_AUG_WQ` | `1.719f` |  | s/rad | Widening of the pitch augmentation on the side that opposes the pitch rate (0.03 per deg/s) |
+| `CLAW_AUG_WP` | `1.719f` |  | s/rad | Widening of the roll augmentation on the side that opposes the roll rate (0.03 per deg/s) |
+| `CLAW_AUG_WR` | `1.719f` |  | s/rad | Widening of the yaw augmentation on the side that opposes the yaw rate (0.03 per deg/s) |
+| `CLAW_AUG_KC` | `1.5f` |  |  | Widening of the pitch and roll augmentation per unit of collective away from the followed collective, 1 |
+| `CLAW_AUG_TC` | `3.0f` |  | s | Time constant with which the envelope follows the collective |
+| `CLAW_ENV_CYC` | `0.14f` |  |  | Half-width of the band of the lane monitor the pitch and roll outputs are kept in |
+| `CLAW_ENV_RATE` | `0.035f` |  | 1/s | Rate at which the lanes follow their pitch and roll outputs (the monitor's trim) |
+| `CLAW_ENV_ARM` | `2100u` |  | ms | Time in NORMAL or DEGRADED law in flight before the lanes keep to the monitor's band |
+| `CLAW_TRIM_RATE` | `0.035f` |  | 1/s | Largest rate of the pitch and roll integrators (the trim) in NORMAL and DEGRADED laws |
+| `CLAW_TRIM_RATE_YAW` | `0.2f` |  | 1/s | Largest rate of the yaw integrator in NORMAL and DEGRADED laws |
 | `CLAW_COLL_SCALE` | `2.0f` |  |  | Collective 0 .. 1 to the symmetric -1 .. 1: z0 = CLAW_MIX_COLL (CLAW_COLL_SCALE u_coll - 1) |
 | `CLAW_MIX_COLL` | `0.6f` |  |  | Travel of the three swashplate servos per unit symmetric collective (z0) |
 | `CLAW_MIX_CYC` | `0.4f` |  |  | Servo travel per unit cyclic axis: forward servo against the longitudinal axis, left and right servos with and against the lateral axis |
@@ -7119,6 +7136,7 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
 | `A_FADE` | `(1.0f - FCS_DT)` |  |  | Transition fader decay per frame (1 s time constant) |
+| `ENV_ARM_FRAMES` | `FCS_FRAMES(CLAW_ENV_ARM)` |  | frames (160 Hz) | Frames in NORMAL or DEGRADED law in flight before the outputs keep to the monitor's band |
 
 #### `apps/fcs/lanes/claw_b.c`
 
@@ -7154,6 +7172,19 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `B_KRD` | `QP(CLAW_KRD)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
 | `B_INT_ATT` | `QP(CLAW_INT_ATT)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
 | `B_INT_YAW` | `QP(CLAW_INT_YAW)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_AUG_LON` | `QP(CLAW_AUG_LON)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_AUG_LAT` | `QP(CLAW_AUG_LAT)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_AUG_PED` | `QP(CLAW_AUG_PED)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_AUG_WQ` | `QP(CLAW_AUG_WQ)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_AUG_WP` | `QP(CLAW_AUG_WP)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_AUG_WR` | `QP(CLAW_AUG_WR)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_TRIM_STEP` | `QP_DT(CLAW_TRIM_RATE)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_TRIM_STEP_YAW` | `QP_DT(CLAW_TRIM_RATE_YAW)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_AUG_KC` | `QP(CLAW_AUG_KC)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_C_ALPHA` | `Q((azos_f64)CLB_DT / (azos_f64)CLAW_AUG_TC)` |  | Q16.16 | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_ENV_CYC` | `QP(CLAW_ENV_CYC)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_ENV_STEP` | `QP_DT(CLAW_ENV_RATE)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
+| `B_ENV_ARM` | `FCS_FRAMES(CLAW_ENV_ARM)` |  | frames (160 Hz) | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
 | `B_FADE` | `Q(1.0 - CLB_DT)` |  | Q16.16 | Lane B copy of A_FADE: Transition fader decay per frame (1 s time constant) |
 | `B_HV_ERR_MAX` | `QP(CLAW_HV_ERR_MAX)` |  |  | (Gains of the common control-law specification (fcs_claw_params.h), in Q16.16) |
 | `B_GROUND_STICK` | `QP(CLAW_GROUND_STICK)` |  | Q16.16 | Cyclic gain on the ground (0.3 of flight authority) |

@@ -135,7 +135,8 @@ collective far from the lever (autorotation, height hold). Until 2026-12-02 (PR 
 
 | Measure | Value | Why |
 | --- | --- | --- |
-| Persistence: up/down counter, +1 per frame out, -1 per frame in; trip at MON_TRIP_FRAMES | 25 frames (125 ms) | The longest excursion of a correct lane counts to 9 (a jammed swashplate servo; margin 2.8); passing excursions do not add up. 100 frames (0.5 s) until 2026-12-02 |
+| Persistence: up/down counter, +1 per frame out, -1 per frame in; trip at MON_TRIP_FRAMES | 25 frames (125 ms) | The longest excursion of a correct lane counts to 5 (the hand-over when the vote disconnects a lane; margin 5); passing excursions do not add up. 100 frames (0.5 s) until 2026-12-02 |
+| Widening of an edge falling by at most MON_WIDEN_FALL per frame | 0.01 (2/s) | The read-back lags the lanes' command by 10 to 20 ms: in a roll reversal the rate widening fell by 0.36 in 0.09 s and a correct read-back came within 0.01 of the edge; held, it stays at 0.84 of it |
 | Hysteresis: an axis out comes back in only MON_HYST inside its edge | 0.02 | Above the noise of the deviation (below 0.01 at high sensor noise): no chatter on the edge |
 | Rate check: a change of e by more than MON_RATE_MAX in one frame counts as out | 0.1 per 5 ms | A command that keeps shaking trips even inside the band; correct steps last single frames |
 | Read-back filtering: median of 3, then 1/2 per frame | 3 frames | One bad frame does not move the read-back |
@@ -240,11 +241,12 @@ library has `monitor_runaway_cruise` (category Backup).
 
 ### 13.1 No false trip, and the margins
 
-Every scenario case (171) and every unit case (407) runs with the three monitors active, and
+Every scenario case (179) and every unit case (409) runs with the three monitors active, and
 `tests/mon_watch.c` fails any case in which a monitor trips unless the case says it expects one.
 The cases that expect a trip are the monitor scenarios themselves, the library scenario
-`monitor_runaway_cruise` (the scenario library case asserts that the three monitors trip there
-and that no monitor trips in any other library scenario) and one more: "elec: battery only,
+`monitor_runaway_cruise` and, since the band was narrowed, `backup_runaway_cruise` (the scenario
+library case asserts that the three monitors trip in those two and that no monitor trips in any
+other library scenario) and one more: "elec: battery only,
 endurance counts down to the end", which asserts that no monitor has tripped up to the last
 seconds of the battery. There the aircraft is lost (yaw rate past 90 deg/s against full pedal)
 while the lanes still run and command full authority on every axis, and the monitor of lane A
@@ -252,22 +254,26 @@ trips before the lanes stop. That is the band seeing a correct law flying a lost
 changes nothing.
 
 With `AZOS_MON_MEASURE=1` the monitors count their trips without opening a relay, and with
-`AZOS_MON_STATS=<file>` every case writes its margins. Over the 164 other scenario cases, with
-the monitors active (run of the merged tree, 2026-12-02):
+`AZOS_MON_STATS=<file>` every case writes its margins. Over the 172 other scenario cases, with
+the monitors active (the narrow band, 2026-12-02; 156 of them fly long enough to be watched):
 
-| Axis | Largest count of a correct lane (trip at 100) | Case | Largest deviation / edge (any case) |
+| Axis | Largest count of a correct lane (trip at 25) | Case | Largest deviation / edge in flight without a lane failure |
 |---|---|---|---|
-| Longitudinal | 66 frames (0.33 s): margin 1.5 | law on airspeed: 20 m/s tail wind, acceleration down wind, HOVER | 1.71 (automatic autorotative landing) |
-| Lateral | 62 frames | tail rotor drive failure in cruise: flight on the fin, AUTO LAND | 1.70 (same case) |
-| Pedal | 13 frames | tail rotor drive monitor: pedal steps, engine failures | 1.54 (same case) |
-| Collective | 1 frame | vision missions: an obstacle close ahead | 0.87 (hot and high: lever through the soft stop) |
+| Longitudinal | 5 frames: margin 5 | a lane disconnected by the vote (lane hard-over; no lane engaged with two alive): the hand-over, up to 4.9 times the edge for those frames | 0.90 (tail rotor drive monitor: pedal steps, engine failures), 0.84 (automatic autorotative landing) |
+| Lateral | 0 | - | 0.87 (same tail rotor case), 0.84 (obstacles: through a channel) |
+| Pedal | 3 frames | tail rotor drive monitor: pedal steps, engine failures | 0.69 (mission in wind with hover points) |
+| Collective | 1 frame | vision missions: an obstacle close ahead | 0.86 (hot and high: lever through the soft stop) |
 
-64 of the 164 cases count at all; 36 reach 25 frames and 7 reach the excursion record at 50: the
-law on airspeed with a tail wind, both tail rotor drive failures, the go-around, the autopilot's
-heading changes in the cruise, the magnetometer faults and the dual engine failure. A correct lane
-leaves the band in 42 cases (up to 1.7 times the edge, for single frames up to 0.3 s) and changes
-its deviation by more than the rate check in one frame in 64 (up to 10 times MON_RATE_MAX). The
-up/down counter is what keeps these from tripping: the band alone would not.
+33 of the 172 cases count at all, all of them on the rate check for single frames (the
+deviation changing by up to 10 times MON_RATE_MAX in one frame when a lane is disconnected or a
+sensor fault is found); none reaches the excursion record at 12. Apart from the two hand-overs,
+no correct lane leaves the band. A jammed swashplate servo, which counted to 9 before the
+widening was held (MON_WIDEN_FALL), stays at 0.82 of the edge.
+
+With the first band (PR #94: 0.6 wide, a 2 s trim, a trip at 100 frames) the largest count of a
+correct lane was 66 frames (margin 1.5) and a correct lane left the band in 42 cases, up to 1.7
+times the edge for up to 0.3 s: the counter did the work. With the narrow band, the lanes'
+envelope and their keeping to the monitor's band do it, and the counter has a margin of 5.
 
 ### 13.2 How the band was chosen
 

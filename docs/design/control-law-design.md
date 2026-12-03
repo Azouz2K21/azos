@@ -821,6 +821,53 @@ widens its side) unless DIRECT LAW is selected; band 0.2 in pitch and roll (the 
 the collective step; a trip after 125 ms out of the band. The pedal and collective bands are not
 narrowed (0.6). `docs/design/lane-monitor.md` sections 6 and 13.
 
+### 3.11 Handling before and after the envelope
+
+Measured on the same scenarios with the law of PR #94 (before: references stepped, no envelope,
+`CLAW_INT_ATT` 0.5) and the law of section 3.10 (after). The handling suite is
+`tests/scenarios/test_handling_scn.c` (8 cases); the other rows are scenario cases that print
+these numbers. Times are from the input to 90 % of the change and to staying within 10 % of it;
+overshoot is past the final value.
+
+| Manoeuvre | Measure | Before | After |
+|---|---|---|---|
+| Hover, stick 0.5 forward (translational rate) | 90 %, overshoot, settled | 3.66 s, 0.42 m/s, 3.86 s | 3.84 s, 0.38 m/s, 4.04 s |
+| | nose down in the first 3 s | 15.2 deg | 15.9 deg |
+| Hover, stick centred (stop) | 90 %, overshoot, settled | 3.70 s, 0.34 m/s, 3.90 s | 3.88 s, 0.50 m/s, 4.06 s |
+| Cruise 40 m/s, stick 0.5 right (bank) | 90 %, overshoot, settled | 0.64 s, 1.57 deg, 3.34 s | 1.00 s, 0.76 deg, 1.12 s |
+| Cruise, stick centred (wings level) | 90 %, overshoot, settled | 0.72 s, 3.02 deg, 2.94 s | 1.48 s, 2.46 deg, 3.48 s |
+| Cruise, stick 0.3 aft for 5 s | nose up; airspeed back, settled | 4.6 deg; 39.9 to 36.6 m/s, 6.20 s | the same |
+| Hover, pedal 0.5 for 2 s | yaw rate, turn; heading settled | 15.2 deg/s, 29.6 deg; 0.16 s | 14.8 deg/s, 29.1 deg; 0.18 s |
+| Hover, lever up 0.15 and back | 90 %, overshoot, settled | 1.14 s, 0.20 m/s, 0.96 s | the same (the heave law is unchanged) |
+| Engine failure, hover (20 s) | pitch, bank, height lost, NR | 0.6, 0.9 deg, 22.4 m, 97.1 % | 0.6, 0.9 deg, 22.5 m, 97.1 % |
+| Engine failure, cruise (20 s) | pitch, bank, height lost | 0.5, 2.2 deg, 1.1 m | the same |
+| Tail rotor drive failure, cruise 50 m/s (20 s) | pitch, bank, pitch/roll rate, height lost | 9.8, 6.4 deg, 11.2 deg/s, 46.1 m | 10.6, 6.9 deg, 10.6 deg/s, 48.4 m |
+| Tail rotor drive failure, collective lowered | largest attitude, height lost | 15 deg, 62 m | 16 deg, 68 m |
+| Tail rotor drive failure, AUTO LAND | touchdown | 1.71 m/s | 1.70 m/s |
+| Go-around of an unstable approach (15 s) | pitch, bank, pitch/roll rate | 22.1, 23.0 deg, 15.6 deg/s | 11.6, 23.5 deg, 14.6 deg/s |
+| Mission with a go-around | touchdown | 0.43 m from the point at 0.34 m/s | the same |
+| HOVER from the cruise | largest attitude, height band | 8.7 deg, 300.0 to 302.2 m | 8.7 deg, 300.0 to 302.4 m |
+| Autorotative landing, both engines, from 30 m/s and 45 m/s | touchdown | 1.81, 1.88 m/s | 1.81, 1.79 m/s |
+| Microburst in the hover | height band | 149.5 to 151.1 m | the same |
+| Missions: the 70 m/s cruise | airspeed reached | 70 m/s | 70 m/s (60 m/s with `CLAW_INT_ATT` 0.5) |
+
+What changed in feel:
+
+- **Roll is softer to start and quicker to settle.** The bank reference moves at 30 deg/s, so a
+  stick step takes 1.0 s to 90 % instead of 0.64 s, with half the overshoot and settled in 1.1 s
+  instead of 3.3 s. Rolling back to wings level takes 1.5 s instead of 0.7 s: the bank reference
+  runs down at the same rate.
+- **Pitch is much gentler in the go-around**: 11.6 deg of pitch instead of 22.1 deg, because the
+  pitch reference moves at 20 deg/s instead of stepping. The go-around itself (height lost,
+  second approach, touchdown) is the same.
+- **The hover translation is 0.2 s slower** both ways, with a 0.5 m/s overshoot at the stop
+  (0.34 before); the pitch reference lags the guidance by up to 11.6 deg in the stop. 10 deg/s
+  doubled that overshoot; 20 deg/s is the compromise.
+- **The tail rotor drive failure** costs 2 m more height in the cruise and 6 m more when the
+  collective is lowered; the attitudes are within 1 deg of before.
+- **Unchanged**: the speed response, the yaw and heave responses, engine failures, the
+  autorotative landings (within 0.1 m/s at touchdown), the hover holds and the missions.
+
 ## 4 Response types and mode logic
 
 The *response type* is what a pilot input commands: a velocity, an attitude, a rate or a servo

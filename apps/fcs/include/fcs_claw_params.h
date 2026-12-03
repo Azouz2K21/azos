@@ -389,14 +389,14 @@
 #define CLAW_ENV_RATE 0.035f
 
 /**
- * Time in NORMAL or DEGRADED law in flight before the lanes keep to the monitor's band, s.
+ * Time in NORMAL or DEGRADED law in flight before the lanes keep to the monitor's band, ms.
  *
  * The monitor starts watching 2 s after the lift-off or the end of DIRECT LAW (MON_AIR_FRAMES,
  * MON_MASK_LAW_FRAMES) and sets its trim to the read-back in the next 0.1 s (MON_SETTLE_FRAMES);
  * until then the lanes follow their output without limiting it, so that both start from the same
- * command. Valid range 0 .. 30 s. Source: design: control-law-design.md 3.10. Status: assumed.
+ * command. Valid range 0 .. 30000 ms. Source: design: control-law-design.md 3.10. Status: assumed.
  */
-#define CLAW_ENV_ARM 2.1f
+#define CLAW_ENV_ARM 2100u
 
 /**
  * Largest rate of the pitch and roll integrators (the trim) in NORMAL and DEGRADED laws, 1/s.
@@ -532,6 +532,7 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT((CLAW_ENV_ARM) <= 30000u, prm_CLAW_ENV_ARM);
 AZOS_STATIC_ASSERT(((CLB_ONE) >= 65536) && ((CLB_ONE) <= 65536), prm_CLB_ONE);
 AZOS_STATIC_ASSERT(((CLB_HALF_LSB) >= 32768) && ((CLB_HALF_LSB) <= 32768), prm_CLB_HALF_LSB);
 
