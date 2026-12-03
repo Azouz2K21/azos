@@ -626,6 +626,9 @@ static void s_runaway_cruise(void)
         seen_t ref;
         double h0;
         boot(FP_CRUISE);
+        /* the aircraft without lane monitors: the reference of the options note; what the monitors
+           make of this runaway is in "monitors: common runaway ..." */
+        cmd("fault mon all halt");
         ref = look();
         h0 = heli_height(&W.heli);
         watch_reset(&wt);

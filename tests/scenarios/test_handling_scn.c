@@ -3,7 +3,7 @@
  * @brief Closed-loop handling measurements of the NORMAL law: the responses to steps of the
  *        pilot's inceptors in the hover and the cruise (rise time, overshoot, settling time), as
  *        the three lanes fly the helicopter model (sim/world.c). The numbers are printed for
- *        docs/design/control-law-design.md section 3.10 and checked against loose bounds, so that
+ *        docs/design/control-law-design.md section 3.11 and checked against loose bounds, so that
  *        a change of the law that spoils the handling fails here. Run from
  *        tests/scenarios/test_scenarios.c.
  *

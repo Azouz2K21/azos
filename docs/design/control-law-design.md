@@ -526,6 +526,11 @@ The proportional term pushes toward the commanded attitude, the rate term oppose
 rate (it damps the motion), and the integrator removes the steady error: it finds the cyclic
 needed to *trim* (hold the attitude against the steady aerodynamic moments).
 
+These are the loop terms. Since 2026-12 the output is not the loop terms themselves but the
+direct law plus the integrator plus the loop terms' difference from the direct law, limited to an
+envelope, and the attitude references reach the law at a limited rate: section 3.10. Inside the
+envelope the law is the one written here.
+
 **Yaw: rate command with collective feedforward** (LLR-FCS-CLA-007):
 
 $$e_r = r_{cmd} - r, \qquad I_y \mathrel{+}= K_{Ir}\, e_r\, \Delta t, \quad |I_y| \le 0.8$$
@@ -670,6 +675,11 @@ parameter database they were `#define`s in each lane (A_KTH and so on in `claw_a
 | `CLAW_KDIR` | 0.6 | | DIRECT stick gain | 0.6 of full authority at full stick |
 | `CLAW_KQD`, `CLAW_KPD`, `CLAW_KRD` | 0.5, 0.3, 0.5 | per rad/s | DIRECT damping | adds damping without integrators (Analysis) |
 | `CLAW_INT_ATT`, `CLAW_INT_YAW` | 0.5, 0.8 | | integrator limits | half (pitch, roll) or most (yaw) of the authority for trim |
+| `CLAW_AUG_LON`, `CLAW_AUG_LAT`, `CLAW_AUG_PED` | 0.12, 0.12, 0.4 | | augmentation limits (section 3.10) | the monitor's band 0.2 less 0.08 for its own sensors; the pedal band is not narrowed |
+| `CLAW_AUG_WQ`, `CLAW_AUG_WP`, `CLAW_AUG_WR` | 1.719 | per rad/s | widening on the damping side | 0.03 per deg/s, as the monitor; more than the extra damping of the loops |
+| `CLAW_AUG_KC`, `CLAW_AUG_TC` | 1.5, 3 s | | collective widening | the cyclic trim moves with the collective at speed (section 3.10) |
+| `CLAW_TRIM_RATE`, `CLAW_TRIM_RATE_YAW` | 0.04, 0.2 | per s | rate of the integrators | below the monitor's 0.05/s, above the trim changes of speed changes |
+| `CLAW_THETA_REF_RATE`, `CLAW_PHI_REF_RATE` | 20, 30 | deg/s | rate of the attitude references | steps become ramps; 10 deg/s in pitch spoiled the hover stop |
 | fader (`A_FADE`, `B_FADE`, `k_fade`) | 1 − Δt | | fader | 1 s time constant; each lane derives it from the frame period (`FCS_DT`, lane B `CLB_DT`) |
 
 **Analysis: hover dynamics of the model.** Small open-loop steps of each control from a 300 m
@@ -742,6 +752,54 @@ within the output monitor threshold (0.06) in every law. The unit tests run the 
 back to back on shaped inputs and require agreement within 0.02 (`tests/unit/test_fcs.c`:
 `t_claw_normal_agree`, `t_claw_degraded_agree`, `t_claw_direct`, `t_claw_ground`,
 `t_claw_equalize`, `t_claw_limits_and_mixing`, `t_claw_rigging`, `t_claw_transition_fade`).
+
+### 3.10 The envelope: direct law, bounded augmentation, rate-limited trim
+
+Each lane has a monitor beside it (`docs/design/lane-monitor.md`) that knows only the direct law,
+the inceptors, the rates and the collective it reads back. For the monitor to catch a slow wrong
+command, a correct lane must stay close to what the monitor can compute. In NORMAL and DEGRADED
+laws in flight each of pitch, roll and yaw is therefore built from three parts (HLR-FCS-333,
+LLR-FCS-CLA-330 to LLR-FCS-CLA-333):
+
+$$u = \underbrace{K_{dir}\,s + D\,\omega}_{\text{direct law}} + \underbrace{T}_{\text{trim}} + \text{clamp}\big(u_{loop} - (K_{dir}\,s + D\,\omega),\ lo,\ hi\big)$$
+
+- **Direct law**: the DIRECT-law output with its rate damping (section 3.4), plus the pedal
+  feedforward in yaw. The monitor computes the same.
+- **Trim** $T$: the integrator of the axis ($-I_p$ in pitch, $I_r$, $I_y$), whose change per frame
+  is limited to `CLAW_TRIM_RATE` (0.04/s) in pitch and roll and `CLAW_TRIM_RATE_YAW` (0.2/s) in
+  yaw, plus, in pitch and roll, `CLAW_AUG_KC` (1.5) times the change of the followed collective.
+- **Augmentation**: the loop terms of section 3.2 (3.3 in DEGRADED) minus the direct law, limited
+  to `CLAW_AUG_LON` / `CLAW_AUG_LAT` (0.12) or `CLAW_AUG_PED` (0.4) either side, widened
+  - on the side that opposes the body rate by `CLAW_AUG_WQ`, `CLAW_AUG_WP`, `CLAW_AUG_WR` (0.03 per
+    deg/s) times the rate: the extra damping of the loops is never cut;
+  - on the side opposite the pilot's input by $K_{dir}$ times the input: in NORMAL law the stick
+    commands an attitude, so the attitude loop takes back what the direct law gives the stick;
+  - in pitch and roll by `CLAW_AUG_KC` times |collective − followed collective|, the collective
+    being followed with a time constant `CLAW_AUG_TC` (3 s).
+
+Unclamped, $u = u_{loop} + T$: the law of section 3.2. The clamp is what changes the handling.
+
+**Why the collective widens the envelope.** At speed the cyclic trim of the model moves with the
+collective: in the autorotation entries the longitudinal axis moves by about 1.4 per unit of
+collective, and the rotor speed governor moves the collective by 0.5 in 0.6 s. Neither a trim
+limited to 0.04/s nor an augmentation of 0.12 follows that; without the widening the automatic
+autorotative landings end in an overstress (measured: an augmentation of 0.4 is still not
+enough). The widening is computed from the collective, which the monitor reads back, so it costs
+the monitor nothing when the collective is steady; while the collective moves, the band is wider
+(section 14 of the monitor note).
+
+**The attitude references** (HLR-FCS-334, LLR-FCS-CTL-334). In NORMAL law in flight the pitch and
+roll references the guidance gives move toward the law at no more than `CLAW_THETA_REF_RATE`
+(20 deg/s) and `CLAW_PHI_REF_RATE` (30 deg/s), in `fcs_control.c`. A step (mode change, capture,
+the stick in the cruise) becomes a ramp; the attitude error, and with it the augmentation, stays
+small. 10 deg/s in pitch doubled the overshoot of the translational-rate stop in the hover; 20
+deg/s leaves it at 0.6 m/s.
+
+**What the monitor does with it.** Centre: the direct law without the stick (the stick only
+widens its side) unless DIRECT LAW is selected; band 0.2 in pitch and roll (0.12 + 0.08 for its
+own sensors and trim estimate), widened by the rate, the stick and the collective as above;
+trim following at 0.05/s plus the collective step. The pedal and collective bands are not
+narrowed (0.6). `docs/design/lane-monitor.md` sections 6 and 13.
 
 ## 4 Response types and mode logic
 
