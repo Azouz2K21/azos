@@ -34,7 +34,7 @@ How it works, with a glossary of every term and variable, is explained in
 > tools are not qualified, and it must not be used to fly anything real. What it does not do yet
 > is listed under [Known limits](#known-limits).
 
-**What you need** (all free): Windows 11 with MinGW-w64 gcc and GNU make, Python 3.9 or later
+**What you need** (the software is free): Windows 11 with MinGW-w64 gcc and GNU make, Python 3.9 or later
 (standard library only, nothing to install with pip), and Edge or Chrome. A PS5, PS4 or Xbox
 controller is optional (the keyboard flies too), and so is SDL3 for the controller's feedback.
 The Unreal image generator needs Unreal Engine 5.8, Visual Studio 2022 Build Tools, Cesium for
