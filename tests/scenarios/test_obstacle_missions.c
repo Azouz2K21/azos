@@ -624,6 +624,7 @@ typedef struct {
     bool cas_straight;       /**< FMS GA STRAIGHT shown. */
     bool no_terr;            /**< FLT_FMS_GA_NO_TERRAIN recorded. */
     bool other;              /**< FLT_FMS_GA_OTHER recorded. */
+    char status[96];         /**< The mission status's go-around, once its way is known (racetrack). */
     int way;                 /**< The go-around planned in lane A (FMS_GA_*). */
 } garun_t;
 
@@ -655,6 +656,18 @@ static void ga_watch(garun_t *g)
     if (fault_seen(0, FLT_FMS_GA_NO_TERRAIN)) g->no_terr = true; /* racetrack */
     if (fault_seen(0, FLT_FMS_GA_OTHER)) g->other = true; /* racetrack */
     if (f->phase == FMS_GO_AROUND && f->ga_way != FMS_GA_NONE) g->way = f->ga_way; /* racetrack */
+    if (f->phase == FMS_GO_AROUND && f->ga_way != FMS_GA_NONE && g->status[0] == '\0') { /* racetrack */
+        static char js[SIM_MISSION_JSON_MAX];
+        const char *p;
+        size_t k = 0u;
+        (void)sim_mission_json(&W, js, sizeof(js));
+        p = strstr(js, "\"go_around\":{");
+        while (p != NULL && p[k] != '\0' && p[k] != '}' && k + 1u < sizeof(g->status)) {
+            g->status[k] = p[k];
+            k++;
+        }
+        g->status[k] = '\0';
+    }
     if (f->phase == FMS_GO_AROUND && f->ga_way != FMS_GA_NONE) g->fix_e = 7000.0 - (double)f->ga_fix; /* racetrack */
 }
 
@@ -750,6 +763,8 @@ static void s_ga_open(void)
     UT_ASSERT(g.rejoin_e <= g.fix_e + 1.0);
     UT_ASSERT(g.lat_max < 2.0 * fcs_fms_ga_radius(0.0f) + 40.0);
     UT_ASSERT(g.no_terr); /* racetrack: the route has no go-around minimum */
+    /* the status the ground station shows after the phase (racetrack) */
+    UT_ASSERT(strcmp(g.status, "\"go_around\":{\"way\":\"right\",\"near\":false,\"terrain\":false") == 0);
 }
 
 /**
@@ -769,6 +784,7 @@ static void s_ga_right_blocked(void)
     UT_EQ(g.dir, -1);
     UT_ASSERT(g.r.clr_h > PLN_MARGIN - 10.0);
     UT_ASSERT(g.other); /* racetrack */
+    UT_ASSERT(strstr(g.status, "\"way\":\"left\"") != NULL); /* racetrack */
 }
 
 /**
@@ -804,6 +820,7 @@ static void s_ga_both_blocked(void)
     UT_ASSERT(!g.r.collided);
     UT_EQ(g.way, FMS_GA_STRAIGHT); /* racetrack */
     UT_ASSERT(g.cas_straight);
+    UT_ASSERT(strstr(g.status, "\"way\":\"straight\"") != NULL);
     UT_ASSERT(g.hold_t > 0.0);
     /* straight along the final as the FMS had it at the go-around (61 m north of the true one:
        the GNSS jump that made the approach unstable), hovering at the climb-out's end */
