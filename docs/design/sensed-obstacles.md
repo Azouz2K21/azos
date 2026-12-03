@@ -220,10 +220,29 @@ growing box cannot restart a plan again and again. The uploaded part is never to
 
 **A new plan.** In a mission with a path, en route, on the approach or in a go-around, when the
 path flown now crosses a sensed obstacle's margin (by more than 1 m, within the next 3 km), the
-FMS starts a plan from the present position (rounded to 1 m, as every lane does) to the waypoint
-the active point leads to, keeps flying the old path while it plans, and then flies the new one.
-The FMS is then "avoiding" and OBSTACLE AHEAD is on. If the planner finds no path, the aircraft
-holds a hover with FMS NO PATH, as for an uploaded obstacle.
+FMS starts a plan to the waypoint the active point leads to, keeps flying the old path while it
+plans, and then flies the new one. The FMS is then "avoiding" and OBSTACLE AHEAD is on. If the
+planner finds no path, the aircraft holds a hover with FMS NO PATH, as for an uploaded obstacle.
+
+**Where the plan starts.** In forward flight the plan starts at the *lead-in point*: where the
+aircraft gets in `PLN_LEAD_S` (2.5 s) straight ahead at its ground velocity (rounded to 1 m/s,
+`PLN_VEL_Q`, then to 1 m, as every lane does). The path flown goes there first, as a fly-by
+point, then onto the first leg of the plan with a planned fly-by turn. While the aircraft is
+still flying to a lead-in point, a new plan starts from that same point. The lead-in point is not
+used (the plan starting from the present position, rounded to 1 m) out of forward flight, on the
+ground, when it is inside a margin or the way there crosses one, or when it is not nearer than
+the waypoint the plan goes to; and it is left out of the path flown when, by the time the plan is
+done, the aircraft has passed it or slowed out of forward flight in the stopping hold below.
+
+Why: a box kept close ahead (150 m at 20 m/s in the close-obstacle mission) is planned round
+with a first leg 20-30 deg off the track. Planned from the present position, that leg starts
+where the aircraft is, but the aircraft needs 2 s to roll to the planning bank (and the attitude
+loop follows 0.35 s behind): it was flown up to 20 m off the leg, on the obstacle's side, beyond
+the 10 m tracking allowance of the margin, and in 8 of 27 placements of the block it came within
+15 m and stopped in the proximity hover (section 9). A second cause, in the lateral guidance,
+added to it: before a small fly-by turn the L1 point was carried on round the turn's circle past
+the turn's end (up to 90 deg), pulling the aircraft inside the turn; it now goes onto the next
+leg (LLR-FCS-FMS-058), as HLR-FCS-125 says.
 
 **Stopping short.** While that plan runs, the FMS holds a hover as soon as the distance along the
 path flown to the crossing is within the stopping distance:
@@ -369,18 +388,40 @@ is deterministic).
 
 | Case | Pass criteria | Measured |
 |---|---|---|
-| Hidden block (40 m square, 160 m high) on the route, clear noon | kept ≥ 250 m before it; clearance ≥ 20 m; OBSTACLE AHEAD; no VISION FAIL; lanes agree; landed < 3 m | kept 398 m from its near side; plan ready 0.1 s later; least speed 18.8 m/s; clearance 50.6 m; touchdown 2.1 m; no false box |
-| The same in rain (cloud 600 m, 4 km visibility) | kept ≥ 200 m; the rest as above; no proximity hover | Windows build: kept 254 m; clearance 42.0 m; touchdown 1.7 m; one false box kept. Linux build: kept 260 m; clearance 32.4 m; touchdown 1.7 m; two false boxes kept, one at a time (before section 4.1: a false obstacle first reported 40 m ahead on the descent was kept and held the aircraft in the proximity hover 490 m short of the landing point; 15 false boxes kept, 8 at once) |
-| The same at dusk (19:18) | kept ≥ 200 m; the rest as above | kept 365 m; clearance 33.3 m; touchdown 1.9 m; one false box kept |
+| Hidden block (40 m square, 160 m high) on the route, clear noon | kept ≥ 250 m before it; clearance ≥ 20 m; OBSTACLE AHEAD; no VISION FAIL; lanes agree; landed < 3 m | kept 398 m from its near side; plan ready 0.1 s later; least speed 18.8 m/s; clearance 45.6 m (Linux 49.3 m); touchdown 2.1 m; no false box |
+| The same in rain (cloud 600 m, 4 km visibility) | kept ≥ 200 m; the rest as above; no proximity hover | Windows build: kept 254 m; clearance 39.1 m; touchdown 1.7 m; one false box kept. Linux build: kept 260 m; clearance 39.1 m; touchdown 1.7 m; two false boxes kept, one at a time (before section 4.1: a false obstacle first reported 40 m ahead on the descent was kept and held the aircraft in the proximity hover 490 m short of the landing point; 15 false boxes kept, 8 at once) |
+| The same at dusk (19:18) | kept ≥ 200 m; the rest as above | kept 365 m; clearance 38.4 m (Linux 36.7 m); touchdown 1.9 m; one false box kept |
 | Too dark (19:36), on the ground | VISION FAIL 10 to 14 s after switching the unit on; nothing kept | VISION FAIL at 10.1 s; nothing kept |
-| Hidden wall, 160 m high, with a 160 m gap from 10 m south of the route to 150 m north | a plan round a sensed obstacle; through the gap, ≥ 15 m from either end; clearance ≥ 15 m; landed | the southern half kept 468 m before it; a plan at once, ready 0.1 s later, no hold; through the gap 26 m north of the route (36 m from the southern end); clearance 30.6 m; touchdown 2.0 m |
-| Block appearing 250 m ahead at 30 m/s (inside the 360 m stopping distance) | OBSTACLE AHEAD and a plan within 3 s; clearance ≥ 10 m; landed | kept, planned and OBSTACLE AHEAD 1.0 s after it appeared (217 m from it); held, least speed 23.5 m/s; clearance 27.2 m; touchdown 1.6 m |
-| Left camera fails in cruise after a hidden block has been kept; an uploaded block beside the route | VISION FAIL within 2 s; kept and uploaded obstacles the same 5 s later in every lane; clearance ≥ 20 m; landed | VISION FAIL 1.3 s after the failure; 6 kept (the hidden block, the uploaded block seen too, and other boxes seen on the way), the same set 5 s later; the uploaded one unchanged; clearance 35.8 m; touchdown 1.9 m |
+| Hidden wall, 160 m high, with a 160 m gap from 10 m south of the route to 150 m north | a plan round a sensed obstacle; through the gap, ≥ 15 m from either end; clearance ≥ 15 m; landed | the southern half kept 468 m before it; a plan at once, ready 0.1 s later, no hold; through the gap 26 m north of the route (36 m from the southern end); clearance 30.9 m (Linux 25.7 m); touchdown 2.0 m |
+| Block appearing 250 m ahead at 30 m/s (inside the 360 m stopping distance) | OBSTACLE AHEAD and a plan within 3 s; clearance ≥ 10 m; landed | kept, planned and OBSTACLE AHEAD 1.0 s after it appeared (217 m from it); held, least speed 27.1 m/s (Linux 23.9 m/s); clearance 41.3 m (Linux 29.4 m); touchdown 1.7 m |
+| Left camera fails in cruise after a hidden block has been kept; an uploaded block beside the route | VISION FAIL within 2 s; kept and uploaded obstacles the same 5 s later in every lane; clearance ≥ 20 m; landed | VISION FAIL 1.3 s after the failure; 6 kept (the hidden block, the uploaded block seen too, and other boxes seen on the way), the same set 5 s later; the uploaded one unchanged; clearance 35.3 m (Linux 35.4 m); touchdown 1.9 m |
 | False obstacle 350 m ahead for 0.25 s (`vision ghost`) | nothing kept; no plan; no OBSTACLE AHEAD; path unchanged; landed | in 30 reports (2 to 3 pictures); nothing kept; path unchanged; touchdown 2.0 m |
 | False obstacle 380 m ahead for 20 s | kept; plan round it; OBSTACLE AHEAD; ≥ 20 m from its footprint; lanes agree; landed | kept, and a plan started, 0.3 s after it appeared; path ready 0.1 s later; 29.6 m from it; touchdown 1.8 m |
 | Rain on the descent: a false obstacle (`vision ghost 40 300 50`) 40 m ahead at 20 m/s, at 50 % confidence, for the rest of the flight (the rain finding as a regression mission, the same on every platform) | found much nearer than expected; never kept; no proximity hover; landed | found much nearer than expected and held back (in 11 043 reports); touchdown 2.0 m; one other false box kept, 0.4 s into the run. Before section 4.1: kept, the proximity hover, no landing; 25 (Windows) and 29 (Linux) false boxes kept while hovering |
-| A 30 m block 160 m high appearing with its near side 150 m ahead at 20 m/s on the descent, clear air (as from behind another obstacle) | found much nearer than expected and kept within 2 s; plan round it; clearance ≥ 10 m; landed | found much nearer than expected; its centre about 150 m away, so no more pictures asked; its confidence above 60 %: kept and planned 1.0 s, OBSTACLE AHEAD 1.1 s after it appeared, as before section 4.1; clearance 19.8 m (Linux 18.5 m); touchdown 1.9 m |
+| A 30 m block 160 m high appearing with its near side 150 m ahead at 20 m/s on the descent, clear air (as from behind another obstacle) | found much nearer than expected and kept within 2 s; plan round it; clearance ≥ 15 m (`PLN_PROX_D`, no proximity hover); landed | found much nearer than expected; its centre about 150 m away, so no more pictures asked; its confidence above 60 %: kept and planned 1.0 s, OBSTACLE AHEAD 1.1 s after it appeared, as before section 4.1; clearance 28.0 m (Linux 23.2 m; 19.8 and 18.5 m before the lead-in point of section 6); touchdown 1.8 m (Linux 2.1 m) |
+| The same, the block 8 m nearer along the route: the placement that stopped in the proximity hover on both builds before the lead-in point (below) | as above | kept 1.0 s after it appeared; clearance 26.2 m on both builds; touchdown 1.8 m (before: 10.7 m, the proximity hover, no landing) |
 | A false obstacle 380 m ahead (`vision ghost 380 25 70`) blinking 0.3 s on, 0.4 s off (`vision blink 0.3 0.4`), about the persistence threshold; later the vision link of all three lanes off 1.2 s, on 0.6 s, six times, about the VISION FAIL timeout | kept; one plan; ≥ 20 m from its footprint; OBSTACLE AHEAD once; VISION FAIL once; two voice messages in all; no proximity hover; landed | kept; one planner job; 29.5 m from it; OBSTACLE AHEAD once, VISION FAIL once (the rule before HLR-FCS-311, on while no report for 1 s, would have come at each of the six gaps); two voice messages; touchdown 1.7 m |
+
+**Placements of the close block** (`python tools/obstacle_sweep.py --exe <scenario binary>`):
+the block appearing 150 m ahead on the descent, moved -8 to 8 m along the route by 2 m and -3,
+0 and 3 m across it, 27 runs a build. A move of a few metres changes the pictures, the box the
+lanes keep and the path planned round it, so the grid shows the clearance over boxes as they
+really come out. "Before" is develop at 62b0af3; "after" adds the lead-in point and the
+guidance correction of section 6:
+
+| | Windows before | Windows after | Linux before | Linux after |
+|---|---|---|---|---|
+| Proximity hovers, no landing | 8 of 27 | 0 | 9 of 27 | 0 |
+| Least clearance | 9.2 m | 22.2 m | 10.7 m | 22.8 m |
+| 10th percentile | 10.7 m | 22.8 m | 11.2 m | 23.0 m |
+| Median | 18.7 m | 23.8 m | 18.7 m | 23.6 m |
+
+Every run that hovered had flown 13 to 20 m inside its planned path, against the margin's 10 m
+tracking allowance. The changes of the other missions in the table above with the lead-in point,
+Windows and Linux: clear noon -5.0 and -0.6 m, rain -2.9 and +6.7 m, dusk +5.1 and +4.2 m,
+wall +0.3 and 0.0 m, block appearing 250 m ahead +14.1 and +2.2 m, camera failure -0.5 and
+-0.4 m; the uploaded-obstacle missions of [obstacle-avoidance.md](obstacle-avoidance.md) are
+unchanged to 0.1 m.
 
 **Before and after section 4.1** (HLR-FCS-310) and the debounce (HLR-FCS-311), the eleven missions
 that existed before on both builds, the same binaries but for the lanes' vision code (develop at
@@ -407,23 +448,23 @@ Linux the same but where noted):
 
 | Mission | OBSTACLE AHEAD | VISION FAIL | Voice messages | Planner jobs |
 |---|---|---|---|---|
-| Hidden block, clear noon | 2 (63.9 s, 73.1 s; Linux 1) | 0 | 2 (Linux 1) | 4 |
-| Hidden block, rain | 1 | 0 | 1 | 7 (Linux 4) |
-| Hidden block, dusk | 1 | 0 | 1 | 3 (Linux 4) |
-| Hidden wall with a gap | 1 | 0 | 1 | 5 (Linux 4) |
+| Hidden block, clear noon | 1 (Linux 2: 63.9 s, 75.6 s) | 0 | 1 (Linux 2) | 4 (Linux 5) |
+| Hidden block, rain | 1 | 0 | 1 | 5 (Linux 3) |
+| Hidden block, dusk | 1 | 0 | 1 | 3 (Linux 5) |
+| Hidden wall with a gap | 1 (Linux 2) | 0 | 1 (Linux 2) | 5 (Linux 4) |
 | Block appearing 250 m ahead | 1 | 0 | 1 | 2 |
 | Camera failure | 1 | 1 | 2 | 4 |
 | Brief false obstacle; rain descent | 0 | 0 | 0 | 0 |
 | Lasting false obstacle | 1 | 0 | 1 | 1 |
 | Block appearing 150 m ahead | 1 | 0 | 1 | 2 (Linux 1) |
+| The same, 8 m nearer | 1 | 0 | 1 | 2 |
 | Toggling | 1 | 1 | 2 | 1 |
 
 A real obstacle's box grows as more of it is seen (the clear-noon block: 13 versions of the kept
 set in 9 s), and the flight management plans again only when a grown box crosses the path: 2 to
-7 jobs, none of them for a box that came and went. The second OBSTACLE AHEAD of the clear-noon
-mission on Windows is such a plan: the caution had ended at 71.0 s, 3 s after the block left the
-track, and at 73.0 s, just as its 2 s off-time ended, the box grew across the new path and the
-flight management planned again (one step); the caution came again for 5 s.
+5 jobs, none of them for a box that came and went. The second OBSTACLE AHEAD of the clear-noon
+and wall missions on Linux is such a plan: the caution had ended, the box grew across the new
+path and the flight management planned again; the caution came again.
 
 **The lanes' code on the evaluation's reports** (`vis_eval` section 5: the evaluation of
 [vision.md](vision.md) section 9 with `fcs_vis.c` run on every report as one lane alone would,
@@ -459,6 +500,10 @@ position and size errors; false detections per flight hour; processing time) are
 
 ## 10 Limits and open items
 
+- **The lead-in point is straight ahead.** It is taken along the ground velocity: a plan started
+  in a turn puts it on the tangent, and the aircraft rolls out toward it (at 30 m/s and 20 deg of
+  bank it is some 11 m off the turn's arc). The way there is checked against the margins, as is
+  the point itself.
 - **False obstacles in rain are still kept when they are first seen far enough off.** Of the
   evaluation's rain flight (7 false obstacles in 8 minutes), the two first seen much nearer than
   expected are held back; the others, first seen beside the heading, beyond 200 m or behind, are

@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 133 headers: every `typedef struct`, 291 structures with 3582 fields. Unit and meaning come from the comment of each field.
+Generated from 133 headers: every `typedef struct`, 291 structures with 3585 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1226,6 +1226,8 @@ Generated from 133 headers: every `typedef struct`, 291 structures with 3582 fie
 | `upos_e` | `azos_f32` | m | Position in the frame of the route's reference point (the frame of the obstacle map) |
 | `uwind_n` | `azos_f32` | m/s | The wind in the axes of that frame at the aircraft |
 | `uwind_e` | `azos_f32` | m/s | The wind in the axes of that frame at the aircraft |
+| `uvel_n` | `azos_f32` | m/s | The ground velocity in the axes of that frame |
+| `uvel_e` | `azos_f32` | m/s | The ground velocity in the axes of that frame |
 
 **`fcs_fms_out_t`**: Outputs of one flight-management step besides the guidance commands.
 
@@ -1346,6 +1348,7 @@ Generated from 133 headers: every `typedef struct`, 291 structures with 3582 fie
 | `ph_hold` | `azos_u8` |  | FMS_PH_\*: hover held by the FMS |
 | `replan` | `azos_bool` |  | Plan again from the present position at the next engagement |
 | `plan_oei` | `azos_bool` |  | One engine out when the running or last plan started |
+| `plan_lead` | `azos_bool` |  | The running or last plan started from a lead-in point (fcs_fms_path.c), which the path flown may go to first |
 | `path_start` | `fcs_pt_t` | m | Where the plan of the path started |
 | `steep` | `azos_bool` |  | The active leg is the vertical descent of a steep approach |
 | `pt` | `fcs_plan_pt_t[PLN_PATH_MAX]` |  | Path flown: route waypoints and avoidance points, in the flight frame (the frame of the reference point until the first step after a load) |
@@ -5995,7 +5998,7 @@ Generated from 133 headers: every `typedef struct`, 291 structures with 3582 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3665 constants.
+Generated from 217 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3667 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6959,6 +6962,8 @@ Generated from 217 files: every `#define` at file level (include guards and macr
 | `PLN_UNIT_OPS` | `(PLN_NODES * 2u)` | `516` |  | Most operations one unit of planner work does, count |
 | `PLN_INF` | `1.0e30f` |  | m | Path cost of a node not reached |
 | `PLN_START_Q` | `1.0f` |  | m | Step to which the start position and altitude of a plan are rounded |
+| `PLN_LEAD_S` | `2.5f` |  | s | Time ahead, at the present ground velocity, of the lead-in point a plan in forward flight starts from |
+| `PLN_VEL_Q` | `1.0f` |  | m/s | Step to which the ground velocity giving the lead-in point is rounded |
 | `PLN_WIND_Q` | `1.0f` |  | m/s | Step to which the wind components given to the planner are rounded |
 | `PLN_OBST_WAIT_MS` | `3000u` |  | ms | Longest wait, after a route is loaded, for the obstacle list of that route |
 | `PLN_JOIN_D` | `10.0f` |  | m | Largest distance between the present position and the start of the path when the mission starts |

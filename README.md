@@ -1271,7 +1271,7 @@ injects bit errors, lost or babbling frames, stuck counters, wrong labels, bus-o
 
 ```
 make            # unit tests, scenario tests and the simulator
-make test       # 409 unit test cases and 179 closed-loop scenarios (scenarios in parallel)
+make test       # 411 unit test cases and 180 closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only
@@ -1301,7 +1301,10 @@ use another level.
 `tools/run_scenarios.py`: one process per case, longest first, CPUs - 1 at a time
 (`SCEN_JOBS=N` to change). It prints the full output of each failed case and fails if any case
 fails. The scenario binary takes `--list`, `--case NAME` and `--shard I/N` (every N-th case from
-the I-th) to run part of the suite by hand.
+the I-th) to run part of the suite by hand. `python tools/obstacle_sweep.py --exe <scenario
+binary>` flies the close-obstacle vision mission with the block moved over a 27-point grid and
+prints the clearance of each run ([sensed-obstacles.md](docs/design/sensed-obstacles.md)
+section 9).
 
 `python3 tools/trace.py --sdd --matrix` regenerates the design description
 (`docs/do178c/SDD-LLR.md`) and the trace matrix from the source.
@@ -1347,7 +1350,7 @@ Airborne code (kernel, port, HAL, flight software) builds with `-Wall -Wextra -W
 | `advice/` | Alert advice database: for every crew alert, why it is on, what to do and the source of the procedure (the table the simulator serves is generated from it) |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
 | `docs/` | Interface control document, design notes (`docs/design/`), DO-178C life-cycle data and the system safety assessment (`docs/safety/`) |
-| `tools/` | Traceability tool, coding-rule checker, scenario runner, glossary, parameter, fault catalogue and alert advice generators and importers, airport and terrain builders, mock ground-station server and IG |
+| `tools/` | Traceability tool, coding-rule checker, scenario runner, obstacle sweep, glossary, parameter, fault catalogue and alert advice generators and importers, airport and terrain builders, mock ground-station server and IG |
 
 ## Licence
 
