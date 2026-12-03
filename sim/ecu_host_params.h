@@ -89,6 +89,14 @@
  */
 #define ECUH_START_GRACE_MS 300u
 
+/**
+ * Frames of a channel between two looks at the lanes' fault logs for an engine exceedance fault
+ * (the exceedance survey of the test suite), frames.
+ *
+ * every 100 ms: a logged fault stays in the log. Valid range 1 .. 200 frames. Source: definition.
+ */
+#define ECUH_LANE_SCAN 20u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((ECUH_TICKS_PER_FRAME) >= 1u) && ((ECUH_TICKS_PER_FRAME) <= 64u), prm_ECUH_TICKS_PER_FRAME);
@@ -96,5 +104,6 @@ AZOS_STATIC_ASSERT(((ECUH_WDG_FRAMES) >= 1u) && ((ECUH_WDG_FRAMES) <= 255u), prm
 AZOS_STATIC_ASSERT(((ECUH_STATS_LINE) >= 32u) && ((ECUH_STATS_LINE) <= 256u), prm_ECUH_STATS_LINE);
 AZOS_STATIC_ASSERT(((ECUH_TEST_HOLD_MS) >= 3500u) && ((ECUH_TEST_HOLD_MS) <= 6000u), prm_ECUH_TEST_HOLD_MS);
 AZOS_STATIC_ASSERT(((ECUH_START_GRACE_MS) >= 150u) && ((ECUH_START_GRACE_MS) <= 1000u), prm_ECUH_START_GRACE_MS);
+AZOS_STATIC_ASSERT(((ECUH_LANE_SCAN) >= 1u) && ((ECUH_LANE_SCAN) <= 200u), prm_ECUH_LANE_SCAN);
 
 #endif /* SIM_ECU_HOST_PARAMS_H */

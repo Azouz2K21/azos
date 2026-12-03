@@ -392,7 +392,7 @@ static void to_ground_idle(void)
    ground start, one engine inoperative in the cruise, a blow-out in the hover and in a low hover
    with its relight. The figures of pull request 1 (lanes governing, the collective limit of then)
    are in docs/design/engine-control-units.md section 10.
-   * @verifies HLR-ECU-007 HLR-ECU-008 HLR-ECU-009 HLR-ECU-010 HLR-FCS-401 HLR-FCS-406 LLR-ECU-CTL-029 LLR-FCS-ENG-602 LLR-FCS-GUI-406 */
+   * @verifies HLR-ECU-007 HLR-ECU-008 HLR-ECU-009 HLR-ECU-010 HLR-ECU-022 HLR-FCS-401 HLR-FCS-406 LLR-ECU-CTL-029 LLR-FCS-ENG-602 LLR-FCS-GUI-406 */
 static void s_figures(void)
 {
     int a, k;
@@ -477,6 +477,32 @@ static void s_figures(void)
         if (!ut_listing()) printf("    %s, engine 1 blow-out at 10 m (20 s): rotor %.2f to %.2f %%, lowest height %.1f m\n", who, b.lo, b.hi, alt_lo);
         UT_ASSERT(b.lo > 96.9 && b.hi < 104.0 && alt_lo > 5.0 && !W.heli.crashed);
         UT_ASSERT(a == 0 || alt_lo >= 7.4); /* as with the lanes governing (7.4 m, pull request 1) */
+        /* the lever through the soft stop for 8 s at 30 deg C and 2000 m, all engines: the torque
+           limit; with the blow-outs above, the worst cases found for the torque (HLR-ECU-022) */
+        world_init(&W, "");
+        if (a == 0) cmd("ecu authority off");
+        cmd("env temp 30");
+        cmd("env elev 2000");
+        cmd("start air height=60");
+        for (k = 0; k < 100 && W.hold; k++) run(0.1, NULL);
+        UT_ASSERT(!W.hold);
+        run(10.0, NULL);
+        cmd("in 0 0 1 0");
+        run(8.0, NULL);
+        cmd("in 0 0 0.5 0");
+        run(10.0, NULL);
+        {
+            const ecu_host_exceed_t *x = ecu_host_exceed();
+            if (!ut_listing()) {
+                printf("    %s, torque over its limit through these cases: at most +%.2f %%, %.2f s above the limit, %.2f s above "
+                       "limit + %.0f %%; N1 at most +%.2f %%, TOT +%.0f C; lanes' exceedance faults %u\n", who, x->over[ECUX_TQ],
+                       x->longest_s[ECUX_TQ], x->alert_s[ECUX_TQ], (double)ECU_TQ_TRANS_BAND, x->over[ECUX_N1], x->over[ECUX_TOT],
+                       x->lane_faults);
+            }
+            UT_ASSERT(x->over[ECUX_TQ] <= (double)ECU_TQ_TRANS_PEAK && x->alert_s[ECUX_TQ] < (double)ECU_TQ_TRANS_S);
+            UT_EQ(x->over[ECUX_TOT], 0.0);
+            UT_EQ(x->lane_faults, 0u);
+        }
     }
 }
 

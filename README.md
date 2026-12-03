@@ -16,7 +16,7 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->394<!--/n--> high-level and
+verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->395<!--/n--> high-level and
 <!--n:llr-->1619<!--/n--> low-level requirements; <!--n:cases-->625<!--/n--> test cases, <!--n:cases_unit-->432<!--/n--> unit and <!--n:cases_scn-->193<!--/n--> closed-loop scenarios, <!--n:tagged-->476<!--/n--> of them
 tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1375<!--/n--> of the <!--n:llr-->1619<!--/n--> low-level
 requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
@@ -1189,7 +1189,7 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - <!--n:llr_untested-->244<!--/n--> of the <!--n:llr-->1619<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
-- <!--n:params_assumed-->1181<!--/n--> of the <!--n:params-->4558<!--/n--> parameters and the
+- <!--n:params_assumed-->1184<!--/n--> of the <!--n:params-->4563<!--/n--> parameters and the
   severity of <!--n:faults_assumed-->151<!--/n--> of the <!--n:faults-->441<!--/n--> fault codes are
   assumed: no document gives them ([assumed-data.md](docs/design/assumed-data.md)).
 - The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per

@@ -3757,7 +3757,7 @@ An IMU read shall first keep the processor busy for the injected processor time 
 
 - Function: [`inject_timing`](../../hal/sitl/hal_sitl_bus.c#L1783)
 - Parent HLRs: [HLR-AZOS-073](SRS-HLR.md#hlr-azos-073-timing-fault-injection)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L989)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L979)
 
 ### LLR-HAL-BUS-143
 
@@ -4817,17 +4817,17 @@ The fuel shall be the feedforward ECU_WF_FF0 + ECU_WF_FF1 x collective plus a PI
 
 ### LLR-ECU-CTL-020
 
-The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1, TOT and torque with the active limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
+The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1 (held ECU_N1_TOP_MARGIN under its limit, so that the steady state is below the limit and not on it), TOT and torque with the active limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
 
-- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L442)
-- Parent HLRs: [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
+- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L443)
+- Parent HLRs: [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training), [HLR-ECU-022](SRS-HLR.md#hlr-ecu-022-limits-steady-state-and-transient-allowance)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
 ### LLR-ECU-CTL-021
 
 CRANK and MOTOR shall command the starter only, no fuel. LIGHTOFF shall command starter, ignition and the shut-off valve open, the fuel starting at ECU_WF_START and rising at ECU_WF_START_RAMP per second. ACCEL shall command the starter while N1 is below ECU_N1_STARTER_OFF, ignition, the valve open and fuel rising at ECU_WF_START_RAMP per second, above N1 ECU_ACCEL_N1_IDLE moved toward the idle N1 by ECU_K_IDLE_P x (ECU_N1_IDLE_REF - N1) x ECU_ACCEL_IDLE_GAIN per second.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L508)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4835,7 +4835,7 @@ CRANK and MOTOR shall command the starter only, no fuel. LIGHTOFF shall command 
 
 IDLE shall command the valve open and govern the fuel to N1 ECU_N1_IDLE_REF by a PI loop (ECU_K_IDLE_P, ECU_K_IDLE_I, integrator within ECU_IDLE_INT_MIN..ECU_IDLE_INT_MAX); in flight while the idle request is in use or OEI training selects this engine, toward ECU_N1_FLT_IDLE.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L508)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4843,7 +4843,7 @@ IDLE shall command the valve open and govern the fuel to N1 ECU_N1_IDLE_REF by a
 
 FLY and OEI shall command the valve open and the fuel of LLR-ECU-CTL-018 to LLR-ECU-CTL-020. RELIGHT shall command ignition and the valve open without the starter, the fuel starting at ECU_WF_RELIGHT and rising at ECU_WF_RELIGHT_RAMP per second up to ECU_WF_RELIGHT_MAX. OFF, SHUTDOWN, FAILED and ABORT shall command the valve closed, no fuel, no ignition and no starter.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L508)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4851,7 +4851,7 @@ FLY and OEI shall command the valve open and the fuel of LLR-ECU-CTL-018 to LLR-
 
 While running (IDLE, FLY, OEI) the fuel shall change by at most ECU_WF_ACC per second up and ECU_WF_DEC per second down and stay within ECU_WF_MIN_RUN..1; it shall always stay within 0..1. The governor shall be marked off in any state other than FLY and OEI.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L508)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4859,7 +4859,7 @@ While running (IDLE, FLY, OEI) the fuel shall change by at most ECU_WF_ACC per s
 
 The protection shall be armed while the valve may be open (LIGHTOFF, ACCEL, RELIGHT, IDLE, FLY, OEI), except in flight while the other engine is not known to deliver power (the cross-engine data not fresh, or the other engine not in FLY or OEI), so that it never shuts down the last engine delivering power. Armed, a usable N2 above ECU_N2_TRIP for ECU_N2_TRIP_FRAMES shall latch the trip, record ECU_FLT_OVERSPEED and change the engine to FAILED with the failure latched and the fuel demand cleared.
 
-- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L586)
+- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L587)
 - Parent HLRs: [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
 - Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
 
@@ -4867,7 +4867,7 @@ The protection shall be armed while the valve may be open (LIGHTOFF, ACCEL, RELI
 
 n2_rate shall update the filtered N2 rate with the difference of two successive values of the governed speed (LLR-ECU-CTL-029) over ECU_DT, filtered with the time constant ECU_NR_DOT_TAU (0 until two values have been seen).
 
-- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L618)
+- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L619)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4875,7 +4875,7 @@ n2_rate shall update the filtered N2 rate with the difference of two successive 
 
 ecu_control shall update the N2 rate, then the state transitions, the overspeed protection and the fuel demand and discretes, in this order.
 
-- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L635)
+- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L636)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4883,7 +4883,7 @@ ecu_control shall update the N2 rate, then the state transitions, the overspeed 
 
 ecu_track shall update the N2 rate, take from the partner's frame the engine state (restarting the state timer when it changes), the abort reason, the relight count, the governor reference and integrator and the start timer, set the fuel demand to the metering valve position, mark the governor on in FLY and OEI and the engine lit in any running state, and the failure latched in FAILED; it shall command no discrete.
 
-- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L653)
+- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L654)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
 - Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
 
@@ -7409,7 +7409,7 @@ With an ecu_read operation of the HAL, ecu_follow shall read the status of both 
 
 - Function: [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556)
 - Parent HLRs: [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ### LLR-FCS-ENG-601
 
@@ -7417,7 +7417,7 @@ After FCS_ENG_ECU_HOLD_FRAMES without such a status the lane shall publish those
 
 - Function: [`ecu_follow`](../../apps/fcs/src/fcs_engine.c#L556)
 - Parent HLRs: [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ### LLR-FCS-ENG-025
 
@@ -7489,7 +7489,7 @@ ecu_monitor shall give, for an engine, the bits EUB_* of its unit: HEARD while a
 
 - Function: [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786)
 - Parent HLRs: [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ### LLR-FCS-ENG-611
 
@@ -7497,7 +7497,7 @@ CHANNEL shall be set when, for FCP_ECU_CH_PERSIST, a channel has been not heard 
 
 - Function: [`ecu_monitor`](../../apps/fcs/src/fcs_engine.c#L786)
 - Parent HLRs: [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ### LLR-FCS-ENG-028
 
@@ -7521,7 +7521,7 @@ The engine states, abort reasons, relights and failure latches it uses and publi
 
 - Function: [`fcs_proc_eng_monitor`](../../apps/fcs/src/fcs_engine.c#L845)
 - Parent HLRs: [HLR-FCS-054](SRS-HLR.md#hlr-fcs-054-engine-limits), [HLR-FCS-055](SRS-HLR.md#hlr-fcs-055-engine-failure-detection), [HLR-FCS-059](SRS-HLR.md#hlr-fcs-059-automatic-relight), [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-FCS-150](SRS-HLR.md#hlr-fcs-150-drive-train-and-fuel-sensors), [HLR-FCS-166](SRS-HLR.md#hlr-fcs-166-drive-train-fault-reporting), [HLR-FCS-401](SRS-HLR.md#hlr-fcs-401-engine-state-from-the-engine-control-units)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ## apps/fcs/src/fcs_fms.c
 
@@ -9269,7 +9269,7 @@ os_events shall read the AZOS event-log entries written since its last check (at
 
 - Function: [`os_events`](../../apps/fcs/src/fcs_health.c#L354)
 - Parent HLRs: [HLR-FCS-061](SRS-HLR.md#hlr-fcs-061-fault-detection-and-tracking), [HLR-AZOS-013](SRS-HLR.md#hlr-azos-013-event-log), [HLR-FCS-202](SRS-HLR.md#hlr-fcs-202-missed-frame-deadline)
-- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L989)
+- Verified by: [`s_os_timing_faults`](../../tests/scenarios/test_scenarios.c#L979)
 
 ### LLR-FCS-HLT-201
 
@@ -9525,7 +9525,7 @@ For each engine n (fault detail n - 1): ENG n FUEL REV shall be on while FLT_ECU
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L781)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ### LLR-FCS-CAS-830
 
@@ -9869,7 +9869,7 @@ The table shall hold ENG 1 and ENG 2 FUEL REV, REV FAIL and ECU as cautions and 
 
 - Function: [`fcs_cas_table`](../../apps/fcs/src/fcs_lane.c#L371)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L620)
+- Verified by: [`s_alerts`](../../tests/scenarios/test_ecu_scenarios.c#L646)
 
 ## apps/fcs/src/fcs_maint.c
 

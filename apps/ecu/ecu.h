@@ -21,7 +21,7 @@
  * | --- | --- |
  * | Design | docs/design/engine-control-units.md |
  * | Interfaces | docs/icd/engine-bus.md, ecu_link.h |
- * | Requirements | HLR-ECU-001 to HLR-ECU-021 (docs/do178c/SRS-HLR.md) |
+ * | Requirements | HLR-ECU-001 to HLR-ECU-022 (docs/do178c/SRS-HLR.md) |
  * | Parameters, fault codes | params/ecu.ini, faults/ecu.ini |
  *
  * Number formats: engineering units in azos_f32 (%, deg C, fraction of the fuel demand range); a

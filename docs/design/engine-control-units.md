@@ -208,6 +208,8 @@ What differs from P1:
 | Engine switch | lanes' vote, debounced | own contacts, debounced the same way (section 7.1) |
 | Ground | lanes' WOW | lanes' (supervised) or own (autonomous) |
 | Sensor validity | the lanes' EIU data valid flag | own range, staleness and wire-break checks per sensor, partner's value as fallback |
+| N1 topping | on the limit (in practice it stopped 0.3 % short) | held `ECU_N1_TOP_MARGIN` (0.2 %) under the active limit, so that the steady state is below the limit and not on it (section 10.5) |
+| Torque topping | on the limit (in practice 2.9 % short) | on the limit (0.5 % short), with a transient allowance that is a requirement: not above the limit + 2 % for 0.5 s, never more than 3 % over (HLR-ECU-022), checked after every test case |
 
 ## 6 Channels and change-over
 
@@ -433,7 +435,7 @@ things had to change in the unit and the lanes to get there; each is a finding:
 | `engine blow-out in a hover: automatic relight` | a relit engine took 8 s to pick up load (10.7 m lost): its governor reference ramped from its own N2 (70 %) at the run-up rate | while its own torque is below 10 % the unit governs on the rotor speed (the other engine's N2), as P1 did with the voted NR (section 5) |
 | the same, `blow-out in a low hover`, and `hot and high: lever through the soft stop and back` | 6.1 m lost against 4.0 m, lowest height from 10 m 5.5 m against 7.4 m; after an overpull with all engines the torque dipped to 43 % against 55 %. The unit holds an engine closer to its torque limit than P1 did (all engines: 0.5 % short against 2.9 %; one inoperative: 127.8 % on average against 126 % for a limit of 128 %). The lanes' collective limit, tuned with P1, then saw no torque margin and held the collective back | with the units in control the collective limit takes the torque margin plus the difference of the two (`GUI_TQ_LANE_TOP_MARGIN` 2.9 % less `GUI_TQ_UNIT_TOP_MARGIN` 0.5 %): it works again at the point it was tuned for (HLR-FCS-406). One rule whatever the number of engines; decided by the project lead |
 | the six `long flight at ... noise` cases (no fault may be logged) | a start of the simulator in flight powers the four channels up at that instant: for their 100 ms of self-test no coil was energised, the metering units reverted and the lanes, already running in that start, logged ENG n FUEL REV | an artefact of the start, not of the aircraft: after a start with an engine running its metering unit holds its flow for at most `ECUH_START_GRACE_MS` (300 ms) while its unit comes up. A real power-up of both channels in flight does revert, and is announced |
-| `hot and high: density altitude, power and TOT` | at 40 deg C and 2500 m the case asked for more than 2.0 m lost in 4 s; with the units 0.8 m. The units hold the N1 limit (100.0 %); P1 stopped 0.3 % short (99.7 %) and lost 5.5 m | the unit is not detuned. The case now asserts what it is for: the engines on the N1 limit and not over it, TOT and torque below theirs, and the aircraft still going down after 10 s (figures below) |
+| `hot and high: density altitude, power and TOT` | at 40 deg C and 2500 m the case asked for more than 2.0 m lost in 4 s; with the units 0.8 m. The units hold the N1 limit (100.0 %); P1 stopped 0.3 % short (99.7 %) and lost 5.5 m | the case now asserts what it is for: the engines on the N1 limit (within 0.5 %) and not over it, TOT and torque below theirs, and the aircraft still going down after 10 s (figures below). How fast it sinks depends on where the rotor sits against the 98 % droop limit of the collective: 0.2 % of N1 moves it from 0.8 m to 13.9 m in 4 s |
 
 **Rotor speed, before and after.** "Before" is the lanes governing, or with the lanes silent the
 fuel metering units' reversion governors (the model of today); "after" is the units governing.
@@ -486,7 +488,7 @@ units governing, with the collective limit calibrated for them (HLR-FCS-406).
 | Backup landing from the cruise, three lanes halted | - | 97.4 to 101.7 |
 | Lever through the soft stop for 8 s and back, 30 deg C, 2000 m, all engines: lowest torque after; lowest collective; height at the return; height lost; rotor from 5 s on | 55 %; 0.52; 80.1 m; 0.0 m; 99.9 to 100.3 | 54 %; 0.53; 82.9 m; 0.0 m; 99.9 to 100.3 |
 | Pull through the soft stop, hot and high preset: lowest rotor speed, 0.5 s pull; 3.5 s pull | 99.5; 96.0 | 99.5; 95.3 |
-| 40 deg C, 2500 m, beyond the hover ceiling: height lost in 4 s; N1 | 5.5 m; 99.7 % | 0.8 m; 100.0 %. In 10 s: 5.1 m, going down at 0.98 m/s, rotor 98.0 % |
+| 40 deg C, 2500 m, beyond the hover ceiling: height lost in 4 s; N1 | 5.5 m; 99.7 % | 13.9 m; 99.8 %. In 10 s: 32.9 m, going down at 3.4 m/s, rotor 97.8 % (with the N1 loop on the limit itself, before section 10.5: 0.8 m; 100.0 %; 5.1 m in 10 s) |
 
 **Considered and not kept.** Two other collective limits were measured with the units governing.
 The figures are kept for a later handling review.

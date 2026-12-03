@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 135 headers: every `typedef struct`, 300 structures with 3681 fields. Unit and meaning come from the comment of each field.
+Generated from 135 headers: every `typedef struct`, 300 structures with 3682 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4725,7 +4725,8 @@ Generated from 135 headers: every `typedef struct`, 300 structures with 3681 fie
 |---|---|---|---|
 | `over` | `double[ECUX_N]` | deg C | Largest value above the active limit: %, % (0: never above) |
 | `longest_s` | `double[ECUX_N]` | s | Longest time continuously above the active limit |
-| `alert_s` | `double[ECUX_N]` |  | Longest time continuously above what the lanes report as an exceedance (torque: limit + FCS_ENG_OVERTORQUE_MARGIN) |
+| `alert_s` | `double[ECUX_N]` |  | Longest time continuously above the limit plus the transient band (torque: ECU_TQ_TRANS_BAND; N1 and TOT: none) |
+| `lane_faults` | `unsigned` |  | Bit q: a lane logged its exceedance fault of quantity q (FLT_ENG_OVERTORQUE, FLT_ENG_N1_HIGH, FLT_ENG_OVERTEMP) |
 
 #### `sim/elec.h`
 
@@ -6141,7 +6142,7 @@ Generated from 135 headers: every `typedef struct`, 300 structures with 3681 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3690 constants.
+Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3691 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8795,6 +8796,7 @@ Generated from 220 files: every `#define` at file level (include guards and macr
 | `ECUH_SHADOW_WF_TOL` | `0.05` |  |  | Fuel demand difference between the unit in control and the lanes counted as a disagreement in shadow mode, 1 |
 | `ECUH_TEST_HOLD_MS` | `4000u` |  | ms | Longest time the TEST discrete of a channel keeps the ENG n FUEL REV lamp from lighting MASTER CAUTION (on the ground only): the timer of the engine annunciator |
 | `ECUH_START_GRACE_MS` | `300u` |  | ms | After a simulator start with an engine running: time its fuel metering unit holds its flow without reverting while the channels of its unit come up |
+| `ECUH_LANE_SCAN` | `20u` |  | frames | Frames of a channel between two looks at the lanes' fault logs for an engine exceedance fault (the exceedance survey of the test suite) |
 
 #### `sim/elec.c`
 

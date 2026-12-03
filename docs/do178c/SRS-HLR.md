@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->394<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->224<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->305<!--/n--> at DAL A, <!--n:hlr_dal:B-->64<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->395<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->224<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->306<!--/n--> at DAL A, <!--n:hlr_dal:B-->64<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -4845,6 +4845,22 @@ for comparison).
   again without anyone knowing: the lanes show an advisory (HLR-FCS-405) and maintenance sees how
   many starts in a row went untested.
 - **Allocation:** `apps/ecu` (ecu_rev, ecu)
+- **DAL:** A
+
+### HLR-ECU-022 Limits: steady state and transient allowance
+
+- **Requirement:** With a unit governing, the N1 of its engine shall be held
+  ECU_N1_TOP_MARGIN (0.2 %) under its active limit in the steady state. The torque of its engine
+  shall not stay above its active limit plus ECU_TQ_TRANS_BAND (2 %) for ECU_TQ_TRANS_S (0.5 s),
+  and shall not pass the limit by more than ECU_TQ_TRANS_PEAK (3 %). The active limits are the
+  take-off (AEO) limits, and the 30 s OEI limits in the OEI state.
+- **Rationale:** A loop that holds a limit itself rides it and is over it half the time; with
+  sensor noise that raises exceedance records. The torque loop keeps its small steady margin
+  (0.5 %) and its transient is accepted but bounded: the band and time are the project's own
+  definition of a torque exceedance (HLR-FCS-061, FCS_ENG_OVERTORQUE_MARGIN). No transient rating
+  of these engines or of the transmission is in the project's data: the allowance is assumed,
+  for the engine supplier to confirm (assumed-data.md). Decided by the project lead.
+- **Allocation:** `apps/ecu` (ecu_ctl); checked after every test case (`tests/mon_watch.c`)
 - **DAL:** A
 
 ### HLR-FCS-400 Supervision of the engine control units

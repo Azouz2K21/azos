@@ -9,5 +9,8 @@
 void mon_watch_install(void);
 /** The case now running expects a monitor to trip. */
 void mon_watch_expect(void);
+/** The case now running expects an engine torque beyond its transient allowance (a failure of the
+    torque limiting is injected). */
+void ecu_watch_expect(void);
 
 #endif /* MON_WATCH_H */

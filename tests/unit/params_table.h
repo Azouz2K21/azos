@@ -370,6 +370,10 @@ static const prm_row_t k_param_rows[] = {
     { "ECU_K_N2_TOP", (double)(ECU_K_N2_TOP), 0.00800000037997961, 0.001, 0.05, 1 },
     { "ECU_N1_RUNNING_MIN", (double)(ECU_N1_RUNNING_MIN), 55.0, 40.0, 65.0, 1 },
     { "ECU_ENGAGE_TQ", (double)(ECU_ENGAGE_TQ), 10.0, 2.0, 25.0, 1 },
+    { "ECU_N1_TOP_MARGIN", (double)(ECU_N1_TOP_MARGIN), 0.20000000298023224, 0.0, 1.0, 1 },
+    { "ECU_TQ_TRANS_BAND", (double)(ECU_TQ_TRANS_BAND), 2.0, 0.5, 5.0, 1 },
+    { "ECU_TQ_TRANS_S", (double)(ECU_TQ_TRANS_S), 0.5, 0.1, 2.0, 1 },
+    { "ECU_TQ_TRANS_PEAK", (double)(ECU_TQ_TRANS_PEAK), 3.0, 1.0, 10.0, 1 },
     { "ECU_FAIL_FRAMES", (double)(ECU_FAIL_FRAMES), 60.0, 1.0, 400.0, 0 },
     { "ECU_RELIGHT_FRAMES", (double)(ECU_RELIGHT_FRAMES), 2000.0, 1.0, 10000.0, 0 },
     { "ECU_N1_RELIGHT_MIN", (double)(ECU_N1_RELIGHT_MIN), 15.0, 5.0, 30.0, 1 },
@@ -3033,6 +3037,7 @@ static const prm_row_t k_param_rows[] = {
     { "ECUH_SHADOW_WF_TOL", (double)(ECUH_SHADOW_WF_TOL), 0.05, 0.001, 0.5, 2 },
     { "ECUH_TEST_HOLD_MS", (double)(ECUH_TEST_HOLD_MS), 4000.0, 3500.0, 6000.0, 0 },
     { "ECUH_START_GRACE_MS", (double)(ECUH_START_GRACE_MS), 300.0, 150.0, 1000.0, 0 },
+    { "ECUH_LANE_SCAN", (double)(ECUH_LANE_SCAN), 20.0, 1.0, 200.0, 0 },
     { "ELEC_S_PER_H", (double)(ELEC_S_PER_H), 3600.0, 3600.0, 3600.0, 2 },
     { "ELEC_PCT", (double)(ELEC_PCT), 100.0, 100.0, 100.0, 2 },
     { "ELEC_MS_PER_S", (double)(ELEC_MS_PER_S), 1000.0, 1000.0, 1000.0, 2 },
@@ -4552,6 +4557,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4461u
+#define PRM_ROWS 4466u
 
 #endif /* PARAMS_TABLE_H */

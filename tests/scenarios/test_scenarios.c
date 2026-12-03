@@ -13,7 +13,6 @@
 
 #include "bcu_host.h"
 #include "commands.h"
-#include "ecu_host.h"
 #include "fcs_engine_params.h"
 #include "fcs_envelope_params.h"
 #include "fcs_guid_params.h"
@@ -25,15 +24,6 @@
 
 #define D2R (3.14159265358979323846 / 180.0)
 #define R2D (180.0 / 3.14159265358979323846)
-
-/** Position of the case name on the command line of one case ("--case NAME"). */
-#define EXCEED_ARG_NAME 2
-/** One line of the exceedance survey: largest value over the active limit, longest time over it
-    and longest time over the lanes' alert threshold, for torque, N1 and TOT, then the case. */
-#define EXCEED_PRINT(f, x, name) \
-    fprintf((f), "tq %.2f %.3f %.3f n1 %.2f %.3f %.3f tot %.1f %.3f %.3f | %s\n", (x)->over[ECUX_TQ], \
-            (x)->longest_s[ECUX_TQ], (x)->alert_s[ECUX_TQ], (x)->over[ECUX_N1], (x)->longest_s[ECUX_N1], \
-            (x)->alert_s[ECUX_N1], (x)->over[ECUX_TOT], (x)->longest_s[ECUX_TOT], (x)->alert_s[ECUX_TOT], (name))
 
 static world_t W;
 
@@ -1681,20 +1671,6 @@ void suite_bus_faults(void); /* test_bus_faults.c */
 void suite_cue_scenarios(void);
 void suite_safety_scenarios(void); /* test_safety_scn.c */
 
-/** With AZOS_ECU_EXCEED naming a file: one line added to it with the engine limit exceedances of
-    this run under the engine control units (sim/ecu_host.c), for the survey over the whole suite
-    (docs/design/engine-control-units.md section 10.5). */
-static void exceed_log(int argc, char **argv)
-{
-    const char *path = getenv("AZOS_ECU_EXCEED");
-    const ecu_host_exceed_t *x = ecu_host_exceed();
-    FILE *f = (path != NULL) ? fopen(path, "a") : NULL;
-    if (f != NULL) {
-        EXCEED_PRINT(f, x, (argc > EXCEED_ARG_NAME) ? argv[EXCEED_ARG_NAME] : "all");
-        fclose(f);
-    }
-}
-
 int main(int argc, char **argv)
 {
     static const ut_case_t cases[] = {
@@ -1762,7 +1738,6 @@ int main(int argc, char **argv)
     suite_vision_missions();
     suite_safety_scenarios();
     suite_radalt_scenarios();
-    exceed_log(argc, argv);
     failures = ut_total_failures();
     return (failures > 100) ? 100 : failures;
 }

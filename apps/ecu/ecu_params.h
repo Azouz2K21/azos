@@ -1716,6 +1716,46 @@
 #define ECU_ENGAGE_TQ 10.0f
 
 /**
+ * N1 below its active limit at which the N1 topping loop holds the engine, %.
+ *
+ * decided by the project lead: a loop that holds the limit itself rides it (measured 99.92 to
+ * 100.03 % at the hover ceiling) and is over it half the time; with sensor noise that raises
+ * exceedance records. The steady state must sit under the limit (the lanes' own engine control sat
+ * 0.3 % under). Valid range 0 .. 1 %. Source: design: docs/design/engine-control-units.md section
+ * 10.5.
+ */
+#define ECU_N1_TOP_MARGIN 0.2f
+
+/**
+ * Transient allowance: torque above its active limit that may not last ECU_TQ_TRANS_S, %.
+ *
+ * the project's own definition of a torque exceedance (the lanes report the limit + 2 % held for
+ * 0.5 s, FCS_ENG_OVERTORQUE_MARGIN, FCP_ENG_TQ_PERSIST). No transient rating of these engines or of
+ * the transmission is in the project's data: the allowance is assumed, for the engine supplier to
+ * confirm. Valid range 0.5 .. 5 %. Source: assumed: docs/design/assumed-data.md (engine control
+ * units). Status: assumed.
+ */
+#define ECU_TQ_TRANS_BAND 2.0f
+
+/**
+ * Transient allowance: longest time the torque may stay above its limit + ECU_TQ_TRANS_BAND, s.
+ *
+ * as ECU_TQ_TRANS_BAND. Valid range 0.1 .. 2 s. Source: assumed: docs/design/assumed-data.md
+ * (engine control units). Status: assumed.
+ */
+#define ECU_TQ_TRANS_S 0.5f
+
+/**
+ * Transient allowance: the torque shall never pass its active limit by more than this, %.
+ *
+ * decided by the project lead with the units' authority; measured peak over the whole suite in
+ * docs/design/engine-control-units.md section 10.5. Assumed, for the engine supplier to confirm.
+ * Valid range 1 .. 10 %. Source: assumed: docs/design/assumed-data.md (engine control units).
+ * Status: assumed.
+ */
+#define ECU_TQ_TRANS_PEAK 3.0f
+
+/**
  * Persistence of the failure detection (0.3 s), frames.
  *
  * the tuning of partition P1 of the lanes, moved with the engine control. Valid range 1 .. 400

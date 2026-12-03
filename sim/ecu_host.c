@@ -37,6 +37,31 @@ const ecu_host_exceed_t *ecu_host_exceed(void)
     return &g_exceed;
 }
 
+ecu_host_exceed_t ecu_host_exceed_take(void)
+{
+    ecu_host_exceed_t x = g_exceed;
+    memset(&g_exceed, 0, sizeof(g_exceed));
+    memset(g_exc_run, 0, sizeof(g_exc_run));
+    memset(g_exc_alert, 0, sizeof(g_exc_alert));
+    return x;
+}
+
+/** Whether a lane has logged one of its engine exceedance faults (looked at every ECUH_LANE_SCAN
+    frames of a channel). */
+static void lane_exceedance_faults(const world_t *w)
+{
+    static const fcs_fault_t k_code[ECUX_N] = { FLT_ENG_OVERTORQUE, FLT_ENG_N1_HIGH, FLT_ENG_OVERTEMP };
+    unsigned l, i, q;
+    for (l = 0; l < HAL_LANES; l++) {
+        const fcs_p2_t *p2 = &w->lane[l].fcs.p2;
+        for (i = 0; i < p2->n_faults; i++) {
+            for (q = 0; q < (unsigned)ECUX_N; q++) {
+                if (p2->faults[i].code == (fcs_fault_code_t)k_code[q]) g_exceed.lane_faults |= 1u << q;
+            }
+        }
+    }
+}
+
 /** The engine against its active limits while its unit governs it. */
 static void exceedances(const world_t *w, uint8_t e, const ecu_t *u)
 {
@@ -45,8 +70,11 @@ static void exceedances(const world_t *w, uint8_t e, const ecu_t *u)
     const double lim[ECUX_N] = { oei ? (double)ECU_OEI_TQ_MAX : (double)ECU_AEO_TQ_MAX,
                                  oei ? (double)ECU_OEI_N1_MAX : (double)ECU_AEO_N1_MAX,
                                  oei ? (double)ECU_OEI_TOT_MAX : (double)ECU_AEO_TOT_MAX };
-    const double alert[ECUX_N] = { (double)FCS_ENG_OVERTORQUE_MARGIN, 0.0, 0.0 };
+    const double alert[ECUX_N] = { (double)ECU_TQ_TRANS_BAND, 0.0, 0.0 };
     int k;
+    if (e == 0u && (u->frame % ECUH_LANE_SCAN) == 0u) {
+        lane_exceedance_faults(w);
+    }
     for (k = 0; k < ECUX_N; k++) {
         double over = v[k] - lim[k];
         g_exc_run[e][k] = (over > 0.0) ? (g_exc_run[e][k] + (double)ECU_DT) : 0.0;

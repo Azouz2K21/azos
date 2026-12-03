@@ -431,13 +431,14 @@ static azos_f32 governor(ecu_t *u)
  *
  * @llr LLR-ECU-CTL-020 The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per
  *      second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x
- *      (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1, TOT and torque with the active
+ *      (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1 (held ECU_N1_TOP_MARGIN under its
+ *      limit, so that the steady state is below the limit and not on it), TOT and torque with the active
  *      limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the
  *      present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop
  *      only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the
  *      present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the
  *      fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
- * @trace HLR-ECU-009, HLR-ECU-019
+ * @trace HLR-ECU-009, HLR-ECU-019, HLR-ECU-022
  */
 static azos_f32 limits(ecu_t *u, azos_f32 gov)
 {
@@ -454,7 +455,7 @@ static azos_f32 limits(ecu_t *u, azos_f32 gov)
         wf = w;
     }
     floored = wf;
-    w = e->wf + (ECU_K_LIM * (lim[LIM_N1] - n1) * ECU_LIM_N1_SCALE);
+    w = e->wf + (ECU_K_LIM * ((lim[LIM_N1] - ECU_N1_TOP_MARGIN) - n1) * ECU_LIM_N1_SCALE);
     if (w < wf) {
         wf = w;
     }
