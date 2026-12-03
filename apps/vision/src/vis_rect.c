@@ -91,6 +91,22 @@ static void nominal(azos_f32 tilt, vis_mat_t *out)
 }
 
 /**
+ * @brief As-built axes of a sensor mounted as the cameras are (a camera or the obstacle lidar).
+ *
+ * @llr LLR-VIS-RCT-015 vis_sensor_axes shall set the columns of out to the as-built sensor axes in
+ *      body axes: the nominal axes for the tilt (nominal) turned by the rotation vector rot
+ *      (rot_vector), nominal times rotation.
+ * @trace HLR-VIS-010, HLR-VIS-052
+ */
+void vis_sensor_axes(azos_f32 tilt, const azos_f32 rot[VIS_AXES], vis_mat_t *out)
+{
+    vis_mat_t nom, rv;
+    nominal(tilt, &nom);
+    rot_vector(rot, &rv);
+    mat_mul(&nom, &rv, false, out);
+}
+
+/**
  * @brief Where a camera sees a point.
  *
  * @llr LLR-VIS-RCT-004 vis_lens_project shall give the picture place of the point p in the

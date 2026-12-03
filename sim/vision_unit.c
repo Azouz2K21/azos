@@ -24,7 +24,7 @@ enum { SW_VERB = 1, SW_ARG, SW_MODE, SW_VALUE, SW_MAX };
 static const char *const k_link_fault[SVU_LINK_COUNT] = { "ok", "off", "corrupt" };
 static const char *const k_nav_fault[SVU_NAV_COUNT] = { "ok", "fail", "hdg" };
 static const char *const k_lane[HAL_LANES] = { "a", "b", "c" };
-static const char *const k_outcome[] = { "none", "mapped", "camera", "align", "nofix", "place" };
+static const char *const k_outcome[] = { "none", "mapped", "camera", "align", "nofix", "place", "lidar" };
 
 /** Maintenance names of the vision faults, by code ("" for a code without a fault). */
 #define SVU_FAULT_NAME(name, code, text) [code] = text,
@@ -582,7 +582,8 @@ static struct {
 
 /** TE-VIS-L21: sim_vision_sensed_json shall gather the kept obstacle of the lane's telemetry (a
     change of lane, or of the number kept, forgets those beyond it) and write
-    {"n","tracks","seen","fail","ahead","valid","boxes":[{"id","n","e","hl","hw","hdg","top","open"}]}
+    {"n","tracks","seen","fail","ahead","valid","cams","lidar","lidar_fail",
+    "boxes":[{"id","n","e","hl","hw","hdg","top","open"}]}
     with each gathered obstacle's centre in the simulator's frame (m), half sizes (m), heading in
     that frame (deg) and top above mean sea level (m). */
 size_t sim_vision_sensed_json(const world_t *w, uint8_t lane, char *out, size_t size)
@@ -609,10 +610,12 @@ size_t sim_vision_sensed_json(const world_t *w, uint8_t lane, char *out, size_t 
         g_sen.box[t->idx] = t->box;
         g_sen.have[t->idx] = true;
     }
-    PUT("{\"n\":%u,\"tracks\":%u,\"seen\":%s,\"fail\":%s,\"ahead\":%s,\"valid\":%s,\"boxes\":[", ok ? (unsigned)t->n : 0u,
-        ok ? (unsigned)t->tracks : 0u, ok && (t->flags & FVS_TLM_SEEN) ? "true" : "false",
+    PUT("{\"n\":%u,\"tracks\":%u,\"seen\":%s,\"fail\":%s,\"ahead\":%s,\"valid\":%s,\"cams\":%s,\"lidar\":%s,"
+        "\"lidar_fail\":%s,\"boxes\":[",
+        ok ? (unsigned)t->n : 0u, ok ? (unsigned)t->tracks : 0u, ok && (t->flags & FVS_TLM_SEEN) ? "true" : "false",
         ok && (t->flags & FVS_TLM_FAIL) ? "true" : "false", ok && (t->flags & FVS_TLM_AHEAD) ? "true" : "false",
-        ok && (t->flags & FVS_TLM_VALID) ? "true" : "false");
+        ok && (t->flags & FVS_TLM_VALID) ? "true" : "false", ok && (t->flags & FVS_TLM_CAMS) ? "true" : "false",
+        ok && (t->flags & FVS_TLM_LIDAR) ? "true" : "false", ok && (t->flags & FVS_TLM_LFAIL) ? "true" : "false");
     for (i = 0u; i < g_sen.n && i < (uint8_t)FVS_BOX_MAX; i++) {
         const fcs_vis_box_t *b = &g_sen.box[i];
         double n, e;
@@ -713,9 +716,10 @@ size_t sim_vision_json(const world_t *w, char *out, size_t size)
     PUT("{\"on\":%s,\"running\":%s,\"boots\":%u,\"report\":%s", v->on ? "true" : "false", v->running ? "true" : "false",
         (unsigned)v->boots, r != NULL ? "true" : "false");
     if (r != NULL) {
-        PUT(",\"status\":%u,\"valid\":%s,\"cam_l\":%s,\"cam_r\":%s,\"align\":%s,\"nav\":%s,\"pace\":%s,\"more\":%s,"
+        PUT(",\"status\":%u,\"valid\":%s,\"lidar\":%s,\"cam_l\":%s,\"cam_r\":%s,\"align\":%s,\"nav\":%s,\"pace\":%s,\"more\":%s,"
             "\"count\":%u,\"seq\":%u,\"age_ms\":%u,\"rpt_age_ms\":%.0f,\"n\":%u",
-            (unsigned)r->status, (r->status & HAL_VIS_ST_VALID) ? "true" : "false", (r->status & HAL_VIS_ST_CAM_L) ? "true" : "false",
+            (unsigned)r->status, (r->status & HAL_VIS_ST_VALID) ? "true" : "false", (r->status & HAL_VIS_ST_LIDAR) ? "true" : "false",
+            (r->status & HAL_VIS_ST_CAM_L) ? "true" : "false",
             (r->status & HAL_VIS_ST_CAM_R) ? "true" : "false", (r->status & HAL_VIS_ST_ALIGN) ? "true" : "false",
             (r->status & HAL_VIS_ST_NAV) ? "true" : "false", (r->status & HAL_VIS_ST_PACE) ? "true" : "false",
             (r->status & HAL_VIS_ST_MORE) ? "true" : "false", (unsigned)r->count, (unsigned)r->seq, (unsigned)r->age_ms,
@@ -741,9 +745,21 @@ size_t sim_vision_json(const world_t *w, char *out, size_t size)
     }
     for (i = 0; i < (int)HAL_VIS_EYES; i++) flt |= v->app.sense.flt[i];
     for (i = 0; i < (int)HAL_LANES; i++) flt |= v->app.out.flt[i];
-    PUT("],\"pictures\":%u,\"dropped\":%u,\"units\":%u,\"outcome\":\"%s\",\"cpu_ms\":%.2f,\"faults\":[",
+    PUT("],\"pictures\":%u,\"dropped\":%u,\"units\":%u,\"outcome\":\"%s\",\"cpu_ms\":%.2f,",
         (unsigned)m->pictures, (unsigned)m->dropped, (unsigned)m->units,
         (m->outcome < sizeof(k_outcome) / sizeof(k_outcome[0])) ? k_outcome[m->outcome] : "?", v->cpu_ms);
+    {
+        /* the sensors and the choice between them (docs/design/night-sensing.md section 8) */
+        const vis_sense_t *s = &v->app.sense;
+        const vis_lid_stats_t *ls = &s->pipe.lid.st;
+        PUT("\"sensing\":{\"cams_used\":%s,\"lidar_used\":%s,\"lidar_ready\":%s,\"lidar_check\":%s,\"scan\":%u,"
+            "\"reach\":%.0f,\"reach_short\":%s,\"light\":\"%s\",\"exp_gain\":%.1f,\"echoes\":%u,\"ground\":%u,"
+            "\"kept\":%u,\"isolated\":%u},\"faults\":[",
+            (m->used & VIS_USED_CAMS) ? "true" : "false", (m->used & VIS_USED_LIDAR) ? "true" : "false",
+            s->lid_ready ? "true" : "false", s->lid.ok ? "true" : "false", (unsigned)s->lid_seq, (double)s->reach,
+            s->shrt.on ? "true" : "false", s->low.on ? "low" : "day", (double)s->eg, (unsigned)ls->echoes, (unsigned)ls->ground,
+            (unsigned)ls->kept, (unsigned)ls->isolated);
+    }
     for (c = 0, i = 0; v->running && i < (int)AZOS_U32_BITS; i++) {
         if (((flt >> i) & 1u) != 0u && k_fault_name[i] != NULL) PUT("%s\"%s\"", c++ ? "," : "", k_fault_name[i]);
     }

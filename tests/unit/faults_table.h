@@ -219,6 +219,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_IMPLAUSIBLE", (unsigned long)(FLT_VIS_IMPLAUSIBLE), 284ul, 1, "A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)", "VISION IMPLAUSIBLE" },
     { "fcs", "FLT_VIS_AHEAD", (unsigned long)(FLT_VIS_AHEAD), 285ul, 2, "A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)", "OBSTACLE AHEAD" },
     { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
+    { "fcs", "FLT_VIS_LIDAR", (unsigned long)(FLT_VIS_LIDAR), 390ul, 2, "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off or sees too short in the weather", "LIDAR FAIL" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
     { "hal_bus", "BP_FLT_NULL_FUEL", (unsigned long)(BP_FLT_NULL_FUEL), 3ul, 1, "fuel_read called with a NULL output", "fuel NULL" },
@@ -441,9 +442,16 @@ static const flt_row_t k_fault_rows[] = {
     { "vision", "VIS_FLT_PACE", (unsigned long)(VIS_FLT_PACE), 11ul, 2, "Obstacle list not recent", "VIS PACE" },
     { "vision", "VIS_FLT_LINK", (unsigned long)(VIS_FLT_LINK), 12ul, 2, "Link to a lane did not take the report", "VIS LINK" },
     { "vision", "VIS_FLT_ENCODE", (unsigned long)(VIS_FLT_ENCODE), 13ul, 2, "Report could not be serialised", "VIS REPORT ENCODE" },
+    { "vision", "VIS_FLT_LID_CALIB", (unsigned long)(VIS_FLT_LID_CALIB), 14ul, 2, "Lidar calibration not read or not accepted", "VIS LIDAR CALIBRATION" },
+    { "vision", "VIS_FLT_LID_LOST", (unsigned long)(VIS_FLT_LID_LOST), 15ul, 2, "No scan from the obstacle lidar", "VIS LIDAR LOST" },
+    { "vision", "VIS_FLT_LID_FROZEN", (unsigned long)(VIS_FLT_LID_FROZEN), 16ul, 2, "Obstacle lidar scan frozen", "VIS LIDAR FROZEN" },
+    { "vision", "VIS_FLT_LID_BLOOM", (unsigned long)(VIS_FLT_LID_BLOOM), 17ul, 2, "Obstacle lidar receiver saturated (bloomed)", "VIS LIDAR BLOOM" },
+    { "vision", "VIS_FLT_LID_BLIND", (unsigned long)(VIS_FLT_LID_BLIND), 18ul, 2, "Obstacle lidar window obscured", "VIS LIDAR WINDOW" },
+    { "vision", "VIS_FLT_LID_BIT", (unsigned long)(VIS_FLT_LID_BIT), 19ul, 2, "Obstacle lidar built-in test failed", "VIS LIDAR BIT" },
+    { "vision", "VIS_FLT_LID_REACH", (unsigned long)(VIS_FLT_LID_REACH), 20ul, 1, "Obstacle lidar reach short (weather)", "VIS LIDAR REACH" },
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 413u
+#define FAULT_ROWS 421u
 
 #endif /* FAULTS_TABLE_H */

@@ -1372,6 +1372,320 @@
  */
 #define VIS_RPT_AGE_MIN 3u
 
+/* ---- Obstacle lidar and the choice of sensors ------------------------------------------------ */
+
+/**
+ * Columns of the lidar's scan whose ground and obstacle echoes are found in one release, count.
+ *
+ * 3 releases a scan; with the 3 of the sightings a picture with both sensors needs at most 121 of
+ * the 128 releases of 100 ms (HLR-VIS-002, HLR-VIS-059). Valid range 1 .. 160 count. Source:
+ * design: docs/design/night-sensing.md.
+ */
+#define VIS_Q_LGND 54u
+
+/**
+ * Columns of the lidar's scan whose kept echoes are added to the map in one release, count.
+ *
+ * 3 releases a scan (VIS_Q_LGND). Valid range 1 .. 160 count. Source: design:
+ * docs/design/night-sensing.md.
+ */
+#define VIS_Q_LSIGHT 54u
+
+/**
+ * Smallest beam step a lidar calibration may give, rad.
+ *
+ * 0.1 deg: the scan would cover under 16 deg; a record giving less is corrupt. Valid range 0.0 ..
+ * 0.01 rad. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_STEP_MIN 0.0017f
+
+/**
+ * Largest beam step a lidar calibration may give, rad.
+ *
+ * 0.5 deg: the scan would cover 80 deg, wider than the lidar's window. Valid range 0.001 .. 0.05
+ * rad. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_STEP_MAX 0.0087f
+
+/**
+ * Echoes nearer than this are the lidar's own window (dirt, ice, water), not the world, m.
+ *
+ * The window is 0.3 m from the optical centre; the lidar gives no echo of the world nearer than 3 m
+ * (its receiver is blanked while the pulse leaves). Valid range 0.1 .. 3.0 m. Source: design:
+ * docs/design/night-sensing.md. Status: assumed.
+ */
+#define VIS_LID_WINDOW_M 1.0f
+
+/**
+ * A beam's first echo is taken as an echo of its own only when it is at least this much nearer than
+ * the last, m.
+ *
+ * Twice the pulse length of the lidar (3 ns, 0.45 m): two echoes nearer together are one surface.
+ * Valid range 0.1 .. 10.0 m. Source: design: docs/design/night-sensing.md. Status: assumed.
+ */
+#define VIS_LID_DUAL_M 1.0f
+
+/**
+ * Largest slope from the ground under the aircraft to the first ground echo of a column.
+ *
+ * Terrain seldom rises more than 15 % on average over the 100 to 400 m to the lowest beam; a
+ * building's face seen in the lowest beam is steeper (from 30 m up, one 60 m ahead is hit 14 m up:
+ * 23 %). Valid range 0.0 .. 1.0. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_GND_FIRST 0.15f
+
+/**
+ * Largest slope between a ground echo and the next one up the column.
+ *
+ * 35 deg: hillsides steeper than this over 10 m are rock faces, which an obstacle system may
+ * report; the face of a building is near vertical. Valid range 0.1 .. 3.0. Source: design:
+ * docs/design/night-sensing.md.
+ */
+#define VIS_LID_SLOPE 0.7f
+
+/**
+ * Height tolerance of a ground echo against the slope rules, m.
+ *
+ * Range noise (5 cm) and the beam's footprint on a slope; grass and low brush. Valid range 0.0 ..
+ * 10.0 m. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_GND_TOL_M 1.0f
+
+/**
+ * An echo that is not ground is an obstacle echo when it stands more than this above the column's
+ * ground ..., m.
+ *
+ * Bushes, cars and terrain roughness stay below it (the cameras' ground tolerance is 3 m). Valid
+ * range 0.5 .. 20.0 m. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_OBST_BASE_M 2.0f
+
+/**
+ * ... plus this part of its range.
+ *
+ * As the cameras' VIS_GND_SLOPE: the ground under the line of sight rises and falls by about 3 % of
+ * the distance. Valid range 0.0 .. 0.2. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_OBST_REL 0.03f
+
+/**
+ * A neighbour agrees with an obstacle echo when it has an obstacle echo this near in range ..., m.
+ *
+ * A face slanting 60 deg to the beams moves 2 m in range from one beam to the next at 230 m. Valid
+ * range 0.1 .. 20.0 m. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_NB_BASE_M 2.0f
+
+/**
+ * ... plus this part of the range.
+ *
+ * Grows with the beam's footprint (0.44 % of the range). Valid range 0.0 .. 0.1. Source: design:
+ * docs/design/night-sensing.md.
+ */
+#define VIS_LID_NB_REL 0.01f
+
+/**
+ * Range below which an obstacle echo needs VIS_LID_NB_NEAR_N agreeing neighbours (beyond,
+ * VIS_LID_NB_FAR_N), m.
+ *
+ * Rain drops give echoes up to 50 m; a 3 cm wire 60 m away still fills its beam for a quarter and
+ * is seen in two beams of its row at least. Valid range 0.0 .. 500.0 m. Source: design:
+ * docs/design/night-sensing.md.
+ */
+#define VIS_LID_NB_NEAR_M 60.0f
+
+/**
+ * Agreeing neighbours an obstacle echo nearer than VIS_LID_NB_NEAR_M needs, count.
+ *
+ * Two drops of heavy rain within 2 m in range in neighbouring beams: about 1 in 10^5 of the beams.
+ * Valid range 1 .. 8 count. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_NB_NEAR_N 2u
+
+/**
+ * Agreeing neighbours a farther obstacle echo needs, count.
+ *
+ * A wire far away is seen in one row; the beams beside it along the wire agree. Valid range 1 .. 8
+ * count. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_NB_FAR_N 1u
+
+/**
+ * Obstacle echoes nearer than this that are left out are counted as rain, m.
+ *
+ * Rain drops give echoes from 4 to 50 m (the lidar's near-field overlap). Valid range 0.0 .. 500.0
+ * m. Source: design: docs/design/night-sensing.md. Status: assumed.
+ */
+#define VIS_LID_RAIN_M 50.0f
+
+/**
+ * Sigma of a lidar sighting's distance for the map and its fading, m.
+ *
+ * Range noise is 5 cm; the beam's footprint is 1.7 m at 400 m and the map's cells are 4 m: one or
+ * two cells along the line of sight. Valid range 0.1 .. 20.0 m. Source: design:
+ * docs/design/night-sensing.md.
+ */
+#define VIS_LID_SIGMA_M 1.0f
+
+/**
+ * Multiplier of the scan signature (frozen-scan check).
+ *
+ * Valid range 3 .. 65535. Source: definition.
+ */
+#define VIS_LID_SIG_MUL 31u
+
+/**
+ * Time without a new scan after which the lidar is lost, us.
+ *
+ * Three scan periods, as the cameras (VIS_CAM_TIMEOUT_US). Valid range 100000 .. 10000000 us.
+ * Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_TIMEOUT_US 300000u
+
+/**
+ * Beams with an echo a scan needs before it can be called frozen, count.
+ *
+ * A scan with nothing in reach (high above the ground) is the same every time without being frozen.
+ * Valid range 1 .. 15360 count. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_ECHO_MIN 64u
+
+/**
+ * Share of the echoes saturated above which the scan is bloomed.
+ *
+ * On the ground the near ground saturates about a fifth of the beams; a bloomed receiver saturates
+ * all of them. Valid range 0.1 .. 1.0. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_SAT_SHARE 0.8f
+
+/**
+ * Share of the beams with the window's echo first above which the lidar is blind.
+ *
+ * Half the field behind dirt or ice: the far beams that still see out are too few to rely on. Valid
+ * range 0.05 .. 1.0. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_BLIND_SHARE 0.5f
+
+/**
+ * Diameter of the reference wire whose reach is the lidar's measure of the weather, m.
+ *
+ * A medium-voltage line conductor, the wire most often struck by helicopters. Valid range 0.003 ..
+ * 0.2 m. Source: design: docs/design/night-sensing.md. Status: assumed.
+ */
+#define VIS_REACH_WIRE_DIA_M 0.025f
+
+/**
+ * Reflectance of the reference wire at 1.55 um.
+ *
+ * Weathered aluminium; the simulator's wires. Valid range 0.01 .. 1.0. Source: design:
+ * docs/design/night-sensing.md. Status: assumed.
+ */
+#define VIS_REACH_WIRE_RHO 0.4f
+
+/**
+ * Halvings of the search for the reach, count.
+ *
+ * 2000 m over 2^20: 2 mm. Valid range 4 .. 40 count. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_REACH_ITER 20u
+
+/**
+ * Reach of the reference wire below which the lidar does not see far enough (LIDAR not reported),
+ * m.
+ *
+ * The stop from 30 m/s at 3 m/s2 with 1.5 s to react and the 3 scans of confirmation needs 210 m;
+ * below 200 m a wire is not seen in time at the route speed. Valid range 50.0 .. 1000.0 m. Source:
+ * design: docs/design/night-sensing.md.
+ */
+#define VIS_REACH_SHORT_M 200.0f
+
+/**
+ * Reach at or above which the lidar sees far enough again, m.
+ *
+ * 50 m of hysteresis: the extinction the lidar measures has a 5 % error. Valid range 50.0 .. 1000.0
+ * m. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_REACH_OK_M 250.0f
+
+/**
+ * Time the reach must stay short before the lidar is taken as not seeing far enough, us.
+ *
+ * Valid range 100000 .. 60000000 us. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_REACH_SHORT_US 1000000u
+
+/**
+ * Time the reach must stay long enough before the lidar is taken as seeing far enough again, us.
+ *
+ * Valid range 100000 .. 60000000 us. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_REACH_OK_US 3000000u
+
+/**
+ * Exposure times gain at or above which the light is low for the cameras, ms.
+ *
+ * The cameras' automatic exposure ends at 8 ms and gain 16 (128): from here the pictures darken and
+ * their noise grows until the picture check fails. Valid range 1.0 .. 1000.0 ms. Source: design:
+ * docs/design/night-sensing.md.
+ */
+#define VIS_LIGHT_LOW_EG 120.0f
+
+/**
+ * Exposure times gain at or below which the light is good again, ms.
+ *
+ * Half the low-light value: the pictures are at their mean with half the gain. Valid range 1.0 ..
+ * 1000.0 ms. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LIGHT_DAY_EG 64.0f
+
+/**
+ * Time the light must stay low before the cameras are left out (when the lidar is used), us.
+ *
+ * Valid range 0 .. 60000000 us. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LIGHT_LOW_US 1000000u
+
+/**
+ * Time the light must stay good before the cameras are used again, us.
+ *
+ * Valid range 0 .. 60000000 us. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LIGHT_DAY_US 3000000u
+
+/**
+ * Time a picture pair (or a scan) waits for the scan (or pair) of its frame sync, us.
+ *
+ * Both come 60 ms after the sync; a third of a frame period covers a late one without holding the
+ * pipeline. Valid range 0 .. 100000 us. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_SYNC_WAIT_US 30000u
+
+/**
+ * An echo is also ground when the next beam up its column hits at least this much farther away,
+ * rising no steeper than VIS_LID_SLOPE: the surface goes away from the lidar, m.
+ *
+ * Terrain hit by successive beams recedes by the beam's spacing times cos(slope) over sin(slope +
+ * depression): 0.5 to 5 m at 100 to 400 m; a face standing up recedes only by the range noise (5
+ * cm), and rises a whole beam spacing, so the slope rule refuses it. This finds a rising hillside
+ * and the terrain behind a crest without the slope from the ground below. Valid range 0.05 .. 20.0
+ * m. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_GND_RUN_M 0.2f
+
+/**
+ * Half the depth behind a kept lidar echo taken as occupied: each echo marks the map from
+ * VIS_LID_SIGMA_M before it to twice this plus VIS_LID_SIGMA_M behind it, m.
+ *
+ * The lidar sees only the near face of an obstacle; the space behind it is unknown. Taken as free,
+ * the planner's margin is measured from a box as thin as the face, and the path round it passes the
+ * unseen back of the obstacle closer than planned (the day missions: clearance at dusk 24.8 m with
+ * a face-only box, 38.5 m with the cameras' deeper boxes). 21 m behind the face is the depth the
+ * cameras' range error gives their boxes at 300 to 400 m; the cells are cleared when a later
+ * picture sees through them. Not above VIS_BAND_MAX_M less VIS_LID_SIGMA_M. Valid range 0.0 .. 19.0
+ * m. Source: design: docs/design/night-sensing.md.
+ */
+#define VIS_LID_SHADOW_HALF_M 10.0f
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((VIS_W) >= 64u) && ((VIS_W) <= 4096u), prm_VIS_W);
@@ -1491,5 +1805,18 @@ AZOS_STATIC_ASSERT(((VIS_ALIGN_DETAIL_SCALE) >= 256u) && ((VIS_ALIGN_DETAIL_SCAL
 AZOS_STATIC_ASSERT(((VIS_CALIB_REJECTED) >= 2u) && ((VIS_CALIB_REJECTED) <= 2u), prm_VIS_CALIB_REJECTED);
 AZOS_STATIC_ASSERT(((VIS_PACE_MAX_US) >= 100000u) && ((VIS_PACE_MAX_US) <= 10000000u), prm_VIS_PACE_MAX_US);
 AZOS_STATIC_ASSERT((VIS_RPT_AGE_MIN) >= 1u, prm_VIS_RPT_AGE_MIN);
+AZOS_STATIC_ASSERT(((VIS_Q_LGND) >= 1u) && ((VIS_Q_LGND) <= 160u), prm_VIS_Q_LGND);
+AZOS_STATIC_ASSERT(((VIS_Q_LSIGHT) >= 1u) && ((VIS_Q_LSIGHT) <= 160u), prm_VIS_Q_LSIGHT);
+AZOS_STATIC_ASSERT(((VIS_LID_NB_NEAR_N) >= 1u) && ((VIS_LID_NB_NEAR_N) <= 8u), prm_VIS_LID_NB_NEAR_N);
+AZOS_STATIC_ASSERT(((VIS_LID_NB_FAR_N) >= 1u) && ((VIS_LID_NB_FAR_N) <= 8u), prm_VIS_LID_NB_FAR_N);
+AZOS_STATIC_ASSERT(((VIS_LID_SIG_MUL) >= 3u) && ((VIS_LID_SIG_MUL) <= 65535u), prm_VIS_LID_SIG_MUL);
+AZOS_STATIC_ASSERT(((VIS_LID_TIMEOUT_US) >= 100000u) && ((VIS_LID_TIMEOUT_US) <= 10000000u), prm_VIS_LID_TIMEOUT_US);
+AZOS_STATIC_ASSERT(((VIS_LID_ECHO_MIN) >= 1u) && ((VIS_LID_ECHO_MIN) <= 15360u), prm_VIS_LID_ECHO_MIN);
+AZOS_STATIC_ASSERT(((VIS_REACH_ITER) >= 4u) && ((VIS_REACH_ITER) <= 40u), prm_VIS_REACH_ITER);
+AZOS_STATIC_ASSERT(((VIS_REACH_SHORT_US) >= 100000u) && ((VIS_REACH_SHORT_US) <= 60000000u), prm_VIS_REACH_SHORT_US);
+AZOS_STATIC_ASSERT(((VIS_REACH_OK_US) >= 100000u) && ((VIS_REACH_OK_US) <= 60000000u), prm_VIS_REACH_OK_US);
+AZOS_STATIC_ASSERT((VIS_LIGHT_LOW_US) <= 60000000u, prm_VIS_LIGHT_LOW_US);
+AZOS_STATIC_ASSERT((VIS_LIGHT_DAY_US) <= 60000000u, prm_VIS_LIGHT_DAY_US);
+AZOS_STATIC_ASSERT((VIS_SYNC_WAIT_US) <= 100000u, prm_VIS_SYNC_WAIT_US);
 
 #endif /* VIS_PARAMS_H */

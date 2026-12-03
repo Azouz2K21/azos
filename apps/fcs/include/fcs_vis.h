@@ -29,6 +29,7 @@ typedef enum {
     FVS_FLT_IMPLAUSIBLE,  /**< A sensed obstacle refused as implausible. detail: its identity. */
     FVS_FLT_AHEAD,        /**< OBSTACLE AHEAD (latched): a kept obstacle ahead, the flight management avoiding one, or one left out of the map. detail: kept obstacle. */
     FVS_FLT_FULL,         /**< A kept obstacle did not fit in the obstacle map: the flight management holds. detail: obstacles left out. */
+    FVS_FLT_LIDAR,        /**< LIDAR FAIL (latched): no valid voted report of a new picture with the lidar bit for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS. detail: status bits of the last voted report. */
     FVS_FLT_COUNT
 } fcs_vis_flt_t;
 
@@ -126,7 +127,10 @@ enum {
     FVS_TLM_SEEN = 1u,                    /**< A valid voted report has been seen (the unit is fitted). */
     FVS_TLM_FAIL = FVS_TLM_SEEN << 1u,    /**< VISION FAIL. */
     FVS_TLM_AHEAD = FVS_TLM_FAIL << 1u,   /**< OBSTACLE AHEAD. */
-    FVS_TLM_VALID = FVS_TLM_AHEAD << 1u   /**< The last voted report was valid. */
+    FVS_TLM_VALID = FVS_TLM_AHEAD << 1u,  /**< The last voted report was valid. */
+    FVS_TLM_CAMS = FVS_TLM_VALID << 1u,   /**< The last voted report had both camera bits and the alignment bit: the cameras are available. */
+    FVS_TLM_LIDAR = FVS_TLM_CAMS << 1u,   /**< It had the lidar bit: the lidar is available. */
+    FVS_TLM_LFAIL = FVS_TLM_LIDAR << 1u   /**< LIDAR FAIL. */
 };
 
 /** Vision part of the lane telemetry. */
@@ -167,6 +171,9 @@ typedef struct {
     azos_u16 talk;              /**< Steps since the first voted report (saturates). */
     azos_u16 invalid;           /**< Steps since the last valid voted report of a new picture (saturates). */
     fcs_vis_latch_t fail_l;     /**< VISION FAIL. */
+    azos_bool lid_seen;         /**< A valid voted report with the lidar bit has been seen. */
+    azos_u16 lid_invalid;       /**< Steps since the last valid voted report of a new picture with the lidar bit (saturates). */
+    fcs_vis_latch_t lid_l;      /**< LIDAR FAIL. */
     fcs_vis_latch_t link_l;     /**< VIS LINK. */
     fcs_vis_latch_t vote_l;     /**< VIS VOTE. */
     azos_u16 impl_hold;         /**< Steps the implausible fault stays. */

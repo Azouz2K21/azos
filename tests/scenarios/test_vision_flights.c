@@ -114,22 +114,31 @@ static void s_hover_block(void)
 }
 
 /**
- * @verifies HLR-VIS-011 HLR-VIS-013 HLR-VIS-041 HLR-VIS-005
+ * @verifies HLR-VIS-011 HLR-VIS-013 HLR-VIS-041 HLR-VIS-005 HLR-VIS-051 HLR-VIS-058
  * A frozen left camera: within 0.5 s the CAM_FROZEN fault is held and the reports lose the left
- * camera's bit and VALID; when the failure is removed they come back within 1 s. A camera that
- * gives no picture: CAM_LOST after VIS_CAM_TIMEOUT_US, and the reports are not valid.
+ * camera's bit; the lidar keeps them valid (its bit set); when the failure is removed the camera's
+ * bit comes back within 1 s. With the lidar switched off (LID_LOST, no lidar bit), a camera that
+ * gives no picture: CAM_LOST after VIS_CAM_TIMEOUT_US, and the reports are not valid; valid again
+ * within 1 s of the camera's return.
  */
 static void s_camera_failures(void)
 {
     hover_on();
+    UT_ASSERT((status_now() & HAL_VIS_ST_LIDAR) != 0u);
     UT_ASSERT(sim_command(&W, "cam fault left freeze"));
     run(0.5);
     UT_ASSERT(vis_fault(VIS_FLT_CAM_FROZEN));
-    UT_EQ(status_now() & (HAL_VIS_ST_CAM_L | HAL_VIS_ST_VALID), 0u);
+    UT_EQ(status_now() & HAL_VIS_ST_CAM_L, 0u);
+    UT_EQ(status_now() & (HAL_VIS_ST_VALID | HAL_VIS_ST_LIDAR), HAL_VIS_ST_VALID | HAL_VIS_ST_LIDAR);
     UT_ASSERT((status_now() & HAL_VIS_ST_CAM_R) != 0u);
     UT_ASSERT(sim_command(&W, "cam fault left none"));
     run(1.0);
     UT_ASSERT(!vis_fault(VIS_FLT_CAM_FROZEN));
+    UT_ASSERT((status_now() & HAL_VIS_ST_CAM_L) != 0u);
+    UT_ASSERT(sim_command(&W, "lidar off"));
+    run(0.5);
+    UT_ASSERT(vis_fault(VIS_FLT_LID_LOST));
+    UT_EQ(status_now() & HAL_VIS_ST_LIDAR, 0u);
     UT_ASSERT((status_now() & HAL_VIS_ST_VALID) != 0u);
     UT_ASSERT(sim_command(&W, "cam fault right fail"));
     run(0.5);
@@ -142,10 +151,11 @@ static void s_camera_failures(void)
 }
 
 /**
- * @verifies HLR-VIS-004 HLR-VIS-012 HLR-VIS-041
+ * @verifies HLR-VIS-004 HLR-VIS-012 HLR-VIS-041 HLR-VIS-058
  * One navigation source failed: the other is used, the NAV_SOURCE fault is held and the reports
- * stay valid. The two sources 10 deg apart in heading: NAV_DISAGREE, no navigation bit, not valid.
- * A camera turned on its mounting: ALIGN, not valid.
+ * stay valid. The two sources 10 deg apart in heading: NAV_DISAGREE, no navigation bit, not valid
+ * (the lidar does not help without navigation). A camera turned on its mounting: ALIGN, still
+ * valid by the lidar; not valid once the lidar is switched off.
  */
 static void s_nav_and_alignment(void)
 {
@@ -165,6 +175,9 @@ static void s_nav_and_alignment(void)
     UT_ASSERT(sim_command(&W, "cam fault right shift"));
     run(1.0);
     UT_ASSERT(vis_fault(VIS_FLT_ALIGN));
+    UT_EQ(status_now() & (HAL_VIS_ST_ALIGN | HAL_VIS_ST_VALID | HAL_VIS_ST_LIDAR), HAL_VIS_ST_VALID | HAL_VIS_ST_LIDAR);
+    UT_ASSERT(sim_command(&W, "lidar off"));
+    run(0.5);
     UT_EQ(status_now() & (HAL_VIS_ST_ALIGN | HAL_VIS_ST_VALID), 0u);
     UT_ASSERT(sim_command(&W, "cam fault right none"));
     run(1.0);

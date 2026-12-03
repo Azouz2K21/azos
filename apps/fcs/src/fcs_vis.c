@@ -25,6 +25,9 @@
 #include "fcs_ser.h"
 #include "fcs_util_params.h"
 #include "fcs_vis.h"
+
+/** Status bits that together make the cameras available (the telemetry's FVS_TLM_CAMS). */
+#define FVS_ST_CAMS ((azos_u8)((azos_u32)HAL_VIS_ST_CAM_L | (azos_u32)HAL_VIS_ST_CAM_R | (azos_u32)HAL_VIS_ST_ALIGN))
 #include "vis_icd.h"
 
 AZOS_STATIC_ASSERT(FVS_MSG_BYTES <= HAL_CCDL_MAX, vision_message_fits);
@@ -127,6 +130,7 @@ void fcs_vis_init(fcs_vis_t *v)
 {
     (void)memset(v, 0, sizeof(*v));
     v->fail_l.t_state = AZOS_U16_MAX;
+    v->lid_l.t_state = AZOS_U16_MAX;
     v->link_l.t_state = AZOS_U16_MAX;
     v->vote_l.t_state = AZOS_U16_MAX;
     v->ahead_l.t_state = AZOS_U16_MAX;
@@ -1133,17 +1137,22 @@ static void ahead_check(fcs_vis_t *v, const fcs_vis_nav_t *nav)
  *      that time has stayed below FVS_FAIL_OK_MS for FVS_FAIL_CLEAR_MS; on at least
  *      FVS_FAIL_MIN_ON_MS and off at least FVS_FAIL_MIN_OFF_MS. The kept obstacles are not
  *      changed by it.
+ * @llr LLR-FCS-FVS-047 FVS_FLT_LIDAR, with the last voted status, shall follow a latch (latch_step)
+ *      as FVS_FLT_FAIL's (the same times), counting the time since the last valid voted report of
+ *      a new picture with the lidar bit (HAL_VIS_ST_LIDAR), the lidar taken as seen with the first
+ *      such report.
  * @llr LLR-FCS-FVS-033 Kept obstacles whose centre is farther than FVS_KEEP_M from the aircraft
  *      (valid position) shall be forgotten (drop_box), and FVS_FLT_IMPLAUSIBLE held while its time
  *      runs; the way shall be recorded (way_step); the step shall end with the check of obstacles
  *      ahead (ahead_check), and the kept obstacle given in the telemetry shall move to the next
  *      one every FVS_TLM_HOLD_MS.
- * @trace HLR-FCS-301, HLR-FCS-302, HLR-FCS-303, HLR-FCS-308, HLR-FCS-310, HLR-FCS-311
+ * @trace HLR-FCS-301, HLR-FCS-302, HLR-FCS-303, HLR-FCS-308, HLR-FCS-310, HLR-FCS-311, HLR-FCS-361
  */
 void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
 {
     const fcs_vis_msg_t *m = vote(v, lane);
     azos_bool valid = AZOS_FALSE;
+    azos_bool lid_valid = AZOS_FALSE;
     azos_u8 i;
     if (v->talked) {
         inc(&v->talk);
@@ -1157,6 +1166,7 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
             v->seen = AZOS_TRUE;
             if (m->pic != v->v_pic) {
                 valid = AZOS_TRUE;
+                lid_valid = (m->status & (azos_u8)HAL_VIS_ST_LIDAR) != 0u;
                 v->v_pic = m->pic;
                 sense(v, m, nav);
             }
@@ -1172,6 +1182,18 @@ void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav)
                v->invalid < (azos_u16)FMS_STEPS(FVS_FAIL_OK_MS), (azos_u16)FMS_STEPS(FVS_FAIL_CLEAR_MS),
                (azos_u16)FMS_STEPS(FVS_FAIL_MIN_ON_MS), (azos_u16)FMS_STEPS(FVS_FAIL_MIN_OFF_MS));
     fault(v, FVS_FLT_FAIL, v->v_status, v->fail_l.on != 0u);
+    if (lid_valid) {
+        v->lid_seen = AZOS_TRUE;
+        v->lid_invalid = 0u;
+    } else {
+        inc(&v->lid_invalid);
+    }
+    latch_step(&v->lid_l,
+               (v->lid_seen || (v->talk >= (azos_u16)FMS_STEPS(FVS_START_MS))) &&
+                   (v->lid_invalid >= (azos_u16)FMS_STEPS(FVS_FAIL_MS)),
+               v->lid_invalid < (azos_u16)FMS_STEPS(FVS_FAIL_OK_MS), (azos_u16)FMS_STEPS(FVS_FAIL_CLEAR_MS),
+               (azos_u16)FMS_STEPS(FVS_FAIL_MIN_ON_MS), (azos_u16)FMS_STEPS(FVS_FAIL_MIN_OFF_MS));
+    fault(v, FVS_FLT_LIDAR, v->v_status, v->lid_l.on != 0u);
     i = 0u;
     while (nav->pos_ok && (i < v->set.n)) {
         if (box_dist(&v->set.box[i], nav) > FVS_KEEP_M) {
@@ -1219,9 +1241,10 @@ void fcs_vis_alert(fcs_vis_t *v, azos_bool fms_avoiding, azos_u8 left_out)
  *
  * @llr LLR-FCS-FVS-035 fcs_vis_tlm shall give the number of kept obstacles and of identities
  *      followed, the flags (seen, VISION FAIL, OBSTACLE AHEAD, the last new voted report had the
- *      VALID status bit) and the
+ *      VALID status bit; it had both camera bits and the alignment bit; it had the lidar bit;
+ *      LIDAR FAIL) and the
  *      kept obstacle of the telemetry index with that index (LLR-FCS-FVS-033).
- * @trace HLR-FCS-309
+ * @trace HLR-FCS-309, HLR-FCS-362
  */
 void fcs_vis_tlm(const fcs_vis_t *v, fcs_vis_tlm_t *t)
 {
@@ -1238,7 +1261,10 @@ void fcs_vis_tlm(const fcs_vis_t *v, fcs_vis_tlm_t *t)
     t->flags = (azos_u8)((v->seen ? FVS_TLM_SEEN : 0u) |
                          (((v->flt.active & ((azos_u32)1u << (azos_u32)FVS_FLT_FAIL)) != 0u) ? FVS_TLM_FAIL : 0u) |
                          (((v->flt.active & ((azos_u32)1u << (azos_u32)FVS_FLT_AHEAD)) != 0u) ? FVS_TLM_AHEAD : 0u) |
-                         ((v->voted && ((v->v_status & (azos_u8)HAL_VIS_ST_VALID) != 0u)) ? FVS_TLM_VALID : 0u));
+                         ((v->voted && ((v->v_status & (azos_u8)HAL_VIS_ST_VALID) != 0u)) ? FVS_TLM_VALID : 0u) |
+                         ((v->voted && ((v->v_status & FVS_ST_CAMS) == FVS_ST_CAMS)) ? FVS_TLM_CAMS : 0u) |
+                         ((v->voted && ((v->v_status & (azos_u8)HAL_VIS_ST_LIDAR) != 0u)) ? FVS_TLM_LIDAR : 0u) |
+                         (((v->flt.active & ((azos_u32)1u << (azos_u32)FVS_FLT_LIDAR)) != 0u) ? FVS_TLM_LFAIL : 0u));
     t->idx = v->tlm_idx;
     if (v->tlm_idx < v->set.n) {
         t->box = v->set.box[v->tlm_idx];

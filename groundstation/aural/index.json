@@ -460,6 +460,12 @@
    "text": "MON FAIL",
    "level": "caution",
    "words": "mon fail"
+  },
+  {
+   "clip": "lidar-fail",
+   "text": "LIDAR FAIL",
+   "level": "caution",
+   "words": "lidar fail"
   }
  ]
 }

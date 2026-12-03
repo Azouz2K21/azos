@@ -204,7 +204,7 @@ first (the bit pattern split in two).
 | 13 System | 0 | 4 Aural alert | 0 none, 1 warning, 2 caution | 1: alert serial (a new one is a new alert to play), 2: CAS message number, 3: 1 while a warning is unacknowledged, 4: 1 when the IG is the player (unsigned integers) |
 | 13 System | 0 | 5 Menu input | 1 | presses of the controller, counted since the start (unsigned integers): 1 menu (OPTIONS [Menu], and `ig menu`), 2 up, 3 down, 4 select (cross [A]), 5 back (circle [B]), 6: left (low 16 bits) and right (high 16 bits) |
 | 13 System | 0 | 6 Aural text | 1 | the alert's CAS text, 4 ASCII characters a word, the first in the high byte, ending at a zero (at most 24) |
-| 0 Entity | obstacle entity 1000 + k | 20 Obstacle shape (with its entity) | shape: 0 block, 1 cylinder, 2 wall, 3 a channel's roof | 1: half length m (a cylinder's radius), 2: half width m, 3: height m from the entity's altitude to the top (floats); 4: flags: bit 0 it stands on the ground, bit 1 hidden from the flight computers; 5: the obstacle's number (bits 0-15) and its channel group (bits 16-31) |
+| 0 Entity | obstacle entity 1000 + k | 20 Obstacle shape (with its entity) | shape: 0 block, 1 cylinder, 2 wall, 3 a channel's roof, 4 wire | 1: half length m (a cylinder's radius), 2: half width m (a wire's radius), 3: height m from the entity's altitude to the top (floats); 4: flags: bit 0 it stands on the ground, bit 1 hidden from the flight computers; 5: the obstacle's number (bits 0-15) and its channel group (bits 16-31) |
 | 13 System | 0 | 9 Obstacle set (`f % 6 == 3`) | 1 | 1: the set's revision (`status.obstacles.rev`), 2: obstacles in the set (slots 0 .. n-1 are used, the rest not), 3: the obstacle of the flight computers' proximity alert (its number, 0: none), 4: the obstacle hit (0: none), 5: flags: bit 0 the destination is marked (unsigned integers) |
 | 13 System | 0 | 8 Pilot aids (`f % 6 == 5`) | 1 | 1: the engaged autopilot modes, the flight computers' bits: 0 ALT, 1 HDG, 2 SPD, 3 NAV, 4 HOVER, 5 AUTO T/O, 6 AUTO LAND, 7 FMS; 2: flags: bit 0 the simulator takes the menu's requests 9-21, bit 1 word 1 is the flight computers' (their telemetry is there), bit 2 the pilot guidance is there (advice and the help card), bit 3 its advice is on, bit 4 the help card is shown, bit 5 the MASTER WARNING lamp is lit (the IG flashes it, 0.7 s period), bit 6 the MASTER CAUTION lamp is lit (unsigned integers) |
 | 1 View | 0 | 1 View mode | 0 cockpit, 1 chase, 2 orbit, 3 tower, 4 free | 1-2: tower eye latitude (double), 3-4: longitude (double), 5: tower eye height m MSL (float), 6: view serial (unsigned integer: each view command of the host, the same view again included, has a new one) |
@@ -669,7 +669,7 @@ by the ground station's 3D view.
 
 **Entities.** Obstacle k of the set (0 to 31, the order of `status.obstacles.list`) is entity
 1000 + k: Entity Control, State 1 Active, no collision detection, no clamping, Entity Type 200 +
-its shape (200 block, 201 cylinder, 202 wall, 203 a channel's roof; a channel's walls are walls),
+its shape (200 block, 201 cylinder, 202 wall, 203 a channel's roof, 204 wire; a channel's walls are walls),
 Latitude and Longitude of its centre, Altitude of its bottom (m above mean sea level, in the IG
 origin's frame as the ownship: `ig origin` moves both), Yaw its heading (true, deg; the long side
 of a block or wall). With it, an entity component Obstacle shape (class 0, component 20, Instance
@@ -677,6 +677,13 @@ ID = the entity) gives the sizes, whether it stands on the ground (its bottom le
 the simulator's ground there) and its number. The destination is entity 1100, Entity Type 210,
 Ground/Ocean Clamp 1 (non-conformal: on the IG's terrain), at the last waypoint of the uploaded
 route when that is a landing, as the obstacle scenarios have it (`status.obstacles.dest`).
+
+**Wires.** A wire (power line, cable: [obstacles.md](../design/obstacles.md), TE-OBS-017) is sent
+as the other obstacles: Entity Type 204, shape 4, its half length along the span, its radius as
+the half width (OBS_WIRE_DIA_M / 2, 12.5 mm by default), the height from its bottom (the top less
+the diameter) to its top, usually not grounded and hidden from the flight computers. **Open:** the
+Unreal image generator does not draw shape 4 yet (it ignores an unknown shape); the simulator's
+camera pictures and lidar scans do draw it ([night-sensing.md](../design/night-sensing.md)).
 
 **Kept in step.** The simulator sends one slot in every frame (the 32 obstacle slots and the
 destination: all within 0.55 s), and every slot at once, as the frames have room, when the set's

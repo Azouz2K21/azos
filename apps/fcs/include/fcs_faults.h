@@ -346,7 +346,14 @@ typedef enum {
      * A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover.
      * Detail: sensed obstacles left out.
      */
-    FLT_VIS_FULL = 286
+    FLT_VIS_FULL = 286,
+    /**
+     * No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been
+     * seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off
+     * or sees too short in the weather. Detail: status bits of the last report voted
+     * (HAL_VIS_ST_*).
+     */
+    FLT_VIS_LIDAR = 390
 } fcs_fault_t;
 
 /**
@@ -623,7 +630,11 @@ typedef azos_u16 fcs_fault_code_t;
       "(and for 3 s after)")                                                                       \
     X(FLT_VIS_FULL, 286u, AZOS_SEV_CAUTION,                                                        \
       "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a "      \
-      "hover")
+      "hover")                                                                                     \
+    X(FLT_VIS_LIDAR, 390u, AZOS_SEV_CAUTION,                                                       \
+      "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one "      \
+      "has been seen or 10 s after the unit's first report: the obstacle lidar is lost, "          \
+      "failed, switched off or sees too short in the weather")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -802,6 +813,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_VOTE, 283u, "VISION VOTE")                                                           \
     X(FLT_VIS_IMPLAUSIBLE, 284u, "VISION IMPLAUSIBLE")                                             \
     X(FLT_VIS_AHEAD, 285u, "OBSTACLE AHEAD")                                                       \
-    X(FLT_VIS_FULL, 286u, "VISION MAP FULL")
+    X(FLT_VIS_FULL, 286u, "VISION MAP FULL")                                                       \
+    X(FLT_VIS_LIDAR, 390u, "LIDAR FAIL")
 
 #endif /* FCS_FAULTS_H */

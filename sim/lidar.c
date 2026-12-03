@@ -384,7 +384,8 @@ static bool sun_in(const lid_scene_t *sc, const double d[AX_N])
  * and the sub-rays within LID_RES_M of it, then the nearest of the others with the rest), every
  * wire in it, and with a chance of LID_RAIN_P times the rain a rain drop between LID_RAIN_NEAR_M
  * and LID_RAIN_FAR_M. From the nearest surface on, each covers what it covers of what the nearer
- * ones leave (the ground all that is left; a drop hides nothing); a surface nearer than
+ * ones leave (the ground all that is left; a drop hides nothing, and a drop behind surfaces that
+ * leave nothing of the beam gives no echo); a surface nearer than
  * LID_RANGE_MIN_M or whose return is below the threshold (echo_db) gives no echo. In a beam that
  * looks at the sun (sun_in) only a surface that fills the beam in front of it gives an echo. The
  * first echo is the nearest given, the last the farthest. It returns the ground's range for the
@@ -496,7 +497,7 @@ static double beam_draw(sim_lidar_t *l, const world_t *w, int row, int col, doub
         }
     }
     for (i = 0; i < n; i++) {
-        const double f = (s[i].kind == LK_RAIN) ? s[i].f : ((s[i].f < left) ? s[i].f : left);
+        const double f = (s[i].kind == LK_RAIN) ? ((left > 0.0) ? s[i].f : 0.0) : ((s[i].f < left) ? s[i].f : left);
         const bool fills = (s[i].kind != LK_RAIN) && (f >= 1.0);
         db[i] = (f > 0.0 && s[i].r >= LID_RANGE_MIN_M && (fills || !glare)) ? echo_db(sc, &s[i], f) : -LID_SAT_DB;
         if (s[i].kind != LK_RAIN) left -= f;

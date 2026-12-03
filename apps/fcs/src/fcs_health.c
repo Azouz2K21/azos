@@ -429,13 +429,14 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
  *
  * @llr LLR-FCS-HLT-205 vis_faults shall set or clear each fault of the vision use (FLT_VIS_*) from
  *      the matching bit of the vision fault word in the FCS status, with its detail.
- * @trace HLR-FCS-300, HLR-FCS-301, HLR-FCS-302, HLR-FCS-304, HLR-FCS-307, HLR-FCS-308
+ * @trace HLR-FCS-300, HLR-FCS-301, HLR-FCS-302, HLR-FCS-304, HLR-FCS-307, HLR-FCS-308, HLR-FCS-361
  */
 static void vis_faults(fcs_p2_t *p2, const fcs_vis_faults_t *m)
 {
     const azos_u8 *d = m->detail;
     azos_u32 a = m->active;
     FCS_FAULT_IF(p2, FLT_VIS_FAIL, d[FVS_FLT_FAIL], (a & (1u << FVS_FLT_FAIL)) != 0u);
+    FCS_FAULT_IF(p2, FLT_VIS_LIDAR, d[FVS_FLT_LIDAR], (a & (1u << FVS_FLT_LIDAR)) != 0u);
     FCS_FAULT_IF(p2, FLT_VIS_LINK, d[FVS_FLT_LINK], (a & (1u << FVS_FLT_LINK)) != 0u);
     FCS_FAULT_IF(p2, FLT_VIS_REPORT, d[FVS_FLT_REPORT], (a & (1u << FVS_FLT_REPORT)) != 0u);
     FCS_FAULT_IF(p2, FLT_VIS_VOTE, d[FVS_FLT_VOTE], (a & (1u << FVS_FLT_VOTE)) != 0u);
@@ -754,8 +755,8 @@ static azos_bool eng_starting(azos_u8 st)
  * @llr LLR-FCS-CAS-840 MON TRIP shall be on while FLT_MON_TRIP is active and MON FAIL while
  *      FLT_MON_FAIL is active.
  * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD is active (its latch
- *      already covers an obstacle left out of the map, FLT_VIS_FULL), and VISION FAIL while
- *      FLT_VIS_FAIL is.
+ *      already covers an obstacle left out of the map, FLT_VIS_FULL), VISION FAIL while
+ *      FLT_VIS_FAIL is, and LIDAR FAIL while FLT_VIS_LIDAR is.
  * @llr LLR-FCS-CAS-802 FCC POWER shall be on while FLT_POWER_LOW, FLT_PWR_SHUTDOWN or
  *      FLT_PWR_LANE_AWAY is active; the electrical power system alerts shall be set by
  *      fcs_elec_cas.
@@ -766,7 +767,8 @@ static azos_bool eng_starting(azos_u8 st)
  *      OUT shall not be shown while the flight computers command the engines to idle.
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
- *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331
+ *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331,
+ *        HLR-FCS-361
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -858,6 +860,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_MON_FAIL] = fault_active(p2, FLT_MON_FAIL, FCS_DETAIL_ANY);
     cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY);
     cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
+    cond[CAS_LIDAR_FAIL] = fault_active(p2, FLT_VIS_LIDAR, FCS_DETAIL_ANY);
 }
 
 /**

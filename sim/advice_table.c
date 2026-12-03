@@ -872,6 +872,9 @@ static const advice_cause_t k_cause_90[] = { /* MON FAIL */
 static const advice_fault_ref_t k_fault_90[] = { /* MON FAIL */
     { (uint16_t)FLT_MON_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
+static const advice_fault_ref_t k_fault_91[] = { /* LIDAR FAIL */
+    { (uint16_t)FLT_VIS_LIDAR, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1329,4 +1332,9 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Carry on: the flight computers fly the aircraft.", "Land as soon as practicable: a wrong command common to the lanes is not caught." }, 2u,
       "AZOS design: HLR-MON-014 (fail passive), HLR-FCS-331, HLT_PERSIST_MON (1 s); docs/design/lane-monitor.md; EHEST leaflet HE 11: land as soon as practicable",
       k_cause_90, 1u, k_fault_90, 1u, NULL, 0u, NULL, 0u },
+    { "LIDAR FAIL", /* 91, caution */
+      "The obstacle lidar has given no usable report for 1 s: failed, switched off, or limited by weather.",
+      { "In daylight carry on: the cameras still look, but wires are seen later.", "At night, or with VISION FAIL also on: keep clear of anything not on the map by eye.", "Climb above known obstacles; land as soon as practicable if you must fly low." }, 3u,
+      "AZOS design: HLR-FCS-361, FVS_FAIL_MS; docs/design/night-sensing.md; EHEST leaflet HE 11: land as soon as practicable",
+      NULL, 0u, k_fault_91, 1u, NULL, 0u, NULL, 0u },
 };

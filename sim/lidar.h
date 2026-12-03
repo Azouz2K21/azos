@@ -70,7 +70,7 @@ typedef struct {
     uint32_t phase;                   /**< Steps since its sync. */
     int col;                          /**< Next column to draw. */
     lid_scene_t scene;                /**< Its latched scene. */
-    hal_vis_beam_t beam[2][LID_ROWS * LID_COLS]; /**< Delivered scan and scan in work. */
+    hal_vis_beam_t beam[2][LID_ROWS * LID_COLS]; /**< Delivered scan and scan in work. */ /* rules: allow MAGIC -- double buffer */
     uint8_t cur;                      /**< Index of the delivered scan. */
     uint32_t seq;                     /**< Scans taken since power-on. */
     uint64_t t_us;                    /**< Sync of the scan in work, simulation time, us. */

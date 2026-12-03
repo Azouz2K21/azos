@@ -129,6 +129,14 @@ static void picture(uint8_t id, float n, float e, float hl, float hw, float top)
     steps(4);
 }
 
+/** A new picture with these status bits and no obstacle, 100 ms after the last (4 steps). */
+static void status_pic(uint8_t status)
+{
+    rep_begin(status, 100u);
+    rep_send();
+    steps(4);
+}
+
 static bool flt(fcs_vis_flt_t f)
 {
     return (g_v.flt.active & (1u << f)) != 0u;
@@ -784,6 +792,82 @@ static void t_fvs_fail(void)
     UT_EQ(g_v.flt.active, 0u);
 }
 
+/* ---- LIDAR FAIL ------------------------------------------------------------------------------- */
+
+/* @verifies HLR-FCS-361 HLR-FCS-362 LLR-FCS-FVS-047 LLR-FCS-FVS-035 */
+static void t_fvs_lidar_fail(void)
+{
+    const uint8_t both = (uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R | HAL_VIS_ST_ALIGN | HAL_VIS_ST_LIDAR);
+    const uint8_t cams = (uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R | HAL_VIS_ST_ALIGN);
+    const uint8_t lidar = (uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_LIDAR);
+    fcs_vis_tlm_t t;
+    uint32_t frozen;
+    int k;
+    reset();
+    steps(2);
+    for (k = 0; k < 20; k++) status_pic(both);
+    UT_ASSERT(g_v.lid_seen);
+    UT_EQ(g_v.flt.active, 0u);
+    /* the lidar lost, the cameras on: LIDAR FAIL after FVS_FAIL_MS, VISION FAIL not */
+    for (k = 0; k < (int)(FVS_FAIL_MS / FVS_PIC_MS); k++) {
+        UT_ASSERT(!flt(FVS_FLT_LIDAR));
+        status_pic(cams);
+    }
+    UT_ASSERT(flt(FVS_FLT_LIDAR));
+    UT_ASSERT(!flt(FVS_FLT_FAIL));
+    UT_EQ(g_v.flt.detail[FVS_FLT_LIDAR], cams);
+    fcs_vis_tlm(&g_v, &t);
+    UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_VALID | FVS_TLM_CAMS | FVS_TLM_LFAIL);
+    /* back: LIDAR FAIL ends after FVS_FAIL_MIN_ON_MS from its start (longer than FVS_FAIL_CLEAR_MS) */
+    UT_ASSERT(FVS_FAIL_MIN_ON_MS > FVS_FAIL_CLEAR_MS);
+    for (k = 0; k < (int)(FVS_FAIL_MIN_ON_MS / FVS_PIC_MS) - 4; k++) {
+        status_pic(both);
+        UT_ASSERT(flt(FVS_FLT_LIDAR));
+    }
+    for (k = 0; k < 4; k++) status_pic(both);
+    UT_ASSERT(!flt(FVS_FLT_LIDAR));
+    /* the lidar alone (night): neither alert; the telemetry says lidar, not cameras */
+    for (k = 0; k < (int)(FVS_FAIL_MIN_OFF_MS / FVS_PIC_MS) * 3; k++) status_pic(lidar);
+    UT_EQ(g_v.flt.active, 0u);
+    fcs_vis_tlm(&g_v, &t);
+    UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_VALID | FVS_TLM_LIDAR);
+    /* both lost: both alerts */
+    for (k = 0; k < (int)(FVS_FAIL_MIN_OFF_MS / FVS_PIC_MS) + 1; k++) status_pic(0u);
+    UT_ASSERT(flt(FVS_FLT_LIDAR));
+    UT_ASSERT(flt(FVS_FLT_FAIL));
+    fcs_vis_tlm(&g_v, &t);
+    UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_FAIL | FVS_TLM_LFAIL);
+    /* stale data: one picture again and again with the lidar bit: LIDAR FAIL stays */
+    for (k = 0; k < (int)(FVS_FAIL_MIN_ON_MS / FVS_PIC_MS) + 1; k++) status_pic(both);
+    UT_ASSERT(!flt(FVS_FLT_LIDAR));
+    frozen = g_pic;
+    for (k = 0; k < (int)FMS_STEPS(FVS_FAIL_MIN_OFF_MS) + 1; k++) {
+        rep_begin(both, 25u);
+        g_rep.seq = frozen;
+        rep_send();
+        step();
+    }
+    UT_ASSERT(flt(FVS_FLT_LIDAR));
+    /* a unit without a lidar from its first report: LIDAR FAIL once it has talked FVS_START_MS */
+    reset();
+    for (k = 0; k < (int)FMS_STEPS(FVS_START_MS); k++) {
+        if ((k % 4) == 0) {
+            rep_begin(cams, 100u);
+            rep_send();
+        }
+        step();
+        UT_ASSERT(!flt(FVS_FLT_LIDAR));
+    }
+    steps(2);
+    UT_ASSERT(flt(FVS_FLT_LIDAR));
+    UT_ASSERT(!flt(FVS_FLT_FAIL));
+    UT_ASSERT(!g_v.lid_seen);
+    /* no unit: never */
+    reset();
+    steps((int)FMS_STEPS(FVS_START_MS) * 2);
+    UT_EQ(g_v.flt.active, 0u);
+}
+
 /* ---- OBSTACLE AHEAD, telemetry ---------------------------------------------------------------- */
 
 /* @verifies HLR-FCS-307 HLR-FCS-311 LLR-FCS-FVS-029 LLR-FCS-FVS-030 LLR-FCS-FVS-034 LLR-FCS-FVS-045 */
@@ -1008,7 +1092,7 @@ static void t_fvs_toggle(void)
     UT_ASSERT(!flt(FVS_FLT_AHEAD));
 }
 
-/* @verifies HLR-FCS-309 LLR-FCS-FVS-035 LLR-FCS-FVS-033 */
+/* @verifies HLR-FCS-309 HLR-FCS-362 LLR-FCS-FVS-035 LLR-FCS-FVS-033 */
 static void t_fvs_tlm(void)
 {
     fcs_vis_tlm_t t;
@@ -1020,6 +1104,16 @@ static void t_fvs_tlm(void)
     fcs_vis_tlm(&g_v, &t);
     UT_EQ(t.n, 2u);
     UT_EQ(t.tracks, 2u);
+    UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_VALID);
+    /* the sensors the last report says are available */
+    status_pic((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R | HAL_VIS_ST_ALIGN | HAL_VIS_ST_LIDAR));
+    fcs_vis_tlm(&g_v, &t);
+    UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_VALID | FVS_TLM_CAMS | FVS_TLM_LIDAR);
+    status_pic((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_LIDAR));
+    fcs_vis_tlm(&g_v, &t);
+    UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_VALID | FVS_TLM_LIDAR);
+    status_pic((uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R));
+    fcs_vis_tlm(&g_v, &t);
     UT_EQ(t.flags, FVS_TLM_SEEN | FVS_TLM_VALID);
     /* each kept obstacle in turn, FVS_TLM_HOLD_MS each */
     for (k = 0; k < 4; k++) {
@@ -1053,6 +1147,7 @@ void suite_fcs_vis(void)
         { "sensed obstacles: a first sighting much nearer than expected", t_fvs_close },
         { "sensed obstacles: full set, forgotten far behind", t_fvs_full_far },
         { "sensed obstacles: VISION FAIL keeps what is kept", t_fvs_fail },
+        { "sensed obstacles: LIDAR FAIL", t_fvs_lidar_fail },
         { "sensed obstacles: OBSTACLE AHEAD", t_fvs_ahead },
         { "sensed obstacles: a detection toggling at the thresholds", t_fvs_toggle },
         { "sensed obstacles: telemetry", t_fvs_tlm },

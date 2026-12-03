@@ -206,6 +206,7 @@ export const FAULT_CATALOGUES = Object.freeze({
       284: { name: 'FLT_VIS_IMPLAUSIBLE', sev: 'ADVISORY', text: 'A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)', detail: 'its identity', alert: '', maint: 'VISION IMPLAUSIBLE' },
       285: { name: 'FLT_VIS_AHEAD', sev: 'CAUTION', text: 'A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)', detail: 'kept sensed obstacle', alert: 'OBSTACLE AHEAD', maint: 'OBSTACLE AHEAD' },
       286: { name: 'FLT_VIS_FULL', sev: 'CAUTION', text: 'A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover', detail: 'sensed obstacles left out', alert: 'OBSTACLE AHEAD', maint: 'VISION MAP FULL' },
+      390: { name: 'FLT_VIS_LIDAR', sev: 'CAUTION', text: 'No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been seen or 10 s after the unit\'s first report: the obstacle lidar is lost, failed, switched off or sees too short in the weather', detail: 'status bits of the last report voted (HAL_VIS_ST_*)', alert: 'LIDAR FAIL', maint: 'LIDAR FAIL' },
     }),
   }),
   hal_bus: Object.freeze({
@@ -448,6 +449,13 @@ export const FAULT_CATALOGUES = Object.freeze({
       11: { name: 'VIS_FLT_PACE', sev: 'CAUTION', text: 'Obstacle list not recent', detail: 'Age of the obstacle list, ms (saturated at 65535; 65535 also when there is none)', alert: 'none: the report\'s pace bit is clear (VISION FAIL in the lanes)', maint: 'VIS PACE' },
       12: { name: 'VIS_FLT_LINK', sev: 'CAUTION', text: 'Link to a lane did not take the report', detail: 'Lane: 0 A, 1 B, 2 C', alert: 'none: the lane sees no new report (VISION FAIL in that lane)', maint: 'VIS LINK' },
       13: { name: 'VIS_FLT_ENCODE', sev: 'CAUTION', text: 'Report could not be serialised', detail: 'Obstacle count of the report', alert: 'none: the lanes see no new report (VISION FAIL)', maint: 'VIS REPORT ENCODE' },
+      14: { name: 'VIS_FLT_LID_CALIB', sev: 'CAUTION', text: 'Lidar calibration not read or not accepted', detail: '0: the lidar\'s calibration memory failed its check; 1: the record was read but does not fit the scan (vis_lid_init)', alert: 'LIDAR FAIL in the lanes: the report never has the lidar bit', maint: 'VIS LIDAR CALIBRATION' },
+      15: { name: 'VIS_FLT_LID_LOST', sev: 'CAUTION', text: 'No scan from the obstacle lidar', detail: '1 when a scan had come since the start, 0 when none ever came', alert: 'LIDAR FAIL in the lanes (the report\'s lidar bit is clear); at night also VISION FAIL', maint: 'VIS LIDAR LOST' },
+      16: { name: 'VIS_FLT_LID_FROZEN', sev: 'CAUTION', text: 'Obstacle lidar scan frozen', detail: 'Beams with an echo in the frozen scan', alert: 'LIDAR FAIL in the lanes', maint: 'VIS LIDAR FROZEN' },
+      17: { name: 'VIS_FLT_LID_BLOOM', sev: 'CAUTION', text: 'Obstacle lidar receiver saturated (bloomed)', detail: 'Beams with a saturated echo, percent of the beams with an echo', alert: 'LIDAR FAIL in the lanes', maint: 'VIS LIDAR BLOOM' },
+      18: { name: 'VIS_FLT_LID_BLIND', sev: 'CAUTION', text: 'Obstacle lidar window obscured', detail: 'Beams whose first echo is the window, percent of the scan', alert: 'LIDAR FAIL in the lanes', maint: 'VIS LIDAR WINDOW' },
+      19: { name: 'VIS_FLT_LID_BIT', sev: 'CAUTION', text: 'Obstacle lidar built-in test failed', detail: 'The lidar\'s BIT code', alert: 'LIDAR FAIL in the lanes', maint: 'VIS LIDAR BIT' },
+      20: { name: 'VIS_FLT_LID_REACH', sev: 'ADVISORY', text: 'Obstacle lidar reach short (weather)', detail: 'Reach of the reference wire, m', alert: 'LIDAR FAIL in the lanes (the report\'s lidar bit is clear); at night also VISION FAIL', maint: 'VIS LIDAR REACH' },
     }),
   }),
 });

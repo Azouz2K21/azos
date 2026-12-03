@@ -22,6 +22,7 @@
 #include "obstacles.h"
 #include "phys_params.h"
 #include "scenario.h"
+#include "terrain.h"
 #include "ut.h"
 #include "world.h"
 
@@ -152,19 +153,31 @@ static void engage(void)
     cmd("route engage");
 }
 
+/** The missions flown with the lidar switched off, for the comparison of the day missions with and
+    without it: environment AZOS_VIS_LIDAR=off. */
+static bool lidar_env_off(void)
+{
+    const char *e = getenv("AZOS_VIS_LIDAR");
+    return e != NULL && strcmp(e, "off") == 0;
+}
+
 /** On the ground, heading east, the vision computer on, light and weather of a condition
-    (clear, rain, dusk or dark; the evaluation's: tests/eval/vis_eval.c), an uploaded obstacle
-    (pre: its command, NULL for none), the route loaded. */
+    (clear, rain, dusk or dark, the evaluation's: tests/eval/vis_eval.c; night, 23:00 without a
+    moon; rain_night, the rain at 23:00), an uploaded obstacle (pre: its command, NULL for none),
+    the route loaded. */
 static void setup(const char *cond, const char *pre, const char *route)
 {
     char c[256];
     world_init(&W, "");
     cmd("start ground_run hdg=90");
     cmd("env cloud 1500 0");
-    if (strcmp(cond, "rain") == 0) {
+    if (strcmp(cond, "rain") == 0 || strcmp(cond, "rain_night") == 0) {
         cmd("env cloud 600 0.9");
         cmd("env rain 1");
         cmd("env vis 4000");
+        if (strcmp(cond, "rain_night") == 0) cmd("env time 23");
+    } else if (strcmp(cond, "night") == 0) {
+        cmd("env time 23");
     } else if (strcmp(cond, "dusk") == 0) {
         cmd("env time 19.3");
     } else if (strcmp(cond, "dark") == 0) {
@@ -174,6 +187,7 @@ static void setup(const char *cond, const char *pre, const char *route)
     }
     if (pre != NULL) cmd(pre);
     cmd("vision on");
+    if (lidar_env_off()) cmd("lidar off");
     (void)snprintf(c, sizeof(c), "route load %s", route);
     cmd(c);
     run(6.0); /* the unit starts and the lanes plan */
@@ -504,10 +518,10 @@ static void s_block_dusk(void)
 
 /**
  * @verifies HLR-FCS-308 HLR-FCS-300
- * Too dark (19:36): the pictures fail the vision computer's picture check from the start, so its
- * reports are never valid: VISION FAIL comes on before take-off, 10 s after the unit's first
- * report (FVS_START_MS) plus 1 s; nothing is kept. Pass: VISION FAIL from 10 to 14 s after the
- * unit is switched on.
+ * Too dark (19:36), the lidar switched off: the pictures fail the vision computer's picture check
+ * from the start, so its reports are never valid: VISION FAIL comes on before take-off, 10 s
+ * after the unit's first report (FVS_START_MS) plus 1 s; nothing is kept. Pass: VISION FAIL from
+ * 10 to 14 s after the unit is switched on. (With the lidar on: s_dark_lidar.)
  */
 static void s_too_dark(void)
 {
@@ -517,6 +531,7 @@ static void s_too_dark(void)
     cmd("env cloud 1500 0");
     cmd("env time 19.6");
     cmd("vision on");
+    cmd("lidar off");
     for (t = 0.0; t < 20.0 && on < 0.0; t += 0.1) {
         run(0.1);
         if (has_cas(0, CAS_VISION_FAIL)) on = t + 0.1;
@@ -589,11 +604,12 @@ static void s_late_obstacle(void)
 
 /**
  * @verifies HLR-FCS-308 HLR-FCS-303 HLR-FCS-304
- * The left camera fails in cruise after a hidden block 2.4 km east has been kept, with an
- * uploaded block 300 m south of the route: VISION FAIL comes on; the kept block and the uploaded
- * one stay in every lane's map and the FMS still flies round the kept one. Pass: VISION FAIL
- * within 2 s of the failure; kept and uploaded obstacles in the map the same after it; no
- * collision; clearance from the hidden block at least 20 m; landed within 3 m.
+ * The lidar switched off; the left camera fails in cruise after a hidden block 2.4 km east has
+ * been kept, with an uploaded block 300 m south of the route: VISION FAIL comes on; the kept
+ * block and the uploaded one stay in every lane's map and the FMS still flies round the kept one.
+ * Pass: VISION FAIL within 2 s of the failure; kept and uploaded obstacles in the map the same
+ * after it; no collision; clearance from the hidden block at least 20 m; landed within 3 m. (With
+ * the lidar on: s_camera_fail_lidar.)
  */
 static void s_camera_fail(void)
 {
@@ -604,6 +620,7 @@ static void s_camera_fail(void)
     double t_fail;
     int i;
     setup("clear", "obs add block n=-300 e=1500 len=60 wid=60 height=150", ROUTE_EAST);
+    cmd("lidar off");
     UT_EQ(W.mis.obst_up.n, 1);
     cmd("obs add block n=0 e=2400 len=40 wid=40 height=160 hidden=1");
     engage();
@@ -720,8 +737,9 @@ static void s_rain_descent(void)
     check_reached(&r, 0.0);
 }
 
-/** The close-obstacle mission with the block moved d m along the route (east) and n m north. */
-static void close_real(const char *name, double d, double n)
+/** The close-obstacle mission in a condition, the block moved d m along the route (east) and n m
+    north. */
+static void close_real(const char *name, const char *cond, double d, double n)
 {
     static char cmd[96];
     vact_t act[1];
@@ -731,7 +749,7 @@ static void close_real(const char *name, double d, double n)
     act[0].t = 0.0;
     act[0].at_e = 3685.0 + d;
     act[0].cmd = cmd;
-    setup("clear", NULL, ROUTE_EAST);
+    setup(cond, NULL, ROUTE_EAST);
     engage();
     vrun_reset(&r);
     r.target = true;
@@ -767,7 +785,7 @@ static void s_close_real(void)
 {
     const char *d = getenv("AZOS_CLOSE_D");
     const char *n = getenv("AZOS_CLOSE_N");
-    close_real("an obstacle appearing close ahead on the descent", (d != NULL) ? strtod(d, NULL) : 0.0,
+    close_real("an obstacle appearing close ahead on the descent", "clear", (d != NULL) ? strtod(d, NULL) : 0.0,
                (n != NULL) ? strtod(n, NULL) : 0.0);
 }
 
@@ -780,7 +798,244 @@ static void s_close_real(void)
  */
 static void s_close_nearer(void)
 {
-    close_real("an obstacle appearing close ahead on the descent, 8 m nearer", -8.0, 0.0);
+    close_real("an obstacle appearing close ahead on the descent, 8 m nearer", "clear", -8.0, 0.0);
+}
+
+/* ---- Night: the obstacle lidar (docs/design/night-sensing.md) ------------------------------------ */
+
+/**
+ * @verifies HLR-FCS-302 HLR-FCS-305 HLR-VIS-052 HLR-VIS-057 HLR-VIS-058
+ * The hidden block at night (23:00, no moon): the cameras see nothing, the lidar finds it. Pass: as
+ * in daylight, kept 250 m or more before it.
+ */
+static void s_block_night(void)
+{
+    hidden_block("night", 250.0);
+}
+
+/**
+ * @verifies HLR-FCS-302 HLR-FCS-305 HLR-VIS-053 HLR-VIS-055
+ * The hidden block at night in the rain (cloud at 600 m, 4 km visibility): the lidar's reach is
+ * shorter and its drops are not obstacles. Pass: kept 200 m or more before it, no false obstacle
+ * held the aircraft (no proximity hover).
+ */
+static void s_block_rain_night(void)
+{
+    hidden_block("rain_night", 200.0);
+}
+
+/**
+ * @verifies HLR-FCS-310 HLR-FCS-305 HLR-FCS-306 HLR-VIS-052 HLR-VIS-057
+ * The obstacle appearing close ahead on the descent, at night: the lidar alone. Pass: as in
+ * daylight.
+ */
+static void s_close_night(void)
+{
+    close_real("an obstacle appearing close ahead on the descent, at night", "night", 0.0, 0.0);
+}
+
+/**
+ * @verifies HLR-FCS-308 HLR-FCS-361 HLR-VIS-056 HLR-VIS-058
+ * Too dark for the cameras (19:36) with the lidar on: the reports are valid by the lidar, so
+ * neither VISION FAIL nor LIDAR FAIL comes in 20 s on the pad; the lanes take the unit as seen and
+ * the telemetry says the lidar is used, not the cameras.
+ */
+static void s_dark_lidar(void)
+{
+    double t;
+    bool fail = false;
+    world_init(&W, "");
+    cmd("start ground_run hdg=90");
+    cmd("env cloud 1500 0");
+    cmd("env time 19.6");
+    cmd("vision on");
+    for (t = 0.0; t < 20.0; t += 0.1) {
+        run(0.1);
+        if (has_cas(0, CAS_VISION_FAIL) || has_cas(0, CAS_LIDAR_FAIL)) fail = true;
+    }
+    {
+        const hal_vis_report_t *rp = sim_vision_report(&W, 0u);
+        fcs_vis_tlm_t tl;
+        fcs_vis_tlm(vis(0), &tl);
+        printf("    20 s at 19:36 with the lidar: an alert %s; last status 0x%02x; lane A valid %d, telemetry flags 0x%02x\n",
+               fail ? "came" : "did not come", rp != NULL ? (unsigned)rp->status : 0u, vis(0)->seen ? 1 : 0, (unsigned)tl.flags);
+        UT_ASSERT(!fail);
+        UT_ASSERT(vis(0)->seen);
+        UT_ASSERT(rp != NULL && (rp->status & HAL_VIS_ST_LIDAR) != 0u && (rp->status & HAL_VIS_ST_VALID) != 0u);
+        UT_ASSERT((tl.flags & FVS_TLM_LIDAR) != 0u);
+        UT_EQ(tl.flags & FVS_TLM_CAMS, 0u);
+    }
+}
+
+/**
+ * @verifies HLR-FCS-308 HLR-FCS-303 HLR-VIS-057 HLR-VIS-058
+ * s_camera_fail with the lidar on (daylight): the left camera fails after the hidden block has
+ * been kept; the reports stay valid by the lidar, so VISION FAIL does not come; the kept block
+ * stays and is flown round. Pass: no VISION FAIL or LIDAR FAIL; no collision; clearance at least
+ * 20 m; landed within 3 m.
+ */
+static void s_camera_fail_lidar(void)
+{
+    static const vact_t act[] = { { 0.0, 2150.0, "cam fault left fail" } };
+    vrun_t r;
+    setup("clear", "obs add block n=-300 e=1500 len=60 wid=60 height=150", ROUTE_EAST);
+    cmd("obs add block n=0 e=2400 len=40 wid=40 height=160 hidden=1");
+    engage();
+    vrun_reset(&r);
+    fly(&r, 600.0, act, (int)UT_COUNT(act));
+    report("camera failure, the lidar on", &r);
+    check_reached(&r, 20.0);
+    UT_ASSERT(r.t_act[0] > 0.0);
+    UT_ASSERT(r.fail_t < 0.0);
+    UT_ASSERT(!fault_seen(0, FLT_VIS_LIDAR));
+    UT_ASSERT(r.avoid_t >= 0.0);
+}
+
+/**
+ * @verifies HLR-FCS-308 HLR-FCS-361 HLR-FCS-303 HLR-VIS-054 HLR-VIS-057
+ * At night the lidar fails in cruise after the hidden block 2.4 km east has been kept: with the
+ * cameras blind in the dark, LIDAR FAIL and VISION FAIL both come; the kept block stays and is
+ * flown round. Pass: both within 2 s of the failure; the kept set unchanged by it; no collision;
+ * clearance at least 20 m; landed within 3 m.
+ */
+static void s_lidar_fail_night(void)
+{
+    static const vact_t act[] = { { 0.0, 2150.0, "lidar fault fail" } };
+    vrun_t r;
+    double t_fail, t_lid = -1.0;
+    uint8_t kept;
+    uint32_t crc;
+    setup("night", NULL, ROUTE_EAST);
+    cmd("obs add block n=0 e=2400 len=40 wid=40 height=160 hidden=1");
+    engage();
+    vrun_reset(&r);
+    r.stop_t = 0.0;
+    fly(&r, 200.0, act, (int)UT_COUNT(act));
+    t_fail = r.t_act[0];
+    UT_ASSERT(t_fail > 0.0);
+    kept = vis(0)->set.n;
+    crc = vis(0)->set.crc;
+    UT_ASSERT(kept >= 1u);
+    r.stop_t = -1.0;
+    while (r.t < t_fail + 5.0) {
+        fly(&r, r.t + 0.1, NULL, 0);
+        if (t_lid < 0.0 && has_cas(0, CAS_LIDAR_FAIL)) t_lid = r.t;
+    }
+    printf("    lidar failed at %.1f s: LIDAR FAIL after %.1f s, VISION FAIL after %.1f s; kept %u (set CRC %s)\n", t_fail,
+           t_lid - t_fail, r.fail_t - t_fail, (unsigned)vis(0)->set.n, vis(0)->set.crc == crc ? "the same" : "changed");
+    UT_ASSERT(t_lid >= t_fail && t_lid - t_fail <= 2.0);
+    UT_ASSERT(r.fail_t >= t_fail && r.fail_t - t_fail <= 2.0);
+    UT_EQ(vis(0)->set.n, kept);
+    UT_EQ(vis(0)->set.crc, crc);
+    fly(&r, 600.0, NULL, 0);
+    report("lidar failure at night", &r);
+    check_reached(&r, 20.0);
+}
+
+/** A power line hidden from the flight computers: a 25 mm wire 300 m long across the route
+    2 km east, at the cruise height (100 m), in a condition. Pass: kept at least kept_min m before
+    it; a plan round it; OBSTACLE AHEAD; no collision; clearance at least 15 m; no proximity hover;
+    no false obstacle; landed within 3 m; the lanes agree. */
+static void wire_across(const char *name, const char *cond, double kept_min)
+{
+    vrun_t r;
+    setup(cond, NULL, ROUTE_EAST);
+    cmd("obs add wire n1=-150 e1=2000 n2=150 e2=2000 height=100 hidden=1");
+    engage();
+    vrun_reset(&r);
+    r.target = true;
+    r.tgt_n = 0.0;
+    r.tgt_e = 2000.0;
+    r.tgt_half = 150.0;
+    fly(&r, 600.0, NULL, 0);
+    report(name, &r);
+    printf("    the wire kept at %.0f m (from its nearest point on the route's line: %.0f m)\n", r.tgt_at, r.tgt_at + 150.0);
+    check_reached(&r, 15.0);
+    UT_ASSERT(r.tgt_at + 150.0 >= kept_min);
+    UT_ASSERT(r.avoid_t >= 0.0);
+    UT_ASSERT(r.ahead_t >= 0.0);
+    UT_ASSERT(!r.prox);
+    UT_EQ(r.off_n, 0u);
+}
+
+/**
+ * @verifies HLR-FCS-302 HLR-FCS-305 HLR-VIS-052 HLR-VIS-053 HLR-VIS-055
+ * The power line at night: the lidar alone (its reach for the reference wire about 440 m). Pass:
+ * kept 250 m or more before it, flown round.
+ */
+static void s_wire_night(void)
+{
+    wire_across("a wire across the route, night", "night", 250.0);
+}
+
+/**
+ * @verifies HLR-FCS-302 HLR-FCS-305 HLR-VIS-052 HLR-VIS-055
+ * The power line at noon: both sensors; the cameras do not see a 25 mm wire at these ranges, the
+ * lidar does (its reach about 390 m in daylight). Pass: kept 250 m or more before it, flown round.
+ */
+static void s_wire_day(void)
+{
+    wire_across("a wire across the route, clear noon", "clear", 250.0);
+}
+
+/* Hills made in memory for the hilly route: the field flat to 500 m east, then three ridges
+   across the track 80 m high and 800 m apart (slopes up to 31 %, rising and falling 20 m across
+   the track), flat again from 2.9 km east; 50 m spacing, 2 km either side of the track. */
+#define HG_SP 50.0
+#define HG_N0 (-2000.0)
+#define HG_E0 (-1000.0)
+#define HG_NX 141
+#define HG_NY 81
+static float g_hg[HG_NX * HG_NY];
+
+/** The hilly route in a condition, nothing on it, 150 m above the field (50 m above the highest
+    ground). Pass: no false obstacle kept; no OBSTACLE AHEAD, no VISION FAIL, no plan round
+    anything; landed within 3 m. */
+static void hilly(const char *name, const char *cond)
+{
+    vrun_t r;
+    int i, j;
+    for (j = 0; j < HG_NY; j++) {
+        for (i = 0; i < HG_NX; i++) {
+            const double e = HG_E0 + i * HG_SP, n = HG_N0 + j * HG_SP;
+            double h = 0.0;
+            if (e > 500.0 && e < 2900.0) {
+                h = 40.0 * (1.0 - cos(2.0 * 3.14159265358979323846 * (e - 500.0) / 800.0)) +
+                    10.0 * (1.0 + sin(2.0 * 3.14159265358979323846 * n / 700.0)) * sin(3.14159265358979323846 * (e - 500.0) / 2400.0);
+            }
+            g_hg[j * HG_NX + i] = (float)h;
+        }
+    }
+    setup(cond, NULL, "0,3000,150,30,flyby 0,4500,0,20,land");
+    UT_ASSERT(terrain_set(&W.terrain, HG_NX, HG_NY, HG_SP, HG_N0, HG_E0, g_hg));
+    engage();
+    vrun_reset(&r);
+    fly(&r, 600.0, NULL, 0);
+    report(name, &r);
+    check_reached(&r, 0.0);
+    UT_EQ(r.off_n, 0u);
+    UT_ASSERT(r.ahead_t < 0.0);
+    UT_ASSERT(r.fail_t < 0.0);
+    UT_ASSERT(r.avoid_t < 0.0);
+}
+
+/**
+ * @verifies HLR-VIS-052 HLR-VIS-053 HLR-FCS-302
+ * The hilly route at night: the lidar follows the ground over the ridges and keeps none of it as
+ * an obstacle.
+ */
+static void s_hilly_night(void)
+{
+    hilly("a hilly route at night", "night");
+}
+
+/**
+ * @verifies HLR-VIS-052 HLR-FCS-302
+ * The hilly route at noon, both sensors. Pass: as at night.
+ */
+static void s_hilly_day(void)
+{
+    hilly("a hilly route at noon", "clear");
 }
 
 /**
@@ -847,6 +1102,16 @@ void suite_vision_missions(void)
         { "vision missions: an obstacle appearing close ahead on the descent, believed", s_close_real },
         { "vision missions: an obstacle appearing close ahead on the descent, 8 m nearer", s_close_nearer },
         { "vision missions: a detection and the unit toggling at the thresholds", s_toggle },
+        { "vision missions: a hidden block on the route, night", s_block_night },
+        { "vision missions: a hidden block on the route, rain at night", s_block_rain_night },
+        { "vision missions: an obstacle appearing close ahead on the descent, at night", s_close_night },
+        { "vision missions: too dark for the cameras, the lidar sees", s_dark_lidar },
+        { "vision missions: camera failure in flight, the lidar on", s_camera_fail_lidar },
+        { "vision missions: lidar failure at night", s_lidar_fail_night },
+        { "vision missions: a wire across the route, night", s_wire_night },
+        { "vision missions: a wire across the route, clear noon", s_wire_day },
+        { "vision missions: a hilly route at night", s_hilly_night },
+        { "vision missions: a hilly route at noon", s_hilly_day },
     };
     (void)ut_run("Missions with the vision computer", cases, UT_COUNT(cases));
 }

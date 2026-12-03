@@ -4044,6 +4044,126 @@ the reasons for the level: [vision.md](../design/vision.md).
 - **Allocation:** vision computer, partition REPORT (vis_app)
 - **DAL:** C
 
+### HLR-VIS-050 Lidar calibration
+
+- **Requirement:** At every start of partition SENSE the vision computer shall read the obstacle
+  lidar's calibration record and accept it only when it fits the scan layout (160 x 96 beams, a
+  beam step from 0.1 to 0.5 deg, a positive reference range and reflectance); otherwise it shall
+  record why and work on no scan until the next start.
+- **Rationale:** The beams are placed in the aircraft's axes with the lidar's as-built mounting;
+  a wrong record would put every echo in the wrong place.
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_lidar)
+- **DAL:** C
+
+### HLR-VIS-051 One exposure, both sensors
+
+- **Requirement:** The vision computer shall work on the lidar scan of a frame sync together with
+  the camera pair of the same sync (the same exposure time), the aircraft's fix at that time
+  serving both; a pair whose scan has not come within 30 ms (VIS_SYNC_WAIT_US) shall be worked on
+  alone, and so shall a scan whose pair has not come or whose cameras are lost. When the cameras'
+  part of the work stops (a picture or the alignment check fails, or the cameras are not used),
+  the scan's part shall go on alone.
+- **Rationale:** The two sensors look at the same moment, so their sightings fall in the same map
+  with one fix; a failure of one sensor must not stop the other.
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-052 Lidar ground and obstacle echoes
+
+- **Requirement:** Each echo shall be placed in level axes with the attitude at the exposure and
+  the lidar's as-built mounting. Going up each column of the scan, an echo shall be ground when it
+  is farther than the ground below it and not steeper above it than 35 deg (the first ground of a
+  column: within a 15 % slope of the ground under the aircraft); an echo that is not ground and
+  stands more than 2 m plus 3 % of its range above the column's ground, and a first echo nearer
+  than the beam's last standing so, shall be an obstacle echo. Echoes nearer than 1 m are the
+  lidar's window.
+- **Rationale:** The lidar measures the shape of what is ahead: terrain, even rising, is followed
+  as ground; a face, a mast or a wire stands above it. The first echo catches a wire in front of
+  the ground behind it.
+- **Allocation:** vision computer, partition SENSE (vis_lidar)
+- **DAL:** C
+
+### HLR-VIS-053 Lidar sightings in the map
+
+- **Requirement:** An obstacle echo shall go into the obstacle map only when at least 2 of its 8
+  neighbouring beams (1 beyond 60 m) have an obstacle echo within 2 m plus 1 % of its range; it
+  shall go in as a camera sighting does (HLR-VIS-030), with its top above mean sea level. Map cells
+  shall lose evidence by the seen marks and nearest sightings of both sensors of the exposure.
+  Obstacle echoes left out nearer than 50 m shall be counted.
+- **Rationale:** Rain drops and single noise echoes stand alone; a face, a mast or a wire is seen
+  in neighbouring beams. One map, one confirmation rule and one report for both sensors keep the
+  interface to the lanes (HLR-FCS-300 to HLR-FCS-311) the same.
+- **Allocation:** vision computer, partition SENSE (vis_lidar, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-054 Lidar checks
+
+- **Requirement:** The vision computer shall take the lidar as lost when no new scan has come for
+  300 ms, and check every scan worked on for being frozen (the same echoes as the one before, with
+  at least 64 echoes), bloomed (more than 80 % of the echoes saturated), blind (more than half the
+  beams seeing the window) and its built-in test. The lidar check shall go bad after 2 bad scans
+  and good after 3 good ones (VIS_CHK_BAD_N, VIS_CHK_GOOD_N); each cause shall be recorded. A
+  scan whose own check is not clean, or of a lidar whose check is bad, shall add nothing to the
+  map.
+- **Rationale:** The lidar fails as the cameras do: it stops, freezes, is dazzled or its window is
+  covered. Its own echoes must not make obstacles then.
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_lidar)
+- **DAL:** C
+
+### HLR-VIS-055 Lidar reach in the weather
+
+- **Requirement:** For every new scan the vision computer shall work out the range at which the
+  lidar sees a 25 mm wire of reflectance 0.4, from the extinction and background light the lidar
+  measures and its calibration. The reach shall be short once it has stayed below 200 m for 1 s,
+  and long enough again once it has stayed at least 250 m for 3 s; while it is short the cause
+  shall be recorded.
+- **Rationale:** Fog, rain and cloud shorten what the lidar sees; a wire must be seen far enough
+  ahead to stop before it at the route speed (about 210 m at 30 m/s).
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_lidar)
+- **DAL:** C
+
+### HLR-VIS-056 Light for the cameras
+
+- **Requirement:** The light shall be low for the cameras once their exposure time times gain has
+  stayed at least 120 ms for 1 s, and good again once it has stayed at most 64 ms for 3 s.
+- **Rationale:** At the end of the cameras' automatic exposure the pictures darken and their noise
+  grows until the picture check fails; the hysteresis keeps the choice of sensors from toggling at
+  dusk.
+- **Allocation:** vision computer, partition SENSE (vis_app)
+- **DAL:** C
+
+### HLR-VIS-057 Choice of sensors
+
+- **Requirement:** The pictures of every pair shall be checked (HLR-VIS-011). They shall be matched
+  unless the light is low (HLR-VIS-056) and the lidar is usable (calibrated, not lost, its check
+  good). The lidar's echoes shall go into the map whenever its check is good and the scan's own
+  check is clean, whatever the light.
+- **Rationale:** In daylight both sensors add sightings to one map; at night the stereo matcher
+  would only find noise, so the lidar works alone; without a usable lidar the cameras are tried
+  whatever the light, as before it was fitted.
+- **Allocation:** vision computer, partition SENSE (vis_app, vis_pipe)
+- **DAL:** C
+
+### HLR-VIS-058 Lidar bit and report layout version 2
+
+- **Requirement:** The report status shall have a lidar bit (bit 7) when the lidar is usable and
+  its reach is not short. The valid bit shall be set when the navigation and the pace bits are,
+  and either both camera bits and the alignment bit or the lidar bit. The report layout version
+  shall be 2.
+- **Rationale:** The lanes take the obstacles from the cameras, the lidar or both; the crew is
+  told when the lidar is lost (HLR-FCS-361). A lane built for version 1 refuses a version-2
+  report (HLR-HAL-101) rather than misread the new bit.
+- **Allocation:** vision computer, partitions SENSE and REPORT (vis_app)
+- **DAL:** C
+
+### HLR-VIS-059 Lidar work in time
+
+- **Requirement:** The lidar's part of an exposure shall be done in at most 6 releases, so that an
+  exposure with both sensors needs at most 121 of the 128 releases of a frame period.
+- **Rationale:** The vision computer keeps the camera rate with both sensors (HLR-VIS-002).
+- **Allocation:** vision computer, partition SENSE (vis_pipe)
+- **DAL:** C
+
 
 ## 24 FCS: sensed obstacles (the vision computer's reports in the lanes)
 
@@ -4235,6 +4355,39 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
   never taken back, so the kept set, and with it the plan, changes once for a detection that
   comes and goes.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-360 Report layout version
+
+- **Requirement:** Each lane shall refuse a report whose layout version is not the one it was
+  built for (2: with the lidar bit), recording FLT_VIS_REPORT, as any report failing its checks
+  (HLR-HAL-101).
+- **Rationale:** A version-1 unit never sets the lidar bit and a version-1 lane would not know it;
+  refusing the other version leaves VISION FAIL to tell the crew rather than a misread status.
+- **Allocation:** FCS P0 (fcs_vis.c, vis_icd.c)
+- **DAL:** B
+
+### HLR-FCS-361 LIDAR FAIL
+
+- **Requirement:** The caution LIDAR FAIL, with its aural alert, shall come on when no valid voted
+  report of a new picture with the lidar bit has been used for 1 s, once one has been or once the
+  unit's first report is 10 s old (FLT_VIS_LIDAR, with the last status bits), and end once such
+  reports have come at most 0.3 s apart for 2 s; on at least 5 s, off at least 2 s, as VISION FAIL
+  (HLR-FCS-308, HLR-FCS-311). The kept sensed obstacles shall stay in the map.
+- **Rationale:** The crew must know that the night sensing is gone (lost, failed, switched off or
+  short in the weather): at night the obstacles not on the map are then no longer looked for
+  (VISION FAIL follows); in daylight the cameras still look, but wires are seen later. An
+  aircraft whose unit never reports the lidar gets the caution 10 s after the unit starts.
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
+### HLR-FCS-362 Sensing state for the crew
+
+- **Requirement:** The lane telemetry shall give, from the last voted report, whether the cameras
+  (both camera bits and the alignment bit) and whether the lidar (the lidar bit) are available.
+- **Rationale:** The crew and the ground station see which sensing is working, not only that the
+  obstacle list is valid.
+- **Allocation:** FCS P0 (fcs_vis.c)
 - **DAL:** B
 
 ## 25 Lane monitors (command/monitor pairs)
