@@ -462,6 +462,12 @@
    "words": "mon fail"
   },
   {
+   "clip": "height-invalid",
+   "text": "HEIGHT INVALID",
+   "level": "caution",
+   "words": "height invalid"
+  },
+  {
    "clip": "eng-1-fuel-rev",
    "text": "ENG 1 FUEL REV",
    "level": "caution",

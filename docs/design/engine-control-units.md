@@ -585,9 +585,9 @@ options note (G3 reduced), the verification matrix.
    10.5). First target: `height above ground at Seattle-Tacoma, above the radar range`, +6.1 %
    with the units where the lanes' own engine control never passed the limit. Then the hot and
    high climb (+6.7 %; +7.6 % with the lanes). A lead term in the unit's topping is the proposed
-   fix; the engine supplier is to give a transient rating to judge it against. Gap G15 of the
+   fix; the engine supplier is to give a transient rating to judge it against. Gap G16 of the
    safety verification matrix.
 9. **A step of the lever to full travel in the cruise with the static ports blocked** drives the
    torque 11 to 12 % over its limit with either engine control (`raw faults detected:
    pitot-static`). Not separated yet: the air data fault response or the lever step alone. A
-   finding on the flight control side, not fixed here. Gap G16.
+   finding on the flight control side, not fixed here. Gap G17.

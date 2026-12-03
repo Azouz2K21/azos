@@ -243,6 +243,8 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_IMPLAUSIBLE", (unsigned long)(FLT_VIS_IMPLAUSIBLE), 284ul, 1, "A sensed obstacle was refused as implausible: too far from the aircraft, too small or too large, or its top too far from the ground (held 2 s)", "VISION IMPLAUSIBLE" },
     { "fcs", "FLT_VIS_AHEAD", (unsigned long)(FLT_VIS_AHEAD), 285ul, 2, "A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)", "OBSTACLE AHEAD" },
     { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
+    { "fcs", "FLT_HGT_INVALID", (unsigned long)(FLT_HGT_INVALID), 385ul, 2, "Height above ground declared invalid: no radar altimeter tracks and the height without the radar does not confirm them out of range", "HEIGHT INVALID" },
+    { "fcs", "FLT_RA_NO_TRACK", (unsigned long)(FLT_RA_NO_TRACK), 386ul, 1, "Radar altimeter without a track where the height without the radar is within its range (logged for maintenance; the crew sees HEIGHT INVALID)", "RADALT NO TRACK" },
     { "fcs", "FLT_ECU_FUEL_REV", (unsigned long)(FLT_ECU_FUEL_REV), 400ul, 2, "A fuel metering unit is on its hydromechanical reversion governor: no channel of the engine control unit drives it", "ENG FUEL REV" },
     { "fcs", "FLT_ECU_REV_FAIL", (unsigned long)(FLT_ECU_REV_FAIL), 401ul, 2, "The pre-flight test of a fuel metering unit's reversion failed", "ENG REV FAIL" },
     { "fcs", "FLT_ECU_CHANNEL", (unsigned long)(FLT_ECU_CHANNEL), 402ul, 2, "A channel of an engine control unit is not healthy or not heard: the unit has no standby", "ENG ECU CHANNEL" },
@@ -473,6 +475,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 441u
+#define FAULT_ROWS 443u
 
 #endif /* FAULTS_TABLE_H */

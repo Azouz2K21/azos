@@ -985,6 +985,30 @@ static void t_claw_yaw_off(void)
     UT_NEAR(first[2], first[0], 0.02);
 }
 
+/* Without a height above ground (declared invalid) AUTO LAND is not engaged by its button and an
+ * engaged one is dropped with the AP DISCONNECT annunciation, HOVER staying.
+ * @verifies LLR-FCS-MOD-353 HLR-FCS-353 */
+static void t_autoland_height_invalid(void)
+{
+    airborne(0.0f, 0.0f);
+    L.p0.ap = (uint16_t)AP_HOVER;
+    L.p0.nav.hgt_inv = true;
+    L.p0.v.buttons = HAL_BTN_AUTO_LAND;
+    (void)modes(0.0f, 0.0f);
+    UT_EQ(L.p0.ap & (AP_AUTO_LAND | AP_HOVER), AP_HOVER);
+    /* with a height: engaged */
+    L.p0.nav.hgt_inv = false;
+    (void)modes(0.0f, 0.0f);
+    L.p0.v.buttons = 0u;
+    UT_EQ(L.p0.ap & (AP_AUTO_LAND | AP_HOVER), AP_AUTO_LAND | AP_HOVER);
+    UT_EQ(L.p0.ap_disc_timer, 0u);
+    /* the height declared invalid in the descent: AUTO LAND dropped, HOVER kept, annunciated */
+    L.p0.nav.hgt_inv = true;
+    (void)modes(0.0f, 0.0f);
+    UT_EQ(L.p0.ap & (AP_AUTO_LAND | AP_HOVER), AP_HOVER);
+    UT_ASSERT(L.p0.ap_disc_timer + 1u >= MOD_AP_DISC_FRAMES);
+}
+
 void suite_safety(void);
 void suite_safety(void)
 {
@@ -1003,6 +1027,7 @@ void suite_safety(void)
         { "tail rotor drive monitor: speed and yaw evidence, persistence, no evidence from gusts or pedal", t_tail_evidence },
         { "tail rotor drive failure: vote, latch, reset, speed band, idle and landing requests", t_tail_vote_and_response },
         { "control laws: yaw loop off, no pedal feedforward in autorotation", t_claw_yaw_off },
+        { "AUTO LAND not available without a height above ground", t_autoland_height_invalid },
     };
     (void)ut_run("Flight safety", cases, UT_COUNT(cases));
 }
