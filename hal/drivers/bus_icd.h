@@ -2,10 +2,12 @@
  * @file bus_icd.h
  * @brief Message catalogue of the avionics buses (docs/icd/avionics-buses.md) as tables shared by
  *        the HAL and the simulator's device models: every ARINC 429 label a lane receives or
- *        sends, and every CAN message on the lane's two CAN buses (CAN-A actuator bus, CAN-B
- *        engine and airframe bus), with format, scaling, rate and bus. The worst-case load of each
+ *        sends, and every CAN message on the lane's three CAN buses (CAN-A actuator bus, CAN-B
+ *        engine and airframe bus, CAN-E engine bus to the engine control units,
+ *        docs/icd/engine-bus.md), with format, scaling, rate and bus. The worst-case load of each
  *        bus is computed from the same tables: bus_a429_load_pct (each ARINC 429 receiver),
- *        bus_can_load_pct (CAN-A, CAN-B) and bus_ccdl_load_pct (each lane's CCDL transmitter).
+ *        bus_can_load_pct (CAN-A, CAN-B, CAN-E) and bus_ccdl_load_pct (each lane's CCDL
+ *        transmitter).
  *
  * Requirements: HLR-HAL-020, HLR-HAL-022, HLR-HAL-024, HLR-HAL-060, HLR-HAL-066.
  */
@@ -50,6 +52,7 @@ enum {
     BC_ACT_CMD = 0, BC_ACT_STS1, BC_ACT_STS2,                          /* CAN-A */
     BC_ENG_CMD, BC_ENG_DAT1, BC_ENG_DAT2, BC_ENG_DAT3, BC_DRV1, BC_DRV2, BC_DRV3, BC_FUEL1, BC_FUEL2,
     BC_ELEC_V, BC_ELEC_A, BC_ELEC_SOC, BC_ELEC_ST, BC_ROUTE, BC_OBST,  /* CAN-B */
+    BC_ECU_SUP, BC_ECU_STS1, BC_ECU_STS2,                              /* CAN-E */
     BC_N
 };
 
@@ -65,11 +68,19 @@ enum {
     BR_ELEC_V,
     BR_ELEC_A = BR_ELEC_V + BP_ELEC_V_COUNT,
     BR_ELEC_SOC = BR_ELEC_A + BP_ELEC_A_COUNT,
-    BR_ELEC_ST, BR_ROUTE, BR_OBST, BR_N
+    BR_ELEC_ST, BR_ROUTE, BR_OBST,
+    BR_ECU_STS1,
+    BR_ECU_STS2 = BR_ECU_STS1 + BP_ECU_CHANNELS,
+    BR_N = BR_ECU_STS2 + BP_ECU_CHANNELS
 };
 
 /** Sent CAN message indices. */
-enum { BT_ACT_CMD = 0, BT_ENG_CMD = BT_ACT_CMD + HAL_ACTS, BT_N = BT_ENG_CMD + HAL_ENGINES };
+enum {
+    BT_ACT_CMD = 0,
+    BT_ENG_CMD = BT_ACT_CMD + HAL_ACTS,
+    BT_ECU_SUP = BT_ENG_CMD + HAL_ENGINES,
+    BT_N = BT_ECU_SUP + HAL_ENGINES
+};
 
 /** One 16-bit field of a CAN message. */
 typedef struct {
@@ -91,7 +102,7 @@ typedef struct {
     azos_u8 nf;          /**< 16-bit fields at bytes 2-3, 4-5, 6-7. */
     bus_can_field_t f[BP_CAN_FIELDS_MAX]; /**< Fields. */
     const azos_char *name; /**< Name. */
-    azos_u8 bus;           /**< Bus: BP_CAN_A or BP_CAN_B. */
+    azos_u8 bus;           /**< Bus: BP_CAN_A, BP_CAN_B or BP_CAN_E. */
 } bus_can_def_t;
 
 extern const bus_a429_def_t bus_a429_defs[BA_N];

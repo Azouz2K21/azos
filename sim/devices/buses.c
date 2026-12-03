@@ -13,7 +13,7 @@
 #include "world.h"
 
 const char *const buses_bus_names[BUS_N] = { "ahrs", "adc", "ra", "gnss", "wrap", "can", "canb", "ccdl",
-                                             "imu", "ain", "mag", "i2c", "board", "din" };
+                                             "imu", "ain", "mag", "i2c", "board", "din", "cane" };
 const char *const buses_fault_names[BF_N] = { "none", "ber", "drop", "babble", "stuck", "label", "ssm",
                                               "sdi", "off", "busoff", "crc", "rci", "dlc", "echo",
                                               "nack", "temp", "volt", "current", "fram", "switch", "ncd" };
@@ -40,7 +40,9 @@ static const uint32_t k_allowed[BUS_N] = {
     FB(BF_BER) | FB(BF_OFF),                                                                        /* mag */
     FB(BF_BER) | FB(BF_NACK),                                                                       /* i2c */
     FB(BF_TEMP) | FB(BF_VOLT) | FB(BF_CURRENT) | FB(BF_FRAM),                                       /* board */
-    FB(BF_SWITCH)                                                                                   /* din */
+    FB(BF_SWITCH),                                                                                  /* din */
+    FB(BF_BER) | FB(BF_DROP) | FB(BF_BABBLE) | FB(BF_STUCK) | FB(BF_CRC) | FB(BF_RCI) | FB(BF_DLC) |
+        FB(BF_OFF) | FB(BF_BUSOFF) | FB(BF_ECHO)                                                    /* cane (CAN-E) */
 };
 
 /* ---- Helpers -------------------------------------------------------------------------------- */
@@ -99,6 +101,7 @@ static double bus_bps(uint8_t bus)
     case BUS_AHRS: case BUS_ADC: case BUS_GNSS: case BUS_WRAP: return (double)BP_A429_HS_BPS;
     case BUS_CAN: return (double)BP_CAN_A_BPS;
     case BUS_CANB: return (double)BP_CAN_B_BPS;
+    case BUS_CANE: return (double)BP_CAN_E_BPS;
     case BUS_CCDL: return (double)BP_CCDL_BPS;
     case BUS_IMU: return (double)BP_SPI_IMU_HZ;
     case BUS_AIN: return (double)BP_SPI_AIN_HZ;
