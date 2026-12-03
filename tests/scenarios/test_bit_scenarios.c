@@ -14,6 +14,7 @@
 #include "commands.h"
 #include "fcs_bit_params.h"
 #include "fcs_internal.h"
+#include "ecu.h"
 #include "ut.h"
 #include "world.h"
 
@@ -272,8 +273,8 @@ static void s_ibit_failures(void)
     UT_EQ(p2_of(0)->ibit, BIT_FAIL);
     run(2.0);
     UT_ASSERT(W.heli.wow && !W.heli.crashed);
-    /* an engine switch at IDLE during IBIT: no start; an engine leaving OFF (the engine control of
-       P1 in CRANK, as after resuming a running engine) aborts it */
+    /* an engine switch at IDLE during IBIT: no start; an engine leaving OFF (its engine control
+       unit in CRANK, as after resuming a running engine) aborts it */
     world_init(&W, "");
     UT_ASSERT(pbit_done(10.0));
     world_button(&W, HAL_BTN_IBIT);
@@ -282,7 +283,11 @@ static void s_ibit_failures(void)
     run(1.0);
     UT_EQ(p2_of(0)->ibit, BIT_RUNNING);
     UT_EQ(W.lane[0].fcs.p1.e[1].state, ENG_OFF);
-    W.lane[0].fcs.p1.e[1].state = ENG_CRANK;
+    UT_EQ(p2_of(0)->eng.state[1], ENG_OFF);
+    /* the lanes publish the state the engine control unit reports (HLR-FCS-401): the unit of
+       engine 2 is put in CRANK, both channels */
+    W.ecu.ch[1][0].ecu.e.state = (uint8_t)ECU_ENG_CRANK;
+    W.ecu.ch[1][1].ecu.e.state = (uint8_t)ECU_ENG_CRANK;
     for (t = 0.0; t < 2.0 && p2_of(0)->ibit == BIT_RUNNING; t += 0.01) run(0.01);
     UT_EQ(p2_of(0)->ibit, BIT_FAIL);
     UT_ASSERT(sim_command(&W, "sw eng2 OFF"));

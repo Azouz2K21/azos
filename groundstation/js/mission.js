@@ -1025,7 +1025,11 @@ export class MissionPanel {
       setText(this.ui.reason, 'This simulator does not report missions.');
       return;
     }
-    setText(P.phase, m.phase);
+    // a go-around: which way it goes, and whether the terrain under it was checked (a route
+    // without the go-around terrain minimum: manual, a mission file, the terrain check off)
+    const ga = m.go_around;
+    setText(P.phase, ga ? `${m.phase} ${ga.way === 'straight' ? 'STRAIGHT' : `${ga.way.toUpperCase()} ${ga.near ? 2 : 3} km`}` +
+      `${ga.terrain ? '' : ', terrain not checked'}` : m.phase);
     setClass(P.phase, 'fv big ' + (PHASE_CLASS[m.phase] || ''));
     setText(P.route, m.route_id ? `${m.route} #${m.route_id}` : m.route);
     setClass(P.route, 'fv ' + (m.route === 'OK' ? 'c-green' : m.route === 'PENDING' || m.route === 'NONE' ? 'c-white' : 'c-red'));

@@ -1499,6 +1499,13 @@ near the ground, and a collective limit.
 commands (the inverse of the mixing) and then:
 
 - if the torque margin $m$ (in %) is below 15: $c_{max} = c + 0.0005\,m$, otherwise $c_{max} = 1$;
+- **with the engine control units in control of every engine that delivers power** (HLR-FCS-406,
+  since 2026-12-03; the normal case): $m$ is the margin plus 2.4 %
+  (`GUI_TQ_LANE_TOP_MARGIN` less `GUI_TQ_UNIT_TOP_MARGIN`). This limit was tuned with the lanes'
+  own engine control, which stopped 2.9 % short of the torque limit; the units hold the engines
+  0.5 % from it, and without the calibration the limit held the collective back at the limit.
+  Measured, with the alternatives tried: [engine-control-units.md](engine-control-units.md)
+  section 10.4;
 - if airborne, not in autorotation and NR below `GUI_NR_DROOP` (98 %):
   $c_{max} \leftarrow \min\big(c_{max},\ c - 0.0002\,(98 - NR)\big)$;
 

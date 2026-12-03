@@ -216,6 +216,16 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			S.bHaveDest = P.Entity.State == AzosScene::EntityActive;
 			S.Dest = P.Entity;
 		}
+		else if (AzosScene::SensedSlot(P.Entity.Id) >= 0)
+		{
+			FAzosHostState::FSensedSlot& O = S.Sensed[AzosScene::SensedSlot(P.Entity.Id)];
+			O.bActive = P.Entity.State == AzosScene::EntityActive;
+			O.Entity = P.Entity;
+			if (!O.bActive)
+			{
+				O.bHaveBox = false;
+			}
+		}
 		break;
 	case AzosCigi::IdRate:
 		if (P.Rate.Entity != OwnshipId)
@@ -306,6 +316,42 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 			S.ObstSet = AzosScene::DecodeObstacleSet(C);
 			S.bHaveObstSet = true;
 			S.ObstSetTime = Now;
+		}
+		else if (C.Class == ClassSystem && C.Id == AzosScene::CompRoute)
+		{
+			S.Route = AzosScene::DecodeRoute(C);
+			S.bHaveRoute = true;
+			S.RouteTime = Now;
+		}
+		else if (C.Class == ClassSystem && C.Id == AzosScene::CompRoutePoint)
+		{
+			const AzosScene::FRoutePoint Pt = AzosScene::DecodeRoutePoint(C);
+			if (Pt.bValid)
+			{
+				S.RoutePoints[Pt.Index] = Pt;
+			}
+		}
+		else if (C.Class == ClassSystem && C.Id == AzosScene::CompVisionReport)
+		{
+			S.VisionReport = AzosScene::DecodeVisionReport(C);
+			S.bHaveVisionReport = true;
+			S.VisionReportTime = Now;
+		}
+		else if (C.Class == ClassView && C.Instance == AzosScene::VisionViewId && C.Id == AzosScene::CompVisionCamera)
+		{
+			S.VisionCamera = AzosScene::DecodeVisionCamera(C);
+			S.bHaveVisionCamera = S.VisionCamera.bValid;
+		}
+		else if (C.Class == ClassView && C.Instance == AzosScene::VisionViewId && C.Id == AzosScene::CompVisionPresses)
+		{
+			S.VisionPresses = C.Data[0];
+			S.bHaveVisionPresses = true;
+		}
+		else if (C.Class == ClassEntity && C.Id == AzosScene::CompSensedBox && AzosScene::SensedSlot(C.Instance) >= 0)
+		{
+			FAzosHostState::FSensedSlot& O = S.Sensed[AzosScene::SensedSlot(C.Instance)];
+			O.Box = AzosScene::DecodeSensedBox(C);
+			O.bHaveBox = O.Box.bValid;
 		}
 		else if (C.Class == ClassSystem && C.Id == AzosScene::CompPilotAids)
 		{

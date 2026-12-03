@@ -225,7 +225,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
                        "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby",
                                 "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
                        "terrain":{"km":10.3,"off_km":0.0}},
-           "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},
+           "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},"go_around":null,
            "fuel":{"dest":118.4,"reserve":91.7,"low":false},
            "plan":{"token":7,"km":541.9,"terrain":true,"covered":true,"safe":false,"worst":0,"short":2872,
                    "msa_max":3210,"climb_grad":0.0533,"mass":2700,"oat":15.0,"perf_ok":false,"spd_ok":60,
@@ -273,6 +273,12 @@ The order of `signals` is the order of the values in every `frame` message. A si
   (`leg`, m above mean sea level), the minimum that applies now (`min`: the lowest of it, the
   climb-out line and the approach path; 0 when none applies) and `below` (the BELOW MSA caution,
   HLR-FCS-257).
+- `go_around` (or `null`: not in a go-around): the go-around flown (HLR-FCS-340 to 343): `way`
+  (`right` or `left`: its racetrack's side; `straight`: no racetrack clear, climbing straight
+  ahead to a safe altitude and hovering, the FMS GA STRAIGHT caution), `near` (the racetrack's
+  re-entry fix is 2 km out, not 3 km) and `terrain` (false: the route has no go-around terrain
+  minimum, so the racetrack was checked against the obstacles only). The ground station shows it
+  after the phase, for example `GO_AROUND LEFT 3 km, terrain not checked`.
 - `fuel` (or `null`: no prediction, HLR-FCS-258): the usable fuel the flight computers predict
   at the destination (`dest`, kg), the final reserve (`reserve`, kg: 30 minutes of the cruise's
   fuel flow) and `low` (the DEST FUEL LOW caution).
@@ -286,7 +292,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
   speed `climb_spd`, m/s), `grad_min` the gradient of the flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
   performance was computed at; `perf_ok`: every condition trims with `margin_min` per cent of
   power in hand; when a cruise does not, `spd_ok` is the fastest ground speed at which it does
-  (m/s, 0: none, or not needed). `climb` and `descent` (or `null`: not covered): the least margin of the
+  (m/s, 0: none, or not needed). `go_around` (or `null`: the grids do not hold its area, or no
+  landing point): the go-around terrain minimum sent as the landing point's `msa` (`msa`, m above
+  mean sea level), the highest terrain under the racetracks (`terrain`) and the half width of the
+  area checked either side of the final (`half_km`). `climb` and `descent` (or `null`: not covered): the least margin of the
   climb-out and of the approach path over the terrain (`margin`, m, negative: terrain in the
   way), where (`at_km` from the departure or the landing point), the terrain and the path there
   (m above mean sea level) and the length checked. A performance condition (`hover_dep`,
@@ -314,7 +323,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   origin), CRC, and the waypoints. The route goes up as WGS-84 position codes
   ([avionics-buses.md](avionics-buses.md) section 3, route segments); each waypoint is given as
   uploaded (`lat`, `lon` in deg, `alt_msl` in m, `msa`: the minimum safe altitude of the leg to
-  it in m above mean sea level, or `null` when none is declared) and in the simulator's frame
+  it in m above mean sea level, at the landing point the go-around terrain minimum, or `null`
+  when none is declared) and in the simulator's frame
   (`n`, `e` in m from the origin, `alt` in m above the reference elevation). Its `obst` is
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)
@@ -635,8 +645,8 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `bcu reset` | BACKUP RESET, held 1 s: on the ground with the switch off the unit goes back to standby and the MCE channels to their lanes |
 | `fault mon <A\|B\|C\|all> <halt\|frozen\|gyro\|clock\|relay\|none>` | Lane monitor: its processor halts (the watchdog disables its trip coil); its read-back freezes (the MCE tap counter stops); its gyro input freezes; its clock runs 15 % slow (latched until restart); its relay contact welds closed (latent until a trip). MON FAIL after 1 s, except the welded relay. The monitor never trips the lane on account of its own failure |
 | `mon reset` | MON RESET, held 1 s: on the ground a tripped monitor clears its trip and closes its relay; in the air nothing |
-| `fault ecu <1\|2\|all> <A\|B\|both> <halt\|n1\|n2\|lever\|xch\|xeng\|bus\|switch\|coil\|none>` | Engine control unit channel ([engine-control-units.md](../design/engine-control-units.md) section 9): its processor halts (its watchdog drops its outputs after 15 ms); its N1, N2 or collective lever input reports a wire break; its cross-channel or cross-engine link is cut; its engine bus transceivers are dead (it hears no lane, no lane hears it); both contacts of its engine switch input read closed; its fuel metering coil is open. The selection hardware passes control to the other channel when the one in control is not healthy. `none` removes the failure (a halted channel restarts) |
-| `ecu authority <on\|off>` | Who drives the fuel metering units. `off` (default, pull request 1): the lanes, the units run beside them in shadow; `on`: the channel each unit's selection hardware has in control, and with no channel driving, the metering unit's own reversion governor. Kept across restarts of the simulator |
+| `fault ecu <1\|2\|all> <A\|B\|both> <halt\|n1\|n2\|lever\|xch\|xeng\|bus\|rx\|switch\|coil\|revstuck\|revheld\|revline\|none>` | Engine control unit channel ([engine-control-units.md](../design/engine-control-units.md) section 9): its processor halts (its watchdog drops its outputs after 15 ms); its N1, N2 or collective lever input reports a wire break; its cross-channel or cross-engine link is cut; its engine bus transceivers are dead (it hears no lane, no lane hears it); its engine bus receivers are dead (`rx`: it hears no lane, the lanes still hear it); both contacts of its engine switch input read closed; its fuel metering coil is open. The selection hardware passes control to the other channel when the one in control is not healthy. Three failures are of the engine's fuel metering unit (the channel argument is not used): `revstuck`, its transfer valve stuck in the normal position (no reversion: with no coil current the metering valve falls to its null); `revheld`, the valve stays on the reversion governor once there; `revline`, the line of its position switch open (no report to the units, the lanes or the lamp). `none` removes the failure (a halted channel restarts) |
+| `ecu authority <on\|off>` | Who drives the fuel metering units. `on` (default): the channel each unit's selection hardware has in control, and with no channel driving, the metering unit's own reversion governor. `off`: the lanes' own model of the engine control, with the units beside it in shadow: a configuration of the simulator for comparison (the "before" figures), not of the aircraft. Kept across restarts of the simulator |
 | `fault os <A\|B\|C> <trap\|cpu> [check]` | AZOS fault: an unexpected trap, or processor known-answer check `check` (1-16, default 1) forced to fail. Both are found by CBIT and end in a module reset; the record stays in the lane's NVM fault log. |
 | `fault os <A\|B\|C> <overrun\|stall> <us>` | AZOS timing fault in the lane's next IMU read (input process), 1 to 1000000 us. `overrun`: keeps the processor busy for `us` of processor time, a budget overrun (`AZOS_FLT_BUDGET`, FCS `OS BUDGET`) when above the 300 us budget. `stall`: waits `us` of real time without the processor; no budget overrun, but a missed frame deadline (`AZOS_FLT_DEADLINE`, FCS `OS DEADLINE`) when above 50 ms. See [os-timing.md](../design/os-timing.md). |
 | `fault eng <1\|2> <none\|flameout\|blowout\|hotstart\|hungstart>` | Engine fault (`blowout`: the flame goes out for 0.2 s and can be relit; `flameout`: no combustion until removed) |
@@ -691,6 +701,7 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `ig menu` | Open or close the IG's menu (the controller's OPTIONS when the IG has one: `status.ig.menu.avail`); the simulation pauses while it is open |
 | `ig menu <up\|down\|select\|back\|left\|right\|toggle>` | One press of a key of the IG's menu or crash screen, as the controller's buttons give them |
 | `ig glance` | The IG's cockpit view: glance at the panel, or back (the ground station's P key sends it while the IG shows the cockpit) |
+| `ig camera` | Show or hide the IG's vision camera picture (the controller's R3 sends it from the ground station; `status.ig.drawn.camera`); see `docs/icd/cigi-ig.md`, "Vision camera" |
 | `ig ground on\|off` | Ground contact on the terrain the IG draws (default) or on the simulator's own terrain |
 | `ig collide on\|off` | A contact of the helicopter with a building or the terrain the IG draws ends the flight as a collision (default), or is ignored; see `docs/icd/cigi-ig.md`, "Solid scenery" |
 | `ig spot on\|off` | After every start the simulation waits until the IG has loaded the scenery and checked the start spot, and moves a start that is in or against a building to the nearest clear spot (default), or starts at once; see `docs/icd/cigi-ig.md`, "Start check" |

@@ -167,12 +167,14 @@ way.
   found; the planner goes round instead or refuses.
 - Never under a bridge or a roof.
 - The octagon is up to 8 % larger than the exact margin shape near corners.
-- The outside of a fly-over turn (overshoot) is not part of the planned path; the go-around
-  climb-out is checked only when the go-around starts (section 8).
-- The go-around's turn back toward the re-entry fix is not checked: only the straight line from
-  the climb-out's end to the fix is. It is a reversal at up to 35 m/s (`FMS_FIX_SPD`) and 30 deg
-  of bank, about 220 m in radius, so an obstacle up to some 400 m beside the climb-out's end, on
-  the side of the turn, is not seen by the check. Open item.
+- The outside of a fly-over turn (overshoot) is not part of the planned path. The go-around's
+  racetrack is checked whole, its turns included, when the go-around starts and again at each
+  change of the sensed obstacles (section 8); its turns are checked as 12 chord-and-tangent
+  triangles per half circle (`PLN_GA_ARC_N`), which cover the arc and reach at most 5 m beyond
+  it (at the 534 m radius of a 20 m/s wind): a racetrack is refused up to 5 m early, never late.
+- A crosswind pushes the racetrack's turns out by up to a third of its radius (section 8, table):
+  the radius is set from the wind so that the bank stays under 30 deg, not from the ground track
+  the wind makes.
 - At most 32 obstacles and 48 path points.
 - When the FMS stops in a hover (no path, an obstacle too close), the aircraft decelerates in the
   hover mode at 1.5 m/s²: from 30 m/s it stops about 300 m on.
@@ -243,8 +245,7 @@ flown when, by the time the plan is done, the aircraft has passed it or slowed o
 flight. The plans made with a hover held (the engagements above) start where the aircraft is:
 from a hover it turns onto the first leg before it moves. So does a route uploaded in flight
 outside a mission, which the engagement plans again anyway from more than 10 m off. The
-go-around is not a plan: it climbs out straight ahead on the final track, then flies to the
-re-entry fix (below).
+go-around is not a plan: it flies a racetrack fixed when it starts (below).
 
 **Holds.** The FMS's own hold engages the hover mode (the aircraft decelerates and holds where it
 stops), keeps the altitude where the hold began, and gives no lateral command. Three kinds, the
@@ -260,11 +261,78 @@ obstacle), and a shaker cue rising from `PLN_PROX_CUE` (half) at 15 m to full at
 (source `HAL_CUE_SRC_OBST`). When it starts with the FMS engaged in a mission, the FMS stops in a
 proximity hold. The telemetry gives the obstacle as its index in the uploaded list plus 1.
 
-**Go-around.** When a go-around starts, the FMS checks its climb-out (`PLN_GA_LEN`, 1200 m along
-the final track) and the way from there to the re-entry fix (3 km before the landing point on
-the final track) against the obstacles above the aircraft, and the final from the fix against
-the obstacles above the approach path. When one is in the way it hovers instead, climbing to the
-missed-approach altitude, with the fault FMS GA BLOCKED (317) and the caution FMS NO PATH.
+**Go-around (HLR-FCS-340 to 344).** A go-around flies a racetrack fixed when it starts:
+
+1. A climb-out straight ahead on the final track for the climb to 20 m below the missed-approach
+   altitude at `PLN_CLIMB_K` (75 %) of the climb rate over `FMS_MA_SPD` (a gradient of 0.1; one
+   engine inoperative, of its rate), at least 75 m and at most `PLN_GA_LEN` (1500 m).
+2. A half circle to one side, of radius r: the larger of the turn at 35 m/s and 20 deg of bank
+   (343 m) and the turn at 35 m/s plus the wind (rounded to `PLN_WIND_Q`) and 30 deg (534 m in
+   20 m/s), so that the ground speed downwind still turns within 30 deg.
+3. An outbound leg parallel to the final, 2r beside it, to abeam the re-entry fix.
+4. A second half circle onto the final at the fix (3 km before the landing point), then the
+   final from the fix as on the first approach.
+
+The turns are flown on the L1 point of their circle (as a leg), at `FMS_FIX_SPD` and at the
+missed-approach altitude (or the go-around's, below), and their start is held in WGS-84, so a
+change of frame does not move them. The status gives the distance to go round the racetrack and
+the cross-track error and course on its circle.
+
+Each racetrack is checked whole against the uploaded and the sensed obstacles with the planner's
+margins (`PLN_MARGIN` beside, `PLN_V_CLR` above): the climb-out against those above the
+aircraft, the turns, the outbound leg and the second turn against those above the climb-out's
+end, and the final from the fix against those above the approach path. They are tried in a fixed
+order: right with the fix 3 km out, left 3 km, right with the fix `PLN_GA_FIX_NEAR` (2 km) out,
+left 2 km; the first clear is flown, and any but the first gives the advisory FMS GA OTHER SIDE
+(fault 381). A route may later name a preferred side: the FMS keeps it in `ga_pref` (now always
+the right), which swaps the sides of the order.
+
+- **Climb-out blocked:** no racetrack helps. The FMS hovers, climbing to the missed-approach
+  altitude, with the fault FMS GA BLOCKED (317) and the caution FMS NO PATH.
+- **No racetrack clear:** straight ahead. The FMS climbs out and hovers at its end, climbing to
+  the highest of the missed-approach altitude, the go-around terrain minimum and the tops (with
+  `PLN_V_CLR`) of the obstacles that blocked the racetracks, at most `PLN_ALT_MAX` (300 m) above
+  the origin; caution FMS GA STRAIGHT (fault 380, detail the first obstacle, or 255: the terrain).
+  The crew decides what next; FMS NO PATH stays for a blocked climb-out.
+- **Terrain:** the flight computers hold no terrain. The landing point's minimum safe altitude in
+  the route is the go-around terrain minimum (HLR-FCS-343, ICD
+  [avionics-buses.md](../icd/avionics-buses.md) section 3): the highest terrain under any
+  racetrack in a 20 m/s wind plus 50 m (`RPL_GA_CLR_M`), which the simulator's planner computes
+  from its grids ([mission-planning.md](mission-planning.md)). A racetrack is clear only when the
+  altitude at the climb-out's end is at or above it. A route without it (manual routes, mission
+  files, the terrain check off) is flown with the obstacles checked only, and the status says the
+  terrain was not checked (advisory FMS GA TERRAIN NOT CHECKED, fault 382; the ground station
+  shows `terrain not checked` after the phase); there is no crew alert.
+- **Sensed obstacles:** each change of the kept set while the racetrack is flown checks the rest
+  of it again; when one is in the way the FMS hovers, climbing, with FMS GA BLOCKED. A new path
+  to the same landing point (a plan for a sensed obstacle) does not restart the go-around flown.
+- **The last go-around** (`FMS_GA_MAX`, 2) flies only the climb-out and hovers at its end, or on
+  reaching the missed-approach altitude.
+
+**Before and after (scenario tests, `tests/scenarios/test_obstacle_missions.c`).** The mission of
+the unstable approach: east to a landing point at e = 7000 m, a 60 m jump of the satellite
+position as the gates arm, the go-around from 146 m about 1030 m before the landing point. The
+obstacles are 250 m high boxes 60 m by 320 m across the old reversal and the racetrack's first
+turn, 351 m to either side. Before: the code of develop at 887e02f (an unchecked reversal toward
+the fix at 3 km); after: the racetrack.
+
+| Go-around | Before: lateral, to touchdown, flown | After: way, lateral, to touchdown, flown | Back on the final, from the fix (before, after) |
+|---|---|---|---|
+| Calm, nothing near | right by chance, 623 m, 292 s, 7126 m | right, 680 m, 294 s, 7419 m | 1421 m past it, 99 m before it |
+| Obstacle in the right turn | right, through the obstacle at 6180 m east; no landing | left (FMS GA OTHER SIDE), 760 m, 296 s, 7439 m | never, 115 m before it |
+| Obstacle in the left turn | right, 623 m, 292 s, 7126 m | right, 680 m, 294 s, 7419 m | 1421 m past it, 99 m before it |
+| Obstacles in both turns | right, through the obstacle; no landing | straight, 63 m (the 60 m jump), hover at 268 m, FMS GA STRAIGHT | never, never (crew) |
+| Crosswind 10 m/s from the north | 846 m, 301 s, 7648 m | right, 709 m, 293 s, 7596 m | 1324 m past it, 103 m before it |
+| Crosswind 10 m/s from the south | 840 m, 289 s, 7650 m | right, 709 m, 280 s, 7505 m | 603 m past it, 90 m before it |
+| Crosswind 20 m/s from the north | 881 m, 281 s, 7670 m | right, 1062 m, 300 s, 8698 m | 660 m past it, 123 m before it |
+| Crosswind 20 m/s from the south | 785 m, 287 s, 8112 m | right, 1062 m, 295 s, 8633 m | 1280 m past it, 88 m before it |
+
+Lateral is the greatest distance from the final; to touchdown and flown count from the go-around.
+In every wind the second turn rolls out on the final 88 to 123 m before the fix (the L1 point
+leads the turn's end); before, the reversal overshot the final and joined it 0.6 to 1.4 km past
+the fix, nearer the landing point than the approach was planned. The racetrack in 20 m/s is
+wider (534 m radius) and about 1.2 km longer. On Linux (gcc 13) the same but the 20 m/s
+crosswind from the north: 1101 m, 304 s, 8817 m, back on the final 125 m before the fix.
 
 **Telemetry.** The FMS status gives the path state (`OFF`, `PLANNING`, `READY`, `FAILED`, `HOLD`),
 the last plan's failure, the obstacles in use, the obstacle too close, the active path point, the

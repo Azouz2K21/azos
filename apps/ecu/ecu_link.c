@@ -268,7 +268,7 @@ static const azos_bool k_sens_sgn[ECU_SENS] = { AZOS_FALSE, AZOS_FALSE, AZOS_TRU
  *      section 2: the sync byte ECU_SYNC_XCH, the sequence number, the flags, the engine state,
  *      the abort reason and the relights (one nibble each), the fuel demand (ECU_SCALE_FRAC), the
  *      governor integrator (ECU_SCALE_GOV, signed), the N2 reference (ECU_SCALE_PCT), the five
- *      readings (LLR-ECU-LNK-015), the start timer, a zero byte, and the CRC-8 from ECU_CRC_INIT
+ *      readings (LLR-ECU-LNK-015), the start timer, the reversion byte, and the CRC-8 from ECU_CRC_INIT
  *      of the bytes before it.
  * @trace HLR-ECU-014
  */
@@ -291,7 +291,7 @@ void ecu_xch_encode(const ecu_xch_t *x, azos_u8 out[ECU_XCH_BYTES])
         ecu_put_u16(&w, sens_code(x->sens[s], x->sens_ok[s], k_sens_lsb[s], k_sens_sgn[s]));
     }
     ecu_put_u8(&w, x->start_s);
-    ecu_put_u8(&w, 0u);
+    ecu_put_u8(&w, x->rev);
     out[w.n] = ecu_crc8((azos_u8)ECU_CRC_INIT, out, w.n);
 }
 
@@ -336,6 +336,7 @@ azos_bool ecu_xch_decode(const azos_u8 in[ECU_XCH_BYTES], ecu_xch_t *x)
             }
         }
         x->start_s = ecu_get_u8(&r);
+        x->rev = ecu_get_u8(&r);
     }
     return ok;
 }

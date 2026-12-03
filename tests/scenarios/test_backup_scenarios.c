@@ -537,7 +537,7 @@ static void s_halt_hover(void)
     land(&l, 120.0);
     say_landing("landing from the hover", &l);
     check_landing(&l);
-    UT_ASSERT(W.fmu_reversion); /* no lane: the fuel metering units governed the rotor by themselves */
+    UT_ASSERT(!W.fmu_reversion); /* no lane: each engine control unit governed the rotor alone */
     /* latched: still engaged on the ground, no fault of the unit */
     UT_ASSERT(bcu_host_engaged(&W) && (W.bcu.io.dout & BCU_DOUT_FAULT) == 0u);
 }
@@ -1041,6 +1041,13 @@ static void s_mon_runaway(void)
     unsigned i;
     int ph, l;
     mon_watch_expect();
+    /* a runaway of the three lanes' commands drives the collective itself: the engine control
+       cannot hold the torque through it. With the engine control units: +20.6 % over the limit,
+       0.53 s above the limit + 2 %, and the lanes log their overtorque fault; with the lanes' own
+       engine control (develop): +23.5 %, 0.58 s, the same fault. Bounded a little above today's
+       figures so that a regression still fails (HLR-ECU-022; FHA SFC-04: an overtorque inspection
+       after such an event) */
+    ecu_watch_expect(22.0, 0.6);
     for (i = 0; i < sizeof(cruise) / sizeof(cruise[0]); i++) {
         runaway_t m, t;
         runaway(FP_CRUISE, cruise[i], false, 15.0, PILOT_SWITCH_S, &t);
@@ -1196,31 +1203,41 @@ static void s_mon_single_lane(void)
     for (i = 0; i < (int)HAL_LANES; i += 2) UT_ASSERT(!fault_on(i, FLT_MON_FAIL));
 }
 
-/* The three landings on the backup with the engine control units governing ("ecu authority on"):
-   with the lanes silent each unit governs alone on its own lever (docs/design/engine-control-units.md
-   section 10).
-   @verifies HLR-ECU-006 */
-static void s_ecu_landings(void)
+/* The three landings on the backup. With the engine control units governing: with the lanes
+   silent each unit governs alone on its own lever. With both units lost as well (rev): each fuel
+   metering unit on its hydromechanical reversion governor, both FUEL REV lamps and MASTER CAUTION
+   lit without a lane (docs/design/engine-control-units.md sections 8 and 10). */
+static void ecu_landings(bool rev)
 {
     static const phase_t ph[FP_N] = { FP_HOVER, FP_CRUISE, FP_APPROACH };
-    static const char *const what[FP_N] = { "units governing: landing from the hover", "units governing: landing from the cruise",
-                                            "units governing: landing from the approach" };
+    static const char *const what[2][FP_N] = {
+        { "units governing: landing from the hover", "units governing: landing from the cruise",
+          "units governing: landing from the approach" },
+        { "reversion governors: landing from the hover", "reversion governors: landing from the cruise",
+          "reversion governors: landing from the approach" } };
     int i, e;
     for (i = 0; i < FP_N; i++) {
         landing_t l;
         ecu_host_stats_t s;
         seen_t ref;
         boot(ph[i]);
-        cmd("ecu authority on");
+        UT_ASSERT(W.ecu.authority);
         fly(2.0, NULL);
         ref = look();
         (void)ecu_host_stats_take();
         cmd("fault common halt");
+        if (rev) cmd("fault ecu all both halt");
         fly(2.0, NULL);
         UT_ASSERT(bcu_host_engaged(&W));
         for (e = 0; e < (int)HAL_ENGINES; e++) {
-            UT_EQ(W.ecu.ch[e][0].ecu.mode, ECU_MODE_AUTONOMOUS);
+            if (rev) {
+                UT_ASSERT(W.ecu.rev[e] && W.ecu.lamp[e].fuel_rev && !W.ecu.lamp[e].hold);
+            } else {
+                UT_EQ(W.ecu.ch[e][0].ecu.mode, ECU_MODE_AUTONOMOUS);
+                UT_ASSERT(!W.ecu.lamp[e].fuel_rev && !W.ecu.lamp[e].ecu);
+            }
         }
+        UT_EQ(W.annunc.master_caution, rev);
         pilot_take();
         if (ph[i] == FP_CRUISE) {
             P.vx_cmd = ref.vx;
@@ -1232,12 +1249,54 @@ static void s_ecu_landings(void)
             fly(5.0, NULL);
         }
         land(&l, (ph[i] == FP_CRUISE) ? 400.0 : 300.0);
-        say_landing(what[i], &l);
+        say_landing(what[rev ? 1 : 0][i], &l);
         check_landing(&l);
         s = ecu_host_stats_take();
-        UT_ASSERT(s.autonomous > 0u && s.reversion == 0u && s.changeovers == 0u);
-        UT_ASSERT(!W.fmu_reversion); /* the units governed the rotor, not the metering units' own governors */
+        if (rev) {
+            UT_ASSERT(s.autonomous == 0u && s.reversion > 0u);
+        } else {
+            UT_ASSERT(s.autonomous > 0u && s.reversion == 0u && s.changeovers == 0u);
+            UT_ASSERT(!W.fmu_reversion); /* the units governed the rotor, not the metering units' own governors */
+        }
     }
+}
+
+/* @verifies HLR-ECU-006 */
+static void s_ecu_landings(void)
+{
+    ecu_landings(false);
+}
+
+/* @verifies HLR-ECU-016 HLR-ECU-020 */
+static void s_rev_landings(void)
+{
+    ecu_landings(true);
+}
+
+/* ENG n ECU while the backup control unit flies: "no lane heard" is folded into BACKUP FCS (its
+   cause is already announced); a lost channel still shows.
+   * @verifies HLR-FCS-404 */
+static void s_ecu_backup_alerts(void)
+{
+    boot(FP_HOVER);
+    fly(3.0, NULL);
+    /* the lanes alive, the unit of engine 1 hears none of them: the caution */
+    cmd("fault ecu 1 both rx");
+    fly(1.6, NULL);
+    UT_ASSERT(fault_on(0, FLT_ECU_NO_LANE) && has_cas(0, CAS_ENG1_ECU) && !has_cas(0, CAS_ENG2_ECU));
+    /* the pilot selects the backup: BACKUP FCS is on, and this caution goes */
+    cmd("bcu sw on");
+    fly(4.0, NULL);
+    UT_ASSERT(bcu_host_engaged(&W) && has_cas(0, CAS_BACKUP_FCS));
+    UT_ASSERT(fault_on(0, FLT_ECU_NO_LANE) && !has_cas(0, CAS_ENG1_ECU));
+    cmd("fault ecu 2 both rx");
+    fly(3.0, NULL);
+    UT_ASSERT(fault_on(0, FLT_ECU_NO_LANE) && !has_cas(0, CAS_ENG1_ECU) && !has_cas(0, CAS_ENG2_ECU));
+    /* a channel lost still shows, and lights its lamp */
+    cmd("fault ecu 2 A halt");
+    fly(1.6, NULL);
+    UT_ASSERT(fault_on(0, FLT_ECU_CHANNEL) && has_cas(0, CAS_ENG2_ECU) && !has_cas(0, CAS_ENG1_ECU));
+    UT_ASSERT(W.ecu.lamp[1].ecu && !W.ecu.lamp[0].ecu);
 }
 
 void suite_backup_scenarios(void);
@@ -1258,6 +1317,8 @@ void suite_backup_scenarios(void)
         { "backup: how it flies: a slower pilot", s_slower_pilot },
         { "backup: landings from the hover, the cruise and the approach with the engine control units governing",
           s_ecu_landings },
+        { "backup: landings with both engine control units lost, the metering units on reversion", s_rev_landings },
+        { "backup: ENG n ECU folded into BACKUP FCS for no lane heard, shown for a lost channel", s_ecu_backup_alerts },
     };
     (void)ut_run("Backup control unit scenarios", cases, UT_COUNT(cases));
 }

@@ -689,6 +689,16 @@ static const svu_link_t *newest(const sim_vision_t *v)
     return best;
 }
 
+/** TE-VIS-L22: sim_vision_newest shall return the newest report a link carried and the time it ended
+    on the wire, NULL when none. */
+const hal_vis_report_t *sim_vision_newest(const world_t *w, uint64_t *rx_us)
+{
+    const svu_link_t *k = newest(&w->vis);
+    if (k == NULL) return NULL;
+    if (rx_us != NULL) *rx_us = k->rpt_us;
+    return &k->rpt;
+}
+
 /** TE-VIS-L19: sim_vision_json shall write the vision object of the status message
     (docs/icd/ground-station-protocol.md): the unit's state, the newest report a link carried with
     each obstacle's place in the simulator's frame, range and bearing from the aircraft, and its

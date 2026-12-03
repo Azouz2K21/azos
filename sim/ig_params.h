@@ -2064,6 +2064,281 @@
  */
 #define IG_EVT_OBST_MASK 255u
 
+/* ---- FMS route, vision camera and sensed boxes (docs/icd/cigi-ig.md) ------------------------- */
+
+/**
+ * System component: the FMS route (State 1: a route is sent; Data 1-2 = latitude and 3-4 =
+ * longitude of its reference point, deg, doubles; 5 = route serial; 6 = points, active point, path
+ * state and flags).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_COMP_SYS_ROUTE 10u
+
+/**
+ * System component, Instance ID = the point (0 .. PLN_PATH_MAX - 1): one point of the route (Data 1
+ * = latitude and 2 = longitude from the reference point, deg, floats; 3 = altitude m MSL; 4 =
+ * fly-by turn radius m, 0 none; 5 = type, flags and route waypoint; 6 = route serial).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_COMP_SYS_ROUTE_PT 11u
+
+/**
+ * Route, Data 6: the active point (the point the FMS flies to; point 0 straight from the aircraft)
+ * in bits 8-15, above the point count in bits 0-7, bit.
+ *
+ * Valid range 8 .. 8 bit. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_ROUTE_ACTIVE_SHIFT 8u
+
+/**
+ * Route, Data 6: the path state (fcs_path_state_t: 0 OFF, 1 PLANNING, 2 READY, 3 FAILED, 4 HOLD) in
+ * bits 16-23, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_ROUTE_STATE_SHIFT 16u
+
+/**
+ * Route, Data 6: the flags (IG_ROUTE_FLAG_*) in bits 24-31, bit.
+ *
+ * Valid range 24 .. 24 bit. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_ROUTE_FLAGS_SHIFT 24u
+
+/**
+ * Route flags, bit 0: the FMS mode is engaged.
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_ROUTE_FLAG_ENGAGED 1u
+
+/**
+ * Route flags, bit 1: the mission is under way (take-off to landing): the active point is the one
+ * flown to.
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_ROUTE_FLAG_UNDERWAY 2u
+
+/**
+ * Route flags, bit 2: the aircraft flies the fly-by turn at the point before the active one.
+ *
+ * Valid range 4 .. 4. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_ROUTE_FLAG_TURN 4u
+
+/**
+ * Route flags, bit 3: the points sent are the last complete path while a new one is planned or
+ * arrives.
+ *
+ * Valid range 8 .. 8. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_ROUTE_FLAG_REPLAN 8u
+
+/**
+ * Route point, Data 5: the planner's flags (PLN_F_*) in bits 8-15, above the waypoint type
+ * (HAL_WPT_*) in bits 0-7, bit.
+ *
+ * Valid range 8 .. 8 bit. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_RPT_FLAGS_SHIFT 8u
+
+/**
+ * Route point, Data 5: the route waypoint the point is, or leads to, in bits 16-23, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_RPT_WPT_SHIFT 16u
+
+/**
+ * Route points sent in every frame when nothing changed (all 48 in 0.8 s: an IG that missed one has
+ * it within a second), count.
+ *
+ * Valid range 1 .. 48 count. Source: design. Status: assumed.
+ */
+#define IG_ROUTE_FILL_STEADY 1u
+
+/**
+ * Degrees of one position code of a WGS-84 position (hal_geo_t): 180 / 2^31, deg.
+ *
+ * Valid range 8.381903171539307e-8 .. 8.381903171539307e-8 deg. Source: definition:
+ * hal/include/hal.h hal_geo_t (pi / 2^31 rad a code).
+ */
+#define IG_DEG_PER_GEO_CODE 8.381903171539307e-8
+
+/**
+ * Centimetres in a metre (the route's reference elevation is in cm), cm/m.
+ *
+ * Valid range 100.0 .. 100.0 cm/m. Source: definition.
+ */
+#define IG_CM_PER_M 100.0
+
+/**
+ * System component: the vision computer's latest report (Data 1 = flags, 2 = report status bits
+ * HAL_VIS_ST_*, 3 = obstacles reported, 4 = report counter, 5 = picture frame counter, 6 = age of
+ * the picture ms).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_COMP_SYS_VISION 12u
+
+/**
+ * Vision report, Data 1 bit 0: the vision computer is powered.
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_VIS_FLAG_ON 1u
+
+/**
+ * Vision report, Data 1 bit 1: a report has arrived on a link to the lanes (Data 2 to 6 are its).
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_VIS_FLAG_REPORT 2u
+
+/**
+ * Vision report, Data 1 bit 2: the cameras are powered.
+ *
+ * Valid range 4 .. 4. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_VIS_FLAG_CAMERAS 4u
+
+/**
+ * Entity ID of the first sensed box: obstacle k of the vision computer's report (0 to
+ * HAL_VIS_OBST_MAX - 1) is entity IG_SENSED_ENTITY_BASE + k.
+ *
+ * Valid range 1 .. 65527. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_SENSED_ENTITY_BASE 1200u
+
+/**
+ * Entity Type of a sensed box (the IG draws it over the vision camera's picture, not in the world).
+ *
+ * Valid range 1 .. 65535. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_SENSED_TYPE 220u
+
+/**
+ * Entity component of a sensed box (Instance ID = its Entity ID): State = flags; Data 1 = half
+ * length m, 2 = half width m, 3 = height m (floats); 4 = identity, confidence % and age; 5 =
+ * picture frame counter of the report.
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_COMP_SENSED_BOX 21u
+
+/**
+ * Sensed box State bit 0: its top was not seen (it is at least the height given).
+ *
+ * Valid range 1 .. 1. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_SENSED_FLAG_OPEN 1u
+
+/**
+ * Sensed box State bit 1: first reported with this picture.
+ *
+ * Valid range 2 .. 2. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_SENSED_FLAG_NEW 2u
+
+/**
+ * Sensed box, Data 4: the confidence % in bits 8-15, above the identity in bits 0-7, bit.
+ *
+ * Valid range 8 .. 8 bit. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_SENSED_CONF_SHIFT 8u
+
+/**
+ * Sensed box, Data 4: the pictures it has been reported in, bits 16-23, bit.
+ *
+ * Valid range 16 .. 16 bit. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_SENSED_AGE_SHIFT 16u
+
+/**
+ * Least height of a sensed box sent (its top below the ground under it, where the IG's terrain and
+ * the simulator's differ), m.
+ *
+ * Valid range 0.1 .. 10.0 m. Source: design. Status: assumed.
+ */
+#define IG_SENSED_MIN_HEIGHT_M 1.0
+
+/**
+ * View ID (component Instance ID) of the vision camera: the left camera of the forward stereo pair
+ * (view 0 is the pilot's).
+ *
+ * Valid range 1 .. 65535. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_VISCAM_VIEW_ID 1u
+
+/**
+ * View component of the vision camera: State 1 the cameras are powered; Data 1-3 = place x forward,
+ * y right, z down m from the reference point, 4 = pitch deg (up positive), 5 = focal length px
+ * (floats), 6 = width px (bits 0-11), height px (bits 12-23), frames per second (bits 24-31).
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_COMP_VIEW_VISCAM 4u
+
+/**
+ * View component of the vision camera: Data 1 = presses that show or hide the IG's vision camera
+ * inset (controller R3 and "ig camera"), counted since the start.
+ *
+ * Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_COMP_VIEW_VISCAM_PRESS 5u
+
+/**
+ * Vision camera, Data 6: mask of the width and of the height (12 bits each).
+ *
+ * Valid range 4095 .. 4095. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_VISCAM_SIZE_MASK 4095u
+
+/**
+ * Vision camera, Data 6: the height in pixels in bits 12-23, bit.
+ *
+ * Valid range 12 .. 12 bit. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_VISCAM_H_SHIFT 12u
+
+/**
+ * Vision camera, Data 6: the frames per second in bits 24-31, bit.
+ *
+ * Valid range 24 .. 24 bit. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_VISCAM_FPS_SHIFT 24u
+
+/**
+ * IG state flags, bit 3: the IG's "Show route" is on (it draws the route the host sends).
+ *
+ * Valid range 8 .. 8. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_EVT_ROUTE_ON 8u
+
+/**
+ * IG state flags, bit 7: the IG shows the vision camera inset.
+ *
+ * Valid range 128 .. 128. Source: icd: docs/icd/cigi-ig.md (Vision camera). Status: assumed.
+ */
+#define IG_EVT_VISCAM_ON 128u
+
+/**
+ * IG state flags, bits 24-31: route points the IG draws, bit.
+ *
+ * Valid range 24 .. 24 bit. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_EVT_ROUTE_SHIFT 24u
+
+/**
+ * IG state flags: mask of the route point count after the shift.
+ *
+ * Valid range 255 .. 255. Source: icd: docs/icd/cigi-ig.md (Route). Status: assumed.
+ */
+#define IG_EVT_ROUTE_MASK 255u
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((IG_HOT_EVERY) >= 1u) && ((IG_HOT_EVERY) <= 8u), prm_IG_HOT_EVERY);
@@ -2136,5 +2411,32 @@ AZOS_STATIC_ASSERT(((IG_OBST_GONE_SENDS) >= 1u) && ((IG_OBST_GONE_SENDS) <= 60u)
 AZOS_STATIC_ASSERT(((IG_EVT_DEST_DRAWN) >= 16u) && ((IG_EVT_DEST_DRAWN) <= 16u), prm_IG_EVT_DEST_DRAWN);
 AZOS_STATIC_ASSERT(((IG_EVT_OBST_SHIFT) >= 16u) && ((IG_EVT_OBST_SHIFT) <= 16u), prm_IG_EVT_OBST_SHIFT);
 AZOS_STATIC_ASSERT(((IG_EVT_OBST_MASK) >= 255u) && ((IG_EVT_OBST_MASK) <= 255u), prm_IG_EVT_OBST_MASK);
+AZOS_STATIC_ASSERT(((IG_ROUTE_ACTIVE_SHIFT) >= 8u) && ((IG_ROUTE_ACTIVE_SHIFT) <= 8u), prm_IG_ROUTE_ACTIVE_SHIFT);
+AZOS_STATIC_ASSERT(((IG_ROUTE_STATE_SHIFT) >= 16u) && ((IG_ROUTE_STATE_SHIFT) <= 16u), prm_IG_ROUTE_STATE_SHIFT);
+AZOS_STATIC_ASSERT(((IG_ROUTE_FLAGS_SHIFT) >= 24u) && ((IG_ROUTE_FLAGS_SHIFT) <= 24u), prm_IG_ROUTE_FLAGS_SHIFT);
+AZOS_STATIC_ASSERT(((IG_ROUTE_FLAG_ENGAGED) >= 1u) && ((IG_ROUTE_FLAG_ENGAGED) <= 1u), prm_IG_ROUTE_FLAG_ENGAGED);
+AZOS_STATIC_ASSERT(((IG_ROUTE_FLAG_UNDERWAY) >= 2u) && ((IG_ROUTE_FLAG_UNDERWAY) <= 2u), prm_IG_ROUTE_FLAG_UNDERWAY);
+AZOS_STATIC_ASSERT(((IG_ROUTE_FLAG_TURN) >= 4u) && ((IG_ROUTE_FLAG_TURN) <= 4u), prm_IG_ROUTE_FLAG_TURN);
+AZOS_STATIC_ASSERT(((IG_ROUTE_FLAG_REPLAN) >= 8u) && ((IG_ROUTE_FLAG_REPLAN) <= 8u), prm_IG_ROUTE_FLAG_REPLAN);
+AZOS_STATIC_ASSERT(((IG_RPT_FLAGS_SHIFT) >= 8u) && ((IG_RPT_FLAGS_SHIFT) <= 8u), prm_IG_RPT_FLAGS_SHIFT);
+AZOS_STATIC_ASSERT(((IG_RPT_WPT_SHIFT) >= 16u) && ((IG_RPT_WPT_SHIFT) <= 16u), prm_IG_RPT_WPT_SHIFT);
+AZOS_STATIC_ASSERT(((IG_ROUTE_FILL_STEADY) >= 1u) && ((IG_ROUTE_FILL_STEADY) <= 48u), prm_IG_ROUTE_FILL_STEADY);
+AZOS_STATIC_ASSERT(((IG_VIS_FLAG_ON) >= 1u) && ((IG_VIS_FLAG_ON) <= 1u), prm_IG_VIS_FLAG_ON);
+AZOS_STATIC_ASSERT(((IG_VIS_FLAG_REPORT) >= 2u) && ((IG_VIS_FLAG_REPORT) <= 2u), prm_IG_VIS_FLAG_REPORT);
+AZOS_STATIC_ASSERT(((IG_VIS_FLAG_CAMERAS) >= 4u) && ((IG_VIS_FLAG_CAMERAS) <= 4u), prm_IG_VIS_FLAG_CAMERAS);
+AZOS_STATIC_ASSERT(((IG_SENSED_ENTITY_BASE) >= 1u) && ((IG_SENSED_ENTITY_BASE) <= 65527u), prm_IG_SENSED_ENTITY_BASE);
+AZOS_STATIC_ASSERT(((IG_SENSED_TYPE) >= 1u) && ((IG_SENSED_TYPE) <= 65535u), prm_IG_SENSED_TYPE);
+AZOS_STATIC_ASSERT(((IG_SENSED_FLAG_OPEN) >= 1u) && ((IG_SENSED_FLAG_OPEN) <= 1u), prm_IG_SENSED_FLAG_OPEN);
+AZOS_STATIC_ASSERT(((IG_SENSED_FLAG_NEW) >= 2u) && ((IG_SENSED_FLAG_NEW) <= 2u), prm_IG_SENSED_FLAG_NEW);
+AZOS_STATIC_ASSERT(((IG_SENSED_CONF_SHIFT) >= 8u) && ((IG_SENSED_CONF_SHIFT) <= 8u), prm_IG_SENSED_CONF_SHIFT);
+AZOS_STATIC_ASSERT(((IG_SENSED_AGE_SHIFT) >= 16u) && ((IG_SENSED_AGE_SHIFT) <= 16u), prm_IG_SENSED_AGE_SHIFT);
+AZOS_STATIC_ASSERT(((IG_VISCAM_VIEW_ID) >= 1u) && ((IG_VISCAM_VIEW_ID) <= 65535u), prm_IG_VISCAM_VIEW_ID);
+AZOS_STATIC_ASSERT(((IG_VISCAM_SIZE_MASK) >= 4095u) && ((IG_VISCAM_SIZE_MASK) <= 4095u), prm_IG_VISCAM_SIZE_MASK);
+AZOS_STATIC_ASSERT(((IG_VISCAM_H_SHIFT) >= 12u) && ((IG_VISCAM_H_SHIFT) <= 12u), prm_IG_VISCAM_H_SHIFT);
+AZOS_STATIC_ASSERT(((IG_VISCAM_FPS_SHIFT) >= 24u) && ((IG_VISCAM_FPS_SHIFT) <= 24u), prm_IG_VISCAM_FPS_SHIFT);
+AZOS_STATIC_ASSERT(((IG_EVT_ROUTE_ON) >= 8u) && ((IG_EVT_ROUTE_ON) <= 8u), prm_IG_EVT_ROUTE_ON);
+AZOS_STATIC_ASSERT(((IG_EVT_VISCAM_ON) >= 128u) && ((IG_EVT_VISCAM_ON) <= 128u), prm_IG_EVT_VISCAM_ON);
+AZOS_STATIC_ASSERT(((IG_EVT_ROUTE_SHIFT) >= 24u) && ((IG_EVT_ROUTE_SHIFT) <= 24u), prm_IG_EVT_ROUTE_SHIFT);
+AZOS_STATIC_ASSERT(((IG_EVT_ROUTE_MASK) >= 255u) && ((IG_EVT_ROUTE_MASK) <= 255u), prm_IG_EVT_ROUTE_MASK);
 
 #endif /* SIM_IG_PARAMS_H */

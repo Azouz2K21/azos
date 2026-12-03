@@ -18,9 +18,9 @@ This note says what each choice buys, what it does not, and what it costs in thi
 
 ## Where the project stands
 
-- Of the <!--n:loc_lanes sp-->32 784<!--/n--> lines of airborne software of a lane (kernel, port, HAL drivers and flight
+- Of the <!--n:loc_lanes sp-->33 831<!--/n--> lines of airborne software of a lane (kernel, port, HAL drivers and flight
   software, without the generated headers), only the control laws differ between the lanes:
-  <!--n:loc_laws sp-->1 353<!--/n--> lines, <!--n:pct_laws-->4.1<!--/n--> % (978 lines before the envelope of the normal law). The other <!--n:pct_common-->95.9<!--/n--> % is the same in all three.
+  <!--n:loc_laws sp-->1 353<!--/n--> lines, <!--n:pct_laws-->4.0<!--/n--> % (978 lines before the envelope of the normal law). The other <!--n:pct_common-->96.0<!--/n--> % is the same in all three.
 - The backup control unit ([backup-fcs.md](../design/backup-fcs.md): <!--n:loc_backup sp-->1 256<!--/n--> lines of its own,
   its own sensors, its own path to the actuators) covers one of the two ways a shared mistake
   can show, not the other:
@@ -105,10 +105,11 @@ mistakes. D may be worth its cost when real target hardware is chosen, not befor
 monitors must be developed to the highest software level (A) and kept small enough to review line
 by line.
 
-**Also open, whichever choice is made:** the engine control runs in the same three lanes and has
-no backup (gap G3; software FHA open item 6). The landings on the backup were only possible after
-the simulator's fuel metering units were given an assumed reversion governor. An engine control
-that does not go with the flight control lanes should be decided together with this note.
+**Engine control (gap G3; software FHA open item 6): decided and built, 2026-12-03.** The engine
+control ran in the same three lanes and had no backup; the landings on the backup were only
+possible after the simulator's fuel metering units were given an assumed reversion governor. Now
+each engine has a control unit of its own and a tested reversion behind it: see the section
+"Engine control without the lanes" below.
 
 ## What the owner decided (2026-12-02)
 
@@ -143,7 +144,7 @@ that does not go with the flight control lanes should be decided together with t
 3. **C (N-version): not now.**
 4. **D (three tool chains): not now; to be revisited when target hardware is chosen.**
 
-## Engine control without the lanes (gap G3): options, not built
+## Engine control without the lanes (gap G3): options, G3-B with G3-A built
 
 **The problem.** The engine control (start, fuel scheduling, rotor speed governing, limits,
 one-engine-inoperative logic: `apps/fcs/src/fcs_engine.c`, 709 lines, partition P1) runs in the
@@ -170,6 +171,27 @@ of that reversion itself announced, not latent (event FMU of [FTA.md](FTA.md) is
 own per engine is what removes the common mode; a hydromechanical reversion in each fuel metering
 unit, if the engine supplier offers one, keeps the rotor governed even if the engine controls
 fail together. G3-C puts both engines behind one small unit and makes the backup's own failure
-worse. Until the target engines are chosen the simulator keeps its assumed reversion governors,
-labelled as such, and the system requirement stays open: **rotor speed governing must not be lost
-with the flight control lanes**.
+worse.
+
+**Status, 2026-12-03: G3 reduced, not closed.** The project owner chose G3-B with G3-A as its
+reversion; both are built ([engine-control-units.md](../design/engine-control-units.md), pull
+requests #101 and the one after it).
+
+| What any solution must give | Now |
+|---|---|
+| Rotor speed held through a landing from the cruise, a descent and the hover with no lane | the units govern alone (AUTONOMOUS): 97.4 to 101.7 % through the three landings on the backup (96.1 to 106.9 % before, on the assumed governors) |
+| Both engines sharing | cross-engine link between the units; without it OEI by droop |
+| Fuel shut-off by the crew | the engine switch to its unit, and hard-wired to the shut-off valve |
+| No torque or temperature exceedance the crew cannot see | the units keep the limits and the OEI logic without the lanes; on the reversion governor there are none, and ENG n FUEL REV says so (a lamp without the lanes) |
+| The loss of the reversion announced, not latent | tested at every start on the ground (ENG n REV FAIL); a skipped test shows ENG n REV UNTESTED |
+
+**The system requirement "rotor speed governing must not be lost with the flight control lanes"
+is met in the simulator.** Why the gap is reduced and not closed:
+
+1. the reversion governor, its transfer valve and the units' hardware are assumed
+   ([assumed-data.md](../design/assumed-data.md)): no engine supplier's fuel control is behind
+   them, and with both units lost the rotor still moves 96.3 to 106.9 % in a landing;
+2. the four channels run one software. An error that stops them is answered by the reversion; an
+   error that gives both engines the same wrong fuel demand is not (FTA event CM-ECU);
+3. the lanes still carry the old engine control law as their model of the engine. It drives
+   nothing, but it is level A code that an observer of a few lines should replace.

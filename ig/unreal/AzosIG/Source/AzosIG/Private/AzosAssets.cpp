@@ -80,6 +80,21 @@ UMaterialInstanceDynamic* AzosAssets::Emissive(UObject* Outer, const FLinearColo
 	return D;
 }
 
+UMaterialInstanceDynamic* AzosAssets::Overlay(UObject* Outer, const FLinearColor& Color, float Intensity)
+{
+	if (UMaterialInterface* Base = Generated(TEXT("M_AzosOverlay")))
+	{
+		UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(Base, Outer);
+		D->SetVectorParameterValue(TEXT("Color"), Color);
+		D->SetScalarParameterValue(TEXT("Intensity"), Intensity);
+		return D;
+	}
+	// an older Content folder (Scripts/generate_assets.py not run again): a glow bright enough by day
+	constexpr float GlowWithoutOverlay = 20.0f;
+	UMaterialInstanceDynamic* D = Emissive(Outer, Color, Intensity * GlowWithoutOverlay);
+	return D != nullptr ? D : Paint(Outer, Color);
+}
+
 UMaterialInstanceDynamic* AzosAssets::Effect(UObject* Outer, const TCHAR* Name)
 {
 	UMaterialInterface* Base = Generated(Name);

@@ -22,4 +22,13 @@ extern const char *const sim_plan_err_names[PLN_E_COUNT];        /**< NONE, GOAL
  */
 size_t sim_fms_path_json(const world_t *w, uint8_t lane, char *out, size_t size);
 
+/**
+ * The path the image generator draws (sim/ig_host.c): take the page of the lane's latest telemetry,
+ * then give the last complete path of the loaded route (points in the frame of the route's
+ * reference point, their count and CRC). *current is false while a newer path is planned or its
+ * pages are still arriving (the one given is the one before). False when there is none: no
+ * telemetry, no route loaded, or no complete path of this route yet.
+ */
+bool sim_fms_path_points(const world_t *w, uint8_t lane, const fcs_plan_pt_t **pt, uint8_t *n, uint32_t *crc, bool *current);
+
 #endif /* SIM_FMS_PATH_H */

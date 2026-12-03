@@ -158,8 +158,14 @@ typedef enum {
     /* Lane monitors (docs/design/lane-monitor.md) */
     CAS_MON_TRIP,      /**< A lane monitor has tripped: that lane is cut off (FLT_MON_TRIP). */
     CAS_MON_FAIL,      /**< A lane monitor is not able to check (FLT_MON_FAIL). */
+    CAS_FMS_GA_STRAIGHT, /**< No go-around racetrack clear: straight ahead to a safe altitude, then hover (FLT_FMS_GA_STRAIGHT). */
     CAS_HGT_INVALID,   /**< Height above ground declared invalid: no radar tracks (FLT_HGT_INVALID). */
     CAS_LIDAR_FAIL,    /**< No valid sensed-obstacle report with the lidar (FLT_VIS_LIDAR). */
+    /* Engine control units (docs/design/engine-control-units.md section 8.1) */
+    CAS_ENG1_FUEL_REV, CAS_ENG2_FUEL_REV,         /**< The fuel metering unit is on its reversion governor (FLT_ECU_FUEL_REV). */
+    CAS_ENG1_REV_FAIL, CAS_ENG2_REV_FAIL,         /**< The pre-flight test of the reversion failed (FLT_ECU_REV_FAIL). */
+    CAS_ENG1_ECU, CAS_ENG2_ECU,                   /**< A channel of the unit lost, or the unit hears no lane (FLT_ECU_CHANNEL, FLT_ECU_NO_LANE). */
+    CAS_ENG1_REV_UNTESTED, CAS_ENG2_REV_UNTESTED, /**< FLY selected on the ground without a tested reversion (FLT_ECU_REV_UNTESTED). */
     CAS_COUNT
 } fcs_cas_t;
 
@@ -555,6 +561,7 @@ typedef struct {
     azos_f32 n1_margin;          /**< Smallest N1 margin to the active limit, % (0: none delivers). */
     azos_bool tr_spd_ok;         /**< Tail gearbox speed monitored: transmission sensors valid and in range, rotor driven. */
     azos_bool tr_spd_low;        /**< Tail gearbox speed below the rotor speed, confirmed (DTS_TR_SPEED). */
+    azos_bool unit_limits;       /**< Every engine delivering power is controlled by its engine control unit (its limits are the unit's topping loops). */
 } msg_eng_to_fcs_t;
 
 /** P0 to P2: monitor results for fault management. */
@@ -614,6 +621,17 @@ typedef struct {
     fcs_vis_faults_t vis;             /**< Faults of the vision use (fcs_vis.c). */
 } msg_fcs_status_t;
 
+/** An engine control unit as partition P1 sees it (msg_eng_status_t::ecu bits, in order). */
+enum {
+    EUB_HEARD = 1u,                    /**< A channel of the unit sends a valid status. */
+    EUB_FUEL_REV = EUB_HEARD << 1u,    /**< The fuel metering unit is on its reversion governor. */
+    EUB_REV_FAIL = EUB_FUEL_REV << 1u, /**< The pre-flight test of the reversion failed (on the ground). */
+    EUB_CHANNEL = EUB_REV_FAIL << 1u,  /**< A channel of the unit is not healthy or not heard. */
+    EUB_NO_LANE = EUB_CHANNEL << 1u,   /**< The channel in control hears no lane. */
+    EUB_UNTESTED = EUB_NO_LANE << 1u,  /**< FLY selected on the ground and no test passed since the unit's power-up. */
+    EUB_TEST = EUB_UNTESTED << 1u      /**< The reversion test runs and its hold-off is in use. */
+};
+
 /** P1 to P2: engine monitoring. */
 typedef struct {
     azos_u8 state[HAL_ENGINES];       /**< fcs_eng_state_t. */
@@ -627,6 +645,7 @@ typedef struct {
     azos_bool oei;                    /**< One engine inoperative. */
     azos_f32 nr;                      /**< Rotor speed, %. */
     azos_bool in_flight;              /**< Airborne. */
+    azos_u8 ecu[HAL_ENGINES];         /**< The engine control units (EUB_*). */
     fcs_dt_status_t dt;               /**< Drive-train, oil and fuel detections and fuel state. */
 } msg_eng_status_t;
 

@@ -1847,6 +1847,7 @@ int main(int argc, char **argv)
         }
         g_ig.glance_pad = pad_sim_glance_count(); /* D-pad left: the IG's cockpit view glances too */
         g_ig.view_pad = pad_sim_camera_count();   /* R1 tapped: the IG's next view too */
+        g_ig.viscam_pad = pad_sim_viscam_count(); /* R3: the IG's vision camera inset */
         pad_sim_look(&g_ig.look_x, &g_ig.look_y); /* R1 held + right stick: the IG's camera turns */
         pad_sim_menu_counts(g_ig.menu_count);
         g_ig.guide = true; /* the overlay page, ui help and ui advice: the IG's menu offers them */

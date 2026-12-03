@@ -364,14 +364,33 @@ static void transitions(ecu_t *u)
 }
 
 /**
+ * @brief The speed the governor holds.
+ *
+ * @llr LLR-ECU-CTL-029 governed_speed shall be the N2 in use; or, while the own torque is usable
+ *      and below ECU_ENGAGE_TQ (the engine does not drive the rotor yet) and the other engine
+ *      delivers power with usable cross-engine data, the other engine's N2 when it is the higher
+ *      (the rotor speed, which a free turbine never exceeds).
+ * @trace HLR-ECU-008, HLR-ECU-010
+ */
+static azos_f32 governed_speed(const ecu_t *u)
+{
+    azos_f32 n2 = u->val[ECU_S_N2];
+    if (u->use[ECU_S_TQ] && (u->val[ECU_S_TQ] < ECU_ENGAGE_TQ) && other_data(u) && ecu_delivering(u->ox.state) &&
+        (u->ox.n2 > n2)) {
+        n2 = u->ox.n2;
+    }
+    return n2;
+}
+
+/**
  * @brief Fuel of the N2 governor (FLY, OEI), before the limits.
  *
  * @llr LLR-ECU-CTL-018 On entering FLY or OEI from another state, the governor reference shall
- *      start at the present N2 (at most the NR reference in use) and the governor integrator shall
+ *      start at the present governed speed (LLR-ECU-CTL-029), at most the NR reference in use, and the governor integrator shall
  *      be set so that the fuel does not step; the reference shall then move to the NR reference in
  *      use at ECU_NR_RAMP per second.
  * @llr LLR-ECU-CTL-019 The fuel shall be the feedforward ECU_WF_FF0 + ECU_WF_FF1 x collective plus
- *      a PI loop on N2 toward the governor reference (ECU_K_GOV_P, ECU_K_GOV_I, integrator within
+ *      a PI loop on the governed speed (LLR-ECU-CTL-029) toward the governor reference (ECU_K_GOV_P, ECU_K_GOV_I, integrator within
  *      +-ECU_GOV_INT_MAX), plus ECU_K_GOV_D times the reference rate less the filtered N2 rate,
  *      plus torque sharing when both engines deliver power, the cross-engine data is usable and the
  *      other engine's N1 is at least ECU_SHARE_N1_MIN: ECU_K_SHARE x (other torque - own torque),
@@ -383,7 +402,7 @@ static azos_f32 governor(ecu_t *u)
 {
     ecu_eng_t *e = &u->e;
     azos_f32 ff = ECU_WF_FF0 + (ECU_WF_FF1 * u->coll);
-    azos_f32 n2 = u->val[ECU_S_N2];
+    azos_f32 n2 = governed_speed(u);
     azos_f32 share = 0.0f;
     azos_f32 ref_prev;
     azos_f32 damp;
@@ -412,13 +431,14 @@ static azos_f32 governor(ecu_t *u)
  *
  * @llr LLR-ECU-CTL-020 The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per
  *      second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x
- *      (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1, TOT and torque with the active
+ *      (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1 (held ECU_N1_TOP_MARGIN under its
+ *      limit, so that the steady state is below the limit and not on it), TOT and torque with the active
  *      limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the
  *      present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop
  *      only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the
  *      present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the
  *      fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
- * @trace HLR-ECU-009, HLR-ECU-019
+ * @trace HLR-ECU-009, HLR-ECU-019, HLR-ECU-022
  */
 static azos_f32 limits(ecu_t *u, azos_f32 gov)
 {
@@ -435,7 +455,7 @@ static azos_f32 limits(ecu_t *u, azos_f32 gov)
         wf = w;
     }
     floored = wf;
-    w = e->wf + (ECU_K_LIM * (lim[LIM_N1] - n1) * ECU_LIM_N1_SCALE);
+    w = e->wf + (ECU_K_LIM * ((lim[LIM_N1] - ECU_N1_TOP_MARGIN) - n1) * ECU_LIM_N1_SCALE);
     if (w < wf) {
         wf = w;
     }
@@ -592,14 +612,14 @@ static void overspeed(ecu_t *u)
  * @brief N2 rate.
  *
  * @llr LLR-ECU-CTL-026 n2_rate shall update the filtered N2 rate with the difference of two
- *      successive N2 values over ECU_DT, filtered with the time constant ECU_NR_DOT_TAU (0 until
+ *      successive values of the governed speed (LLR-ECU-CTL-029) over ECU_DT, filtered with the time constant ECU_NR_DOT_TAU (0 until
  *      two values have been seen).
  * @trace HLR-ECU-008
  */
 static void n2_rate(ecu_t *u)
 {
     ecu_eng_t *e = &u->e;
-    azos_f32 n2 = u->val[ECU_S_N2];
+    azos_f32 n2 = governed_speed(u);
     azos_f32 d = e->n2_init ? ((n2 - e->n2_prev) / ECU_DT) : 0.0f;
     e->n2_dot += (d - e->n2_dot) * (ECU_DT / ECU_NR_DOT_TAU);
     e->n2_prev = n2;

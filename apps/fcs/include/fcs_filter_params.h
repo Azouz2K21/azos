@@ -675,6 +675,67 @@
  */
 #define FCP_ENG_N1_PERSIST FCS_HALF_FRAMES(500u)
 
+/* ---- Engine control unit monitoring persistence (P1, fcs_engine.c) --------------------------- */
+
+/**
+ * The transfer valve of a fuel metering unit reported on its reversion governor for 50 ms, monitor
+ * frames, before ENG n FUEL REV, half-rate frames.
+ *
+ * agreed with the project lead: the caution comes at once; four monitor frames only cover one
+ * corrupted frame and the bounce of the position switch. Valid range 1 .. 80 half-rate frames.
+ * Source: design: docs/design/engine-control-units.md section 8.1.
+ */
+#define FCP_ECU_REV_PERSIST FCS_HALF_FRAMES(50u)
+
+/**
+ * No status from either channel of the unit of a running engine for 0.5 s, monitor frames, before
+ * ENG n FUEL REV, half-rate frames.
+ *
+ * longer than the self-test of both channels at a common power-up (100 ms) and the start of their
+ * status; with no channel the metering unit has reverted. Valid range 8 .. 400 half-rate frames.
+ * Source: design: docs/design/engine-control-units.md section 8.1.
+ */
+#define FCP_ECU_SILENT_PERSIST FCS_HALF_FRAMES(500u)
+
+/**
+ * A channel of a unit not healthy or not heard for 1 s, monitor frames, before ENG n ECU, half-rate
+ * frames.
+ *
+ * longer than the unit's own caution delay (200 ms), the self-test of a channel that powers up
+ * after its partner and one aircraft bus coming up after the other at the start. Valid range 8 ..
+ * 800 half-rate frames. Source: design: docs/design/engine-control-units.md section 8.1.
+ */
+#define FCP_ECU_CH_PERSIST FCS_HALF_FRAMES(1000u)
+
+/**
+ * The channel in control reporting that it hears no lane for 1 s, monitor frames, before ENG n ECU,
+ * half-rate frames.
+ *
+ * a unit starts AUTONOMOUS and takes 0.5 s of fresh supervision to become SUPERVISED; the alert
+ * must not come at every power-up. Valid range 50 .. 800 half-rate frames. Source: design:
+ * docs/design/engine-control-units.md section 8.1.
+ */
+#define FCP_ECU_LANES_PERSIST FCS_HALF_FRAMES(1000u)
+
+/**
+ * FLY selected on the ground with a running engine and no reversion test passed for 0.5 s, monitor
+ * frames, before ENG n REV UNTESTED, half-rate frames.
+ *
+ * longer than the debounce of the engine switch and two status intervals. Valid range 8 .. 800
+ * half-rate frames. Source: design: docs/design/engine-control-units.md section 8.1.
+ */
+#define FCP_ECU_UNTESTED_PERSIST FCS_HALF_FRAMES(500u)
+
+/**
+ * Longest time the report "reversion test running" keeps ENG n FUEL REV off, on the ground (4 s),
+ * monitor frames, half-rate frames.
+ *
+ * agreed with the project lead: the test (3 s without coil current, at most 0.5 s for the valve to
+ * come back) plus 0.5 s; a unit that reports the test longer does not hide a reversion. Valid range
+ * 280 .. 480 half-rate frames. Source: design: docs/design/engine-control-units.md section 8.1.
+ */
+#define FCP_ECU_TEST_HOLD FCS_HALF_FRAMES(4000u)
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((FCP_IMU_N) >= 6u) && ((FCP_IMU_N) <= 6u), prm_FCP_IMU_N);
@@ -682,5 +743,11 @@ AZOS_STATIC_ASSERT(((FCP_IMU_ACC0) >= 3u) && ((FCP_IMU_ACC0) <= 3u), prm_FCP_IMU
 AZOS_STATIC_ASSERT(((FCP_MAG_N) >= 3u) && ((FCP_MAG_N) <= 3u), prm_FCP_MAG_N);
 AZOS_STATIC_ASSERT(((FCP_INC_N) >= 4u) && ((FCP_INC_N) <= 4u), prm_FCP_INC_N);
 AZOS_STATIC_ASSERT(((FCP_MEDIAN_HIST) >= 2u) && ((FCP_MEDIAN_HIST) <= 2u), prm_FCP_MEDIAN_HIST);
+AZOS_STATIC_ASSERT(((FCP_ECU_REV_PERSIST) >= 1u) && ((FCP_ECU_REV_PERSIST) <= 80u), prm_FCP_ECU_REV_PERSIST);
+AZOS_STATIC_ASSERT(((FCP_ECU_SILENT_PERSIST) >= 8u) && ((FCP_ECU_SILENT_PERSIST) <= 400u), prm_FCP_ECU_SILENT_PERSIST);
+AZOS_STATIC_ASSERT(((FCP_ECU_CH_PERSIST) >= 8u) && ((FCP_ECU_CH_PERSIST) <= 800u), prm_FCP_ECU_CH_PERSIST);
+AZOS_STATIC_ASSERT(((FCP_ECU_LANES_PERSIST) >= 50u) && ((FCP_ECU_LANES_PERSIST) <= 800u), prm_FCP_ECU_LANES_PERSIST);
+AZOS_STATIC_ASSERT(((FCP_ECU_UNTESTED_PERSIST) >= 8u) && ((FCP_ECU_UNTESTED_PERSIST) <= 800u), prm_FCP_ECU_UNTESTED_PERSIST);
+AZOS_STATIC_ASSERT(((FCP_ECU_TEST_HOLD) >= 280u) && ((FCP_ECU_TEST_HOLD) <= 480u), prm_FCP_ECU_TEST_HOLD);
 
 #endif /* FCS_FILTER_PARAMS_H */

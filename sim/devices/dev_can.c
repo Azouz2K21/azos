@@ -318,7 +318,7 @@ static void node_message(world_t *w, uint8_t lane, uint8_t def, uint8_t inst, ui
         v[CAN_F0] = io->eng_mon[e].n2;
         v[CAN_F1] = io->eng_mon[e].fuel_flow;
         v[CAN_F2] = io->eng_mon[e].fuel_press;
-        flags = io->eng_mon_ok[e] ? BP_F_VALID : 0u;
+        flags = (uint8_t)((io->eng_mon_ok[e] ? BP_F_VALID : 0u) | (io->eng_mon[e].fuel_rev ? BP_F_ENG_REV : 0u));
         break;
     case BC_DRV1:
         v[CAN_F0] = io->drivetrain.mgb_oil_press;

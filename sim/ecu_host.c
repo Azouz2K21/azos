@@ -9,6 +9,7 @@
 #include "buses.h"
 #include "commands_params.h"
 #include "ecu_host.h"
+#include "fcs_engine_params.h"
 #include "world.h"
 
 /* a channel's frame is a whole number of simulator steps */
@@ -18,12 +19,76 @@ AZOS_STATIC_ASSERT(ECU_CHANNELS == BP_ECU_CH_PER_ENG, ecu_channels_are_the_bus_c
 AZOS_STATIC_ASSERT(ECU_CAN_BYTES == BP_CAN_DATA_MAX, ecu_payload_is_a_can_payload);
 
 const char *const ecu_host_fault_names[ECUF_COUNT] = { "none", "halt", "n1", "n2", "lever", "xch",
-                                                       "xeng", "bus", "switch", "coil" };
+                                                       "xeng", "bus", "switch", "coil", "rx" };
+const char *const ecu_host_fmu_fault_names[FMUF_COUNT] = { "none", "revstuck", "revheld", "revline" };
 static const char *const k_levels[] = { "INFO", "INFO", "WARN", "ALERT", "ALERT" };
 static const uint8_t k_sts_def[ECU_STS_MSGS] = { (uint8_t)BC_ECU_STS1, (uint8_t)BC_ECU_STS2 };
 
 /* comparison with the lanes (verification only): shared by every world of the process */
 static ecu_host_stats_t g_stats;
+
+/* exceedances of the engine limits while the engines deliver power, whoever governs (verification only) */
+static ecu_host_exceed_t g_exceed;
+static double g_exc_run[HAL_ENGINES][ECUX_N];   /* time continuously above the limit, s */
+static double g_exc_alert[HAL_ENGINES][ECUX_N]; /* time continuously above the alert threshold, s */
+
+const ecu_host_exceed_t *ecu_host_exceed(void)
+{
+    return &g_exceed;
+}
+
+ecu_host_exceed_t ecu_host_exceed_take(void)
+{
+    ecu_host_exceed_t x = g_exceed;
+    memset(&g_exceed, 0, sizeof(g_exceed));
+    memset(g_exc_run, 0, sizeof(g_exc_run));
+    memset(g_exc_alert, 0, sizeof(g_exc_alert));
+    return x;
+}
+
+/** Whether a lane has logged one of its engine exceedance faults (looked at every ECUH_LANE_SCAN
+    frames of a channel). */
+static void lane_exceedance_faults(const world_t *w)
+{
+    static const fcs_fault_t k_code[ECUX_N] = { FLT_ENG_OVERTORQUE, FLT_ENG_N1_HIGH, FLT_ENG_OVERTEMP };
+    unsigned l, i, q;
+    for (l = 0; l < HAL_LANES; l++) {
+        const fcs_p2_t *p2 = &w->lane[l].fcs.p2;
+        for (i = 0; i < p2->n_faults; i++) {
+            for (q = 0; q < (unsigned)ECUX_N; q++) {
+                if (p2->faults[i].code == (fcs_fault_code_t)k_code[q]) g_exceed.lane_faults |= 1u << q;
+            }
+        }
+    }
+}
+
+/** The engine against its active limits while its unit governs it. */
+static void exceedances(const world_t *w, uint8_t e, const ecu_t *u)
+{
+    /* the OEI limits apply from the moment the other engine stops delivering power (its torque
+       below ECU_ENGAGE_TQ), not only once the unit has entered its OEI state: the engine is
+       physically alone for the fraction of a second the detection takes */
+    const heli_engine_t *o = &w->heli.eng[1u - e];
+    bool oei = ((u->e.state == (uint8_t)ECU_ENG_OEI) && (u->train == (uint8_t)ECU_TRAIN_NONE)) || !o->lit ||
+               (o->torque < (double)ECU_ENGAGE_TQ);
+    const double v[ECUX_N] = { w->heli.eng[e].torque, w->heli.eng[e].n1, w->heli.eng[e].tot };
+    const double lim[ECUX_N] = { oei ? (double)ECU_OEI_TQ_MAX : (double)ECU_AEO_TQ_MAX,
+                                 oei ? (double)ECU_OEI_N1_MAX : (double)ECU_AEO_N1_MAX,
+                                 oei ? (double)ECU_OEI_TOT_MAX : (double)ECU_AEO_TOT_MAX };
+    const double alert[ECUX_N] = { (double)ECU_TQ_TRANS_BAND, 0.0, 0.0 };
+    int k;
+    if (e == 0u && (u->frame % ECUH_LANE_SCAN) == 0u) {
+        lane_exceedance_faults(w);
+    }
+    for (k = 0; k < ECUX_N; k++) {
+        double over = v[k] - lim[k];
+        g_exc_run[e][k] = (over > 0.0) ? (g_exc_run[e][k] + (double)ECU_DT) : 0.0;
+        g_exc_alert[e][k] = (over > alert[k]) ? (g_exc_alert[e][k] + (double)ECU_DT) : 0.0;
+        if (over > g_exceed.over[k]) g_exceed.over[k] = over;
+        if (g_exc_run[e][k] > g_exceed.longest_s[k]) g_exceed.longest_s[k] = g_exc_run[e][k];
+        if (g_exc_alert[e][k] > g_exceed.alert_s[k]) g_exceed.alert_s[k] = g_exc_alert[e][k];
+    }
+}
 
 /** The partner channel's index. */
 static uint8_t other(uint8_t c)
@@ -93,6 +158,7 @@ static void inputs(world_t *w, uint8_t e, uint8_t c)
     din |= healthy_out(p) ? ECU_DIN_PARTNER_OK : 0u;
     din |= (e != 0u) ? ECU_DIN_ENG2 : 0u;
     din |= (c != 0u) ? ECU_DIN_CHB : 0u;
+    din |= ecu_host_lamp_line(w, e) ? ECU_DIN_REV : 0u;
     io->din = (uint8_t)din;
     io->fmv = (float)w->ecu.fmv[e];
     io->coil_fb = drives(u) ? io->coil : 0.0f;
@@ -116,18 +182,69 @@ static void restart(world_t *w, uint8_t e, uint8_t c)
     u->wdg_same = 0u;
     u->wdg_last = u->io.wdg;
     u->mode_seen = u->ecu.mode;
+    if (w->ecu.tested[e] && !u->booted) {
+        /* a simulator start with the engine running stands for a start done on the ground: the
+           reversion test of that start has passed */
+        u->ecu.rev.passed = true;
+        u->ecu.rev.due = false;
+    }
+    u->booted = true;
 }
 
 void ecu_host_init(world_t *w)
 {
     memset(&w->ecu, 0, sizeof(w->ecu));
+    w->ecu.authority = true; /* the units drive the fuel metering units */
+}
+
+bool ecu_host_lamp_line(const world_t *w, uint8_t e)
+{
+    return e < HAL_ENGINES && w->ecu.rev[e] && w->ecu.fmu_fault[e] != (uint8_t)FMUF_LINE;
+}
+
+/** The engine annunciator: the FUEL REV lamp from the position switch, the ECU lamp from the
+    caution discretes, and its input of MASTER CAUTION. While a channel of the unit holds its TEST
+    discrete, on the ground, for at most ECUH_TEST_HOLD_MS, the FUEL REV lamp does not light
+    MASTER CAUTION. */
+static void annunciator(world_t *w)
+{
+    uint8_t e, c;
+    bool mc = false;
+    for (e = 0; e < HAL_ENGINES; e++) {
+        ecu_lamps_t *l = &w->ecu.lamp[e];
+        bool rev = ecu_host_lamp_line(w, e);
+        bool ecu = false, test = false;
+        for (c = 0; c < ECU_CHANNELS; c++) {
+            const ecu_chan_t *u = &w->ecu.ch[e][c];
+            ecu = ecu || (alive(u) && (u->io.dout & ECU_DOUT_CAUTION) != 0u);
+            test = test || (alive(u) && (u->io.dout & ECU_DOUT_TEST) != 0u);
+        }
+        l->test_us = test ? (l->test_us + WORLD_STEP_US) : 0u;
+        l->test = test;
+        l->hold = test && w->heli.wow && l->test_us <= ECUH_TEST_HOLD_MS * PHYS_US_PER_MS;
+        if (rev != l->fuel_rev) {
+            world_event(w, rev && !l->hold ? "WARN" : "INFO", "ENG %u FUEL REV lamp %s%s", (unsigned)(e + 1u),
+                        rev ? "on" : "off", rev && l->hold ? " (reversion test)" : "");
+        }
+        if (ecu != l->ecu) {
+            world_event(w, ecu ? "WARN" : "INFO", "ENG %u ECU lamp %s", (unsigned)(e + 1u), ecu ? "on" : "off");
+        }
+        l->fuel_rev = rev;
+        l->ecu = ecu;
+        mc = mc || (rev && !l->hold) || ecu;
+    }
+    w->ecu.master_caution = mc;
 }
 
 void ecu_host_start(world_t *w)
 {
     bool authority = w->ecu.authority;
+    uint8_t e;
     ecu_host_init(w);
     w->ecu.authority = authority; /* a configuration of the simulator, kept across starts */
+    for (e = 0; e < HAL_ENGINES; e++) {
+        w->ecu.tested[e] = w->heli.eng[e].lit;
+    }
 }
 
 /** New fault records and mode changes of a channel as events. */
@@ -164,6 +281,7 @@ static void measure(world_t *w, uint8_t e, uint8_t c)
     if (!drives(u) || !ecu_delivering(u->ecu.e.state)) {
         return;
     }
+    exceedances(w, e, &u->ecu);
     d = fabs((double)u->io.coil - w->ecu.fmv[e]);
     g_stats.frames++;
     g_stats.sum_dwf += d;
@@ -293,6 +411,7 @@ void ecu_host_step(world_t *w)
         links(w);
         selection(w);
     }
+    annunciator(w);
 }
 
 void ecu_host_sup(world_t *w, uint8_t lane, uint8_t eng, uint32_t id, uint8_t dlc, const uint8_t *data)
@@ -303,7 +422,7 @@ void ecu_host_sup(world_t *w, uint8_t lane, uint8_t eng, uint32_t id, uint8_t dl
     }
     for (c = 0; c < ECU_CHANNELS; c++) {
         ecu_chan_t *u = &w->ecu.ch[eng][c];
-        if (alive(u) && u->fault != (uint8_t)ECUF_BUS) {
+        if (alive(u) && u->fault != (uint8_t)ECUF_BUS && u->fault != (uint8_t)ECUF_RX) {
             u->io.sup_id[lane] = id;
             u->io.sup_dlc[lane] = dlc;
             memcpy(u->io.sup[lane], data, sizeof(u->io.sup[lane]));
@@ -360,6 +479,7 @@ void ecu_host_fault_clear(world_t *w)
             }
             u->fault = (uint8_t)ECUF_NONE;
         }
+        w->ecu.fmu_fault[e] = (uint8_t)FMUF_NONE;
     }
 }
 
@@ -390,15 +510,28 @@ bool ecu_host_command(world_t *w, char **tok, int n, int first)
 {
     int e0, e1, c0, c1, e, c, k;
     if (first != 0) {
-        /* fault ecu <1|2|all> <A|B|both> <halt|n1|n2|lever|xch|xeng|bus|switch|coil|none> */
+        /* fault ecu <1|2|all> <A|B|both> <halt|n1|n2|lever|xch|xeng|bus|switch|coil|rx|revstuck|revheld|revline|none> */
         if (n != CMD_WORDS_3ARG) return false;
         if (!range_of(tok[CMD_ARG1], "1", "2", "all", &e0, &e1)) return false;
         if (!range_of(tok[CMD_ARG2], "A", "B", "both", &c0, &c1) &&
             !range_of(tok[CMD_ARG2], "a", "b", "both", &c0, &c1)) return false;
+        for (k = 1; k < FMUF_COUNT; k++) {
+            if (strcmp(tok[CMD_ARG3], ecu_host_fmu_fault_names[k]) == 0) {
+                /* a failure of the engine's fuel metering unit: the channel argument is not used */
+                for (e = e0; e <= e1; e++) {
+                    w->ecu.fmu_fault[e] = (uint8_t)k;
+                    world_event(w, "WARN", "Injected: ENG %d fuel metering unit %s", e + 1, tok[CMD_ARG3]);
+                }
+                return true;
+            }
+        }
         for (k = 0; k < ECUF_COUNT; k++) {
             if (strcmp(tok[CMD_ARG3], ecu_host_fault_names[k]) == 0) break;
         }
         if (k == ECUF_COUNT) return false;
+        for (e = e0; k == ECUF_NONE && e <= e1; e++) {
+            w->ecu.fmu_fault[e] = (uint8_t)FMUF_NONE;
+        }
         for (e = e0; e <= e1; e++) {
             for (c = c0; c <= c1; c++) {
                 ecu_chan_t *u = &w->ecu.ch[e][c];

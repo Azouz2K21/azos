@@ -37,6 +37,7 @@ PS5 names first, Xbox names in brackets.
 | R1 [RB] tap | Next camera: the image generator's cockpit, chase, orbit, tower, cockpit ... (`ig view next`); without an image generator the ground station's 3D camera |
 | R1 [RB] held + right stick | Look round: the image generator's chase or orbit camera turns (in the cockpit, the head); the pedals hold and the lever stays meanwhile; the chase camera eases back behind the aircraft after release |
 | D-pad left | Glance at the panel and back (ground station and image generator cockpit views) |
+| R3 [RS] (right stick click) | The image generator's vision camera picture on or off (`ig camera`): what the forward obstacle cameras see, with the boxes of the obstacles the vision computer reports ([cigi-ig.md](icd/cigi-ig.md#vision-camera)) |
 | D-pad right | The next autopilot mode (`ap next`). In flight: ALT, HDG, SPD (while the forward-flight law flies), HOVER, AUTO LAND, then autopilot off; ALT, HDG and SPD first set their selection to the present altitude, heading and forward speed, so they hold what the aircraft has. On the ground: AUTO T/O. The lever goes to the hold detent first (as triangle) and the button follows 0.5 s later. Not used while the mission flies or AUTO T/O climbs. A state note says what engaged, or why not |
 | OPTIONS [Menu] | With the image generator's menu (`status.ig.menu.avail`): open or close it (the simulation pauses while it is open); else pause / resume |
 | D-pad up | Each engine switch one step up (OFF, IDLE, FLY) |
@@ -49,15 +50,18 @@ hold): D-pad up / down move, D-pad left / right change a value (view, volume), â
 Resume, View, Engines (right or âœ•: both engine switches a step up; left: a step down, on the
 ground only), Autopilot (a page: HOVER, ALT, HDG, SPD, AUTO T/O, AUTO LAND, the loaded mission,
 All off, Back), Controls and help (F1), Advice of the alerts on/off, Open telemetry window, Open
-ground station, Sound on/off, Volume, Status text (H), Quit the image generator (asks first).
+ground station, Sound on/off, Volume, Status text (H), Show route (the FMS's route in the
+scene, on at the start), Vision camera (I, R3: the camera picture, off at the start), Quit the
+image generator (asks first).
 After a crash the crash screen offers Fly again from here, Fly again from the start location,
 Change location and Menu.
 
 **Keyboard** (the image generator's window): Esc the menu (mouse, arrows, Enter, Backspace work
 in it), 1-5 cockpit / chase / orbit / tower / free, 0 back to the simulator's view, C reset the
-head look, P glance, M acknowledge, H status text, F1 the help card. In the ground station: C the
-lever to the detent, M acknowledge, P glance (also the image generator's when it shows the
-cockpit), B held 2 s the guarded BACKUP FCS switch, F1 or ? the help card, Space autopilot off.
+head look, P glance, M acknowledge, H status text, I the vision camera picture, F1 the help
+card. In the ground station: C the lever to the detent, M acknowledge, P glance (also the image
+generator's when it shows the cockpit), B held 2 s the guarded BACKUP FCS switch, F1 or ? the
+help card, Space autopilot off.
 
 **ENGAGE** on the MISSION tab with the simulator's controller active puts its lever in the
 detent and presses the FMS button 0.5 s later (`route engage`, HLR-FCS-216): one click. When the
@@ -77,8 +81,10 @@ use.
 D-pad right was the one control of the mapping still free in flight (in the image generator's
 menu it changes a value; the menu is open then and the controller does not fly). The guarded
 BACKUP FCS switch therefore sits on Create [View], held 2 s: a button no other action uses, so
-the hold cannot also step the autopilot. The stick clicks (L3, R3), the touchpad and the PS
-button stay unused.
+the hold cannot also step the autopilot. R3 [RS], the right stick click, shows the image
+generator's vision camera picture: a press that does not fly, away from R1 + right stick (look
+round, which moves the stick but does not click it). L3, the touchpad and the PS button stay
+unused.
 
 A controller that has just appeared ignores the buttons already held. With `pad set coll r2`
 the native controller flies the lever with R2 (absolute position, an adaptive trigger) and the

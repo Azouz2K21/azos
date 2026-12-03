@@ -20,7 +20,10 @@ Assumptions:
 
 - A legacy twin-engine helicopter has its mechanical and hydro-mechanical flight controls
   replaced by full-authority fly-by-wire, and its hydro-mechanical engine fuel controls replaced
-  by engine control in the same computer. There is **no mechanical reversion**.
+  by a dual-channel engine control unit per engine, supervised by the flight control computer
+  (until 2026-12-03 the engine control ran in the same computer). There is **no mechanical
+  reversion** of the flight controls; each fuel metering unit keeps a hydromechanical reversion
+  governor (assumed, [engine-control-units.md](../design/engine-control-units.md) section 8).
 - The flight control computer has three lanes; each lane drives the servos through its own
   engage relay. Servos, hydraulics and sensors have their own redundancy, outside the scope of
   this software. The lanes are fed from three electrical buses, so that no single electrical
@@ -48,7 +51,7 @@ Assumptions:
 | F2 | Stability and control augmentation: control laws, law reversion, envelope protection | P0 |
 | F3 | Upper modes: holds, navigation, automatic take-off and landing | P0 |
 | F4 | Redundancy management: sensor and command voting, lane monitoring, engagement | P0 |
-| F5 | Engine control: start, fuel scheduling, limits, failure detection | P1 |
+| F5 | Engine control: start, fuel scheduling, limits, failure detection | the engine control units (`apps/ecu`); P1 supervises them, publishes their engine states and monitors |
 | F6 | Rotor speed governing | P1 |
 | F7 | Crew alerting (warnings, cautions, advisories) | P2, displayed through P3 |
 | F8 | Built-in test and fault management | P2 |
@@ -93,7 +96,8 @@ Assumptions:
 |---|---|---|:-:|
 | Kernel, processor port, HAL | F11 | FC1, FC2, FC9, FC19 | A |
 | P0 FCS | F1 to F4 | FC1, FC2 | A |
-| P1 ENGINE | F5, F6 | FC9 (both engines run the same software) | A |
+| P1 ENGINE | F5 (supervision), F6 | FC9 (wrong supervision of both units: bounded by the units' own checks) | A |
+| Engine control units (`apps/ecu`, four channels, one software) | F5 | FC9 (both engines run the same software; answered by the reversion governors) | A |
 | P2 HEALTH | F7, F8, F9 | FC14 | B |
 | P3 IO | F10, transport for F7 and F9 | FC18 | D |
 | Backup control unit (`apps/backup`, its own computer) | F1 without the lanes | FC20, FC21 | A |
@@ -143,14 +147,22 @@ condition. The current design has data flows that need either a safety argument 
 5. **Partitioning (FC19):** AZOS provides time partitioning and port access control but no
    memory protection on the host. A target implementation needs hardware memory protection and
    a partitioning analysis before levels can be mixed on one processor.
-6. **Common-mode software error in P1 (FC9):** both engines are controlled by the same software
-   in the same lanes. A real programme would assess whether an independent engine control path
-   (or a manual reversion) is needed.
-   *Made concrete by the backup control unit:* with the three lanes halted the aircraft is
-   flown by the backup, and nothing controls the engines. The simulator's fuel metering units
-   were given an assumed mechanical reversion governor and a hard-wired fuel shut-off so that a
-   landing on the backup is possible at all (backup-fcs.md section 8). The requirement behind
-   it stands open: rotor speed governing must not be lost with the flight control lanes.
+6. **Common-mode software error in the engine control (FC9). Reduced, 2026-12-03.** Until then
+   both engines were controlled by P1 in the three lanes, and with the lanes halted nothing
+   controlled the engines but an assumed reversion governor. Now (gap G3, option G3-B with G3-A):
+   - each engine has its own dual-channel engine control unit (`apps/ecu`, level A), which
+     shares no source with the lanes and governs alone when the lanes are silent. **The
+     requirement "rotor speed governing must not be lost with the flight control lanes" is met**
+     (HLR-ECU-006; landings on the backup with the units governing);
+   - an error common to the four channels (one software) still takes both engine controls: it is
+     answered by the hydromechanical reversion governor of each fuel metering unit, which has no
+     software, is a defined function (HLR-ECU-016), is tested at every start (HLR-ECU-017) and
+     announced (ENG n FUEL REV, ENG n REV FAIL, ENG n REV UNTESTED).
+   *Still open:* the reversion governor and the units' hardware are assumed; a real programme
+   needs the engine supplier's fuel control and its failure data. P1 still carries the old
+   control law as its model of the engine (it drives nothing in the aircraft); it should become a
+   small observer. The supervision the lanes send is a common input to both units: the units
+   bound it (NR reference 95 to 105 %, median of the lanes, flags by majority).
 7. **Erroneous command common to the three lanes (FC2):** the lanes cannot detect it and the
    backup control unit does not judge the lanes; only the pilot's guarded switch removes it. The
    system safety assessment ([../safety/README.md](../safety/README.md)) treats this as its main finding
