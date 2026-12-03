@@ -33,7 +33,7 @@ fly-by-wire computers, but no part of it has been reviewed by an authority.
 | What it computes | modes, holds, envelope, three laws | the direct law and a band around it |
 | Inputs | everything the lane has | the lane's rate gyros and inceptor sensors, through its own receivers; the commands its MCE channels took |
 | Outputs | servo commands | one relay in series with the lane's engage relay; a status frame to the MCE |
-| Size | 31 317 lines | 1 137 lines in four files, 695 without comments and blank lines |
+| Size | 31 692 lines | 1 198 lines in four files, 734 without comments and blank lines |
 | Software level | A | A |
 
 It shares no source with the lanes or the backup unit (HLR-MON-001; the unit test
@@ -101,12 +101,13 @@ augmentation (size-limited). The band is that envelope plus a margin. For each a
 - **trim** follows e only while the axis is inside the band, and is held while it is out, so that
   a runaway cannot drag it:
   - longitudinal and lateral: by at most MON_TRIM_STEP_CYC per frame (0.035/s; the lanes' trim
-    moves at most 0.03/s), plus MON_KC times the change of the followed collective;
+    moves at most 0.035/s too), plus MON_KC times the change of the followed collective;
   - collective and pedal: with the time constant MON_TRIM_DIV (2 s), as before.
 - **deviation** = e - trim.
-- **edges**: MON_BAND_LON and MON_BAND_LAT 0.2 (the lanes' augmentation 0.12, plus 0.08 for the
-  monitor's own sensors, read-back filter and trim estimate); MON_BAND_COLL and MON_BAND_PED 0.6,
-  not narrowed. Widened
+- **edges**: MON_BAND_LON and MON_BAND_LAT 0.2 (the lanes keep to 0.14 of the same follower,
+  below; 0.06 for the monitor's own sensors, read-back filter and timing); MON_BAND_COLL and
+  MON_BAND_PED 0.6, not narrowed. Each side's widening falls by at most MON_WIDEN_FALL (0.01) per
+  frame, since the read-back lags the command. Widened
   - on the stabilising side, by 0.03 per deg/s of the body rate (MON_WQ, MON_WP, MON_WR): the
     laws' extra rate damping;
   - on the side of the pilot's input, by 0.6 per unit of inceptor travel (MON_WSTICK, the direct

@@ -839,19 +839,21 @@ helicopter with no holds, and how hard that is to fly is in
 
 ![FCS tab: the three lanes halted, the backup control unit engaged with all twelve actuator channels, BACKUP FCS warning](docs/images/backup-fcs.png)
 
-**Lane monitors.** Beside each lane runs a monitor of its own (`apps/monitor`: 695 lines without
+**Lane monitors.** Beside each lane runs a monitor of its own (`apps/monitor`: 734 lines without
 comments, integers only, no operating system, nothing shared with the lanes or the backup unit),
 making each lane a command/monitor pair. The monitor reads the lane's gyros and inceptors through
 its own receivers, works out the direct law, and reads back from the actuators' electronics the
 commands the servos actually took. When a command stays outside the band a correct lane can
-command for 0.5 s, it opens a relay in series with the lane's engage relay. If the three lanes
-send the same wrong command, all three are cut off and the backup control unit takes over by
-itself: a forward servo runaway of 0.5 half strokes per second is in the backup's hands 0.98 s
-after it starts, with 28 deg of upset (126 deg when a pilot closes BACKUP FCS after 1.5 s). The
-band is wide because the lanes' normal law steps its attitude references at full authority, so a
-slow runaway (0.05 per second) or a frozen command still needs the pilot. A trip is latched until
-MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its lane off. No
-monitor trips a correct lane in any of the 578 test cases. The FCS tab shows the three monitors;
+command for 125 ms, it opens a relay in series with the lane's engage relay. The lanes' normal law
+keeps to an envelope the monitor can compute (the direct law, a trim limited in rate, an
+augmentation limited in size, attitude references limited in rate, and the monitor's own band
+kept to), so the band is narrow. If the three lanes send the same wrong command, all three are
+cut off and the backup control unit takes over by itself: a forward servo runaway of 0.5 half
+strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg of upset (126
+deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
+with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
+latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
+lane off. No monitor trips a correct lane in any of the 588 test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [docs/design/lane-monitor.md](docs/design/lane-monitor.md).
