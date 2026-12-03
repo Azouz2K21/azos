@@ -1389,8 +1389,9 @@ use another level.
 
 `make scenarios` (and `make test`) runs the scenario cases in parallel with
 `tools/run_scenarios.py`: one process per case, longest first, CPUs - 1 at a time
-(`SCEN_JOBS=N` to change). It prints the full output of each failed case and fails if any case
-fails. The scenario binary takes `--list`, `--case NAME` and `--shard I/N` (every N-th case from
+(`SCEN_JOBS=N` to change), the longest case on a processor core of its own when it would
+otherwise outlast all the others. It prints the full output of each failed case and fails if any
+case fails. The scenario binary takes `--list`, `--case NAME` and `--shard I/N` (every N-th case from
 the I-th) to run part of the suite by hand. `python tools/obstacle_sweep.py --exe <scenario
 binary>` flies the close-obstacle vision mission with the block moved over a 27-point grid and
 prints the clearance of each run ([sensed-obstacles.md](docs/design/sensed-obstacles.md)

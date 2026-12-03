@@ -122,6 +122,11 @@ case runs alone in its own process (`scenario_tests --case NAME`), longest first
 cannot depend on another. The runner prints one `ok`/`FAIL` line per case with its run time,
 then the whole output of each failed case, and ends with `N cases, M failed`; its exit status
 is 1 when any case fails. `make scenarios-serial` runs all cases in one process, as before.
+When one case is expected to outlast all the others (the 250 km flight), the runner lets its
+process run only on the two hardware threads of one processor core and the other cases only on
+the other cores, until it ends: the same cases and the same binary, but the long case no longer
+shares a core with another case and the run no longer waits for it alone (`--no-reserve`
+switches this off).
 `make scenarios-long` runs the `long` group, which the default suite leaves out: the whole flight
 from Los Angeles to San Francisco over the real terrain (`AZOS_LONG=1`; 15 to 30 minutes; it
 needs the route's terrain grids in `AZOS_TERRAIN`, see `tests/scenarios/test_long_flights.c`).
