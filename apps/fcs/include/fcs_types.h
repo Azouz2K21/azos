@@ -336,6 +336,24 @@ typedef struct {
     azos_bool direct_sw;                 /**< Direct-law switch (majority). */
 } fcs_voted_t;
 
+/** Voted switches taken only when steady (fcs_vote.c settle, docs/design/robustness.md). */
+typedef enum {
+    SET_WOW = 0,  /**< Weight on wheels. */
+    SET_MAINT,    /**< Maintenance switch. */
+    SET_DIRECT,   /**< DIRECT LAW switch. */
+    SET_ENG1,     /**< Engine 1 switch. */
+    SET_ENG2,     /**< Engine 2 switch. */
+    SET_COUNT
+} fcs_settle_id_t;
+
+/** Debounce of one voted switch: a new value is taken once it has been steady. */
+typedef struct {
+    azos_u8 out;     /**< Value taken. */
+    azos_u8 cand;    /**< New value being confirmed. */
+    azos_u8 n;       /**< Frames it has been steady. */
+    azos_u8 started; /**< 1 once the first vote has been taken as it is. */
+} fcs_settle_t;
+
 /** Stage of the automatic autorotative landing (fcs_arl_t::stage). */
 typedef enum {
     ARL_OFF = 0, /**< Not in autorotation (or not in NORMAL law). */

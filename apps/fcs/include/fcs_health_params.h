@@ -168,6 +168,27 @@
 #define HLT_PERSIST_ACT FCS_HALF_FRAMES(500u)
 
 /**
+ * Persistence of a disagreement between this lane's engaged state and the engage discrete its MCE
+ * channels see, 0.1 s in 80 Hz runs, frames.
+ *
+ * longer than the time the relay takes to move and the channels' next status frames to report it (a
+ * few frames), short enough to find a failed relay in the flight it fails. Valid range 1 .. 65535
+ * frames. Source: design: docs/design/robustness.md section 6.
+ */
+#define HLT_PERSIST_RELAY FCS_HALF_FRAMES(100u)
+
+/**
+ * Runs a crew alert stays listed after its condition has cleared, 1 s in 80 Hz runs, frames.
+ *
+ * a condition at the edge of its threshold must not make its message, the master caution or warning
+ * and the voice come and go faster than the crew can read them; 1 s is about the time to read a
+ * message, and a message is never late on: it still lights in the run its condition becomes true
+ * (robustness.md section 6). Valid range 1 .. 255 frames. Source: design: docs/design/robustness.md
+ * section 6.
+ */
+#define CAS_OFF_DELAY FCS_HALF_FRAMES(1000u)
+
+/**
  * Weight of the group in the detail of a sensor or input fault: group * HLT_GROUP_DETAIL + lane.
  *
  * The lane (0 .. HAL_LANES - 1) takes the low nibble, readable in hexadecimal; every group index
@@ -198,6 +219,8 @@ AZOS_STATIC_ASSERT(((HLT_PERSIST_BACKUP) >= 1u) && ((HLT_PERSIST_BACKUP) <= 6553
 AZOS_STATIC_ASSERT(((HLT_PERSIST_NR_LOW) >= 1u) && ((HLT_PERSIST_NR_LOW) <= 65535u), prm_HLT_PERSIST_NR_LOW);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_NR_HIGH) >= 1u) && ((HLT_PERSIST_NR_HIGH) <= 65535u), prm_HLT_PERSIST_NR_HIGH);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_ACT) >= 1u) && ((HLT_PERSIST_ACT) <= 65535u), prm_HLT_PERSIST_ACT);
+AZOS_STATIC_ASSERT(((HLT_PERSIST_RELAY) >= 1u) && ((HLT_PERSIST_RELAY) <= 65535u), prm_HLT_PERSIST_RELAY);
+AZOS_STATIC_ASSERT(((CAS_OFF_DELAY) >= 1u) && ((CAS_OFF_DELAY) <= 255u), prm_CAS_OFF_DELAY);
 AZOS_STATIC_ASSERT(((HLT_GROUP_DETAIL) >= 4u) && ((HLT_GROUP_DETAIL) <= 64u), prm_HLT_GROUP_DETAIL);
 AZOS_STATIC_ASSERT((HLT_SCRUB_WORDS) >= 1u, prm_HLT_SCRUB_WORDS);
 

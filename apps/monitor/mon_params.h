@@ -521,6 +521,25 @@
  */
 #define MON_CLOSE_FRAMES 10u
 
+/**
+ * Frames the MON RESET discrete may stay closed before it is reported stuck (5 s), frames.
+ *
+ * ten times the deliberate press of MON_RESET_FRAMES: no crew holds it that long; as
+ * BCU_RESET_STUCK_FRAMES for BACKUP RESET (robustness.md). Valid range 1 .. 65535 frames. Source:
+ * design: docs/design/robustness.md section 6.
+ */
+#define MON_RESET_STUCK_FRAMES 1000u
+
+/**
+ * Frames a new state of the monitor's weight-on-wheels discrete must be steady before it is taken,
+ * both ways (50 ms), frames.
+ *
+ * as the lanes' VOT_WOW_DEBOUNCE: longer than an oleo bounce; one ground glitch in flight would
+ * otherwise restart the MON_AIR_FRAMES count and disarm the monitor for 2 s. Valid range 1 .. 255
+ * frames. Source: design: docs/design/robustness.md section 6.
+ */
+#define MON_GROUND_FRAMES 10u
+
 /* ---- Clock check against the independent oscillator ------------------------------------------ */
 
 /**
@@ -1119,6 +1138,8 @@ AZOS_STATIC_ASSERT(((MON_RTEST_FRAMES) >= 2u) && ((MON_RTEST_FRAMES) <= 255u), p
 AZOS_STATIC_ASSERT(((MON_RELAY_FRAMES) >= 1u) && ((MON_RELAY_FRAMES) <= 255u), prm_MON_RELAY_FRAMES);
 AZOS_STATIC_ASSERT(((MON_RESET_FRAMES) >= 1u) && ((MON_RESET_FRAMES) <= 65535u), prm_MON_RESET_FRAMES);
 AZOS_STATIC_ASSERT(((MON_CLOSE_FRAMES) >= 1u) && ((MON_CLOSE_FRAMES) <= 255u), prm_MON_CLOSE_FRAMES);
+AZOS_STATIC_ASSERT(((MON_RESET_STUCK_FRAMES) >= 1u) && ((MON_RESET_STUCK_FRAMES) <= 65535u), prm_MON_RESET_STUCK_FRAMES);
+AZOS_STATIC_ASSERT(((MON_GROUND_FRAMES) >= 1u) && ((MON_GROUND_FRAMES) <= 255u), prm_MON_GROUND_FRAMES);
 AZOS_STATIC_ASSERT(((MON_OSC_PER_FRAME) >= 1u) && ((MON_OSC_PER_FRAME) <= 65535u), prm_MON_OSC_PER_FRAME);
 AZOS_STATIC_ASSERT((MON_OSC_TOL) <= 5000u, prm_MON_OSC_TOL);
 AZOS_STATIC_ASSERT(((MON_CLOCK_FRAMES) >= 1u) && ((MON_CLOCK_FRAMES) <= 65535u), prm_MON_CLOCK_FRAMES);

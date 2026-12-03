@@ -82,6 +82,8 @@
  */
 #define MON_FLT_TRIP 15u
 #define MON_FLT_RESET 16u               /**< Monitor: trip reset on the ground. Detail: none. */
+/** Monitor: MON RESET closed for 5 s: stuck, or held; a reset needs it open first. Detail: none. */
+#define MON_FLT_RESET_STUCK 19u
 /** Monitor: started without its device registers. Detail: none. */
 #define MON_FLT_PARAM 17u
 /**
@@ -126,6 +128,8 @@
     X(MON_FLT_TRIP, 15u, AZOS_SEV_WARNING,                                                         \
       "Monitor: the lane's command stayed out of the band; relay opened")                          \
     X(MON_FLT_RESET, 16u, AZOS_SEV_INFO, "Monitor: trip reset on the ground")                      \
+    X(MON_FLT_RESET_STUCK, 19u, AZOS_SEV_ADVISORY,                                                 \
+      "Monitor: MON RESET closed for 5 s: stuck, or held; a reset needs it open first")            \
     X(MON_FLT_PARAM, 17u, AZOS_SEV_CAUTION, "Monitor: started without its device registers")       \
     X(MON_FLT_EXCURSION, 18u, AZOS_SEV_INFO,                                                       \
       "Monitor: the lane's command was out of the band for half the trip time")
@@ -151,6 +155,7 @@
     X(MON_FLT_RELAY, 14u, "MON RELAY")                                                             \
     X(MON_FLT_TRIP, 15u, "MON TRIP")                                                               \
     X(MON_FLT_RESET, 16u, "MON RESET")                                                             \
+    X(MON_FLT_RESET_STUCK, 19u, "MON RESET STUCK")                                                 \
     X(MON_FLT_PARAM, 17u, "MON PARAM")                                                             \
     X(MON_FLT_EXCURSION, 18u, "MON EXCURSION")
 

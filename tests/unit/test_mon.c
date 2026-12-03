@@ -472,7 +472,8 @@ static void t_readback(void)
 
 /* ---- Arming and masks --------------------------------------------------------------------------- */
 
-/* @verifies LLR-MON-ARM-001 LLR-MON-ARM-002 LLR-MON-ARM-003 LLR-MON-BND-003 HLR-MON-007 */
+/* @verifies LLR-MON-ARM-001 LLR-MON-ARM-002 LLR-MON-ARM-003 LLR-MON-ARM-004 LLR-MON-BND-003 HLR-MON-007
+ *           HLR-MON-016 */
 static void t_arming(void)
 {
     unsigned i;
@@ -482,21 +483,34 @@ static void t_arming(void)
     command(0.5, 0.8, 0.0, 0.0);
     frames(500u);
     UT_ASSERT(!M.tripped && !M.watched[MON_AX_LON] && M.ok);
-    /* lift-off: checked only after MON_AIR_FRAMES, then re-centred for MON_SETTLE_FRAMES */
+    /* lift-off: airborne once the discrete has read so for MON_GROUND_FRAMES, checked only after
+       MON_AIR_FRAMES more, then re-centred for MON_SETTLE_FRAMES */
     IO.din = 0u;
-    frames(MON_AIR_FRAMES - 1u);
+    frames(MON_GROUND_FRAMES + MON_AIR_FRAMES - 2u);
     UT_ASSERT(!M.watched[MON_AX_LON]);
     frame();
     UT_ASSERT(M.watched[MON_AX_LON] && M.settle[MON_AX_LON] > 0u);
     frames(MON_SETTLE_FRAMES + 50u);
     UT_ASSERT(all_watched() && !M.tripped); /* the offset at the start of the checks is the trim */
-    /* a bounce on the ground starts the arming again */
+    /* a ground glitch in flight, every other frame and then MON_GROUND_FRAMES - 1 long: the watch
+       goes on */
+    for (i = 0; i < 2u * MON_GROUND_FRAMES; i++) {
+        IO.din = ((i & 1u) == 0u) ? MON_DIN_GROUND : 0u;
+        frame();
+        UT_ASSERT(all_watched());
+    }
     IO.din = MON_DIN_GROUND;
+    frames(MON_GROUND_FRAMES - 1u);
+    IO.din = 0u;
     frame();
+    UT_ASSERT(all_watched() && M.air_count > MON_AIR_FRAMES);
+    /* on the ground for MON_GROUND_FRAMES: the arming starts again */
+    IO.din = MON_DIN_GROUND;
+    frames(MON_GROUND_FRAMES);
     IO.din = 0u;
     frame();
     UT_ASSERT(!M.watched[MON_AX_LON]);
-    frames(MON_AIR_FRAMES + MON_SETTLE_FRAMES);
+    frames(MON_GROUND_FRAMES + MON_AIR_FRAMES + MON_SETTLE_FRAMES);
     UT_ASSERT(all_watched());
     /* DIRECT LAW switch: MON_MASK_LAW_FRAMES without checks, then re-centred */
     IO.din = MON_DIN_DIRECT;
@@ -786,17 +800,51 @@ static void t_reset(void)
     /* held on: no second reset, nothing more */
     frames(3u * MON_RESET_FRAMES);
     UT_ASSERT(!mon_fault_active(&M, MON_FLT_RESET) && IO.dout == 0u);
-    /* a relay failure is cleared the same way */
+    /* a relay failure is cleared the same way, by a press after it */
     IO.din = MON_DIN_GROUND;
     frame();
     M.relay_fail = true;
+    frame();
     IO.din = MON_DIN_GROUND | MON_DIN_RESET;
     frames(MON_RESET_FRAMES);
     UT_ASSERT(!M.relay_fail);
     /* back in the air the checks resume after the arming time */
     IO.din = 0u;
-    frames(MON_AIR_FRAMES + MON_SETTLE_FRAMES + 2u);
+    frames(MON_GROUND_FRAMES + MON_AIR_FRAMES + MON_SETTLE_FRAMES + 2u);
     UT_ASSERT(all_watched() && M.ok);
+}
+
+/* @verifies LLR-MON-RST-001 LLR-MON-RST-002 HLR-MON-016 */
+static void t_reset_held(void)
+{
+    unsigned i;
+    /* a trip in the air with MON RESET already held: held through the touchdown, it never resets */
+    armed();
+    IO.din = MON_DIN_RESET;
+    command(0.5, 0.9, 0.0, 0.0);
+    (void)until_trip(200u);
+    UT_ASSERT(M.tripped && !M.reset_open);
+    command(0.5, 0.0, 0.0, 0.0);
+    IO.din = MON_DIN_GROUND | MON_DIN_RESET | MON_DIN_OPEN;
+    frames(3u * MON_RESET_FRAMES);
+    UT_ASSERT(M.tripped && !mon_fault_active(&M, MON_FLT_RESET));
+    /* held for MON_RESET_STUCK_FRAMES: reported stuck, still no reset */
+    while ((azos_u32)M.reset_held < MON_RESET_STUCK_FRAMES - 1u) frame();
+    UT_ASSERT(!mon_fault_active(&M, MON_FLT_RESET_STUCK));
+    frame();
+    UT_ASSERT(mon_fault_active(&M, MON_FLT_RESET_STUCK) && M.tripped);
+    /* a reset chattering in the air with the trip latched: nothing */
+    for (i = 0; i < 4u * MON_RESET_FRAMES; i++) {
+        IO.din = (azos_u8)(MON_DIN_OPEN | (((i / 7u) & 1u) != 0u ? MON_DIN_RESET : 0u));
+        frame();
+    }
+    UT_ASSERT(M.tripped && !mon_fault_active(&M, MON_FLT_RESET_STUCK));
+    /* released, then a fresh press on the ground: one reset */
+    IO.din = MON_DIN_GROUND | MON_DIN_OPEN;
+    frames(MON_GROUND_FRAMES);
+    IO.din = MON_DIN_GROUND | MON_DIN_RESET | MON_DIN_OPEN;
+    frames(MON_RESET_FRAMES);
+    UT_ASSERT(!M.tripped && mon_fault_active(&M, MON_FLT_RESET));
 }
 
 /* ---- Fail passive ------------------------------------------------------------------------------- */
@@ -962,6 +1010,7 @@ void suite_mon(void)
         { "MON band: trip time, up/down counter, hysteresis, trim, damping, rate", t_band },
         { "MON relay: test at start, welded, open by itself, kept through power", t_relay },
         { "MON reset on the ground only, held, closing pulse", t_reset },
+        { "MON reset held from the air or stuck: no reset, reported; a fresh press resets", t_reset_held },
         { "MON fail passive: its own failures never trip", t_fail_passive },
         { "MON fault records: eight fields, once per occurrence, ring", t_fault_log },
         { "MON frame: watchdog, status every frame, no registers", t_frame },

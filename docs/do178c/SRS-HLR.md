@@ -787,8 +787,9 @@ rotor (one servo).
 - **Requirement:** The HAL shall read the cockpit switches, weight-on-wheels, the engage-relay
   read-back and the two contacts of each engine switch from the discrete inputs, measure rotor
   speed from the period of the phonic-wheel pickup, drive the relays and annunciators through
-  the discrete outputs, and report an engine switch with both contacts closed and a rotor pickup
-  without signal.
+  the discrete outputs, and report an engine switch with both contacts closed for
+  BP_DIN_BOTH_READS reads in a row (keeping its last valid position) and a rotor pickup without
+  signal.
 - **Rationale:** Discrete signals have no message checks; plausibility checks replace them.
 - **Allocation:** `hal/sitl` (hal_sitl_bus)
 - **DAL:** A
@@ -1795,8 +1796,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
   true, light MASTER WARNING while any warning and MASTER CAUTION while any caution is
   unacknowledged, and sound the aural alert of the first unacknowledged warning in the order of
   Table 1. A press of MASTER WARNING (MASTER CAUTION) shall acknowledge all present warnings
-  (cautions); an acknowledged alert stays listed while its condition holds and is new again when
-  the condition returns. P2 shall drive the lamps and the aural alert through the HAL every
+  (cautions); an acknowledged alert stays listed while its condition holds, with its off-delay
+  (HLR-FCS-336), and is new again when the condition returns after it. P2 shall drive the lamps and the aural alert through the HAL every
   fault-management frame, not through the display path of P3, and report the unacknowledged
   alerts in its telemetry.
 - **Rationale:** A new alert gets the crew's attention until it has been seen, without hiding
@@ -4373,8 +4374,8 @@ simulator.
 ### HLR-MON-010 Reset on the ground only
 
 - **Requirement:** A trip or a relay failure shall be cleared only with weight on wheels and the MON
-  RESET discrete held for MON_RESET_FRAMES; the closing coil shall then be pulsed for
-  MON_CLOSE_FRAMES. In the air the reset discrete shall do nothing.
+  RESET discrete held for MON_RESET_FRAMES, after it was seen open (HLR-MON-016); the closing
+  coil shall then be pulsed for MON_CLOSE_FRAMES. In the air the reset discrete shall do nothing.
 - **Rationale:** A lane cut off for a wrong command must not come back in flight; on the ground,
   after maintenance has looked, a deliberate action brings it back.
 - **Allocation:** `apps/monitor` (mon)
@@ -4494,4 +4495,63 @@ simulator.
   aircraft can follow, so the attitude error, and with it the augmentation, stays small and
   inside the envelope of HLR-FCS-333 in normal manoeuvres.
 - **Allocation:** P0 (control-law process)
+- **DAL:** A
+
+## 26 Robustness of the cockpit discretes and of the crew alerts
+
+The robustness audit of docs/design/robustness.md: discretes taken only when steady, crew alerts
+that do not come and go, the engage relay read back, and the monitor's ground and reset
+discretes.
+
+### HLR-FCS-335 Debounce of the voted switches
+
+- **Requirement:** The lanes shall take a new voted state of the weight-on-wheels discrete, the
+  maintenance switch and the DIRECT LAW switch only after it has been voted for VOT_WOW_DEBOUNCE
+  or VOT_SWITCH_DEBOUNCE (50 ms) in a row, both ways, and a new voted position of an engine
+  switch only after it has been voted for VOT_ENG_SW_DEBOUNCE (100 ms) in a row; the first vote
+  after a start shall be taken as it is. The lanes' miscompare monitors shall use the votes
+  before the debounce.
+- **Rationale:** A touchdown bounce must not toggle the ground logic of the law, the engines and
+  the FMS; a bouncing DIRECT LAW switch must not toggle the law; the transit of a
+  break-before-make engine switch between FLY and IDLE reads neither contact, that is OFF, and
+  must not shut the engine down. No user of these states needs them faster
+  (docs/design/robustness.md section 6).
+- **Allocation:** P0 (sensor vote)
+- **DAL:** A
+
+### HLR-FCS-336 Crew alert off-delay
+
+- **Requirement:** A crew alert shall stay listed, with its acknowledgement and its master
+  warning, master caution and aural alert, for CAS_OFF_DELAY (1 s) after its condition clears,
+  unless it is inhibited (HLR-FCS-073); a condition that comes back within that time shall
+  continue the alert without annunciating it again. An alert shall still be listed in the run
+  its condition becomes true.
+- **Rationale:** A condition at the edge of its threshold must not make its message, the master
+  lamps and the voice come and go faster than the crew can read them; the off-delay never makes
+  an alert late.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-337 Engage relay read-back
+
+- **Requirement:** Each lane shall record FLT_ENGAGE_RB when, for HLT_PERSIST_RELAY (0.1 s), a
+  channel of its own with a valid status sees the lane's engage discrete other than the lane's
+  engaged state, unless the lane is voted out or its monitor has tripped. The record shall be
+  for maintenance only (no crew alert).
+- **Rationale:** The relay is otherwise tested only by IBIT on the ground; a relay failed open,
+  welded closed, or opened by a cause the lane does not know is then found in the flight it
+  happens.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-MON-016 Ground and reset discretes of the monitor
+
+- **Requirement:** The monitor shall take a new state of its weight-on-wheels discrete only after
+  MON_GROUND_FRAMES (50 ms) in a row, both ways, starting from the state at its start. MON RESET
+  shall act only when the reset discrete has been seen open since the trip or the relay failure
+  it resets, and a reset discrete closed for MON_RESET_STUCK_FRAMES (5 s) shall be reported
+  (MON_FLT_RESET_STUCK).
+- **Rationale:** A ground glitch in flight must not disarm the monitor; a reset held through a
+  touchdown, or stuck, must not reset a tripped monitor, as for BACKUP RESET (HLR-BCU-013).
+- **Allocation:** `apps/monitor` (mon)
 - **DAL:** A

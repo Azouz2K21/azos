@@ -302,6 +302,13 @@ typedef enum {
      * wrong command. Detail: lane whose monitor it is.
      */
     FLT_MON_FAIL = 371,
+    /* The lane's engage relay, read back through the engage discrete its MCE channels see
+       (fcs_health.c) */
+    /**
+     * The engage relay of this lane reads other than the lane commands it: failed open, welded, or
+     * opened by a cause the lane does not know. Detail: lane.
+     */
+    FLT_ENGAGE_RB = 372,
     /* Sensed obstacles: the vision computer's reports in the lanes (fcs_vis.c, fcs_health.c) */
     /**
      * No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or 10 s
@@ -593,6 +600,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_MON_FAIL, 371u, AZOS_SEV_CAUTION,                                                        \
       "A lane monitor is not able to check for 1 s: the lane has no protection against a "         \
       "common wrong command")                                                                      \
+    X(FLT_ENGAGE_RB, 372u, AZOS_SEV_ADVISORY,                                                      \
+      "The engage relay of this lane reads other than the lane commands it: failed open, "         \
+      "welded, or opened by a cause the lane does not know")                                       \
     X(FLT_VIS_FAIL, 280u, AZOS_SEV_CAUTION,                                                        \
       "No valid sensed-obstacle report agreed by the lanes for 1 s, once one has been seen or "    \
       "10 s after the unit's first report: the vision computer, its cameras or its links have "    \
@@ -785,6 +795,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_BACKUP_UNAVAIL, 361u, "BACKUP UNAVAILABLE")                                              \
     X(FLT_MON_TRIP, 370u, "MON TRIP")                                                              \
     X(FLT_MON_FAIL, 371u, "MON FAIL")                                                              \
+    X(FLT_ENGAGE_RB, 372u, "ENGAGE RELAY")                                                         \
     X(FLT_VIS_FAIL, 280u, "VISION FAIL")                                                           \
     X(FLT_VIS_LINK, 281u, "VISION LINK")                                                           \
     X(FLT_VIS_REPORT, 282u, "VISION REPORT")                                                       \

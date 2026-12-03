@@ -299,10 +299,41 @@ static void s_takeoff_and_hover(void)
     UT_EQ(tlm(0)->fcs.law, LAW_NORMAL);
 }
 
+/** Weight on wheels of the aircraft and as lane A takes it: the time of the last change of each,
+ *  and the delay of lane A's last change after the aircraft's change before it, s. */
+static struct {
+    double t, t_skids, lift, touch;
+    bool skids, lane;
+} g_wow;
+
+/** run(), watching the weight on wheels. */
+static void run_wow(double s)
+{
+    uint64_t n = (uint64_t)(s * WORLD_STEPS_PER_S + 0.5);
+    while (n-- > 0u) {
+        world_step(&W);
+        sim_tick(&W);
+        g_wow.t += 1.0 / WORLD_STEPS_PER_S;
+        if (W.heli.wow != g_wow.skids) {
+            g_wow.skids = W.heli.wow;
+            g_wow.t_skids = g_wow.t;
+        }
+        if (W.lane[0].fcs.p0.v.wow != g_wow.lane) {
+            g_wow.lane = W.lane[0].fcs.p0.v.wow;
+            if (g_wow.lane) {
+                g_wow.touch = g_wow.t - g_wow.t_skids;
+            } else {
+                g_wow.lift = g_wow.t - g_wow.t_skids;
+            }
+        }
+    }
+}
+
 /* AUTO T/O from the ground with the rotor running and the lever in its detent: climb at 1.5 m/s
  * to AUTO_TO_HEIGHT (10 m, radar height) and hold it; AUTO LAND: descend at 1 m/s above 5 m and
  * 0.5 m/s below, to touchdown. Rates are those reached once the vertical-speed loop has settled.
- * @verifies HLR-FCS-038 */
+ * The lanes take the lift-off and the touchdown within 0.1 s of the skids.
+ * @verifies HLR-FCS-038 HLR-FCS-335 */
 static void s_auto_takeoff_landing(void)
 {
     const fcs_nav_t *nav = &W.lane[0].fcs.p0.nav;
@@ -312,9 +343,12 @@ static void s_auto_takeoff_landing(void)
     start_engines();
     W.ck.coll = FCS_LEVER_DETENT_POS;
     run(1.0);
+    memset(&g_wow, 0, sizeof(g_wow));
+    g_wow.skids = W.heli.wow;
+    g_wow.lane = W.lane[0].fcs.p0.v.wow;
     world_button(&W, HAL_BTN_AUTO_TO);
     for (k = 0; k < 300; k++) {
-        run(0.1);
+        run_wow(0.1);
         if (nav->agl > 4.0 && nav->agl < 9.5 && (W.lane[0].fcs.p0.ap & AP_AUTO_TO) != 0u) {
             up_max = fmax(up_max, -W.heli.vel_ned[2]);
         }
@@ -326,7 +360,7 @@ static void s_auto_takeoff_landing(void)
     UT_EQ(W.lane[0].fcs.p0.ap & AP_AUTO_TO, 0u);
     world_button(&W, HAL_BTN_AUTO_LAND);
     for (k = 0; k < 600 && !W.heli.wow; k++) {
-        run(0.1);
+        run_wow(0.1);
         if (nav->agl > 6.0 && nav->agl < 8.0) {
             hi += W.heli.vel_ned[2];
             n_hi++;
@@ -341,9 +375,15 @@ static void s_auto_takeoff_landing(void)
     UT_ASSERT(n_hi > 0 && n_lo > 0);
     UT_NEAR(hi, GUI_AUTOLAND_SINK, 0.2);
     UT_NEAR(lo, GUI_AUTOLAND_SINK_LOW, 0.15);
-    run(3.0);
+    run_wow(3.0);
     UT_ASSERT(W.heli.wow);
     UT_ASSERT(!W.heli.crashed);
+    /* lift-off and touchdown as the lanes take them: after the skids by the debounce
+       (VOT_WOW_DEBOUNCE, HLR-FCS-335) and the transport, well within 0.1 s */
+    printf("    weight on wheels: lane A takes the lift-off %.1f ms and the touchdown %.1f ms after the skids\n",
+           g_wow.lift * 1000.0, g_wow.touch * 1000.0);
+    UT_ASSERT(g_wow.lane && (g_wow.lift > 0.0) && (g_wow.touch > 0.0));
+    UT_ASSERT((g_wow.lift < 0.1) && (g_wow.touch < 0.1));
 }
 
 /* ---- Handling ------------------------------------------------------------------------------------ */
@@ -627,6 +667,57 @@ static void s_engine_hung_start(void)
     W.ck.eng_sw[0] = HAL_ENG_SW_OFF;
     run(0.5);
     UT_EQ(tlm(0)->eng.state[0], ENG_OFF);
+}
+
+/** run(), saying whether engine 1's fuel valve was shut or its flame out at any step. */
+static bool run_eng1_cut(double s)
+{
+    bool cut = false;
+    uint64_t n = (uint64_t)(s * WORLD_STEPS_PER_S + 0.5);
+    while (n-- > 0u) {
+        world_step(&W);
+        sim_tick(&W);
+        cut = cut || !W.hin.fuel_valve[0] || !W.heli.eng[0].lit;
+    }
+    return cut;
+}
+
+/* A break-before-make engine switch moved from FLY to IDLE, and a bounce at OFF, do not shut the
+ * engine down; a move to OFF does, VOT_ENG_SW_DEBOUNCE later.
+ * @verifies HLR-FCS-335 HLR-FCS-050 */
+static void s_engine_switch_transit(void)
+{
+    const double step = 1.0 / WORLD_STEPS_PER_S;
+    bool cut;
+    double t = 0.0;
+    boot(HELI_RESET_GROUND);
+    start_engines();
+    UT_EQ(tlm(0)->eng.state[0], ENG_FLY);
+    /* FLY to IDLE with 5 ms of neither contact (read as OFF) on the way */
+    W.ck.eng_sw[0] = HAL_ENG_SW_OFF;
+    cut = run_eng1_cut(0.005);
+    W.ck.eng_sw[0] = HAL_ENG_SW_IDLE;
+    cut = run_eng1_cut(3.0) || cut;
+    UT_ASSERT(!cut);
+    UT_EQ(tlm(0)->eng.state[0], ENG_IDLE);
+    /* a 20 ms bounce at OFF */
+    W.ck.eng_sw[0] = HAL_ENG_SW_OFF;
+    cut = run_eng1_cut(0.020);
+    W.ck.eng_sw[0] = HAL_ENG_SW_IDLE;
+    cut = run_eng1_cut(2.0) || cut;
+    UT_ASSERT(!cut);
+    UT_EQ(tlm(0)->eng.state[0], ENG_IDLE);
+    /* moved to OFF: the fuel valve shuts about 0.1 s later */
+    W.ck.eng_sw[0] = HAL_ENG_SW_OFF;
+    while (W.hin.fuel_valve[0] && (t < 1.0)) {
+        run(step);
+        t += step;
+    }
+    printf("    engine 1 switch at OFF: fuel valve shut %.1f ms later\n", t * 1000.0);
+    UT_ASSERT((t >= 0.09) && (t <= 0.15));
+    run(1.0);
+    UT_ASSERT(tlm(0)->eng.state[0] == ENG_SHUTDOWN || tlm(0)->eng.state[0] == ENG_OFF);
+    UT_EQ(tlm(0)->eng.state[1], ENG_FLY);
 }
 
 /* @verifies HLR-FCS-031 HLR-FCS-039 HLR-FCS-055 HLR-FCS-072 */
@@ -1593,6 +1684,7 @@ int main(int argc, char **argv)
         { "HOVER from cruise: decelerate and hold position", s_auto_hover_from_cruise },
         { "master warning, master caution and aural alert", s_master_warning_caution },
         { "hung start: abort, dry motoring", s_engine_hung_start },
+        { "engine switch: FLY to IDLE through neither contact, a bounce at OFF, then OFF", s_engine_switch_transit },
         { "IBIT passes, and fails with a jammed actuator", s_ibit },
         { "fault log survives a power cycle", s_fault_log_survives_power_cycle },
         { "OS timing faults: processor overrun, real-time stall, processor check", s_os_timing_faults },

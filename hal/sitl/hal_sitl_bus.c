@@ -2279,8 +2279,9 @@ hal_status_t hal_sitl_power_read(void *ctx, hal_power_t *out)
  * @llr LLR-HAL-BUS-153 hal_sitl_cockpit_read shall report BP_FLT_NULL_COCKPIT and return
  *      HAL_E_PARAM for a NULL output; otherwise give weight on wheels, maintenance and direct-law
  *      switches from the discrete inputs and each engine switch as FLY (FLY contact), IDLE (IDLE
- *      contact) or OFF (neither); both contacts closed shall keep the last valid position and
- *      report BP_FLT_DIN_SWITCH. The buttons and selections shall be copied from the control panel
+ *      contact) or OFF (neither); both contacts closed shall keep the last valid position and,
+ *      when they stay closed for BP_DIN_BOTH_READS reads in a row, report BP_FLT_DIN_SWITCH once
+ *      (detail: the engine). The buttons and selections shall be copied from the control panel
  *      register and the latched buttons cleared; it shall return HAL_OK.
  * @trace HLR-HAL-002, HLR-HAL-004, HLR-HAL-031, HLR-HAL-035
  */
@@ -2307,13 +2308,15 @@ hal_status_t hal_sitl_cockpit_read(void *ctx, hal_cockpit_t *out)
             azos_bool idle = (din & k_idle[e]) != 0u;
             azos_bool fly = (din & k_fly[e]) != 0u;
             if (idle && fly) {
-                HAL_FAULT_SITL(d, &r->hw, BP_FLT_DIN_SWITCH, BP_SEV_WARNING, BP_SRC_DIO, e);
-            } else if (fly) {
-                d->eng_sw[e] = (azos_u8)HAL_ENG_SW_FLY;
-            } else if (idle) {
-                d->eng_sw[e] = (azos_u8)HAL_ENG_SW_IDLE;
+                if (d->sw_both[e] < AZOS_U8_MAX) {
+                    d->sw_both[e]++;
+                }
+                if ((azos_u32)d->sw_both[e] == BP_DIN_BOTH_READS) {
+                    HAL_FAULT_SITL(d, &r->hw, BP_FLT_DIN_SWITCH, BP_SEV_WARNING, BP_SRC_DIO, e);
+                }
             } else {
-                d->eng_sw[e] = (azos_u8)HAL_ENG_SW_OFF;
+                d->sw_both[e] = 0u;
+                d->eng_sw[e] = fly ? (azos_u8)HAL_ENG_SW_FLY : (idle ? (azos_u8)HAL_ENG_SW_IDLE : (azos_u8)HAL_ENG_SW_OFF);
             }
             out->eng_switch[e] = d->eng_sw[e];
         }

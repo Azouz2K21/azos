@@ -549,15 +549,51 @@ static void vote_waypoint(fcs_p0_t *p0)
 }
 
 /**
+ * @brief Debounce of a voted switch.
+ *
+ * @llr LLR-FCS-VOT-017 settle shall take the first voted value as it is; afterwards a value
+ *      other than the one taken shall be taken once it has been voted in limit consecutive
+ *      frames (a different new value starts the count again, the value taken stops it), and
+ *      settle shall return the value taken.
+ * @trace HLR-FCS-335
+ */
+static azos_u8 settle(fcs_settle_t *s, azos_u8 raw, azos_u32 limit)
+{
+    if (s->started == 0u) {
+        s->started = 1u;
+        s->out = raw;
+        s->n = 0u;
+    } else if (raw == s->out) {
+        s->n = 0u;
+    } else if ((raw != s->cand) || (s->n == 0u)) {
+        s->n = 1u;
+    } else if (s->n < AZOS_U8_MAX) {
+        s->n++;
+    } else {
+        /* saturated */
+    }
+    s->cand = raw;
+    if ((azos_u32)s->n >= limit) {
+        s->out = raw;
+        s->n = 0u;
+    }
+    return s->out;
+}
+
+/**
  * @brief Vote all sensor groups, discretes and cockpit selections.
  *
  * @llr LLR-FCS-VOT-010 fcs_vote_sensors shall vote every sensor group, then every monitored
  *      input (fcs_input_t) with LLR-FCS-VOT-011, LLR-FCS-VOT-012 and LLR-FCS-VOT-251; weight on
  *      wheels and the maintenance and direct-law switches shall be taken as 1 when non-zero.
+ * @llr LLR-FCS-VOT-018 The voted weight on wheels shall be used through settle (LLR-FCS-VOT-017)
+ *      with VOT_WOW_DEBOUNCE (50 ms), the maintenance and DIRECT LAW switches with
+ *      VOT_SWITCH_DEBOUNCE (50 ms) and each engine switch with VOT_ENG_SW_DEBOUNCE (100 ms); the
+ *      lanes' miscompare monitors use the votes before the debounce.
  * @llr LLR-FCS-VOT-801 The supply voltage shall not be voted or compared across lanes (each lane
  *      is fed from its own bus): the voted data shall carry this lane's own supply voltage, and
  *      the input IN_BUS shall never be latched failed.
- * @trace HLR-FCS-011, HLR-FCS-013, HLR-FCS-270
+ * @trace HLR-FCS-011, HLR-FCS-013, HLR-FCS-270, HLR-FCS-335
  */
 void fcs_vote_sensors(fcs_p0_t *p0)
 {
@@ -589,21 +625,25 @@ void fcs_vote_sensors(fcs_p0_t *p0)
     for (l = 0u; l < HAL_LANES; l++) {
         d[l] = (p0->rx_sens[l].wow != 0u) ? 1u : 0u;
     }
-    p0->v.wow = (vote_discrete_input(p0, IN_WOW, d) != 0u);
+    p0->v.wow = (settle(&p0->settle[SET_WOW], (azos_u8)vote_discrete_input(p0, IN_WOW, d),
+                        VOT_WOW_DEBOUNCE) != 0u);
     for (l = 0u; l < HAL_LANES; l++) {
         d[l] = (p0->rx_sens[l].maint_sw != 0u) ? 1u : 0u;
     }
-    p0->v.maint_sw = (vote_discrete_input(p0, IN_MAINT_SW, d) != 0u);
+    p0->v.maint_sw = (settle(&p0->settle[SET_MAINT], (azos_u8)vote_discrete_input(p0, IN_MAINT_SW, d),
+                             VOT_SWITCH_DEBOUNCE) != 0u);
     for (l = 0u; l < HAL_LANES; l++) {
         d[l] = (p0->rx_sens[l].direct_sw != 0u) ? 1u : 0u;
     }
-    p0->v.direct_sw = (vote_discrete_input(p0, IN_DIRECT_SW, d) != 0u);
+    p0->v.direct_sw = (settle(&p0->settle[SET_DIRECT], (azos_u8)vote_discrete_input(p0, IN_DIRECT_SW, d),
+                              VOT_SWITCH_DEBOUNCE) != 0u);
     for (i = 0u; i < HAL_ENGINES; i++) {
         for (l = 0u; l < HAL_LANES; l++) {
             d[l] = p0->rx_sens[l].eng_sw[i];
         }
-        p0->v.eng_sw[i] =
-            (azos_u8)vote_discrete_input(p0, (fcs_input_t)((azos_u8)IN_ENG_SW1 + i), d);
+        p0->v.eng_sw[i] = settle(&p0->settle[(azos_u8)SET_ENG1 + i],
+                                 (azos_u8)vote_discrete_input(p0, (fcs_input_t)((azos_u8)IN_ENG_SW1 + i), d),
+                                 VOT_ENG_SW_DEBOUNCE);
     }
     for (l = 0u; l < HAL_LANES; l++) {
         d[l] = p0->rx_sens[l].buttons & VOT_BUTTON_MASK;

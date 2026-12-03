@@ -11,6 +11,7 @@
 #include "fcs_drivetrain.h"
 #include "fcs_fault_log.h"
 #include "fcs_internal.h"
+#include "fcs_health_params.h"
 #include "fcs_maint_params.h"
 #include "ut.h"
 #include "world.h"
@@ -478,6 +479,179 @@ static void t_record_drivetrain_sites(void)
     UT_EQ(n, (unsigned)DTE_COUNT + (unsigned)DTS_COUNT);
 }
 
+/** Whether a lane's fault is active (false when it was never set). */
+static bool active(uint8_t lane, fcs_fault_t code, azos_u8 detail)
+{
+    const fcs_fault_entry_t *f = entry(&W.lane[lane].fcs.p2, code, detail);
+    return (f != NULL) && f->active;
+}
+
+/** Seconds stepped until done(), up to max_s. */
+static double until(bool (*done)(void), double max_s)
+{
+    double t = 0.0;
+    while (!done() && (t < max_s)) {
+        world_step(&W);
+        t += 1.0 / (double)WORLD_STEPS_PER_S;
+    }
+    return t;
+}
+
+static bool rb_b(void)
+{
+    return active(1u, FLT_ENGAGE_RB, 1u);
+}
+
+/* The engage relay read back through the MCE: a relay that opens by itself is recorded after
+ * HLT_PERSIST_RELAY by its own lane only; a glitch is not; a monitor trip is excused.
+ * @verifies LLR-FCS-HLT-842 LLR-FCS-HLT-840 HLR-FCS-337 */
+static void t_engage_readback(void)
+{
+    const double run_s = 1.0 / (double)(FCS_RATE_HZ / 2u);
+    uint8_t i;
+    double t;
+    boot();
+    run(4.0);
+    for (i = 0u; i < HAL_LANES; i++) {
+        UT_ASSERT(W.lane[i].relay);
+        UT_ASSERT(!active(i, FLT_ENGAGE_RB, i));
+    }
+    /* lane B's relay opens for 50 ms and closes again (its monitor relay contact): nothing */
+    W.mon[1].closed = false;
+    run(0.05);
+    W.mon[1].closed = true;
+    t = until(rb_b, 1.0);
+    UT_ASSERT(t >= 1.0);
+    /* open for good: recorded by lane B 0.1 s later, by no other lane */
+    W.mon[1].closed = false;
+    t = until(rb_b, 1.0);
+    UT_ASSERT((t >= 0.1 - run_s) && (t <= 0.1 + 3.0 * run_s));
+    UT_ASSERT(!active(0u, FLT_ENGAGE_RB, 0u) && !active(2u, FLT_ENGAGE_RB, 2u));
+    W.mon[1].closed = true;
+    run(1.0);
+    UT_ASSERT(!rb_b());
+    /* lane C's monitor trips: its relay opens by design, no read-back fault */
+    W.mon[2].mon.tripped = true;
+    run(1.0);
+    UT_ASSERT(active(0u, FLT_MON_TRIP, 2u) || active(2u, FLT_MON_TRIP, 2u));
+    UT_ASSERT(!W.lane[2].relay && !active(2u, FLT_ENGAGE_RB, 2u));
+}
+
+/** Whether lane A lists a crew alert. */
+static bool listed(fcs_cas_t c)
+{
+    const fcs_p2_t *p2 = &W.lane[0].fcs.p2;
+    azos_u8 i;
+    bool on = false;
+    for (i = 0u; i < p2->n_cas; i++) {
+        on = on || (p2->cas[i] == (azos_u8)c);
+    }
+    return on;
+}
+
+static bool direct_listed(void)
+{
+    return listed(CAS_FCS_DIRECT);
+}
+
+static bool direct_active(void)
+{
+    return W.lane[0].fcs.p2.fcs.law_active == (azos_u8)LAW_DIRECT;
+}
+
+static bool direct_gone(void)
+{
+    return !direct_listed();
+}
+
+static bool maint_on(void)
+{
+    return W.lane[0].fcs.p2.maint;
+}
+
+/** Steps for s seconds, checking each step that FCS DIRECT is listed and that MASTER WARNING and
+ *  its voice are as given. */
+static void chatter_step(double s, bool warn)
+{
+    int n;
+    for (n = 0; n < (int)(s * WORLD_STEPS_PER_S); n++) {
+        world_step(&W);
+        UT_ASSERT(direct_listed());
+        UT_ASSERT(W.annunc.master_warning == warn);
+        UT_EQ(W.annunc.aural, warn ? (CAS_FCS_DIRECT + 1) : 0);
+    }
+}
+
+/* A crew alert stays listed CAS_OFF_DELAY after its condition clears, so a condition that comes
+ * and goes does not annunciate again, and a warning's voice goes on until it is acknowledged; it
+ * is still listed in the run its condition is true; an inhibited alert goes at once.
+ * @verifies LLR-FCS-CAS-009 LLR-FCS-CAS-010 LLR-FCS-HLT-014 HLR-FCS-336 HLR-FCS-073 */
+static void t_cas_off_delay(void)
+{
+    const double run_s = 1.0 / (double)(FCS_RATE_HZ / 2u);
+    const double hold_s = (double)CAS_OFF_DELAY * run_s;
+    double t_cond;
+    double t;
+    int k;
+    boot();
+    run(4.0);
+    UT_ASSERT(!direct_listed() && !W.annunc.master_warning);
+    /* DIRECT LAW (a warning): listed no later than the fault-management run after the law is
+       direct, MASTER WARNING and its voice */
+    W.ck.direct_sw = true;
+    t_cond = until(direct_active, 1.0);
+    t = until(direct_listed, 1.0);
+    UT_ASSERT(t_cond < 1.0 && t <= run_s + 1e-9);
+    run(0.2);
+    UT_ASSERT(W.annunc.master_warning);
+    UT_EQ(W.annunc.aural, CAS_FCS_DIRECT + 1);
+    /* the switch toggled, off 0.3 s and on 0.2 s: listed throughout, the voice goes on */
+    for (k = 0; k < 2; k++) {
+        W.ck.direct_sw = false;
+        chatter_step(0.3, true);
+        W.ck.direct_sw = true;
+        chatter_step(0.2, true);
+    }
+    /* acknowledged: still toggling, no new annunciation */
+    world_button(&W, HAL_BTN_MW_ACK);
+    run(0.3);
+    UT_ASSERT(!W.annunc.master_warning && direct_listed());
+    for (k = 0; k < 4; k++) {
+        W.ck.direct_sw = false;
+        chatter_step(0.3, false);
+        W.ck.direct_sw = true;
+        chatter_step(0.2, false);
+    }
+    /* off for good: listed CAS_OFF_DELAY after the law is no longer direct, then gone */
+    W.ck.direct_sw = false;
+    t_cond = 0.0;
+    while (direct_active() && (t_cond < 1.0)) {
+        world_step(&W);
+        t_cond += 1.0 / (double)WORLD_STEPS_PER_S;
+    }
+    t = until(direct_gone, 2.0);
+    UT_ASSERT((t >= hold_s - run_s) && (t <= hold_s + run_s));
+    UT_ASSERT(!W.annunc.master_warning);
+    /* back after more than the off-delay: annunciated again */
+    W.ck.direct_sw = true;
+    run(0.3);
+    UT_ASSERT(direct_listed() && W.annunc.master_warning);
+    world_button(&W, HAL_BTN_MW_ACK);
+    W.ck.direct_sw = false;
+    run(2.0);
+    /* FCC FAULT LOGGED on the ground; inhibited in maintenance mode: gone at once */
+    world_lane_power(&W, 2u, false);
+    run(3.0);
+    world_lane_power(&W, 2u, true);
+    run(8.0);
+    UT_ASSERT(listed(CAS_FCC_FAULT_LOGGED));
+    W.ck.maint_sw = true;
+    t = until(maint_on, 2.0);
+    UT_ASSERT(t < 2.0);
+    run(2.0 * run_s);
+    UT_ASSERT(!listed(CAS_FCC_FAULT_LOGGED) && listed(CAS_MAINT_MODE));
+}
+
 void suite_fcs_faults(void);
 void suite_fcs_faults(void)
 {
@@ -488,6 +662,8 @@ void suite_fcs_faults(void)
         { "FCS fault record: intermittent fault counted and reported", t_record_intermittent },
         { "FCS fault record: CBIT detection in the closed loop", t_record_closed_loop },
         { "FCS fault record: each drive-train detection from its own call", t_record_drivetrain_sites },
+        { "FCS engage relay read-back: open, glitch, monitor trip", t_engage_readback },
+        { "FCS crew alerts: off-delay, no new annunciation while chattering, inhibited at once", t_cas_off_delay },
     };
     (void)ut_run("FCS fault record", cases, UT_COUNT(cases));
 }

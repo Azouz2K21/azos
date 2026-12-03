@@ -533,20 +533,35 @@ static void relay(mon_t *m)
  * @llr LLR-MON-ARM-003 An axis shall be watched when the monitor is ok, has not tripped, has been
  *      airborne for MON_AIR_FRAMES, no mask runs, and the read-backs it is made of are driven by the
  *      lane (the collective, longitudinal and lateral axes: FWD, LEFT and RIGHT; the pedal: TAIL).
- * @llr LLR-MON-RST-001 With the weight-on-wheels discrete on the ground and the reset discrete closed
- *      for MON_RESET_FRAMES frames, a tripped monitor or one with a relay failure shall clear the
- *      trip, pulse the closing coil for MON_CLOSE_FRAMES frames and report MON_FLT_RESET for one
- *      frame; in the air the reset discrete shall do nothing.
- * @trace HLR-MON-007, HLR-MON-009, HLR-MON-010, HLR-MON-014
+ * @llr LLR-MON-ARM-004 The weight-on-wheels state shall be the discrete's state at the start, and
+ *      afterwards take the discrete's state once it has read other than the state for
+ *      MON_GROUND_FRAMES frames in a row; the airborne count and the reset use this state.
+ * @llr LLR-MON-RST-001 With the weight-on-wheels state on the ground and the reset discrete closed
+ *      for MON_RESET_FRAMES frames, after it was seen open (LLR-MON-RST-002), a tripped monitor or
+ *      one with a relay failure shall clear the trip, pulse the closing coil for MON_CLOSE_FRAMES
+ *      frames and report MON_FLT_RESET for one frame; in the air the reset discrete shall do
+ *      nothing.
+ * @llr LLR-MON-RST-002 The reset discrete shall count as seen open once it reads open while the
+ *      monitor is tripped or has a relay failure, and as not seen while it has neither; a reset
+ *      discrete closed for MON_RESET_STUCK_FRAMES frames in a row shall be reported as
+ *      MON_FLT_RESET_STUCK while it stays closed.
+ * @trace HLR-MON-007, HLR-MON-009, HLR-MON-010, HLR-MON-014, HLR-MON-016
  */
 static void arm(mon_t *m, azos_bool watch[MON_AXES])
 {
     azos_u32 din = (azos_u32)m->io->din;
-    azos_bool ground = (din & MON_DIN_GROUND) != 0u;
+    azos_bool rst = (din & MON_DIN_RESET) != 0u;
+    azos_bool ground;
     azos_bool direct = (din & MON_DIN_DIRECT) != 0u;
     azos_bool did_reset = AZOS_FALSE;
     azos_bool swash = m->rb[MON_ACT_FWD].driven && m->rb[MON_ACT_LEFT].driven && m->rb[MON_ACT_RIGHT].driven;
     azos_bool can;
+    count(&m->ground_count, ((din & MON_DIN_GROUND) != 0u) != m->ground);
+    if ((azos_u32)m->ground_count >= MON_GROUND_FRAMES) {
+        m->ground = !m->ground;
+        m->ground_count = 0u;
+    }
+    ground = m->ground;
     count(&m->air_count, !ground);
     if (direct != m->direct) {
         m->mask_count = (azos_u16)MON_MASK_LAW_FRAMES;
@@ -556,7 +571,16 @@ static void arm(mon_t *m, azos_bool watch[MON_AXES])
         /* no mask */
     }
     m->direct = direct;
-    count(&m->reset_count, ground && ((din & MON_DIN_RESET) != 0u));
+    if (!m->tripped && !m->relay_fail) {
+        m->reset_open = AZOS_FALSE;
+    } else if (!rst) {
+        m->reset_open = AZOS_TRUE;
+    } else {
+        /* held: as it was */
+    }
+    count(&m->reset_held, rst);
+    MON_FAULT(m, MON_FLT_RESET_STUCK, (azos_u32)m->reset_held >= MON_RESET_STUCK_FRAMES, 0u);
+    count(&m->reset_count, ground && rst && m->reset_open);
     if (((azos_u32)m->reset_count == MON_RESET_FRAMES) && (m->tripped || m->relay_fail)) {
         m->tripped = AZOS_FALSE;
         m->trip_why = (azos_u8)MON_WHY_NONE;
@@ -763,12 +787,12 @@ static void outputs(mon_t *m)
  * @brief Start the monitor.
  *
  * @llr LLR-MON-INI-001 mon_init shall clear the monitor's data, keep the device registers, start in
- *      PBIT and take the present receiver counts, oscillator count and DIRECT LAW discrete. With the
- *      relay contact reading open it shall start tripped (the relay latches without power) and
- *      report MON_FLT_TRIP with the detail MON_DETAIL_RESTORED; with it closed on the ground it
- *      shall start the relay test (LLR-MON-RLY-001). A NULL register argument shall leave
- *      the monitor without registers, so that mon_step reports it.
- * @trace HLR-MON-001, HLR-MON-009, HLR-MON-011
+ *      PBIT and take the present receiver counts, oscillator count, DIRECT LAW and weight-on-wheels
+ *      discretes. With the relay contact reading open it shall start tripped (the relay latches
+ *      without power) and report MON_FLT_TRIP with the detail MON_DETAIL_RESTORED; with it closed
+ *      on the ground it shall start the relay test (LLR-MON-RLY-001). A NULL register argument
+ *      shall leave the monitor without registers, so that mon_step reports it.
+ * @trace HLR-MON-001, HLR-MON-009, HLR-MON-011, HLR-MON-016
  */
 void mon_init(mon_t *m, mon_io_t *io)
 {
@@ -789,6 +813,7 @@ void mon_init(mon_t *m, mon_io_t *io)
             m->incept.rx = io->incept_rx;
             m->osc_prev = io->osc;
             m->direct = (((azos_u32)io->din & MON_DIN_DIRECT) != 0u);
+            m->ground = (((azos_u32)io->din & MON_DIN_GROUND) != 0u);
             for (i = 0u; i < (azos_u32)MON_ACTS; i++) {
                 m->rb[i].seen = io->rx_count[i];
             }

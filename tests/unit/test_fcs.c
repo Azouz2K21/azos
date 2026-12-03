@@ -13,6 +13,7 @@
 #include "fcs_maint_params.h"
 #include "fcs_ser.h"
 #include "fcs_util.h"
+#include "fcs_vote_params.h"
 #include "ut.h"
 
 #define PI_F 3.14159265f
@@ -1008,6 +1009,118 @@ static void t_vote_inputs_monitored(void)
     UT_NEAR(p0.v.sel[1], 300.0, 1e-3);      /* lanes A and C */
 }
 
+/** The three lanes' cockpit discretes, the same in each. */
+static void switches(fcs_p0_t *p0, uint8_t wow, uint8_t eng1, uint8_t direct, uint8_t maint)
+{
+    uint8_t l;
+    for (l = 0; l < 3u; l++) {
+        ccdl_sensor_msg_t *m = &p0->rx_sens[l];
+        p0->sens_fresh[l] = true;
+        m->hyd[0] = 200.0f;
+        m->hyd[1] = 205.0f;
+        m->bus_volts = 28.0f;
+        m->wow = wow;
+        m->eng_sw[0] = eng1;
+        m->eng_sw[1] = HAL_ENG_SW_FLY;
+        m->direct_sw = direct;
+        m->maint_sw = maint;
+    }
+}
+
+/** Run the vote n times with the same discretes. */
+static void vote_n(fcs_p0_t *p0, uint32_t n)
+{
+    while (n-- > 0u) {
+        fcs_vote_sensors(p0);
+    }
+}
+
+/* @verifies LLR-FCS-VOT-017 LLR-FCS-VOT-018 HLR-FCS-335 */
+static void t_vote_debounce(void)
+{
+    static fcs_p0_t p0;
+    const uint32_t f_ms = 1000u / FCS_RATE_HZ;           /* ms per vote */
+    uint32_t i;
+    memset(&p0, 0, sizeof(p0));
+    /* the first vote is taken as it is: on the ground, engine 1 at FLY */
+    switches(&p0, 1u, HAL_ENG_SW_FLY, 0u, 0u);
+    vote_n(&p0, 1u);
+    UT_EQ(p0.v.wow, true);
+    UT_EQ(p0.v.eng_sw[0], HAL_ENG_SW_FLY);
+    UT_EQ(p0.v.direct_sw, false);
+    /* lift-off with the oleo bouncing: every other vote, then VOT_WOW_DEBOUNCE - 1 votes off the
+       ground: still on the ground */
+    for (i = 0u; i < 4u * VOT_WOW_DEBOUNCE; i++) {
+        switches(&p0, (uint8_t)(i & 1u), HAL_ENG_SW_FLY, 0u, 0u);
+        vote_n(&p0, 1u);
+        UT_EQ(p0.v.wow, true);
+    }
+    switches(&p0, 0u, HAL_ENG_SW_FLY, 0u, 0u);
+    vote_n(&p0, VOT_WOW_DEBOUNCE - 1u);
+    UT_EQ(p0.v.wow, true);
+    vote_n(&p0, 1u);
+    UT_EQ(p0.v.wow, false);                             /* airborne 50 ms after the last bounce */
+    /* touchdown bounce: back on the ground for VOT_WOW_DEBOUNCE - 1 votes, then in the air */
+    switches(&p0, 1u, HAL_ENG_SW_FLY, 0u, 0u);
+    vote_n(&p0, VOT_WOW_DEBOUNCE - 1u);
+    switches(&p0, 0u, HAL_ENG_SW_FLY, 0u, 0u);
+    vote_n(&p0, 1u);
+    UT_EQ(p0.v.wow, false);
+    switches(&p0, 1u, HAL_ENG_SW_FLY, 0u, 0u);
+    vote_n(&p0, VOT_WOW_DEBOUNCE);
+    UT_EQ(p0.v.wow, true);
+    /* DIRECT LAW and maintenance switches bouncing: no change; steady 50 ms: taken */
+    for (i = 0u; i < 3u * VOT_SWITCH_DEBOUNCE; i++) {
+        uint8_t b = ((i % 3u) == 0u) ? 1u : 0u;
+        switches(&p0, 1u, HAL_ENG_SW_FLY, b, b);
+        vote_n(&p0, 1u);
+        UT_EQ(p0.v.direct_sw, false);
+        UT_EQ(p0.v.maint_sw, false);
+    }
+    switches(&p0, 1u, HAL_ENG_SW_FLY, 1u, 1u);
+    vote_n(&p0, VOT_SWITCH_DEBOUNCE);
+    UT_EQ(p0.v.direct_sw, true);
+    UT_EQ(p0.v.maint_sw, true);
+    switches(&p0, 1u, HAL_ENG_SW_FLY, 0u, 1u);
+    vote_n(&p0, VOT_SWITCH_DEBOUNCE - 1u);
+    UT_EQ(p0.v.direct_sw, true);
+    vote_n(&p0, 1u);
+    UT_EQ(p0.v.direct_sw, false);
+    switches(&p0, 1u, HAL_ENG_SW_FLY, 0u, 0u);
+    vote_n(&p0, VOT_SWITCH_DEBOUNCE);
+    UT_EQ(p0.v.maint_sw, false);
+    /* a break-before-make engine switch moved from FLY to IDLE: 5 ms with neither contact, read
+       as OFF; the voted switch goes from FLY to IDLE and is never OFF */
+    switches(&p0, 1u, HAL_ENG_SW_OFF, 0u, 0u);
+    vote_n(&p0, (5u + f_ms - 1u) / f_ms);
+    UT_EQ(p0.v.eng_sw[0], HAL_ENG_SW_FLY);
+    switches(&p0, 1u, HAL_ENG_SW_IDLE, 0u, 0u);
+    for (i = 0u; i < VOT_ENG_SW_DEBOUNCE - 1u; i++) {
+        vote_n(&p0, 1u);
+        UT_EQ(p0.v.eng_sw[0], HAL_ENG_SW_FLY);
+    }
+    vote_n(&p0, 1u);
+    UT_EQ(p0.v.eng_sw[0], HAL_ENG_SW_IDLE);
+    /* a 20 ms bounce at OFF: still IDLE */
+    switches(&p0, 1u, HAL_ENG_SW_OFF, 0u, 0u);
+    vote_n(&p0, (20u + f_ms - 1u) / f_ms);
+    UT_EQ(p0.v.eng_sw[0], HAL_ENG_SW_IDLE);
+    switches(&p0, 1u, HAL_ENG_SW_IDLE, 0u, 0u);
+    vote_n(&p0, 3u * VOT_ENG_SW_DEBOUNCE);
+    UT_EQ(p0.v.eng_sw[0], HAL_ENG_SW_IDLE);
+    /* moved to OFF: taken VOT_ENG_SW_DEBOUNCE votes (100 ms) later */
+    switches(&p0, 1u, HAL_ENG_SW_OFF, 0u, 0u);
+    vote_n(&p0, VOT_ENG_SW_DEBOUNCE - 1u);
+    UT_EQ(p0.v.eng_sw[0], HAL_ENG_SW_IDLE);
+    vote_n(&p0, 1u);
+    UT_EQ(p0.v.eng_sw[0], HAL_ENG_SW_OFF);
+    UT_EQ(p0.v.eng_sw[1], HAL_ENG_SW_FLY);
+    /* the miscompare monitors see the votes before the debounce: no input failed */
+    for (i = 0u; i < (uint32_t)IN_COUNT; i++) {
+        UT_EQ(p0.in_failed[i], 0);
+    }
+}
+
 void suite_fcs(void);
 void suite_fcs(void)
 {
@@ -1033,6 +1146,7 @@ void suite_fcs(void)
         { "CCDL: integrity, sender and counter checks", t_ccdl_receive_checks },
         { "fault log: 16-bit codes and site, layout version 3, migrations", t_fault_log_v3 },
         { "vote: cross-lane inputs monitored and isolated", t_vote_inputs_monitored },
+        { "vote: weight on wheels, switches and engine switches taken only when steady", t_vote_debounce },
     };
     (void)ut_run("Flight control software", cases, UT_COUNT(cases));
 }

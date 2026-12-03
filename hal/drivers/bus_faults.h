@@ -164,7 +164,10 @@
 #define BP_FLT_I2C_ID 0x0505u           /**< Device ID wrong (I/O test). Detail: address. */
 #define BP_FLT_I2C_TEMP 0x0506u         /**< Temperature reading implausible. Detail: raw. */
 #define BP_FLT_NVM_RANGE 0x0507u        /**< NVM access outside the FRAM. Detail: address. */
-/** Engine switch with both contacts closed. Detail: engine. */
+/**
+ * Engine switch with both contacts closed for 100 ms (the last valid position is kept). Detail:
+ * engine.
+ */
 #define BP_FLT_DIN_SWITCH 0x0601u
 #define BP_FLT_NR_SIGNAL 0x0602u        /**< Rotor speed pickup: no signal (onset). Detail: 0. */
 /** CBIT: ARINC 429 parity error rate. Detail: channel << 16 | errors. */
@@ -334,7 +337,8 @@
     X(BP_FLT_I2C_ID, 0x0505u, AZOS_SEV_CAUTION, "Device ID wrong (I/O test)")                      \
     X(BP_FLT_I2C_TEMP, 0x0506u, AZOS_SEV_ADVISORY, "Temperature reading implausible")              \
     X(BP_FLT_NVM_RANGE, 0x0507u, AZOS_SEV_ADVISORY, "NVM access outside the FRAM")                 \
-    X(BP_FLT_DIN_SWITCH, 0x0601u, AZOS_SEV_ADVISORY, "Engine switch with both contacts closed")    \
+    X(BP_FLT_DIN_SWITCH, 0x0601u, AZOS_SEV_ADVISORY,                                               \
+      "Engine switch with both contacts closed for 100 ms (the last valid position is kept)")      \
     X(BP_FLT_NR_SIGNAL, 0x0602u, AZOS_SEV_CAUTION, "Rotor speed pickup: no signal (onset)")        \
     X(BP_FLT_CB_A429_PARITY, 0x0701u, AZOS_SEV_CAUTION, "CBIT: ARINC 429 parity error rate")       \
     X(BP_FLT_CB_A429_SSM, 0x0702u, AZOS_SEV_CAUTION, "CBIT: ARINC 429 SSM error rate")             \

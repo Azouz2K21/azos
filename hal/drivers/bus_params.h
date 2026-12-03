@@ -3350,6 +3350,17 @@
 #define BP_DIN_RELAY 0x80u
 
 /**
+ * Consecutive reads of an engine switch with both its IDLE and FLY contacts closed before
+ * BP_FLT_DIN_SWITCH is reported (100 ms at the lanes' 160 Hz), reads.
+ *
+ * both contacts closed is an invalid code: the last valid position is kept at once; it is reported
+ * only when it lasts longer than the bounce of a make-before-break transit, so that a switch moved
+ * quickly is not logged (robustness.md section 6). Valid range 1 .. 255 reads. Source: design:
+ * docs/design/robustness.md section 6.
+ */
+#define BP_DIN_BOTH_READS 16u
+
+/**
  * Output: servo engage relay coil.
  *
  * through the MCE interlock loop. Source: icd: docs/icd/avionics-buses.md section 7. Status:
@@ -4235,6 +4246,7 @@ AZOS_STATIC_ASSERT((BP_MCE_LINK_BACKUP) <= 65535u, prm_BP_MCE_LINK_BACKUP);
 AZOS_STATIC_ASSERT((BP_MCE_LINK_BK_LINK) <= 65535u, prm_BP_MCE_LINK_BK_LINK);
 AZOS_STATIC_ASSERT((BP_MCE_LINK_MON_OK) <= 65535u, prm_BP_MCE_LINK_MON_OK);
 AZOS_STATIC_ASSERT((BP_MCE_LINK_MON_TRIP) <= 65535u, prm_BP_MCE_LINK_MON_TRIP);
+AZOS_STATIC_ASSERT(((BP_DIN_BOTH_READS) >= 1u) && ((BP_DIN_BOTH_READS) <= 255u), prm_BP_DIN_BOTH_READS);
 AZOS_STATIC_ASSERT((BP_ENG1_F_N1) <= 2u, prm_BP_ENG1_F_N1);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TOT) <= 2u, prm_BP_ENG1_F_TOT);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TORQUE) <= 2u, prm_BP_ENG1_F_TORQUE);

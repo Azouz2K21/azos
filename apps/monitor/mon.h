@@ -152,7 +152,11 @@ typedef struct {
     azos_u16 clock_count;               /**< Frames the oscillator disagreed with the frame (decays). */
     azos_u16 relay_count;               /**< Frames the relay has disagreed with the coils. */
     azos_u16 reset_count;               /**< Frames the reset conditions have been met. */
+    azos_u16 reset_held;                /**< Frames the reset discrete has been closed (saturating). */
+    azos_bool reset_open;               /**< The reset discrete was seen open since the trip or relay failure. */
     azos_u16 close_send;                /**< Frames left of the pulse on the closing coil. */
+    azos_bool ground;                   /**< Weight on wheels, debounced (MON_GROUND_FRAMES). */
+    azos_u16 ground_count;              /**< Frames the discrete has read other than ground. */
     azos_u16 air_count;                 /**< Frames off the ground (saturating). */
     azos_u16 mask_count;                /**< Frames left of the mask after a change of the DIRECT LAW switch. */
     azos_bool direct;                   /**< DIRECT LAW switch of the last frame. */
