@@ -23,29 +23,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compiler
         run: gcc --version | head -1
-      - name: Parameter, fault catalogue, alert advice and robustness databases (in step, ranges, codes, advice for every alert)
-        run: |
-          python tools/gen_faults.py --check
-          python tools/gen_params.py --check
-          python tools/gen_func_names.py --check
-          python tools/gen_advice.py --check
-          python tools/gen_robustness.py --check
-          python tests/tools/test_data_tools.py
       - name: Build
-        run: make -j8 all
-      # make test runs the scenario cases in parallel (tools/run_scenarios.py, CPUs - 1 processes)
-      - name: Unit and scenario tests (scenarios in parallel)
-        run: make test
-      - name: Requirements trace check
-        run: python tools/trace.py --check
-      - name: Coding rules (types, constants, fault reporting)
-        run: python tools/check_rules.py --check
-      - name: Glossary up to date with the sources
-        run: python tools/gen_glossary.py --check
-      - name: Counts quoted in the documents (python tools/refresh_counts.py rewrites them)
-        run: python tools/refresh_counts.py --check
-      - name: Aural alert clips for every warning and caution
-        run: python tools/gen_aural.py --check
+        run: make -j16 all
+      # The checks (parameter, fault, advice and robustness databases with the tests of their
+      # tools, trace, coding rules, glossary, counts, aural clips) and the unit tests are one
+      # process each: tools/ci_tests.sh starts them in the background and runs the scenario
+      # cases in front of them (tools/run_scenarios.py, CPUs - 1 processes), then prints the
+      # output of every part in its own block and a table of their results and times.
+      - name: Checks, unit tests and scenario tests (side by side)
+        run: sh tools/ci_tests.sh python counts
 
   linux:
     name: build and test (Ubuntu on WSL, gcc 13)
@@ -67,16 +53,6 @@ jobs:
             git -c safe.directory='*' -C '$src' archive HEAD | tar -x -C \"\$w\"
             cd \"\$w\"
             gcc --version | head -1
-            python3 tools/gen_faults.py --check
-            python3 tools/gen_params.py --check
-            python3 tools/gen_func_names.py --check
-            python3 tools/gen_advice.py --check
-            python3 tools/gen_robustness.py --check
-            python3 tests/tools/test_data_tools.py
-            make -j8 all
-            make test   # scenario cases in parallel: tools/run_scenarios.py
-            python3 tools/trace.py --check
-            python3 tools/check_rules.py --check
-            python3 tools/gen_glossary.py --check
-            python3 tools/gen_aural.py --check
+            make -j16 all
+            sh tools/ci_tests.sh python3   # the checks, the unit tests and the scenario cases side by side
           "

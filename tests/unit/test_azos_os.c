@@ -1802,6 +1802,37 @@ static void host_port_stack_nvm_clocks_traps(void)
     UT_EQ(h.stack_window, AZOS_PORT_HOST_STACK_WINDOW);
     p.stack_paint(p.ctx, AZOS_PORT_HOST_STACK_WINDOW + 4u);
     UT_EQ(h.stack_window, AZOS_PORT_HOST_STACK_WINDOW);
+    /* The area is painted and scanned two words at a time, four double words in each step: every
+       word of it holds the pattern, for an even and an odd number of words, more and fewer than
+       a step; and a word changed anywhere in it (alone at the bottom, the lower or the upper word
+       of a double word, in any double word of a step, in those left above the steps) is found:
+       the use is the distance from the top to it, plus the margin, also with a second changed
+       word above it. Untouched, the use is the margin. */
+    {
+        static const azos_u32 sizes[] = { 4096u, 4092u, 72u, 68u, 44u, 32u, 12u, 8u, 4u };
+        unsigned si;
+        for (si = 0; si < UT_COUNT(sizes); si++) {
+            const azos_u32 size = sizes[si];
+            azos_u32 off, wrong = 0u, unpainted = 0u;
+            azos_uptr a;
+            p.stack_paint(p.ctx, size);
+            UT_EQ(h.stack_window, size);
+            UT_EQ(h.stack_top % AZOS_PORT_HOST_STACK_PAIR_BYTES, 0);
+            for (a = h.stack_top - size; a < h.stack_top; a += AZOS_PORT_HOST_STACK_WORD) {
+                unpainted += (*(const volatile azos_u32 *)a != AZOS_PORT_HOST_STACK_PATTERN) ? 1u : 0u;
+            }
+            UT_EQ(unpainted, 0);
+            UT_EQ(p.stack_used(p.ctx), AZOS_PORT_HOST_STACK_MARGIN);
+            for (off = AZOS_PORT_HOST_STACK_WORD; off <= size; off += AZOS_PORT_HOST_STACK_WORD) {
+                p.stack_paint(p.ctx, size);
+                *(volatile azos_u32 *)(h.stack_top - off) = 0u;
+                wrong += (p.stack_used(p.ctx) != off + AZOS_PORT_HOST_STACK_MARGIN) ? 1u : 0u;
+                *(volatile azos_u32 *)(h.stack_top - AZOS_PORT_HOST_STACK_WORD) = ~AZOS_PORT_HOST_STACK_PATTERN;
+                wrong += (p.stack_used(p.ctx) != off + AZOS_PORT_HOST_STACK_MARGIN) ? 1u : 0u;
+            }
+            UT_EQ(wrong, 0);
+        }
+    }
     /* NVM window. */
     memset(mem, 0, sizeof(mem));
     azos_port_host_attach_nvm(&h, NULL, mem, sizeof(mem), &dirty);

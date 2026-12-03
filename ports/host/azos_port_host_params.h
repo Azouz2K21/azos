@@ -129,6 +129,33 @@
  */
 #define AZOS_PORT_HOST_STACK_WORD 4u
 
+/**
+ * Bytes of a double word: two stack words painted or compared in one access, bytes.
+ *
+ * Every release paints and scans its whole stack budget (2064 words in the flight software); two
+ * words per access halve the accesses with the same area painted and the same result. Valid range 8
+ * .. 8 bytes. Source: definition: size of azos_u64.
+ */
+#define AZOS_PORT_HOST_STACK_PAIR_BYTES (2u * AZOS_PORT_HOST_STACK_WORD)
+
+/**
+ * The stack pattern in both words of a double word.
+ *
+ * A double word equals it exactly when both of its words hold AZOS_PORT_HOST_STACK_PATTERN, in
+ * either byte order. Source: definition: AZOS_PORT_HOST_STACK_PATTERN twice (checked at compile
+ * time in azos_port_host.c).
+ */
+#define AZOS_PORT_HOST_STACK_PAIR 0xA5C35A3CA5C35A3CuLL
+
+/**
+ * Bytes of the four double words painted or compared in one step of the loop, bytes.
+ *
+ * Four accesses for one loop branch: a host processor does two or three memory accesses in a cycle
+ * but one taken branch. Valid range 32 .. 32 bytes. Source: design: see
+ * AZOS_PORT_HOST_STACK_PAIR_BYTES.
+ */
+#define AZOS_PORT_HOST_STACK_GROUP_BYTES (4u * AZOS_PORT_HOST_STACK_PAIR_BYTES)
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_CAL_US) >= 1000u) && ((AZOS_PORT_HOST_CAL_US) <= 1000000u), prm_AZOS_PORT_HOST_CAL_US);
@@ -136,5 +163,7 @@ AZOS_STATIC_ASSERT((AZOS_PORT_HOST_EXEC_ERR_US) <= 250u, prm_AZOS_PORT_HOST_EXEC
 AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_STACK_WINDOW) >= 256u) && ((AZOS_PORT_HOST_STACK_WINDOW) <= 1048576u), prm_AZOS_PORT_HOST_STACK_WINDOW);
 AZOS_STATIC_ASSERT((AZOS_PORT_HOST_STACK_MARGIN) <= 4096u, prm_AZOS_PORT_HOST_STACK_MARGIN);
 AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_STACK_WORD) >= 4u) && ((AZOS_PORT_HOST_STACK_WORD) <= 4u), prm_AZOS_PORT_HOST_STACK_WORD);
+AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_STACK_PAIR_BYTES) >= 8u) && ((AZOS_PORT_HOST_STACK_PAIR_BYTES) <= 8u), prm_AZOS_PORT_HOST_STACK_PAIR_BYTES);
+AZOS_STATIC_ASSERT(((AZOS_PORT_HOST_STACK_GROUP_BYTES) >= 32u) && ((AZOS_PORT_HOST_STACK_GROUP_BYTES) <= 32u), prm_AZOS_PORT_HOST_STACK_GROUP_BYTES);
 
 #endif /* AZOS_PORT_HOST_PARAMS_H */

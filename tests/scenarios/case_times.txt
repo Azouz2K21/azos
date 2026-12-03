@@ -1,161 +1,198 @@
-300.0	long flight: 250 km over a mountain, planned safe, take-off to landing
-126.0	vision missions: a hidden block on the route, clear noon
-125.0	vision missions: a hidden block on the route, dusk
-125.0	vision missions: a hidden block on the route, rain
-125.0	vision missions: a hidden wall with a gap
-125.0	vision missions: an obstacle appearing inside the stopping distance
-125.0	vision missions: an obstacle appearing close ahead on the descent, 8 m nearer
-125.0	vision missions: camera failure in flight, the obstacles kept
-122.0	vision missions: a lasting false detection, flown round
-120.0	vision missions: a brief false detection, ignored
-80.0	terrain: a route below its minimum is refused; at its minimum it is flown over the ridge
-78.0	autopilot cruise: sideslip and heading over 10 minutes
-76.6	obstacles: the five example scenarios, planned and flown
-75.0	backup: how it flies: inceptors untouched, rough air
-74.6	obstacle scenarios: obstacles, destination, pending checks
-62.9	long flight at high noise: cruise
-62.5	long flight at high noise: hover
-62.2	long flight at nominal noise: cruise
-62.0	backup: how it flies: a slower pilot
-58.6	monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach
-53.2	long flight at nominal noise: hover
-49.8	long flight at high noise: approach, hover and landing
-49.2	long flight at nominal noise: approach, hover and landing
-45.0	backup: runaway command of three lanes in the cruise, recovery by reaction time
-45.0	mission: climb at the climb speed, then the 70 m/s cruise
-44.0	backup: frozen command of three lanes in the cruise, guarded switch, landing
-42.9	mission 406 km from the route's reference point
-42.4	mission KPDX to KTTD in calm air
-39.3	mission: unstable approach, go-around and second approach
-37.4	scenario library: every scenario starts and runs
-36.0	backup: engagement transients in hover, cruise and approach
-31.0	backup: three lanes halt on the approach, automatic engagement, landing
-29.4	mission in wind with fly-over and hover points
-27.8	mission: engine failure in cruise
-26.0	backup: power interrupts, essential bus lost, battery only
-25.4	buses: every injected bus fault detected by the lane's software
-24.0	backup: failures of the unit, no take-over from healthy lanes, BACKUP FCS FAIL
-22.7	obstacles: round a tall block
-22.0	backup: guarded switch with healthy lanes, landing, reset on the ground only
-22.0	vision missions: too dark to see, VISION FAIL before take-off
-21.7	obstacles: through a channel
-21.2	obstacles: over a low block
-21.0	backup: three lanes halt in the hover, automatic engagement, landing
-21.0	obstacles: round a wall too high to climb
-17.9	obstacles: point landing in a courtyard, steep approach
-16.5	monitors: trip latched in the air, landing on the backup, MON RESET on the ground
-14.6	handling: go-around of an unstable approach
-14.4	height above ground at Seattle-Tacoma (132 m), above the radar range
-14.4	raw faults detected: IMU
-14.0	elec: battery only, endurance counts down to the end
-11.3	actuators: each MCE channel failure detected and isolated in flight
-11.1	obstacles: an obstacle beside the aircraft, OBSTACLE and hover
-11.1	obstacles: no path in flight, FMS NO PATH and hover
-11.0	backup: no lane engaged with two lanes alive
-11.0	obstacles: landing check at a landing point on the map
-10.2	monitors: their own failures, MON FAIL, the lane flies on; a welded relay
-9.6	raw faults detected: heaters and air temperature probe
-9.4	raw faults detected: pitot-static
-9.1	automatic take-off and landing: climb and descent rates
-9.0	fuel: predicted below the final reserve at the destination, caution and recovery
-9.0	terrain: below the minimum safe altitude in flight, caution and recovery
-8.0	mission: pilot override and re-engagement
-7.2	raw faults detected: magnetometer and heading
-6.6	handling: engine failure in the hover and the cruise
-6.0	hot and high: pull through the soft stop and back, rotor speed settles
-5.9	rotor governing: run-up without overtorque, hover band
-5.9	take-off and hover hold
-5.5	elec: power interrupts, ride-through, shutdown, restart and rejoin
-5.3	actuators: nominal force fight in hover and cruise manoeuvres
-5.0	elec: DC BUS 2 short, lane B lost, the others ride through
-4.9	elec: nominal flight, no alert, lanes on three buses
-4.6	start anywhere: trimmed at any height, heading, speed, climb
+446.3	long flight: 250 km over a mountain, planned safe, take-off to landing
+95.9	vision missions: a hidden block on the route, rain
+92.9	vision missions: a hidden block on the route, clear noon
+91.7	mission: through the start of the descent as flown interactively (KLAX-KSFO stop)
+91.6	vision missions: a hidden wall with a gap
+90.4	vision missions: an obstacle appearing close ahead on the descent, believed
+89.8	vision missions: an obstacle appearing close ahead on the descent, 8 m nearer
+87.7	vision missions: rain on the descent, a weak false obstacle close ahead
+87.4	vision missions: a detection and the unit toggling at the thresholds
+87.4	vision missions: a hidden block on the route, dusk
+85.2	vision missions: an obstacle appearing inside the stopping distance
+84.8	vision missions: a lasting false detection, flown round
+82.6	vision missions: a brief false detection, ignored
+82.0	autopilot cruise: sideslip and heading over 10 minutes
+77.1	obstacles: the five example scenarios, planned and flown
+76.8	terrain: a route below its minimum is refused; at its minimum it is flown over the ridge
+75.7	obstacle scenarios: obstacles, destination, pending checks
+64.6	monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach
+64.4	scenario library: every scenario starts and runs
+63.1	radar altimeter: no track without a height that confirms it: HEIGHT INVALID
+59.8	vision missions: camera failure in flight, the obstacles kept
+59.8	long flight at high noise: cruise
+59.2	radar altimeter: cruise above its range raises nothing, the descent hands back
+57.8	long flight at high noise: hover
+56.5	long flight at nominal noise: cruise
+55.8	long flight at high noise: approach, hover and landing
+55.6	long flight at nominal noise: hover
+54.0	coordinated flight: 10 m/s cross wind in autopilot cruise, wind step, gusts
+53.2	long flight at nominal noise: approach, hover and landing
+47.3	mission 406 km from the route's reference point
+47.0	mission KPDX to KTTD in calm air
+44.2	mission: unstable approach, go-around and second approach
+38.6	mission: climb at the climb speed, then the 70 m/s cruise
+35.6	mission in wind with fly-over and hover points
+35.4	mission: engine failure in cruise
+31.1	radar altimeter: no track at a mission's landing hover: the hover held
+30.7	buses: every injected bus fault detected by the lane's software
+29.9	tail rotor drive failure during a mission: on to the destination, autorotative landing
+27.9	obstacles: round a tall block
+27.4	obstacles: round a wall too high to climb
+26.7	obstacles: through a channel
+25.2	obstacles: over a low block
+25.1	radar altimeter: a failure above the range is still found
+23.0	obstacles: point landing in a courtyard, steep approach
+22.4	coordinated flight: mission leg in a 10 m/s cross wind, crab angle
+19.4	height above ground at Seattle-Tacoma (132 m), above the radar range
+18.1	tail rotor drive failure in cruise: detection, flight on the fin, AUTO LAND in autorotation
+17.7	raw faults detected: IMU
+15.9	hot and high: lever through the soft stop and back, no sink, at the hover ceiling too
+15.9	monitors: trip latched in the air, landing on the backup, MON RESET on the ground
+15.6	backup: frozen command of three lanes in the cruise, guarded switch, landing
+15.6	backup: runaway command of three lanes in the cruise, recovery by reaction time
+15.2	tail rotor drive monitor: no trip in gusts, pedal steps, engine failures, slow tail servo
+14.8	obstacles: no path in flight, FMS NO PATH and hover
+14.8	handling: go-around of an unstable approach
+14.6	obstacles: landing check at a landing point on the map
+13.9	obstacles: an obstacle beside the aircraft, OBSTACLE and hover
+13.8	actuators: each MCE channel failure detected and isolated in flight
+13.4	radar altimeter: no track in the flare of AUTO LAND: dropped, the hover held
+13.1	backup: how it flies: inceptors untouched, rough air
+12.8	engine control units: shadow beside the lanes, ground start, hover, cruise
+12.3	law on airspeed: 20 m/s tail wind, acceleration down wind, HOVER
+12.3	backup: landings from the hover, the cruise and the approach with the engine control units governing
+11.8	raw faults detected: pitot-static
+11.7	raw faults detected: heaters and air temperature probe
+11.4	backup: engagement transients in hover, cruise and approach
+10.2	engine control units: authority, a collective pull in the hover, given in the cruise
+10.0	automatic take-off and landing: climb and descent rates
+9.9	mission: pilot override and re-engagement
+9.7	monitors: their own failures, MON FAIL, the lane flies on; a welded relay
+9.6	elec: battery only, endurance counts down to the end
+9.0	law on airspeed: 20 m/s head wind, hover, slow forward flight, turn, HOVER
+9.0	raw faults detected: magnetometer and heading
+8.5	backup: how it flies: a slower pilot
+7.8	take-off and hover hold
+7.5	backup: guarded switch with healthy lanes, landing, reset on the ground only
+7.5	rotor governing: run-up without overtorque, hover band
+7.4	hot and high: pull through the soft stop and back, rotor speed settles
+7.0	backup: power interrupts, essential bus lost, battery only
+6.8	actuators: nominal force fight in hover and cruise manoeuvres
+6.7	terrain: below the minimum safe altitude in flight, caution and recovery
+6.2	handling: engine failure in the hover and the cruise
+5.9	automatic autorotative landing after a failure of both engines
+5.9	start anywhere: trimmed at any height, heading, speed, climb
+5.7	tactile cue: soft stop at the N1 limit in a hot and high climb
+5.7	fuel leak detection
+5.5	HOVER from cruise: decelerate and hold position
+5.3	vision: no false detection in the wall scenario
+5.3	real-world terrain: on a slope, radar altimeter over a hill, landing on it
+5.1	engine switch: FLY to IDLE through neither contact, a bounce at OFF, then OFF
+5.0	handling: hover, translational rate step and stop
+4.8	actuators: main valve slide jam and bypass valve open
+4.8	fuel: predicted below the final reserve at the destination, caution and recovery
+4.8	hover position and height hold in wind
+4.7	engine control units: change-over in the cruise, both channels lost, restart
+4.7	engine start to governed rotor speed
 4.6	handling: cruise, speed step
-4.5	real-world terrain: on a slope, radar altimeter over a hill, landing on it
-4.5	tactile cue: soft stop at the N1 limit in a hot and high climb
-4.5	handling: hover, translational rate step and stop
-4.2	HOVER from cruise: decelerate and hold position
-3.9	actuators: main valve slide jam and bypass valve open
-3.8	elec: battery bus short, no lane lost
-3.8	monitors: a drift inside the band and a frozen common command
-3.7	engine start to governed rotor speed
-3.7	hover position and height hold in wind
-3.6	elec: a lane that keeps losing its power is voted failed after three rejoins
-3.5	fuel leak detection
-3.4	actuators: ram jam of a swashplate servo and of the tail EMA
-3.3	actuators: IBIT channel test
-3.3	cruise speed hold, turn and heading hold
-3.3	elec: generator failure, the other carries both buses
-3.2	BIT: initiated BIT failures and abort
-3.2	hung start: abort, dry motoring
-3.2	obstacles: planner not told, the route flown into a wall
-3.2	handling: cruise, bank step and wings level
-3.1	elec: worst combination, both DC buses lost, one lane on the battery
-3.0	drive train: no false alerts on the ground, in the hover and in cruise
-3.0	elec: DC BUS 1 short, lane A lost, the others ride through
-3.0	translational-rate command and stop
-2.9	handling: hover, lever step and vertical speed
-2.8	BIT: initiated BIT accepted, run and passed; rejections; reset count
+4.6	obstacles: planner not told, the route flown into a wall
+4.4	backup: three lanes halt on the approach, automatic engagement, landing
+4.3	backup: failures of the unit, no take-over from healthy lanes, BACKUP FCS FAIL
+4.2	cruise speed hold, turn and heading hold
+4.2	actuators: ram jam of a swashplate servo and of the tail EMA
+4.2	actuators: IBIT channel test
+4.1	monitors: a drift inside the band and a frozen common command
+4.0	hung start: abort, dry motoring
+4.0	translational-rate command and stop
+3.5	drive train: no false alerts on the ground, in the hover and in cruise
+3.5	engine control units: three lanes halt, each unit governs alone, no caution
+3.5	BIT: initiated BIT failures and abort
+3.4	elec: nominal flight, no alert, lanes on three buses
+3.3	tail rotor drive failure: lower the collective, the fin holds
+3.2	elec: a lane that keeps losing its power is voted failed after three rejoins
+3.2	backup: no lane engaged with two lanes alive
+3.2	radar altimeter: no track in a 30 deg orbit: HEIGHT INVALID after the 10 s bound
+3.1	law on airspeed: air data lost in a head wind, FCS GND SPEED
+3.0	BIT: initiated BIT accepted, run and passed; rejections; reset count
+3.0	elec: worst combination, both DC buses lost, one lane on the battery
+3.0	handling: cruise, bank step and wings level
+3.0	backup: three lanes halt in the hover, automatic engagement, landing
+2.9	hot and high: density altitude, power and TOT
 2.8	handling: tail rotor drive failure in the cruise
-2.4	tail rotor drive failure: lower the collective, the fin holds
-2.3	hot and high: density altitude, power and TOT
-2.2	elec: essential bus short, lane C lost, the others ride through
-2.2	monitors: one lane hard over, the vote takes it out
-2.2	handling: hover, pedal step and heading capture
-2.1	IBIT passes, and fails with a jammed actuator
-2.0	engine blow-out in a low hover: OEI kept through the relight
-2.0	one engine inoperative in cruise
-2.0	restart: a lane restarted in flight resumes control of the running engines
-1.9	gusts and wind shear
-1.8	elec: lane supply low on a nearly empty battery
-1.6	lane power cycle and FCC reset re-engage
-1.5	FMS equalisation across lanes and the disagreement monitor
-1.5	dual engine failure: autorotation entry
-1.5	lane hardover: 2oo3 disconnect, flight continues
-1.4	engine blow-out in a hover: automatic relight
-1.3	microburst: downdraft and outflow
-1.2	CCDL babble: link rejected
-1.2	actuators: MCE over-temperature warning then failure
-1.2	actuators: hydraulic system losses
-1.2	lane halt: watchdog disengages it
-1.2	single AHRS bias excluded by the vote
-1.2	tactile cue: shaker at the bank limit, on the controller
-1.2	tactile cue: soft stop moves to the OEI limit
-1.1	MGB oil pressure loss: warning, heating, failure
-1.1	actuators: second and third channel failures
-1.1	boost and transfer pumps, filter clogging
-1.1	buses: nominal frames decoded, no false alarm, loads in budget
-1.1	flight idle: a rotor driven by the air does not fake an engine failure
-1.1	master warning, master caution and aural alert
-1.1	rotor and tail shaft vibration
-1.0	OS timing faults: processor overrun, real-time stall, processor check
-1.0	actuators: failed channel latched until an FCC reset
-1.0	actuators: force fight from an LVDT offset disengages the channel
-1.0	maintenance mode, rigging and start inhibit
+2.7	IBIT passes, and fails with a jammed actuator
+2.7	handling: hover, lever step and vertical speed
+2.4	one engine inoperative in cruise
+2.4	elec: power interrupts, ride-through, shutdown, restart and rejoin
+2.4	engine blow-out in a low hover: OEI kept through the relight
+2.3	gusts and wind shear
+2.3	handling: hover, pedal step and heading capture
+2.3	vision: calibration memory and power
+2.2	tail rotor drive failure in the climb-out: autorotative landing
+2.1	elec: generator failure, the other carries both buses
+2.1	tail rotor drive failure in a 3 m and a 30 m hover: engines to idle, landing
+2.1	restart: a lane restarted in flight resumes control of the running engines
+2.0	dual engine failure: autorotation entry
+2.0	vision missions: too dark to see, VISION FAIL before take-off
+2.0	vision: navigation sources and alignment
+1.9	monitors: one lane hard over, the vote takes it out
+1.9	elec: DC BUS 2 short, lane B lost, the others ride through
+1.9	lane power cycle and FCC reset re-engage
+1.8	engine blow-out in a hover: automatic relight
+1.8	elec: battery bus short, no lane lost
+1.8	elec: essential bus short, lane C lost, the others ride through
+1.8	FMS equalisation across lanes and the disagreement monitor
+1.8	lane hardover: 2oo3 disconnect, flight continues
+1.8	microburst: downdraft and outflow
+1.7	vision: camera failures
+1.7	elec: DC BUS 1 short, lane A lost, the others ride through
+1.6	elec: lane supply low on a nearly empty battery
+1.5	actuators: hydraulic system losses
+1.5	single AHRS bias excluded by the vote
+1.5	CCDL babble: link rejected
+1.4	radar altimeter: no data low down is a failure, a high reading is voted out
+1.4	actuators: second and third channel failures
+1.4	tactile cue: soft stop moves to the OEI limit
+1.4	tactile cue: shaker at the bank limit, on the controller
+1.3	lane halt: watchdog disengages it
+1.3	master warning, master caution and aural alert
+1.3	actuators: MCE over-temperature warning then failure
+1.3	rotor and tail shaft vibration
+1.3	MGB oil pressure loss: warning, heating, failure
+1.3	route rejection: short final, CRC, lanes disagree
+1.2	boost and transfer pumps, filter clogging
+1.2	vision: links to the lanes
+1.2	actuators: failed channel latched until an FCC reset
+1.2	buses: nominal frames decoded, no false alarm, loads in budget
+1.2	flight idle: a rotor driven by the air does not fake an engine failure
+1.2	maintenance mode, rigging and start inhibit
+1.2	vision: hover, a hidden block ahead reported on every link
+1.1	actuators: force fight from an LVDT offset disengages the channel
+1.1	loss of attitude: reversion to DEGRADED law
+1.0	engine oil: pressure loss and seizure, over-temperature
+1.0	mission: why the FMS did not engage, one-press ENGAGE with a controller
+1.0	fault log survives a power cycle
+0.9	OS timing faults: processor overrun, real-time stall, processor check
 0.9	fuel starvation: FUEL PRESS, flame-out, OEI
-0.9	route rejection: short final, CRC, lanes disagree
-0.8	engine oil: pressure loss and seizure, over-temperature
-0.8	health partition fault cannot move servos or disengage lanes in flight
-0.8	loss of attitude: reversion to DEGRADED law
+0.9	health partition fault cannot move servos or disengage lanes in flight
 0.8	low fuel: FUEL LOW and endurance
 0.8	timed commands and random failures
-0.7	BIT: each power-up failure ends the BIT with its fault
-0.7	buses: CAN bus-off disengages the lane, recovery after the fault
-0.7	fault log survives a power cycle
-0.5	freewheel slip: N2 overspeed trip, OEI
-0.4	buses: CCDL message checks (length, CRC, version, type, lane) end to end
-0.4	buses: fault records, CBIT table and bus monitor
-0.3	BIT: MASTER CAUTION and MASTER WARNING acknowledged
-0.3	actuators: open coil at power-up found by the MCE self-test
-0.3	chip lights: engine, MGB, TGB
-0.3	maintenance interlocks in flight
-0.2	BIT: CCDL link missing at power-up is logged, the BIT passes
-0.2	BIT: power-up BIT of three healthy lanes
-0.2	obstacle list uplink with the route, CRC refused in one lane
-0.2	power-up: PBIT passes and all lanes engage
-12.8	engine control units: shadow beside the lanes, ground start, hover, cruise
-12.3	backup: landings from the hover, the cruise and the approach with the engine control units governing
-10.2	engine control units: authority, a collective pull in the hover, given in the cruise
-4.7	engine control units: change-over in the cruise, both channels lost, restart
-3.5	engine control units: three lanes halt, each unit governs alone, no caution
+0.8	BIT: each power-up failure ends the BIT with its fault
 0.7	engine control units: status on the engine bus read by a lane
+0.6	buses: CAN bus-off disengages the lane, recovery after the fault
+0.5	chip lights: engine, MGB, TGB
+0.5	freewheel slip: N2 overspeed trip, OEI
+0.4	buses: fault records, CBIT table and bus monitor
+0.4	BIT: MASTER CAUTION and MASTER WARNING acknowledged
+0.3	obstacle list uplink with the route, CRC refused in one lane
+0.3	buses: CCDL message checks (length, CRC, version, type, lane) end to end
+0.3	actuators: open coil at power-up found by the MCE self-test
+0.3	BIT: CCDL link missing at power-up is logged, the BIT passes
+0.2	power-up: PBIT passes and all lanes engage
+0.2	BIT: power-up BIT of three healthy lanes
+0.1	maintenance interlocks in flight
+43.6	engine control units: rotor speed with the lanes and with the units, start, OEI, relight
+24.9	engine control units: pre-flight reversion test, lamp without caution, abort, untested advisory
+10.5	backup: landings with both engine control units lost, the metering units on reversion
+7.7	engine control units: reversion test failures, valve stuck, lamp line open, valve not back
+2.7	engine control units: alerts with the lanes alive and silent, both channels lost, IDLE on reversion
+2.4	backup: ENG n ECU folded into BACKUP FCS for no lane heard, shown for a lost channel

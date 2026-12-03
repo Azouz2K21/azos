@@ -59,13 +59,13 @@ are listed so that a reviewer knows not to change them by hand.
 | Code standard check | `tools/check_rules.py` and its ratchet `tools/rules_baseline.json` (SCS.md section 3) |
 | Documentation generator | `tools/gen_glossary.py` (data dictionary of `docs/design/glossary.md`) |
 | Document counts | `tools/refresh_counts.py` (`make counts`): rewrites the counts that the documents quote between `<!--n:...-->` markers (requirements, test cases, databases, lines, waivers); CI runs `--check` |
-| Continuous integration | `.github/workflows/ci.yml` |
+| Continuous integration | `.github/workflows/ci.yml`; `tools/ci_tests.sh` (the checks, the unit tests and the scenario cases of a built tree, side by side) |
 | Unit test framework | `tests/ut.c`, `tests/ut.h`; `tests/mon_watch.c`, `tests/mon_watch.h` (no lane monitor trips a correct lane in any case) |
 | Unit tests | `tests/unit/main.c`, `test_act.c`, `test_advice.c`, `test_app.c`, `test_aural.c`, `test_azos.c`, `test_azos_os.c`, `test_bcu.c`, `test_bit.c`, `test_buses.c`, `test_camera.c`, `test_cigi.c` (with `cigi_golden.inc`, made by `tools/cigi_golden.py`), `test_cue.c`, `test_drivetrain.c`, `test_elec.c`, `test_fcs.c`, `test_fcs_faults.c`, `test_fcs_vis.c`, `test_fms.c`, `test_fms_path.c`, `test_geo.c` (with `geo_ut.h`), `test_gtiles.c`, `test_mon.c`, `test_noise.c`, `test_obstacles.c`, `test_pad.c`, `test_params.c`, `test_plan.c`, `test_route_plan.c`, `test_safety.c`, `test_sim_obstacles.c`, `test_terrain.c`, `test_vision.c`; generated tables `tests/unit/params_table.h`, `tests/unit/faults_table.h` |
 | Scenario tests | `tests/scenarios/test_scenarios.c`, `test_act_scenarios.c`, `test_backup_scenarios.c`, `test_bit_scenarios.c`, `test_bus_faults.c`, `test_cue_scenarios.c`, `test_drivetrain_scn.c`, `test_elec_scenarios.c`, `test_handling_scn.c`, `test_long_flights.c`, `test_missions.c`, `test_noise_scn.c`, `test_obstacle_flights.c`, `test_obstacle_missions.c`, `test_radalt_scn.c`, `test_safety_scn.c`, `test_vision_flights.c`, `test_vision_missions.c`; run-time estimates `case_times.txt` |
 | Evaluation | `tests/eval/vis_eval.c` (`make vision-eval`), `tools/obstacle_sweep.py` |
 | Trace tool | `tools/trace.py` |
-| Scenario runner | `tools/run_scenarios.py` (parallel, one process per case) |
+| Scenario runner | `tools/run_scenarios.py` (parallel, one process per case; the longest case on a processor core of its own) |
 | Coding-rule baseline | `tools/rules_baseline.json` |
 | Doxygen configuration | `Doxyfile` |
 | Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |

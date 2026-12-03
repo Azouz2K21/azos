@@ -8,7 +8,7 @@ section 5 show it. This note lists the public data the values were checked again
 still assumed and why, what real data would replace it, what the value affects, and the values
 that differ from their source.
 
-On 2026-12-02 (`develop` after pull request #98), **<!--n:params_assumed-->1188<!--/n--> of <!--n:params-->4567<!--/n--> parameters** (none unused) and
+On 2026-12-02 (`develop` after pull request #98), **<!--n:params_assumed-->1188<!--/n--> of <!--n:params-->4570<!--/n--> parameters** (none unused) and
 **<!--n:faults_assumed-->153<!--/n--> of <!--n:faults-->443<!--/n--> fault codes** are assumed: <!--n:params_assumed_air-->237<!--/n--> of the parameters are in the airborne databases
 and <!--n:params_assumed_sim-->951<!--/n--> in the simulator's. The reviews of December 2026 had brought them to 719 of 3157
 parameters and 94 of 327 fault codes (before the first review: 997 of 3070 parameters, 33 of
