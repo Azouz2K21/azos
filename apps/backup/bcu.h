@@ -14,9 +14,10 @@
  * | Item | Where |
  * | --- | --- |
  * | Design, engagement transient, how it flies | docs/design/backup-fcs.md |
- * | Requirements | HLR-BCU-001 to HLR-BCU-012 (docs/do178c/SRS-HLR.md) |
+ * | Requirements | HLR-BCU-001 to HLR-BCU-016 (docs/do178c/SRS-HLR.md) |
  * | Backup link frames | bcu_link.h, docs/icd/avionics-buses.md section 11 |
  * | Parameters, fault codes | params/bcu.ini, faults/bcu.ini |
+ * | Debounce, confirmation, latches of every input and monitor | docs/design/robustness.md |
  *
  * Number formats: an axis or servo value is Q15 (BCU_Q15_ONE is 1.0; the collective is 0 to 1,
  * the others -1 to 1). A gain is stored times BCU_GAIN_ONE (256). Every division is by a positive
@@ -35,7 +36,7 @@ extern "C" {
 #endif
 
 /** Software part number and version of the backup control unit. */
-#define BCU_VERSION "AZOS-BCU 1.0.0"
+#define BCU_VERSION "AZOS-BCU 1.1.0"
 
 /** Control axes. */
 enum { BCU_AX_COLL = 0, BCU_AX_LON, BCU_AX_LAT, BCU_AX_PED, BCU_AXES };
@@ -100,6 +101,17 @@ typedef struct {
     azos_s16 pos;       /**< Ram position of that frame, Q15. */
 } bcu_chan_t;
 
+/**
+ * Set and clear confirmation of one condition (docs/design/robustness.md section 2): it is taken
+ * as present after a number of frames with it in a row, and as gone after a number of frames
+ * without it in a row.
+ */
+typedef struct {
+    azos_u16 on_n;   /**< Frames in a row with the condition (saturating). */
+    azos_u16 off_n;  /**< Frames in a row without it (saturating). */
+    azos_bool on;    /**< Confirmed present. */
+} bcu_confirm_t;
+
 /** The unit's data. */
 typedef struct {
     bcu_io_t *io;                       /**< Device registers. */
@@ -108,18 +120,35 @@ typedef struct {
     azos_bool armed;                    /**< The primary lanes were seen driving every actuator. */
     azos_u16 arm_count;                 /**< Frames with every actuator driven by a lane. */
     azos_u16 lost_count;                /**< Frames with no actuator driven by a lane. */
+    azos_u16 resume_count;              /**< Frames with every actuator in backup mode and none driven by a lane. */
     azos_u16 switch_count;              /**< Frames the guarded switch has been closed. */
-    azos_u16 switch_dis_count;          /**< Frames the unit and the MCE channels have read the switch differently. */
     azos_u16 reset_count;               /**< Frames the reset conditions have been met. */
     azos_u16 reset_send;                /**< Frames left that carry the reset flag. */
+    azos_u16 reset_held;                /**< Frames the reset discrete has been closed without a break. */
+    azos_bool reset_open_seen;          /**< The reset discrete was seen open since the engagement. */
     azos_u16 engaged_frames;            /**< Frames since the engagement (saturating). */
     azos_bool by_pilot;                 /**< Engaged by the guarded switch (false: by itself). */
+    azos_bool resumed;                  /**< Engaged again after a restart (BCU_FLT_ENGAGE_RESUME). */
+    azos_bool resume_ok;                /**< The engagement may still be taken back (start, before any engagement or reset). */
+    azos_bool snap_trim;                /**< Set the trims to the measured positions in this frame. */
+    azos_bool wow;                      /**< Weight on wheels, debounced (true at the start). */
+    azos_u16 wow_count;                 /**< Frames in a row the discrete has read the other state. */
     /* Sensors. */
     azos_u8 gyro_seq, incept_seq;       /**< Sample counters of the last frame. */
     azos_u8 gyro_stale, incept_stale;   /**< Frames without a new sample (saturating). */
     azos_bool gyro_ok;                  /**< Rates usable this frame. */
+    azos_bool gyro_latched;             /**< Failed BCU_GYRO_TRIPS times: not used until power-up. */
+    azos_u8 gyro_trips;                 /**< Failures of the gyro set since the start. */
+    bcu_confirm_t gyro_fail;            /**< The gyro set failed (set and clear confirmation). */
     azos_s32 rate[BCU_GYROS];           /**< Rates used, gyro counts (0 when not usable). */
     azos_s32 stick[BCU_AXES];           /**< Inceptor positions used, counts (last valid). */
+    azos_s32 pend[BCU_AXES];            /**< A sample that jumped, waiting for the next one to confirm it. */
+    azos_bool pending[BCU_AXES];        /**< pend holds such a sample. */
+    azos_u16 spike_n;                   /**< Samples held in this window. */
+    azos_u16 spike_win;                 /**< Frames of this window. */
+    azos_u16 spike_last;                /**< Samples held in the window before (reported). */
+    azos_bool spike_hold;               /**< The window before had more than BCU_SPIKE_MAX. */
+    bcu_confirm_t flt[BCU_FAULT_CODES]; /**< Confirmation of each fault indication. */
     /* Law. */
     azos_s32 trim[BCU_AXES];            /**< Trims, Q15 times BCU_TRIM_ONE. */
     azos_s32 axis[BCU_AXES];            /**< Axis commands, Q15. */
@@ -133,6 +162,7 @@ typedef struct {
     azos_u8 n_backup;                   /**< Actuators with a channel in backup mode. */
     azos_u8 n_heard;                    /**< MCE channels heard. */
     azos_u8 n_switch;                   /**< MCE channels heard that see the guarded switch closed. */
+    azos_u8 bk_mask;                    /**< Bit a: a heard channel of actuator a is in backup mode. */
     azos_u8 seq;                        /**< Sequence number of the command frames. */
     /* Faults. */
     azos_u32 active;                    /**< Bit c: fault code c detected in the last frame. */
@@ -154,9 +184,16 @@ void bcu_mix(const azos_s32 axis[BCU_AXES], azos_s16 servo[BCU_ACTS]);
 void bcu_unmix(const azos_s32 servo[BCU_ACTS], azos_s32 axis[BCU_AXES]);
 void bcu_law(const azos_s32 stick[BCU_AXES], const azos_s32 rate[BCU_GYROS], azos_s32 axis[BCU_AXES]);
 
+azos_bool bcu_confirm(bcu_confirm_t *c, azos_bool cond, azos_u32 set, azos_u32 clear);
+
 /** A fault of the unit is detected (active true) or not (false) here. */
 #define BCU_FAULT(b, code, active, detail) \
     bcu_fault((b), (azos_u16)(code), (active), (azos_u16)BCU_FILE_ID, __func__, (azos_u16)__LINE__, (azos_u32)(detail))
+
+/** A fault of the unit whose condition must hold for set frames in a row to be reported, and be
+    absent for BCU_SEN_OK_FRAMES frames in a row to clear (bcu_confirm). */
+#define BCU_REPORT(b, code, cond, set, detail) \
+    BCU_FAULT((b), (code), bcu_confirm(&(b)->flt[(code)], (cond), (set), BCU_SEN_OK_FRAMES), (detail))
 
 #ifdef __cplusplus
 }

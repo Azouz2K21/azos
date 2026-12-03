@@ -66,6 +66,28 @@
  */
 #define BCU_FLT_SWITCH 13u
 
+/* ---- Robustness of the inputs and of the hand-over ------------------------------------------- */
+
+/** BACKUP RESET discrete closed for 5 s without a break. Detail: 0. */
+#define BCU_FLT_RESET_STUCK 14u
+/**
+ * Backup rate gyros failed three times: not used until the unit is powered again. Detail: failures
+ * counted.
+ */
+#define BCU_FLT_GYRO_LATCH 15u
+/** Backup inceptor sensors: more than 8 samples held in 1 s. Detail: samples held in the window. */
+#define BCU_FLT_INCEPT_SPIKE 16u
+/**
+ * Backup in standby and an MCE channel still in backup mode. Detail: actuator (0 FWD, 1 LEFT, 2
+ * RIGHT, 3 TAIL).
+ */
+#define BCU_FLT_HANDBACK 17u
+/**
+ * Backup engaged again after a restart: every actuator was in backup mode. Detail: frames since the
+ * start of the unit.
+ */
+#define BCU_FLT_ENGAGE_RESUME 18u
+
 /**
  * The codes above as X(name, code, severity, text).
  *
@@ -98,7 +120,17 @@
     X(BCU_FLT_PARAM, 12u, AZOS_SEV_CAUTION,                                                        \
       "A service of the backup control unit was called with a NULL argument")                      \
     X(BCU_FLT_SWITCH, 13u, AZOS_SEV_CAUTION,                                                       \
-      "Guarded switch: the unit and the MCE channels read it differently for 200 ms")
+      "Guarded switch: the unit and the MCE channels read it differently for 200 ms")              \
+    X(BCU_FLT_RESET_STUCK, 14u, AZOS_SEV_ADVISORY,                                                 \
+      "BACKUP RESET discrete closed for 5 s without a break")                                      \
+    X(BCU_FLT_GYRO_LATCH, 15u, AZOS_SEV_CAUTION,                                                   \
+      "Backup rate gyros failed three times: not used until the unit is powered again")            \
+    X(BCU_FLT_INCEPT_SPIKE, 16u, AZOS_SEV_CAUTION,                                                 \
+      "Backup inceptor sensors: more than 8 samples held in 1 s")                                  \
+    X(BCU_FLT_HANDBACK, 17u, AZOS_SEV_CAUTION,                                                     \
+      "Backup in standby and an MCE channel still in backup mode")                                 \
+    X(BCU_FLT_ENGAGE_RESUME, 18u, AZOS_SEV_WARNING,                                                \
+      "Backup engaged again after a restart: every actuator was in backup mode")
 
 /**
  * The codes above as X(name, code, maintenance message): the name the maintenance port, the
@@ -117,6 +149,11 @@
     X(BCU_FLT_ENGAGE_PILOT, 10u, "BCU ENGAGE PILOT")                                               \
     X(BCU_FLT_RESET, 11u, "BCU RESET")                                                             \
     X(BCU_FLT_PARAM, 12u, "BCU PARAM")                                                             \
-    X(BCU_FLT_SWITCH, 13u, "BCU SWITCH DISAGREE")
+    X(BCU_FLT_SWITCH, 13u, "BCU SWITCH DISAGREE")                                                  \
+    X(BCU_FLT_RESET_STUCK, 14u, "BCU RESET STUCK")                                                 \
+    X(BCU_FLT_GYRO_LATCH, 15u, "BCU GYRO LATCHED")                                                 \
+    X(BCU_FLT_INCEPT_SPIKE, 16u, "BCU INCEPTOR SPIKE")                                             \
+    X(BCU_FLT_HANDBACK, 17u, "BCU HANDBACK")                                                       \
+    X(BCU_FLT_ENGAGE_RESUME, 18u, "BCU ENGAGE RESUME")
 
 #endif /* BCU_FAULTS_H */

@@ -278,6 +278,116 @@
  */
 #define BCU_RESET_SEND_FRAMES 10u
 
+/* ---- Input and monitor robustness (docs/design/robustness.md) -------------------------------- */
+
+/**
+ * Frames the weight-on-wheels discrete must read a new state, in a row, before the unit takes it
+ * (100 ms), frames.
+ *
+ * the oleo switch bounces at touchdown and in ground resonance for some tens of ms; 100 ms is
+ * longer than that and short against the 50 ms + 1 s the automatic engagement needs anyway. The
+ * unit starts on the ground: a restart in flight confirms airborne after 100 ms, well inside the 1
+ * s of arming. Valid range 1 .. 255 frames. Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_WOW_FRAMES 20u
+
+/**
+ * Frames in a row with a gyro sample out of range or with a failure status, or an inceptor position
+ * out of range, before the sensor is failed and its fault reported (20 ms), frames.
+ *
+ * as BCU_STALE_FRAMES: one bad sample is held, not acted on; four in a row is a failure, still
+ * short against the 0.2 s a held rate or stick matters in. Valid range 1 .. 255 frames. Source:
+ * design: docs/design/robustness.md section 3.
+ */
+#define BCU_SEN_BAD_FRAMES 4u
+
+/**
+ * Frames in a row without the condition before a failed gyro set is used again, and before any
+ * fault indication of the unit clears (200 ms), frames.
+ *
+ * ten times the set time: an intermittent sensor or link does not switch the rate damping or the
+ * fault output on and off at the frame rate (a fault output that chatters makes the backup
+ * available and unavailable to the MCE every few frames). Valid range 1 .. 2000 frames. Source:
+ * design: docs/design/robustness.md section 3.
+ */
+#define BCU_SEN_OK_FRAMES 40u
+
+/**
+ * Failures of the gyro set after which it stays failed until the unit is powered again, count.
+ *
+ * a gyro set that fails and recovers again and again gives the pilot a law whose damping comes and
+ * goes; after the third time the unit flies without damping rather than with an intermittent one.
+ * Valid range 1 .. 255 count. Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_GYRO_TRIPS 3u
+
+/**
+ * Change of an inceptor position in one frame beyond which the sample is held until the next one
+ * confirms it (10 % of travel in 5 ms), counts.
+ *
+ * a hand moves a stick through its full travel in no less than about 0.2 s (750 counts per frame);
+ * 3000 counts per frame is four times that, so only a spike or a step of the sensor is held. Valid
+ * range 1 .. 60000 counts. Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_INCEPT_JUMP 3000
+
+/**
+ * Window over which the held inceptor samples are counted (1 s), frames.
+ *
+ * the window of the primary lanes' spike monitor (FCP_SPIKE_WINDOW). Valid range 1 .. 65535 frames.
+ * Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_SPIKE_WINDOW 200u
+
+/**
+ * More held inceptor samples than this in a window: intermittent inceptor sensor, count.
+ *
+ * the limit of the primary lanes' spike monitor (FCP_SPIKE_MAX). Valid range 1 .. 65535 count.
+ * Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_SPIKE_MAX 8u
+
+/**
+ * Frames in a row in which a status frame is refused before the backup link fault is reported (20
+ * ms), frames.
+ *
+ * a single refused frame is noise on a serial link and is simply not used; a channel that sends
+ * only bad frames is reported in 20 ms. Valid range 1 .. 255 frames. Source: design:
+ * docs/design/robustness.md section 3.
+ */
+#define BCU_LINK_BAD_FRAMES 4u
+
+/**
+ * Frames the BACKUP RESET discrete is closed without a break before it is reported stuck (5 s),
+ * frames.
+ *
+ * as a stuck cockpit button of the lanes (FCP_BTN_STUCK): a press is a fraction of a second. Valid
+ * range 1 .. 65535 frames. Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_RESET_STUCK_FRAMES 1000u
+
+/**
+ * Frames a heard MCE channel may still report backup mode with the unit in standby, after the reset
+ * flag, before the hand-back is reported failed (200 ms), frames.
+ *
+ * a channel leaves backup mode at the first frame with the reset flag (IR-MCE-05) and says so in
+ * its next status frame; 200 ms covers the ten frames of the flag and the link timeout four times.
+ * Valid range 1 .. 2000 frames. Source: design: docs/design/robustness.md section 3.
+ */
+#define BCU_HANDBACK_FRAMES 40u
+
+/**
+ * Frames after the start of the unit in which it takes the engagement back from the MCE channels (1
+ * s), frames.
+ *
+ * a unit that restarts while engaged (watchdog, power interrupt) finds every actuator in backup
+ * mode and none driven by a lane: the MCE stand by until it sends engaged frames again. 1 s covers
+ * the link timeout and the 50 ms of BCU_ENGAGE_FRAMES many times; after it, only the reset on the
+ * ground takes the channels out of backup mode. Valid range 1 .. 65535 frames. Source: design:
+ * docs/design/robustness.md section 3.
+ */
+#define BCU_RESUME_FRAMES 200u
+
 /* ---- Discretes ------------------------------------------------------------------------------- */
 
 /**
@@ -554,6 +664,17 @@ AZOS_STATIC_ASSERT(((BCU_SWITCH_FRAMES) >= 1u) && ((BCU_SWITCH_FRAMES) <= 255u),
 AZOS_STATIC_ASSERT(((BCU_SWITCH_DIS_FRAMES) >= 2u) && ((BCU_SWITCH_DIS_FRAMES) <= 2000u), prm_BCU_SWITCH_DIS_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_RESET_FRAMES) >= 1u) && ((BCU_RESET_FRAMES) <= 65535u), prm_BCU_RESET_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_RESET_SEND_FRAMES) >= 1u) && ((BCU_RESET_SEND_FRAMES) <= 255u), prm_BCU_RESET_SEND_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_WOW_FRAMES) >= 1u) && ((BCU_WOW_FRAMES) <= 255u), prm_BCU_WOW_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_SEN_BAD_FRAMES) >= 1u) && ((BCU_SEN_BAD_FRAMES) <= 255u), prm_BCU_SEN_BAD_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_SEN_OK_FRAMES) >= 1u) && ((BCU_SEN_OK_FRAMES) <= 2000u), prm_BCU_SEN_OK_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_GYRO_TRIPS) >= 1u) && ((BCU_GYRO_TRIPS) <= 255u), prm_BCU_GYRO_TRIPS);
+AZOS_STATIC_ASSERT(((BCU_INCEPT_JUMP) >= 1) && ((BCU_INCEPT_JUMP) <= 60000), prm_BCU_INCEPT_JUMP);
+AZOS_STATIC_ASSERT(((BCU_SPIKE_WINDOW) >= 1u) && ((BCU_SPIKE_WINDOW) <= 65535u), prm_BCU_SPIKE_WINDOW);
+AZOS_STATIC_ASSERT(((BCU_SPIKE_MAX) >= 1u) && ((BCU_SPIKE_MAX) <= 65535u), prm_BCU_SPIKE_MAX);
+AZOS_STATIC_ASSERT(((BCU_LINK_BAD_FRAMES) >= 1u) && ((BCU_LINK_BAD_FRAMES) <= 255u), prm_BCU_LINK_BAD_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_RESET_STUCK_FRAMES) >= 1u) && ((BCU_RESET_STUCK_FRAMES) <= 65535u), prm_BCU_RESET_STUCK_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_HANDBACK_FRAMES) >= 1u) && ((BCU_HANDBACK_FRAMES) <= 2000u), prm_BCU_HANDBACK_FRAMES);
+AZOS_STATIC_ASSERT(((BCU_RESUME_FRAMES) >= 1u) && ((BCU_RESUME_FRAMES) <= 65535u), prm_BCU_RESUME_FRAMES);
 AZOS_STATIC_ASSERT(((BCU_DIN_SWITCH) >= 1u) && ((BCU_DIN_SWITCH) <= 255u), prm_BCU_DIN_SWITCH);
 AZOS_STATIC_ASSERT(((BCU_DIN_WOW) >= 1u) && ((BCU_DIN_WOW) <= 255u), prm_BCU_DIN_WOW);
 AZOS_STATIC_ASSERT(((BCU_DIN_RESET) >= 1u) && ((BCU_DIN_RESET) <= 255u), prm_BCU_DIN_RESET);

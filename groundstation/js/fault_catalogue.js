@@ -23,6 +23,11 @@ export const FAULT_CATALOGUES = Object.freeze({
       11: { name: 'BCU_FLT_RESET', sev: 'INFO', text: 'Backup disengaged by the reset on the ground', detail: '0', alert: '', maint: 'BCU RESET' },
       12: { name: 'BCU_FLT_PARAM', sev: 'CAUTION', text: 'A service of the backup control unit was called with a NULL argument', detail: '0', alert: '', maint: 'BCU PARAM' },
       13: { name: 'BCU_FLT_SWITCH', sev: 'CAUTION', text: 'Guarded switch: the unit and the MCE channels read it differently for 200 ms', detail: '1: closed at the unit only; 2: closed at an MCE channel only', alert: '', maint: 'BCU SWITCH DISAGREE' },
+      14: { name: 'BCU_FLT_RESET_STUCK', sev: 'ADVISORY', text: 'BACKUP RESET discrete closed for 5 s without a break', detail: '0', alert: '', maint: 'BCU RESET STUCK' },
+      15: { name: 'BCU_FLT_GYRO_LATCH', sev: 'CAUTION', text: 'Backup rate gyros failed three times: not used until the unit is powered again', detail: 'failures counted', alert: '', maint: 'BCU GYRO LATCHED' },
+      16: { name: 'BCU_FLT_INCEPT_SPIKE', sev: 'CAUTION', text: 'Backup inceptor sensors: more than 8 samples held in 1 s', detail: 'samples held in the window', alert: '', maint: 'BCU INCEPTOR SPIKE' },
+      17: { name: 'BCU_FLT_HANDBACK', sev: 'CAUTION', text: 'Backup in standby and an MCE channel still in backup mode', detail: 'actuator (0 FWD, 1 LEFT, 2 RIGHT, 3 TAIL)', alert: '', maint: 'BCU HANDBACK' },
+      18: { name: 'BCU_FLT_ENGAGE_RESUME', sev: 'WARNING', text: 'Backup engaged again after a restart: every actuator was in backup mode', detail: 'frames since the start of the unit', alert: 'BACKUP FCS', maint: 'BCU ENGAGE RESUME' },
     }),
   }),
   fcs: Object.freeze({
