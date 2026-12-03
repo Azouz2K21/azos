@@ -373,8 +373,9 @@ The order of `signals` is the order of the values in every `frame` message. A si
   - `seen`: a valid report has been voted (the unit is fitted and has worked); `fail`: VISION
     FAIL; `ahead`: OBSTACLE AHEAD from a sensed obstacle; `valid`: the last report voted said
     valid; `cams`: it had both camera bits and the alignment bit (the cameras are available);
-    `lidar`: it had the lidar bit (the obstacle lidar is available); `lidar_fail`: LIDAR FAIL
-    (HLR-FCS-361, HLR-FCS-362).
+    `lidar`: it had the lidar bit (the obstacle lidar is available); `lidar_fail`: LIDAR FAIL as
+    the crew is told (not while no report at all is voted: then VISION FAIL alone; HLR-FCS-361
+    to HLR-FCS-363).
   - `boxes`: each kept obstacle gathered so far: its identity, centre (m from the simulator's
     origin), half length and half width (m), heading of the length axis (deg from the
     simulator's north), top (m above mean sea level) and `open` (its top was never seen: it was
@@ -1155,7 +1156,11 @@ The crash banner is titled COLLISION when `collided` is true.
 
 The aircraft's forward stereo cameras, drawn by the simulator's own software renderer from its
 terrain grid, obstacles and weather (no map imagery; design and requirements:
-[camera.md](../design/camera.md)). `azos_sitl` starts with the cameras on (`--no-camera`: off).
+[camera.md](../design/camera.md)). `azos_sitl` starts with the cameras on (`--no-camera`: off)
+and with the vision computer and the obstacle lidar on (`--no-vision`: off); a scenario switches
+the vision computer off unless one of its lines says `vision on`, and it is on again when the
+scenario is stopped or another start is taken ([night-sensing.md](../design/night-sensing.md)
+section 9).
 
 ### Commands
 

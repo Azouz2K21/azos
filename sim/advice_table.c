@@ -1318,7 +1318,7 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       "AZOS design: HLR-FCS-305, HLR-FCS-306, HLR-FCS-307, FVS_AHEAD_S; docs/design/sensed-obstacles.md",
       NULL, 0u, k_fault_87, 2u, NULL, 0u, NULL, 0u },
     { "VISION FAIL", /* 88, caution */
-      "The cameras have given no usable obstacle report for 1 s: a camera, the vision computer or its links failed.",
+      "No usable obstacle report for 1 s: cameras and lidar cannot see, or the vision computer or its links failed.",
       { "Carry on: uploaded obstacles and those already found stay in the map.", "Keep clear of anything not on the map by eye; in a mission, watch the path ahead.", "Land as soon as practicable if you must fly low among unknown obstacles." }, 3u,
       "AZOS design: HLR-FCS-308, FVS_FAIL_MS; docs/design/sensed-obstacles.md; EHEST leaflet HE 11: land as soon as practicable",
       NULL, 0u, k_fault_88, 1u, NULL, 0u, NULL, 0u },

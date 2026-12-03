@@ -49,15 +49,15 @@ it as one more sensor they do not trust:
 ## 2 The link and the checks of each lane (HLR-HAL-102, HLR-FCS-300)
 
 Each lane has its own RS-422 receiver on the vision computer's line. The lane HAL deframes it
-(HDLC, address 0xB0, channel 0) and keeps the last good report and a count of the reports
-received (`vis_recv`). Every major frame (40 Hz) the flight-management process
+(HDLC, address 0xB0, channel 0) and keeps the last good report, a count of the reports received
+and a count of the frame ends it refused (`vis_recv`). Every major frame (40 Hz) the flight-management process
 (`fcs_vis_lane_in`) reads it; when the count has moved since the last step there is a new report,
 and `fcs_vis_link` checks it:
 
 | Check | Refusal (detail of FLT_VIS_REPORT) |
 |---|---|
 | The report check of the ICD (`vis_icd_decode`): length, CRC, version, identities, place, sizes, heading, top, confidence | the decoder's result, 1 to 10 |
-| The message counter is ahead of the last accepted one (modulo 2^32): not a repeat, not an old one | 11 |
+| The message counter is ahead of the last accepted one (modulo 2^32): not a repeat, not an old one. A unit that started again counts from 1: once the lane has accepted nothing for 0.5 s, 3 good reports in a row with counters rising by 1 (`FVS_RESYNC_N`) are taken up as a new sequence (`FLT_VIS_RESTART`, 392; HLR-FCS-364, [night-sensing.md](night-sensing.md) section 9) | 11 |
 | A report that says VALID has pictures at most 400 ms old (`FVS_AGE_MAX_MS`) | 12 |
 | The HAL gave the report (not longer than the buffer) | 13 |
 
@@ -67,7 +67,9 @@ never used, but it shows that the unit is there and talking (section 7). A refus
 FLT_VIS_REPORT (advisory); a link without an accepted report for 0.5 s, once one was heard, is
 FLT_VIS_LINK (advisory), which ends 2 s after the link is good again (`FVS_HOLD_MS`, so a link
 failing and recovering makes one fault-log entry, not one every few steps). Neither alerts the
-crew: the other lanes' copies cover one bad link.
+crew: the other lanes' copies cover one bad link. A frame on the link, accepted or refused (also
+one the HAL refused for its frame check), marks the unit as fitted and talking: VISION FAIL's
+start time runs from it (section 7).
 
 ## 3 Exchange and vote (HLR-FCS-301)
 
@@ -293,11 +295,12 @@ their cue.
 | Alert | Level | When | Advice |
 |---|---|---|---|
 | OBSTACLE AHEAD (aural "obstacle ahead") | caution | a kept sensed obstacle lies on the ground track within the next 15 s (closer than 15 m beside its footprint, the aircraft lower than 15 m above its top, ground speed above 3 m/s); or the FMS is avoiding one (planning round it or holding short); or one was left out of the map; and for 3 s after, latched (section 7.1) | `advice/cas.ini` [OBSTACLE_AHEAD] |
-| VISION FAIL (aural "vision fail") | caution | no valid voted report of a new picture for 1 s, once one has been seen, or once the unit's first report is 10 s old (`FVS_START_MS`): a unit that cannot see from its start is announced before take-off; latched (section 7.1) | `advice/cas.ini` [VISION_FAIL] |
+| VISION FAIL (aural "vision fail") | caution | no valid voted report of a new picture for 1 s, once one has been seen, or 10 s (`FVS_START_MS`) after the first frame a lane's link received from the unit, accepted or refused: a unit that cannot see from its start, or whose every report is refused (another layout version, a corrupt link), is announced before take-off; latched (section 7.1) | `advice/cas.ini` [VISION_FAIL] |
 
-| LIDAR FAIL (aural "lidar fail") | caution | no valid voted report of a new picture with the lidar bit for 1 s, once one has been seen, or once the unit's first report is 10 s old: the obstacle lidar failed, was switched off, or its reach for a 25 mm wire is short in the weather (HLR-FCS-361, [night-sensing.md](night-sensing.md)); latched as VISION FAIL | `advice/cas.ini` [LIDAR_FAIL] |
+| LIDAR FAIL (aural "lidar fail") | caution | no valid voted report of a new picture with the lidar bit for 1 s, once one has been seen, or once the unit's first report is 10 s old: the obstacle lidar failed, was switched off, or its reach for a 25 mm wire is short in the weather (HLR-FCS-361, [night-sensing.md](night-sensing.md)); latched as VISION FAIL. Not shown while no report at all is voted (`FLT_VIS_NO_REPORT`, 391: the unit silent, restarted or every report refused), when VISION FAIL alone tells the crew (HLR-FCS-363) | `advice/cas.ini` [LIDAR_FAIL] |
 
-A unit that never talks (not fitted) gives no caution. VISION FAIL keeps everything kept and
+A unit that never sends a frame (not fitted, or fitted and dead from power-up: no configuration
+tells the lanes which) gives no caution. VISION FAIL keeps everything kept and
 every uploaded obstacle; the advice says that obstacles not on the map are no longer looked for.
 
 ### 7.1 Debounce of the alerts and the stale-data timeouts (HLR-FCS-311)

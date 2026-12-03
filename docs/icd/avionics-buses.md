@@ -1025,13 +1025,20 @@ an unknown flag (`E_CONF`).
 
 Each lane's HAL deframes its line through a receive FIFO of its own (`hal_sitl_bus.c`), keeps
 the information field of the last good frame of address `0xB0`, control `0x03`, channel 0 that is
-at most 256 bytes long, and counts such frames; `vis_recv` gives the latest report and the count.
+at most 256 bytes long, and counts such frames and, apart, the frame ends it refuses (a wrong
+frame check, an abort, another address, control or channel, too long); `vis_recv` gives the latest
+report and both counts.
 The flight management process reads it every major frame and decodes it with `vis_icd_decode`;
-then it refuses a report whose message counter is not ahead of the last one accepted, and a
+then it refuses a report whose message counter is not ahead of the last one accepted (unless
+it has accepted none for 0.5 s and this is the third good report in a row whose counter rose by
+1: a unit that started again, `FLT_VIS_RESTART` 392), and a
 report that says VALID whose pictures are more than 400 ms old (`FVS_AGE_MAX_MS`). An accepted
 report is offered to the other lanes on CCDL channel 2 (section 4), and the lanes vote on what
 they use. Refusals are recorded as `FLT_VIS_REPORT` (282), a line without an accepted report for
-0.5 s as `FLT_VIS_LINK` (281); neither alerts the crew.
+0.5 s as `FLT_VIS_LINK` (281); neither alerts the crew. A frame end of either kind, good or
+refused, tells the lane that a unit is fitted and talking: 10 s after the first one VISION FAIL
+comes when no valid report has been voted (HLR-FCS-308), with `FLT_VIS_NO_REPORT` (391) when none
+is voted at all.
 
 ### Load
 
