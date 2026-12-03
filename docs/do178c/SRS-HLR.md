@@ -1435,7 +1435,7 @@ rotor (one servo).
 
 - **Requirement:** In NORMAL law in flight, the control law shall give attitude command with rate
   damping and integral action in pitch and roll, yaw-rate command with collective feedforward
-  in yaw, and the commanded heave mode on the collective.
+  in yaw, and the commanded heave mode on the collective, within the envelope of HLR-FCS-333.
 - **Rationale:** The full-authority law used with all sensors available.
 - **Allocation:** P0 (control-law implementation of each lane)
 - **DAL:** A
@@ -4267,18 +4267,21 @@ simulator.
 
 - **Requirement:** For each axis checked the monitor shall compare the read-back minus the centre
   minus a trim with the band: MON_BAND_* either side, widened on the stabilising side in proportion
-  to the body rate (MON_WQ, MON_WP, MON_WR) and, for the cyclic and pedal axes, on the side of the
-  pilot's input in proportion to it (MON_WSTICK). The trim shall follow the deviation with a time
-  constant of MON_TRIM_DIV frames, only while inside the band. An axis outside shall come back
+  to the body rate (MON_WQ, MON_WP, MON_WR) and, for the cyclic and pedal axes, on the side of
+  the pilot's input in proportion to it (MON_WSTICK). The trim shall follow the
+  deviation only while inside the band: on the longitudinal and lateral axes at no more than
+  MON_TRIM_STEP_CYC per frame, on the collective and pedal with a time constant of MON_TRIM_DIV
+  frames. An axis outside shall come back
   inside only MON_HYST within the edge; a change of the deviation by more than MON_RATE_MAX in one
   frame shall count as outside. A counter shall go up each frame outside and down each frame
   inside; at MON_TRIP_FRAMES the monitor shall trip and open its relay.
-- **Rationale:** The band holds what the augmentation of a correct lane may add: the normal law
-  steps its attitude reference and may oppose a rotation, or follow the pilot, with all its
-  authority, so the band is tight only on the side that pushes the aircraft with the pilot's
-  hands off. The trim takes the trim of the flight condition and the slow work of the autopilot;
-  the counter, the hysteresis and the rate check make a passing excursion harmless and a lasting
-  one a trip in 500 ms (measured margins: docs/design/lane-monitor.md section 13).
+- **Rationale:** The band holds what the augmentation of a correct lane may add: the lanes keep
+  their augmentation within CLAW_AUG_* of the direct law and their trim within CLAW_TRIM_RATE
+  (HLR-FCS-333), may oppose a rotation with their rate damping, and may add toward what the
+  pilot asks for as much as the direct law would. The cyclic trim follows no faster than the law's trim can
+  move, so a runaway faster than that leaves the band; the collective and pedal bands are not
+  narrowed. The counter, the hysteresis and the rate check make a passing excursion harmless and
+  a lasting one a trip in 250 ms (measured margins: docs/design/lane-monitor.md section 13).
 - **Allocation:** `apps/monitor` (mon)
 - **DAL:** A
 
@@ -4383,3 +4386,31 @@ simulator.
   channel the lane does not hear has no record and its monitor is not shown as good.
 - **Allocation:** P0 (actuator view)
 - **DAL:** C
+
+### HLR-FCS-333 Envelope of the augmented laws
+
+- **Requirement:** In NORMAL and DEGRADED laws in flight, the pitch, roll and yaw outputs shall be
+  the direct-law output of HLR-FCS-043 (with its rate damping), plus a trim (the integrator of
+  the axis) that changes by no more than CLAW_TRIM_RATE per second in pitch and roll and
+  CLAW_TRIM_RATE_YAW in yaw, plus an augmentation (the rest of the law) limited to CLAW_AUG_LON,
+  CLAW_AUG_LAT or CLAW_AUG_PED either side, widened on the side that opposes the body rate by
+  CLAW_AUG_WQ, CLAW_AUG_WP or CLAW_AUG_WR times the rate and on the side opposite the pilot's
+  input by CLAW_KDIR times the input.
+- **Rationale:** A correct lane's output then stays in an envelope the lane monitor computes from
+  the inceptors and the rates alone (HLR-MON-008), and the band can be narrow enough to catch the
+  slow common runaway of the reference (docs/design/lane-monitor.md section 13.3). Inside the
+  envelope the laws are those of HLR-FCS-041 and HLR-FCS-042; the handling before and after is in
+  docs/design/control-law-design.md section 3.11.
+- **Allocation:** P0 (control-law implementation of each lane)
+- **DAL:** A
+
+### HLR-FCS-334 Rate of the attitude references
+
+- **Requirement:** In NORMAL law in flight, the pitch and roll attitude references given to the
+  control law shall move toward the guidance's commands at no more than CLAW_THETA_REF_RATE and
+  CLAW_PHI_REF_RATE; on the ground and in the other laws they shall be the commands.
+- **Rationale:** A step of a reference (a mode change, a capture, the stick) becomes a ramp the
+  aircraft can follow, so the attitude error, and with it the augmentation, stays small and
+  inside the envelope of HLR-FCS-333 in normal manoeuvres.
+- **Allocation:** P0 (control-law process)
+- **DAL:** A

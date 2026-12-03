@@ -50,6 +50,16 @@ typedef azos_s32 q16_t;
 #define B_KRD QP(CLAW_KRD)
 #define B_INT_ATT QP(CLAW_INT_ATT)
 #define B_INT_YAW QP(CLAW_INT_YAW)
+#define B_AUG_LON QP(CLAW_AUG_LON)
+#define B_AUG_LAT QP(CLAW_AUG_LAT)
+#define B_AUG_PED QP(CLAW_AUG_PED)
+#define B_AUG_WQ QP(CLAW_AUG_WQ)
+#define B_AUG_WP QP(CLAW_AUG_WP)
+#define B_AUG_WR QP(CLAW_AUG_WR)
+#define B_TRIM_STEP QP_DT(CLAW_TRIM_RATE)
+#define B_TRIM_STEP_YAW QP_DT(CLAW_TRIM_RATE_YAW)
+#define B_AUG_KC QP(CLAW_AUG_KC)
+#define B_C_ALPHA Q((azos_f64)CLB_DT / (azos_f64)CLAW_AUG_TC)
 #define B_FADE Q(1.0 - CLB_DT)
 #define B_HV_ERR_MAX QP(CLAW_HV_ERR_MAX)
 #define B_GROUND_STICK QP(CLAW_GROUND_STICK)
@@ -71,6 +81,7 @@ typedef struct {
     azos_u8 prev_yaw_off;   /**< Yaw loop off in the last frame. */
     q16_t hv_lent;          /**< Proportional term the collective limit has taken off the heave integrator. */
     q16_t hv_lim;           /**< Collective limit when it last took something off. */
+    q16_t c_slow;           /**< Collective followed with CLAW_AUG_TC (envelope). */
 } claw_b_t;
 
 /**
@@ -266,6 +277,41 @@ static q16_t heave_b(claw_b_t *s, const fcs_claw_in_t *in)
 }
 
 /**
+ * @brief Integrator (trim) of lane B with the increment limited to +-step.
+ *
+ * @llr LLR-FCS-CLB-330 Lane B shall limit the increments of its pitch, roll and yaw integrators as
+ *      LLR-FCS-CLA-330 does.
+ * @trace HLR-FCS-333, HLR-FCS-047
+ */
+static q16_t trim_b(q16_t x, q16_t inc, q16_t step, q16_t lim)
+{
+    return q_lim(q_add(x, q_lim(inc, -step, step)), -lim, lim);
+}
+
+/**
+ * @brief Augmentation of lane B limited to its envelope.
+ *
+ * @llr LLR-FCS-CLB-331 Lane B shall limit the augmentation of each axis as LLR-FCS-CLA-331 does.
+ * @trace HLR-FCS-333, HLR-FCS-047
+ */
+static q16_t aug_b(q16_t aug, q16_t size, q16_t stick_term, q16_t stab)
+{
+    q16_t lo = -size;
+    q16_t hi = size;
+    if (stick_term > 0) {
+        lo = q_add(lo, -stick_term);
+    } else {
+        hi = q_add(hi, -stick_term);
+    }
+    if (stab > 0) {
+        hi = q_add(hi, stab);
+    } else {
+        lo = q_add(lo, stab);
+    }
+    return q_lim(aug, lo, hi);
+}
+
+/**
  * @brief One step of lane B's control law.
  *
  * @llr LLR-FCS-CLB-009 Lane B shall implement the pitch, roll and yaw behaviour of
@@ -284,6 +330,9 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     q16_t ax[AXIS_COUNT];
     q16_t ped_ff;
     q16_t e;
+    q16_t c_prev;
+    q16_t c_wide;
+    q16_t c_step;
     q16_t z0;
     azos_u8 k;
     q16_t q = q_from(in->q);
@@ -293,6 +342,15 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     azos_u8 yaw_off = in->yaw_off ? 1u : 0u;
 
     ax[AXIS_COLL] = heave_b(s, in);
+    if (s->started == 0u) {
+        s->c_slow = ax[AXIS_COLL];
+    }
+    c_prev = s->c_slow;
+    s->c_slow = q_add(s->c_slow, q_mul(B_C_ALPHA, q_add(ax[AXIS_COLL], -s->c_slow)));
+    e = q_add(ax[AXIS_COLL], -s->c_slow);
+    c_wide = q_mul(B_AUG_KC, (e < 0) ? -e : e);
+    e = q_add(s->c_slow, -c_prev);
+    c_step = q_mul(B_AUG_KC, (e < 0) ? -e : e);
     ped_ff = -q_mul(B_KPED_FF, q_add(ax[AXIS_COLL], -B_HALF));
     if (in->heave_mode == HV_NR_GOV) {
         ped_ff = 0; /* autorotation: no engine torque to balance */
@@ -318,24 +376,39 @@ static void claw_b_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         ax[AXIS_LAT] = q_mul(B_GROUND_STICK, q_from(in->stick_lat));
         ax[AXIS_PED] = q_add(ped_ff, q_mul(B_KDIR, q_from(in->pedal)));
     } else {
+        /* direct law + trim + bounded augmentation */
+        q16_t s_lon = q_mul(B_KDIR, q_from(in->stick_lon));
+        q16_t s_lat = q_mul(B_KDIR, q_from(in->stick_lat));
+        q16_t s_ped = q_mul(B_KDIR, q_from(in->pedal));
+        q16_t d_lon = q_add(s_lon, q_mul(B_KQD, q));
+        q16_t d_lat = q_add(s_lat, -q_mul(B_KPD, p));
+        q16_t d_ped = q_add(q_add(s_ped, ped_ff), -q_mul(B_KRD, r));
+        q16_t loop_lon;
+        q16_t loop_lat;
         if (in->law == LAW_DEGRADED) {
             e = q_from(in->q_cmd - in->q);
-            s->i[INT_PITCH] = q_lim(q_add(s->i[INT_PITCH], q_mul(B_KIQR_DT, e)), -B_INT_ATT, B_INT_ATT);
-            ax[AXIS_LON] = -q_add(q_mul(B_KQR, e), s->i[INT_PITCH]);
+            s->i[INT_PITCH] = trim_b(s->i[INT_PITCH], q_mul(B_KIQR_DT, e), q_add(B_TRIM_STEP, c_step), B_INT_ATT);
+            loop_lon = -q_mul(B_KQR, e);
             e = q_from(in->p_cmd - in->p);
-            s->i[INT_ROLL] = q_lim(q_add(s->i[INT_ROLL], q_mul(B_KIPR_DT, e)), -B_INT_ATT, B_INT_ATT);
-            ax[AXIS_LAT] = q_add(q_mul(B_KPR, e), s->i[INT_ROLL]);
+            s->i[INT_ROLL] = trim_b(s->i[INT_ROLL], q_mul(B_KIPR_DT, e), q_add(B_TRIM_STEP, c_step), B_INT_ATT);
+            loop_lat = q_mul(B_KPR, e);
         } else {
             e = q_from(in->theta_cmd - in->theta);
-            s->i[INT_PITCH] = q_lim(q_add(s->i[INT_PITCH], q_mul(B_KITH_DT, e)), -B_INT_ATT, B_INT_ATT);
-            ax[AXIS_LON] = -q_add(q_add(q_mul(B_KTH, e), s->i[INT_PITCH]), -q_mul(B_KQ, q));
+            s->i[INT_PITCH] = trim_b(s->i[INT_PITCH], q_mul(B_KITH_DT, e), q_add(B_TRIM_STEP, c_step), B_INT_ATT);
+            loop_lon = -q_add(q_mul(B_KTH, e), -q_mul(B_KQ, q));
             e = q_from(in->phi_cmd - in->phi);
-            s->i[INT_ROLL] = q_lim(q_add(s->i[INT_ROLL], q_mul(B_KIPH_DT, e)), -B_INT_ATT, B_INT_ATT);
-            ax[AXIS_LAT] = q_add(q_add(q_mul(B_KPH, e), s->i[INT_ROLL]), -q_mul(B_KP, p));
+            s->i[INT_ROLL] = trim_b(s->i[INT_ROLL], q_mul(B_KIPH_DT, e), q_add(B_TRIM_STEP, c_step), B_INT_ATT);
+            loop_lat = q_add(q_mul(B_KPH, e), -q_mul(B_KP, p));
         }
+        ax[AXIS_LON] = q_add(q_add(d_lon, -s->i[INT_PITCH]),
+                             aug_b(q_add(loop_lon, -d_lon), q_add(B_AUG_LON, c_wide), s_lon, q_mul(B_AUG_WQ, q)));
+        ax[AXIS_LAT] = q_add(q_add(d_lat, s->i[INT_ROLL]),
+                             aug_b(q_add(loop_lat, -d_lat), q_add(B_AUG_LAT, c_wide), s_lat, -q_mul(B_AUG_WP, p)));
         e = q_from(in->r_cmd - in->r);
-        s->i[INT_YAW] = q_lim(q_add(s->i[INT_YAW], q_mul(B_KIR_DT, e)), -B_INT_YAW, B_INT_YAW);
-        ax[AXIS_PED] = q_add(q_add(ped_ff, q_mul(B_KR, e)), s->i[INT_YAW]);
+        s->i[INT_YAW] = trim_b(s->i[INT_YAW], q_mul(B_KIR_DT, e), B_TRIM_STEP_YAW, B_INT_YAW);
+        ax[AXIS_PED] = q_add(q_add(d_ped, s->i[INT_YAW]),
+                             aug_b(q_add(q_add(ped_ff, q_mul(B_KR, e)), -d_ped), B_AUG_PED, s_ped,
+                                   -q_mul(B_AUG_WR, r)));
     }
 
     if (in->yaw_off) {

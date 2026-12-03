@@ -267,6 +267,121 @@
  */
 #define CLAW_GROUND_STICK 0.3f
 
+/* ---- Envelope of NORMAL and DEGRADED laws: direct law, bounded augmentation, rate-limited trim (control-law-design.md 3.10) ---- */
+
+/**
+ * Largest rate of the pitch attitude reference given to the NORMAL law in flight (10 deg/s), rad/s.
+ *
+ * A step of the reference becomes a ramp the aircraft follows, so the attitude error and with it
+ * the augmentation stay small; 10 deg/s is above the pitch rates of the go-around and the flare.
+ * The lane monitor's band depends on it (lane-monitor.md section 6). Valid range 0.01 .. 2 rad/s.
+ * Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_THETA_REF_RATE 0.349f
+
+/**
+ * Largest rate of the roll attitude reference given to the NORMAL law in flight (20 deg/s), rad/s.
+ *
+ * Roll-in to 30 deg in 1.5 s; the bank step of the handling suite keeps its rise time within 0.3 s
+ * of the unlimited law. Valid range 0.01 .. 3 rad/s. Source: design: control-law-design.md 3.10.
+ * Status: assumed.
+ */
+#define CLAW_PHI_REF_RATE 0.524f
+
+/**
+ * Largest augmentation of the pitch axis: NORMAL or DEGRADED output minus direct law minus trim, 1.
+ *
+ * What the attitude loop may add to the direct law in a transient. The monitor's band (MON_BAND_LON
+ * 0.2) leaves 0.08 for the difference of its sensors and trim estimate. Valid range 0 .. 1 1.
+ * Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_LON 0.12f
+
+/**
+ * Largest augmentation of the roll axis, 1.
+ *
+ * As CLAW_AUG_LON (MON_BAND_LAT 0.2). Valid range 0 .. 1 1. Source: design: control-law-design.md
+ * 3.10. Status: assumed.
+ */
+#define CLAW_AUG_LAT 0.12f
+
+/**
+ * Largest augmentation of the yaw axis, 1.
+ *
+ * The pedal band of the monitor is not narrowed (0.6: the tail servo goes to mid-travel after a
+ * tail rotor drive failure, which the monitor does not know); 0.4 keeps the yaw loop as it was and
+ * inside that band. Valid range 0 .. 1 1. Source: design: control-law-design.md 3.10. Status:
+ * assumed.
+ */
+#define CLAW_AUG_PED 0.4f
+
+/**
+ * Widening of the pitch augmentation on the side that opposes the pitch rate (0.03 per deg/s),
+ * s/rad.
+ *
+ * The rate damping of the NORMAL (CLAW_KQ) and DEGRADED (CLAW_KQR) laws beyond the direct law's
+ * (CLAW_KQD) is at most 0.93 s/rad, so it is never cut; equal to the monitor's MON_WQ. Valid range
+ * 0 .. 10 s/rad. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_WQ 1.719f
+
+/**
+ * Widening of the roll augmentation on the side that opposes the roll rate (0.03 per deg/s), s/rad.
+ *
+ * Equal to MON_WP; above the extra roll damping (0.24 s/rad). Valid range 0 .. 10 s/rad. Source:
+ * design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_WP 1.719f
+
+/**
+ * Widening of the yaw augmentation on the side that opposes the yaw rate (0.03 per deg/s), s/rad.
+ *
+ * Equal to MON_WR; above the extra yaw damping (0.5 s/rad). Valid range 0 .. 10 s/rad. Source:
+ * design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_WR 1.719f
+
+/**
+ * Widening of the pitch and roll augmentation per unit of collective away from the followed
+ * collective, 1.
+ *
+ * At speed the cyclic trim moves with the collective (1.4 of pitch axis per unit of collective
+ * measured in the autorotation entries): the governor of the rotor speed moves the collective by
+ * 0.5 in 0.6 s, faster than a trim can follow. The envelope widens while the collective moves and
+ * closes as it settles; the monitor computes the same from the collective it reads back. Valid
+ * range 0 .. 5 1. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_AUG_KC 1.5f
+
+/**
+ * Time constant with which the envelope follows the collective, s.
+ *
+ * The pitch response to a collective change lasts 2 to 3 s (autorotation entries); the trim may
+ * move by CLAW_AUG_KC times the change of the followed collective, so it takes the coupling over as
+ * the widening closes. Valid range 0.1 .. 30 s. Source: design: control-law-design.md 3.10. Status:
+ * assumed.
+ */
+#define CLAW_AUG_TC 3.0f
+
+/**
+ * Largest rate of the pitch and roll integrators (the trim) in NORMAL and DEGRADED laws, 1/s.
+ *
+ * The trim follows the speed and the loading, not the transients: 0.04/s covers the cyclic trim
+ * change of the deceleration from 50 m/s to the hover in 15 s. The monitor's trim may follow at
+ * MON_TRIM_STEP_LON (0.05/s), less than the 0.125/s of the reference runaway. Valid range 0.001 ..
+ * 1 1/s. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_TRIM_RATE 0.04f
+
+/**
+ * Largest rate of the yaw integrator in NORMAL and DEGRADED laws, 1/s.
+ *
+ * The yaw trim moves with the power faster than the cyclic trim (engine failure, lever steps); the
+ * pedal band of the monitor is not narrowed. Valid range 0.001 .. 2 1/s. Source: design:
+ * control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_TRIM_RATE_YAW 0.2f
+
 /* ---- Mixing (control-law-design.md 3.7) ------------------------------------------------------ */
 
 /**

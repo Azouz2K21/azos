@@ -7,7 +7,9 @@
 #include <string.h>
 
 #include "fcs_ccdl.h"
+#include "fcs_claw_params.h"
 #include "fcs_internal.h"
+#include "fcs_util.h"
 
 /**
  * @brief Control-law process (160 Hz, every minor frame).
@@ -31,8 +33,12 @@
  *      ground, so that the attitude loops hold it level.
  * @llr LLR-FCS-CTL-240 The control-law input shall carry the tail rotor drive failure (yaw loop
  *      off), and the command message this lane's tail rotor drive flags (TLB_*).
+ * @llr LLR-FCS-CTL-334 In NORMAL law in flight the process shall move its pitch and roll
+ *      references toward the guidance's theta_cmd and phi_cmd by at most CLAW_THETA_REF_RATE and
+ *      CLAW_PHI_REF_RATE times the frame period and give them to the law as its attitude
+ *      commands; otherwise it shall set the references to the guidance's commands.
  * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195, HLR-FCS-210, HLR-FCS-212,
- *        HLR-FCS-141, HLR-FCS-231, HLR-FCS-233
+ *        HLR-FCS-141, HLR-FCS-231, HLR-FCS-233, HLR-FCS-334
  */
 void fcs_proc_claw(void *arg)
 {
@@ -55,8 +61,18 @@ void fcs_proc_claw(void *arg)
     in->r = p0->nav.r;
     in->hdot = p0->nav.hdot;
     in->nr = p0->v.nr;
-    in->theta_cmd = p0->guid.theta_cmd;
-    in->phi_cmd = p0->guid.phi_cmd;
+    if ((in->law == LAW_NORMAL) && !in->on_ground) {
+        /* in flight the attitude references move at a limited rate (HLR-FCS-334) */
+        p0->theta_ref += fcs_clamp(p0->guid.theta_cmd - p0->theta_ref, -CLAW_THETA_REF_RATE * FCS_DT,
+                                   CLAW_THETA_REF_RATE * FCS_DT);
+        p0->phi_ref += fcs_clamp(p0->guid.phi_cmd - p0->phi_ref, -CLAW_PHI_REF_RATE * FCS_DT,
+                                 CLAW_PHI_REF_RATE * FCS_DT);
+    } else {
+        p0->theta_ref = p0->guid.theta_cmd;
+        p0->phi_ref = p0->guid.phi_cmd;
+    }
+    in->theta_cmd = p0->theta_ref;
+    in->phi_cmd = p0->phi_ref;
     in->p_cmd = p0->guid.p_cmd;
     in->q_cmd = p0->guid.q_cmd;
     in->r_cmd = p0->guid.r_cmd;

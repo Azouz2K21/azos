@@ -48,6 +48,14 @@ static const gainset_t k_degraded = {
     { CLAW_INT_ATT, CLAW_INT_ATT, CLAW_INT_YAW }
 };
 
+/** Envelope of the augmentation (control-law-design.md 3.10): size per axis. */
+static const azos_f32 k_aug[LOOP_AXES] = { CLAW_AUG_LON, CLAW_AUG_LAT, CLAW_AUG_PED };
+/** Stabilising widening per axis, with the sign of the damping of each loop output. */
+static const azos_f32 k_aug_w[LOOP_AXES] = { CLAW_AUG_WQ, -CLAW_AUG_WP, -CLAW_AUG_WR };
+/** Largest change of each integrator (the trim) in one frame. */
+static const azos_f32 k_trim_step[LOOP_AXES] = { CLAW_TRIM_RATE * FCS_DT, CLAW_TRIM_RATE * FCS_DT,
+                                                 CLAW_TRIM_RATE_YAW * FCS_DT };
+
 /** Heave gains: proportional, integral, take-off ramp, ground collective, ground slew. */
 static const azos_f32 k_heave[HG_COUNT] = {
     CLAW_KH, CLAW_KIH, CLAW_GROUND_RAMP, CLAW_FLAT_PITCH, CLAW_GROUND_SLEW
@@ -78,6 +86,7 @@ typedef struct {
     azos_s32 yaw_off_prev;       /**< Yaw loop off in the last frame. */
     azos_f32 lent;               /**< Proportional part the collective limit has taken off the heave state. */
     azos_f32 lent_at;            /**< Collective limit when it last took something off. */
+    azos_f32 c_slow;             /**< Collective followed with CLAW_AUG_TC (envelope). */
 } claw_c_t;
 
 /**
@@ -122,6 +131,34 @@ static azos_f32 tustin(azos_f32 x, azos_f32 ki, azos_f32 e, azos_f32 *e_prev, az
     azos_f32 y = x + ((ki * FCS_DT) * CLC_TUSTIN * (e + *e_prev));
     *e_prev = e;
     return fcs_clamp(y, -lim, lim);
+}
+
+/**
+ * @brief Trapezoidal integration of a pitch, roll or yaw state with a limited step.
+ *
+ * @llr LLR-FCS-CLC-330 trim_c shall return x plus ki dt (e + e_prev) / 2 limited to +-step, then
+ *      limited to +-lim, and store e as the next e_prev.
+ * @trace HLR-FCS-333, HLR-FCS-047
+ */
+static azos_f32 trim_c(azos_f32 x, azos_f32 ki, azos_f32 e, azos_f32 *e_prev, azos_f32 lim, azos_f32 step)
+{
+    azos_f32 inc = (ki * FCS_DT) * CLC_TUSTIN * (e + *e_prev);
+    *e_prev = e;
+    return fcs_clamp(x + fcs_clamp(inc, -step, step), -lim, lim);
+}
+
+/**
+ * @brief Augmentation of lane C limited to its envelope.
+ *
+ * @llr LLR-FCS-CLC-331 band_c shall return aug limited to lo..hi of LLR-FCS-CLA-331 for the given
+ *      size, stick term and stabilising term.
+ * @trace HLR-FCS-333, HLR-FCS-047
+ */
+static azos_f32 band_c(azos_f32 aug, azos_f32 size, azos_f32 stick_term, azos_f32 stab)
+{
+    azos_f32 lo = -size - ((stick_term > 0.0f) ? stick_term : 0.0f) + ((stab < 0.0f) ? stab : 0.0f);
+    azos_f32 hi = size - ((stick_term < 0.0f) ? stick_term : 0.0f) + ((stab > 0.0f) ? stab : 0.0f);
+    return fcs_clamp(aug, lo, hi);
 }
 
 /**
@@ -189,13 +226,14 @@ static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
  * @brief One step of lane C's control law.
  *
  * @llr LLR-FCS-CLC-005 Lane C shall implement the pitch, roll and yaw behaviour of
- *      LLR-FCS-CLA-005 to LLR-FCS-CLA-009 as one loop over the three axes with the gain set
+ *      LLR-FCS-CLA-005 to LLR-FCS-CLA-009 and LLR-FCS-CLA-332 as one loop over the three axes with the gain set
  *      of the law (NORMAL or DEGRADED), integrating with the trapezoidal rule.
  * @llr LLR-FCS-CLC-006 Lane C shall implement the transition offsets of LLR-FCS-CLA-010 and
  *      the limits and mixing of LLR-FCS-CLA-011.
  * @llr LLR-FCS-CLC-241 Lane C shall implement the yaw loop off of LLR-FCS-CLA-241 and the zero
  *      pedal feedforward in autorotation of LLR-FCS-CLA-242.
- * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-047, HLR-FCS-233
+ * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-047, HLR-FCS-233,
+ *        HLR-FCS-333
  */
 static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
@@ -205,11 +243,21 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     azos_f32 w[LOOP_AXES];
     azos_f32 stick[LOOP_AXES];
     azos_f32 ff;
+    azos_f32 c_prev;
+    azos_f32 c_wide;
+    azos_f32 c_step;
     azos_u8 k;
     azos_s32 ground = in->on_ground ? 1 : 0;
     azos_s32 yaw_off = in->yaw_off ? 1 : 0;
 
     y[AXIS_COLL] = heave_c(s, in);
+    if (s->law_prev < 0) {
+        s->c_slow = y[AXIS_COLL];
+    }
+    c_prev = s->c_slow;
+    s->c_slow += (FCS_DT / CLAW_AUG_TC) * (y[AXIS_COLL] - s->c_slow);
+    c_wide = CLAW_AUG_KC * fabsf(y[AXIS_COLL] - s->c_slow);
+    c_step = CLAW_AUG_KC * fabsf(s->c_slow - c_prev);
     ff = (in->heave_mode == HV_NR_GOV) ? 0.0f : (-k_ped_ff * (y[AXIS_COLL] - CLAW_COLL_MID));
     w[LOOP_PITCH] = in->q;
     w[LOOP_ROLL] = in->p;
@@ -242,10 +290,18 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         }
         e[LOOP_YAW] = in->r_cmd - in->r;
         for (k = 0u; k < LOOP_AXES; k++) {
-            s->x[k] = tustin(s->x[k], g->ki[k], e[k], &s->e_prev[k], g->lim[k]);
-            y[k + 1u] = k_sign[k] * ((g->kp[k] * e[k]) + s->x[k] - (g->kd[k] * w[k]));
+            /* direct law + trim + bounded augmentation (control-law-design.md 3.10) */
+            azos_f32 st = k_direct[0] * stick[k];
+            azos_f32 d = st + ((k == 0u) ? (k_direct[1] * w[0]) : (-k_direct[k + 1u] * w[k]));
+            azos_f32 lp = k_sign[k] * ((g->kp[k] * e[k]) - (g->kd[k] * w[k]));
+            if (k == (azos_u8)LOOP_YAW) {
+                d += ff;
+                lp += ff;
+            }
+            azos_f32 cyc = (k == (azos_u8)LOOP_YAW) ? 0.0f : 1.0f; /* the collective widens pitch and roll */
+            s->x[k] = trim_c(s->x[k], g->ki[k], e[k], &s->e_prev[k], g->lim[k], k_trim_step[k] + (cyc * c_step));
+            y[k + 1u] = (d + (k_sign[k] * s->x[k])) + band_c(lp - d, k_aug[k] + (cyc * c_wide), st, k_aug_w[k] * w[k]);
         }
-        y[AXIS_PED] += ff;
     }
 
     if (yaw_off != 0) {

@@ -11,15 +11,19 @@ export const FUNC_CRC_NONE = 0xFFFF;
 /** {file path: {CRC: function name}} of every file of the AZOS file table. */
 export const FUNC_NAMES = {
   'apps/fcs/lanes/claw_a.c': {
+    0x05B1: 'trim_a',
     0x099C: 'heave_a',
+    0x204C: 'aug_a',
     0x2542: 'claw_a_init',
     0xAA02: 'claw_a_equalize',
     0xD705: 'claw_a_step',
   },
   'apps/fcs/lanes/claw_b.c': {
+    0x102F: 'aug_b',
     0x10DB: 'q_from',
     0x19E5: 'claw_b_step',
     0x1BCD: 'claw_b_equalize',
+    0x35D2: 'trim_b',
     0x39FF: 'heave_b',
     0x4099: 'q_add',
     0x84B2: 'q_mul',
@@ -28,10 +32,12 @@ export const FUNC_NAMES = {
     0xEBA2: 'claw_b_init',
   },
   'apps/fcs/lanes/claw_c.c': {
+    0x25F3: 'trim_c',
     0x29DE: 'heave_c',
     0x5C45: 'claw_c_step',
     0x7488: 'claw_c_equalize',
     0x9247: 'tustin',
+    0x97A2: 'band_c',
     0xAE02: 'claw_c_init',
   },
   'apps/fcs/src/fcs_act.c': {

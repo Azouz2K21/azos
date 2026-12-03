@@ -138,6 +138,17 @@ static azos_s32 limit(azos_s32 v, azos_s32 lo, azos_s32 hi)
 }
 
 /**
+ * @brief Absolute value.
+ *
+ * @llr LLR-MON-LAW-004 abs_s32 shall return -v for a negative v and v otherwise.
+ * @trace HLR-MON-008
+ */
+static azos_s32 abs_s32(azos_s32 v)
+{
+    return (v < 0) ? -v : v;
+}
+
+/**
  * @brief Count the frames a condition has lasted.
  *
  * @llr LLR-MON-BND-001 count shall add one to the counter while the condition is true
@@ -572,8 +583,9 @@ static void arm(mon_t *m, azos_bool watch[MON_AXES])
 /**
  * @brief Compare the read-back with the band, confirm, trip.
  *
- * @llr LLR-MON-BND-002 The centre of the band shall be mon_law of the inceptors and rates used, and
- *      the measured axes mon_unmix of the filtered read-backs.
+ * @llr LLR-MON-BND-002 The centre of the band shall be mon_law of the rates and inceptors used, the
+ *      cyclic and pedal inceptors taken as zero unless the DIRECT LAW switch is on, and the measured
+ *      axes mon_unmix of the filtered read-backs.
  * @llr LLR-MON-BND-003 For an axis not watched, or in its first MON_SETTLE_FRAMES frames of being
  *      watched, the trim shall be set to the measured axis minus the centre, and the confirmation
  *      counter and the out-of-band flag cleared.
@@ -585,11 +597,18 @@ static void arm(mon_t *m, azos_bool watch[MON_AXES])
  *      x the axis's inceptor (longitudinal, lateral, pedal); each / MON_GAIN_ONE, and none for the
  *      collective. An axis inside the band shall go out above the upper or below the lower edge;
  *      an axis out shall come back only inside both edges narrowed by MON_HYST.
+ * @llr LLR-MON-BND-008 While the collective is not watched the followed collective shall be set to the
+ *      measured collective; while it is, it shall follow it by 1 / MON_COLL_DIV of the difference per
+ *      frame. The edges of the longitudinal and lateral axes shall be widened either side by MON_KC x
+ *      |measured - followed collective| / MON_GAIN_ONE, and their trim step limit raised by MON_KC x
+ *      the change of the followed collective in the frame / MON_GAIN_ONE.
  * @llr LLR-MON-BND-005 A watched axis whose measured value minus centre moved by more than
  *      MON_RATE_MAX since the last frame shall be out on rate.
  * @llr LLR-MON-BND-006 The confirmation counter of an axis out (on size or rate) shall go up by one,
  *      of an axis in down by one (not below 0); only while in the band shall the trim follow the
- *      deviation from the centre by 1 / MON_TRIM_DIV of its error per frame.
+ *      deviation from the centre: on the longitudinal and lateral axes by its error limited to
+ *      +-MON_TRIM_STEP_CYC per frame, on the collective and pedal by 1 / MON_TRIM_DIV of its error
+ *      per frame.
  * @llr LLR-MON-BND-007 At MON_TRIP_FRAMES the monitor shall trip: latch the trip with its axis and
  *      reason, and report MON_FLT_TRIP (detail: axis x MON_DETAIL_AXIS + reason). A counter of
  *      MON_EXCURSION_FRAMES or more on any axis shall be reported as MON_FLT_EXCURSION (detail: the
@@ -601,14 +620,31 @@ static void band(mon_t *m, const azos_bool watch[MON_AXES])
     azos_s32 servo[MON_ACTS];
     azos_s32 widen[MON_AXES];
     azos_s32 pilot[MON_AXES];
+    azos_s32 incept[MON_AXES];
+    azos_s32 c_prev;
+    azos_s32 c_wide;
+    azos_s32 c_step;
     azos_bool excursion = AZOS_FALSE;
     azos_u32 exc_axis = 0u;
     azos_u32 x;
     for (x = 0u; x < (azos_u32)MON_ACTS; x++) {
         servo[x] = m->rb[x].filt / MON_FILT_ONE;
     }
-    mon_law(m->incept.used, m->gyro.used, m->center);
+    for (x = 0u; x < (azos_u32)MON_AXES; x++) {
+        /* in NORMAL and DEGRADED laws the stick commands an attitude or a rate, not the swashplate:
+           the centre is the direct law's damping, and the stick widens its side (HLR-MON-006) */
+        incept[x] = (m->direct || (x == (azos_u32)MON_AX_COLL)) ? m->incept.used[x] : 0;
+    }
+    mon_law(incept, m->gyro.used, m->center);
     mon_unmix(servo, m->meas);
+    c_prev = m->c_slow;
+    if (!watch[MON_AX_COLL]) {
+        m->c_slow = m->meas[MON_AX_COLL] * MON_TRIM_ONE;
+    } else {
+        m->c_slow += ((m->meas[MON_AX_COLL] * MON_TRIM_ONE) - m->c_slow) / MON_COLL_DIV;
+    }
+    c_wide = (MON_KC * abs_s32(m->meas[MON_AX_COLL] - (m->c_slow / MON_TRIM_ONE))) / MON_GAIN_ONE;
+    c_step = (MON_KC * abs_s32(m->c_slow - c_prev)) / MON_GAIN_ONE;
     widen[MON_AX_COLL] = 0;
     widen[MON_AX_LON] = (MON_WQ * m->gyro.used[MON_GYRO_Q]) / MON_GAIN_ONE;
     widen[MON_AX_LAT] = -(MON_WP * m->gyro.used[MON_GYRO_P]) / MON_GAIN_ONE;
@@ -624,6 +660,10 @@ static void band(mon_t *m, const azos_bool watch[MON_AXES])
         m->watched[x] = watch[x];
         m->lim_hi[x] = k_band[x] + ((widen[x] > 0) ? widen[x] : 0) + ((pilot[x] > 0) ? pilot[x] : 0);
         m->lim_lo[x] = -k_band[x] + ((widen[x] < 0) ? widen[x] : 0) + ((pilot[x] < 0) ? pilot[x] : 0);
+        if ((x == (azos_u32)MON_AX_LON) || (x == (azos_u32)MON_AX_LAT)) {
+            m->lim_hi[x] += c_wide;
+            m->lim_lo[x] -= c_wide;
+        }
         if (!watch[x] || (m->settle[x] > 0u)) {
             m->settle[x] = (m->settle[x] > 0u) ? (azos_u16)(m->settle[x] - 1u) : 0u;
             m->trim[x] = e * MON_TRIM_ONE;
@@ -641,7 +681,15 @@ static void band(mon_t *m, const azos_bool watch[MON_AXES])
                 m->count[x] = (m->count[x] < AZOS_U16_MAX) ? (azos_u16)(m->count[x] + 1u) : m->count[x];
             } else {
                 m->count[x] = (m->count[x] > 0u) ? (azos_u16)(m->count[x] - 1u) : 0u;
-                m->trim[x] += ((e * MON_TRIM_ONE) - m->trim[x]) / MON_TRIM_DIV;
+                azos_s32 d = (e * MON_TRIM_ONE) - m->trim[x];
+                if ((x == (azos_u32)MON_AX_LON) || (x == (azos_u32)MON_AX_LAT)) {
+                    /* no faster than the trim of the law can move (CLAW_TRIM_RATE) */
+                    azos_s32 st = MON_TRIM_STEP_CYC + c_step;
+                    d = (d > st) ? st : ((d < -st) ? -st : d);
+                } else {
+                    d /= MON_TRIM_DIV;
+                }
+                m->trim[x] += d;
             }
             m->count_max[x] = (m->count[x] > m->count_max[x]) ? m->count[x] : m->count_max[x];
             if ((azos_u32)m->count[x] >= MON_EXCURSION_FRAMES) {

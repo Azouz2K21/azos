@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "fcs_ccdl.h"
+#include "fcs_claw_params.h"
 #include "fcs_internal.h"
 #include "fcs_maint_params.h"
 #include "fcs_ser.h"
@@ -233,6 +234,104 @@ static void t_claw_degraded_agree(void)
     claws_init(NULL);
     worst = run_b2b(shape_degraded, FCS_FRAMES(5000u), out);
     UT_ASSERT(worst < 0.02);
+}
+
+/* Large errors, a moving stick and rates: the augmentation reaches its limits. */
+static void shape_envelope(fcs_claw_in_t *in, unsigned k)
+{
+    float t = FCS_DT * (float)k;
+    in->law = (k < FCS_FRAMES(3000u)) ? LAW_NORMAL : LAW_DEGRADED;
+    in->theta_cmd = 0.4f * sinf(0.5f * t);
+    in->q = 0.2f * sinf(t);
+    in->phi_cmd = -0.5f;
+    in->phi = 0.1f * sinf(t);
+    in->p = 0.3f * cosf(t);
+    in->q_cmd = 0.3f * sinf(0.4f * t);
+    in->p_cmd = -0.4f;
+    in->r_cmd = 0.5f * cosf(0.3f * t);
+    in->r = 0.1f * sinf(0.9f * t);
+    in->stick_lon = 0.3f * sinf(0.7f * t);
+    in->stick_lat = -0.4f;
+    in->pedal = 0.2f * cosf(0.6f * t);
+    in->heave_mode = HV_DIRECT; /* a steady collective: no collective widening */
+}
+
+/** Is the augmentation within lo..hi of LLR-FCS-CLA-331 (tolerance for lane B's numbers)? */
+static bool in_envelope(double aug, double size, double stick, double stab)
+{
+    double lo = -size - ((CLAW_KDIR * stick > 0.0) ? CLAW_KDIR * stick : 0.0) + ((stab < 0.0) ? stab : 0.0);
+    double hi = size - ((CLAW_KDIR * stick < 0.0) ? CLAW_KDIR * stick : 0.0) + ((stab > 0.0) ? stab : 0.0);
+    return (aug >= lo - 0.002) && (aug <= hi + 0.002);
+}
+
+/* @verifies LLR-FCS-CLA-330 LLR-FCS-CLA-331 LLR-FCS-CLA-332 LLR-FCS-CLA-333 LLR-FCS-CLB-330 LLR-FCS-CLB-331
+   LLR-FCS-CLC-330 LLR-FCS-CLC-331 LLR-FCS-CLC-005 HLR-FCS-333 HLR-FCS-047 */
+static void t_claw_envelope(void)
+{
+    const float integ[4] = { 0.1f, -0.1f, 0.05f, 0.5f };
+    fcs_claw_out_t out[3];
+    fcs_claw_in_t in;
+    double worst;
+    unsigned i, k, limited = 0u;
+    claws_init(integ);
+    worst = run_b2b(shape_envelope, FCS_FRAMES(6000u), out);
+    UT_ASSERT(worst < 0.03); /* the three lanes agree at the limits too */
+    for (i = 0; i < 3u; i++) {
+        float prev[3] = { 0.1f, -0.1f, 0.05f };
+        k_claws[i]->init(g_state[i]);
+        k_claws[i]->equalize(g_state[i], integ);
+        for (k = 0; k < FCS_FRAMES(6000u); k++) {
+            double coll, d_lon, d_lat, d_ped, aug;
+            unsigned a;
+            base_input(&in);
+            shape_envelope(&in, k);
+            if (k == FCS_FRAMES(3000u)) {
+                /* the law changes: the transition offset is not part of the envelope */
+                k_claws[i]->init(g_state[i]);
+                k_claws[i]->equalize(g_state[i], out[i].integ);
+            }
+            k_claws[i]->step(g_state[i], &in, &out[i]);
+            coll = out[i].axis[AXIS_COLL];
+            d_lon = CLAW_KDIR * in.stick_lon + CLAW_KQD * in.q;
+            d_lat = CLAW_KDIR * in.stick_lat - CLAW_KPD * in.p;
+            d_ped = CLAW_KDIR * in.pedal - CLAW_KPED_FF * (coll - CLAW_COLL_MID) - CLAW_KRD * in.r;
+            aug = out[i].axis[AXIS_LON] - d_lon + out[i].integ[INT_PITCH];
+            UT_ASSERT(in_envelope(aug, CLAW_AUG_LON, in.stick_lon, CLAW_AUG_WQ * in.q));
+            if (fabs(aug) > CLAW_AUG_LON + 0.01) limited++;
+            aug = out[i].axis[AXIS_LAT] - d_lat - out[i].integ[INT_ROLL];
+            UT_ASSERT(in_envelope(aug, CLAW_AUG_LAT, in.stick_lat, -CLAW_AUG_WP * in.p));
+            aug = out[i].axis[AXIS_PED] - d_ped - out[i].integ[INT_YAW];
+            UT_ASSERT(in_envelope(aug, CLAW_AUG_PED, in.pedal, -CLAW_AUG_WR * in.r));
+            /* the trim moves no faster than its rate */
+            for (a = 0; a < 3u; a++) {
+                double rate = (a == (unsigned)INT_YAW) ? CLAW_TRIM_RATE_YAW : CLAW_TRIM_RATE;
+                UT_ASSERT(fabs((double)out[i].integ[a] - (double)prev[a]) <= rate * FCS_DT * 1.01 + 3e-5);
+                prev[a] = out[i].integ[a];
+            }
+        }
+        /* a lasting error: the roll trim runs at its rate the whole time */
+        UT_NEAR(out[i].integ[INT_ROLL], -0.1 - CLAW_TRIM_RATE * 6.0, 0.01); /* lane B: the step in Q16.16 */
+    }
+    UT_ASSERT(limited > 100u); /* the limits were reached, not just respected */
+    /* the collective moves by 0.4: pitch and roll may use CLAW_AUG_KC x 0.4 more, then less as the
+       followed collective catches up */
+    for (i = 0; i < 3u; i++) {
+        double big = 0.0, late = 0.0;
+        k_claws[i]->init(g_state[i]);
+        for (k = 0; k < FCS_FRAMES(12000u); k++) {
+            double aug;
+            base_input(&in);
+            in.heave_mode = HV_DIRECT;
+            in.lever = (k < FCS_FRAMES(1000u)) ? 0.5f : 0.9f;
+            in.theta_cmd = 0.5f; /* a large error: the augmentation sits on its limit */
+            k_claws[i]->step(g_state[i], &in, &out[i]);
+            aug = fabs(out[i].axis[AXIS_LON] + out[i].integ[INT_PITCH]);
+            UT_ASSERT(aug <= CLAW_AUG_LON + CLAW_AUG_KC * 0.4 + 0.002);
+            if (k == FCS_FRAMES(1100u)) big = aug;
+            if (k == FCS_FRAMES(12000u) - 1u) late = aug;
+        }
+        UT_ASSERT(big > CLAW_AUG_LON + 0.3 * CLAW_AUG_KC * 0.4 && late < CLAW_AUG_LON + 0.05 * CLAW_AUG_KC * 0.4);
+    }
 }
 
 /* @verifies LLR-FCS-CLA-009 LLR-FCS-CLB-009 LLR-FCS-CLC-005 HLR-FCS-043 */
@@ -880,6 +979,7 @@ void suite_fcs(void)
         { "control laws A, B, C agree in NORMAL law", t_claw_normal_agree },
         { "control laws A, B, C agree in DEGRADED law", t_claw_degraded_agree },
         { "control laws in DIRECT law", t_claw_direct },
+        { "control laws: envelope of the augmentation and rate of the trim", t_claw_envelope },
         { "control laws on the ground", t_claw_ground },
         { "control laws: equalisation", t_claw_equalize },
         { "control laws: collective limit and mixing", t_claw_limits_and_mixing },
