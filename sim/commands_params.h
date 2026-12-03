@@ -555,13 +555,6 @@
 #define CMD_TERRAIN_ERR_TEXT 256
 
 /**
- * Longest path of a terrain grid file, with its terminating NUL, bytes.
- *
- * Valid range 64 .. 4096 bytes. Source: design. Status: imported.
- */
-#define CMD_TERRAIN_PATH 400
-
-/**
  * Position of the first word of the name in `geo origin <lat> <lon> <elev m> [name]`.
  *
  * Valid range 5 .. 5. Source: definition: command syntax (sim/commands.h). Status: imported.
@@ -905,7 +898,6 @@ AZOS_STATIC_ASSERT(((CMD_MB_ARG_DIST) >= 3) && ((CMD_MB_ARG_DIST) <= 3), prm_CMD
 AZOS_STATIC_ASSERT(((CMD_MB_OPTIONS) >= 4) && ((CMD_MB_OPTIONS) <= 4), prm_CMD_MB_OPTIONS);
 AZOS_STATIC_ASSERT(((CMD_MB_OPTIONS_MAX) >= 2) && ((CMD_MB_OPTIONS_MAX) <= 2), prm_CMD_MB_OPTIONS_MAX);
 AZOS_STATIC_ASSERT(((CMD_TERRAIN_ERR_TEXT) >= 64) && ((CMD_TERRAIN_ERR_TEXT) <= 4096), prm_CMD_TERRAIN_ERR_TEXT);
-AZOS_STATIC_ASSERT(((CMD_TERRAIN_PATH) >= 64) && ((CMD_TERRAIN_PATH) <= 4096), prm_CMD_TERRAIN_PATH);
 AZOS_STATIC_ASSERT(((CMD_GEO_NAME) >= 5) && ((CMD_GEO_NAME) <= 5), prm_CMD_GEO_NAME);
 
 #endif /* COMMANDS_PARAMS_H */

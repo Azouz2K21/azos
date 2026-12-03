@@ -6084,7 +6084,7 @@ Generated from 135 headers: every `typedef struct`, 297 structures with 3639 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3677 constants.
+Generated from 220 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3676 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8571,7 +8571,6 @@ Generated from 220 files: every `#define` at file level (include guards and macr
 | `CMD_DA_EXPONENT` | `0.234969` |  |  | Exponent of the density ratio in the density altitude: 1 / (g / (R L) - 1) = 1 / 4.25588 |
 | `CMD_DA_SIGMA_MIN` | `0.05` |  |  | Smallest density ratio used for the density altitude |
 | `CMD_TERRAIN_ERR_TEXT` | `256` |  | bytes | Size of the error text of a terrain grid that does not load |
-| `CMD_TERRAIN_PATH` | `400` |  | bytes | Longest path of a terrain grid file, with its terminating NUL |
 | `CMD_GEO_NAME` | `(CMD_ARG3 + 1)` | `5` |  | Position of the first word of the name in `geo origin &lt;lat> &lt;lon> &lt;elev m> [name]` |
 | `CMD_BREEZY_WIND_FROM_DEG` | `270.0` |  | deg | Preset breezy: wind direction (from) |
 | `CMD_BREEZY_WIND_MPS` | `8.0` |  | m/s | Preset breezy: mean wind speed |

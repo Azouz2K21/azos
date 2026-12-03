@@ -124,7 +124,7 @@ else
 endif
 SIM_OBJ_SITL := $(filter-out $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ)) $(PAD_SITL)
 
-.PHONY: all sitl test unit scenarios scenarios-serial scenarios-long vision-eval coverage trace rules glossary params params-check nosdl clean
+.PHONY: all sitl test unit scenarios scenarios-serial scenarios-long vision-eval coverage trace rules glossary counts params params-check nosdl clean
 
 all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN)) $(if $(HAVE_EVAL),$(VEVAL))
 
@@ -197,6 +197,11 @@ rules:
 
 glossary:
 	$(PYTHON) tools/gen_glossary.py
+
+# The counts the documents quote (requirements, test cases, databases, lines): rewritten from the
+# sources (tools/refresh_counts.py; CI runs it with --check).
+counts:
+	$(PYTHON) tools/refresh_counts.py
 
 # Headers, tables and documents generated from the parameter database (params/*.ini), the fault
 # catalogue database (faults/*.ini) and the alert advice database (advice/*.ini); 'make
