@@ -3644,7 +3644,7 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
   has a rate at the end of its range shall not be used: the rates shall be taken as zero. An
   inceptor position out of its range, or every position when the converter gives no new
   conversion for 20 ms, shall keep its last valid value. Each of these shall have its own fault
-  code.
+  code. Glitches and recovery: HLR-BCU-014.
 - **Rationale:** Nothing of the primary system's sensors, buses or votes is in the backup path.
   Without rates the aircraft is still controlled from the stick; a stick position cannot be
   guessed, so the last one is held.
@@ -3692,8 +3692,8 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
 
 - **Requirement:** The unit shall engage by itself when all of these hold: it is armed (every
   actuator was driven by a lane for BCU_ARM_FRAMES, 1 s, since its start or reset); its
-  weight-on-wheels discrete says airborne; a channel of every actuator is heard; and no actuator
-  has been driven by a lane for BCU_ENGAGE_FRAMES (50 ms).
+  weight-on-wheels discrete, debounced (HLR-BCU-013), says airborne; a channel of every actuator is
+  heard; and no actuator has been driven by a lane for BCU_ENGAGE_FRAMES (50 ms).
 - **Rationale:** No primary lane valid: all failed, halted, or disconnected after disagreeing
   without a majority. 50 ms is longer than the 25 ms a channel waits for its lane and shorter than
   the time in which an unpowered rotor control matters. The unit never engages at power-up, on the
@@ -3714,8 +3714,9 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
 
 - **Requirement:** Once engaged the unit shall stay engaged. It shall go back to standby only
   with its weight-on-wheels discrete on the ground, the guarded switch open and its reset discrete
-  closed for BCU_RESET_FRAMES (0.5 s); it shall then send the reset flag for BCU_RESET_SEND_FRAMES
-  frames and must be armed again before it engages by itself.
+  closed for BCU_RESET_FRAMES (0.5 s) after it was seen open (HLR-BCU-013); it shall then send the
+  reset flag for BCU_RESET_SEND_FRAMES frames and must be armed again before it engages by itself.
+  A restart of the unit does not end the engagement (HLR-BCU-016).
 - **Rationale:** A primary system that has been declared unfit in flight is not given the
   aircraft back in flight.
 - **Allocation:** `apps/backup` (bcu)
@@ -3752,6 +3753,59 @@ MCE are interface requirements on the actuator equipment (backup-fcs.md section 
   discrete output while a sensor or link fault is active.
 - **Rationale:** The engaged output lights MASTER WARNING and the BACKUP FCS warning and starts
   the aural alert without any primary lane; the fault output tells maintenance.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-013 Discrete inputs of the unit
+
+- **Requirement:** The unit shall take a new state of its weight-on-wheels discrete only after it
+  has read that state for BCU_WOW_FRAMES (100 ms) in a row, and shall start on the ground. It
+  shall count BACKUP RESET only after it has seen the reset discrete open while engaged, and
+  shall report a reset discrete closed for BCU_RESET_STUCK_FRAMES (5 s) without a break, without
+  making the backup unavailable.
+- **Rationale:** A bounce of the oleo switch must neither let the unit engage on the ground nor
+  keep it from engaging in the air; a reset button held or stuck closed through a landing must
+  not hand the actuators back by itself. Details: [robustness.md](../design/robustness.md)
+  section 3.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-014 Sensor and link confirmation
+
+- **Requirement:** A gyro sample out of range or with a failure status, and an inceptor sample
+  that jumps by more than BCU_INCEPT_JUMP from the position used, shall be held for that frame;
+  the gyro set shall be failed after BCU_SEN_BAD_FRAMES (20 ms) of bad samples in a row and used
+  again only after BCU_SEN_OK_FRAMES (200 ms) without one, and shall stay failed after
+  BCU_GYRO_TRIPS failures until the unit is powered again. Every sensor and link fault of the unit
+  shall be reported only after its condition has held for its confirmation time and shall clear
+  only after BCU_SEN_OK_FRAMES without it; more than BCU_SPIKE_MAX held inceptor samples in 1 s
+  shall be reported.
+- **Rationale:** One bad sample must not step the servo commands (rate damping off for one
+  frame is a step of up to 0.2 of an axis) or switch the backup's availability at the frame
+  rate; an intermittent sensor is found and, for the gyros, taken out for good.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-015 Hand-back read-back
+
+- **Requirement:** In standby, after the reset flag has been sent, a heard MCE channel that still
+  reports backup mode for BCU_HANDBACK_FRAMES (200 ms) shall be reported as a fault of the unit.
+- **Rationale:** A channel left in backup mode with the unit in standby stands its actuator by
+  (IR-MCE-04): the lanes cannot drive it. The read-back of the hand-back finds it on the ground
+  before take-off.
+- **Allocation:** `apps/backup` (bcu)
+- **DAL:** A
+
+### HLR-BCU-016 Engagement kept through a restart
+
+- **Requirement:** Within BCU_RESUME_FRAMES (1 s) of its start, before any engagement or reset,
+  the unit shall engage again when every actuator is known and in backup mode and none is driven
+  by a lane for BCU_ENGAGE_FRAMES (50 ms), with its trims set so that its first commands are the
+  measured ram positions.
+- **Rationale:** The engagement is latched in the MCE (IR-MCE-05) as well as in the unit. A unit
+  that restarts while engaged (watchdog, power interrupt) would otherwise come back in standby,
+  unarmed, while every channel stands by waiting for engaged frames: no lane and no backup would
+  drive the actuators.
 - **Allocation:** `apps/backup` (bcu)
 - **DAL:** A
 ## 23 Vision computer (obstacle detection with the forward stereo cameras)

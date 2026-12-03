@@ -265,16 +265,21 @@ static void t_mix(void)
 
 /* ---- Sensors ------------------------------------------------------------------------------------ */
 
-/* @verifies LLR-BCU-SEN-001 LLR-BCU-SEN-002 HLR-BCU-003 */
+/* @verifies LLR-BCU-SEN-001 LLR-BCU-SEN-002 LLR-BCU-SEN-003 LLR-BCU-SEN-004 LLR-BCU-SEN-005 LLR-BCU-INI-002
+   HLR-BCU-003 HLR-BCU-014 */
 static void t_sensors(void)
 {
     unsigned i;
     start();
     IO.gyro[BCU_GYRO_Q] = 500;
     IO.incept[BCU_AX_LON] = 10000;
-    frames(5, 0u, k_zero);
+    /* the gyro set starts failed and is used once confirmed: 200 ms of good samples */
+    frames(BCU_SEN_OK_FRAMES - 1u, 0u, k_zero);
+    UT_ASSERT(!B.gyro_ok && B.rate[BCU_GYRO_Q] == 0);
+    frames(1, 0u, k_zero);
     UT_ASSERT(B.gyro_ok && B.rate[BCU_GYRO_Q] == 500 && B.stick[BCU_AX_LON] == 10000);
     UT_EQ(B.active, 0u);
+    UT_EQ(B.gyro_trips, 0u); /* the start is not a failure */
     /* the gyro counter stops: stale at the fourth frame, the rates are then 0 */
     for (i = 0; i < BCU_STALE_FRAMES - 1u; i++) {
         IO.incept_seq++;
@@ -288,61 +293,179 @@ static void t_sensors(void)
     UT_ASSERT(!B.gyro_ok && B.rate[BCU_GYRO_Q] == 0);
     UT_ASSERT(bcu_fault_active(&B, BCU_FLT_GYRO_STALE));
     UT_EQ(B.stick[BCU_AX_LON], 10000); /* the stick still commands */
+    /* samples again: used after 200 ms without a failure, and the fault clears with it */
+    frames(BCU_SEN_OK_FRAMES - 1u, 0u, k_zero);
+    UT_ASSERT(!B.gyro_ok && bcu_fault_active(&B, BCU_FLT_GYRO_STALE));
     frames(1, 0u, k_zero);
     UT_ASSERT(B.gyro_ok && !bcu_fault_active(&B, BCU_FLT_GYRO_STALE));
-    /* a rate at the end of the range, either way, and the status word */
+    /* a rate at the end of the range, either way: held for three samples, failed at the fourth */
     IO.gyro[BCU_GYRO_R] = (azos_s16)BCU_GYRO_SAT;
-    frames(1, 0u, k_zero);
-    UT_ASSERT(!B.gyro_ok && bcu_fault_active(&B, BCU_FLT_GYRO_RANGE) && B.rate[BCU_GYRO_Q] == 0);
+    frames(BCU_SEN_BAD_FRAMES - 1u, 0u, k_zero);
+    UT_ASSERT(B.gyro_ok && !bcu_fault_active(&B, BCU_FLT_GYRO_RANGE) && B.rate[BCU_GYRO_Q] == 500);
     IO.gyro[BCU_GYRO_R] = (azos_s16)(-BCU_GYRO_SAT);
     frames(1, 0u, k_zero);
-    UT_ASSERT(!B.gyro_ok);
+    UT_ASSERT(!B.gyro_ok && bcu_fault_active(&B, BCU_FLT_GYRO_RANGE) && B.rate[BCU_GYRO_Q] == 0);
     IO.gyro[BCU_GYRO_R] = (azos_s16)(BCU_GYRO_SAT - 1);
-    frames(1, 0u, k_zero);
+    frames(BCU_SEN_OK_FRAMES, 0u, k_zero);
     UT_ASSERT(B.gyro_ok && !bcu_fault_active(&B, BCU_FLT_GYRO_RANGE));
+    UT_EQ(B.gyro_trips, 2u);
+    /* the status word: the third failure keeps the set failed until the unit starts again */
     IO.gyro_status = 4u;
-    frames(1, 0u, k_zero);
-    UT_ASSERT(!B.gyro_ok && bcu_fault_active(&B, BCU_FLT_GYRO_STATUS));
+    frames(BCU_SEN_BAD_FRAMES, 0u, k_zero);
+    UT_ASSERT(!B.gyro_ok && bcu_fault_active(&B, BCU_FLT_GYRO_STATUS) && bcu_fault_active(&B, BCU_FLT_GYRO_LATCH));
     IO.gyro_status = 0u;
-    /* an inceptor sensor out of range keeps its last valid value; the others follow */
+    frames(10u * BCU_SEN_OK_FRAMES, 0u, k_zero);
+    UT_ASSERT(!B.gyro_ok && B.rate[BCU_GYRO_Q] == 0 && !bcu_fault_active(&B, BCU_FLT_GYRO_STATUS));
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_GYRO_LATCH));
+    UT_EQ(IO.dout & BCU_DOUT_FAULT, BCU_DOUT_FAULT);
+    start();
+    UT_EQ(B.gyro_trips, 0u);
+    /* an inceptor sensor out of range keeps its last valid value at once; reported after four frames */
+    IO.incept[BCU_AX_LON] = 10000;
+    frames(BCU_SEN_OK_FRAMES, 0u, k_zero);
     IO.incept[BCU_AX_LON] = 32767;
-    IO.incept[BCU_AX_LAT] = -8000;
-    frames(1, 0u, k_zero);
-    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_INCEPT_RANGE));
-    UT_EQ(B.stick[BCU_AX_LON], 10000);
-    UT_EQ(B.stick[BCU_AX_LAT], -8000);
-    IO.incept[BCU_AX_LON] = (azos_s16)(BCU_INCEPT_FS + BCU_INCEPT_TOL); /* in tolerance: limited to full travel */
+    IO.incept[BCU_AX_LAT] = -2000;
     frames(1, 0u, k_zero);
     UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_INCEPT_RANGE));
+    UT_EQ(B.stick[BCU_AX_LON], 10000);
+    UT_EQ(B.stick[BCU_AX_LAT], -2000);
+    frames(BCU_SEN_BAD_FRAMES - 1u, 0u, k_zero);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_INCEPT_RANGE));
+    UT_EQ(B.stick[BCU_AX_LON], 10000);
+    IO.incept[BCU_AX_LON] = (azos_s16)(BCU_INCEPT_FS + BCU_INCEPT_TOL); /* in tolerance: limited to full travel */
+    frames(2, 0u, k_zero); /* a step: taken when the next sample confirms it */
     UT_EQ(B.stick[BCU_AX_LON], BCU_INCEPT_FS);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_INCEPT_RANGE)); /* clears after 200 ms in range */
+    frames(BCU_SEN_OK_FRAMES - 2u, 0u, k_zero);
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_INCEPT_RANGE));
     IO.incept[BCU_AX_LON] = 0;
     IO.incept[BCU_AX_COLL] = (azos_s16)(-BCU_INCEPT_TOL - 1); /* a lever below its stop: out of range */
-    frames(1, 0u, k_zero);
+    frames(BCU_SEN_BAD_FRAMES, 0u, k_zero);
     UT_ASSERT(bcu_fault_active(&B, BCU_FLT_INCEPT_RANGE));
     UT_EQ(B.stick[BCU_AX_COLL], BCU_INCEPT_FS / 2);
+    UT_EQ(B.stick[BCU_AX_LON], 0);
     IO.incept[BCU_AX_COLL] = (azos_s16)(-BCU_INCEPT_TOL);
-    frames(1, 0u, k_zero);
+    frames(2, 0u, k_zero);
     UT_EQ(B.stick[BCU_AX_COLL], 0);
     /* the inceptor converter stops: every position holds */
-    IO.incept[BCU_AX_PED] = 5000;
+    IO.incept[BCU_AX_PED] = 1000;
     frames(1, 0u, k_zero);
-    UT_EQ(B.stick[BCU_AX_PED], 5000);
-    IO.incept[BCU_AX_PED] = -5000;
+    UT_EQ(B.stick[BCU_AX_PED], 1000);
+    IO.incept[BCU_AX_PED] = -1000;
     for (i = 0; i < BCU_STALE_FRAMES; i++) {
         IO.gyro_seq++;
         sts_all(0u, k_zero);
         bcu_step(&B);
     }
     UT_ASSERT(bcu_fault_active(&B, BCU_FLT_INCEPT_STALE));
-    IO.incept[BCU_AX_PED] = 7000;
+    IO.incept[BCU_AX_PED] = 1500;
     IO.gyro_seq++;
     sts_all(0u, k_zero);
     bcu_step(&B);
-    UT_ASSERT(B.stick[BCU_AX_PED] != 7000);
+    UT_ASSERT(B.stick[BCU_AX_PED] != 1500);
     frames(1, 0u, k_zero);
-    UT_EQ(B.stick[BCU_AX_PED], 7000);
+    UT_EQ(B.stick[BCU_AX_PED], 1500);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_INCEPT_STALE));
+    frames(BCU_SEN_OK_FRAMES, 0u, k_zero);
     UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_INCEPT_STALE));
     UT_ASSERT((IO.dout & BCU_DOUT_FAULT) == 0u);
+}
+
+/* One toggling or glitching input at a time, each with its single specified response. */
+/* @verifies LLR-BCU-SEN-004 LLR-BCU-SEN-005 LLR-BCU-SEN-006 LLR-BCU-LNK-011 LLR-BCU-ROB-001 LLR-BCU-ROB-002
+   HLR-BCU-014 */
+static void t_glitches(void)
+{
+    unsigned i;
+    start();
+    IO.gyro[BCU_GYRO_Q] = 500;
+    frames(BCU_SEN_OK_FRAMES, 0u, k_zero);
+    /* a gyro sample at the end of the range every third frame: the rate of the frame before is
+       held, no fault, no failure, no step in the damping */
+    for (i = 0; i < 200u; i++) {
+        IO.gyro[BCU_GYRO_Q] = (azos_s16)(((i % 3u) == 0u) ? BCU_GYRO_SAT : 500);
+        frames(1, 0u, k_zero);
+        UT_EQ(B.rate[BCU_GYRO_Q], 500);
+    }
+    UT_ASSERT(B.gyro_ok && !bcu_fault_active(&B, BCU_FLT_GYRO_RANGE));
+    UT_EQ(B.gyro_trips, 0u);
+    UT_EQ(B.log_count, 0u);
+    /* a gyro set that fails and recovers again and again: one record per failure, and from the
+       third the damping stays off */
+    for (i = 0; i < BCU_GYRO_TRIPS; i++) {
+        IO.gyro_status = 1u;
+        frames(BCU_SEN_BAD_FRAMES, 0u, k_zero);
+        IO.gyro_status = 0u;
+        frames(BCU_SEN_OK_FRAMES + 20u, 0u, k_zero);
+    }
+    UT_EQ(B.gyro_trips, BCU_GYRO_TRIPS);
+    UT_ASSERT(!B.gyro_ok && B.rate[BCU_GYRO_Q] == 0 && bcu_fault_active(&B, BCU_FLT_GYRO_LATCH));
+    /* an inceptor spike is held for its frame: the stick used never moves */
+    start();
+    IO.incept[BCU_AX_LAT] = 1000;
+    frames(2, 0u, k_zero);
+    for (i = 0; i < BCU_SPIKE_MAX; i++) {
+        IO.incept[BCU_AX_LAT] = 25000;
+        frames(1, 0u, k_zero);
+        UT_EQ(B.stick[BCU_AX_LAT], 1000);
+        IO.incept[BCU_AX_LAT] = 1000;
+        frames(10, 0u, k_zero);
+        UT_EQ(B.stick[BCU_AX_LAT], 1000);
+    }
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_INCEPT_SPIKE)); /* 8 in a second: not reported */
+    IO.incept[BCU_AX_LAT] = -25000;
+    frames(1, 0u, k_zero);
+    IO.incept[BCU_AX_LAT] = 1000;
+    frames(1, 0u, k_zero);
+    UT_EQ(B.stick[BCU_AX_LAT], 1000);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_INCEPT_SPIKE)); /* the ninth: reported at once */
+    frames(BCU_SPIKE_WINDOW, 0u, k_zero);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_INCEPT_SPIKE)); /* until the end of the following window */
+    frames(BCU_SPIKE_WINDOW, 0u, k_zero);
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_INCEPT_SPIKE));
+    /* a step that the next sample confirms is taken one frame late */
+    IO.incept[BCU_AX_LAT] = 20000;
+    frames(1, 0u, k_zero);
+    UT_EQ(B.stick[BCU_AX_LAT], 1000);
+    frames(1, 0u, k_zero);
+    UT_EQ(B.stick[BCU_AX_LAT], 20000);
+    /* the fastest hand (full travel in 0.2 s) is never held */
+    for (i = 0; i < 40u; i++) {
+        IO.incept[BCU_AX_LAT] = (azos_s16)(20000 - 750 * (int)(i + 1u));
+        frames(1, 0u, k_zero);
+        UT_EQ(B.stick[BCU_AX_LAT], (int)IO.incept[BCU_AX_LAT]);
+    }
+    /* a refused status frame every third frame is not used and not reported */
+    start();
+    frames(10, BCU_STS_F_LANE, k_zero);
+    for (i = 0; i < 100u; i++) {
+        IO.gyro_seq++;
+        IO.incept_seq++;
+        sts_all(BCU_STS_F_LANE, k_zero);
+        if ((i % 3u) == 1u) {
+            IO.rx[2][1][BCU_STS_O_POS] ^= 0x01u;
+        }
+        bcu_step(&B);
+    }
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_LINK_CRC));
+    UT_EQ(IO.dout & BCU_DOUT_FAULT, 0u);
+    /* refused in four frames in a row: reported, and kept until 200 ms of good frames */
+    for (i = 0; i < BCU_LINK_BAD_FRAMES; i++) {
+        UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_LINK_CRC));
+        IO.gyro_seq++;
+        IO.incept_seq++;
+        sts_all(BCU_STS_F_LANE, k_zero);
+        IO.rx[2][1][BCU_STS_O_POS] ^= 0x01u;
+        bcu_step(&B);
+    }
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_LINK_CRC));
+    UT_EQ(B.log[(B.log_head + BCU_LOG_N - 1u) % BCU_LOG_N].detail, 2u * BCU_STS_ID_ACT + 1u);
+    UT_EQ(IO.dout & BCU_DOUT_FAULT, BCU_DOUT_FAULT);
+    frames(BCU_SEN_OK_FRAMES - 1u, BCU_STS_F_LANE, k_zero);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_LINK_CRC));
+    frames(1, BCU_STS_F_LANE, k_zero);
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_LINK_CRC));
+    UT_EQ(IO.dout & BCU_DOUT_FAULT, 0u);
 }
 
 /* ---- Backup link input ------------------------------------------------------------------------- */
@@ -385,17 +508,16 @@ static void t_link_in(void)
     sts(3, 0, BCU_STS_F_LANE, 100);
     IO.rx[3][0][BCU_STS_O_POS] ^= 0x01u;
     bcu_step(&B);
-    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_LINK_CRC) && !B.act_known[3]);
-    bcu_step(&B);
-    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_LINK_CRC));
+    UT_ASSERT(!B.act_known[3]);
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_LINK_CRC)); /* one refused frame is not a fault (t_glitches) */
     sts(3, 0, BCU_STS_F_LANE, 100);
     memcpy(IO.rx[3][1], IO.rx[3][0], BCU_STS_BYTES); /* channel 0's frame in channel 1's register */
     IO.rx_count[3][1]++;
     bcu_step(&B);
-    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_LINK_CRC) && B.act_known[3]);
+    UT_ASSERT(B.act_known[3]);
     UT_EQ(B.ch[3][1].age > 0u, 1);
-    /* all four known clears the fault */
-    frames(1, BCU_STS_F_LANE, k_zero);
+    /* all four known clears the fault, after 200 ms */
+    frames(BCU_SEN_OK_FRAMES, BCU_STS_F_LANE, k_zero);
     UT_EQ(B.n_known, 4);
     UT_EQ(B.n_lane, 4);
     UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_LINK_NONE) && !bcu_fault_active(&B, BCU_FLT_NO_CHANNEL));
@@ -441,8 +563,9 @@ static void t_engage_auto(void)
         }
     }
     UT_ASSERT(!bcu_engaged(&B));
-    /* on the ground the unit does not engage by itself */
+    /* on the ground (for 100 ms: debounced) the unit does not engage by itself */
     IO.din = (azos_u8)BCU_DIN_WOW;
+    frames(BCU_WOW_FRAMES, BCU_STS_F_LANE, k_zero);
     frames(500, 0u, k_zero);
     UT_ASSERT(!bcu_engaged(&B));
     /* an actuator whose channels are not heard: the state of the primary system is not known */
@@ -450,7 +573,8 @@ static void t_engage_auto(void)
     IO.din = 0u;
     frames_no_tail(500, 0u, k_zero);
     UT_ASSERT(!bcu_engaged(&B) && bcu_fault_active(&B, BCU_FLT_LINK_NONE));
-    frames(BCU_LINK_TIMEOUT_FRAMES, BCU_STS_F_LANE, k_zero);
+    frames(BCU_SEN_OK_FRAMES, BCU_STS_F_LANE, k_zero); /* the fault clears 200 ms after the tail is heard */
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_LINK_NONE));
     /* airborne, every actuator known, none driven: engaged at the tenth frame */
     frames(BCU_ENGAGE_FRAMES - 1u, 0u, k_zero);
     UT_ASSERT(!bcu_engaged(&B));
@@ -470,7 +594,7 @@ static void t_engage_auto(void)
     frames(BCU_LINK_TIMEOUT_FRAMES, 0u, k_zero);
     UT_ASSERT(bcu_fault_active(&B, BCU_FLT_NO_CHANNEL));
     UT_EQ(IO.dout & BCU_DOUT_FAULT, BCU_DOUT_FAULT);
-    frames(1, BCU_STS_F_BACKUP, k_zero);
+    frames(BCU_SEN_OK_FRAMES, BCU_STS_F_BACKUP, k_zero);
     UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_NO_CHANNEL));
     UT_EQ(IO.dout & BCU_DOUT_FAULT, 0u);
 }
@@ -523,6 +647,116 @@ static void t_engage_pilot_and_reset(void)
     /* after the reset it must be armed again before it engages by itself */
     IO.din = 0u;
     frames(500, 0u, k_zero);
+    UT_ASSERT(!bcu_engaged(&B));
+}
+
+/* ---- Discretes, hand-back and restart -------------------------------------------------------- */
+
+/* @verifies LLR-BCU-DIN-001 LLR-BCU-ENG-003 LLR-BCU-ENG-004 LLR-BCU-ENG-006 LLR-BCU-ENG-008 LLR-BCU-ENG-009
+   LLR-BCU-OUT-002 HLR-BCU-007 HLR-BCU-009 HLR-BCU-013 HLR-BCU-015 */
+static void t_discretes(void)
+{
+    unsigned i;
+    start();
+    UT_ASSERT(B.wow); /* the unit starts on the ground */
+    frames(BCU_ARM_FRAMES, BCU_STS_F_LANE, k_zero);
+    UT_ASSERT(B.armed && !B.wow);
+    /* on the ground, the oleo switch bouncing open for up to 95 ms at a time while no lane drives:
+       the unit stays on the ground and does not engage */
+    IO.din = (azos_u8)BCU_DIN_WOW;
+    frames(BCU_WOW_FRAMES, BCU_STS_F_LANE, k_zero);
+    UT_ASSERT(B.wow);
+    for (i = 0; i < 400u; i++) {
+        IO.din = (azos_u8)(((i % BCU_WOW_FRAMES) < (BCU_WOW_FRAMES - 1u)) ? 0u : BCU_DIN_WOW);
+        frames(1, 0u, k_zero);
+        UT_ASSERT(B.wow && !bcu_engaged(&B));
+    }
+    /* open for 100 ms: airborne, and the unit engages in that frame (the lanes were lost long ago) */
+    IO.din = 0u;
+    frames(BCU_WOW_FRAMES - 1u, 0u, k_zero);
+    UT_ASSERT(B.wow && !bcu_engaged(&B));
+    frames(1, 0u, k_zero);
+    UT_ASSERT(!B.wow && bcu_engaged(&B));
+    /* BACKUP RESET pressed in the air and held through the touchdown: no reset, however long */
+    IO.din = (azos_u8)BCU_DIN_RESET;
+    frames(100, BCU_STS_F_BACKUP, k_zero);
+    IO.din = (azos_u8)(BCU_DIN_RESET | BCU_DIN_WOW);
+    frames(4u * BCU_RESET_FRAMES, BCU_STS_F_BACKUP, k_zero);
+    UT_ASSERT(bcu_engaged(&B) && !bcu_fault_active(&B, BCU_FLT_RESET_STUCK));
+    /* held for 5 s: reported stuck for maintenance; the backup stays available */
+    frames(BCU_RESET_STUCK_FRAMES - 100u - 4u * BCU_RESET_FRAMES, BCU_STS_F_BACKUP, k_zero);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_RESET_STUCK) && bcu_engaged(&B));
+    UT_EQ(IO.dout & BCU_DOUT_FAULT, 0u);
+    UT_EQ(sent().flags & BCU_CMD_F_FAULT, 0u);
+    /* released, then pressed again on the ground: the reset after 0.5 s */
+    IO.din = (azos_u8)BCU_DIN_WOW;
+    frames(1, BCU_STS_F_BACKUP, k_zero);
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_RESET_STUCK));
+    IO.din = (azos_u8)(BCU_DIN_RESET | BCU_DIN_WOW);
+    frames(BCU_RESET_FRAMES - 1u, BCU_STS_F_BACKUP, k_zero);
+    UT_ASSERT(bcu_engaged(&B));
+    frames(1, BCU_STS_F_BACKUP, k_zero);
+    UT_ASSERT(!bcu_engaged(&B) && bcu_fault_active(&B, BCU_FLT_RESET));
+    /* hand-back read-back: every channel still in backup mode after the reset flag is reported
+       after 200 ms, on the fault output; it clears 200 ms after the channels are back */
+    IO.din = (azos_u8)BCU_DIN_WOW;
+    frames(BCU_RESET_SEND_FRAMES + BCU_HANDBACK_FRAMES - 2u, BCU_STS_F_BACKUP, k_zero);
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_HANDBACK));
+    frames(2, BCU_STS_F_BACKUP, k_zero);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_HANDBACK) && !bcu_engaged(&B));
+    UT_EQ(B.log[(B.log_head + BCU_LOG_N - 1u) % BCU_LOG_N].detail, 0u);
+    UT_EQ(IO.dout & BCU_DOUT_FAULT, BCU_DOUT_FAULT);
+    frames(BCU_SEN_OK_FRAMES, BCU_STS_F_LANE, k_zero);
+    UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_HANDBACK));
+    /* only the tail left in backup mode: that actuator is named */
+    for (i = 0; i < BCU_HANDBACK_FRAMES; i++) {
+        IO.gyro_seq++;
+        IO.incept_seq++;
+        sts_all(BCU_STS_F_LANE, k_zero);
+        sts(BCU_ACT_TAIL, 1, BCU_STS_F_BACKUP, 0);
+        bcu_step(&B);
+    }
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_HANDBACK));
+    UT_EQ(B.log[(B.log_head + BCU_LOG_N - 1u) % BCU_LOG_N].detail, (unsigned)BCU_ACT_TAIL);
+}
+
+/* @verifies LLR-BCU-ENG-007 LLR-BCU-LAW-005 LLR-BCU-INI-002 HLR-BCU-016 HLR-BCU-010 */
+static void t_resume(void)
+{
+    static const int pos[BCU_ACTS] = { 2000, 6500, 3500, 9000 };
+    unsigned i;
+    int a;
+    /* the unit restarts while engaged (watchdog, power): every channel waits in backup mode, none
+       driven by its lane. It takes them back after 50 ms, its first commands where the rams are */
+    start();
+    frames(BCU_ENGAGE_FRAMES - 1u, BCU_STS_F_BACKUP, pos);
+    UT_ASSERT(!bcu_engaged(&B));
+    frames(1, BCU_STS_F_BACKUP, pos);
+    UT_ASSERT(bcu_engaged(&B) && B.resumed && !B.by_pilot);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_ENGAGE_RESUME) && !bcu_fault_active(&B, BCU_FLT_ENGAGE_AUTO));
+    UT_EQ(sent().flags, BCU_CMD_F_ENGAGE);
+    for (a = 0; a < BCU_ACTS; a++) UT_NEAR(B.servo[a], pos[a], 60);
+    UT_EQ(IO.dout & BCU_DOUT_FAULT, 0u);
+    /* the trims are then frozen as after any engagement */
+    frames(500, BCU_STS_F_BACKUP, k_zero);
+    for (a = 0; a < BCU_ACTS; a++) UT_NEAR(B.servo[a], pos[a], 60);
+    /* a lane still driving an actuator: no taking back (the unit never claims a driven actuator),
+       and the read-back reports the channels left in backup mode */
+    start();
+    for (i = 0; i < 2u * BCU_RESUME_FRAMES; i++) {
+        IO.gyro_seq++;
+        IO.incept_seq++;
+        sts_all(BCU_STS_F_BACKUP, pos);
+        sts(0, 0, BCU_STS_F_LANE, pos[0]);
+        bcu_step(&B);
+    }
+    UT_ASSERT(!bcu_engaged(&B) && bcu_fault_active(&B, BCU_FLT_HANDBACK));
+    /* after the first second nothing is taken back */
+    frames(BCU_RESUME_FRAMES, BCU_STS_F_BACKUP, pos);
+    UT_ASSERT(!bcu_engaged(&B));
+    /* a power-up with every channel driven by its lane, or none in backup mode: standby */
+    start();
+    frames(BCU_RESUME_FRAMES, 0u, pos);
     UT_ASSERT(!bcu_engaged(&B));
 }
 
@@ -589,32 +823,32 @@ static void t_fault_log(void)
     frames(7, 0u, k_zero);
     UT_EQ(B.log_count, 0);
     IO.gyro_status = 0x21u;
-    frames(1, 0u, k_zero);
+    frames(BCU_SEN_BAD_FRAMES, 0u, k_zero);
     /* one record with the eight fields */
     UT_EQ(B.log_count, 1);
     r = &B.log[0];
-    UT_EQ(r->time_ms, 8u * BCU_FRAME_MS);
+    UT_EQ(r->time_ms, (7u + BCU_SEN_BAD_FRAMES) * BCU_FRAME_MS);
     UT_EQ(r->code, BCU_FLT_GYRO_STATUS);
     UT_EQ(r->severity, BCU_AZOS_SEV_CAUTION);
     UT_EQ(r->source, BCU_ST_STANDBY);
     UT_EQ(r->file, BCU_FILE_BCU);
-    UT_ASSERT(r->func != NULL && strcmp(r->func, "sensors") == 0);
+    UT_ASSERT(r->func != NULL && strcmp(r->func, "gyros") == 0);
     UT_ASSERT(r->line > 0u);
     UT_EQ(r->detail, 0x21u);
     /* not written again while it stays; written again when it comes back */
     frames(50, 0u, k_zero);
     UT_EQ(B.log_count, 1);
     IO.gyro_status = 0u;
-    frames(1, 0u, k_zero);
+    frames(BCU_SEN_OK_FRAMES, 0u, k_zero);
     UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_GYRO_STATUS));
     IO.gyro_status = 1u;
-    frames(1, 0u, k_zero);
+    frames(BCU_SEN_BAD_FRAMES, 0u, k_zero);
     UT_EQ(B.log_count, 2);
     UT_EQ(B.log[1].detail, 1u);
+    IO.gyro_status = 0u;
     /* the ring keeps the last BCU_LOG_N records */
     for (i = 0; i < 2u * BCU_LOG_N; i++) {
-        IO.gyro_status = (azos_u8)(i % 2u);
-        frames(1, 0u, k_zero);
+        bcu_fault(&B, BCU_FLT_PARAM, (i % 2u) == 0u, 1u, "x", 1u, 0u);
     }
     UT_EQ(B.log_count, 2u + BCU_LOG_N);
     UT_EQ(B.log_head, (2u + BCU_LOG_N) % BCU_LOG_N);
@@ -641,9 +875,10 @@ static void t_fault_log(void)
 
 /* ---- Guarded switch monitor ---------------------------------------------------------------------- */
 
-/* @verifies LLR-BCU-ENG-005 LLR-BCU-LNK-012 LLR-BCU-OUT-002 HLR-BCU-008 HLR-BCU-012 */
+/* @verifies LLR-BCU-ENG-005 LLR-BCU-LNK-012 LLR-BCU-OUT-002 LLR-BCU-ROB-001 HLR-BCU-008 HLR-BCU-012 HLR-BCU-014 */
 static void t_switch_monitor(void)
 {
+    unsigned i, n;
     start();
     /* both poles open, then both closed (the unit engages): no disagreement */
     frames(100, BCU_STS_F_LANE, k_zero);
@@ -661,6 +896,18 @@ static void t_switch_monitor(void)
     /* it is a fault of the unit: the fault output, and the flag that tells the MCE "not available" */
     UT_EQ(IO.dout & BCU_DOUT_FAULT, BCU_DOUT_FAULT);
     UT_EQ(sent().flags & BCU_CMD_F_FAULT, BCU_CMD_F_FAULT);
+    /* the disagreement comes and goes every 100 ms: one record, the fault and the flag steady until
+       200 ms of agreement */
+    n = B.log_count;
+    for (i = 0; i < 10u; i++) {
+        frames(20, BCU_STS_F_LANE, k_zero);
+        UT_ASSERT(bcu_fault_active(&B, BCU_FLT_SWITCH));
+        UT_EQ(sent().flags & BCU_CMD_F_FAULT, BCU_CMD_F_FAULT);
+        frames(20, BCU_STS_F_LANE | BCU_STS_F_SWITCH, k_zero);
+    }
+    UT_EQ(B.log_count, n);
+    frames(BCU_SEN_OK_FRAMES - 1u, BCU_STS_F_LANE, k_zero);
+    UT_ASSERT(bcu_fault_active(&B, BCU_FLT_SWITCH));
     frames(1, BCU_STS_F_LANE, k_zero);
     UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_SWITCH));
     UT_EQ(sent().flags & BCU_CMD_F_FAULT, 0u);
@@ -671,23 +918,22 @@ static void t_switch_monitor(void)
     UT_ASSERT(bcu_engaged(&B) && bcu_fault_active(&B, BCU_FLT_SWITCH));
     UT_EQ(B.log[B.log_count - 1u].detail, 1u);
     /* one channel alone that sees the switch is enough to agree with the unit's pole */
-    sts_all(BCU_STS_F_LANE, k_zero);
-    sts(1, 2, BCU_STS_F_LANE | BCU_STS_F_SWITCH, 0);
-    IO.gyro_seq++;
-    IO.incept_seq++;
-    bcu_step(&B);
+    for (i = 0; i < BCU_SEN_OK_FRAMES; i++) {
+        sts_all(BCU_STS_F_LANE, k_zero);
+        sts(1, 2, BCU_STS_F_LANE | BCU_STS_F_SWITCH, 0);
+        IO.gyro_seq++;
+        IO.incept_seq++;
+        bcu_step(&B);
+    }
     UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_SWITCH));
     UT_EQ(B.n_switch, 1);
     /* nothing heard: no comparison */
     start();
     IO.din = (azos_u8)BCU_DIN_WOW;
-    {
-        unsigned i;
-        for (i = 0; i < 2u * BCU_SWITCH_DIS_FRAMES; i++) {
-            IO.gyro_seq++;
-            IO.incept_seq++;
-            bcu_step(&B);
-        }
+    for (i = 0; i < 2u * BCU_SWITCH_DIS_FRAMES; i++) {
+        IO.gyro_seq++;
+        IO.incept_seq++;
+        bcu_step(&B);
     }
     UT_ASSERT(!bcu_fault_active(&B, BCU_FLT_SWITCH));
 }
@@ -758,10 +1004,13 @@ void suite_bcu(void)
         { "BCU link: CRC-8, command and status frames, every bit error refused", t_link },
         { "BCU law: stick gain, rate damping, pedal feedforward, in integers", t_law },
         { "BCU mixing and its inverse over the whole travel", t_mix },
-        { "BCU sensors: stale, out of range, failed; what is held", t_sensors },
+        { "BCU sensors: stale, out of range, failed; what is held; confirmation", t_sensors },
+        { "BCU glitches: gyro and stick spikes held, intermittent gyro latched, link noise", t_glitches },
         { "BCU link input: channels heard, middle position, timeouts, bad frames", t_link_in },
         { "BCU engagement by itself: armed, airborne, known, 50 ms, latched", t_engage_auto },
         { "BCU engagement by the guarded switch; reset on the ground only", t_engage_pilot_and_reset },
+        { "BCU discretes: weight on wheels debounced, reset needs a fresh press, hand-back", t_discretes },
+        { "BCU restart while engaged: the engagement is taken back from the MCE", t_resume },
         { "BCU trim: follows in standby, frozen when engaged, no step", t_trim },
         { "BCU fault records: eight fields, once per occurrence, ring", t_fault_log },
         { "BCU guarded switch: the two poles compared, fault flag to the MCE", t_switch_monitor },

@@ -117,6 +117,17 @@ static const prm_row_t k_param_rows[] = {
     { "BCU_SWITCH_DIS_FRAMES", (double)(BCU_SWITCH_DIS_FRAMES), 40.0, 2.0, 2000.0, 0 },
     { "BCU_RESET_FRAMES", (double)(BCU_RESET_FRAMES), 100.0, 1.0, 65535.0, 0 },
     { "BCU_RESET_SEND_FRAMES", (double)(BCU_RESET_SEND_FRAMES), 10.0, 1.0, 255.0, 0 },
+    { "BCU_WOW_FRAMES", (double)(BCU_WOW_FRAMES), 20.0, 1.0, 255.0, 0 },
+    { "BCU_SEN_BAD_FRAMES", (double)(BCU_SEN_BAD_FRAMES), 4.0, 1.0, 255.0, 0 },
+    { "BCU_SEN_OK_FRAMES", (double)(BCU_SEN_OK_FRAMES), 40.0, 1.0, 2000.0, 0 },
+    { "BCU_GYRO_TRIPS", (double)(BCU_GYRO_TRIPS), 3.0, 1.0, 255.0, 0 },
+    { "BCU_INCEPT_JUMP", (double)(BCU_INCEPT_JUMP), 3000.0, 1.0, 60000.0, 0 },
+    { "BCU_SPIKE_WINDOW", (double)(BCU_SPIKE_WINDOW), 200.0, 1.0, 65535.0, 0 },
+    { "BCU_SPIKE_MAX", (double)(BCU_SPIKE_MAX), 8.0, 1.0, 65535.0, 0 },
+    { "BCU_LINK_BAD_FRAMES", (double)(BCU_LINK_BAD_FRAMES), 4.0, 1.0, 255.0, 0 },
+    { "BCU_RESET_STUCK_FRAMES", (double)(BCU_RESET_STUCK_FRAMES), 1000.0, 1.0, 65535.0, 0 },
+    { "BCU_HANDBACK_FRAMES", (double)(BCU_HANDBACK_FRAMES), 40.0, 1.0, 2000.0, 0 },
+    { "BCU_RESUME_FRAMES", (double)(BCU_RESUME_FRAMES), 200.0, 1.0, 65535.0, 0 },
     { "BCU_DIN_SWITCH", (double)(BCU_DIN_SWITCH), 1.0, 1.0, 255.0, 0 },
     { "BCU_DIN_WOW", (double)(BCU_DIN_WOW), 2.0, 1.0, 255.0, 0 },
     { "BCU_DIN_RESET", (double)(BCU_DIN_RESET), 4.0, 1.0, 255.0, 0 },
@@ -4254,6 +4265,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4165u
+#define PRM_ROWS 4176u
 
 #endif /* PARAMS_TABLE_H */

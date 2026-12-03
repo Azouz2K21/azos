@@ -145,9 +145,27 @@ The price of the trim: the lever's travel is shifted by the collective trim (wit
   the guard); `bcu sw on`.
 - **Latched (HLR-BCU-009).** Once engaged the unit stays engaged whatever the lanes do. Going
   back needs the aircraft on the ground (the unit's own weight-on-wheels discrete), the switch
-  open and BACKUP RESET held 0.5 s (`bcu reset`). The unit then sends the reset flag for ten
-  frames; the MCE channels leave backup mode and the lanes engage again as after any
-  disengagement.
+  open and BACKUP RESET held 0.5 s (`bcu reset`), pressed after the engagement: a reset seen
+  closed all the time since the engagement (held from the air through the touchdown, or stuck)
+  does nothing, and closed for 5 s it is reported as BCU RESET STUCK (HLR-BCU-013). The unit then
+  sends the reset flag for ten frames; the MCE channels leave backup mode and the lanes engage
+  again as after any disengagement. A channel still in backup mode 200 ms after the reset flag is
+  reported (BCU HANDBACK, HLR-BCU-015).
+- **Through a restart (HLR-BCU-016).** The MCE channels keep backup mode latched while the unit
+  restarts (IR-MCE-05), standing by until they hear engaged frames again. A unit that came back
+  in standby would leave every actuator undriven. So, within 1 s of its start, a unit that finds
+  every actuator in backup mode and none driven by a lane for 50 ms engages again, taking the
+  rams where they are as its trims (BCU ENGAGE RESUME).
+
+**Robustness of the inputs (HLR-BCU-013, HLR-BCU-014).** The weight-on-wheels discrete is taken
+after 100 ms steady both ways. One bad gyro or inceptor sample is held (the last good one is
+used) and reported only after 4 in a row; a gyro set is used again only after 200 ms without a
+failure, and is given up after three failures until the unit is powered again; an inceptor step
+of more than 0.1 of full travel in a frame is used one frame late, when the next sample confirms
+it, and more than 8 held samples in 1 s are reported. Every report of the unit is confirmed
+both ways (set after its persistence, cleared after 200 ms without the condition), so its fault
+output, and the MCE's "backup available" behind it, do not chatter. The whole table, with the
+reason for each value, is in [robustness.md](robustness.md) section 3.
 
 ## 5 Arbitration in the motor control electronics
 
@@ -214,12 +232,17 @@ and "Backup control unit". Scenarios `backup_halt_hover`, `backup_frozen_cruise`
 
 ## 8 Tests, pass criteria and what was measured
 
-Unit tests (`tests/unit/test_bcu.c`, 11 cases): the link frames with every single bit error
+Unit tests (`tests/unit/test_bcu.c`, 14 cases): the link frames with every single bit error
 refused; the law and the mixing against their real-number values, and the inverse of the mixing
 over the whole travel; every sensor check; what is heard from the MCE; the automatic engagement
 (armed, airborne, every actuator heard, 50 ms, latched); the guarded switch and the reset on the
 ground; the trim (follows, 63 % after one time constant, frozen when engaged, no step); the
-guarded-switch monitor; the fault records; and that the unit's source includes nothing outside
+guarded-switch monitor; the fault records; glitching inputs (`t_glitches`: a gyro spike every
+third frame held with no report, an intermittent gyro set given up after three failures,
+inceptor spikes held and a real step taken one frame late, refused link frames every third frame
+not reported); the discretes (`t_discretes`: weight-on-wheels bounce on the ground engages
+nothing, a reset held from the air does nothing, a stuck reset is reported, a fresh press
+resets, the hand-back read-back); the restart while engaged (`t_resume`); and that the unit's source includes nothing outside
 `apps/backup` but the type names. `tests/unit/test_act.c` (`t_mce_backup`): IR-MCE-01 to 06 on
 the actuator plant, among them a unit that claims the actuators for 1 s while the lanes drive
 them (no channel follows, the rams stay within 0.01) and the same with one lane lost.

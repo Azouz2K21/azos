@@ -26,6 +26,7 @@ the reasoning behind the numbers.
 | [parameters.md](parameters.md) | The parameter database (`params/`): why, its format, the generator and importer, and the generated tables of every constant with unit, range, source and review status |
 | [fault-catalogue.md](fault-catalogue.md) | The fault catalogue database (`faults/`): what an entry says, the checks, and the generated tables of every fault code with severity, crew alert, maintenance message and detection |
 | [alert-advice.md](alert-advice.md) | The alert advice database (`advice/`): for every crew alert why it is on and what the pilot does, the format and wording rules, the sources, how the simulator names the direct cause, how to add an alert, and the generated table of every entry |
+| [robustness.md](robustness.md) | The robustness audit: every discrete input, analog validity check and monitor with its debounce or persistence, hysteresis, latch and reset rule, stale-data check, alert chatter protection, power-up state and failure response, generated from `robustness/` by `tools/gen_robustness.py` and checked against the code; the fixes of the backup unit |
 | [assumed-data.md](assumed-data.md) | The public data the parameters were checked against, what is still assumed and why, what real data would replace it and what it affects, and the values that differ from their sources |
 | [google-tiles-budget.md](google-tiles-budget.md) | The monthly and daily caps on Google Photorealistic 3D Tiles requests, the usage file shared by the Unreal IG and the browser, and how clients write it |
 

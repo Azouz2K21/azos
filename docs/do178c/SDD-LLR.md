@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 110 | 1505 | 1260 |
+| 110 | 1517 | 1272 |
 
 ## Contents
 
@@ -47,7 +47,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [hal/include/hal_vision_params.h](#halincludehal_vision_paramsh) (1)
 - [hal/sitl/hal_sitl.c](#halsitlhal_sitlc) (12)
 - [hal/sitl/hal_sitl_bus.c](#halsitlhal_sitl_busc) (87)
-- [apps/backup/bcu.c](#appsbackupbcuc) (28)
+- [apps/backup/bcu.c](#appsbackupbcuc) (40)
 - [apps/backup/bcu_faults.h](#appsbackupbcu_faultsh) (1)
 - [apps/backup/bcu_link.c](#appsbackupbcu_linkc) (7)
 - [apps/backup/bcu_params.h](#appsbackupbcu_paramsh) (1)
@@ -4027,7 +4027,7 @@ fault_def shall return the catalogue entry with the code, or NULL when the catal
 
 - Function: [`fault_def`](../../apps/backup/bcu.c#L33)
 - Parent HLRs: [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
+- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L816)
 
 ### LLR-BCU-FLT-002
 
@@ -4035,7 +4035,7 @@ bcu_fault_severity shall return the severity of the code in the catalogue, and F
 
 - Function: [`bcu_fault_severity`](../../apps/backup/bcu.c#L52)
 - Parent HLRs: [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
+- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L816)
 
 ### LLR-BCU-FLT-003
 
@@ -4043,7 +4043,7 @@ bcu_fault_text shall return the text of the code in the catalogue, and an empty 
 
 - Function: [`bcu_fault_text`](../../apps/backup/bcu.c#L65)
 - Parent HLRs: [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
+- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L816)
 
 ### LLR-BCU-FLT-004
 
@@ -4051,7 +4051,7 @@ For a code below BCU_FAULT_CODES, bcu_fault shall keep whether the fault is acti
 
 - Function: [`bcu_fault`](../../apps/backup/bcu.c#L83)
 - Parent HLRs: [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
+- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L816)
 
 ### LLR-BCU-FLT-005
 
@@ -4059,7 +4059,7 @@ A NULL unit or a code not below BCU_FAULT_CODES shall change nothing.
 
 - Function: [`bcu_fault`](../../apps/backup/bcu.c#L83)
 - Parent HLRs: [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
+- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L816)
 
 ### LLR-BCU-FLT-006
 
@@ -4067,7 +4067,7 @@ bcu_fault_active shall be true when the code is below BCU_FAULT_CODES and its fa
 
 - Function: [`bcu_fault_active`](../../apps/backup/bcu.c#L118)
 - Parent HLRs: [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
+- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L816)
 
 ### LLR-BCU-LAW-001
 
@@ -4101,149 +4101,245 @@ bcu_unmix shall give, in Q15 and limited as the axes of bcu_mix: z0 = (LEFT + RI
 - Parent HLRs: [HLR-BCU-005](SRS-HLR.md#hlr-bcu-005-servo-mixing)
 - Verified by: [`t_mix`](../../tests/unit/test_bcu.c#L210)
 
-### LLR-BCU-SEN-001
+### LLR-BCU-ROB-001
 
-The gyros are stale when their sample counter has not changed for BCU_STALE_FRAMES frames (BCU_FLT_GYRO_STALE), out of range when a count is at or beyond +-BCU_GYRO_SAT (BCU_FLT_GYRO_RANGE, detail: the axis) and failed when their status word is not 0 (BCU_FLT_GYRO_STATUS). The rates used shall be the gyro counts when none of the three is so, and 0 otherwise.
+bcu_confirm shall count the frames in a row with the condition and the frames in a row without it (each saturating, each cleared by the other), take the condition as present once the first count reaches set and as gone once the second reaches clear, keep its decision in between, and return it.
 
-- Function: [`sensors`](../../apps/backup/bcu.c#L220)
+- Function: [`bcu_confirm`](../../apps/backup/bcu.c#L213)
+- Parent HLRs: [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_glitches`](../../tests/unit/test_bcu.c#L375), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878)
+
+### LLR-BCU-ROB-002
+
+mag shall return the value without its sign.
+
+- Function: [`mag`](../../apps/backup/bcu.c#L241)
+- Parent HLRs: [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_glitches`](../../tests/unit/test_bcu.c#L375)
+
+### LLR-BCU-SEN-003
+
+stale_count shall clear the count when the sample counter differs from the one of the last frame and add one to it otherwise (saturating), and keep the new counter.
+
+- Function: [`stale_count`](../../apps/backup/bcu.c#L253)
 - Parent HLRs: [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors)
 - Verified by: [`t_sensors`](../../tests/unit/test_bcu.c#L268)
+
+### LLR-BCU-SEN-001
+
+The gyros are stale when their sample counter has not changed for BCU_STALE_FRAMES frames (BCU_FLT_GYRO_STALE), out of range when a count is at or beyond +-BCU_GYRO_SAT (BCU_FLT_GYRO_RANGE, detail: the axis) and failed when their status word is not 0 (BCU_FLT_GYRO_STATUS); out of range and status shall be reported after BCU_SEN_BAD_FRAMES frames in a row, and each of the three shall clear after BCU_SEN_OK_FRAMES frames without it (BCU_REPORT).
+
+- Function: [`gyros`](../../apps/backup/bcu.c#L284)
+- Parent HLRs: [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_sensors`](../../tests/unit/test_bcu.c#L268)
+
+### LLR-BCU-SEN-004
+
+The gyro set shall be failed while stale or after BCU_SEN_BAD_FRAMES frames in a row out of range or with a failure status, and usable again only after BCU_SEN_OK_FRAMES frames in a row without any of these; it shall start failed. Each time it becomes failed shall be counted; at BCU_GYRO_TRIPS it shall stay failed until bcu_init (BCU_FLT_GYRO_LATCH, detail: the count).
+
+- Function: [`gyros`](../../apps/backup/bcu.c#L284)
+- Parent HLRs: [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_glitches`](../../tests/unit/test_bcu.c#L375)
+
+### LLR-BCU-SEN-005
+
+The rates used shall be the gyro counts while the set is usable and the sample is in range with a good status, the rates of the last frame while it is usable and the sample is not, and 0 while it is failed.
+
+- Function: [`gyros`](../../apps/backup/bcu.c#L284)
+- Parent HLRs: [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_glitches`](../../tests/unit/test_bcu.c#L375)
 
 ### LLR-BCU-SEN-002
 
-The inceptor sensors are stale when their conversion counter has not changed for BCU_STALE_FRAMES frames (BCU_FLT_INCEPT_STALE). A position is out of range when beyond +-(BCU_INCEPT_FS + BCU_INCEPT_TOL), or for the collective below -BCU_INCEPT_TOL (BCU_FLT_INCEPT_RANGE, detail: the axis). While not stale, each position in range shall be taken, limited to its travel (collective 0 .. BCU_INCEPT_FS, the others +-BCU_INCEPT_FS); a position out of range, and every position while stale, shall keep its last valid value.
+The inceptor sensors are stale when their conversion counter has not changed for BCU_STALE_FRAMES frames (BCU_FLT_INCEPT_STALE). A position is out of range when beyond +-(BCU_INCEPT_FS + BCU_INCEPT_TOL), or for the collective below -BCU_INCEPT_TOL; BCU_FLT_INCEPT_RANGE (detail: the axis) shall be reported after BCU_SEN_BAD_FRAMES frames in a row with a position out of range. Both shall clear after BCU_SEN_OK_FRAMES frames without it. While not stale, each position in range shall be taken (LLR-BCU-SEN-006), limited to its travel (collective 0 .. BCU_INCEPT_FS, the others +-BCU_INCEPT_FS); a position out of range, and every position while stale, shall keep its last valid value.
 
-- Function: [`sensors`](../../apps/backup/bcu.c#L220)
-- Parent HLRs: [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors)
+- Function: [`inceptors`](../../apps/backup/bcu.c#L349)
+- Parent HLRs: [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
 - Verified by: [`t_sensors`](../../tests/unit/test_bcu.c#L268)
+
+### LLR-BCU-SEN-006
+
+A position in range that differs from the position used by more than BCU_INCEPT_JUMP shall be taken only when the sample before it was also held and the two differ by BCU_INCEPT_JUMP or less; otherwise the position used shall stay for this frame and the sample be counted as held. More than BCU_SPIKE_MAX samples held in a window of BCU_SPIKE_WINDOW frames shall report BCU_FLT_INCEPT_SPIKE (detail: the count) until the end of the following window.
+
+- Function: [`inceptors`](../../apps/backup/bcu.c#L349)
+- Parent HLRs: [HLR-BCU-003](SRS-HLR.md#hlr-bcu-003-own-sensors), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_glitches`](../../tests/unit/test_bcu.c#L375)
 
 ### LLR-BCU-LNK-010
 
 mid_pos shall return the middle value of three positions, the mean of two, the position of one, and 0 for none.
 
-- Function: [`mid_pos`](../../apps/backup/bcu.c#L282)
+- Function: [`mid_pos`](../../apps/backup/bcu.c#L402)
 - Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link)
-- Verified by: [`t_link_in`](../../tests/unit/test_bcu.c#L350)
+- Verified by: [`t_link_in`](../../tests/unit/test_bcu.c#L473)
 
 ### LLR-BCU-LNK-011
 
-For each channel, a status frame received since the last frame shall be decoded (LLR-BCU-LNK-007) and, when it passes and names that actuator and channel, its flags and position kept and its age cleared; otherwise the age shall grow by one frame (saturating). A frame that does not pass shall set BCU_FLT_LINK_CRC (detail: actuator x BCU_STS_ID_ACT + channel) for that frame.
+For each channel, a status frame received since the last frame shall be decoded (LLR-BCU-LNK-007) and, when it passes and names that actuator and channel, its flags and position kept and its age cleared; otherwise the age shall grow by one frame (saturating). A frame that does not pass shall not be used; frames refused in BCU_LINK_BAD_FRAMES frames in a row shall report BCU_FLT_LINK_CRC (detail: actuator x BCU_STS_ID_ACT + channel of the last), cleared after BCU_SEN_OK_FRAMES frames without one.
 
-- Function: [`link_in`](../../apps/backup/bcu.c#L325)
-- Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link), [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement)
-- Verified by: [`t_link_in`](../../tests/unit/test_bcu.c#L350)
+- Function: [`link_in`](../../apps/backup/bcu.c#L448)
+- Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link), [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_glitches`](../../tests/unit/test_bcu.c#L375), [`t_link_in`](../../tests/unit/test_bcu.c#L473)
 
 ### LLR-BCU-LNK-012
 
-A channel is heard while its age is below BCU_LINK_TIMEOUT_FRAMES. For each actuator: it is known when a channel is heard, driven by a lane when a heard channel has the flag BCU_STS_F_LANE, in backup when a heard channel has BCU_STS_F_BACKUP, and its position is mid_pos of the heard channels. The numbers of actuators known, driven by a lane and in backup, of channels heard and of channels heard with BCU_STS_F_SWITCH shall be counted. BCU_FLT_LINK_NONE (detail: the actuator) shall be set while an actuator is not known.
+A channel is heard while its age is below BCU_LINK_TIMEOUT_FRAMES. For each actuator: it is known when a channel is heard, driven by a lane when a heard channel has the flag BCU_STS_F_LANE, in backup when a heard channel has BCU_STS_F_BACKUP, and its position is mid_pos of the heard channels. The numbers of actuators known, driven by a lane and in backup, of channels heard and of channels heard with BCU_STS_F_SWITCH shall be counted, and the actuators in backup kept as a bit mask. BCU_FLT_LINK_NONE (detail: the actuator) shall be set while an actuator is not known and clear after BCU_SEN_OK_FRAMES frames with every actuator known.
 
-- Function: [`link_in`](../../apps/backup/bcu.c#L325)
-- Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link), [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement)
-- Verified by: [`t_link_in`](../../tests/unit/test_bcu.c#L350), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
+- Function: [`link_in`](../../apps/backup/bcu.c#L448)
+- Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link), [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_link_in`](../../tests/unit/test_bcu.c#L473), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878)
 
 ### LLR-BCU-LNK-013
 
-While engaged, BCU_FLT_NO_CHANNEL (detail: the actuator) shall be set while an actuator is not in backup.
+BCU_FLT_NO_CHANNEL (detail: the actuator) shall be reported when the unit has been engaged with an actuator not in backup for BCU_LINK_TIMEOUT_FRAMES frames in a row, and clear after BCU_SEN_OK_FRAMES frames without it.
 
-- Function: [`link_in`](../../apps/backup/bcu.c#L325)
-- Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link), [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement)
-- Verified by: [`t_link_in`](../../tests/unit/test_bcu.c#L350)
+- Function: [`link_in`](../../apps/backup/bcu.c#L448)
+- Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link), [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation)
+- Verified by: [`t_link_in`](../../tests/unit/test_bcu.c#L473)
 
 ### LLR-BCU-ENG-001
 
 count shall add one to the counter while the condition is true (saturating) and clear it when it is false.
 
-- Function: [`count`](../../apps/backup/bcu.c#L411)
+- Function: [`count`](../../apps/backup/bcu.c#L536)
 - Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement)
-- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L528)
+
+### LLR-BCU-DIN-001
+
+The weight on wheels used shall take the state of the discrete only after the discrete has read that state for BCU_WOW_FRAMES frames in a row; it shall start on the ground (bcu_init).
+
+- Function: [`wow_debounce`](../../apps/backup/bcu.c#L555)
+- Parent HLRs: [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit)
+- Verified by: [`t_discretes`](../../tests/unit/test_bcu.c#L655)
+
+### LLR-BCU-ENG-008
+
+first_act shall return the lowest actuator whose bit is set, and 0 for none.
+
+- Function: [`first_act`](../../apps/backup/bcu.c#L577)
+- Parent HLRs: [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back)
+- Verified by: [`t_discretes`](../../tests/unit/test_bcu.c#L655)
 
 ### LLR-BCU-ENG-002
 
 Automatic engagement shall be armed, and stay armed, once every actuator has been driven by a lane for BCU_ARM_FRAMES consecutive frames.
 
-- Function: [`engage`](../../apps/backup/bcu.c#L441)
-- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground)
-- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+- Function: [`engage`](../../apps/backup/bcu.c#L621)
+- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L528)
 
 ### LLR-BCU-ENG-003
 
-In standby the unit shall engage when the guarded switch discrete has been closed for BCU_SWITCH_FRAMES frames (BCU_FLT_ENGAGE_PILOT); or when it is armed, its weight-on-wheels discrete is open, every actuator is known and none has been driven by a lane for BCU_ENGAGE_FRAMES frames (BCU_FLT_ENGAGE_AUTO, detail: those frames).
+In standby the unit shall engage when the guarded switch discrete has been closed for BCU_SWITCH_FRAMES frames (BCU_FLT_ENGAGE_PILOT); or when it is armed, its debounced weight on wheels (LLR-BCU-DIN-001) says airborne, every actuator is known and none has been driven by a lane for BCU_ENGAGE_FRAMES frames (BCU_FLT_ENGAGE_AUTO, detail: those frames).
 
-- Function: [`engage`](../../apps/backup/bcu.c#L441)
-- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground)
-- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478)
+- Function: [`engage`](../../apps/backup/bcu.c#L621)
+- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655)
 
 ### LLR-BCU-ENG-004
 
-Engaged, the unit shall stay engaged whatever the lanes do. It shall go back to standby only when its weight-on-wheels discrete is closed, the guarded switch open and the reset discrete closed for BCU_RESET_FRAMES frames; it shall then disarm, report BCU_FLT_RESET for one frame and send the reset flag in its command frames for BCU_RESET_SEND_FRAMES frames.
+Engaged, the unit shall stay engaged whatever the lanes do. It shall go back to standby only when its debounced weight on wheels says on the ground, the guarded switch is open and the reset discrete has been closed for BCU_RESET_FRAMES frames after it was seen open while engaged; it shall then disarm, report BCU_FLT_RESET for one frame and send the reset flag in its command frames for BCU_RESET_SEND_FRAMES frames.
 
-- Function: [`engage`](../../apps/backup/bcu.c#L441)
-- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground)
-- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L478)
+- Function: [`engage`](../../apps/backup/bcu.c#L621)
+- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_engage_pilot_and_reset`](../../tests/unit/test_bcu.c#L602), [`t_discretes`](../../tests/unit/test_bcu.c#L655)
 
 ### LLR-BCU-ENG-005
 
-BCU_FLT_SWITCH shall be set when for BCU_SWITCH_DIS_FRAMES frames the unit's switch discrete is closed and no heard MCE channel reports the switch closed (detail 1), or the discrete is open and a heard channel reports it closed (detail 2), with a channel heard.
+BCU_FLT_SWITCH shall be reported when for BCU_SWITCH_DIS_FRAMES frames in a row the unit's switch discrete is closed and no heard MCE channel reports the switch closed (detail 1), or the discrete is open and a heard channel reports it closed (detail 2), with a channel heard; it shall clear after BCU_SEN_OK_FRAMES frames without it.
 
-- Function: [`engage`](../../apps/backup/bcu.c#L441)
-- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground)
-- Verified by: [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
+- Function: [`engage`](../../apps/backup/bcu.c#L621)
+- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878)
+
+### LLR-BCU-ENG-006
+
+BCU_FLT_RESET_STUCK shall be set while the reset discrete has been closed for BCU_RESET_STUCK_FRAMES frames without a break.
+
+- Function: [`engage`](../../apps/backup/bcu.c#L621)
+- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_discretes`](../../tests/unit/test_bcu.c#L655)
+
+### LLR-BCU-ENG-007
+
+In standby, while no engagement or reset has happened since bcu_init and for at most BCU_RESUME_FRAMES frames after it, the unit shall engage again when every actuator is known and in backup mode and none has been driven by a lane for BCU_ENGAGE_FRAMES frames (BCU_FLT_ENGAGE_RESUME, detail: the frame), and shall set its trims to the measured positions in that frame (LLR-BCU-LAW-005).
+
+- Function: [`engage`](../../apps/backup/bcu.c#L621)
+- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_resume`](../../tests/unit/test_bcu.c#L723)
+
+### LLR-BCU-ENG-009
+
+In standby, once the reset flag is no longer sent, BCU_FLT_HANDBACK (detail: the lowest such actuator) shall be reported when a heard channel has reported backup mode for BCU_HANDBACK_FRAMES frames in a row, and clear after BCU_SEN_OK_FRAMES frames without it.
+
+- Function: [`engage`](../../apps/backup/bcu.c#L621)
+- Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement), [HLR-BCU-008](SRS-HLR.md#hlr-bcu-008-engagement-by-the-guarded-switch), [HLR-BCU-009](SRS-HLR.md#hlr-bcu-009-latch-and-reset-on-the-ground), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-015](SRS-HLR.md#hlr-bcu-015-hand-back-read-back), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_discretes`](../../tests/unit/test_bcu.c#L655)
 
 ### LLR-BCU-LAW-005
 
-In standby, with every actuator known, each trim shall follow the difference between the axis that gives the measured ram positions (bcu_unmix) and the axis of the law (bcu_law): it shall move by 1 / BCU_TRIM_DIV of its error per frame. With an actuator not known, and while engaged, the trims shall stay as they are.
+In standby, with every actuator known, each trim shall follow the difference between the axis that gives the measured ram positions (bcu_unmix) and the axis of the law (bcu_law): it shall move by 1 / BCU_TRIM_DIV of its error per frame. In the frame of an engagement taken back after a restart (LLR-BCU-ENG-007) each trim shall be set to that whole difference. With an actuator not known, and otherwise while engaged, the trims shall stay as they are.
 
-- Function: [`law`](../../apps/backup/bcu.c#L504)
+- Function: [`law`](../../apps/backup/bcu.c#L710)
 - Parent HLRs: [HLR-BCU-004](SRS-HLR.md#hlr-bcu-004-direct-law-with-rate-damping), [HLR-BCU-005](SRS-HLR.md#hlr-bcu-005-servo-mixing), [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step)
-- Verified by: [`t_trim`](../../tests/unit/test_bcu.c#L531)
+- Verified by: [`t_resume`](../../tests/unit/test_bcu.c#L723), [`t_trim`](../../tests/unit/test_bcu.c#L765)
 
 ### LLR-BCU-LAW-006
 
 The axis commands shall be the axes of the law plus their trims, and the servo commands their mix (bcu_mix).
 
-- Function: [`law`](../../apps/backup/bcu.c#L504)
+- Function: [`law`](../../apps/backup/bcu.c#L710)
 - Parent HLRs: [HLR-BCU-004](SRS-HLR.md#hlr-bcu-004-direct-law-with-rate-damping), [HLR-BCU-005](SRS-HLR.md#hlr-bcu-005-servo-mixing), [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step)
-- Verified by: [`t_trim`](../../tests/unit/test_bcu.c#L531)
+- Verified by: [`t_trim`](../../tests/unit/test_bcu.c#L765)
 
 ### LLR-BCU-OUT-001
 
 Every frame the unit shall write one command frame (LLR-BCU-LNK-004) with the next sequence number, the four servo commands, the flag BCU_CMD_F_ENGAGE while engaged and the flag BCU_CMD_F_RESET while the reset is being sent, and count it.
 
-- Function: [`outputs`](../../apps/backup/bcu.c#L534)
+- Function: [`outputs`](../../apps/backup/bcu.c#L745)
 - Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link), [HLR-BCU-012](SRS-HLR.md#hlr-bcu-012-annunciation)
-- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L528)
 
 ### LLR-BCU-OUT-002
 
-The discrete output BCU_DOUT_ENGAGED shall be set while engaged; the discrete output BCU_DOUT_FAULT and the flag BCU_CMD_F_FAULT of the command frame while any fault other than the engagement and reset records is active.
+The discrete output BCU_DOUT_ENGAGED shall be set while engaged; the discrete output BCU_DOUT_FAULT and the flag BCU_CMD_F_FAULT of the command frame while any fault other than the engagement and reset records and BCU_FLT_RESET_STUCK is active.
 
-- Function: [`outputs`](../../apps/backup/bcu.c#L534)
+- Function: [`outputs`](../../apps/backup/bcu.c#L745)
 - Parent HLRs: [HLR-BCU-006](SRS-HLR.md#hlr-bcu-006-backup-link), [HLR-BCU-012](SRS-HLR.md#hlr-bcu-012-annunciation)
-- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L406), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L644)
+- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L528), [`t_discretes`](../../tests/unit/test_bcu.c#L655), [`t_switch_monitor`](../../tests/unit/test_bcu.c#L878)
 
 ### LLR-BCU-INI-001
 
 bcu_init shall clear the unit's data, keep the device registers, start in standby, not armed, with trims of zero (the axes are those of the inceptors alone until the trims have followed), and take the present sample counters of the sensors. A NULL register argument shall leave the unit without registers, so that bcu_step reports it.
 
-- Function: [`bcu_init`](../../apps/backup/bcu.c#L574)
-- Parent HLRs: [HLR-BCU-001](SRS-HLR.md#hlr-bcu-001-independent-software), [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step)
-- Verified by: [`t_trim`](../../tests/unit/test_bcu.c#L531)
+- Function: [`bcu_init`](../../apps/backup/bcu.c#L791)
+- Parent HLRs: [HLR-BCU-001](SRS-HLR.md#hlr-bcu-001-independent-software), [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_trim`](../../tests/unit/test_bcu.c#L765)
+
+### LLR-BCU-INI-002
+
+bcu_init shall start the unit on the ground (weight on wheels), with the gyro set failed until it is confirmed (LLR-BCU-SEN-004), every MCE channel not heard and its present frame counter taken as seen, each present inceptor position in range taken as the position used (the first samples are not held as jumps), and the engagement allowed to be taken back (LLR-BCU-ENG-007).
+
+- Function: [`bcu_init`](../../apps/backup/bcu.c#L791)
+- Parent HLRs: [HLR-BCU-001](SRS-HLR.md#hlr-bcu-001-independent-software), [HLR-BCU-010](SRS-HLR.md#hlr-bcu-010-trim-and-engagement-without-a-step), [HLR-BCU-013](SRS-HLR.md#hlr-bcu-013-discrete-inputs-of-the-unit), [HLR-BCU-014](SRS-HLR.md#hlr-bcu-014-sensor-and-link-confirmation), [HLR-BCU-016](SRS-HLR.md#hlr-bcu-016-engagement-kept-through-a-restart)
+- Verified by: [`t_sensors`](../../tests/unit/test_bcu.c#L268), [`t_resume`](../../tests/unit/test_bcu.c#L723)
 
 ### LLR-BCU-STP-001
 
 bcu_step shall count the frame, toggle the watchdog output, then read the sensors, read the backup link, decide the engagement, compute the law and write the outputs, in this order. Without device registers it shall report BCU_FLT_PARAM and do nothing else; a NULL unit shall do nothing.
 
-- Function: [`bcu_step`](../../apps/backup/bcu.c#L600)
+- Function: [`bcu_step`](../../apps/backup/bcu.c#L833)
 - Parent HLRs: [HLR-BCU-001](SRS-HLR.md#hlr-bcu-001-independent-software), [HLR-BCU-002](SRS-HLR.md#hlr-bcu-002-frame)
-- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L528)
 
 ### LLR-BCU-STP-002
 
 bcu_engaged shall be true while the state is ENGAGED.
 
-- Function: [`bcu_engaged`](../../apps/backup/bcu.c#L623)
+- Function: [`bcu_engaged`](../../apps/backup/bcu.c#L857)
 - Parent HLRs: [HLR-BCU-007](SRS-HLR.md#hlr-bcu-007-automatic-engagement)
-- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L406)
+- Verified by: [`t_engage_auto`](../../tests/unit/test_bcu.c#L528)
 
 ## apps/backup/bcu_faults.h
 
@@ -4253,9 +4349,9 @@ Source: [apps/backup/bcu_faults.h](../../apps/backup/bcu_faults.h)
 
 The BCU_FLT_* codes and BCU_FAULTS shall define every fault of faults/bcu.ini with the code written there, and BCU_FAULTS shall list them in its order with their severity and text. BCU_FAULTS_MAINT shall list the same faults in the same order with their maintenance message.
 
-- Function: [`BCU_FAULTS`](../../apps/backup/bcu_faults.h#L78)
+- Function: [`BCU_FAULTS`](../../apps/backup/bcu_faults.h#L100)
 - Parent HLRs: [HLR-BCU-011](SRS-HLR.md#hlr-bcu-011-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L582)
+- Verified by: [`t_fault_log`](../../tests/unit/test_bcu.c#L816)
 
 ## apps/backup/bcu_link.c
 

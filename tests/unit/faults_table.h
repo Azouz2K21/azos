@@ -41,6 +41,11 @@ static const flt_row_t k_fault_rows[] = {
     { "bcu", "BCU_FLT_RESET", (unsigned long)(BCU_FLT_RESET), 11ul, 0, "Backup disengaged by the reset on the ground", "BCU RESET" },
     { "bcu", "BCU_FLT_PARAM", (unsigned long)(BCU_FLT_PARAM), 12ul, 2, "A service of the backup control unit was called with a NULL argument", "BCU PARAM" },
     { "bcu", "BCU_FLT_SWITCH", (unsigned long)(BCU_FLT_SWITCH), 13ul, 2, "Guarded switch: the unit and the MCE channels read it differently for 200 ms", "BCU SWITCH DISAGREE" },
+    { "bcu", "BCU_FLT_RESET_STUCK", (unsigned long)(BCU_FLT_RESET_STUCK), 14ul, 1, "BACKUP RESET discrete closed for 5 s without a break", "BCU RESET STUCK" },
+    { "bcu", "BCU_FLT_GYRO_LATCH", (unsigned long)(BCU_FLT_GYRO_LATCH), 15ul, 2, "Backup rate gyros failed three times: not used until the unit is powered again", "BCU GYRO LATCHED" },
+    { "bcu", "BCU_FLT_INCEPT_SPIKE", (unsigned long)(BCU_FLT_INCEPT_SPIKE), 16ul, 2, "Backup inceptor sensors: more than 8 samples held in 1 s", "BCU INCEPTOR SPIKE" },
+    { "bcu", "BCU_FLT_HANDBACK", (unsigned long)(BCU_FLT_HANDBACK), 17ul, 2, "Backup in standby and an MCE channel still in backup mode", "BCU HANDBACK" },
+    { "bcu", "BCU_FLT_ENGAGE_RESUME", (unsigned long)(BCU_FLT_ENGAGE_RESUME), 18ul, 3, "Backup engaged again after a restart: every actuator was in backup mode", "BCU ENGAGE RESUME" },
     { "fcs", "FLT_PBIT_CPU", (unsigned long)(FLT_PBIT_CPU), 1ul, 2, "PBIT: processor test failed", "PBIT CPU" },
     { "fcs", "FLT_PBIT_RAM", (unsigned long)(FLT_PBIT_RAM), 2ul, 2, "PBIT: RAM test failed", "PBIT RAM" },
     { "fcs", "FLT_PBIT_ROM", (unsigned long)(FLT_PBIT_ROM), 3ul, 2, "PBIT: program CRC wrong", "PBIT ROM CRC" },
@@ -437,6 +442,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 406u
+#define FAULT_ROWS 411u
 
 #endif /* FAULTS_TABLE_H */
