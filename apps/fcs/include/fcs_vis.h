@@ -31,6 +31,7 @@ typedef enum {
     FVS_FLT_FULL,         /**< A kept obstacle did not fit in the obstacle map: the flight management holds. detail: obstacles left out. */
     FVS_FLT_LIDAR,        /**< LIDAR FAIL (latched): no valid voted report of a new picture with the lidar bit for FVS_FAIL_MS once one was seen or the unit has talked for FVS_START_MS. detail: status bits of the last voted report. */
     FVS_FLT_NOREP,        /**< No report voted for FVS_FAIL_MS once the unit has talked (latched as VISION FAIL is): it is silent or every report is refused. LIDAR FAIL is not shown with it. detail: reason of the refusal held on this lane's link (fcs_vis_refuse_t), 0 when silent. */
+    FVS_FLT_RESTART,      /**< The unit started again: this lane's link took up a new sequence of message counters (held FVS_HOLD_MS). detail: how many since the lane started (saturates). */
     FVS_FLT_COUNT
 } fcs_vis_flt_t;
 
@@ -156,6 +157,10 @@ typedef struct {
     azos_u16 own_age;           /**< Steps since it was accepted (saturates). */
     azos_u16 ref_hold;          /**< Steps the report-refused fault stays (FVS_HOLD_MS after the last refusal). */
     azos_u8 ref;                /**< Why the last report was refused (fcs_vis_refuse_t or vis_icd_result_t). */
+    azos_u8 rs_n;               /**< Good reports in a row, behind the last accepted counter, each counter 1 above the one before (saturates): a new sequence taking shape. */
+    azos_u32 rs_last;           /**< Message counter of the last of them. */
+    azos_u8 rs_seen;            /**< New sequences taken up since start (saturates). */
+    azos_u16 rs_hold;           /**< Steps the restart fault stays. */
     /* Exchange */
     fcs_vis_msg_t sent;         /**< This lane's message of the last step, as sent. */
     azos_u32 tx_seq;            /**< Its sequence number. */

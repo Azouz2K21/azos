@@ -454,7 +454,7 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
  * @llr LLR-FCS-HLT-205 vis_faults shall set or clear each fault of the vision use (FLT_VIS_*) from
  *      the matching bit of the vision fault word in the FCS status, with its detail (word_fault).
  * @trace HLR-FCS-300, HLR-FCS-301, HLR-FCS-302, HLR-FCS-304, HLR-FCS-307, HLR-FCS-308, HLR-FCS-361,
- *        HLR-FCS-363
+ *        HLR-FCS-363, HLR-FCS-364
  */
 static void vis_faults(fcs_p2_t *p2, const fcs_vis_faults_t *m)
 {
@@ -463,6 +463,7 @@ static void vis_faults(fcs_p2_t *p2, const fcs_vis_faults_t *m)
     word_fault(p2, FLT_VIS_FAIL, d[FVS_FLT_FAIL], (a & (1u << FVS_FLT_FAIL)) != 0u);
     word_fault(p2, FLT_VIS_LIDAR, d[FVS_FLT_LIDAR], (a & (1u << FVS_FLT_LIDAR)) != 0u);
     word_fault(p2, FLT_VIS_NO_REPORT, d[FVS_FLT_NOREP], (a & (1u << FVS_FLT_NOREP)) != 0u);
+    word_fault(p2, FLT_VIS_RESTART, d[FVS_FLT_RESTART], (a & (1u << FVS_FLT_RESTART)) != 0u);
     word_fault(p2, FLT_VIS_LINK, d[FVS_FLT_LINK], (a & (1u << FVS_FLT_LINK)) != 0u);
     word_fault(p2, FLT_VIS_REPORT, d[FVS_FLT_REPORT], (a & (1u << FVS_FLT_REPORT)) != 0u);
     word_fault(p2, FLT_VIS_VOTE, d[FVS_FLT_VOTE], (a & (1u << FVS_FLT_VOTE)) != 0u);

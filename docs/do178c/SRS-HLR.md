@@ -4431,6 +4431,25 @@ design and the safety argument are in docs/design/sensed-obstacles.md.
 - **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
 - **DAL:** B
 
+### HLR-FCS-364 A vision computer that starts again
+
+- **Requirement:** A lane that has accepted no report for 0.5 s (FVS_LINK_MS: the link silent or
+  every report refused) shall take up a new sequence of message counters when 3 reports in a row
+  (FVS_RESYNC_N) pass their checks with counters rising by exactly 1, whatever the last counter
+  it accepted, and record FLT_VIS_RESTART. The lanes shall then take the unit's obstacle
+  identities as new ones: no picture counted before the restart shall count toward believing an
+  obstacle, and none of its identities shall be matched to a kept obstacle by its number. The
+  kept sensed obstacles shall stay, and a report after the restart shall grow the kept obstacle
+  it meets by position (HLR-FCS-303).
+- **Rationale:** A unit that starts again (a watchdog reset, a power interruption) counts its
+  reports from 1; the lanes refused every one as "counter not ahead" until the count passed the
+  old one, so they were blind for as long as the unit had been up before. Silence alone is not
+  the gate: a reset can be back within 0.5 s. One report played again or repeated never makes a
+  rising run, so the protection against stale data stays (HLR-FCS-300). The unit numbers its
+  obstacles anew after a start: an old number would lend its confirmation to another obstacle.
+- **Allocation:** FCS P0 (fcs_vis.c), P2 (fcs_health.c)
+- **DAL:** B
+
 ## 25 Lane monitors (command/monitor pairs)
 
 Each lane has a monitor (`apps/monitor`): a separate small computer with its own software that

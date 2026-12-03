@@ -220,6 +220,7 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_VIS_AHEAD", (unsigned long)(FLT_VIS_AHEAD), 285ul, 2, "A sensed obstacle is ahead within 15 s on the ground track, or the FMS is avoiding one (and for 3 s after)", "OBSTACLE AHEAD" },
     { "fcs", "FLT_VIS_FULL", (unsigned long)(FLT_VIS_FULL), 286ul, 2, "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a hover", "VISION MAP FULL" },
     { "fcs", "FLT_VIS_LIDAR", (unsigned long)(FLT_VIS_LIDAR), 390ul, 2, "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one has been seen or 10 s after the unit's first report: the obstacle lidar is lost, failed, switched off or sees too short in the weather", "LIDAR FAIL" },
+    { "fcs", "FLT_VIS_RESTART", (unsigned long)(FLT_VIS_RESTART), 392ul, 1, "The vision computer started again: after no accepted report for 0.5 s this lane's link carried 3 good reports in a row with message counters rising by 1 behind the last one accepted, and the lane took up the new sequence (held 2 s)", "VISION RESTART" },
     { "fcs", "FLT_VIS_NO_REPORT", (unsigned long)(FLT_VIS_NO_REPORT), 391ul, 1, "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come: the unit is silent or every report is refused (layout version, CRC, length); held as VISION FAIL is", "VISION NO REPORT" },
     { "hal_bus", "BP_FLT_NULL_ENG_MON", (unsigned long)(BP_FLT_NULL_ENG_MON), 1ul, 1, "engine_mon_read called with a NULL output", "engine mon NULL" },
     { "hal_bus", "BP_FLT_NULL_DRIVETRAIN", (unsigned long)(BP_FLT_NULL_DRIVETRAIN), 2ul, 1, "drivetrain_read called with a NULL output", "drive train NULL" },
@@ -453,6 +454,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 422u
+#define FAULT_ROWS 423u
 
 #endif /* FAULTS_TABLE_H */

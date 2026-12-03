@@ -956,6 +956,169 @@ static void t_fvs_fail(void)
     UT_EQ(g_v.flt.active, 0u);
 }
 
+/* ---- A unit that starts again --------------------------------------------------------------- */
+
+/** A report with this message counter and these status bits, a new picture dt_ms after the last,
+    with the obstacles added by add (NULL: none): sent, received by the HAL. */
+static void frame_at(uint32_t count, uint8_t status, uint32_t dt_ms, void (*add)(void))
+{
+    rep_begin(status, dt_ms);
+    if (add != NULL) add();
+    g_count = count - 1u;
+    rep_send();
+}
+
+/** After the restart: another obstacle under the old number 4, 600 m east; the kept one, 300 m
+    east, under the new number 7. */
+static void add_after(void)
+{
+    rep_box(4u, 0.0f, 600.0f, 10.0f, 10.0f, 0.0f, 150.0f, 0u);
+    rep_box(7u, 0.0f, 300.0f, 10.0f, 10.0f, 0.0f, 150.0f, 0u);
+}
+
+/**
+ * @verifies HLR-FCS-364 HLR-FCS-300 HLR-FCS-303 LLR-FCS-FVS-006 LLR-FCS-FVS-049 LLR-FCS-FVS-050
+ * A unit up for 5 million reports (35 h) with an obstacle kept under its number 4 goes silent for
+ * 2 s and starts again, counting from 1: its first two reports are refused (counter not ahead),
+ * the third is accepted and FLT_VIS_RESTART recorded; the valid report is used at the next step.
+ * It numbers another obstacle 4 and the kept one 7: the old number confirms nothing (the new 4 is
+ * kept only at its fourth picture, as a second obstacle) and the kept obstacle stays as it was,
+ * the new 7 growing it by position. A unit back 0.2 s after its last report, a report every step:
+ * accepted FVS_LINK_MS after the last accepted one and not sooner. A run broken by a missing
+ * counter starts again. A frozen unit (one report again and again), one old report played again
+ * and again, and two old reports in turn: never accepted, VISION FAIL comes.
+ */
+static void t_fvs_restart(void)
+{
+    const uint8_t both = (uint8_t)(HAL_VIS_ST_VALID | HAL_VIS_ST_CAM_L | HAL_VIS_ST_CAM_R | HAL_VIS_ST_ALIGN | HAL_VIS_ST_LIDAR);
+    fcs_vis_box_t box0;
+    uint32_t crc, last;
+    int k, at;
+    reset();
+    steps(2);
+    g_count = 5000000u;
+    confirm(4u, 0.0f, 300.0f, 10.0f, 10.0f, 150.0f);
+    UT_EQ(g_v.set.n, 1u);
+    UT_EQ(trk(4u)->box, 1u);
+    box0 = g_v.set.box[0];
+    crc = g_v.set.crc;
+    last = g_v.own.count;
+    UT_ASSERT(last > 5000000u);
+    steps(80);
+    UT_ASSERT(flt(FVS_FLT_FAIL) && flt(FVS_FLT_LINK));
+    /* it starts again: counter, frame counter and clock from 0 */
+    g_pic = 0u;
+    g_t_ms = 0u;
+    for (k = 1; k <= 2; k++) {
+        frame_at((uint32_t)k, both, 100u, add_after);
+        steps(4);
+        UT_EQ(g_v.flt.detail[FVS_FLT_REPORT], FVS_REF_COUNTER);
+        UT_EQ(g_v.own.count, last);
+        UT_ASSERT(!flt(FVS_FLT_RESTART));
+        UT_EQ(trk(4u)->box, 1u);
+    }
+    frame_at(3u, both, 100u, add_after);
+    step();
+    UT_EQ(g_v.own.count, 3u);
+    UT_ASSERT(flt(FVS_FLT_RESTART));
+    UT_EQ(g_v.flt.detail[FVS_FLT_RESTART], 1u);
+    step(); /* voted: used, as a new session */
+    UT_EQ(g_v.invalid, 0u);
+    UT_EQ(trk(4u)->box, 0u); /* the old number confirms nothing */
+    UT_EQ(trk(4u)->hits, 1u);
+    UT_EQ(trk(7u)->hits, 1u);
+    UT_EQ(g_v.set.n, 1u);
+    UT_EQ(g_v.set.crc, crc);
+    steps(2);
+    for (k = 4; k <= 5; k++) {
+        frame_at((uint32_t)k, both, 100u, add_after);
+        steps(4);
+        UT_EQ(g_v.own.count, (uint32_t)k);
+        UT_EQ(g_v.set.n, 1u);
+    }
+    frame_at(6u, both, 100u, add_after); /* the fourth picture since the restart */
+    steps(4);
+    UT_EQ(g_v.set.n, 2u);
+    UT_EQ(trk(4u)->box, 2u);
+    UT_EQ(trk(7u)->box, 1u); /* the kept obstacle, by position */
+    UT_ASSERT(memcmp(&g_v.set.box[0].pos, &box0.pos, sizeof(box0.pos)) == 0);
+    UT_NEAR(g_v.set.box[0].half_len, box0.half_len, 1e-6);
+    UT_NEAR(g_v.set.box[0].half_wid, box0.half_wid, 1e-6);
+    /* the restart fault is held FVS_HOLD_MS from the take-up, then ends */
+    UT_ASSERT(flt(FVS_FLT_RESTART));
+    for (k = 7; k < 7 + (int)(FVS_HOLD_MS / 100u); k++) {
+        frame_at((uint32_t)k, both, 100u, add_after);
+        steps(4);
+    }
+    UT_ASSERT(!flt(FVS_FLT_RESTART));
+    /* back 0.2 s after its last report, a report every step: taken up FVS_LINK_MS after the last
+       accepted one, not sooner */
+    reset();
+    steps(2);
+    g_count = 70000u;
+    for (k = 0; k < 8; k++) status_pic(both);
+    last = g_v.own.count;
+    UT_EQ(g_v.own_age, 3u); /* accepted at the first of its four steps */
+    steps(5); /* 0.2 s after the last accepted report */
+    at = -1;
+    for (k = 1; k <= 30 && at < 0; k++) {
+        frame_at((uint32_t)k, both, 25u, NULL);
+        step();
+        if (g_v.own.count != last) at = k;
+    }
+    printf("    back 0.2 s after its last report: taken up %d steps after it (%u ms), at its report %u\n", 8 + at,
+           (unsigned)((8 + at) * 25), (unsigned)g_v.own.count);
+    UT_EQ(8 + at, (int)FMS_STEPS(FVS_LINK_MS) + 1); /* the first step that finds the own report FVS_LINK_MS old */
+    UT_EQ(g_v.own.count, (uint32_t)at);
+    UT_EQ(g_v.flt.detail[FVS_FLT_RESTART], 1u);
+    /* a run broken by a missing counter starts again: 1, 2, 4, 5, 6 is taken up at 6 */
+    reset();
+    steps(2);
+    g_count = 70000u;
+    for (k = 0; k < 8; k++) status_pic(both);
+    last = g_v.own.count;
+    steps(40);
+    {
+        static const uint32_t seq[] = { 1u, 2u, 4u, 5u, 6u };
+        for (k = 0; k < (int)UT_COUNT(seq); k++) {
+            UT_EQ(g_v.own.count, last);
+            frame_at(seq[k], both, 25u, NULL);
+            step();
+        }
+        UT_EQ(g_v.own.count, 6u);
+    }
+    /* a frozen unit: its last report again and again for 5 s */
+    reset();
+    steps(2);
+    g_count = 70000u;
+    for (k = 0; k < 8; k++) status_pic(both);
+    last = g_v.own.count;
+    for (k = 0; k < 200; k++) {
+        g_frames++;
+        step();
+        UT_EQ(g_v.own.count, last);
+        UT_EQ(g_v.flt.detail[FVS_FLT_REPORT], FVS_REF_COUNTER);
+    }
+    UT_ASSERT(flt(FVS_FLT_FAIL));
+    UT_ASSERT(!flt(FVS_FLT_RESTART));
+    UT_EQ(g_v.rs_n, 1u);
+    /* one old report played again and again, then two old reports in turn */
+    for (k = 0; k < 200; k++) {
+        frame_at(1000u, both, 25u, NULL);
+        step();
+        UT_EQ(g_v.own.count, last);
+    }
+    for (k = 0; k < 200; k++) {
+        frame_at(1000u + (uint32_t)(k % 2), both, 25u, NULL);
+        step();
+        UT_EQ(g_v.own.count, last);
+        UT_ASSERT(g_v.rs_n <= 2u);
+    }
+    UT_ASSERT(flt(FVS_FLT_FAIL));
+    UT_ASSERT(!flt(FVS_FLT_RESTART));
+    UT_EQ(g_v.rs_seen, 0u);
+}
+
 /* ---- LIDAR FAIL ------------------------------------------------------------------------------- */
 
 /* @verifies HLR-FCS-361 HLR-FCS-362 LLR-FCS-FVS-047 LLR-FCS-FVS-035 */
@@ -1312,6 +1475,7 @@ void suite_fcs_vis(void)
         { "sensed obstacles: a first sighting much nearer than expected", t_fvs_close },
         { "sensed obstacles: full set, forgotten far behind", t_fvs_full_far },
         { "sensed obstacles: VISION FAIL keeps what is kept", t_fvs_fail },
+        { "sensed obstacles: a unit that starts again", t_fvs_restart },
         { "sensed obstacles: LIDAR FAIL", t_fvs_lidar_fail },
         { "sensed obstacles: OBSTACLE AHEAD", t_fvs_ahead },
         { "sensed obstacles: a detection toggling at the thresholds", t_fvs_toggle },

@@ -1038,6 +1038,7 @@ static const prm_row_t k_param_rows[] = {
     { "FVS_CONFIRM_MS", (double)(FVS_CONFIRM_MS), 300.0, 0.0, 5000.0, 0 },
     { "FVS_CONFIRM_N", (double)(FVS_CONFIRM_N), 3.0, 1.0, 255.0, 0 },
     { "FVS_DROP_MS", (double)(FVS_DROP_MS), 1000.0, 100.0, 10000.0, 0 },
+    { "FVS_RESYNC_N", (double)(FVS_RESYNC_N), 3.0, 2.0, 20.0, 0 },
     { "FVS_HOLD_MS", (double)(FVS_HOLD_MS), 2000.0, 0.0, 60000.0, 0 },
     { "FVS_PLACE_MAX_M", (double)(FVS_PLACE_MAX_M), 700.0, 100.0, 5000.0, 1 },
     { "FVS_HALF_MIN_M", (double)(FVS_HALF_MIN_M), 0.5, 0.0, 10.0, 1 },
@@ -4378,6 +4379,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4288u
+#define PRM_ROWS 4289u
 
 #endif /* PARAMS_TABLE_H */

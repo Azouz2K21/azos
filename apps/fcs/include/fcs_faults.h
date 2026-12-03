@@ -355,6 +355,13 @@ typedef enum {
      */
     FLT_VIS_LIDAR = 390,
     /**
+     * The vision computer started again: after no accepted report for 0.5 s this lane's link
+     * carried 3 good reports in a row with message counters rising by 1 behind the last one
+     * accepted, and the lane took up the new sequence (held 2 s). Detail: new sequences taken up
+     * since the lane started (at most 255).
+     */
+    FLT_VIS_RESTART = 392,
+    /**
      * No report of the vision computer agreed by the lanes for 1 s, once a frame of it has come:
      * the unit is silent or every report is refused (layout version, CRC, length); held as VISION
      * FAIL is. Detail: reason of the last refusal on this lane's link while one is held (as
@@ -642,6 +649,10 @@ typedef azos_u16 fcs_fault_code_t;
       "No valid sensed-obstacle report with the lidar agreed by the lanes for 1 s, once one "      \
       "has been seen or 10 s after the unit's first report: the obstacle lidar is lost, "          \
       "failed, switched off or sees too short in the weather")                                     \
+    X(FLT_VIS_RESTART, 392u, AZOS_SEV_ADVISORY,                                                    \
+      "The vision computer started again: after no accepted report for 0.5 s this lane's link "    \
+      "carried 3 good reports in a row with message counters rising by 1 behind the last one "     \
+      "accepted, and the lane took up the new sequence (held 2 s)")                                \
     X(FLT_VIS_NO_REPORT, 391u, AZOS_SEV_ADVISORY,                                                  \
       "No report of the vision computer agreed by the lanes for 1 s, once a frame of it has "      \
       "come: the unit is silent or every report is refused (layout version, CRC, length); held "   \
@@ -826,6 +837,7 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_AHEAD, 285u, "OBSTACLE AHEAD")                                                       \
     X(FLT_VIS_FULL, 286u, "VISION MAP FULL")                                                       \
     X(FLT_VIS_LIDAR, 390u, "LIDAR FAIL")                                                           \
+    X(FLT_VIS_RESTART, 392u, "VISION RESTART")                                                     \
     X(FLT_VIS_NO_REPORT, 391u, "VISION NO REPORT")
 
 #endif /* FCS_FAULTS_H */
