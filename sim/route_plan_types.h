@@ -92,6 +92,11 @@ typedef struct {
     double msa_max;        /**< The highest minimum of the route, m above mean sea level. */
     plan_profile_t climb;  /**< Climb-out from the departure. */
     plan_profile_t descent;/**< Descent and approach to the landing point. */
+    bool ga_done;          /**< The go-around terrain minimum was found: the grids hold its area. */
+    double ga_msa;         /**< Go-around terrain minimum, m above mean sea level (sent as the landing
+                                point's minimum safe altitude, HLR-FCS-343). */
+    double ga_terrain;     /**< Highest terrain under the racetracks, m above mean sea level. */
+    double ga_half_m;      /**< Half width of the area checked either side of the final, m. */
     double climb_grad;     /**< Climb gradient planned on the first leg, m/m: the FMS's climb rate over
                                 its climb speed (the leg's speed when that is lower). */
     double mass_kg;        /**< Mass the performance was computed at, kg. */

@@ -298,6 +298,20 @@ their cue.
 A unit that never talks (not fitted) gives no caution. VISION FAIL keeps everything kept and
 every uploaded obstacle; the advice says that obstacles not on the map are no longer looked for.
 
+**Once per obstacle (HLR-FCS-345).** OBSTACLE AHEAD comes on for an obstacle the crew has not
+been told of: each kept obstacle carries a mark, set while the caution is on for it (it is ahead,
+or it is the one the flight management avoids: the first the path crosses, `sen_box`). The mark
+stays with the obstacle as its box grows, also into a new box for the same identity, and moves
+with it when another is forgotten; a new obstacle starts without it, and one forgotten (2 km
+away) and seen again is new. So a box that grows across the new path and the plan round it
+again do not bring the caution back; a second obstacle does, even while the first is still in
+view. More obstacles left out of the map than when the caution was last on bring it back too.
+Once on, the caution stays on for any obstacle ahead, avoided or left out, and ends 3 s after
+none is, as before. The CAS off-delay of HLR-FCS-336 (1 s) does not hide a repeat: the latch
+keeps the caution off for at least 2 s, so any repeat comes at least 1 s after the caution has
+left the list and is a new caution with its voice (section 9 measured one 11.7 s after the
+first).
+
 ### 7.1 Debounce of the alerts and the stale-data timeouts (HLR-FCS-311)
 
 A caution that comes on is heard: the aural sequencer sounds a caution's voice message once each
@@ -455,10 +469,10 @@ Linux the same but where noted):
 
 | Mission | OBSTACLE AHEAD | VISION FAIL | Voice messages | Planner jobs |
 |---|---|---|---|---|
-| Hidden block, clear noon | 1 (Linux 2: 63.9 s, 75.6 s) | 0 | 1 (Linux 2) | 4 (Linux 5) |
+| Hidden block, clear noon | 1 (Linux 2: 63.9 s, 75.6 s, before HLR-FCS-345) | 0 | 1 (Linux 2) | 4 (Linux 5) |
 | Hidden block, rain | 1 | 0 | 1 | 5 (Linux 3) |
 | Hidden block, dusk | 1 | 0 | 1 | 3 (Linux 5) |
-| Hidden wall with a gap | 1 (Linux 2) | 0 | 1 (Linux 2) | 5 (Linux 4) |
+| Hidden wall with a gap | 1 (Linux 2, before HLR-FCS-345) | 0 | 1 (Linux 2) | 5 (Linux 4) |
 | Block appearing 250 m ahead | 1 | 0 | 1 | 2 |
 | Camera failure | 1 | 1 | 2 | 4 |
 | Brief false obstacle; rain descent | 0 | 0 | 0 | 0 |
@@ -470,8 +484,19 @@ Linux the same but where noted):
 A real obstacle's box grows as more of it is seen (the clear-noon block: 13 versions of the kept
 set in 9 s), and the flight management plans again only when a grown box crosses the path: 2 to
 5 jobs, none of them for a box that came and went. The second OBSTACLE AHEAD of the clear-noon
-and wall missions on Linux is such a plan: the caution had ended, the box grew across the new
-path and the flight management planned again; the caution came again.
+and wall missions on Linux was such a plan: the caution had ended, the box grew across the new
+path and the flight management planned again; the caution came again, 11.7 s after the first.
+The crew alert off-delay of HLR-FCS-336 (1 s, pull request #98) could not have hidden it: the
+latch keeps the caution off for at least 2 s, so a repeat comes after the caution has left the
+list (unit test "OBSTACLE AHEAD" checks the two times). Measured again on Linux (gcc 13) at
+4223b90 (just before #98) and 887e02f (with it), counting the latch's own edges as well as the
+caution's: both missions come on once in both, the latch itself once (clear noon on at 63.9 s,
+off at 75.8 s; the wall 61.2 s to 77.9 s), so the later code no longer meets the repeat in these
+missions, and the off-delay is not why. HLR-FCS-345 removes it where it is met: the caution is
+tied to the obstacle (section 7), so the plan round a grown box no longer brings it back; the
+unit test "OBSTACLE AHEAD" plays the sequence (the same obstacle ahead and avoided again after
+the caution ended, then grown: no caution; a second obstacle: the caution). With it, both
+missions on Linux and every mission on Windows still come on once.
 
 **The lanes' code on the evaluation's reports** (`vis_eval` section 5: the evaluation of
 [vision.md](vision.md) section 9 with `fcs_vis.c` run on every report as one lane alone would,
@@ -533,12 +558,14 @@ position and size errors; false detections per flight hour; processing time) are
 - **The proximity hover is the crew's to end** (section 6), also for a sensed box the unit no
   longer reports: releasing it would need the unit to report places seen free, which the report
   does not carry.
-- **A caution can come again for the same obstacle** when its condition comes back after the
-  minimum off-time: OBSTACLE AHEAD for a plan round a grown box (section 9). A condition that
-  comes and goes inside a minimum off-time is not announced at all (a plan done in one step just
-  after the caution ended; a link that fails for 1 to 2 s just after VISION FAIL ended). Tying
-  the caution to the obstacle (announce each kept obstacle once) would remove the first and is
-  not done.
+- **OBSTACLE AHEAD is once per obstacle** (section 7). What it does not tie to an obstacle: an
+  obstacle forgotten and seen again is new; the obstacle the flight management avoids is taken
+  from its map, made from the kept set of the last version it read, so while a plan runs a set
+  that has since dropped an obstacle (2 km away, or the farthest when full) can name another for
+  a few steps; an obstacle beyond the map's room counts as not told. A condition that comes and
+  goes inside a minimum off-time is still not announced at all (a plan done in one step just
+  after the caution ended; a link that fails for 1 to 2 s just after VISION FAIL ended), and
+  VISION FAIL can come again for the same unit after its minimum off-time.
 - **Darkness.** From about 19:36 in the simulator's light the pictures fail the unit's check and
   VISION FAIL comes on; there is no night capability (no infrared camera).
 - **Late obstacles at speed.** The hold alone cannot stop within the stopping distance (360 m at

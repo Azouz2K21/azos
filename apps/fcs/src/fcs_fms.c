@@ -28,6 +28,7 @@
 #include "fcs_fms.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
+#include "fcs_util_params.h"
 
 /** Leg geometry of one step. */
 typedef struct {
@@ -315,7 +316,10 @@ void fcs_fms_route_local(const hal_route_t *g, fcs_route_t *r, fcs_frame_t *uf)
  *      the minimum safe altitude its leg declares in m above mean sea level, marked present when
  *      one is declared and the waypoint is not the landing point; no leg beyond the route shall
  *      have one.
- * @trace HLR-FCS-256, HLR-FCS-257
+ * @llr LLR-FCS-FMS-286 fcs_fms_route_msa shall keep the minimum safe altitude the landing point
+ *      declares, in m above mean sea level, as the go-around terrain minimum, marked present when
+ *      declared; and make the right the preferred side of a go-around (no route names one).
+ * @trace HLR-FCS-256, HLR-FCS-257, HLR-FCS-343
  */
 void fcs_fms_route_msa(fcs_fms_t *f)
 {
@@ -326,6 +330,14 @@ void fcs_fms_route_msa(fcs_fms_t *f)
         f->msa_ok[k] = (k < n) && (w->msa_cm != HAL_ROUTE_MSA_NONE) && (w->type != (azos_u8)HAL_WPT_LAND);
         f->msa[k] = f->msa_ok[k] ? ((azos_f32)w->msa_cm * FMS_CM) : 0.0f;
     }
+    f->ga_tmin_ok = false;
+    f->ga_tmin = 0.0f;
+    if (n > 0u) {
+        const hal_wpt_t *l = &f->up.wpt[n - 1u];
+        f->ga_tmin_ok = (l->msa_cm != HAL_ROUTE_MSA_NONE) && (l->type == (azos_u8)HAL_WPT_LAND);
+        f->ga_tmin = f->ga_tmin_ok ? ((azos_f32)l->msa_cm * FMS_CM) : 0.0f;
+    }
+    f->ga_pref = 1.0f; /* the hook for a side the route would name */
     f->msa_timer = 0u;
 }
 
@@ -337,7 +349,7 @@ void fcs_fms_route_msa(fcs_fms_t *f)
  *      on the Earth between the WGS-84 positions of the points, geo_dist), the path distance
  *      from each point to the last and the missed-approach altitude (last point plus FMS_MA_HGT),
  *      make point 0 active, mark the flight frame to be set again and clear the turn, hover,
- *      re-entry fix, re-entry, go-around hover and gate states.
+ *      re-entry fix, re-entry, go-around hover, go-around segment and gate states.
  * @trace HLR-FCS-121, HLR-FCS-124, HLR-FCS-146, HLR-FCS-251
  */
 void fcs_fms_path_geometry(fcs_fms_t *f)
@@ -363,6 +375,7 @@ void fcs_fms_path_geometry(fcs_fms_t *f)
     f->fix = false;
     f->reentry = false;
     f->ga_hold = false;
+    f->ga_seg = (azos_u8)FMS_GA_SEG_NONE;
     f->gates = false;
     f->steep = false;
     f->timer = 0u;
@@ -761,14 +774,105 @@ static azos_f32 tod_dist(const fcs_fms_t *f, const fms_geo_t *g, azos_f32 level)
 }
 
 /**
+ * @brief Whether the go-around ends in a hover at the climb-out's end.
+ *
+ * @llr LLR-FCS-FMS-292 ga_stops shall return true after more than FMS_GA_MAX go-arounds and when
+ *      the go-around planned is straight ahead (FMS_GA_STRAIGHT).
+ * @trace HLR-FCS-129, HLR-FCS-342
+ */
+static azos_bool ga_stops(const fcs_fms_t *f)
+{
+    return (f->ga > FMS_GA_MAX) || (f->ga_way == (azos_u8)FMS_GA_STRAIGHT);
+}
+
+/**
+ * @brief The racetrack of the go-around in the flight frame.
+ *
+ * @llr LLR-FCS-FMS-287 ga_lf shall give the planned go-around racetrack (fcs_fms_ga_geo) in the
+ *      flight frame: from the climb-out start there, the last path point, the final track of the
+ *      go-around, and the planned climb-out length, side, fix and radius.
+ * @trace HLR-FCS-340
+ */
+static void ga_lf(const fcs_fms_t *f, fcs_ga_geo_t *r)
+{
+    fcs_pt_t a;
+    fcs_pt_t l;
+    fcs_pt_t u;
+    a.n = f->ga_an;
+    a.e = f->ga_ae;
+    l.n = f->pt[f->np - 1u].n;
+    l.e = f->pt[f->np - 1u].e;
+    u.n = f->fin_un;
+    u.e = f->fin_ue;
+    fcs_fms_ga_geo(a, l, u, f->ga_len, f->ga_dir, f->ga_fix, f->ga_r, r);
+}
+
+/**
+ * @brief Where a half circle of the go-around starts and its centre.
+ *
+ * @llr LLR-FCS-FMS-288 ga_arc shall give, for the segment flown, the centre and the start of its
+ *      half circle: c1 and b for the first, c2 and the start of the second otherwise.
+ * @trace HLR-FCS-340
+ */
+static void ga_arc(const fcs_fms_t *f, const fcs_ga_geo_t *r, fcs_pt_t *c, fcs_pt_t *s0)
+{
+    azos_bool first = f->ga_seg == (azos_u8)FMS_GA_SEG_TURN1;
+    *c = first ? r->c1 : r->c2;
+    *s0 = first ? r->b : r->f2;
+}
+
+/**
+ * @brief Distance left on the go-around's way to the re-entry fix.
+ *
+ * @llr LLR-FCS-FMS-289 ga_rest shall return, while flying a go-around's segments, the distance
+ *      left on the segment flown (the distance to go on a straight one, the angle left of a half
+ *      circle times its radius) plus the later segments' lengths up to the re-entry fix (half
+ *      circles pi r, the outbound leg its length); 0 otherwise.
+ * @trace HLR-FCS-131, HLR-FCS-340
+ */
+static azos_f32 ga_rest(const fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 togo)
+{
+    azos_f32 d = 0.0f;
+    if ((f->ga_seg != (azos_u8)FMS_GA_SEG_NONE) && (f->np > 0u)) {
+        fcs_ga_geo_t r;
+        azos_f32 half;
+        azos_f32 out;
+        azos_f32 left = (togo > 0.0f) ? togo : 0.0f;
+        ga_lf(f, &r);
+        half = FCS_PI * r.r;
+        out = (r.out_len > 0.0f) ? r.out_len : 0.0f;
+        if ((f->ga_seg == (azos_u8)FMS_GA_SEG_TURN1) || (f->ga_seg == (azos_u8)FMS_GA_SEG_TURN2)) {
+            fcs_pt_t c;
+            fcs_pt_t s0;
+            fcs_pt_t p;
+            p.n = in->pos_n;
+            p.e = in->pos_e;
+            ga_arc(f, &r, &c, &s0);
+            left = fcs_clamp(FCS_PI - fcs_fms_ga_covered(c, s0, r.dir, p), 0.0f, FCS_PI) * r.r;
+        }
+        if (f->ga_seg == (azos_u8)FMS_GA_SEG_CLIMB) {
+            d = left + half + out + half;
+        } else if (f->ga_seg == (azos_u8)FMS_GA_SEG_TURN1) {
+            d = left + out + half;
+        } else if (f->ga_seg == (azos_u8)FMS_GA_SEG_OUT) {
+            d = left + half;
+        } else {
+            d = left;
+        }
+    }
+    return d;
+}
+
+/**
  * @brief Geometry of the active leg.
  *
- * @llr LLR-FCS-FMS-019 geometry shall take the leg from the leg start to the re-entry fix while
- *      flying to it and to the active waypoint otherwise, and compute its unit vector (toward the
+ * @llr LLR-FCS-FMS-019 geometry shall take the leg from the leg start to the end of the go-around
+ *      segment flown (fcs_fms_t::fix) while flying one and to the active waypoint otherwise, and
+ *      compute its unit vector (toward the
  *      leg end from the aircraft when shorter than FMS_EPS_D), length, the aircraft's along- and
  *      cross-track distances, the distance left along the leg, the straight distance to its end,
- *      the route distance to the landing point (FMS_FIX_DIST beyond the fix while flying to it)
- *      and the ground speed, total and along the leg.
+ *      the route distance to the landing point (the go-around's way left, ga_rest, plus the
+ *      distance of its re-entry fix while flying it) and the ground speed, total and along the leg.
  * @trace HLR-FCS-124, HLR-FCS-125
  */
 static void geometry(const fcs_fms_t *f, const fcs_fms_in_t *in, fms_geo_t *g)
@@ -794,7 +898,7 @@ static void geometry(const fcs_fms_t *f, const fcs_fms_in_t *in, fms_geo_t *g)
     g->togo = g->len - g->along;
     g->d_wpt = hyp(g->bn - in->pos_n, g->be - in->pos_e);
     if (f->fix) {
-        g->d_land = ((g->togo > 0.0f) ? g->togo : 0.0f) + FMS_FIX_DIST;
+        g->d_land = ga_rest(f, in, g->togo) + f->ga_fix;
     } else {
         g->d_land = ((g->togo > 0.0f) ? g->togo : 0.0f) + f->rem[f->to];
     }
@@ -891,13 +995,58 @@ static void sequencing(fcs_fms_t *f, const fms_geo_t *g)
 }
 
 /**
+ * @brief Fly a segment of the go-around.
+ *
+ * @llr LLR-FCS-FMS-290 ga_seg_start shall make the given segment the one flown, its start (in the
+ *      flight frame and WGS-84) the start of the active leg and its end the end of the leg
+ *      (fcs_fms_t::fix).
+ * @trace HLR-FCS-340
+ */
+static void ga_seg_start(fcs_fms_t *f, azos_u8 seg, fcs_pt_t from, fcs_pt_t to)
+{
+    f->ga_seg = seg;
+    f->from_n = from.n;
+    f->from_e = from.e;
+    f->from_g = fcs_frame_geo(&f->lf, from.n, from.e);
+    f->fix = true;
+    f->fix_n = to.n;
+    f->fix_e = to.e;
+}
+
+/**
+ * @brief Plan the go-around and start flying it.
+ *
+ * @llr LLR-FCS-FMS-291 ga_begin shall make the landing point the active path point, plan the
+ *      go-around (fcs_fms_ga_plan), keep its climb-out start as a WGS-84 position and in the flight
+ *      frame and, when the climb-out is blocked, hover (ga_hold); otherwise fly the climb-out
+ *      (ga_seg_start) from its start to its end.
+ * @trace HLR-FCS-129, HLR-FCS-340, HLR-FCS-341, HLR-FCS-342
+ */
+static void ga_begin(fcs_fms_t *f, const fcs_fms_in_t *in)
+{
+    f->to = (azos_u8)(f->np - 1u);
+    f->turn = false;
+    f->fix = false;
+    f->ga_seg = (azos_u8)FMS_GA_SEG_NONE;
+    fcs_fms_ga_plan(f, in);
+    f->ga_ag = fcs_frame_geo(&f->uf, f->ga_ua.n, f->ga_ua.e);
+    fcs_frame_point(&f->lf, f->ga_ag, &f->ga_an, &f->ga_ae);
+    if (f->ga_way == (azos_u8)FMS_GA_BLOCKED) {
+        f->ga_hold = true;
+    } else {
+        fcs_ga_geo_t r;
+        ga_lf(f, &r);
+        ga_seg_start(f, (azos_u8)FMS_GA_SEG_CLIMB, r.a, r.b);
+    }
+}
+
+/**
  * @brief Start a go-around.
  *
  * @llr LLR-FCS-FMS-024 A go-around shall count itself, enter GO_AROUND, keep the final track for
- *      the climb-out, and clear the turn, re-entry and gate states; when the climb-out or the
- *      way back to the approach is blocked by an obstacle (fcs_fms_ga_clear) it shall instead
- *      hover, climbing to the missed-approach altitude.
- * @trace HLR-FCS-129, HLR-FCS-149
+ *      the climb-out, clear the turn, re-entry and gate states, and plan and start the go-around
+ *      (ga_begin).
+ * @trace HLR-FCS-129, HLR-FCS-149, HLR-FCS-340
  */
 static void go_around(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
 {
@@ -910,9 +1059,7 @@ static void go_around(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
     f->reentry = false;
     f->gates = false;
     f->gate_timer = 0u;
-    if (!fcs_fms_ga_clear(f, in, g->un, g->ue)) {
-        f->ga_hold = true;
-    }
+    ga_begin(f, in);
 }
 
 /**
@@ -1014,8 +1161,10 @@ static azos_f32 speed_grant(fcs_fms_t *f, const fcs_fms_in_t *in, azos_f32 spd)
 /**
  * @brief Speed target.
  *
- * @llr LLR-FCS-FMS-027 The speed target shall be FMS_FIX_SPD to the re-entry fix, FMS_MA_SPD on
- *      the climb-out and 0 at a hover point; otherwise the active leg's speed limited by
+ * @llr LLR-FCS-FMS-027 The speed target shall be, in GO_AROUND, FMS_MA_SPD on the climb-out
+ *      (limited by fcs_fms_stop_speed of the distance left when the go-around stops at its end,
+ *      ga_stops) and FMS_FIX_SPD on the rest of the way to the re-entry fix; 0 at a hover point;
+ *      otherwise the active leg's speed limited by
  *      fcs_fms_app_speed of the distance to the landing point and, on the leg to a hover point,
  *      by fcs_fms_stop_speed of the distance left. With one engine inoperative it shall not
  *      exceed FMS_V_OEI.
@@ -1030,7 +1179,12 @@ static azos_f32 speed_target(const fcs_fms_t *f, const fcs_fms_in_t *in, const f
 {
     azos_f32 spd;
     if (f->phase == (azos_u8)FMS_GO_AROUND) {
-        spd = f->fix ? FMS_FIX_SPD : FMS_MA_SPD;
+        azos_bool climb = f->ga_seg == (azos_u8)FMS_GA_SEG_CLIMB;
+        spd = (climb || (f->ga_seg == (azos_u8)FMS_GA_SEG_NONE)) ? FMS_MA_SPD : FMS_FIX_SPD;
+        if (climb && ga_stops(f)) {
+            azos_f32 st = fcs_fms_stop_speed((g->togo > 0.0f) ? g->togo : 0.0f);
+            spd = (st < spd) ? st : spd;
+        }
     } else if (f->dwell) {
         spd = 0.0f;
     } else {
@@ -1114,10 +1268,69 @@ static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t
 }
 
 /**
+ * @brief L1 reference point on the go-around's segments.
+ *
+ * @llr LLR-FCS-FMS-295 On a straight segment of a go-around the reference point shall be on its
+ *      line (fcs_fms_ref_line); when that point is beyond the segment's end and a half circle
+ *      follows it, it shall be moved onto the half circle, the same length round from its start
+ *      (at most FMS_ARC_AHEAD_MAX). On a half circle the reference point shall be on its circle
+ *      (fcs_fms_ref_arc); when that point is beyond the end (pi round), it shall be moved onto the
+ *      line that follows (the outbound leg, or the final track from the re-entry fix), the same
+ *      length along it from the end. It shall also give the distance of the aircraft from the
+ *      segment flown (from the line, or from the circle).
+ * @trace HLR-FCS-125, HLR-FCS-340
+ */
+static azos_f32 ga_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 l1, azos_f32 *rn,
+                       azos_f32 *re)
+{
+    fcs_ga_geo_t r;
+    azos_f32 dev;
+    ga_lf(f, &r);
+    if ((f->ga_seg == (azos_u8)FMS_GA_SEG_CLIMB) || (f->ga_seg == (azos_u8)FMS_GA_SEG_OUT)) {
+        azos_f32 s;
+        fcs_fms_ref_line(f->from_n, f->from_e, g->un, g->ue, in->pos_n, in->pos_e, l1, rn, re);
+        s = ((*rn - f->from_n) * g->un) + ((*re - f->from_e) * g->ue);
+        dev = fcs_absf(g->cross);
+        if ((s > g->len) && !((f->ga_seg == (azos_u8)FMS_GA_SEG_CLIMB) && ga_stops(f))) {
+            azos_bool first = f->ga_seg == (azos_u8)FMS_GA_SEG_CLIMB;
+            fcs_pt_t c = first ? r.c1 : r.c2;
+            fcs_pt_t s0 = first ? r.b : r.f2;
+            azos_f32 th = atan2f(s0.e - c.e, s0.n - c.n) + (r.dir * fcs_clamp((s - g->len) / r.r, 0.0f, FMS_ARC_AHEAD_MAX));
+            *rn = c.n + (r.r * cosf(th));
+            *re = c.e + (r.r * sinf(th));
+        }
+    } else {
+        fcs_pt_t c;
+        fcs_pt_t s0;
+        fcs_pt_t p;
+        azos_f32 cov;
+        azos_f32 ahead = fcs_clamp(l1 / r.r, 0.0f, FMS_ARC_AHEAD_MAX);
+        p.n = in->pos_n;
+        p.e = in->pos_e;
+        ga_arc(f, &r, &c, &s0);
+        cov = fcs_fms_ga_covered(c, s0, r.dir, p);
+        dev = fcs_absf(fcs_pt_dist(p, c) - r.r);
+        if ((cov + ahead) > FCS_PI) {
+            /* beyond the half circle: on the line after it */
+            azos_bool first = f->ga_seg == (azos_u8)FMS_GA_SEG_TURN1;
+            fcs_pt_t e = first ? r.b2 : r.fx;
+            azos_f32 k = first ? -1.0f : 1.0f;
+            azos_f32 ex = ((cov + ahead) - FCS_PI) * r.r;
+            *rn = e.n + (k * r.u.n * ex);
+            *re = e.e + (k * r.u.e * ex);
+        } else {
+            fcs_fms_ref_arc(c.n, c.e, r.r, r.dir, in->pos_n, in->pos_e, l1, rn, re);
+        }
+    }
+    return dev;
+}
+
+/**
  * @brief Lateral commands.
  *
  * @llr LLR-FCS-FMS-028 In forward flight the FMS shall command the bank atan(a / g) of the L1
- *      acceleration toward the reference point of path_ref (+-FMS_PHI_TURN, a reversal turn at the
+ *      acceleration toward the reference point of path_ref, or of ga_ref while flying a
+ *      go-around's segments (+-FMS_PHI_TURN, a reversal turn at the
  *      planning bank, when the point is behind), with L1 = max(FMS_L1_MIN, FMS_L1_PER_V x ground speed), limited to
  *      +-FMS_PHI_MAX and to FMS_PHI_RATE, and the speed target as forward speed.
  * @llr LLR-FCS-FMS-029 At low speed the FMS shall command the ground velocity along the leg at
@@ -1126,7 +1339,8 @@ static void path_ref(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t
  *      to FMS_VXT_MAX), with the heading along the leg; the velocity and the heading shall be
  *      given along true north and east at the aircraft (fcs_fix_true of the flight frame).
  * @llr LLR-FCS-FMS-030 A bank command at its limit for FMS_LIM_MS within FMS_LIM_XT of the path
- *      (the leg line, or the turn arc while turning) shall report the bank guidance limit.
+ *      (the leg line, the turn arc while turning, or the go-around segment flown, ga_ref) shall
+ *      report the bank guidance limit.
  * @trace HLR-FCS-125, HLR-FCS-132
  */
 static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_f32 spd)
@@ -1139,12 +1353,16 @@ static void lateral(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, az
         azos_f32 re;
         azos_f32 phi;
         azos_f32 dev;
-        path_ref(f, in, g, l1, &rn, &re);
+        if ((f->phase == (azos_u8)FMS_GO_AROUND) && (f->ga_seg != (azos_u8)FMS_GA_SEG_NONE)) {
+            dev = ga_ref(f, in, g, l1, &rn, &re);
+        } else {
+            path_ref(f, in, g, l1, &rn, &re);
+            dev = f->turn ? fcs_absf(hyp(in->pos_n - f->tc_n, in->pos_e - f->tc_e) - f->t_r) : fcs_absf(g->cross);
+        }
         phi = atanf(fcs_fms_l1_accel(in->vn, in->ve, rn - in->pos_n, re - in->pos_e) / FCS_G);
         if ((((rn - in->pos_n) * in->vn) + ((re - in->pos_e) * in->ve)) < 0.0f) {
             phi = (phi < 0.0f) ? -FMS_PHI_TURN : FMS_PHI_TURN;
         }
-        dev = f->turn ? fcs_absf(hyp(in->pos_n - f->tc_n, in->pos_e - f->tc_e) - f->t_r) : fcs_absf(g->cross);
         f->lim_timer = (azos_u16)(((fcs_absf(phi) >= FMS_PHI_MAX) && (dev < FMS_LIM_XT)) ? ((azos_u32)f->lim_timer + 1u)
                                                                                        : 0u);
         phi = fcs_clamp(phi, -FMS_PHI_MAX, FMS_PHI_MAX);
@@ -1224,7 +1442,7 @@ static azos_f32 msa_floor(const fcs_fms_t *f, const fms_geo_t *g, azos_f32 ahead
  *      shall be kept as the top of a descent ramp; on the new leg the altitude target shall not
  *      be below that altitude less FMS_TAN_DESC times the distance flown on the leg, until the
  *      leg's own vertical path (with its minimum safe altitude) is at or above the ramp.
- * @llr LLR-FCS-FMS-031 The altitude target shall be the missed-approach altitude in GO_AROUND,
+ * @llr LLR-FCS-FMS-031 The altitude target shall be the go-around's altitude (fcs_fms_t::ga_alt) in GO_AROUND,
  *      the hover height above the landing point in LANDING and path_alt otherwise, and never
  *      below FMS_FLOOR_HGT above the ground under the aircraft (when the height is valid).
  * @llr LLR-FCS-FMS-032 The vertical-speed command shall be the rate of change of the altitude
@@ -1249,7 +1467,7 @@ static azos_f32 vertical(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *
     azos_f32 climb;
     azos_f32 desc = f->steep ? PLN_STEEP_VS : FMS_DESC_MAX;
     if (f->phase == (azos_u8)FMS_GO_AROUND) {
-        h = f->ma_alt;
+        h = (f->ga_alt > f->ma_alt) ? f->ga_alt : f->ma_alt;
         h2 = h;
     } else if (f->phase == (azos_u8)FMS_LANDING) {
         h = f->alt_msl[f->np - 1u] + FMS_HOVER_HGT;
@@ -1327,36 +1545,100 @@ static void en_route_phase(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t
 /**
  * @brief Go-around climb-out and return to the approach.
  *
- * @llr LLR-FCS-FMS-034 In GO_AROUND, within FMS_MA_CAPTURE of the missed-approach altitude, the
- *      FMS shall fly direct from the present position to the re-entry fix FMS_FIX_DIST before the
- *      landing point on the final track; after more than FMS_GA_MAX go-arounds it shall instead
- *      hover there (go-around limit reported).
- * @llr LLR-FCS-FMS-035 Passing the re-entry fix, the FMS shall start the final leg at the fix,
- *      at the missed-approach level, and clear the unstable-approach fault.
- * @trace HLR-FCS-129, HLR-FCS-132
+ * @llr LLR-FCS-FMS-296 In GO_AROUND, while a segment is flown, its start and end shall be taken
+ *      each step from the racetrack in the flight frame (ga_lf, ga_seg_start) and the leg's
+ *      geometry computed again.
+ * @llr LLR-FCS-FMS-034 In GO_AROUND, without a segment flown and not hovering (after an
+ *      equalisation or a new path), the FMS shall plan and start the go-around again from the
+ *      present position (ga_begin), without counting it; the final track shall be that of the
+ *      last go-around, or the last path leg's when none was kept.
+ * @llr LLR-FCS-FMS-035 At the climb-out's end (no distance to go) the FMS shall fly the first half
+ *      circle (from its start b to its end); when the go-around stops there (ga_stops) it shall
+ *      instead hover (ga_hold), as it shall at the missed-approach altitude less FMS_MA_CAPTURE
+ *      after more than FMS_GA_MAX go-arounds (go-around limit reported).
+ * @llr LLR-FCS-FMS-293 Round a half circle by pi (fcs_fms_ga_covered of the present position) the
+ *      FMS shall fly the next segment: the outbound leg after the first, from its start to the
+ *      start of the second half circle; the second half circle at the outbound leg's end (no
+ *      distance to go).
+ * @llr LLR-FCS-FMS-294 Round the second half circle by pi, the FMS shall start the final leg at
+ *      the re-entry fix, at the missed-approach level (CRUISE, re-entry), end the go-around's
+ *      segments and clear the unstable-approach fault and the reports of the go-around flown
+ *      (FMS_FLT_GA_OTHER, FMS_FLT_GA_NO_TERRAIN).
+ * @trace HLR-FCS-129, HLR-FCS-132, HLR-FCS-340, HLR-FCS-342
  */
-static void missed_approach(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g)
+static void missed_approach(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *given)
 {
-    const fcs_plan_pt_t *land = &f->pt[f->np - 1u];
-    if (!f->fix && !f->ga_hold && (in->alt >= (f->ma_alt - FMS_MA_CAPTURE))) {
-        if (f->ga > FMS_GA_MAX) {
-            f->ga_hold = true;
+    fcs_ga_geo_t r;
+    fcs_pt_t p;
+    fms_geo_t lg = *given;
+    const fms_geo_t *g = &lg;
+    p.n = in->pos_n;
+    p.e = in->pos_e;
+    if (f->ga_seg != (azos_u8)FMS_GA_SEG_NONE) {
+        /* the segment's ends from the racetrack, in the flight frame of this step */
+        ga_lf(f, &r);
+        if (f->ga_seg == (azos_u8)FMS_GA_SEG_CLIMB) {
+            ga_seg_start(f, f->ga_seg, r.a, r.b);
+        } else if (f->ga_seg == (azos_u8)FMS_GA_SEG_TURN1) {
+            ga_seg_start(f, f->ga_seg, r.b, r.b2);
+        } else if (f->ga_seg == (azos_u8)FMS_GA_SEG_OUT) {
+            ga_seg_start(f, f->ga_seg, r.b2, r.f2);
         } else {
-            f->fix = true;
-            f->fix_n = land->n - (f->fin_un * FMS_FIX_DIST);
-            f->fix_e = land->e - (f->fin_ue * FMS_FIX_DIST);
-            fcs_fms_from_here(f, in);
+            ga_seg_start(f, f->ga_seg, r.f2, r.fx);
         }
-    } else if (f->fix && (g->togo <= 0.0f)) {
-        f->from_n = f->fix_n;
-        f->from_e = f->fix_e;
-        f->from_g = fcs_frame_geo(&f->lf, f->fix_n, f->fix_e);
-        f->fix = false;
-        f->reentry = true;
-        f->phase = (azos_u8)FMS_CRUISE;
-        fms_fault(f, FMS_FLT_UNSTABLE, 0u, false);
+        geometry(f, in, &lg);
+    }
+    if ((f->ga_seg == (azos_u8)FMS_GA_SEG_NONE) && !f->ga_hold) {
+        if (hyp(f->fin_un, f->fin_ue) < UTL_HALF) {
+            /* no go-around kept here: the final track of the path */
+            azos_u8 lst = (azos_u8)(f->np - 1u);
+            azos_f32 dn = f->pt[lst].n - ((lst > 0u) ? f->pt[lst - 1u].n : in->pos_n);
+            azos_f32 de = f->pt[lst].e - ((lst > 0u) ? f->pt[lst - 1u].e : in->pos_e);
+            azos_f32 l = hyp(dn, de);
+            f->fin_un = (l > FMS_EPS_D) ? (dn / l) : 1.0f;
+            f->fin_ue = (l > FMS_EPS_D) ? (de / l) : 0.0f;
+        }
+        ga_begin(f, in);
+    } else if (f->ga_seg == (azos_u8)FMS_GA_SEG_CLIMB) {
+        azos_bool cap = (f->ga > FMS_GA_MAX) && (in->alt >= (f->ma_alt - FMS_MA_CAPTURE));
+        if ((g->togo <= 0.0f) || cap) {
+            if (ga_stops(f)) {
+                f->ga_hold = true;
+                f->ga_seg = (azos_u8)FMS_GA_SEG_NONE;
+                f->fix = false;
+            } else {
+                ga_lf(f, &r);
+                ga_seg_start(f, (azos_u8)FMS_GA_SEG_TURN1, r.b, r.b2);
+            }
+        }
+    } else if (f->ga_seg == (azos_u8)FMS_GA_SEG_OUT) {
+        if (g->togo <= 0.0f) {
+            ga_lf(f, &r);
+            ga_seg_start(f, (azos_u8)FMS_GA_SEG_TURN2, r.f2, r.fx);
+        }
+    } else if (f->ga_seg != (azos_u8)FMS_GA_SEG_NONE) {
+        fcs_pt_t c;
+        fcs_pt_t s0;
+        ga_lf(f, &r);
+        ga_arc(f, &r, &c, &s0);
+        if (fcs_fms_ga_covered(c, s0, r.dir, p) >= FCS_PI) {
+            if (f->ga_seg == (azos_u8)FMS_GA_SEG_TURN1) {
+                ga_seg_start(f, (azos_u8)FMS_GA_SEG_OUT, r.b2, r.f2);
+            } else {
+                f->from_n = r.fx.n;
+                f->from_e = r.fx.e;
+                f->from_g = fcs_frame_geo(&f->lf, r.fx.n, r.fx.e);
+                f->fix = false;
+                f->ga_seg = (azos_u8)FMS_GA_SEG_NONE;
+                f->reentry = true;
+                f->phase = (azos_u8)FMS_CRUISE;
+                fms_fault(f, FMS_FLT_UNSTABLE, 0u, false);
+                fms_fault(f, FMS_FLT_GA_OTHER, 0u, false);
+                fms_fault(f, FMS_FLT_GA_NO_TERRAIN, 0u, false);
+            }
+        }
     } else {
-        /* climbing out or flying to the fix */
+        /* hovering in the go-around */
     }
     fms_fault(f, FMS_FLT_GA_LIMIT, f->ga, f->ga > FMS_GA_MAX);
 }
@@ -1472,6 +1754,7 @@ static void mission(fcs_fms_t *f, const fcs_fms_in_t *in, fcs_fms_out_t *out, fm
             }
         }
         if (f->phase == (azos_u8)FMS_GO_AROUND) {
+            geometry(f, in, g); /* a go-around begun this step flies its climb-out */
             spd = speed_grant(f, in, speed_target(f, in, g));
             h_ref = vertical(f, in, g, level);
         }
@@ -1579,7 +1862,9 @@ static void upload(fcs_fms_t *f, const fcs_fms_in_t *in)
 /**
  * @brief Time estimate to touchdown.
  *
- * @llr LLR-FCS-FMS-045 The time estimate shall be the distance left on the active leg over the
+ * @llr LLR-FCS-FMS-045 The time estimate shall be the distance left on the active leg (on a
+ *      go-around's way, the way left to the re-entry fix, ga_rest, and then the fix's distance over
+ *      FMS_V_APP) over the
  *      ground speed when above FMS_ETA_FRAC of the leg speed and the leg speed otherwise (at
  *      least FMS_ETA_V_MIN) plus each later
  *      leg's length over its speed (limited to FMS_V_OEI with one engine inoperative) plus
@@ -1591,14 +1876,14 @@ static azos_f32 eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t 
     azos_f32 v = f->pt[f->to].spd;
     azos_f32 t;
     azos_u8 k;
-    azos_f32 togo = f->fix ? g->d_wpt : ((g->togo > 0.0f) ? g->togo : 0.0f);
+    azos_f32 togo = f->fix ? (g->d_land - f->ga_fix) : ((g->togo > 0.0f) ? g->togo : 0.0f);
     if (f->started && (g->gs > (FMS_ETA_FRAC * v))) {
         v = g->gs;
     }
     v = (v > FMS_ETA_V_MIN) ? v : FMS_ETA_V_MIN;
     t = togo / v;
     if (f->fix) {
-        t += FMS_FIX_DIST / FMS_V_APP;
+        t += f->ga_fix / FMS_V_APP;
     }
     for (k = (azos_u8)(f->to + 1u); k < f->np; k++) {
         azos_f32 s = f->pt[k].spd;
@@ -1620,8 +1905,11 @@ static azos_f32 eta(const fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t 
  *      turning), the altitude target and its deviation, the speed target, the distance to the
  *      active waypoint, the desired track (a true bearing at the aircraft) and the distance to
  *      the top of descent, the minimum safe altitude of the active leg, the minimum that applies
- *      now and whether the aircraft is reported below it, then the path (fcs_fms_path_tlm).
- * @trace HLR-FCS-131, HLR-FCS-146, HLR-FCS-257
+ *      now and whether the aircraft is reported below it, in GO_AROUND the go-around's side, its
+ *      nearer fix, its straight climb and its terrain not checked (FMS_F2_GA_*), then the path
+ *      (fcs_fms_path_tlm). On a half circle of a go-around the cross-track error and the desired
+ *      track shall be those of its circle.
+ * @trace HLR-FCS-131, HLR-FCS-146, HLR-FCS-257, HLR-FCS-342, HLR-FCS-343
  */
 static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, azos_bool engaged)
 {
@@ -1674,6 +1962,20 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
         if (f->fuel_low) {
             f2 = (azos_u8)(f2 | FMS_F2_FUEL_LOW);
         }
+        if (f->phase == (azos_u8)FMS_GO_AROUND) {
+            if (f->ga_dir < 0.0f) {
+                f2 = (azos_u8)(f2 | FMS_F2_GA_LEFT);
+            }
+            if ((f->ga_way == (azos_u8)FMS_GA_RIGHT_NEAR) || (f->ga_way == (azos_u8)FMS_GA_LEFT_NEAR)) {
+                f2 = (azos_u8)(f2 | FMS_F2_GA_NEAR);
+            }
+            if (f->ga_way == (azos_u8)FMS_GA_STRAIGHT) {
+                f2 = (azos_u8)(f2 | FMS_F2_GA_STRAIGHT);
+            }
+            if (!f->ga_tmin_ok) {
+                f2 = (azos_u8)(f2 | FMS_F2_GA_NO_TERR);
+            }
+        }
         t->flags2 = f2;
         t->msa = m;
         t->min_alt = f->min_alt;
@@ -1687,9 +1989,18 @@ static void telemetry(fcs_fms_t *f, const fcs_fms_in_t *in, const fms_geo_t *g, 
         azos_f32 ce = g->ue;
         azos_f32 tn;
         azos_f32 te;
-        t->dtg = f->fix ? (g->d_wpt + FMS_FIX_DIST) : g->d_land;
+        t->dtg = g->d_land;
         t->eta = eta(f, in, g);
-        if (f->turn) {
+        if ((f->ga_seg == (azos_u8)FMS_GA_SEG_TURN1) || (f->ga_seg == (azos_u8)FMS_GA_SEG_TURN2)) {
+            fcs_ga_geo_t r;
+            fcs_pt_t c;
+            fcs_pt_t s0;
+            ga_lf(f, &r);
+            ga_arc(f, &r, &c, &s0);
+            t->xte = r.dir * (r.r - hyp(in->pos_n - c.n, in->pos_e - c.e));
+            cn = r.dir * (c.e - in->pos_e);
+            ce = r.dir * (in->pos_n - c.n);
+        } else if (f->turn) {
             t->xte = f->t_dir * (f->t_r - hyp(in->pos_n - f->tc_n, in->pos_e - f->tc_e));
             cn = f->t_dir * (f->tc_e - in->pos_e);
             ce = f->t_dir * (in->pos_n - f->tc_n);
@@ -1766,7 +2077,7 @@ static azos_bool peers_agree(const fcs_fms_in_t *in, azos_u8 n)
  *
  * @llr LLR-FCS-FMS-066 adopt shall make the other lanes' active path point (limited to the last
  *      point of the path) and mission phase this lane's, start the leg at the point before it
- *      (keeping the start of a leg to point 0), end any turn, dwell or
+ *      (keeping the start of a leg to point 0), end any turn, dwell, go-around segment or
  *      re-entry fix in progress, mark the mission started unless the phase is PREFLIGHT or
  *      LANDED, and count one equalisation.
  * @trace HLR-FCS-212
@@ -1791,6 +2102,7 @@ static void adopt(fcs_fms_t *f, azos_u8 leg, azos_u8 phase)
     f->turn = false;
     f->dwell = false;
     f->fix = false;
+    f->ga_seg = (azos_u8)FMS_GA_SEG_NONE;
     f->timer = 0u;
     if (f->eq_count < AZOS_U16_MAX) {
         f->eq_count++;
@@ -1965,7 +2277,8 @@ void fcs_fms_from_here(fcs_fms_t *f, const fcs_fms_in_t *in)
  *      the coordinates of the frame of the route's reference point there (fcs_frame_align), and
  *      give in it every path point and the start of the active leg from their WGS-84 positions;
  *      the centre of a turn being flown and a re-entry fix being flown to shall be kept in place
- *      (their positions taken in the frame before, given in the frame after).
+ *      (their positions taken in the frame before, given in the frame after), and the start of a
+ *      go-around's climb-out being flown given from its WGS-84 position.
  * @trace HLR-FCS-251
  */
 static void reframe(fcs_fms_t *f, hal_geo_t ref)
@@ -1992,6 +2305,9 @@ static void reframe(fcs_fms_t *f, hal_geo_t ref)
     }
     if (had && f->fix) {
         fcs_frame_point(&f->lf, fx, &f->fix_n, &f->fix_e);
+    }
+    if (f->ga_seg != (azos_u8)FMS_GA_SEG_NONE) {
+        fcs_frame_point(&f->lf, f->ga_ag, &f->ga_an, &f->ga_ae);
     }
 }
 
@@ -2153,12 +2469,17 @@ void fcs_fms_step(fcs_fms_t *f, const fcs_fms_in_t *given, fcs_fms_out_t *out)
             f->fix = false;
             f->reentry = false;
             f->ga_hold = false;
+            f->ga_seg = (azos_u8)FMS_GA_SEG_NONE;
+            f->ga_way = (azos_u8)FMS_GA_NONE;
             f->gates = false;
             f->gate_timer = 0u;
             f->lim_timer = 0u;
             f->phi_prev = 0.0f;
             f->flt.active = f->flt.active & ~(((azos_u32)1u << FMS_FLT_UNSTABLE) |
-                                              ((azos_u32)1u << FMS_FLT_GA_LIMIT));
+                                              ((azos_u32)1u << FMS_FLT_GA_LIMIT) |
+                                              ((azos_u32)1u << FMS_FLT_GA_STRAIGHT) |
+                                              ((azos_u32)1u << FMS_FLT_GA_OTHER) |
+                                              ((azos_u32)1u << FMS_FLT_GA_NO_TERRAIN));
             f->phase = (azos_u8)(in->on_ground ? FMS_TAKEOFF : FMS_CLIMB);
             fcs_fms_path_engage(f, in, true);
         } else if (engaged && !f->was_engaged) {

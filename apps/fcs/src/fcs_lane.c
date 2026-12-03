@@ -345,6 +345,7 @@ static const fcs_cas_def_t k_cas[CAS_COUNT] = {
     { "DEST FUEL LOW", CAS_CAUTION },
     { "OBSTACLE AHEAD", CAS_CAUTION },    { "VISION FAIL", CAS_CAUTION },
     { "MON TRIP", CAS_CAUTION },          { "MON FAIL", CAS_CAUTION },
+    { "FMS GA STRAIGHT", CAS_CAUTION },
     { "HEIGHT INVALID", CAS_CAUTION }
 };
 

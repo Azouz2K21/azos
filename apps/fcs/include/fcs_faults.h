@@ -347,6 +347,25 @@ typedef enum {
      * Detail: sensed obstacles left out.
      */
     FLT_VIS_FULL = 286,
+    /* The go-around flown as a checked racetrack (fcs_fms_path.c fcs_fms_ga_plan); detail: the
+       obstacle of the FMS map or the way flown */
+    /**
+     * No go-around racetrack is clear of the obstacles or the terrain: the FMS climbs straight
+     * ahead to a safe altitude and hovers there. Detail: first obstacle in the way of a racetrack
+     * (255: the terrain).
+     */
+    FLT_FMS_GA_STRAIGHT = 380,
+    /**
+     * The first go-around racetrack (to the right, the re-entry fix 3 km out) is not clear: another
+     * is flown. Detail: way flown (2 left, 3 right with the nearer fix, 4 left with the nearer
+     * fix).
+     */
+    FLT_FMS_GA_OTHER = 381,
+    /**
+     * Go-around flown without a terrain check: the route declares no go-around terrain minimum
+     * (manual route, or terrain check off). Detail: none.
+     */
+    FLT_FMS_GA_NO_TERRAIN = 382,
     /**
      * Height above ground declared invalid: no radar altimeter tracks and the height without the
      * radar does not confirm them out of range. Detail: 1: no height without the radar (no flight
@@ -637,6 +656,15 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_FULL, 286u, AZOS_SEV_CAUTION,                                                        \
       "A sensed obstacle kept by the lanes did not fit in the obstacle map: the FMS holds a "      \
       "hover")                                                                                     \
+    X(FLT_FMS_GA_STRAIGHT, 380u, AZOS_SEV_CAUTION,                                                 \
+      "No go-around racetrack is clear of the obstacles or the terrain: the FMS climbs "           \
+      "straight ahead to a safe altitude and hovers there")                                        \
+    X(FLT_FMS_GA_OTHER, 381u, AZOS_SEV_ADVISORY,                                                   \
+      "The first go-around racetrack (to the right, the re-entry fix 3 km out) is not clear: "     \
+      "another is flown")                                                                          \
+    X(FLT_FMS_GA_NO_TERRAIN, 382u, AZOS_SEV_ADVISORY,                                              \
+      "Go-around flown without a terrain check: the route declares no go-around terrain "          \
+      "minimum (manual route, or terrain check off)")                                              \
     X(FLT_HGT_INVALID, 385u, AZOS_SEV_CAUTION,                                                     \
       "Height above ground declared invalid: no radar altimeter tracks and the height without "    \
       "the radar does not confirm them out of range")                                              \
@@ -822,6 +850,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_VIS_IMPLAUSIBLE, 284u, "VISION IMPLAUSIBLE")                                             \
     X(FLT_VIS_AHEAD, 285u, "OBSTACLE AHEAD")                                                       \
     X(FLT_VIS_FULL, 286u, "VISION MAP FULL")                                                       \
+    X(FLT_FMS_GA_STRAIGHT, 380u, "FMS GA STRAIGHT")                                                \
+    X(FLT_FMS_GA_OTHER, 381u, "FMS GA OTHER SIDE")                                                 \
+    X(FLT_FMS_GA_NO_TERRAIN, 382u, "FMS GA TERRAIN NOT CHECKED")                                   \
     X(FLT_HGT_INVALID, 385u, "HEIGHT INVALID")                                                     \
     X(FLT_RA_NO_TRACK, 386u, "RADALT NO TRACK")
 

@@ -15,6 +15,7 @@
 #include "fcs_drivetrain_params.h"
 #include "fcs_engine_params.h"
 #include "fcs_fms.h"
+#include "fcs_plan_params.h"
 #include "heli.h"
 #include "terrain.h"
 
@@ -255,6 +256,34 @@ static void descent(const world_t *w, const double pts[][AX_N], int n, double la
     }
 }
 
+/** The go-around terrain minimum (HLR-FCS-343): the highest terrain under any racetrack of a
+    go-around on the final from the previous point to the landing point l, on either side: the
+    strip along the final from the far fix (FMS_FIX_DIST before l) less a radius to the longest
+    climb-out (PLN_GA_LEN beyond l) plus a radius, twice the radius in RPL_GA_WIND_MS plus
+    PLN_MARGIN either side; plus RPL_GA_CLR_M, rounded up to RPL_MSA_ROUND_M. Not done when the
+    grids do not hold RPL_COVER_MIN of the strip. */
+static void go_around(const world_t *w, const double a[AX_N], const double l[AX_N], route_plan_t *p)
+{
+    double dn = l[AX_X] - a[AX_X], de = l[AX_Y] - a[AX_Y];
+    double len = hypot(dn, de);
+    double r = (double)fcs_fms_ga_radius((float)RPL_GA_WIND_MS);
+    double un, ue, back, fwd;
+    terrain_corridor_t c;
+    p->ga_done = false;
+    p->ga_half_m = r + r + (double)PLN_MARGIN; /* the outbound leg is two radii beside the final */
+    if (len < 1.0) return;
+    un = dn / len;
+    ue = de / len;
+    back = (double)FMS_FIX_DIST + r;
+    fwd = (double)PLN_GA_LEN + r;
+    terrain_corridor(&w->terrain, l[AX_X] - un * back, l[AX_Y] - ue * back, l[AX_X] + un * fwd, l[AX_Y] + ue * fwd,
+                     p->ga_half_m, RPL_STEP_M, false, &c);
+    if (c.samples == 0 || (double)c.covered < RPL_COVER_MIN * (double)c.samples) return;
+    p->ga_terrain = terrain_msl(w, c.h_max);
+    p->ga_msa = ceil((p->ga_terrain + RPL_GA_CLR_M) / RPL_MSA_ROUND_M) * RPL_MSA_ROUND_M;
+    p->ga_done = true;
+}
+
 static void fuel(const world_t *w, route_plan_t *p);
 
 void route_plan(const world_t *w, const sim_route_t *r, route_plan_t *p)
@@ -334,6 +363,7 @@ void route_plan(const world_t *w, const sim_route_t *r, route_plan_t *p)
     if (p->leg[n - 1u].land) {
         double land_msl = route_plan_wpt_msl(w, &r->wpt[n - 1u]);
         descent(w, pts, (int)n + 1, land_msl, p->leg[n - 1u].entry, p->dist_m, &p->descent);
+        go_around(w, pts[n - 1u], pts[n], p);
     }
 
     /* performance: hover at both ends, the climb arriving at the highest level, each cruise */
@@ -515,6 +545,12 @@ size_t route_plan_json(const route_plan_t *p, char *out, size_t size)
     if (k < size) k += profile_json("climb", &p->climb, out + k, size - k);
     PUT(",");
     if (k < size) k += profile_json("descent", &p->descent, out + k, size - k);
+    if (p->ga_done) {
+        PUT(",\"go_around\":{\"msa\":%.0f,\"terrain\":%.0f,\"half_km\":%.2f}", p->ga_msa, p->ga_terrain,
+            p->ga_half_m / RPL_M_PER_KM);
+    } else {
+        PUT(",\"go_around\":null");
+    }
     PUT(",");
     if (k < size) k += perf_json("hover_dep", &p->hover_dep, out + k, size - k);
     PUT(",");

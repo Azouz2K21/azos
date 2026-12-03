@@ -181,6 +181,9 @@ typedef struct {
     azos_bool ahead;            /**< A kept obstacle is ahead (velocity check, with hysteresis). */
     azos_u8 ahead_box;          /**< Which. */
     fcs_vis_latch_t ahead_l;    /**< OBSTACLE AHEAD. */
+    azos_u8 told[FVS_BOX_MAX];  /**< 1: kept obstacle i has had its OBSTACLE AHEAD (it stays with the
+                                     obstacle as it grows; a new one starts at 0). */
+    azos_u8 out_told;           /**< Obstacles left out of the map when OBSTACLE AHEAD last told it. */
     azos_u8 tlm_idx;            /**< Kept obstacle shown in the telemetry. */
     azos_u16 tlm_timer;         /**< Steps it has been shown. */
     fcs_vis_faults_t flt;       /**< Faults reported to P2. */
@@ -194,7 +197,7 @@ azos_u8 fcs_vis_msg_decode(const azos_u8 *b, azos_u16 len, azos_u8 from, fcs_vis
 azos_bool fcs_vis_peer(fcs_vis_t *v, azos_u8 from, const fcs_vis_msg_t *m);
 void fcs_vis_offer(fcs_vis_t *v, azos_u8 lane, azos_u8 state, fcs_vis_msg_t *m);
 void fcs_vis_step(fcs_vis_t *v, azos_u8 lane, const fcs_vis_nav_t *nav);
-void fcs_vis_alert(fcs_vis_t *v, azos_bool fms_avoiding, azos_u8 left_out);
+void fcs_vis_alert(fcs_vis_t *v, azos_bool fms_avoiding, azos_u8 avoid_box, azos_u8 left_out);
 void fcs_vis_tlm(const fcs_vis_t *v, fcs_vis_tlm_t *t);
 
 #endif /* FCS_VIS_H */

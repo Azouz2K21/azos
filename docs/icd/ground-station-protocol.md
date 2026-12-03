@@ -225,7 +225,7 @@ The order of `signals` is the order of the values in every `frame` message. A si
                        "wpts":[{"n":1149.0,"e":5297.0,"alt":300.0,"spd":50.0,"type":"flyby",
                                 "lat":45.5989930,"lon":-122.5295580,"alt_msl":309.4,"msa":null}],
                        "terrain":{"km":10.3,"off_km":0.0}},
-           "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},
+           "terrain_check":true,"msa":{"leg":720,"min":720,"below":false},"go_around":null,
            "fuel":{"dest":118.4,"reserve":91.7,"low":false},
            "plan":{"token":7,"km":541.9,"terrain":true,"covered":true,"safe":false,"worst":0,"short":2872,
                    "msa_max":3210,"climb_grad":0.0533,"mass":2700,"oat":15.0,"perf_ok":false,"spd_ok":60,
@@ -273,6 +273,12 @@ The order of `signals` is the order of the values in every `frame` message. A si
   (`leg`, m above mean sea level), the minimum that applies now (`min`: the lowest of it, the
   climb-out line and the approach path; 0 when none applies) and `below` (the BELOW MSA caution,
   HLR-FCS-257).
+- `go_around` (or `null`: not in a go-around): the go-around flown (HLR-FCS-340 to 343): `way`
+  (`right` or `left`: its racetrack's side; `straight`: no racetrack clear, climbing straight
+  ahead to a safe altitude and hovering, the FMS GA STRAIGHT caution), `near` (the racetrack's
+  re-entry fix is 2 km out, not 3 km) and `terrain` (false: the route has no go-around terrain
+  minimum, so the racetrack was checked against the obstacles only). The ground station shows it
+  after the phase, for example `GO_AROUND LEFT 3 km, terrain not checked`.
 - `fuel` (or `null`: no prediction, HLR-FCS-258): the usable fuel the flight computers predict
   at the destination (`dest`, kg), the final reserve (`reserve`, kg: 30 minutes of the cruise's
   fuel flow) and `low` (the DEST FUEL LOW caution).
@@ -286,7 +292,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
   speed `climb_spd`, m/s), `grad_min` the gradient of the flight computers' climb-out line; `mass` (kg) and `oat` (deg C at the field): what the
   performance was computed at; `perf_ok`: every condition trims with `margin_min` per cent of
   power in hand; when a cruise does not, `spd_ok` is the fastest ground speed at which it does
-  (m/s, 0: none, or not needed). `climb` and `descent` (or `null`: not covered): the least margin of the
+  (m/s, 0: none, or not needed). `go_around` (or `null`: the grids do not hold its area, or no
+  landing point): the go-around terrain minimum sent as the landing point's `msa` (`msa`, m above
+  mean sea level), the highest terrain under the racetracks (`terrain`) and the half width of the
+  area checked either side of the final (`half_km`). `climb` and `descent` (or `null`: not covered): the least margin of the
   climb-out and of the approach path over the terrain (`margin`, m, negative: terrain in the
   way), where (`at_km` from the departure or the landing point), the terrain and the path there
   (m above mean sea level) and the length checked. A performance condition (`hover_dep`,
@@ -314,7 +323,8 @@ The order of `signals` is the order of the values in every `frame` message. A si
   origin), CRC, and the waypoints. The route goes up as WGS-84 position codes
   ([avionics-buses.md](avionics-buses.md) section 3, route segments); each waypoint is given as
   uploaded (`lat`, `lon` in deg, `alt_msl` in m, `msa`: the minimum safe altitude of the leg to
-  it in m above mean sea level, or `null` when none is declared) and in the simulator's frame
+  it in m above mean sea level, at the landing point the go-around terrain minimum, or `null`
+  when none is declared) and in the simulator's frame
   (`n`, `e` in m from the origin, `alt` in m above the reference elevation). Its `obst` is
   the obstacle list sent with it on the mission data loader's obstacle segments (upload number,
   that of the route; obstacle count; CRC-32 of the list, [avionics-buses.md](avionics-buses.md)

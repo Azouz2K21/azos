@@ -165,8 +165,10 @@ static double scaled(double v, double lo, double hi)
     and the present field elevation as the route's reference point
     (docs/icd/avionics-buses.md section 3, route segments). With the terrain check on
     (`route terrain on`) every en-route leg carries its minimum safe altitude from the terrain
-    grids (sim/route_plan.h), and the route is not uploaded when the grids do not hold a leg's
-    corridor: false. */
+    grids (sim/route_plan.h), the landing point the go-around terrain minimum (none when the grids
+    do not hold its area: the flight computers then say the go-around's terrain is not checked),
+    and the route is not uploaded when the grids do not hold a leg's corridor: false. With it off,
+    each waypoint carries the minimum declared with it, or none. */
 static bool upload(world_t *w, uint8_t corrupt)
 {
     world_mission_t *m = &w->mis;
@@ -203,7 +205,14 @@ static bool upload(world_t *w, uint8_t corrupt)
         u->pos.lon = world_geo_code(d->lon);
         u->alt_cm = (int32_t)scaled(msl, SIM_MISSION_S32_MIN, SIM_MISSION_S32_MAX);
         double msa = d->msa; /* declared with the waypoint (route addgeo), or from the terrain */
-        if (m->msa_on) msa = m->plan.leg[k].has_msa ? m->plan.leg[k].msa : NAN;
+        if (m->msa_on) {
+            /* the landing point's is the go-around terrain minimum (HLR-FCS-343) */
+            if (m->plan.leg[k].land) {
+                msa = m->plan.ga_done ? m->plan.ga_msa : NAN;
+            } else {
+                msa = m->plan.leg[k].has_msa ? m->plan.leg[k].msa : NAN;
+            }
+        }
         u->msa_cm = isnan(msa) ? HAL_ROUTE_MSA_NONE
                                : (int32_t)scaled(msa, SIM_MISSION_S32_MIN + 1.0, SIM_MISSION_S32_MAX);
         u->spd_cms = (uint16_t)scaled(d->spd, 0.0, SIM_MISSION_U16_MAX);
@@ -410,6 +419,17 @@ size_t sim_mission_json(const world_t *w, char *out, size_t size)
     if (ok && (t->flags2 & FMS_F2_MSA) != 0u) {
         PUT("{\"leg\":%.0f,\"min\":%.0f,\"below\":%s}", t->msa, t->min_alt,
             (t->flags2 & FMS_F2_BELOW_MSA) != 0u ? "true" : "false");
+    } else {
+        PUT("null");
+    }
+    /* the go-around flown: its racetrack, or straight ahead, and whether its terrain was checked */
+    PUT(",\"go_around\":");
+    if (ok && t->phase == (uint8_t)FMS_GO_AROUND) {
+        bool straight = (t->flags2 & FMS_F2_GA_STRAIGHT) != 0u;
+        PUT("{\"way\":\"%s\",\"near\":%s,\"terrain\":%s}",
+            straight ? "straight" : ((t->flags2 & FMS_F2_GA_LEFT) != 0u ? "left" : "right"),
+            (!straight && (t->flags2 & FMS_F2_GA_NEAR) != 0u) ? "true" : "false",
+            (t->flags2 & FMS_F2_GA_NO_TERR) != 0u ? "false" : "true");
     } else {
         PUT("null");
     }

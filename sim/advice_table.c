@@ -872,14 +872,17 @@ static const advice_cause_t k_cause_90[] = { /* MON FAIL */
 static const advice_fault_ref_t k_fault_90[] = { /* MON FAIL */
     { (uint16_t)FLT_MON_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_cause_t k_cause_91[] = { /* HEIGHT INVALID */
+static const advice_fault_ref_t k_fault_91[] = { /* FMS GA STRAIGHT */
+    { (uint16_t)FLT_FMS_GA_STRAIGHT, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_cause_t k_cause_92[] = { /* HEIGHT INVALID */
     { "bus ra * ncd", "The radar altimeters send no data (no track)" },
 };
-static const advice_fault_ref_t k_fault_91[] = { /* HEIGHT INVALID */
+static const advice_fault_ref_t k_fault_92[] = { /* HEIGHT INVALID */
     { (uint16_t)FLT_HGT_INVALID, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
     { (uint16_t)FLT_RA_NO_TRACK, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
-static const advice_value_t k_value_91[] = { /* HEIGHT INVALID */
+static const advice_value_t k_value_92[] = { /* HEIGHT INVALID */
     { "ALT", "fcs.alt", "m", ADVICE_LIMIT_NONE, 0.0 },
 };
 
@@ -1227,7 +1230,7 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "FMS NO PATH", /* 68, caution */
       "The flight computers found no safe path round the obstacles for this route.",
       { "Fly by hand: the mission cannot be engaged, or has stopped in a hover.", "Move the route or the obstacles (MISSION tab) and upload again." }, 2u,
-      "AZOS design: LLR-FCS-CAS-604; README \"How the helicopter avoids obstacles\" (No path)",
+      "AZOS design: LLR-FCS-CAS-604; README \"How the helicopter avoids obstacles\" (No path); HLR-FCS-149, HLR-FCS-344 (a go-around whose climb-out, or the rest of its racetrack, is blocked: a hover climbing to the go-around altitude)",
       NULL, 0u, k_fault_68, 4u, NULL, 0u, NULL, 0u },
     { "FCS GND SPEED", /* 69, advisory */
       "No usable airspeed: the forward-flight law is now chosen from ground speed less the last known wind.",
@@ -1339,9 +1342,14 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Carry on: the flight computers fly the aircraft.", "Land as soon as practicable: a wrong command common to the lanes is not caught." }, 2u,
       "AZOS design: HLR-MON-014 (fail passive), HLR-FCS-331, HLT_PERSIST_MON (1 s); docs/design/lane-monitor.md; EHEST leaflet HE 11: land as soon as practicable",
       k_cause_90, 1u, k_fault_90, 1u, NULL, 0u, NULL, 0u },
-    { "HEIGHT INVALID", /* 91, caution */
+    { "FMS GA STRAIGHT", /* 91, caution */
+      "No go-around turn back to the approach is clear: the mission climbs straight ahead and hovers.",
+      { "Let it climb: it stops above what blocks the turns.", "Then fly by hand: choose a way back clear of the obstacles on the map.", "Go-around terrain not checked (status): keep above the highest ground in sight." }, 3u,
+      "AZOS design: HLR-FCS-342 (straight ahead to the highest obstacle in the way, at most PLN_ALT_MAX above the origin), HLR-FCS-341, HLR-FCS-343; docs/design/obstacle-avoidance.md section 7",
+      NULL, 0u, k_fault_91, 1u, NULL, 0u, NULL, 0u },
+    { "HEIGHT INVALID", /* 92, caution */
       "No radar has a track and nothing shows you above 600 m: height above ground unknown.",
       { "Fly by the altimeter, the safe altitude and the view outside; climb if in doubt.", "No AUTO LAND: land by hand, or descend until the radar height comes back.", "A mission holds its hover at the landing point: take over to land." }, 3u,
       "AZOS design: HLR-FCS-351 (FNP_RA_OOR_MIN 600 m, FNP_HGT_PERSIST 2 s, FNP_HGT_HYST 20 m), HLR-FCS-353 (AUTO LAND not available); docs/design/control-law-design.md section 5.6; EHEST leaflet HE 11: continue flight",
-      k_cause_91, 1u, k_fault_91, 2u, k_value_91, 1u, NULL, 0u },
+      k_cause_92, 1u, k_fault_92, 2u, k_value_92, 1u, NULL, 0u },
 };

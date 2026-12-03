@@ -16,9 +16,9 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->384<!--/n--> high-level and
-<!--n:llr-->1601<!--/n--> low-level requirements; <!--n:cases-->619<!--/n--> test cases, <!--n:cases_unit-->432<!--/n--> unit and <!--n:cases_scn-->187<!--/n--> closed-loop scenarios, <!--n:tagged-->463<!--/n--> of them
-tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1354<!--/n--> of the <!--n:llr-->1601<!--/n--> low-level
+verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->394<!--/n--> high-level and
+<!--n:llr-->1635<!--/n--> low-level requirements; <!--n:cases-->636<!--/n--> test cases, <!--n:cases_unit-->439<!--/n--> unit and <!--n:cases_scn-->197<!--/n--> closed-loop scenarios, <!--n:tagged-->480<!--/n--> of them
+tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1389<!--/n--> of the <!--n:llr-->1635<!--/n--> low-level
 requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -576,13 +576,16 @@ on board, the three lanes on their own and in agreement:
 - **No path.** If the destination or a waypoint is inside a margin, or there is no way round or
   over, the FMS cannot be engaged and the caution **FMS NO PATH** says why (in the fault log). In
   flight, a new route or a new plan without a path makes the FMS stop and hover where it is; the
-  pilot takes over. A go-around that would hit an obstacle becomes a hover too.
+  pilot takes over. A go-around flies a racetrack back to the final, checked whole against the
+  obstacles and the terrain minimum the route carries, to the right or the left; when neither is
+  clear it climbs straight ahead to a safe altitude and hovers (**FMS GA STRAIGHT**), and when
+  its climb-out is blocked it hovers where it is.
 - **OBSTACLE.** If the aircraft comes closer than 15 m to an obstacle (beside it, below its top
   plus 10 m), whoever is flying, the caution **OBSTACLE** comes on and the stick shaker runs,
   stronger as the aircraft gets closer. With the FMS flying, it stops and hovers.
 - **Limits.** The obstacles known are the uploaded ones and, with the
   [vision computer](#vision-computer), those the forward cameras find ahead (not at night). At most 32
-  obstacles and 48 path points; the go-around's turn back is not checked against them. On each leg the planner uses two altitudes: the leg's own and one
+  obstacles and 48 path points. On each leg the planner uses two altitudes: the leg's own and one
   climb over the obstacles; a path needing more is flown round or refused. Planning takes a
   fraction of a second; until it is done the FMS cannot be engaged, or keeps flying its last
   path. When the FMS stops in a hover it decelerates like the hover mode: about 300 m from
@@ -885,7 +888,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the <!--n:cases-->619<!--/n--> test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->636<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [docs/design/lane-monitor.md](docs/design/lane-monitor.md).
@@ -1172,10 +1175,8 @@ Each gap of the safety assessment is listed with what is proposed for it in
   than 162 m below it), the flight computers do not guess the height: HEIGHT INVALID comes on and
   AUTO LAND is not available until a radar tracks again; the crew lands by hand
   ([control-law-design.md](docs/design/control-law-design.md), radar altimeter).
-- **The go-around check does not cover the reversal turn.** The flight management checks a
-  go-around's climb-out against the obstacles, but not the turn back, which can reach about 400 m
-  beside the end of the climb-out. The lanes' map holds at most 32 obstacles and a path of 48
-  points ([obstacle-avoidance.md](docs/design/obstacle-avoidance.md) section 7).
+- **The lanes' obstacle map** holds at most 32 obstacles and a path of 48 points
+  ([obstacle-avoidance.md](docs/design/obstacle-avoidance.md) section 7).
 - **Tail rotor drive failure** in a hover between about 13 m and 280 m still ends in a hard
   landing or a crash, and there is no response in the DIRECT law or on the backup unit (gap G14).
 - **The backup control unit** has no attitude display of its own when the three lanes are lost
@@ -1191,11 +1192,11 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - It runs on a desktop computer through the host port, not on flight hardware: no memory
   protection unit, no worst-case execution time analysis, the same compiler for the lanes and the
   backup (G9). The tools are not qualified and nothing has had an independent review.
-- <!--n:llr_untested-->247<!--/n--> of the <!--n:llr-->1609<!--/n--> low-level requirements are not
+- <!--n:llr_untested-->246<!--/n--> of the <!--n:llr-->1635<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
-- <!--n:params_assumed-->1211<!--/n--> of the <!--n:params-->4558<!--/n--> parameters and the
-  severity of <!--n:faults_assumed-->151<!--/n--> of the <!--n:faults-->432<!--/n--> fault codes are
+- <!--n:params_assumed-->1183<!--/n--> of the <!--n:params-->4533<!--/n--> parameters and the
+  severity of <!--n:faults_assumed-->156<!--/n--> of the <!--n:faults-->437<!--/n--> fault codes are
   assumed: no document gives them ([assumed-data.md](docs/design/assumed-data.md)).
 - The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per
   tile request; AZOS caps it at 900 requests a month, inside Google's free 1,000.
@@ -1366,7 +1367,7 @@ runner): [docs/SETUP.md](docs/SETUP.md).
 
 ```
 make            # unit tests, scenario tests, the vision evaluation and the simulator
-make test       # <!--n:cases_unit-->432<!--/n--> unit test cases and <!--n:cases_scn-->187<!--/n--> closed-loop scenarios (scenarios in parallel)
+make test       # <!--n:cases_unit-->439<!--/n--> unit test cases and <!--n:cases_scn-->197<!--/n--> closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only

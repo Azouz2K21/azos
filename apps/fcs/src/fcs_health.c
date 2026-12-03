@@ -422,6 +422,9 @@ static void fms_faults(fcs_p2_t *p2, const fcs_fms_faults_t *m)
                   (a & (1u << FMS_FLT_ROUTE_TERRAIN)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_BELOW_MSA, d[FMS_FLT_BELOW_MSA], (a & (1u << FMS_FLT_BELOW_MSA)) != 0u);
     FCS_FAULT_IF(p2, FLT_FMS_FUEL_DEST, d[FMS_FLT_FUEL_DEST], (a & (1u << FMS_FLT_FUEL_DEST)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_GA_STRAIGHT, d[FMS_FLT_GA_STRAIGHT], (a & (1u << FMS_FLT_GA_STRAIGHT)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_GA_OTHER, d[FMS_FLT_GA_OTHER], (a & (1u << FMS_FLT_GA_OTHER)) != 0u);
+    FCS_FAULT_IF(p2, FLT_FMS_GA_NO_TERRAIN, d[FMS_FLT_GA_NO_TERRAIN], (a & (1u << FMS_FLT_GA_NO_TERRAIN)) != 0u);
 }
 
 /**
@@ -753,6 +756,7 @@ static azos_bool eng_starting(azos_u8 st)
  *      while FLT_BACKUP_UNAVAIL is active.
  * @llr LLR-FCS-CAS-840 MON TRIP shall be on while FLT_MON_TRIP is active and MON FAIL while
  *      FLT_MON_FAIL is active.
+ * @llr LLR-FCS-CAS-842 FMS GA STRAIGHT shall be on while FLT_FMS_GA_STRAIGHT is active.
  * @llr LLR-FCS-CAS-830 OBSTACLE AHEAD shall be on while FLT_VIS_AHEAD is active (its latch
  *      already covers an obstacle left out of the map, FLT_VIS_FULL), and VISION FAIL while
  *      FLT_VIS_FAIL is.
@@ -769,7 +773,7 @@ static azos_bool eng_starting(azos_u8 st)
  * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
  *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331,
- *        HLR-FCS-352
+ *        HLR-FCS-342, HLR-FCS-352
  */
 static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_COUNT])
 {
@@ -859,6 +863,7 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_BACKUP_FAIL] = fault_active(p2, FLT_BACKUP_UNAVAIL, FCS_DETAIL_ANY);
     cond[CAS_MON_TRIP] = fault_active(p2, FLT_MON_TRIP, FCS_DETAIL_ANY);
     cond[CAS_MON_FAIL] = fault_active(p2, FLT_MON_FAIL, FCS_DETAIL_ANY);
+    cond[CAS_FMS_GA_STRAIGHT] = fault_active(p2, FLT_FMS_GA_STRAIGHT, FCS_DETAIL_ANY);
     cond[CAS_OBST_AHEAD] = fault_active(p2, FLT_VIS_AHEAD, FCS_DETAIL_ANY);
     cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
     cond[CAS_HGT_INVALID] = fault_active(p2, FLT_HGT_INVALID, FCS_DETAIL_ANY);
