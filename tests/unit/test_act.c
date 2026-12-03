@@ -1029,6 +1029,133 @@ static void t_mce_backup(void)
     UT_ASSERT(!act_sys_backup_status(&S, ACT_N, 0, f) && !act_sys_backup_status(&S, 0, ACT_CH, f));
 }
 
+/* ---- The backup link as a lane sees it (review finding R1-008) --------------------------------- */
+
+static fcs_act_p0_t g_bv;
+static ccdl_cmd_msg_t g_bv_rx[HAL_LANES];
+static hal_act_fb_t g_bv_fb;
+static bool g_bv_fresh[HAL_LANES];
+
+/** Lane A's status of its channel of actuator a, and the records of lanes B and C: state and
+    whether the channel hears the backup control unit. */
+static void bv_set(uint8_t a, uint8_t lane, uint8_t state, bool hears)
+{
+    uint8_t disc = hears ? HAL_MCE_DISC_BK_LINK : 0u;
+    if (lane == 0u) {
+        g_bv_fb.mce[a].state = (uint8_t)(state - 1u); /* HAL_MCE_ST_* */
+        g_bv_fb.mce[a].disc = disc;
+    } else {
+        put_record(&g_bv_rx[lane].act[a * FCS_ACT_REC_BYTES], state, 7u, 0.0f);
+        g_bv_rx[lane].act[a * FCS_ACT_REC_BYTES + FCS_ACT_REC_DISC] = disc;
+    }
+}
+
+/** Two frames of lane A (the other lanes' records are those of the frame before). */
+static void bv_frames(void)
+{
+    msg_health_to_fcs_t h;
+    hal_act_cmd_t cmd;
+    float hyd[HAL_HYD] = { 207.0f, 207.0f };
+    uint8_t a;
+    int f;
+    memset(&h, 0, sizeof(h));
+    memset(&cmd, 0, sizeof(cmd));
+    h.act_solo = FCS_ACT_SOLO_NONE;
+    for (f = 0; f < 2; f++) {
+        for (a = 0; a < HAL_ACTS; a++) g_bv_fb.mce[a].seq++;
+        fcs_act_input(&g_bv, 0, &g_bv_fb, g_bv_rx, g_bv_fresh);
+        fcs_act_output(&g_bv, 0, true, &h, g_bv_rx, g_bv_fresh, hyd, &cmd);
+    }
+}
+
+static void bv_all_hear(void)
+{
+    uint8_t a, l;
+    memset(&g_bv, 0, sizeof(g_bv));
+    memset(g_bv_rx, 0, sizeof(g_bv_rx));
+    memset(&g_bv_fb, 0, sizeof(g_bv_fb));
+    for (l = 0; l < HAL_LANES; l++) {
+        g_bv_fresh[l] = true;
+        for (a = 0; a < HAL_ACTS; a++) bv_set(a, l, FCS_CH_ENGAGED, true);
+    }
+}
+
+#define BV_BIT(a, l) (1u << ((a) * FCS_ACT_BK_ID + (l)))
+
+/* @verifies LLR-FCS-ACT-811 LLR-FCS-ACT-812 HLR-FCS-280 HLR-FCS-450 */
+static void t_act_backup_view(void)
+{
+    const uint8_t tail = (uint8_t)HAL_ACT_TAIL;
+    uint8_t a;
+    /* twelve channels hear the unit */
+    bv_all_hear();
+    bv_frames();
+    UT_ASSERT(g_bv.bk_known && g_bv.bk_link && !g_bv.backup);
+    UT_EQ(g_bv.bk_deaf, 0u);
+    /* the own channel of the tail does not: recorded, and the backup still reaches the tail */
+    bv_set(tail, 0, FCS_CH_ENGAGED, false);
+    bv_frames();
+    UT_ASSERT(g_bv.bk_link);
+    UT_EQ(g_bv.bk_deaf, BV_BIT(tail, 0u));
+    /* another lane's channel of another actuator as well: both recorded, the same in every lane */
+    bv_set(0, 1, FCS_CH_STANDBY, false);
+    bv_frames();
+    UT_ASSERT(g_bv.bk_link);
+    UT_EQ(g_bv.bk_deaf, BV_BIT(tail, 0u) | BV_BIT(0u, 1u));
+    /* no channel of the tail hears it: the backup cannot take over, although three of the lane's
+       own four channels hear it (the old rule asked only for one of them) */
+    bv_all_hear();
+    for (a = 0; a < HAL_LANES; a++) bv_set(tail, a, FCS_CH_ENGAGED, false);
+    bv_frames();
+    UT_ASSERT(g_bv.bk_known && !g_bv.bk_link);
+    UT_EQ(g_bv.bk_deaf, BV_BIT(tail, 0u) | BV_BIT(tail, 1u) | BV_BIT(tail, 2u));
+    /* a failed or testing channel that hears it is a hearing channel */
+    bv_set(tail, 1, FCS_CH_FAILED, true);
+    bv_frames();
+    UT_ASSERT(g_bv.bk_link);
+    /* one lane lost (no fresh message): nothing is known of its channels. Its old record says its
+       tail channel hears the unit; that is not taken. With lane B's hearing: reached */
+    bv_all_hear();
+    g_bv_fresh[2] = false;
+    bv_frames();
+    UT_ASSERT(g_bv.bk_link);
+    UT_EQ(g_bv.bk_deaf, 0u);
+    UT_EQ(g_bv.ch[tail][2].state, FCS_CH_NO_DATA);
+    bv_set(tail, 0, FCS_CH_ENGAGED, false);
+    bv_frames();
+    UT_ASSERT(g_bv.bk_link);
+    UT_EQ(g_bv.bk_deaf, BV_BIT(tail, 0u));
+    /* lanes A's and B's tail channels deaf, lane C's not known: not knowing is not hearing */
+    bv_set(tail, 1, FCS_CH_ENGAGED, false);
+    bv_frames();
+    UT_ASSERT(!g_bv.bk_link);
+    UT_EQ(g_bv.bk_deaf, BV_BIT(tail, 0u) | BV_BIT(tail, 1u));
+    /* lane C back: its channel hears, the tail is reached again */
+    g_bv_fresh[2] = true;
+    bv_frames();
+    UT_ASSERT(g_bv.bk_link);
+    /* a lane that has lost its own channel's status (LOST in its record) knows nothing of it either */
+    bv_all_hear();
+    bv_set(tail, 0, FCS_CH_ENGAGED, false);
+    bv_set(tail, 1, FCS_CH_LOST, true);
+    bv_frames();
+    UT_ASSERT(g_bv.bk_link); /* lane C's hears */
+    UT_EQ(g_bv.bk_deaf, BV_BIT(tail, 0u));
+    bv_set(tail, 2, FCS_CH_LOST, true);
+    bv_frames();
+    UT_ASSERT(!g_bv.bk_link);
+    /* the own channels: none hears the unit (it is off) */
+    bv_all_hear();
+    for (a = 0; a < HAL_ACTS; a++) bv_set(a, 0, FCS_CH_ENGAGED, false);
+    for (a = 0; a < HAL_ACTS; a++) {
+        bv_set(a, 1, FCS_CH_ENGAGED, false);
+        bv_set(a, 2, FCS_CH_ENGAGED, false);
+    }
+    bv_frames();
+    UT_ASSERT(g_bv.bk_known && !g_bv.bk_link);
+    UT_EQ(g_bv.bk_deaf, 0x7777u);
+}
+
 void suite_act(void);
 void suite_act(void)
 {
@@ -1044,6 +1171,7 @@ void suite_act(void)
         { "MCE model: halt, over-temperature, jam, spool, bypass", t_mce_other_failures },
         { "MCE backup link: arbitration between the lane and the backup control unit", t_mce_backup },
         { "MCE monitor link: the tap, the monitor's status, its timeout", t_mce_monitor },
+        { "backup link as a lane sees it: one channel deaf, an actuator not reached, a lane lost", t_act_backup_view },
     };
     (void)ut_run("Actuators and MCE", cases, UT_COUNT(cases));
 }

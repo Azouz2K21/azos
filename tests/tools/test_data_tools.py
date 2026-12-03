@@ -871,6 +871,54 @@ class RulesTests(unittest.TestCase):
         self.assertTrue(check_rules.TABLE_HOME.search("kernel/src/azos_tables.c"))
 
 
+class BareRuleTests(unittest.TestCase):
+    """BARE: no floating point, dynamic memory or recursion in the backup unit and the monitor
+    (review finding R1-013: the unit tests asserted sizeof, which a float passes)."""
+
+    def hits(self, src):
+        code = check_rules.strip(src)
+        return [t for _, t in check_rules.find_bare(code)] + [t for _, t in check_rules.find_bare_includes(src)]
+
+    def test_floating_point_and_dynamic_memory_are_found(self):
+        self.assertEqual(self.hits("azos_f32 trim;\n"), ["azos_f32"])
+        self.assertEqual(self.hits("x = (float)y; double d;\n"), ["float", "double"])
+        self.assertEqual(self.hits("p = malloc(n); free(p);\n"), ["malloc", "free"])
+        self.assertEqual(self.hits("azos_s32 k = 3 * 0.5;\n"), ["floating-point constant 0.5"])
+        self.assertEqual(self.hits("azos_s32 k = 1e3;\n"), ["floating-point constant 1e3"])
+        self.assertEqual(self.hits("#include <math.h>\n#include <stdlib.h>\n"), ["#include of math.h", "#include of stdlib.h"])
+
+    def test_comments_strings_and_integers_are_not(self):
+        self.assertEqual(self.hits("/* no float, no malloc, 0.5 */ azos_s32 floating = 3; // double\n"), [])
+        self.assertEqual(self.hits('const azos_char *t = "float 1.5";\nazos_u32 x = 0x1E3u; azos_u32 freed;\n'), [])
+        self.assertEqual(self.hits('#include <stddef.h>\n#include "bcu.h"\n/* #include <math.h> */\n'), [])
+
+    def test_recursion_is_found_across_the_files_of_a_unit(self):
+        a = check_rules.strip("static azos_s32 f(azos_s32 n)\n{\n    return (n > 0) ? f(n - 1) : 0;\n}\n")
+        self.assertEqual([t for _, _, t in check_rules.find_recursion({"u/a.c": a})], ["recursion: f can call itself"])
+        b = check_rules.strip("void g(void);\nvoid h(void)\n{\n    if (x) { g(); }\n}\n")
+        c = check_rules.strip("void h(void);\nvoid g(void)\n{\n    h();\n}\nvoid k(void)\n{\n    g();\n}\n")
+        found = sorted(check_rules.find_recursion({"u/b.c": b, "u/c.c": c}))
+        self.assertEqual([(f, t) for f, _, t in found],
+                         [("u/b.c", "recursion: h can call itself"), ("u/c.c", "recursion: g can call itself")])
+        d = check_rules.strip("void p(void)\n{\n    q(); /* p() */\n}\nvoid q(void)\n{\n    r(1);\n}\n")
+        self.assertEqual(list(check_rules.find_recursion({"u/d.c": d})), [])
+
+    def test_the_two_units_are_in_scope_and_have_no_finding_and_no_baseline(self):
+        self.assertEqual(check_rules.SCOPE["BARE"], ("apps/backup/", "apps/monitor/"))
+        found = check_rules.scan()
+        self.assertEqual(found["BARE"], {})
+        self.assertNotIn("BARE", check_rules.counts(found))
+        # every function of the two units was seen by the recursion check
+        with open(os.path.join(check_rules.ROOT, "apps", "backup", "bcu.c"), encoding="utf-8") as fh:
+            names = check_rules.functions(check_rules.strip(fh.read()))
+        for name in ("bcu_step", "bcu_law", "bcu_kat", "link_in", "engage", "law", "outputs", "bcu_init"):
+            self.assertIn(name, names)
+
+    def test_a_waiver_does_not_hide_a_finding(self):
+        # the rule has no waiver: scan() keeps a finding on a line that carries one
+        self.assertIn("BARE", check_rules.ZERO)
+
+
 class RefreshCountsTests(unittest.TestCase):
     """tools/refresh_counts.py: the markers, their formats, the date and unknown names."""
 

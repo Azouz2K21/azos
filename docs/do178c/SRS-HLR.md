@@ -1788,7 +1788,8 @@ Table 1: crew alerts. "Available" means the status message from P0 or P1 is fres
 | AP DISCONNECT | Advisory | P0 reports autopilot modes dropped in the last 2 s |
 | FCC FAULT LOGGED | Advisory | the fault log holds records and faults are tracked (see HLR-FCS-073) |
 | BACKUP FCS | Warning | FLT_BACKUP_ACTIVE active: an MCE channel of the lane follows the backup control unit (HLR-FCS-279) |
-| BACKUP FCS FAIL | Caution | FLT_BACKUP_UNAVAIL active: the backup control unit is not heard (HLR-FCS-280) |
+| BACKUP FCS FAIL | Caution | FLT_BACKUP_UNAVAIL active: the backup control unit is not heard, or cannot reach an actuator (HLR-FCS-280) |
+| BACKUP FCS DEGR | Advisory | FLT_BACKUP_DEGRADED active and BACKUP FCS FAIL not shown: one MCE channel does not hear the backup control unit, its actuator has another that does (HLR-FCS-450) |
 | ACT FWD FAIL, ACT LEFT FAIL, ACT RIGHT FAIL, ACT TAIL FAIL | Warning | see HLR-FCS-181 |
 | ACT FWD DEGRADED, ACT LEFT DEGRADED, ACT RIGHT DEGRADED, ACT TAIL DEGRADED | Caution | see HLR-FCS-180 |
 | FMS DISAGREE | Caution | FLT_FMS_DISAGREE active (HLR-FCS-213) |
