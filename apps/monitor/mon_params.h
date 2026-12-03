@@ -396,15 +396,15 @@
 /* ---- Debounce, arming and masks -------------------------------------------------------------- */
 
 /**
- * Largest step of the trim of the longitudinal and lateral axes in one frame (0.05/s), 1/256 Q15
+ * Largest step of the trim of the longitudinal and lateral axes in one frame (0.035/s), 1/256 Q15
  * per frame.
  *
- * the law's own trim moves at most CLAW_TRIM_RATE (0.04/s); the monitor's follows it a little
+ * the law's own trim moves at most CLAW_TRIM_RATE (0.03/s); the monitor's follows it a little
  * faster so it keeps up, and much slower than the reference runaway (0.125/s on the longitudinal
- * axis): 0.05 x 0.005 x 32767 x 256. Valid range 1 .. 1000000 1/256 Q15 per frame. Source: design:
+ * axis): 0.035 x 0.005 x 32767 x 256. Valid range 1 .. 1000000 1/256 Q15 per frame. Source: design:
  * control-law-design.md 3.10, lane-monitor.md section 6. Status: assumed.
  */
-#define MON_TRIM_STEP_CYC 2097
+#define MON_TRIM_STEP_CYC 1468
 
 /**
  * Widening of the longitudinal and lateral bands per unit of measured collective away from the
@@ -427,20 +427,20 @@
 /**
  * Confirmation count that trips the monitor (500 ms out of the band), frames.
  *
- * the narrow band of a bounded law: a correct lane counts to at most 20 frames (lane-monitor.md
- * section 13.1); 0.25 s keeps the hand-over of the reference runaway near 1.2 s. Valid range 1 ..
- * 65535 frames. Source: analysis: docs/design/lane-monitor.md section 13 (every scenario traced
- * frame by frame).
+ * the narrow band of a bounded law: a correct lane counts to at most 9 frames, a jammed swashplate
+ * servo (lane-monitor.md section 13.1); 125 ms brings the trip on the reference runaway to 1.4 s,
+ * before the pilot's 1.5 s, and on a fast runaway to 0.18 s. Valid range 1 .. 65535 frames. Source:
+ * analysis: docs/design/lane-monitor.md section 13 (every scenario traced frame by frame).
  */
-#define MON_TRIP_FRAMES 50u
+#define MON_TRIP_FRAMES 25u
 
 /**
- * Confirmation count reported as an excursion (half of the trip), frames.
+ * Confirmation count reported as an excursion (half of the trip, rounded down), frames.
  *
  * records how close a correct lane came to a trip, for the margins. Valid range 1 .. 65535 frames.
  * Source: design: docs/design/lane-monitor.md section 7.
  */
-#define MON_EXCURSION_FRAMES 25u
+#define MON_EXCURSION_FRAMES 12u
 
 /**
  * Frames an axis newly watched is re-centred before it is checked (100 ms), frames.

@@ -245,7 +245,7 @@ static const prm_row_t k_param_rows[] = {
     { "CLAW_KIR", (double)(CLAW_KIR), 1.5, 0.0, 100.0, 1 },
     { "CLAW_KPED_FF", (double)(CLAW_KPED_FF), 0.6000000238418579, 0.0, 2.0, 1 },
     { "CLAW_COLL_MID", (double)(CLAW_COLL_MID), 0.5, 0.0, 1.0, 1 },
-    { "CLAW_INT_ATT", (double)(CLAW_INT_ATT), 0.5, 0.0, 1.0, 1 },
+    { "CLAW_INT_ATT", (double)(CLAW_INT_ATT), 0.800000011920929, 0.0, 1.0, 1 },
     { "CLAW_INT_YAW", (double)(CLAW_INT_YAW), 0.800000011920929, 0.0, 1.0, 1 },
     { "CLAW_KH", (double)(CLAW_KH), 0.05999999865889549, 0.0, 10.0, 1 },
     { "CLAW_KIH", (double)(CLAW_KIH), 0.03999999910593033, 0.0, 10.0, 1 },
@@ -275,7 +275,10 @@ static const prm_row_t k_param_rows[] = {
     { "CLAW_AUG_WR", (double)(CLAW_AUG_WR), 1.718999981880188, 0.0, 10.0, 1 },
     { "CLAW_AUG_KC", (double)(CLAW_AUG_KC), 1.5, 0.0, 5.0, 1 },
     { "CLAW_AUG_TC", (double)(CLAW_AUG_TC), 3.0, 0.1, 30.0, 1 },
-    { "CLAW_TRIM_RATE", (double)(CLAW_TRIM_RATE), 0.03999999910593033, 0.001, 1.0, 1 },
+    { "CLAW_ENV_CYC", (double)(CLAW_ENV_CYC), 0.14000000059604645, 0.0, 1.0, 1 },
+    { "CLAW_ENV_RATE", (double)(CLAW_ENV_RATE), 0.03500000014901161, 0.0, 1.0, 1 },
+    { "CLAW_ENV_ARM", (double)(CLAW_ENV_ARM), 2.0999999046325684, 0.0, 30.0, 1 },
+    { "CLAW_TRIM_RATE", (double)(CLAW_TRIM_RATE), 0.03500000014901161, 0.001, 1.0, 1 },
     { "CLAW_TRIM_RATE_YAW", (double)(CLAW_TRIM_RATE_YAW), 0.20000000298023224, 0.001, 2.0, 1 },
     { "CLAW_COLL_SCALE", (double)(CLAW_COLL_SCALE), 2.0, 2.0, 2.0, 1 },
     { "CLAW_MIX_COLL", (double)(CLAW_MIX_COLL), 0.6000000238418579, 0.0, 1.0, 1 },
@@ -1872,11 +1875,11 @@ static const prm_row_t k_param_rows[] = {
     { "MON_HYST", (double)(MON_HYST), 655.0, 0.0, 8192.0, 0 },
     { "MON_RATE_MAX", (double)(MON_RATE_MAX), 3277.0, 1.0, 32767.0, 0 },
     { "MON_TRIM_DIV", (double)(MON_TRIM_DIV), 400.0, 1.0, 32767.0, 0 },
-    { "MON_TRIM_STEP_CYC", (double)(MON_TRIM_STEP_CYC), 2097.0, 1.0, 1000000.0, 0 },
+    { "MON_TRIM_STEP_CYC", (double)(MON_TRIM_STEP_CYC), 1468.0, 1.0, 1000000.0, 0 },
     { "MON_KC", (double)(MON_KC), 384.0, 0.0, 32767.0, 0 },
     { "MON_COLL_DIV", (double)(MON_COLL_DIV), 600.0, 1.0, 32767.0, 0 },
-    { "MON_TRIP_FRAMES", (double)(MON_TRIP_FRAMES), 50.0, 1.0, 65535.0, 0 },
-    { "MON_EXCURSION_FRAMES", (double)(MON_EXCURSION_FRAMES), 25.0, 1.0, 65535.0, 0 },
+    { "MON_TRIP_FRAMES", (double)(MON_TRIP_FRAMES), 25.0, 1.0, 65535.0, 0 },
+    { "MON_EXCURSION_FRAMES", (double)(MON_EXCURSION_FRAMES), 12.0, 1.0, 65535.0, 0 },
     { "MON_SETTLE_FRAMES", (double)(MON_SETTLE_FRAMES), 20.0, 0.0, 65535.0, 0 },
     { "MON_AIR_FRAMES", (double)(MON_AIR_FRAMES), 400.0, 0.0, 65535.0, 0 },
     { "MON_MASK_LAW_FRAMES", (double)(MON_MASK_LAW_FRAMES), 400.0, 0.0, 65535.0, 0 },
@@ -4248,6 +4251,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4159u
+#define PRM_ROWS 4162u
 
 #endif /* PARAMS_TABLE_H */

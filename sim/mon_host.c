@@ -138,10 +138,11 @@ static void link_in(world_t *w, uint8_t lane)
 }
 
 /** The relay coils: driven only by a powered monitor whose watchdog has not bitten. The relay
-    latches; the trip coil wins. In measurement the trip coil is not driven. */
+    latches; the trip coil wins. In measurement a trip does not drive it (measure() takes it off);
+    the relay test at start still does. */
 static void coils(mon_unit_t *u)
 {
-    bool trip = u->powered && u->wdg_ok && ((u->io.dout & MON_DOUT_TRIP) != 0u) && !measuring();
+    bool trip = u->powered && u->wdg_ok && ((u->io.dout & MON_DOUT_TRIP) != 0u);
     bool close = u->powered && u->wdg_ok && ((u->io.dout & MON_DOUT_CLOSE) != 0u);
     if (trip && (u->fault != MONF_RELAY)) {
         u->closed = false;
@@ -196,6 +197,7 @@ static void measure(world_t *w, uint8_t lane)
         if (measuring()) {
             m->tripped = false; /* test equipment: keep measuring */
             m->trip_why = (uint8_t)MON_WHY_NONE;
+            u->io.dout = (uint8_t)(u->io.dout & ~MON_DOUT_TRIP); /* and keep the lane in */
         }
     }
 }

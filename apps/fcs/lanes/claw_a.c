@@ -30,13 +30,18 @@ typedef struct {
     azos_f32 hv_lent;               /**< Proportional term the collective limit has taken off the heave integrator. */
     azos_f32 hv_lim;                /**< Collective limit when it last took something off. */
     azos_f32 c_slow;                /**< Collective followed with CLAW_AUG_TC (envelope). */
+    azos_f32 env_f[2];              /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
+    azos_u32 env_arm;               /**< Frames left before the outputs keep to the monitor's band. */
 } claw_a_t;
+
+/** Frames in NORMAL or DEGRADED law in flight before the outputs keep to the monitor's band. */
+#define ENV_ARM_FRAMES ((azos_u32)((CLAW_ENV_ARM / FCS_DT) + 0.5f))
 
 /**
  * @brief Reset lane A's control-law state.
  *
- * @llr LLR-FCS-CLA-001 claw_a_init shall clear every state and set the heave integrator to the
- *      ground collective.
+ * @llr LLR-FCS-CLA-001 claw_a_init shall clear every state, set the heave integrator to the
+ *      ground collective and start the wait of LLR-FCS-CLA-335.
  * @trace HLR-FCS-041
  */
 static void claw_a_init(void *state)
@@ -44,6 +49,7 @@ static void claw_a_init(void *state)
     claw_a_t *s = (claw_a_t *)state;
     (void)memset(s, 0, sizeof(*s));
     s->ih = CLAW_FLAT_PITCH;
+    s->env_arm = ENV_ARM_FRAMES;
 }
 
 /**
@@ -195,6 +201,42 @@ static azos_f32 aug_a(azos_f32 aug, azos_f32 size, azos_f32 stick_term, azos_f32
 }
 
 /**
+ * @brief Keep a pitch or roll output inside the band of the lane monitor, and follow it.
+ *
+ * @llr LLR-FCS-CLA-334 While binding, a pitch or roll output u shall be limited to
+ *      d0 + f + lo..hi, then to -1..1, where d0 is the rate damping of the direct law (CLAW_KQD q,
+ *      -CLAW_KPD p), f the followed value, lo = -CLAW_ENV_CYC - wide + (stick term when negative) +
+ *      (stabilising term when negative) and hi = CLAW_ENV_CYC + wide + (stick term when positive)
+ *      + (stabilising term when positive), with the stick and stabilising terms of LLR-FCS-CLA-331
+ *      and wide the collective widening of LLR-FCS-CLA-333; f shall then move toward u - d0 by at
+ *      most step. While not binding, u shall only be limited to -1..1 and f set to u - d0.
+ * @trace HLR-FCS-333
+ */
+static azos_f32 env_a(azos_f32 *f, azos_f32 u, azos_f32 d0, const azos_f32 term[2], azos_f32 wide, azos_f32 step,
+                      azos_bool bind)
+{
+    azos_f32 y = u;
+    azos_f32 x;
+    if (bind) {
+        azos_f32 lo = (*f - CLAW_ENV_CYC) - wide;
+        azos_f32 hi = (*f + CLAW_ENV_CYC) + wide;
+        azos_u8 i;
+        for (i = 0u; i < 2u; i++) {
+            if (term[i] > 0.0f) {
+                hi += term[i];
+            } else {
+                lo += term[i];
+            }
+        }
+        y = d0 + fcs_clamp(u - d0, lo, hi);
+    }
+    y = fcs_clamp(y, -1.0f, 1.0f);
+    x = y - d0;
+    *f = bind ? (*f + fcs_clamp(x - *f, -step, step)) : x;
+    return y;
+}
+
+/**
  * @brief One step of lane A's control law.
  *
  * @llr LLR-FCS-CLA-005 In NORMAL law in flight, the loop terms shall be -(CLAW_KTH e_theta -
@@ -214,6 +256,11 @@ static azos_f32 aug_a(azos_f32 aug, azos_f32 size, azos_f32 stick_term, azos_f32
  *      output its direct-law term (LLR-FCS-CLA-009 with the rate damping) plus its integrator (-I_p
  *      in pitch) plus its loop term minus the direct-law term limited by LLR-FCS-CLA-331, with the
  *      size CLAW_AUG_LON or CLAW_AUG_LAT plus the collective widening, or CLAW_AUG_PED.
+ * @llr LLR-FCS-CLA-335 After the transition offsets, the pitch and roll outputs shall go through
+ *      LLR-FCS-CLA-334 with the collective step added to step = CLAW_ENV_RATE x the frame period,
+ *      binding once the lane has been in NORMAL or DEGRADED law in flight for ENV_ARM_FRAMES frames
+ *      (CLAW_ENV_ARM) since it was last in DIRECT law or on the ground; the output kept for the
+ *      next transition offset shall be the limited output less its offset.
  * @llr LLR-FCS-CLA-008 On the ground in NORMAL law, the pitch, roll and yaw integrators shall be
  *      zero and the outputs CLAW_GROUND_STICK x stick (pitch, roll) and the pedal feedforward plus
  *      CLAW_KDIR x pedal (yaw).
@@ -244,6 +291,8 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
     azos_f32 c_prev;
     azos_f32 c_wide;
     azos_f32 c_step;
+    azos_f32 term[2];
+    azos_bool env;
     azos_u8 i;
 
     ax[AXIS_COLL] = heave_a(s, in);
@@ -326,6 +375,25 @@ static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         s->prev_axis[i] = ax[i];
         ax[i] += s->fade[i];
     }
+    /* the band of the lane monitor (control-law-design.md 3.10) */
+    env = ((in->law == LAW_NORMAL) || (in->law == LAW_DEGRADED)) && !in->on_ground;
+    if (!env) {
+        s->env_arm = ENV_ARM_FRAMES;
+    } else if (s->env_arm > 0u) {
+        s->env_arm--;
+    } else {
+        /* binding */
+    }
+    term[0] = CLAW_KDIR * in->stick_lon;
+    term[1] = CLAW_AUG_WQ * in->q;
+    ax[AXIS_LON] = env_a(&s->env_f[0], ax[AXIS_LON], CLAW_KQD * in->q, term, c_wide,
+                         (CLAW_ENV_RATE * FCS_DT) + c_step, env && (s->env_arm == 0u));
+    term[0] = CLAW_KDIR * in->stick_lat;
+    term[1] = -CLAW_AUG_WP * in->p;
+    ax[AXIS_LAT] = env_a(&s->env_f[1], ax[AXIS_LAT], -CLAW_KPD * in->p, term, c_wide,
+                         (CLAW_ENV_RATE * FCS_DT) + c_step, env && (s->env_arm == 0u));
+    s->prev_axis[AXIS_LON] = ax[AXIS_LON] - s->fade[AXIS_LON];
+    s->prev_axis[AXIS_LAT] = ax[AXIS_LAT] - s->fade[AXIS_LAT];
     s->prev_law = in->law;
     s->prev_ground = in->on_ground;
     s->prev_yaw_off = in->yaw_off;

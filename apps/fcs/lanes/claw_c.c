@@ -68,6 +68,8 @@ static const azos_f32 k_direct[1u + LOOP_AXES] = { CLAW_KDIR, CLAW_KQD, CLAW_KPD
 static const azos_f32 k_ped_ff = CLAW_KPED_FF;
 /** Ground stick gain for pitch and roll. */
 static const azos_f32 k_ground = CLAW_GROUND_STICK;
+/** Frames in NORMAL or DEGRADED law in flight before the outputs keep to the monitor's band. */
+static const azos_s32 k_env_arm = (azos_s32)((CLAW_ENV_ARM / FCS_DT) + 0.5f);
 /** Transition offset decay per frame (1 s time constant). */
 static const azos_f32 k_fade = 1.0f - FCS_DT;
 /** Sign of each axis output relative to its loop (pitch output is nose-down positive). */
@@ -87,13 +89,15 @@ typedef struct {
     azos_f32 lent;               /**< Proportional part the collective limit has taken off the heave state. */
     azos_f32 lent_at;            /**< Collective limit when it last took something off. */
     azos_f32 c_slow;             /**< Collective followed with CLAW_AUG_TC (envelope). */
+    azos_f32 env_f[2];           /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
+    azos_s32 env_arm;            /**< Frames left before the outputs keep to the monitor's band. */
 } claw_c_t;
 
 /**
  * @brief Reset lane C's state.
  *
  * @llr LLR-FCS-CLC-001 claw_c_init shall clear every state, set the heave integrator to the
- *      ground collective and mark that no frame has run.
+ *      ground collective, mark that no frame has run and start the wait of LLR-FCS-CLC-335.
  * @trace HLR-FCS-041
  */
 static void claw_c_init(void *state)
@@ -102,6 +106,7 @@ static void claw_c_init(void *state)
     (void)memset(s, 0, sizeof(*s));
     s->x[INT_HEAVE] = k_heave[HG_FLAT];
     s->law_prev = -1;
+    s->env_arm = k_env_arm;
 }
 
 /**
@@ -159,6 +164,22 @@ static azos_f32 band_c(azos_f32 aug, azos_f32 size, azos_f32 stick_term, azos_f3
     azos_f32 lo = -size - ((stick_term > 0.0f) ? stick_term : 0.0f) + ((stab < 0.0f) ? stab : 0.0f);
     azos_f32 hi = size - ((stick_term < 0.0f) ? stick_term : 0.0f) + ((stab > 0.0f) ? stab : 0.0f);
     return fcs_clamp(aug, lo, hi);
+}
+
+/**
+ * @brief Lane C's pitch or roll output kept inside the band of the lane monitor, and followed.
+ *
+ * @llr LLR-FCS-CLC-334 env_c shall limit the output y and follow it as LLR-FCS-CLA-334 does, the
+ *      band about the followed value being band_c of LLR-FCS-CLC-331 with size CLAW_ENV_CYC plus
+ *      the collective widening and the stick term taken with the opposite sign.
+ * @trace HLR-FCS-333, HLR-FCS-047
+ */
+static azos_f32 env_c(azos_f32 *f, azos_f32 y, azos_f32 d0, azos_f32 stick_term, azos_f32 stab, azos_f32 wide,
+                      azos_f32 step)
+{
+    azos_f32 v = fcs_clamp(d0 + *f + band_c((y - d0) - *f, CLAW_ENV_CYC + wide, -stick_term, stab), -1.0f, 1.0f);
+    *f += fcs_clamp((v - d0) - *f, -step, step);
+    return v;
 }
 
 /**
@@ -232,6 +253,9 @@ static azos_f32 heave_c(claw_c_t *s, const fcs_claw_in_t *in)
  *      the limits and mixing of LLR-FCS-CLA-011.
  * @llr LLR-FCS-CLC-241 Lane C shall implement the yaw loop off of LLR-FCS-CLA-241 and the zero
  *      pedal feedforward in autorotation of LLR-FCS-CLA-242.
+ * @llr LLR-FCS-CLC-335 Lane C shall pass its pitch and roll outputs through env_c as
+ *      LLR-FCS-CLA-335 does (k_env_arm frames); while not binding the followed value shall be the
+ *      output limited to -1..1 less the rate damping.
  * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-047, HLR-FCS-233,
  *        HLR-FCS-333
  */
@@ -320,6 +344,21 @@ static void claw_c_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *ou
         s->off[k] = k_fade * s->off[k];
         s->y_prev[k] = y[k];
         y[k] = y[k] + s->off[k];
+    }
+    /* the band of the lane monitor */
+    s->env_arm = (((in->law == LAW_NORMAL) || (in->law == LAW_DEGRADED)) && (ground == 0))
+                     ? ((s->env_arm > 0) ? (s->env_arm - 1) : 0)
+                     : k_env_arm;
+    for (k = 0u; k < 2u; k++) {
+        azos_f32 d0 = (k == 0u) ? (k_direct[1] * w[0]) : (-k_direct[2] * w[1]);
+        if (s->env_arm == 0) {
+            y[k + 1u] = env_c(&s->env_f[k], y[k + 1u], d0, k_direct[0] * stick[k], k_aug_w[k] * w[k], c_wide,
+                              (CLAW_ENV_RATE * FCS_DT) + c_step);
+        } else {
+            y[k + 1u] = fcs_clamp(y[k + 1u], -1.0f, 1.0f);
+            s->env_f[k] = y[k + 1u] - d0;
+        }
+        s->y_prev[k + 1u] = y[k + 1u] - s->off[k + 1u];
     }
     s->law_prev = (azos_s32)in->law;
     s->ground_prev = ground;

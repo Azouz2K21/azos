@@ -111,10 +111,12 @@
 /**
  * Pitch and roll integrator limit (fraction of the cyclic authority).
  *
- * Half of the authority for trim leaves the other half to the proportional and damping terms. Valid
- * range 0 .. 1. Source: design: control-law-design.md 3.8.
+ * The integrator is the trim of the envelope (control-law-design.md 3.10): it must hold the whole
+ * steady cyclic, since the augmentation beyond the direct law is limited to 0.12; at 0.5 the 70 m/s
+ * cruise of the missions reached 60 m/s only. Its rate limit (CLAW_TRIM_RATE) keeps a wind-up slow.
+ * Valid range 0 .. 1. Source: design: control-law-design.md 3.8, 3.10. Status: assumed.
  */
-#define CLAW_INT_ATT 0.5f
+#define CLAW_INT_ATT 0.8f
 
 /**
  * Yaw integrator limit (fraction of the pedal authority).
@@ -292,8 +294,9 @@
  * Largest augmentation of the pitch axis: NORMAL or DEGRADED output minus direct law minus trim, 1.
  *
  * What the attitude loop may add to the direct law in a transient. The monitor's band (MON_BAND_LON
- * 0.2) leaves 0.08 for the difference of its sensors and trim estimate. Valid range 0 .. 1 1.
- * Source: design: control-law-design.md 3.10. Status: assumed.
+ * 0.2) leaves 0.08 for the difference of its sensors and trim estimate; the closest a correct lane
+ * came to the edge in every scenario was 0.97 of it. Valid range 0 .. 1 1. Source: design:
+ * control-law-design.md 3.10. Status: assumed.
  */
 #define CLAW_AUG_LON 0.12f
 
@@ -364,14 +367,48 @@
 #define CLAW_AUG_TC 3.0f
 
 /**
+ * Half-width of the band of the lane monitor the pitch and roll outputs are kept in.
+ *
+ * The monitor cannot tell the trim from a lasting augmentation: its trim takes in whatever the
+ * output holds for seconds. The lanes therefore follow their own output exactly as the monitor does
+ * (CLAW_ENV_RATE) and keep it within this much of it. The monitor's band (MON_BAND_LON and
+ * MON_BAND_LAT, 0.2) leaves 0.06 for its own sensors, read-back filter and timing; above
+ * CLAW_AUG_LON and CLAW_AUG_LAT (0.12), so it limits only where the monitor's trim has taken in an
+ * augmentation (lane-monitor.md section 13.2). Valid range 0 .. 1. Source: design:
+ * control-law-design.md 3.10, lane-monitor.md 13.2. Status: assumed.
+ */
+#define CLAW_ENV_CYC 0.14f
+
+/**
+ * Rate at which the lanes follow their pitch and roll outputs (the monitor's trim), 1/s.
+ *
+ * Equal to the monitor's trim step MON_TRIM_STEP_CYC (0.035/s): while both followers move at their
+ * limit they keep their difference, so the band the lane keeps to and the monitor's agree. Valid
+ * range 0 .. 1 1/s. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_ENV_RATE 0.035f
+
+/**
+ * Time in NORMAL or DEGRADED law in flight before the lanes keep to the monitor's band, s.
+ *
+ * The monitor starts watching 2 s after the lift-off or the end of DIRECT LAW (MON_AIR_FRAMES,
+ * MON_MASK_LAW_FRAMES) and sets its trim to the read-back in the next 0.1 s (MON_SETTLE_FRAMES);
+ * until then the lanes follow their output without limiting it, so that both start from the same
+ * command. Valid range 0 .. 30 s. Source: design: control-law-design.md 3.10. Status: assumed.
+ */
+#define CLAW_ENV_ARM 2.1f
+
+/**
  * Largest rate of the pitch and roll integrators (the trim) in NORMAL and DEGRADED laws, 1/s.
  *
- * The trim follows the speed and the loading, not the transients: 0.04/s covers the cyclic trim
- * change of the deceleration from 50 m/s to the hover in 15 s. The monitor's trim may follow at
- * MON_TRIM_STEP_LON (0.05/s), less than the 0.125/s of the reference runaway. Valid range 0.001 ..
- * 1 1/s. Source: design: control-law-design.md 3.10. Status: assumed.
+ * The trim follows the speed and the loading, not the transients: the handling suite and every
+ * mission fly with it (control-law-design.md 3.11). The monitor's trim may follow at
+ * MON_TRIM_STEP_CYC (0.035/s); the slower both are, the sooner the reference runaway (0.125/s on
+ * the pitch axis) leaves the band: at 0.04/s and 0.05/s the monitors tripped at 1.51 s in the
+ * cruise, at 0.03/s and 0.035/s at 1.43 s, before the pilot's 1.5 s. Valid range 0.001 .. 1 1/s.
+ * Source: design: control-law-design.md 3.10. Status: assumed.
  */
-#define CLAW_TRIM_RATE 0.04f
+#define CLAW_TRIM_RATE 0.035f
 
 /**
  * Largest rate of the yaw integrator in NORMAL and DEGRADED laws, 1/s.

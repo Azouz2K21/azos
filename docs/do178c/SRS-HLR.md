@@ -4281,7 +4281,7 @@ simulator.
   pilot asks for as much as the direct law would. The cyclic trim follows no faster than the law's trim can
   move, so a runaway faster than that leaves the band; the collective and pedal bands are not
   narrowed. The counter, the hysteresis and the rate check make a passing excursion harmless and
-  a lasting one a trip in 250 ms (measured margins: docs/design/lane-monitor.md section 13).
+  a lasting one a trip in 125 ms (measured margins: docs/design/lane-monitor.md section 13).
 - **Allocation:** `apps/monitor` (mon)
 - **DAL:** A
 

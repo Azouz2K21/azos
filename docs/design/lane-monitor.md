@@ -90,35 +90,50 @@ the pedal the tail servo.
 
 ## 6 The band
 
-For each axis checked:
+Since the follow-up of 2026-12-02 the lanes keep their output in an envelope the monitor can
+compute (control-law-design.md section 3.10, HLR-FCS-333): direct law + trim (rate-limited) +
+augmentation (size-limited). The band is that envelope plus a margin. For each axis checked:
 
+- **centre** = the direct law of section 4, but with the cyclic and pedal inceptors taken as zero
+  unless DIRECT LAW is selected: in NORMAL and DEGRADED laws the stick commands an attitude or a
+  rate, not the swashplate.
 - **e** = read-back axis - centre.
-- **trim** follows e with a time constant of MON_TRIM_DIV (400 frames, 2 s), only while the axis
-  is inside the band; out of the band it is held, so that a runaway cannot drag it.
+- **trim** follows e only while the axis is inside the band, and is held while it is out, so that
+  a runaway cannot drag it:
+  - longitudinal and lateral: by at most MON_TRIM_STEP_CYC per frame (0.035/s; the lanes' trim
+    moves at most 0.03/s), plus MON_KC times the change of the followed collective;
+  - collective and pedal: with the time constant MON_TRIM_DIV (2 s), as before.
 - **deviation** = e - trim.
-- **edges**: MON_BAND_* (0.60 of full authority on every axis) either side, widened
+- **edges**: MON_BAND_LON and MON_BAND_LAT 0.2 (the lanes' augmentation 0.12, plus 0.08 for the
+  monitor's own sensors, read-back filter and trim estimate); MON_BAND_COLL and MON_BAND_PED 0.6,
+  not narrowed. Widened
   - on the stabilising side, by 0.03 per deg/s of the body rate (MON_WQ, MON_WP, MON_WR): the
-    normal law may oppose a rotation with all its authority;
-  - on the side of the pilot's input, by 1.0 per unit of inceptor travel (MON_WSTICK, cyclic and
-    pedal): what the pilot asks for, the normal law may give with all its authority (it winds up
-    against a jammed servo).
-- The side that pushes the aircraft with the pilot's hands off has the bare band. That is where
-  a common wrong command shows.
+    laws' extra rate damping;
+  - on the side of the pilot's input, by 0.6 per unit of inceptor travel (MON_WSTICK, the direct
+    law's stick gain): a lane in DIRECT law by itself (body rates lost) and what the normal and
+    degraded laws add toward what the pilot asks for;
+  - on the longitudinal and lateral axes, either side, by MON_KC (1.5) times the measured
+    collective's distance from the collective followed with MON_COLL_DIV (3 s): at speed the
+    cyclic trim moves with the collective faster than any trim follows.
+- With the pilot's hands off, the collective steady and the aircraft not rotating, the band is
+  0.2 either side of the direct law and the trim. That is where a common wrong command shows.
 
-Why the band is this wide is the subject of section 13: the normal law of the lanes steps its
-attitude reference, so a correct command can leave the direct law by its whole authority for
-0.3 s. A narrower band trips good lanes.
+The pedal band is not narrowed because the tail servo goes to mid-travel after a tail rotor drive
+failure, which the monitor does not know; the collective band, because the heave loop moves the
+collective far from the lever (autorotation, height hold). Until 2026-12-02 (PR #94) the band was
+0.6 on every axis with a 2 s trim follower and a 0.5 s trip: section 13.2.
 
 ## 7 Debounce
 
 | Measure | Value | Why |
 | --- | --- | --- |
-| Persistence: up/down counter, +1 per frame out, -1 per frame in; trip at MON_TRIP_FRAMES | 100 frames (0.5 s) | The longest excursion of a correct lane counts to 61 (margin 1.6); passing excursions do not add up |
+| Persistence: up/down counter, +1 per frame out, -1 per frame in; trip at MON_TRIP_FRAMES | 25 frames (125 ms) | The longest excursion of a correct lane counts to 9 (a jammed swashplate servo; margin 2.8); passing excursions do not add up. 100 frames (0.5 s) until 2026-12-02 |
 | Hysteresis: an axis out comes back in only MON_HYST inside its edge | 0.02 | Above the noise of the deviation (below 0.01 at high sensor noise): no chatter on the edge |
 | Rate check: a change of e by more than MON_RATE_MAX in one frame counts as out | 0.1 per 5 ms | A command that keeps shaking trips even inside the band; correct steps last single frames |
 | Read-back filtering: median of 3, then 1/2 per frame | 3 frames | One bad frame does not move the read-back |
 | Sensor median of 3 | 3 frames | One bad sample does not move the centre |
-| Excursion record (MON_FLT_EXCURSION) at half the trip count | 50 frames | Records how close a good lane came |
+| Trim, cyclic axes: largest step per frame (MON_TRIM_STEP_CYC) | 0.035/s | A little faster than the lanes' trim (0.03/s), much slower than the reference runaway (0.125/s on the pitch axis) |
+| Excursion record (MON_FLT_EXCURSION) at half the trip count | 12 frames | Records how close a good lane came |
 
 ## 8 Arming, masks, latch and reset
 
@@ -267,6 +282,26 @@ stick (section 6); the trim follows in 2 s; the trip needs a net 0.5 s out. The 
 swashplate servo needs both the stick widening and a trim of 2 s or faster; the largest count of
 a correct lane (66 frames) sets the trip at 100.
 
+That band (PR #94) is what the monitors had until the follow-up: 0.6 on every axis, the trim
+following in 2 s, a trip after 0.5 s. Over the 164 scenario cases of the merged tree a correct
+lane counted up to 66 frames (longitudinal), 62 (lateral), 13 (pedal) and 1 (collective), left
+the band in 42 cases and counted at all in 64.
+
+**The follow-up (b).** With the steps rate-limited and the law split into the direct law, a
+trim limited in rate and an augmentation limited in size (control-law-design.md 3.10), a
+correct command can no longer sit far from the direct law, and the band shrank to the envelope.
+Two findings shaped it:
+
+- the first centre kept the direct law's stick term. In NORMAL law the attitude loop cancels it
+  while the stick is held, so the trim follower took the cancellation in, and the release of the
+  stick after a hover translation tripped lane A. The centre now leaves the stick out and the
+  stick widens its own side (section 6);
+- an augmentation of 0.12 broke the automatic autorotative landings (overstress): at speed the
+  cyclic trim moves by about 1.4 per unit of collective and the rotor speed governor moves the
+  collective by 0.5 in 0.6 s. Even 0.4 was not enough. The envelope and the band now widen with
+  the collective's distance from its followed value (MON_KC, MON_COLL_DIV), which the monitor
+  reads back, so a steady collective costs nothing.
+
 ### 13.3 A wrong command common to the three lanes
 
 `fault common ramp <rate>`: the three lanes freeze their commands and the forward servo command
@@ -357,12 +392,12 @@ monitor trips.
 - **A welded relay** is found only by the relay test at start or by a trip; until then a lane may
   be unprotected without an alert.
 
-## 15 Follow-up: a law the monitor can bound
+## 15 Follow-up: a law the monitor can bound (done)
 
-The band is wide because the normal law steps its attitude references at full authority. The
-project owner decided on 2026-12-02 to change that next, in a separate change: rate-limit the
-steps of the attitude references and split the normal law into the direct law, an augmentation
-limited in size and a trim limited in rate, then tighten the band to that envelope so that the
-0.05/s runaway of the reference is caught, re-tune, and report the handling (go-around, engine
-failure, tail rotor failure, step responses, settling times) before and after, with this note's
-numbers kept as the "before".
+The first band was wide because the normal law stepped its attitude references at full
+authority. The project owner decided on 2026-12-02 to change that next, in a separate change:
+rate-limit the steps of the attitude references and split the normal law into the direct law,
+an augmentation limited in size and a trim limited in rate, then tighten the band to that
+envelope so that the 0.05/s runaway of the reference is caught. That is done
+(control-law-design.md sections 3.10 and 3.11, HLR-FCS-333 and HLR-FCS-334); sections 6, 7, 13
+and 14 describe the result, with the numbers of the first band kept in 13.2 and 13.3.
