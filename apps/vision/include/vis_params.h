@@ -1673,14 +1673,18 @@
 #define VIS_LID_GND_RUN_M 0.2f
 
 /**
- * Beams without an echo the ground run rule looks past, up a column, for the next echo.
+ * Beams without an echo the ground run rule looks past, up a column, for the next echo, from an
+ * echo at least VIS_LID_RAIN_M away.
  *
  * A beam can return nothing (a dark or wet patch, a dropout); without looking past it the lowest
  * echo of a column on a hillside, too high above the ground under the aircraft for the first-ground
- * rule, lost its run rule and was taken for an obstacle (a row of such beams made a false obstacle
- * on the hilly route). Three beams (0.75 deg) bridge a dropout; beams above the horizon return
- * nothing at all and cost only these few looks. Valid range 0 .. 8. Source: design:
- * docs/design/night-sensing.md.
+ * rule, loses its run rule and is taken for an obstacle (unit test: the ridge with three rows
+ * returning nothing). Three beams (0.75 deg) bridge a dropout; beams above the horizon return
+ * nothing at all and cost only these few looks. Not nearer than VIS_LID_RAIN_M: there rain's drops
+ * give single echoes with nothing next to them, and a look past the empty beams found a farther
+ * drop up the column for one drop in ten, took it for ground and with it whatever stood above it in
+ * that column (heavy rain, 495 drops in a scan: 443 counted as rain with the look, 484 without).
+ * Valid range 0 .. 8. Source: design: docs/design/night-sensing.md.
  */
 #define VIS_LID_RUN_GAP 3u
 

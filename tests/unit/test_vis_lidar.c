@@ -270,10 +270,12 @@ static void t_lid_block_and_wire(void)
 /**
  * @verifies HLR-VIS-053 LLR-VIS-LID-008 LLR-VIS-LID-014
  * Heavy rain at night, nothing ahead, 60 m up: the drops' echoes are obstacle echoes but none is
- * kept; at least four in five are counted as isolated (the rest, with a farther drop up the column within the
- * run rule's look-past, pass as ground, kept by no rule); the map holds no obstacle. On the pad with the rotor turning,
- * in the rain mission's weather (the lidar 0.8 m above the ground, the drops close): fewer than one
- * echo a scan kept over 60 scans and no obstacle.
+ * kept; at least nine in ten are counted as isolated (the few others have a farther drop in the
+ * beam next above and pass as ground by the run rule; the rule's look-past is not made nearer
+ * than VIS_LID_RAIN_M, where it took one drop in ten for ground and with it whatever stood above
+ * it in the column: 443 of 495 isolated with it, 484 without); the map holds no obstacle. On the
+ * pad with the rotor turning, in the rain mission's weather (the lidar 0.8 m above the ground, the
+ * drops close): fewer than one echo a scan kept over 60 scans and no obstacle.
  */
 static void t_lid_rain(void)
 {
@@ -285,7 +287,7 @@ static void t_lid_rain(void)
     printf("    heavy rain: %u beams with a drop first, %u obstacle echoes, %u kept, %u isolated\n", (unsigned)W.lid.d_rain,
            (unsigned)P.lid.st.obst, (unsigned)P.lid.st.kept, (unsigned)P.lid.st.isolated);
     UT_ASSERT(W.lid.d_rain > 100u);
-    UT_ASSERT(P.lid.st.isolated >= W.lid.d_rain * 8u / 10u);
+    UT_ASSERT(P.lid.st.isolated >= W.lid.d_rain * 9u / 10u);
     UT_EQ(P.lid.st.kept, 0u);
     UT_EQ(P.map.n_obj, 0u);
     /* on the pad, the rotor turning, in the rain mission's weather */

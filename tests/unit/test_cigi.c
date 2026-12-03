@@ -2473,7 +2473,8 @@ static void run_frames(ig_host_t *ig, frame_t *f, double *t, uint32_t frames, ig
     }
 }
 
-/** Obstacles and the destination marker to the IG (docs/icd/cigi-ig.md, "Obstacles"). */
+/** Obstacles and the destination marker to the IG (docs/icd/cigi-ig.md, "Obstacles"); a wire goes
+    as the others, with shape 4. */
 static void t_obstacles(void)
 {
     static ig_host_t ig;
@@ -2575,6 +2576,24 @@ static void t_obstacles(void)
     W.obs.up_id[0] = W.obs.o[0].id;
     run_frames(&ig, &f, &t, 6u, &v);
     UT_EQ(v.set.data[IG_WORD_C], (uint32_t)W.obs.o[0].id);
+    /* a wire (shape 4), for the image generator to draw: its half span, its radius as the half
+       width, its diameter as the height, not on the ground, hidden from the flight computers */
+    UT_ASSERT(sim_command(&W, "obs add wire n1=300 e1=-100 n2=300 e2=100 height=40 hidden=1"));
+    UT_EQ(W.obs.n, 2u);
+    memset(&v, 0, sizeof(v));
+    run_frames(&ig, &f, &t, IG_COMPONENT_EVERY, &v);
+    o = &W.obs.o[1];
+    UT_EQ(o->shape, (uint8_t)OBS_SHAPE_WIRE);
+    UT_EQ(v.ent[1].state, CIGI_ENTITY_ACTIVE);
+    UT_EQ(v.ent[1].entity_type, IG_OBST_TYPE_BASE + (uint32_t)OBS_SHAPE_WIRE);
+    UT_NEAR(v.ent[1].alt, ig.origin.elev + o->bottom, 1e-6);
+    UT_NEAR(o->top - o->bottom, OBS_WIRE_DIA_M, 1e-9);
+    UT_EQ(v.shape[1].component_state, (uint32_t)OBS_SHAPE_WIRE);
+    UT_NEAR(cigi_float_from_word(v.shape[1].data[IG_WORD_A]), 100.0, 1e-4);
+    UT_NEAR(cigi_float_from_word(v.shape[1].data[IG_WORD_B]), 0.5 * OBS_WIRE_DIA_M, 1e-6);
+    UT_NEAR(cigi_float_from_word(v.shape[1].data[IG_WORD_C]), OBS_WIRE_DIA_M, 1e-6);
+    UT_EQ(v.shape[1].data[IG_WORD_D], IG_OBST_FLAG_HIDDEN);
+    UT_EQ(v.set.data[IG_WORD_B], 2u);
 }
 
 static void t_pilot_aids(void)

@@ -5069,7 +5069,7 @@ Header `apps/vision/include/vis_params.h`; domain airborne, DAL C; 208 parameter
 | `VIS_LIGHT_DAY_US` | `3000000u` |  | azos_u32 | us | 0 .. 60000000 | design: docs/design/night-sensing.md | reviewed | Time the light must stay good before the cameras are used again |
 | `VIS_SYNC_WAIT_US` | `30000u` |  | azos_u32 | us | 0 .. 100000 | design: docs/design/night-sensing.md | reviewed | Time a picture pair (or a scan) waits for the scan (or pair) of its frame sync |
 | `VIS_LID_GND_RUN_M` | `0.2f` |  | azos_f32 | m | 0.05 .. 20.0 | design: docs/design/night-sensing.md | reviewed | An echo is also ground when the next beam up its column hits at least this much farther away, rising no steeper than VIS_LID_SLOPE: the surface goes away from the lidar |
-| `VIS_LID_RUN_GAP` | `3u` |  | azos_u32 | - | 0 .. 8 | design: docs/design/night-sensing.md | reviewed | Beams without an echo the ground run rule looks past, up a column, for the next echo |
+| `VIS_LID_RUN_GAP` | `3u` |  | azos_u32 | - | 0 .. 8 | design: docs/design/night-sensing.md | reviewed | Beams without an echo the ground run rule looks past, up a column, for the next echo, from an echo at least VIS_LID_RAIN_M away |
 | `VIS_LID_SHADOW_HALF_M` | `30.0f` |  | azos_f32 | m | 0.0 .. 39.0 | design: docs/design/night-sensing.md | reviewed | Half the depth behind a kept lidar echo taken as occupied until it is seen: each echo marks the map from VIS_LID_SIGMA_M before it to twice this plus VIS_LID_SIGMA_M behind it |
 
 <!-- END GENERATED: parameter-tables -->

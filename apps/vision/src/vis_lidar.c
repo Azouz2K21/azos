@@ -166,28 +166,6 @@ static azos_bool last_place(const vis_lidar_t *l, azos_u32 r, azos_u32 c, azos_f
 }
 
 /**
- * @brief The ground and the obstacle echoes of some columns.
- *
- * @llr LLR-VIS-LID-006 vis_lid_ground_cols shall, for the columns c0 to c0 + n - 1 (those inside
- *      the scan), go up each column from its lowest beam, the column's ground starting at the
- *      aircraft (distance 0, height 0) with none found. A beam whose last echo is placed
- *      (last_place) shall be counted (count_beam). That echo shall be ground when: with ground
- *      found, it is farther than the column's ground and above it by not more than VIS_LID_SLOPE
- *      times the distance between them plus VIS_LID_GND_TOL_M; with none found, it is above the
- *      ground under the aircraft by not more than VIS_LID_GND_FIRST times its distance plus
- *      VIS_LID_GND_TOL_M; or, either way, the next beam up the column with a placed last echo,
- *      looking past up to VIS_LID_RUN_GAP beams without one (next_up), has it at least
- *      VIS_LID_GND_RUN_M farther and above this one by not more than VIS_LID_SLOPE times the
- *      distance between them (the surface goes away from the lidar). A ground echo becomes the
- *      column's ground. An echo not ground and more than obst_above its range above the column's
- *      ground shall be an obstacle echo (VIS_LC_LAST). A first echo at least VIS_LID_WINDOW_M away
- *      and more than VIS_LID_DUAL_M nearer than the last shall be placed and be an obstacle echo
- *      (VIS_LC_FIRST) on the same rule. Beams with a first echo only nearer than
- *      VIS_LID_WINDOW_M shall still be counted. Every obstacle echo and every ground echo shall be
- *      counted.
- * @trace HLR-VIS-052
- */
-/**
  * @brief The next placed last echo up a column, past beams without one.
  *
  * @llr LLR-VIS-LID-017 next_up shall return the first of the rows r - 1 to r - 1 -
@@ -206,6 +184,29 @@ static azos_bool next_up(const vis_lidar_t *l, azos_u32 r, azos_u32 c, azos_f32 
     return ok;
 }
 
+/**
+ * @brief The ground and the obstacle echoes of some columns.
+ *
+ * @llr LLR-VIS-LID-006 vis_lid_ground_cols shall, for the columns c0 to c0 + n - 1 (those inside
+ *      the scan), go up each column from its lowest beam, the column's ground starting at the
+ *      aircraft (distance 0, height 0) with none found. A beam whose last echo is placed
+ *      (last_place) shall be counted (count_beam). That echo shall be ground when: with ground
+ *      found, it is farther than the column's ground and above it by not more than VIS_LID_SLOPE
+ *      times the distance between them plus VIS_LID_GND_TOL_M; with none found, it is above the
+ *      ground under the aircraft by not more than VIS_LID_GND_FIRST times its distance plus
+ *      VIS_LID_GND_TOL_M; or, either way, the next beam up the column with a placed last echo
+ *      (looking past up to VIS_LID_RUN_GAP beams without one, next_up, when this echo is at least
+ *      VIS_LID_RAIN_M away: nearer, where rain's drops give echoes, only the beam next above is
+ *      taken) has it at least VIS_LID_GND_RUN_M farther and above this one by not more than
+ *      VIS_LID_SLOPE times the distance between them (the surface goes away from the lidar). A
+ *      ground echo becomes the column's ground. An echo not ground and more than obst_above its
+ *      range above the column's ground shall be an obstacle echo (VIS_LC_LAST). A first echo at
+ *      least VIS_LID_WINDOW_M away and more than VIS_LID_DUAL_M nearer than the last shall be
+ *      placed and be an obstacle echo (VIS_LC_FIRST) on the same rule. Beams with a first echo
+ *      only nearer than VIS_LID_WINDOW_M shall still be counted. Every obstacle echo and every
+ *      ground echo shall be counted.
+ * @trace HLR-VIS-052
+ */
 void vis_lid_ground_cols(vis_lidar_t *l, azos_u16 c0, azos_u16 n)
 {
     azos_u32 end = (azos_u32)c0 + (azos_u32)n;
@@ -233,7 +234,7 @@ void vis_lid_ground_cols(vis_lidar_t *l, azos_u16 c0, azos_u16 n)
             if (ok) {
                 azos_f32 ud = nd;
                 azos_f32 uh = nh;
-                azos_bool uok = nok || next_up(l, r, c, &ud, &uh);
+                azos_bool uok = nok || ((rng >= VIS_LID_RAIN_M) && next_up(l, r, c, &ud, &uh));
                 azos_bool run = uok && ((ud - d) >= VIS_LID_GND_RUN_M) && ((uh - h) <= (VIS_LID_SLOPE * (ud - d)));
                 azos_bool ground = have ? ((d > g_d) && ((h - g_h) <= ((VIS_LID_SLOPE * (d - g_d)) + VIS_LID_GND_TOL_M)))
                                         : (h <= ((VIS_LID_GND_FIRST * d) + VIS_LID_GND_TOL_M));

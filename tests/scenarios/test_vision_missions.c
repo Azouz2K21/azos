@@ -62,6 +62,8 @@ typedef struct {
     double tgt_half;     /**< Its largest half size, m. */
     double tgt_at;       /**< Distance from the aircraft to its near side when first kept, m (-1: never). */
     double tgt_t;        /**< Time it was, s (-1: never). */
+    double tgt_out0;     /**< How far the target's footprint reached outside the kept boxes then, m (-1: never kept). */
+    double tgt_out;      /**< The least it did afterwards, m: what the last plan round it had (-1: never kept). */
     uint8_t other_max;   /**< Most boxes kept by lane A that are over no obstacle of the world. */
     bool json_ok;        /**< The mission status's sensed object gave a box over the target. */
     double ghost_d;      /**< Least horizontal distance from its footprint, m. */
@@ -221,6 +223,8 @@ static void vrun_reset(vrun_t *r)
     r->stop_t = -1.0;
     r->tgt_at = -1.0;
     r->tgt_t = -1.0;
+    r->tgt_out0 = -1.0;
+    r->tgt_out = -1.0;
     aural_init(&r->aural);
 }
 
@@ -231,6 +235,35 @@ static bool box_on(const fcs_vis_box_t *b, double n0, double e0, double half)
     double n, e;
     world_geo_local(&W, (double)b->pos.lat * SVU_DEG_PER_CODE, (double)b->pos.lon * SVU_DEG_PER_CODE, &n, &e);
     return hypot(n - n0, e - e0) <= half + (double)fmaxf(b->half_len, b->half_wid) + 20.0;
+}
+
+/** How far the target's footprint (a square of half size half about n0, e0) reaches outside the
+    boxes lane A keeps: the largest distance of one of its corners from the nearest box, m (0: every
+    corner is inside a box). The hidden space behind the face a sensor saw must be inside them
+    (docs/design/night-sensing.md section 5). */
+static double target_outside(double n0, double e0, double half)
+{
+    const fcs_vis_set_t *s = &vis(0)->set;
+    double worst = 0.0;
+    int c;
+    for (c = 0; c < 4; c++) {
+        const double pn = n0 + (((c & 1) != 0) ? half : -half);
+        const double pe = e0 + (((c & 2) != 0) ? half : -half);
+        double best = 1e9;
+        uint8_t i;
+        for (i = 0u; i < s->n; i++) {
+            const fcs_vis_box_t *b = &s->box[i];
+            const double h = (double)b->hdg_deg * PHYS_D2R;
+            double bn, be, al, ac, d;
+            world_geo_local(&W, (double)b->pos.lat * SVU_DEG_PER_CODE, (double)b->pos.lon * SVU_DEG_PER_CODE, &bn, &be);
+            al = fabs((pn - bn) * cos(h) + (pe - be) * sin(h)) - (double)b->half_len;
+            ac = fabs(-(pn - bn) * sin(h) + (pe - be) * cos(h)) - (double)b->half_wid;
+            d = hypot(al > 0.0 ? al : 0.0, ac > 0.0 ? ac : 0.0);
+            if (d < best) best = d;
+        }
+        if (best > worst) worst = best;
+    }
+    return worst;
 }
 
 /** Boxes kept by lane A over no obstacle of the world; their identities recorded in r. */
@@ -379,6 +412,11 @@ static void watch(vrun_t *r, double *set_bad_s)
             }
         }
     }
+    if (r->target && r->tgt_t >= 0.0 && vis(0)->set.n > 0u) {
+        const double out = target_outside(r->tgt_n, r->tgt_e, r->tgt_half);
+        if (r->tgt_out0 < 0.0) r->tgt_out0 = out;
+        if (r->tgt_out < 0.0 || out < r->tgt_out) r->tgt_out = out;
+    }
     {
         uint8_t off = boxes_off(r);
         if (off > r->other_max) r->other_max = off;
@@ -441,7 +479,9 @@ static void report(const char *name, const vrun_t *r)
            r->td_dist, r->no_path ? ", FMS NO PATH" : "", r->vote_fault ? ", VISION VOTE" : "",
            r->set_differs ? ", kept sets differ" : "", r->path_differs ? ", paths differ" : "");
     if (r->target) {
-        printf("    target kept at %.0f m from its near side (%.1f s)\n", r->tgt_at, r->tgt_t);
+        printf("    target kept at %.0f m from its near side (%.1f s); its footprint outside the kept boxes by %.1f m then, "
+               "%.1f m at the least\n",
+               r->tgt_at, r->tgt_t, r->tgt_out0, r->tgt_out);
     }
     printf("    false obstacles kept: %u in the flight, at most %u at once; FMS proximity hover: %s; first sightings much "
            "nearer than expected: %u\n",
@@ -852,6 +892,16 @@ static void s_block_rain_cams(void)
 }
 
 /**
+ * @verifies HLR-FCS-302 HLR-FCS-305
+ * Degraded mode: the hidden block at dusk (19:18) with the cameras alone, as the dusk mission was
+ * flown before the lidar. Pass: as with both sensors.
+ */
+static void s_block_dusk_cams(void)
+{
+    hidden_block("dusk", 200.0, false);
+}
+
+/**
  * @verifies HLR-FCS-302 HLR-FCS-305 HLR-VIS-053 HLR-VIS-055
  * The hidden block at night in the rain (cloud at 600 m, 4 km visibility): the lidar's reach is
  * shorter and its drops are not obstacles. Pass: kept 200 m or more before it, no false obstacle
@@ -1143,6 +1193,7 @@ void suite_vision_missions(void)
         { "vision missions: a hidden block on the route, night", s_block_night },
         { "vision missions: a hidden block on the route, clear noon, cameras alone", s_block_clear_cams },
         { "vision missions: a hidden block on the route, rain, cameras alone", s_block_rain_cams },
+        { "vision missions: a hidden block on the route, dusk, cameras alone", s_block_dusk_cams },
         { "vision missions: a hidden block on the route, rain at night", s_block_rain_night },
         { "vision missions: an obstacle appearing close ahead on the descent, at night", s_close_night },
         { "vision missions: too dark for the cameras, the lidar sees", s_dark_lidar },
