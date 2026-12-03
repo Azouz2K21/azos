@@ -16,9 +16,9 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->388<!--/n--> high-level and
-<!--n:llr-->1609<!--/n--> low-level requirements; <!--n:cases-->625<!--/n--> test cases, <!--n:cases_unit-->433<!--/n--> unit and <!--n:cases_scn-->192<!--/n--> closed-loop scenarios, <!--n:tagged-->470<!--/n--> of them
-tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1362<!--/n--> of the <!--n:llr-->1609<!--/n--> low-level
+verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->384<!--/n--> high-level and
+<!--n:llr-->1601<!--/n--> low-level requirements; <!--n:cases-->619<!--/n--> test cases, <!--n:cases_unit-->432<!--/n--> unit and <!--n:cases_scn-->187<!--/n--> closed-loop scenarios, <!--n:tagged-->463<!--/n--> of them
+tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1354<!--/n--> of the <!--n:llr-->1601<!--/n--> low-level
 requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -127,8 +127,9 @@ prints the address; `--port N` asks for one port and stops if it is taken). Ctrl
 | P | Cockpit view: glance at the panel (all five displays) and back; tap to toggle, or hold |
 
 The page must have focus for the inputs to be sent. In the Unreal image generator's window the
-keys are Esc (menu), F1 (help card), M (acknowledge), P (glance at the panel), H (status text) and
-1 to 5 (cockpit, chase, orbit, tower, free camera; 0 back to the simulator's view). The FCS tab has
+keys are Esc (menu), F1 (help card), M (acknowledge), P (glance at the panel), H (status text), I
+(the vision camera's picture, also R3) and 1 to 5 (cockpit, chase, orbit, tower, free camera; 0
+back to the simulator's view). The FCS tab has
 the buttons that are not on a key: MON RESET (clear a tripped lane monitor, on the ground),
 BACKUP RESET, FCC RESET and the lane power switches.
 
@@ -150,6 +151,7 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | R1 (RB) | Camera: the image generator's cockpit, chase, orbit, tower; without it the ground station's 3D camera |
 | R1 (RB) held + right stick | Look round (the image generator's cameras); the pedals and the lever hold meanwhile |
 | D-pad left | Cockpit view: glance at the panel and back |
+| R3 (RS), right stick click | Unreal view: the vision camera picture on and off (also key I there) |
 | D-pad right | Next autopilot mode. In flight: ALT, HDG, SPD (hold the height, heading and speed you have now), HOVER, AUTO LAND, then off. On the ground with the rotor at flight speed: AUTO T/O (takes off and hovers at 10 m) |
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
@@ -883,7 +885,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the <!--n:cases-->625<!--/n--> test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->619<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [docs/design/lane-monitor.md](docs/design/lane-monitor.md).
@@ -1067,14 +1069,20 @@ powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: stand
 
 In the IG: Esc (or the controller's OPTIONS) opens the menu and pauses the simulation: Resume,
 View, Engines, Autopilot, Controls and help, Advice of the alerts, Open telemetry window, Open
-ground station, Sound and volume, Show status text, Quit
+ground station, Sound and volume, Show status text, Show route, Vision camera, Quit
 (mouse, arrows and Enter, or the controller's D-pad, cross and circle). Keys: 1 cockpit, 2 chase,
 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse to look, wheel to zoom, P glance
 at the panel (cockpit), C back to the resting look, WASD/QE to fly the free camera, M acknowledge
-the warning or caution, H status text (hidden by default). The controller's R1 steps through
-cockpit, chase, orbit and tower; R1 held with the right stick looks round
-([docs/controller.md](docs/controller.md)). Warnings and cautions are spoken in the IG while it is
-connected with its sound on, else in the ground station. The simulator's ground contact follows
+the warning or caution, I the vision camera's picture (also the controller's R3), H status text
+(hidden by default). The controller's R1 steps through cockpit, chase, orbit and tower; R1 held
+with the right stick looks round ([docs/controller.md](docs/controller.md)). The IG draws the
+FMS's route in the scene (white legs, the active leg magenta, a way round an obstacle amber; Show
+route in the menu, on by default), and I or R3 shows what the aircraft's vision camera sees, with
+the boxes of the obstacles the vision computer reports, in a picture at the bottom right
+(`docs/icd/cigi-ig.md`, "Route" and "Vision camera";
+pictures [before](docs/images/ig-route-camera-before.jpg) and
+[after](docs/images/ig-route-camera-after.jpg)). Warnings and cautions are spoken in the IG while
+it is connected with its sound on, else in the ground station. The simulator's ground contact follows
 the terrain the IG draws (`docs/icd/cigi-ig.md`, "Ground contact"). `-AzosMonitor=<n>` (or
 `Monitor` in `DefaultGame.ini`) puts the IG borderless full screen on monitor n (numbered as the
 AZOS app numbers them, by their Windows device names; the IG log lists them); without `-log` the
@@ -1186,8 +1194,8 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - <!--n:llr_untested-->247<!--/n--> of the <!--n:llr-->1609<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
-- <!--n:params_assumed-->1181<!--/n--> of the <!--n:params-->4529<!--/n--> parameters and the
-  severity of <!--n:faults_assumed-->153<!--/n--> of the <!--n:faults-->434<!--/n--> fault codes are
+- <!--n:params_assumed-->1211<!--/n--> of the <!--n:params-->4558<!--/n--> parameters and the
+  severity of <!--n:faults_assumed-->151<!--/n--> of the <!--n:faults-->432<!--/n--> fault codes are
   assumed: no document gives them ([assumed-data.md](docs/design/assumed-data.md)).
 - The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per
   tile request; AZOS caps it at 900 requests a month, inside Google's free 1,000.
@@ -1358,7 +1366,7 @@ runner): [docs/SETUP.md](docs/SETUP.md).
 
 ```
 make            # unit tests, scenario tests, the vision evaluation and the simulator
-make test       # <!--n:cases_unit-->433<!--/n--> unit test cases and <!--n:cases_scn-->192<!--/n--> closed-loop scenarios (scenarios in parallel)
+make test       # <!--n:cases_unit-->432<!--/n--> unit test cases and <!--n:cases_scn-->187<!--/n--> closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only

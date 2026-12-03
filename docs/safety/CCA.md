@@ -54,7 +54,7 @@ monitor still shares with its lane:
 | What it checks | The command the MCE channel took, after the bus and the channel's decoding (tap frame) | The MCE firmware that sends the tap and the servo loop after it (1.4, G4) |
 | Timing | A 5 ms frame against the lanes' 6.25 ms; its own oscillator, checked every frame; its own watchdog | - |
 | Electrical power | In the simulator the monitor is powered with its lane | A lane and its monitor are lost together: as the loss of the lane |
-| The three monitors | The same software in the three | **CM-MON**: an error common to the three monitors could trip three correct lanes (the backup then takes over, as CM-SW-L) or keep them all from tripping (back to the pilot). Level A, small enough for a line-by-line review; no false trip in any of the <!--n:cases-->625<!--/n--> test cases |
+| The three monitors | The same software in the three | **CM-MON**: an error common to the three monitors could trip three correct lanes (the backup then takes over, as CM-SW-L) or keep them all from tripping (back to the pilot). Level A, small enough for a line-by-line review; no false trip in any of the <!--n:cases-->619<!--/n--> test cases |
 | Arithmetic and tools | Integer only | The same compiler and host in this project (G9) |
 | The people and the review | - | The same author and no independent review in this project |
 

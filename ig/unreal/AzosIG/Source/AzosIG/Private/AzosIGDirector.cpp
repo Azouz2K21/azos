@@ -293,6 +293,8 @@ void AAzosIGDirector::LoadSettings()
 		GConfig->GetInt(SettingsSection, TEXT("DisplayHeight"), DisplaySettings.Height, GGameIni);
 		GConfig->GetInt(SettingsSection, TEXT("DisplayRateHz"), DisplaySettings.RateHz, GGameIni);
 		GConfig->GetBool(SettingsSection, TEXT("Overlay"), bGuideWanted, GGameIni);
+		GConfig->GetBool(SettingsSection, TEXT("ShowRoute"), bShowRoute, GGameIni);
+		GConfig->GetBool(SettingsSection, TEXT("VisionCamera"), bVisionCamera, GGameIni);
 		GConfig->GetString(SettingsSection, TEXT("OverlayUrl"), GuideUrl, GGameIni);
 		GConfig->GetFloat(SettingsSection, TEXT("DisplayBrightness"), DisplaySettings.Brightness, GGameIni);
 	}
@@ -342,6 +344,8 @@ void AAzosIGDirector::LoadSettings()
 	bSceneryCollision = bSceneryCollision && bBuildingCollision; // the buildings need their physics meshes
 	FParse::Bool(Line, TEXT("AzosDisplays="), DisplaySettings.bEnabled);
 	FParse::Bool(Line, TEXT("AzosOverlay="), bGuideWanted);
+	FParse::Bool(Line, TEXT("AzosShowRoute="), bShowRoute);
+	FParse::Bool(Line, TEXT("AzosVisionCamera="), bVisionCamera);
 	FParse::Value(Line, TEXT("AzosOverlayUrl="), GuideUrl, false);
 	FParse::Value(Line, TEXT("AzosDisplayUrl="), DisplaySettings.UrlPattern, false);
 	FParse::Value(Line, TEXT("AzosDisplayPort="), DisplaySettings.Port);
@@ -1406,6 +1410,7 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	UpdateFallbackGround(Now);
 	UpdateCrash(Now);
 	UpdateObstacles(Now);
+	UpdateRoute(Now);
 	if (FlatGround->IsVisible() && Georeference != nullptr && Ownship != nullptr)
 	{
 		// under the ownship, at the origin's elevation (or the simulator's ground where the terrain is
@@ -1417,6 +1422,7 @@ void AAzosIGDirector::Tick(float DeltaSeconds)
 	HandleInput(DeltaSeconds);
 	UpdateScreenshots(Now);
 	UpdateCamera(DeltaSeconds);
+	UpdateVisionCamera(Now); // where the ownship is drawn now
 	UpdateAural(Now);
 	UpdateMonitor();
 	if (Displays != nullptr && Ownship != nullptr)
@@ -1511,6 +1517,11 @@ void AAzosIGDirector::HandleInput(float Dt)
 		if (PC->WasInputKeyJustPressed(EKeys::M))
 		{
 			Request(ERequest::Acknowledge);
+		}
+		// I: the vision camera's picture on and off (as the controller's R3)
+		if (PC->WasInputKeyJustPressed(EKeys::I))
+		{
+			SetVisionCamera(!bVisionCamera, TEXT("I key"));
 		}
 	}
 	if (PC->WasInputKeyJustPressed(EKeys::H))
@@ -1607,6 +1618,8 @@ FAzosMenuModel AAzosIGDirector::MenuModel() const
 	M.bSound = bAudio;
 	M.Volume = Volume;
 	M.bStatusText = bHud;
+	M.bShowRoute = bShowRoute;
+	M.bVisionCamera = bVisionCamera;
 	M.bHostLive = Link.HasHost() && FPlatformTime::Seconds() - Link.GetLastMessageTime() < HostSilentS;
 	M.bCrashed = bCrashed;
 	M.bCollision = Host.Crash.Kind == AzosScene::CrashHit;
@@ -1699,7 +1712,9 @@ AzosCigi::FEvent AAzosIGDirector::IgState() const
 	E.Id = EventState;
 	E.Data[0] = (Menu.IsOpen() ? StateMenuOpen : 0u) | (bAudio ? StateSoundOn : 0u) | StateMenuAvailable |
 		(IsSolid() ? StateSolid : 0u) | (bFallbackGround ? StateNoScenery : 0u) | (static_cast<uint32>(View) << StateViewShift) |
-		(bDestDrawn ? StateDestDrawn : 0u) | (static_cast<uint32>(FMath::Clamp(ObstaclesDrawn, 0, 255)) << StateObstShift);
+		(bDestDrawn ? StateDestDrawn : 0u) | (static_cast<uint32>(FMath::Clamp(ObstaclesDrawn, 0, 255)) << StateObstShift) |
+		(bShowRoute ? StateRouteOn : 0u) | (bVisionCamera ? StateVisionCamera : 0u) |
+		(static_cast<uint32>(FMath::Clamp(RouteDrawn, 0, 255)) << StateRouteShift);
 	E.Data[1] = WordFromFloat(Volume);
 	E.Data[2] = static_cast<uint32>(RequestSerial) | (static_cast<uint32>(RequestCode) << 16);
 	return E;
@@ -1722,6 +1737,12 @@ void AAzosIGDirector::ApplyMenuAction(EAzosMenuAction Action, const FAzosMenuMod
 		break;
 	case EAzosMenuAction::StatusChanged:
 		bHud = M.bStatusText;
+		break;
+	case EAzosMenuAction::RouteChanged:
+		SetShowRoute(M.bShowRoute, TEXT("menu"));
+		break;
+	case EAzosMenuAction::VisionCameraChanged:
+		SetVisionCamera(M.bVisionCamera, TEXT("menu"));
 		break;
 	case EAzosMenuAction::OpenTelemetry:
 		Request(ERequest::OpenTelemetry);
@@ -2330,6 +2351,7 @@ void AAzosIGDirector::UpdateCamera(float Dt)
 	}
 	LastCameraLocation = Location;
 	LastCameraRotation = Rotation;
+	LastCameraFov = Fov;
 	ApplyJolt(FPlatformTime::Seconds(), Location, Rotation); // a crash shakes the picture, not the camera's place
 	CameraPawn->SetView(Location, Rotation, Fov);
 	Ownship->SetCockpitView(View == EView::Cockpit);
@@ -2402,7 +2424,7 @@ void AAzosIGDirector::GetStatusLines(TArray<FString>& Out) const
 		IsSolid() ? TEXT("on") : TEXT("off"), Host.HullCount, Host.bHaveEntity && Host.Entity.Collision ? TEXT("") : TEXT(" (not asked for)"),
 		ContactsReported, CheckSerialSeen, bChecking ? TEXT("checking") : (Spot.Result == AzosScene::ESpotResult::Clear ? TEXT("clear")
 			: (Spot.Result == AzosScene::ESpotResult::Move ? TEXT("moved") : (Spot.Result == AzosScene::ESpotResult::Checking ? TEXT("-") : TEXT("not clear"))))));
-	Out.Add(TEXT("1 cockpit  2 chase  3 orbit  4 tower  5 free  0 host's view | mouse look | wheel zoom | WASD QE fly (Shift fast) | P glance at the panel | C centre | M acknowledge | H hide | Esc menu"));
+	Out.Add(TEXT("1 cockpit  2 chase  3 orbit  4 tower  5 free  0 host's view | mouse look | wheel zoom | WASD QE fly (Shift fast) | P glance at the panel | C centre | M acknowledge | I vision camera | H hide | Esc menu"));
 }
 
 void AAzosIGDirector::UpdateObstacles(double Now)

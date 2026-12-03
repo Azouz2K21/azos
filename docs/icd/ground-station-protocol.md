@@ -688,6 +688,7 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `ig menu` | Open or close the IG's menu (the controller's OPTIONS when the IG has one: `status.ig.menu.avail`); the simulation pauses while it is open |
 | `ig menu <up\|down\|select\|back\|left\|right\|toggle>` | One press of a key of the IG's menu or crash screen, as the controller's buttons give them |
 | `ig glance` | The IG's cockpit view: glance at the panel, or back (the ground station's P key sends it while the IG shows the cockpit) |
+| `ig camera` | Show or hide the IG's vision camera picture (the controller's R3 sends it from the ground station; `status.ig.drawn.camera`); see `docs/icd/cigi-ig.md`, "Vision camera" |
 | `ig ground on\|off` | Ground contact on the terrain the IG draws (default) or on the simulator's own terrain |
 | `ig collide on\|off` | A contact of the helicopter with a building or the terrain the IG draws ends the flight as a collision (default), or is ignored; see `docs/icd/cigi-ig.md`, "Solid scenery" |
 | `ig spot on\|off` | After every start the simulation waits until the IG has loaded the scenery and checked the start spot, and moves a start that is in or against a building to the nearest clear spot (default), or starts at once; see `docs/icd/cigi-ig.md`, "Start check" |

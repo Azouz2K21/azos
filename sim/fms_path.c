@@ -23,11 +23,13 @@ static const char *const k_flag_names[] = { "start", "avoid", "climb", "hold", "
 /** Pages of the path being gathered, and the last complete path. */
 static struct {
     uint32_t crc;                  /**< CRC of the path being gathered. */
+    uint32_t route;                /**< Upload number of its route. */
     uint8_t n;                     /**< Its points. */
     uint32_t seen;                 /**< Pages seen, bit per page. */
     fcs_plan_pt_t pt[PLN_PATH_MAX]; /**< Its points so far. */
     bool done;                     /**< done_pt holds a complete path. */
     uint32_t done_crc;             /**< Its CRC. */
+    uint32_t done_route;           /**< Upload number of its route. */
     uint8_t done_n;                /**< Its points. */
     fcs_plan_pt_t done_pt[PLN_PATH_MAX]; /**< Its points. */
 } g_fp;
@@ -38,8 +40,9 @@ static void take_page(const fcs_fms_tlm_t *t)
     uint32_t pages = ((uint32_t)t->path_n + PLN_TLM_PAGE - 1u) / PLN_TLM_PAGE;
     uint32_t all;
     uint32_t i;
-    if (t->path_crc != g_fp.crc || t->path_n != g_fp.n) {
+    if (t->path_crc != g_fp.crc || t->path_n != g_fp.n || t->route_id != g_fp.route) {
         g_fp.crc = t->path_crc;
+        g_fp.route = t->route_id;
         g_fp.n = (t->path_n > PLN_PATH_MAX) ? (uint8_t)PLN_PATH_MAX : t->path_n;
         g_fp.seen = 0u;
     }
@@ -53,6 +56,7 @@ static void take_page(const fcs_fms_tlm_t *t)
     if ((g_fp.seen & all) == all) {
         g_fp.done = true;
         g_fp.done_crc = g_fp.crc;
+        g_fp.done_route = g_fp.route;
         g_fp.done_n = g_fp.n;
         memcpy(g_fp.done_pt, g_fp.pt, sizeof(g_fp.pt));
     }
@@ -110,4 +114,18 @@ size_t sim_fms_path_json(const world_t *w, uint8_t lane, char *out, size_t size)
         out[k] = '\0';
     }
     return k;
+}
+
+bool sim_fms_path_points(const world_t *w, uint8_t lane, const fcs_plan_pt_t **pt, uint8_t *n, uint32_t *crc, bool *current)
+{
+    const sim_lane_t *L = &w->lane[(lane < HAL_LANES) ? lane : 0u];
+    const fcs_fms_tlm_t *t = &L->tlm.fcs.fms;
+    if (!L->tlm_ok || L->run != LP_RUNNING || t->path_state == (uint8_t)PATH_OFF || t->route_id == 0u) return false;
+    take_page(t);
+    if (!g_fp.done || g_fp.done_n == 0u || g_fp.done_route != t->route_id) return false; /* none yet of this route */
+    *pt = g_fp.done_pt;
+    *n = g_fp.done_n;
+    *crc = g_fp.done_crc;
+    *current = (g_fp.done_crc == t->path_crc) && (g_fp.done_n == t->path_n) && (t->path_state != (uint8_t)PATH_PLANNING);
+    return true;
 }

@@ -49,6 +49,9 @@ class ACesium3DTileset;
 class UCesiumGlobeAnchorComponent;
 class UStaticMeshComponent;
 class AAzosEnvironment;
+class AAzosRoute;
+class AAzosVisionCamera;
+struct FAzosVisionView;
 class AAzosHelicopter;
 class AAzosCameraPawn;
 struct FCesiumSampleHeightResult;
@@ -226,6 +229,19 @@ private:
 	void UpdateCrash(double Now);
 	/** The simulator's obstacles and the destination marker, as the host state has them. */
 	void UpdateObstacles(double Now);
+	// ---- the FMS route and the vision camera (AzosIGDirectorRoute.cpp) -----------------------------
+	/** The route the simulator sends, drawn while Show route is on (the menu, ShowRoute). */
+	void UpdateRoute(double Now);
+	/** The vision camera's pictures while its inset is shown (I, the controller's R3, the menu). */
+	void UpdateVisionCamera(double Now);
+	void SetShowRoute(bool bOn, const TCHAR* Why);
+	void SetVisionCamera(bool bOn, const TCHAR* Why);
+	/** Whether the inset is drawn now: not under the menu, the crash screen, the cover or the help card. */
+	bool VisionInsetShown() const;
+	/** The inset at the bottom right, clear of the note, the HUD's bottom lines and the credits. */
+	void DrawVisionInset(UCanvas* Canvas, UFont* Font, float S, double Now, const FBox2D* NoteRect);
+	/** The vision computer's boxes over the picture (a layer of the inset). */
+	void DrawSensedBoxes(UCanvas* Canvas, const FAzosVisionView& Vis) const;
 	void PlayImpact();
 	void ApplyJolt(double Now, FVector& Location, FRotator& Rotation) const;
 	void ShowNote(const FString& Text, double Now, double Seconds);
@@ -281,6 +297,23 @@ private:
 	class AAzosObstacle* DestMarker = nullptr;
 	int32 ObstaclesDrawn = 0;
 	bool bDestDrawn = false;
+	// the FMS route: its actor, the points drawn (0: none), when it is made again for the camera
+	UPROPERTY()
+	AAzosRoute* Route = nullptr;
+	bool bShowRoute = true;
+	int32 RouteDrawn = 0;
+	double RouteNextBuild = 0.0;
+	double RouteNextGround = 0.0;
+	int32 RouteGroundNext = 0;
+	bool bRouteDirty = false;
+	FVector RouteBuiltEye = FVector::ZeroVector;
+	float RouteBuiltFov = 0.0f;
+	// the vision camera's inset: wanted (I, R3, the menu); the host's presses seen (-1: none yet)
+	UPROPERTY()
+	AAzosVisionCamera* VisionCamera = nullptr;
+	bool bVisionCamera = false;
+	int64 SeenVisionPresses = -1;
+	FString VisionHost;
 	double DestNextGroundCheck = 0.0;
 	/** The ground: Google 3D Tiles or Cesium World Terrain (heights, datum, HOT). */
 	UPROPERTY()
@@ -454,4 +487,5 @@ private:
 	float Wheel = 0.0f;
 	FVector LastCameraLocation = FVector::ZeroVector;
 	FRotator LastCameraRotation = FRotator::ZeroRotator;
+	float LastCameraFov = 90.0f;
 };
