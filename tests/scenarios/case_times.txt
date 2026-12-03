@@ -190,3 +190,9 @@
 0.2	power-up: PBIT passes and all lanes engage
 0.2	BIT: power-up BIT of three healthy lanes
 0.1	maintenance interlocks in flight
+43.6	engine control units: rotor speed with the lanes and with the units, start, OEI, relight
+24.9	engine control units: pre-flight reversion test, lamp without caution, abort, untested advisory
+10.5	backup: landings with both engine control units lost, the metering units on reversion
+7.7	engine control units: reversion test failures, valve stuck, lamp line open, valve not back
+2.7	engine control units: alerts with the lanes alive and silent, both channels lost, IDLE on reversion
+2.4	backup: ENG n ECU folded into BACKUP FCS for no lane heard, shown for a lost channel

@@ -52,6 +52,10 @@ export const FAULT_CATALOGUES = Object.freeze({
       16: { name: 'ECU_FLT_OVERSPEED', sev: 'WARNING', text: 'ECU N2 overspeed trip', detail: 'N2 at the trip, %', alert: 'ENG 1 OVERSPEED / ENG 2 OVERSPEED and ENG 1 FAIL / ENG 2 FAIL (the lanes)', maint: 'ECU N2 OVERSPEED' },
       17: { name: 'ECU_FLT_ENG_FAIL', sev: 'WARNING', text: 'ECU engine failed', detail: 'engine state at the detection', alert: 'ENG 1 FAIL / ENG 2 FAIL (the lanes, from the engine state)', maint: 'ECU ENG FAIL' },
       18: { name: 'ECU_FLT_START_ABORT', sev: 'INFO', text: 'ECU start aborted', detail: 'reason (1 switch, 2 crank, 3 no light-off, 4 hot, 5 hung, 6 timeout)', alert: 'ENG 1 START ABORT / ENG 2 START ABORT (the lanes, from the abort reason)', maint: 'ECU START ABORT' },
+      20: { name: 'ECU_FLT_REV_TEST', sev: 'CAUTION', text: 'ECU reversion test failed', detail: 'cause (5 N1 below the floor, 6 the transfer valve or its lamp line did not report the reversion, 7 the transfer valve did not come back)', alert: 'ENG 1 REV FAIL / ENG 2 REV FAIL (the lanes, from status 2; without the lanes the caution discrete lights the ENG n ECU lamp)', maint: 'ECU REV TEST' },
+      21: { name: 'ECU_FLT_REV_PASS', sev: 'INFO', text: 'ECU reversion test passed', detail: 'N1 dip during the test, 0.01 %', alert: '', maint: 'ECU REV PASS' },
+      22: { name: 'ECU_FLT_REV_ABORT', sev: 'INFO', text: 'ECU reversion test aborted', detail: 'cause (1 engine switch left IDLE, 2 fault of the unit, 3 weight off wheels, 4 lever raised)', alert: 'none (ENG 1 REV UNTESTED / ENG 2 REV UNTESTED if FLY is then selected)', maint: 'ECU REV ABORT' },
+      23: { name: 'ECU_FLT_REV_SKIP', sev: 'INFO', text: 'ECU start taken to FLY without a reversion test', detail: 'starts in a row taken to FLY on the ground without a passed test (at most 15)', alert: 'ENG 1 REV UNTESTED / ENG 2 REV UNTESTED (the lanes, while no test has passed since power-up)', maint: 'ECU REV SKIPPED' },
     }),
   }),
   fcs: Object.freeze({
@@ -235,6 +239,11 @@ export const FAULT_CATALOGUES = Object.freeze({
       382: { name: 'FLT_FMS_GA_NO_TERRAIN', sev: 'ADVISORY', text: 'Go-around flown without a terrain check: the route declares no go-around terrain minimum (manual route, or terrain check off)', detail: 'none', alert: '', maint: 'FMS GA TERRAIN NOT CHECKED' },
       385: { name: 'FLT_HGT_INVALID', sev: 'CAUTION', text: 'Height above ground declared invalid: no radar altimeter tracks and the height without the radar does not confirm them out of range', detail: '1: no height without the radar (no flight plan, no ground learned); 2: the height without the radar below FNP_RA_OOR_MIN (HGT_WHY_NOREF, HGT_WHY_LOW)', alert: 'HEIGHT INVALID', maint: 'HEIGHT INVALID' },
       386: { name: 'FLT_RA_NO_TRACK', sev: 'ADVISORY', text: 'Radar altimeter without a track where the height without the radar is within its range (logged for maintenance; the crew sees HEIGHT INVALID)', detail: 'lane whose radar altimeter sends no computed data', alert: '', maint: 'RADALT NO TRACK' },
+      400: { name: 'FLT_ECU_FUEL_REV', sev: 'CAUTION', text: 'A fuel metering unit is on its hydromechanical reversion governor: no channel of the engine control unit drives it', detail: 'engine (0 ENG 1, 1 ENG 2)', alert: 'ENG 1 FUEL REV, ENG 2 FUEL REV', maint: 'ENG FUEL REV' },
+      401: { name: 'FLT_ECU_REV_FAIL', sev: 'CAUTION', text: 'The pre-flight test of a fuel metering unit\'s reversion failed', detail: 'engine (0 ENG 1, 1 ENG 2)', alert: 'ENG 1 REV FAIL, ENG 2 REV FAIL', maint: 'ENG REV FAIL' },
+      402: { name: 'FLT_ECU_CHANNEL', sev: 'CAUTION', text: 'A channel of an engine control unit is not healthy or not heard: the unit has no standby', detail: 'engine (0 ENG 1, 1 ENG 2)', alert: 'ENG 1 ECU, ENG 2 ECU', maint: 'ENG ECU CHANNEL' },
+      403: { name: 'FLT_ECU_NO_LANE', sev: 'CAUTION', text: 'An engine control unit hears no lane and governs alone, while this lane hears it', detail: 'engine (0 ENG 1, 1 ENG 2)', alert: 'ENG 1 ECU, ENG 2 ECU (not while BACKUP FCS is on)', maint: 'ENG ECU NO LANE' },
+      404: { name: 'FLT_ECU_REV_UNTESTED', sev: 'ADVISORY', text: 'FLY selected on the ground and the reversion of the fuel metering unit has not been tested since the unit\'s power-up', detail: 'engine (0 ENG 1, 1 ENG 2)', alert: 'ENG 1 REV UNTESTED, ENG 2 REV UNTESTED', maint: 'ENG REV UNTESTED' },
     }),
   }),
   hal_bus: Object.freeze({

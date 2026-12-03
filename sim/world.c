@@ -884,6 +884,9 @@ static void lane_sensors(world_t *w, uint8_t i)
         io->eng_mon_ok[g] = true;
     }
     drivetrain_sensors(&w->dt, i, h, io->eng_mon, &io->drivetrain, &io->fuel);
+    for (g = 0; g < HAL_ENGINES; g++) {
+        io->eng_mon[g].fuel_rev = ecu_host_lamp_line(w, g); /* the transfer valve switch, through the EIU */
+    }
     io->drivetrain_ok = true;
     io->fuel_ok = true;
     elec_monitor(&w->elec, &io->elec);
@@ -1042,6 +1045,8 @@ static void annunciators(world_t *w)
             w->annunc.aural = (uint8_t)(CAS_BACKUP_FCS + 1u);
         }
     }
+    /* the engine annunciator lights MASTER CAUTION through its hard-wired OR with the lanes' output */
+    w->annunc.master_caution = w->annunc.master_caution || w->ecu.master_caution;
 }
 
 /** Slots of the engine command votes, in the order of the lanes that vote (not lane letters). */
@@ -1049,23 +1054,36 @@ enum { SLOT_A = 0, SLOT_B, SLOT_C };
 /** At least half of the n voting lanes (k of them) ask for it. */
 #define VOTE_MAJORITY(k, n) ((2u * (k)) >= (n)) /* rules: allow MAGIC -- majority: 2 k >= n */
 
+/** The engine switch's own contact closes the shut-off valve: at OFF for the hold time of the
+    valve's solenoid (WORLD_SOV_HOLD_MS), so that the transit between FLY and IDLE does not. */
+static bool switch_off(const world_t *w, uint8_t e)
+{
+    return w->sw_off_us[e] >= WORLD_SOV_HOLD_MS * PHYS_US_PER_MS;
+}
+
 /**
  * An engine without its controller. A fuel metering unit that gets no fuel demand (from the lanes,
  * or with "ecu authority on" from a channel of its engine control unit) falls back to its own
  * mechanical governor: from the last demand it adds fuel in proportion to the underspeed of the
  * power turbine (WORLD_FMU_REV_GAIN, a flyweight governor with droop), not below
  * WORLD_FMU_REV_WF_MIN. The engine switch at OFF closes the fuel shut-off valve of its engine
- * directly. No start, no torque or temperature limit, no one-engine-inoperative rating. Assumed:
- * docs/design/assumed-data.md; the reversion of the engine control units is defined in
- * docs/design/engine-control-units.md section 8 (pull request 2).
+ * directly. With the switch at IDLE the governor is on its idle stop: it holds the last flow and
+ * only reduces it on an overspeed, so that the pre-flight test at ground idle does not run the
+ * rotor up. No start, no torque or temperature limit, no one-engine-inoperative rating. Assumed:
+ * docs/design/assumed-data.md; the function is defined in docs/design/engine-control-units.md
+ * section 8 (HLR-ECU-016).
  */
 static void engine_reversion(world_t *w, uint8_t e)
 {
-    if (w->ck.eng_sw[e] == HAL_ENG_SW_OFF) {
+    if (switch_off(w, e)) {
         w->hin.fuel_valve[e] = false;
     } else if (w->heli.eng[e].lit) {
         double under = 1.0 - w->dt.n2[e] / PHYS_PERCENT;
-        double wf = w->fmu_hold[e] + WORLD_FMU_REV_GAIN * under;
+        double wf;
+        if (w->ck.eng_sw[e] == HAL_ENG_SW_IDLE && under > 0.0) {
+            under = 0.0; /* idle stop: the last flow is held, and only reduced on an overspeed */
+        }
+        wf = w->fmu_hold[e] + WORLD_FMU_REV_GAIN * under;
         w->hin.wf[e] = (wf < WORLD_FMU_REV_WF_MIN) ? WORLD_FMU_REV_WF_MIN : ((wf > 1.0) ? 1.0 : wf);
     } else {
         /* not running: nothing starts it */
@@ -1083,7 +1101,7 @@ static bool engine_ecu(world_t *w, uint8_t e)
     }
     w->hin.wf[e] = cmd.wf[e];
     w->fmu_hold[e] = cmd.wf[e];
-    w->hin.fuel_valve[e] = cmd.fuel_valve[e] && (w->ck.eng_sw[e] != HAL_ENG_SW_OFF);
+    w->hin.fuel_valve[e] = cmd.fuel_valve[e] && !switch_off(w, e);
     w->hin.ignition[e] = cmd.ignition[e];
     w->hin.starter[e] = cmd.starter[e];
     return true;
@@ -1129,9 +1147,40 @@ static void engine_commands(world_t *w)
         w->hin.aux_pump = VOTE_MAJORITY(pumps, n) && pumps > 0u;
     }
     for (e = 0; e < HELI_ENGINES; e++) {
-        bool driven = w->ecu.authority ? engine_ecu(w, e) : (n > 0u);
-        if (!driven) {
+        bool driven;
+        if (w->ck.eng_sw[e] != HAL_ENG_SW_OFF) {
+            w->sw_off_us[e] = 0u;
+        } else if (!switch_off(w, e)) {
+            w->sw_off_us[e] += WORLD_STEP_US;
+        } else {
+            /* held */
+        }
+        driven = w->ecu.authority ? engine_ecu(w, e) : (n > 0u);
+        w->ecu.driven[e] = w->ecu.driven[e] || driven;
+        if (w->ecu.authority && w->ecu.tested[e] && !w->ecu.driven[e] &&
+            w->ecu.start_us[e] < ECUH_START_GRACE_MS * PHYS_US_PER_MS) {
+            /* a start of the simulator with the engine running: the metering unit holds its flow
+               while the channels of its unit come up (an artefact of the start, not a reversion) */
+            w->ecu.start_us[e] += WORLD_STEP_US;
+            w->ecu.fmv[e] = w->hin.wf[e];
+            continue;
+        }
+        /* the transfer valve: spring-loaded to the reversion governor when no coil is energised.
+           It is moved by fuel pressure: it goes there only with the engine running, and stays
+           until a channel drives again */
+        bool held = w->ecu.fmu_fault[e] == (uint8_t)FMUF_HELD && w->ecu.rev[e];
+        if (driven && !held) {
+            w->ecu.rev[e] = false;
+        } else if (w->ecu.fmu_fault[e] == (uint8_t)FMUF_STUCK && !w->ecu.rev[e]) {
+            /* stuck in the normal position: the metering valve falls to its null, nothing governs */
+            if (switch_off(w, e)) {
+                w->hin.fuel_valve[e] = false;
+            }
+            w->hin.wf[e] = WORLD_FMU_NULL_WF;
+            rev = true;
+        } else {
             engine_reversion(w, e);
+            w->ecu.rev[e] = w->heli.eng[e].lit || w->ecu.rev[e];
             rev = true;
         }
         w->ecu.fmv[e] = w->hin.wf[e];

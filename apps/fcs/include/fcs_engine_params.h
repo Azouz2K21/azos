@@ -517,6 +517,17 @@
 #define FCS_ENG_FAIL_FRAMES FCS_FRAMES(300u)
 
 /**
+ * Time without a status from a channel in control of an engine control unit before the lane
+ * publishes the engine state of its own model (100 ms), frames.
+ *
+ * longer than a channel change-over (20 ms) and three intervals of status 1 (30 ms), so that the
+ * published state does not change source during a change-over; short against the crew's reading of
+ * an engine state. Valid range 4 .. 160 frames. Source: design: docs/design/engine-control-units.md
+ * section 4.1.
+ */
+#define FCS_ENG_ECU_HOLD_FRAMES FCS_FRAMES(100u)
+
+/**
  * Time allowed for an automatic relight (10 s), frames.
  *
  * Within the 16-bit state timer. Valid range 1 .. 65535 frames. Source: design:
@@ -572,6 +583,7 @@ AZOS_STATIC_ASSERT(((FCS_ENG_HUNG_FRAMES) >= 1u) && ((FCS_ENG_HUNG_FRAMES) <= 65
 AZOS_STATIC_ASSERT(((FCS_ENG_START_FRAMES) >= 1u) && ((FCS_ENG_START_FRAMES) <= 65535u), prm_FCS_ENG_START_FRAMES);
 AZOS_STATIC_ASSERT(((FCS_ENG_MOTOR_FRAMES) >= 1u) && ((FCS_ENG_MOTOR_FRAMES) <= 65535u), prm_FCS_ENG_MOTOR_FRAMES);
 AZOS_STATIC_ASSERT(((FCS_ENG_FAIL_FRAMES) >= 1u) && ((FCS_ENG_FAIL_FRAMES) <= 65535u), prm_FCS_ENG_FAIL_FRAMES);
+AZOS_STATIC_ASSERT(((FCS_ENG_ECU_HOLD_FRAMES) >= 4u) && ((FCS_ENG_ECU_HOLD_FRAMES) <= 160u), prm_FCS_ENG_ECU_HOLD_FRAMES);
 AZOS_STATIC_ASSERT(((FCS_ENG_RELIGHT_FRAMES) >= 1u) && ((FCS_ENG_RELIGHT_FRAMES) <= 65535u), prm_FCS_ENG_RELIGHT_FRAMES);
 
 #endif /* FCS_ENGINE_PARAMS_H */

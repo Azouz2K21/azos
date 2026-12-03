@@ -16,9 +16,9 @@ charts.*
 
 The project is laid out as a DO-178C template: high-level requirements in a document,
 low-level requirements as Doxygen tags on every function, tests tagged with what they
-verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->394<!--/n--> high-level and
-<!--n:llr-->1635<!--/n--> low-level requirements; <!--n:cases-->636<!--/n--> test cases, <!--n:cases_unit-->439<!--/n--> unit and <!--n:cases_scn-->197<!--/n--> closed-loop scenarios, <!--n:tagged-->480<!--/n--> of them
-tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1389<!--/n--> of the <!--n:llr-->1635<!--/n--> low-level
+verify, and a traceability tool that ties them together (on <!--n:date-->2026-12-03<!--/n-->: <!--n:hlr-->405<!--/n--> high-level and
+<!--n:llr-->1653<!--/n--> low-level requirements; <!--n:cases-->644<!--/n--> test cases, <!--n:cases_unit-->441<!--/n--> unit and <!--n:cases_scn-->203<!--/n--> closed-loop scenarios, <!--n:tagged-->493<!--/n--> of them
+tagged with the requirements they verify; every requirement traced, and <!--n:llr_tested-->1410<!--/n--> of the <!--n:llr-->1653<!--/n--> low-level
 requirements named by a test). The counts are rewritten from the sources by `make counts`. The life-cycle data (plans,
 standards, requirements, design, verification cases and results, configuration index, safety
 assessment and accomplishment summary) starts at [docs/do178c/README.md](docs/do178c/README.md).
@@ -888,7 +888,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the <!--n:cases-->636<!--/n--> test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->644<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [docs/design/lane-monitor.md](docs/design/lane-monitor.md).
@@ -1167,9 +1167,13 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - **The lane monitors miss slow drifts.** A wrong command that the three lanes agree on is cut off
   when it leaves the monitors' band; a drift slower than the trim (0.005 per second) or a frozen
   command stays inside it and is still the pilot's to find (gap G1, narrowed).
-- **The engine control goes with the lanes** (gap G3): with all three lanes lost, the engines rely
-  on reversion governors of the fuel metering units that are assumed in the simulator. Being built:
-  engine control units, one per engine.
+- **Engine control without the lanes** (gap G3, reduced): each engine has its own dual-channel
+  engine control unit, which governs alone when the lanes are silent, and a hydromechanical
+  reversion in its fuel metering unit, tested at every start. What is left: the reversion and
+  the units' hardware are assumed, not a supplier's ([engine-control-units.md](docs/design/engine-control-units.md)
+  sections 9 and 11); the lanes still carry their old engine control law as a model of the engine,
+  to be replaced by a small observer; and the units share one software (level A), answered only
+  by the reversion.
 - **Radar altimeter without a track.** When no radar altimeter tracks and neither the flight plan
   nor the ground last learned shows the aircraft at least 600 m up (no reference, or ground more
   than 162 m below it), the flight computers do not guess the height: HEIGHT INVALID comes on and
@@ -1192,11 +1196,11 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - It runs on a desktop computer through the host port, not on flight hardware: no memory
   protection unit, no worst-case execution time analysis, the same compiler for the lanes and the
   backup (G9). The tools are not qualified and nothing has had an independent review.
-- <!--n:llr_untested-->246<!--/n--> of the <!--n:llr-->1635<!--/n--> low-level requirements are not
+- <!--n:llr_untested-->243<!--/n--> of the <!--n:llr-->1653<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
-- <!--n:params_assumed-->1183<!--/n--> of the <!--n:params-->4533<!--/n--> parameters and the
-  severity of <!--n:faults_assumed-->156<!--/n--> of the <!--n:faults-->437<!--/n--> fault codes are
+- <!--n:params_assumed-->1224<!--/n--> of the <!--n:params-->4610<!--/n--> parameters and the
+  severity of <!--n:faults_assumed-->156<!--/n--> of the <!--n:faults-->446<!--/n--> fault codes are
   assumed: no document gives them ([assumed-data.md](docs/design/assumed-data.md)).
 - The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per
   tile request; AZOS caps it at 900 requests a month, inside Google's free 1,000.
@@ -1367,7 +1371,7 @@ runner): [docs/SETUP.md](docs/SETUP.md).
 
 ```
 make            # unit tests, scenario tests, the vision evaluation and the simulator
-make test       # <!--n:cases_unit-->439<!--/n--> unit test cases and <!--n:cases_scn-->197<!--/n--> closed-loop scenarios (scenarios in parallel)
+make test       # <!--n:cases_unit-->441<!--/n--> unit test cases and <!--n:cases_scn-->203<!--/n--> closed-loop scenarios (scenarios in parallel)
 make scenarios-serial   # the scenarios one after the other in one process
 make scenarios-long     # on demand: KLAX to KSFO over the real terrain (AZOS_TERRAIN=<folder>)
 make sitl       # the simulator only

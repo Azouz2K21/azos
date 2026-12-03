@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->394<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->228<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->304<!--/n--> at DAL A, <!--n:hlr_dal:B-->65<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->405<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->234<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->19<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->315<!--/n--> at DAL A, <!--n:hlr_dal:B-->65<!--/n--> at DAL B, <!--n:hlr_dal:C-->21<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -4740,10 +4740,12 @@ engine switch, weight-on-wheels contact and collective lever sensor, and drives 
 fuel metering unit's torque motor. The lanes supervise the units over the engine bus (CAN-E). The
 design, the interfaces and the reversion to the fuel metering unit's hydromechanical governor are
 in [engine-control-units.md](../design/engine-control-units.md) and
-[engine-bus.md](../icd/engine-bus.md). In pull request 1 the units run beside the lanes' engine
-control (partition P1) and the fuel metering unit follows the lanes; HLR-ECU-016 and HLR-ECU-017
-(the reversion governor and its pre-flight test) are reserved for pull request 2, which gives the
-units the authority.
+[engine-bus.md](../icd/engine-bus.md). The units drive the fuel metering units; partition P1 of
+the lanes supervises them, publishes the engine states they report and monitors them
+(HLR-FCS-400 to HLR-FCS-405). P1 keeps the engine control law it had as its own model of the
+engine, the source of the published engine state when a unit is not heard; that law drives
+nothing in the aircraft (in the simulator, `ecu authority off` gives it the fuel metering units
+for comparison).
 
 ### HLR-ECU-001 Independent software
 
@@ -4921,10 +4923,52 @@ units the authority.
 - **Allocation:** `apps/ecu` (ecu, ecu_link)
 - **DAL:** A
 
+### HLR-ECU-016 Reversion of the fuel metering unit
+
+- **Requirement:** With no coil of its torque motor energised, a fuel metering unit shall pass
+  the metering to its hydromechanical governor without any software: from the last metered flow,
+  fuel in proportion to the underspeed of the power turbine, never below a minimum flow, and with
+  the engine switch at IDLE the last flow held and only reduced on an overspeed; the engine
+  switch at OFF shall close the shut-off valve. With both engines on this governor the rotor
+  speed shall stay within 94 to 110 % through a landing on the backup control unit from the
+  cruise, a descent and the hover. A position switch on the transfer valve shall report the
+  reversion to both channels of the unit and to the engine interface unit.
+- **Rationale:** The answer to an error common to the four channels' software (gap G3-A): the
+  engines must stay governed by something that has no software. Assumed for this aircraft
+  (assumed-data.md): the engine supplier's to confirm.
+- **Allocation:** fuel metering unit (hardware; modelled in `sim/world.c`, `sim/ecu_host.c`)
+- **DAL:** A
+
+### HLR-ECU-017 Pre-flight test of the reversion
+
+- **Requirement:** At each start, on the ground only (its own weight-on-wheels contact and the
+  ground state in use, the collective lever below ECU_REV_LEVER_MAX, 5 %), with the engine at
+  ground idle and the engine switch at IDLE for ECU_REV_WAIT_FRAMES (10 s) and no fault of the
+  unit, the channel in control shall remove its coil current for ECU_REV_OPEN_FRAMES (3 s). The
+  test shall pass when the transfer valve reports the reversion within ECU_REV_SW_FRAMES (0.5 s)
+  on the line that lights the ENG n FUEL REV lamp, N1 stays above ECU_REV_N1_FLOOR (60 %), and the
+  valve no longer reports it within ECU_REV_SW_FRAMES after the channel drives again. The channel
+  shall restore its coil current at once and abort the test when the engine switch leaves IDLE, a
+  fault of the unit appears, the weight comes off the wheels or the lever is raised: the test
+  stays due. N1 below the floor shall restore the coil current at once and fail the test, as shall
+  a missing report of the reversion or a valve that does not come back. A failed test shall be
+  latched until a test passes or the unit is powered again, recorded (ECU_FLT_REV_TEST) and
+  reported in status 2 and by the caution discrete; a passed test shall be recorded with the N1
+  dip (ECU_FLT_REV_PASS). While the test runs the channel shall set its TEST discrete and report it
+  in status 2. The fuel shall not step when the channel drives again.
+- **Rationale:** A reversion that is never exercised is a latent failure (event FMU of the FTA,
+  50 h exposure); tested at each start its exposure is one flight. The conditions and the restore
+  at once are those agreed with the project lead: the test must never take the governing away from
+  an aircraft that is about to fly. The missing lamp report fails the test because the test is the
+  only check that lamp path gets.
+- **Allocation:** `apps/ecu` (ecu_rev, ecu)
+- **DAL:** A
+
 ### HLR-ECU-018 Caution discrete
 
 - **Requirement:** A channel in RUN shall set its caution discrete while its partner's HEALTHY
-  discrete has been low for ECU_CAUTION_FRAMES (200 ms), and never for the loss of the lanes; the
+  discrete has been low for ECU_CAUTION_FRAMES (200 ms) or while the reversion test has failed
+  (HLR-ECU-017), and never for the loss of the lanes; the
   caution discretes of the two channels and the two units shall be wired to the engine annunciator
   so that the crew sees the loss of a channel without the lanes.
 - **Rationale:** ENG n ECU must reach the crew when the lanes are lost; the loss of the lanes is
@@ -4942,6 +4986,56 @@ units the authority.
 - **Allocation:** `apps/ecu` (ecu, ecu_ctl)
 - **DAL:** A
 
+### HLR-ECU-020 Engine annunciator without the lanes
+
+- **Requirement:** The position switch of each transfer valve shall light the ENG n FUEL REV lamp
+  of the engine annunciator, and the caution discretes of the two channels of a unit its ENG n ECU
+  lamp, without any software and without the lanes; each lit lamp shall light MASTER CAUTION
+  through a hard-wired OR with the lanes' output. While a channel of the unit holds its TEST
+  discrete, on the ground, and for at most ECUH_TEST_HOLD_MS (4 s) since it set it, the ENG n FUEL
+  REV lamp shall not light MASTER CAUTION.
+- **Rationale:** The crew alerting system is in the lanes; the engine alerts must reach the crew
+  when the lanes are lost (condition of the project lead). The bounded hold-off keeps the
+  pre-flight test from raising a caution at every start without letting a unit hide a real
+  reversion.
+- **Allocation:** engine annunciator (hardware; modelled in `sim/ecu_host.c`)
+- **DAL:** A
+
+### HLR-ECU-021 Reversion not tested
+
+- **Requirement:** A channel shall report in status 2 whether a reversion test has passed since
+  its power-up. The test of a start shall be due from the moment the engine leaves OFF; when the
+  engine delivers power on the ground with the test still due, the channel shall count the start
+  (starts in a row, at most 15, cleared by a passed test) and record it (ECU_FLT_REV_SKIP, detail
+  the count). The channel in standby shall hold the same state as the channel in control.
+- **Rationale:** A crew that selects FLY before the test has run would make the reversion latent
+  again without anyone knowing: the lanes show an advisory (HLR-FCS-405) and maintenance sees how
+  many starts in a row went untested.
+- **Allocation:** `apps/ecu` (ecu_rev, ecu)
+- **DAL:** A
+
+### HLR-ECU-022 Limits: steady state and transient allowance
+
+- **Requirement:** With a unit governing, the N1 of its engine shall be held
+  ECU_N1_TOP_MARGIN (0.2 %) under its active limit in the steady state, and the torque of its
+  engine shall not stay above its active limit plus ECU_TQ_TRANS_BAND (2 %) for ECU_TQ_TRANS_S
+  (0.5 s). The active limits are the take-off (AEO) limits, and the 30 s OEI limits from the
+  moment the other engine stops delivering power (its torque below ECU_ENGAGE_TQ), whether or not
+  the unit has entered its OEI state yet.
+- **Rationale:** A loop that holds a limit itself rides it and is over it half the time; with
+  sensor noise that raises exceedance records. The torque loop keeps its small steady margin
+  (0.5 %); its transient is bounded by the project's own definition of a torque exceedance
+  (HLR-FCS-061, FCS_ENG_OVERTORQUE_MARGIN, 0.5 s). The OEI limit counts from the physical loss of
+  the other engine because the detection takes about 0.3 s, during which the remaining engine
+  already carries the load. **The peak is not a requirement:** no transient torque rating of
+  these engines or of the transmission is in the project's data, and the engine supplier is to
+  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (8 %) over the
+  limit, taken from what the aircraft does today (+7.6 % with the lanes' own engine control,
+  +6.7 % with the units, for about 0.3 s in a fast pull to the soft stop, hot and high), so that
+  it does not grow unseen. Decided by the project lead.
+- **Allocation:** `apps/ecu` (ecu_ctl); checked after every test case (`tests/mon_watch.c`)
+- **DAL:** A
+
 ### HLR-FCS-400 Supervision of the engine control units
 
 - **Requirement:** Each lane shall send, every frame on its engine bus, the supervision of each
@@ -4950,4 +5044,92 @@ units the authority.
 - **Rationale:** The units govern to the lanes' references while the lanes are there; the units
   check and select them (HLR-ECU-005).
 - **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-401 Engine state from the engine control units
+
+- **Requirement:** Each lane shall read the status of both channels of each engine control unit
+  every frame. While a valid status of a channel in control is read, the engine state, abort
+  reason, relight count, failure latch and fuel demand that the lane uses and publishes (to the
+  flight control, the health management, the crew alerts and the telemetry) shall be that
+  channel's. After FCS_ENG_ECU_HOLD_FRAMES (100 ms) without one it shall publish those of its own
+  model of the engine, started from the last state the unit reported.
+- **Rationale:** The units control the engines: the lanes must show and use the state of the
+  controller that acts, not of a model beside it. With both channels of a unit lost the engine
+  runs on its reversion governor and the lanes still need to know whether it delivers power.
+- **Allocation:** P1
+- **DAL:** A
+
+### HLR-FCS-402 ENG n FUEL REV
+
+- **Requirement:** A lane shall raise FLT_ECU_FUEL_REV (detail: the engine) and the caution
+  ENG n FUEL REV when the transfer valve of the engine's fuel metering unit has been reported on
+  its reversion governor for FCP_ECU_REV_PERSIST (50 ms), by the engine interface unit or by a
+  channel of the unit, or when no channel of the unit has been heard for FCP_ECU_SILENT_PERSIST
+  (0.5 s) with the engine running and the engine interface unit's monitoring data not valid (the
+  position of the valve not known). The report of the valve shall not count while a channel reports
+  its reversion test running, on the ground, for at most FCP_ECU_TEST_HOLD (4 s) since that report
+  began.
+- **Rationale:** On the reversion governor the engine has no limits, no start, no OEI rating and
+  droops with the load: the crew must know. The pre-flight test moves the valve on purpose; the
+  hold-off is bounded so that a valve that stays there, or a report without a test, alerts at once.
+- **Allocation:** P1, P2
+- **DAL:** A
+
+### HLR-FCS-403 ENG n REV FAIL
+
+- **Requirement:** On the ground, a lane shall raise FLT_ECU_REV_FAIL (detail: the engine) and the
+  caution ENG n REV FAIL while a channel of the engine's unit reports that the reversion test
+  failed.
+- **Rationale:** No-go: the engine would not be governed if both channels of its unit were lost.
+  In flight nothing can be done about it and the test is not run.
+- **Allocation:** P1, P2
+- **DAL:** A
+
+### HLR-FCS-404 ENG n ECU
+
+- **Requirement:** A lane shall raise FLT_ECU_CHANNEL (detail: the engine) when, for
+  FCP_ECU_CH_PERSIST (1 s), a channel of the engine's unit has been not heard or not healthy with
+  the other heard, or neither has been heard with the engine running. It shall raise
+  FLT_ECU_NO_LANE when the channel in control has reported for FCP_ECU_LANES_PERSIST (1 s) that
+  it hears no lane while the lane itself sends a valid supervision. The caution ENG n ECU shall be
+  on while FLT_ECU_CHANNEL is active, or while FLT_ECU_NO_LANE is active and BACKUP FCS is not
+  on.
+- **Rationale:** One channel left means the next failure puts the engine on its reversion
+  governor. A unit that hears no lane governs alone without the idle request and the start
+  inhibit. While the backup control unit flies, the loss of the lanes is already announced
+  (condition of the project lead): two more cautions would only add workload.
+- **Allocation:** P1, P2
+- **DAL:** A
+
+### HLR-FCS-405 ENG n REV UNTESTED
+
+- **Requirement:** On the ground, a lane shall raise FLT_ECU_REV_UNTESTED (detail: the engine) and
+  the advisory ENG n REV UNTESTED when, for FCP_ECU_UNTESTED_PERSIST (0.5 s), the engine switch is
+  at FLY, the engine runs, a channel of its unit is heard and none reports that the reversion
+  test has passed since its power-up or that it failed. The advisory shall sound no aural alert
+  and light no master lamp.
+- **Rationale:** Decision of the project lead: a test skipped without a word makes the reversion
+  latent again. The crew returns to IDLE for 15 s to test, or accepts.
+- **Allocation:** P1, P2
+- **DAL:** A
+
+### HLR-FCS-406 Collective limiting with the engine control units
+
+- **Requirement:** While every engine that delivers power is controlled by its engine control
+  unit, the torque margin used by the collective limit of HLR-FCS-040 shall be the margin to the
+  active limit plus the difference between the margin the lanes' own engine control left at the
+  torque limit (GUI_TQ_LANE_TOP_MARGIN, 2.9 %) and the margin the units leave
+  (GUI_TQ_UNIT_TOP_MARGIN, 0.5 %). With an engine not controlled by its unit, the margin to the
+  active limit is used as before. The rule is the same with all engines operating and with one
+  inoperative.
+- **Rationale:** The collective limit was tuned with an engine control that stopped 2.9 % short
+  of the torque limit. The units hold the engines 0.5 % from it, so the same limit held the
+  collective back: 6.1 m lost in a hover engine failure against 4.0 m, and after a pull through
+  the soft stop the torque dipped to 43 % against 55 %. The calibration puts the limit back at
+  the point it was tuned for; the two margins are parameters so that it follows a retuning of
+  either. A limit on the rotor speed alone was tried and rejected: the droop term is too weak to
+  hold the rotor by itself (rotor 94.4 %, 21.7 m lost after a 0.5 s pull). Decided by the project
+  lead.
+- **Allocation:** P0, P1
 - **DAL:** A

@@ -885,6 +885,32 @@ static const advice_fault_ref_t k_fault_92[] = { /* HEIGHT INVALID */
 static const advice_value_t k_value_92[] = { /* HEIGHT INVALID */
     { "ALT", "fcs.alt", "m", ADVICE_LIMIT_NONE, 0.0 },
 };
+static const advice_fault_ref_t k_fault_93[] = { /* ENG 1 FUEL REV */
+    { (uint16_t)FLT_ECU_FUEL_REV, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_94[] = { /* ENG 2 FUEL REV */
+    { (uint16_t)FLT_ECU_FUEL_REV, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_95[] = { /* ENG 1 REV FAIL */
+    { (uint16_t)FLT_ECU_REV_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_96[] = { /* ENG 2 REV FAIL */
+    { (uint16_t)FLT_ECU_REV_FAIL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_97[] = { /* ENG 1 ECU */
+    { (uint16_t)FLT_ECU_CHANNEL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+    { (uint16_t)FLT_ECU_NO_LANE, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_98[] = { /* ENG 2 ECU */
+    { (uint16_t)FLT_ECU_CHANNEL, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+    { (uint16_t)FLT_ECU_NO_LANE, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_99[] = { /* ENG 1 REV UNTESTED */
+    { (uint16_t)FLT_ECU_REV_UNTESTED, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_fault_ref_t k_fault_100[] = { /* ENG 2 REV UNTESTED */
+    { (uint16_t)FLT_ECU_REV_UNTESTED, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1352,4 +1378,44 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Fly by the altimeter, the safe altitude and the view outside; climb if in doubt.", "No AUTO LAND: land by hand, or descend until the radar height comes back.", "A mission holds its hover at the landing point: take over to land." }, 3u,
       "AZOS design: HLR-FCS-351 (FNP_RA_OOR_MIN 600 m, FNP_HGT_PERSIST 2 s, FNP_HGT_HYST 20 m), HLR-FCS-353 (AUTO LAND not available); docs/design/control-law-design.md section 5.6; EHEST leaflet HE 11: continue flight",
       k_cause_92, 1u, k_fault_92, 2u, k_value_92, 1u, NULL, 0u },
+    { "ENG 1 FUEL REV", /* 93, caution */
+      "Engine 1's control unit no longer drives its fuel: the fuel unit governs by itself (mechanical backup).",
+      { "Carry on: the engine runs and holds the rotor, with some droop.", "Move the collective slowly: engine 1 has no limits. Do not shut it down in flight.", "Land as soon as practicable. ENG 1 at IDLE keeps its fuel; OFF stops it." }, 3u,
+      "AZOS design: HLR-ECU-016, HLR-FCS-402, FCP_ECU_REV_PERSIST; docs/design/engine-control-units.md section 8; EHEST leaflet HE 11: land as soon as practicable",
+      NULL, 0u, k_fault_93, 1u, NULL, 0u, NULL, 0u },
+    { "ENG 2 FUEL REV", /* 94, caution */
+      "Engine 2's control unit no longer drives its fuel: the fuel unit governs by itself (mechanical backup).",
+      { "Carry on: the engine runs and holds the rotor, with some droop.", "Move the collective slowly: engine 2 has no limits. Do not shut it down in flight.", "Land as soon as practicable. ENG 2 at IDLE keeps its fuel; OFF stops it." }, 3u,
+      "AZOS design: HLR-ECU-016, HLR-FCS-402, FCP_ECU_REV_PERSIST; docs/design/engine-control-units.md section 8; EHEST leaflet HE 11: land as soon as practicable",
+      NULL, 0u, k_fault_94, 1u, NULL, 0u, NULL, 0u },
+    { "ENG 1 REV FAIL", /* 95, caution */
+      "The start test of engine 1's mechanical fuel backup failed: it may not hold the engine if needed.",
+      { "Do not take off.", "Shut engine 1 down and call maintenance: transfer valve, its switch or lamp line." }, 2u,
+      "AZOS design: HLR-ECU-017, HLR-FCS-403; docs/design/engine-control-units.md section 8",
+      NULL, 0u, k_fault_95, 1u, NULL, 0u, NULL, 0u },
+    { "ENG 2 REV FAIL", /* 96, caution */
+      "The start test of engine 2's mechanical fuel backup failed: it may not hold the engine if needed.",
+      { "Do not take off.", "Shut engine 2 down and call maintenance: transfer valve, its switch or lamp line." }, 2u,
+      "AZOS design: HLR-ECU-017, HLR-FCS-403; docs/design/engine-control-units.md section 8",
+      NULL, 0u, k_fault_96, 1u, NULL, 0u, NULL, 0u },
+    { "ENG 1 ECU", /* 97, caution */
+      "Engine 1's control unit lost a channel, or hears no flight computer and governs alone. The engine runs.",
+      { "Carry on: the other channel controls engine 1.", "On the ground: do not take off. In flight: land as soon as practicable.", "The next failure leaves engine 1 on its mechanical backup." }, 3u,
+      "AZOS design: HLR-ECU-006, HLR-ECU-013, HLR-ECU-018, HLR-FCS-404, FCP_ECU_CH_PERSIST; docs/design/engine-control-units.md sections 4, 6 and 8.1; EHEST leaflet HE 11: land as soon as practicable",
+      NULL, 0u, k_fault_97, 2u, NULL, 0u, NULL, 0u },
+    { "ENG 2 ECU", /* 98, caution */
+      "Engine 2's control unit lost a channel, or hears no flight computer and governs alone. The engine runs.",
+      { "Carry on: the other channel controls engine 2.", "On the ground: do not take off. In flight: land as soon as practicable.", "The next failure leaves engine 2 on its mechanical backup." }, 3u,
+      "AZOS design: HLR-ECU-006, HLR-ECU-013, HLR-ECU-018, HLR-FCS-404, FCP_ECU_CH_PERSIST; docs/design/engine-control-units.md sections 4, 6 and 8.1; EHEST leaflet HE 11: land as soon as practicable",
+      NULL, 0u, k_fault_98, 2u, NULL, 0u, NULL, 0u },
+    { "ENG 1 REV UNTESTED", /* 99, advisory */
+      "FLY was selected before engine 1's mechanical fuel backup was tested (13 s at IDLE on the ground).",
+      { "Return ENG 1 to IDLE for 15 s to test, or accept.", "The test runs by itself with the collective down.", "The ENG 1 FUEL REV lamp lights for 3 s during the test." }, 3u,
+      "AZOS design: HLR-ECU-017, HLR-ECU-021, HLR-FCS-405, ECU_REV_WAIT_FRAMES, ECU_REV_OPEN_FRAMES; docs/design/engine-control-units.md section 8",
+      NULL, 0u, k_fault_99, 1u, NULL, 0u, NULL, 0u },
+    { "ENG 2 REV UNTESTED", /* 100, advisory */
+      "FLY was selected before engine 2's mechanical fuel backup was tested (13 s at IDLE on the ground).",
+      { "Return ENG 2 to IDLE for 15 s to test, or accept.", "The test runs by itself with the collective down.", "The ENG 2 FUEL REV lamp lights for 3 s during the test." }, 3u,
+      "AZOS design: HLR-ECU-017, HLR-ECU-021, HLR-FCS-405, ECU_REV_WAIT_FRAMES, ECU_REV_OPEN_FRAMES; docs/design/engine-control-units.md section 8",
+      NULL, 0u, k_fault_100, 1u, NULL, 0u, NULL, 0u },
 };

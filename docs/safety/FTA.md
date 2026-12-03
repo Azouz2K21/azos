@@ -28,7 +28,8 @@ Per flight hour, for a flight of 1 h unless a latency is given. **All assumed.**
 | BUS | A bus shorted or its feed lost (DC BUS 1, DC BUS 2, ESS, each) | 1e-6 | DC BUS x OFF / ESS BUS OFF |
 | BAT | Battery failed or disconnected | 1e-5 | BATT DISCON |
 | BCU | Backup control unit lost (processor, power supply, link driver, its inceptor sensors) | 5e-5 | BACKUP FCS FAIL (lanes, through the MCE) |
-| FMU | Reversion governor of a fuel metering unit does not take over (latent, 50 h; needed only when no lane commands the engines) | 1e-6, exposure 50 h | nothing on board |
+| FMU | Reversion governor of a fuel metering unit does not take over (needed only when both channels of its engine control unit are lost). Since 2026-12-03 found at every start by the pre-flight test of the engine control unit (transfer valve, its position switch and lamp line, N1 held for 3 s): exposure one flight instead of 50 h, unless the crew skips the test, which ENG n REV UNTESTED shows | 1e-6, exposure 1 h (50 h before) | pre-flight test: ENG n REV FAIL; skipped: ENG n REV UNTESTED |
+| ECU | Both channels of one engine control unit lost (independent failures: channel, its power, its coil) | 1e-7 | ENG n ECU at the first channel, ENG n FUEL REV at the second (lamps without the lanes) |
 | BCU-L | The same, not announced (the monitor path itself failed), latent up to 50 h | 5e-6, exposure 50 h | pre-flight check only |
 | BCU-E | Backup control unit sends wrong engaged frames | 1e-6 | MCE arbitration; BACKUP FCS FAIL |
 | WOW | The backup unit's weight-on-wheels discrete stuck at "ground" (latent, 50 h) | 1e-6, exposure 50 h | nothing on board |
@@ -46,6 +47,7 @@ Per flight hour, for a flight of 1 h unless a latency is given. **All assumed.**
 | **CM-MON** | An error common to the three monitors (one source, one compiler) trips the three correct lanes, or keeps any of them from tripping | CM | trips: the backup engages by itself; no trip: as CM-SW-E/in |
 | RECOV | After the hand-over, the backup does not recover the upset of a common runaway (0.9 to 7.8 deg at the hand-over, [lane-monitor.md](../design/lane-monitor.md) section 13.3) | 0.1 at height and 0.3 near the ground: the scripted pilot recovered all 15 cases, the approach ones from 25 m; a script, not a pilot (G11). With the first band (17 to 34 deg) it was 0.7 at height and 1 near the ground | - |
 | **CM-MCE** | An error in the MCE firmware, the same in all twelve channels, in the primary and in the backup path | CM | nothing |
+| **CM-ECU** | An error in the software common to the four channels of the two engine control units (level A, one source, no source shared with the lanes) stops or misleads both engine controls | CM | stopped: the reversion governor of each fuel metering unit takes over (event FMU), ENG n FUEL REV; a wrong fuel demand of both: the lanes' exceedance monitors and the crew (not removed) |
 | **CM-PWR** | One event takes all buses beyond the hold-up time (not found in the model; see [CCA.md](CCA.md)) | CM | - |
 | **CM-ENV** | Lightning, HIRF, fire, water in the avionics bay: lanes and backup unit together | CM (zonal assumptions) | - |
 
@@ -218,10 +220,14 @@ Minimal cut sets:
 5. **Electrical power**: with the assumed rates the loss of all three lanes and the backup by
    power failures is far below the target; the governing case is the battery endurance after a
    double generator failure, which depends on the crew landing in time.
-6. **Engines.** Tree 1 ends at the flight controls. With the three lanes lost the rotor is
-   governed only by the assumed reversion governors of the fuel metering units (event FMU,
-   latent); without them a landing on the backup is not possible from a descent. The engine
-   control is therefore part of the same common-mode question as the flight control (software
-   FHA, open item 6).
+6. **Engines.** Tree 1 ends at the flight controls. Until 2026-12-03 the engine control went with
+   the lanes: with the three lanes lost the rotor was governed only by the assumed reversion
+   governors of the fuel metering units (event FMU, latent for 50 h). Now each engine has its own
+   control unit, which governs alone when the lanes are silent: **the loss of the lanes (CM-SW-L)
+   no longer takes the rotor speed governing with it**. The loss of governing of both engines
+   needs CM-ECU (or ECU twice) **and** FMU on both, and FMU is no longer latent beyond one flight.
+   What the numbers cannot show: CM-ECU with a wrong fuel demand of both engines (not a stop) is
+   a new common mode at level A, with the reversion out of reach while the channels drive; and
+   the reversion governor is assumed, not a supplier's (software FHA, open item 6).
 7. **Independent hardware failures are not what limits this architecture**; the common-mode
    events are. The numbers only show that.

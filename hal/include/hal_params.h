@@ -49,6 +49,13 @@
 #define HAL_ENGINES 2u
 
 /**
+ * Channels of each engine control unit (A, B), count.
+ *
+ * Valid range 2 .. 2 count. Source: design: docs/design/engine-control-units.md section 2.
+ */
+#define HAL_ECU_CHANNELS 2u
+
+/**
  * Number of hydraulic systems, count.
  *
  * Valid range 2 .. 2 count. Source: design: tandem servo rams on hydraulic systems 1 and 2
@@ -159,6 +166,7 @@
 AZOS_STATIC_ASSERT(((HAL_LANES) >= 3u) && ((HAL_LANES) <= 3u), prm_HAL_LANES);
 AZOS_STATIC_ASSERT(((HAL_ACTS) >= 4u) && ((HAL_ACTS) <= 4u), prm_HAL_ACTS);
 AZOS_STATIC_ASSERT(((HAL_ENGINES) >= 2u) && ((HAL_ENGINES) <= 2u), prm_HAL_ENGINES);
+AZOS_STATIC_ASSERT(((HAL_ECU_CHANNELS) >= 2u) && ((HAL_ECU_CHANNELS) <= 2u), prm_HAL_ECU_CHANNELS);
 AZOS_STATIC_ASSERT(((HAL_HYD) >= 2u) && ((HAL_HYD) <= 2u), prm_HAL_HYD);
 AZOS_STATIC_ASSERT(((HAL_FUEL_TANKS) >= 3u) && ((HAL_FUEL_TANKS) <= 3u), prm_HAL_FUEL_TANKS);
 AZOS_STATIC_ASSERT(((HAL_NVM_SIZE) >= 1024u) && ((HAL_NVM_SIZE) <= 65536u), prm_HAL_NVM_SIZE);
