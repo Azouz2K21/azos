@@ -13,13 +13,26 @@ written after every run) or, before the first run, from the checked-in estimates
 tests/scenarios/case_times.txt. A case found in neither goes first, since it may be long.
 `--save-estimates` rewrites the checked-in file from this run.
 
+A core for the longest case. With more processes than processor cores, two cases share the two
+hardware threads of a core and each runs at little more than half its speed. That is the best
+use of the processor for the suite as a whole, but one case much longer than the others then
+runs on alone long after they have finished (the 250 km flight: 573 s of a 586 s run of which the
+other 180 cases took 345 s). So when the longest case is expected to outlast the others (its
+time is more than their total divided among the other processes), it is given a core to itself:
+its process may run only on the hardware threads of one core, and the other cases only on the
+other cores, until it ends. Nothing else changes: the same cases, the same binary, one process
+each. `--no-reserve` switches it off; it is off by itself when the processor's cores are not
+known, when the processes are no more than the cores, or when no case stands out.
+
 Usage:
-    python tools/run_scenarios.py [--exe PATH] [-j N] [--timeout S] [--save-estimates] [TEXT ...]
+    python tools/run_scenarios.py [--exe PATH] [-j N] [--timeout S] [--save-estimates]
+                                  [--no-reserve] [TEXT ...]
 
     --exe PATH        scenario binary (default build/scenario_tests, .exe on Windows)
     -j N              processes at a time (default: number of CPUs - 1)
     --timeout S       stop a case that runs longer than S seconds and fail it (default 1800)
     --save-estimates  write this run's times to tests/scenarios/case_times.txt
+    --no-reserve      never bind the longest case to a core of its own
     TEXT              run only the cases whose name contains one of these texts
 
 The environment (AZOS_NOISE, AZOS_LONG_S) is passed to every case unchanged. Python 3.9
@@ -85,9 +98,100 @@ def list_cases(exe):
     return [line.strip("\r") for line in out.split("\n") if line.strip()]
 
 
-RUNNING = set()          # processes of the cases running now, stopped if the driver is stopped
+def parse_cpu_list(text):
+    """The CPU numbers of a Linux list such as '0-1' or '0,8' or '0-3,8-11'."""
+    cpus = []
+    for part in text.strip().split(","):
+        lo, sep, hi = part.partition("-")
+        cpus.extend(range(int(lo), int(hi if sep else lo) + 1))
+    return cpus
+
+
+def cores_linux():
+    allowed = sorted(os.sched_getaffinity(0))
+    cores = {}
+    for c in allowed:
+        with open("/sys/devices/system/cpu/cpu%d/topology/thread_siblings_list" % c) as f:
+            cores.setdefault(min(parse_cpu_list(f.read())), []).append(c)
+    return [cores[k] for k in sorted(cores)]
+
+
+def cores_windows():
+    import ctypes
+    from ctypes import wintypes
+
+    class Info(ctypes.Structure):  # SYSTEM_LOGICAL_PROCESSOR_INFORMATION
+        _fields_ = [("mask", ctypes.c_size_t), ("relationship", ctypes.c_int),
+                    ("detail", ctypes.c_ulonglong * 2)]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.GetCurrentProcess.restype = wintypes.HANDLE
+    k32.GetProcessAffinityMask.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_size_t),
+                                           ctypes.POINTER(ctypes.c_size_t)]
+    k32.GetLogicalProcessorInformation.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD)]
+    mine, system = ctypes.c_size_t(), ctypes.c_size_t()
+    if not k32.GetProcessAffinityMask(k32.GetCurrentProcess(), ctypes.byref(mine), ctypes.byref(system)):
+        return None
+    size = wintypes.DWORD(0)
+    k32.GetLogicalProcessorInformation(None, ctypes.byref(size))
+    n = size.value // ctypes.sizeof(Info)
+    if n == 0:
+        return None
+    buf = (Info * n)()
+    if not k32.GetLogicalProcessorInformation(buf, ctypes.byref(size)):
+        return None
+    cores = []
+    for info in buf:
+        if info.relationship == 0:  # RelationProcessorCore: the mask of one core's logical CPUs
+            cpus = [c for c in range(ctypes.sizeof(ctypes.c_size_t) * 8)
+                    if (info.mask >> c) & 1 and (mine.value >> c) & 1]
+            if cpus:
+                cores.append(cpus)
+    return sorted(cores)
+
+
+def cpu_cores():
+    """The logical CPUs this process may run on, grouped by processor core ([[0, 1], [2, 3], ...]);
+    None when the host does not say."""
+    try:
+        return cores_windows() if os.name == "nt" else cores_linux()
+    except (OSError, ValueError, AttributeError, ImportError):
+        return None
+
+
+def bind(p, cpus):
+    """Let a case's process run only on these logical CPUs; False when the host refuses."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.SetProcessAffinityMask.argtypes = [wintypes.HANDLE, ctypes.c_size_t]
+            return bool(k32.SetProcessAffinityMask(int(p._handle), sum(1 << c for c in cpus)))
+        os.sched_setaffinity(p.pid, cpus)
+        return True
+    except (OSError, ValueError, AttributeError, ImportError):
+        return False
+
+
+def pick_reserved(order, known, jobs, cores):
+    """The case that gets a core to itself and the split of the CPUs, (name, its CPUs, the others'
+    CPUs), or None: the longest case, when it is expected to outlast the others sharing the other
+    processes (see the top of this file)."""
+    if not cores or len(cores) < 2 or jobs <= len(cores) or len(order) < 2:
+        return None
+    longest = max(order, key=lambda c: known.get(c, 0.0))
+    alone = known.get(longest, 0.0)
+    others = sum(known.get(c, 0.0) for c in order) - alone
+    if alone <= others / (jobs - 1):
+        return None
+    return longest, cores[-1], [c for core in cores[:-1] for c in core]
+
+
+RUNNING = {}             # process: case name, of the cases running now (stopped with the driver)
 RUNNING_LOCK = threading.Lock()
 STOPPING = threading.Event()
+RESERVED = {}            # while the longest case has a core: "name", "own" and "rest" (CPU lists)
 
 
 def run_case(exe, name, timeout_s):
@@ -101,7 +205,9 @@ def run_case(exe, name, timeout_s):
     except OSError as e:
         return False, time.monotonic() - t0, "cannot run %s: %s\n" % (exe, e)
     with RUNNING_LOCK:
-        RUNNING.add(p)
+        RUNNING[p] = name
+        if RESERVED:
+            bind(p, RESERVED["own"] if name == RESERVED["name"] else RESERVED["rest"])
     try:
         try:
             raw, _ = p.communicate(timeout=timeout_s)
@@ -112,7 +218,13 @@ def run_case(exe, name, timeout_s):
             note = "\n(stopped after %.0f s: --timeout)\n" % timeout_s
     finally:
         with RUNNING_LOCK:
-            RUNNING.discard(p)
+            del RUNNING[p]
+            if RESERVED and name == RESERVED["name"]:
+                # the core is free again: the cases still running may use every CPU
+                every = RESERVED["own"] + RESERVED["rest"]
+                RESERVED.clear()
+                for other in RUNNING:
+                    bind(other, every)
     out = raw.decode("utf-8", "replace") + note
     passed = (p.returncode == 0) and (PASS_LINE in out)
     return passed, time.monotonic() - t0, out
@@ -134,6 +246,7 @@ def main():
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S)
     ap.add_argument("--save-estimates", action="store_true")
+    ap.add_argument("--no-reserve", action="store_true")
     ap.add_argument("text", nargs="*")
     args = ap.parse_args()
     try:
@@ -158,6 +271,14 @@ def main():
     order = sorted(cases, key=lambda c: (c in known, -known.get(c, 0.0)))
     jobs = max(1, min(args.jobs, len(order)))
     print("%d scenario cases, %d at a time (%s)" % (len(order), jobs, os.path.relpath(exe, ROOT)))
+    reserved = None if args.no_reserve else pick_reserved(order, known, jobs, cpu_cores())
+    if reserved is not None:
+        name, own, rest = reserved
+        RESERVED.update(name=name, own=own, rest=rest)
+        order.remove(name)
+        order.insert(0, name)  # it starts first, whatever cases are not in the estimates
+        print("  a core to itself (CPU %s; the other cases on the other %d CPUs until it ends): %s"
+              % (", ".join(str(c) for c in own), len(rest), name))
     sys.stdout.flush()
 
     results = {}

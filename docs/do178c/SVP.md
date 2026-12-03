@@ -95,8 +95,10 @@ matrix, and no coverage credit is taken.
 
 ## 7 Regression and re-verification
 
-CI (`.github/workflows/ci.yml`) checks the parameter and fault catalogue databases, builds
-everything, runs `make test`, the trace check, the coding-rule ratchet and the glossary check on
+CI (`.github/workflows/ci.yml`) builds everything, then checks the parameter and fault catalogue
+databases and runs the unit tests, the scenario cases, the trace check, the coding-rule ratchet
+and the glossary check side by side (`tools/ci_tests.sh`: the same commands as `make
+params-check`, `make test`, `make trace` and `make rules`, each run to its end) on
 Windows (gcc 11.2) and on a clean export under Ubuntu (WSL, gcc 13.3) on every push to `main` or
 `develop` and on every pull request from the repository, using the self-hosted runner on the
 developer's PC. After a change, the affected
