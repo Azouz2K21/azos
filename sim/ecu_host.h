@@ -27,6 +27,7 @@
 #include "ecu.h"
 #include "ecu_host_params.h"
 #include "hal.h"
+#include "noise.h"
 
 struct world_s;
 
@@ -80,6 +81,9 @@ typedef struct {
     uint32_t xeng_seen;        /**< Cross-engine frames already passed to the other unit. */
     uint8_t mode_seen;         /**< Mode last shown as an event. */
     bool booted;               /**< It has powered up since the simulator start. */
+    bool tq_primed;            /**< Its torquemeter model holds a value. */
+    double tq_lag;             /**< Torque behind the lag of its torquemeter, %. */
+    nz_rng_t tq_rng;           /**< Noise stream of its torquemeter. */
 } ecu_chan_t;
 
 /** The engine control units. */

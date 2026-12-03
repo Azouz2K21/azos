@@ -713,6 +713,79 @@ static void s_alerts(void)
     UT_ASSERT(!W.hin.fuel_valve[0]);
 }
 
+/** What a full-lever step in the cruise does to the engines. */
+typedef struct {
+    double over;    /**< Largest torque above the take-off limit, % (negative: never reached). */
+    double above_s; /**< Time above the limit, s. */
+    double coll;    /**< Rise of the collective the lanes send within 50 ms of the step. */
+    double nr_lo;   /**< Lowest rotor speed, %. */
+    double climb;   /**< Rate of climb at the end, m/s. */
+} step_t;
+
+/** The cruise, optionally with the three static ports blocked, optionally with the lever stepped
+    to full travel, for 10 s. */
+static step_t lever_step(bool blocked, bool lever)
+{
+    step_t r = { -1e9, 0.0, 0.0, 1e9, 0.0 };
+    double c0;
+    int k;
+    boot(HELI_RESET_CRUISE, true);
+    run(5.0, NULL);
+    c0 = (double)chan(0, 0)->coll;
+    if (blocked) {
+        cmd("fault static A blocked");
+        cmd("fault static B blocked");
+        cmd("fault static C blocked");
+    }
+    if (lever) {
+        W.ck.coll = 1.0;
+    }
+    for (k = 0; k < 2000; k++) {
+        double tq = fmax(W.heli.eng[0].torque, W.heli.eng[1].torque) - (double)ECU_AEO_TQ_MAX;
+        run(0.005, NULL);
+        r.over = fmax(r.over, tq);
+        r.above_s += (tq > 0.0) ? 0.005 : 0.0;
+        r.nr_lo = fmin(r.nr_lo, heli_nr(&W.heli));
+        if (k == 9) {
+            r.coll = (double)chan(0, 0)->coll - c0;
+        }
+    }
+    r.climb = -W.heli.vel_ned[2];
+    UT_ASSERT(!W.heli.crashed);
+    return r;
+}
+
+/* The two causes of gap G17 apart: the lever stepped to full travel in the cruise, the static ports
+   blocked, and both. The step alone drives the torque: above 15 % of torque margin the lanes'
+   collective limit is off (GUI_TQ_MARGIN_LIM), so the proportional step of the heave law (0.24 of
+   collective) reaches the rotor in 25 ms. The air data fault adds nothing. Before the
+   anticipation of the units' torque topping the torque passed its limit by 11.1 % in all three
+   runs with the lever (12.4 % with the lanes' own engine control); it now stays within the
+   transient band, and the fault alone never brings it to the limit.
+   * @verifies HLR-ECU-022 HLR-ECU-023 LLR-ECU-CTL-031 */
+static void s_lever_step(void)
+{
+    step_t alone = lever_step(false, true);
+    step_t both = lever_step(true, true);
+    step_t fault = lever_step(true, false);
+    if (!ut_listing()) {
+        printf("    lever step alone: collective +%.2f in 50 ms, torque %+.2f %% of its limit at most, %.2f s above it, rotor "
+               "not below %.1f %%, climb %.1f m/s\n", alone.coll, alone.over, alone.above_s, alone.nr_lo, alone.climb);
+        printf("    with the static ports blocked: collective +%.2f, torque %+.2f %%, %.2f s above, rotor %.1f %%, climb %.1f m/s\n",
+               both.coll, both.over, both.above_s, both.nr_lo, both.climb);
+        printf("    static ports blocked, lever in the detent: collective %+.2f, torque %+.2f %% of its limit at most\n", fault.coll,
+               fault.over);
+    }
+    /* the step is what loads the engines, with and without the fault the same */
+    UT_ASSERT(fabs(alone.over - both.over) < 0.5);
+    /* the fault alone moves neither the collective nor the torque toward the limit */
+    UT_ASSERT(fabs(fault.coll) < 0.02 && fault.over < -10.0);
+    /* and the units hold the step within the transient band (HLR-ECU-022), for less than its time */
+    UT_ASSERT(alone.over < (double)ECU_TQ_TRANS_BAND && both.over < (double)ECU_TQ_TRANS_BAND);
+    UT_ASSERT(alone.above_s < (double)ECU_TQ_TRANS_S && both.above_s < (double)ECU_TQ_TRANS_S);
+    UT_ASSERT(alone.nr_lo > 94.0 && both.nr_lo > 94.0);
+}
+
 void suite_ecu_scenarios(void);
 
 void suite_ecu_scenarios(void)
@@ -727,6 +800,7 @@ void suite_ecu_scenarios(void)
         { "engine control units: pre-flight reversion test, lamp without caution, abort, untested advisory", s_reversion_test },
         { "engine control units: reversion test failures, valve stuck, lamp line open, valve not back", s_reversion_failures },
         { "engine control units: alerts with the lanes alive and silent, both channels lost, IDLE on reversion", s_alerts },
+        { "engine control units: full-lever step in the cruise, alone and with the static ports blocked", s_lever_step },
     };
     (void)ut_run("Engine control unit scenarios", cases, UT_COUNT(cases));
 }

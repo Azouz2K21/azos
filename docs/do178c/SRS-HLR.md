@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->420<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->239<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->315<!--/n--> at DAL A, <!--n:hlr_dal:B-->70<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->421<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->239<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->316<!--/n--> at DAL A, <!--n:hlr_dal:B-->70<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -5234,11 +5234,36 @@ for comparison).
   the other engine because the detection takes about 0.3 s, during which the remaining engine
   already carries the load. **The peak is not a requirement:** no transient torque rating of
   these engines or of the transmission is in the project's data, and the engine supplier is to
-  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (8 %) over the
-  limit, taken from what the aircraft does today (+7.6 % with the lanes' own engine control,
-  +6.7 % with the units, for about 0.3 s in a fast pull to the soft stop, hot and high), so that
-  it does not grow unseen. Decided by the project lead.
+  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (5.5 %) over
+  the limit, so that it does not grow unseen: the worst credible case found with the anticipation
+  of HLR-ECU-023 (a full-lever step in the cruise with a torquemeter lag of 50 ms instead of the
+  20 ms assumed, +4.78 %) plus a margin. It was 8 % in pull request 2, from what the plain loop
+  did on an ideal torque reading (+6.7 %; +7.6 % with the lanes' own engine control). Decided by
+  the project lead.
 - **Allocation:** `apps/ecu` (ecu_ctl); checked after every test case (`tests/mon_watch.c`)
+- **DAL:** A
+
+### HLR-ECU-023 Torque topping: anticipation
+
+- **Requirement:** The torque topping loop of a unit shall act on the torque its engine will have
+  ECU_TQ_LEAD_S (0.112 s) ahead at its present rate, rising or falling. The rate shall be taken
+  from the unit's torque reading through two filter stages of ECU_TQ_TAU (25 ms). With it, in a
+  pull of the collective as fast as the flight control passes one (a full-lever step in the
+  cruise included) the torque shall stay within the transient band of HLR-ECU-022 for less than
+  its time, and the engine shall still deliver its limit: in a full pull from the hover at 30 deg C
+  and 2000 m the torque shall come within 1 % of it.
+- **Rationale:** The gas generator lags the fuel by about 0.5 s. A loop that waits for the torque
+  to reach its limit finds the fuel already asking for much more: the torque passed the limit by
+  6 to 11 % in a fast pull (gap G16 of the verification matrix), and by 8.5 % once the unit's
+  torquemeter was modelled with its lag and noise. Acting on the torque ahead damps the loop: the
+  torque comes up to the limit and stops. A falling torque is anticipated the same way, so that
+  no fuel is taken off for a torque already coming back, and so that torquemeter noise does not
+  move the point the loop holds. Too much anticipation holds the engine under its limit when the
+  crew asks for all of it, hence the second half of the requirement: at the design value the
+  torque is within 1 % of the limit 0.5 s into the pull, with a quarter more anticipation only
+  later. The filter is designed for
+  the torquemeter assumed (0.3 % 1 sigma of noise, 0.1 % resolution, 20 ms lag; assumed-data.md).
+- **Allocation:** `apps/ecu` (ecu_ctl)
 - **DAL:** A
 
 ### HLR-FCS-400 Supervision of the engine control units

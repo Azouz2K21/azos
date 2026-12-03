@@ -10,6 +10,7 @@
 #include "commands_params.h"
 #include "ecu_host.h"
 #include "fcs_engine_params.h"
+#include "noise_params.h"
 #include "world.h"
 
 /* a channel's frame is a whole number of simulator steps */
@@ -121,6 +122,30 @@ static bool powered(const world_t *w, uint8_t e, uint8_t c)
     return elec_powered(&w->elec, consumer) || (w->heli.eng[e].n1 >= ECUH_PMA_N1);
 }
 
+/** The channel's torquemeter reading: the torque through the lag of the torquemeter and its input
+    filter, with the white noise and the resolution of the torquemeter channel of the sensor error
+    models, at the noise level set in the simulator (off: the torque itself). Assumed
+    (docs/design/assumed-data.md): no data of the unit's torquemeter exists. The other readings of
+    the unit (N1, N2, TOT, lever) are still ideal. */
+static float torquemeter(world_t *w, uint8_t e, uint8_t c)
+{
+    ecu_chan_t *u = &w->ecu.ch[e][c];
+    double tq = w->heli.eng[e].torque;
+    double gain = sensors_gain(w, NZ_ENG, NZC_RANDOM);
+    double tau = (double)ECUH_TQ_TAU_MS / PHYS_MS_PER_S;
+    if (gain <= 0.0) {
+        u->tq_primed = false;
+        return (float)tq;
+    }
+    if (!u->tq_primed) {
+        u->tq_primed = true;
+        u->tq_lag = tq;
+        nz_seed(&u->tq_rng, nz_mix((uint64_t)w->sens.cfg.seed, (uint64_t)ECUH_TQ_STREAM + (uint64_t)(ECU_CHANNELS * e) + c));
+    }
+    u->tq_lag = nz_lag(u->tq_lag, tq, tau, (double)ECU_DT);
+    return (float)nz_quant(u->tq_lag + gain * NZP_TQ_WHITE * nz_gauss(&u->tq_rng), NZP_TQ_LSB);
+}
+
 /** The channel's inputs: its engine's sensors, lever, switch, ground contact, selection, partner,
     pin programming, the metering valve and its coil current. */
 static void inputs(world_t *w, uint8_t e, uint8_t c)
@@ -135,7 +160,7 @@ static void inputs(world_t *w, uint8_t e, uint8_t c)
     io->sens[ECU_S_N1] = (float)w->heli.eng[e].n1;
     io->sens[ECU_S_N2] = (float)w->dt.n2[e];
     io->sens[ECU_S_TOT] = (float)w->heli.eng[e].tot;
-    io->sens[ECU_S_TQ] = (float)w->heli.eng[e].torque;
+    io->sens[ECU_S_TQ] = torquemeter(w, e, c);
     io->sens[ECU_S_LEVER] = (float)w->ck.coll;
     for (s = 0; s < (uint8_t)ECU_SENS; s++) {
         io->sens_rx[s]++;

@@ -676,6 +676,118 @@ static void t_governing(void)
     UT_ASSERT(C[0][0].io.coil >= ECU_WF_MIN_RUN - 1e-6);
 }
 
+/** The torque the topping loop of a channel acts on (LLR-ECU-CTL-031), from its data. */
+static double tq_ahead(const ecu_t *u)
+{
+    return (double)u->e.tq_f2 + ((2.0 * ((double)ECU_TQ_TAU - (double)ECU_DT)) + (double)ECU_TQ_LEAD_S) * (double)u->e.tq_dot;
+}
+
+/* @verifies HLR-ECU-023 LLR-ECU-CTL-020 LLR-ECU-CTL-030 LLR-ECU-CTL-031 */
+static void t_torque_lead(void)
+{
+    const double rate = 40.0; /* %/s */
+    unsigned seed = 12345u;
+    double s_raw = 0.0, s_ahead = 0.0, m_ahead = 0.0, act_at = 0.0, off_at = 0.0;
+    int k, n = 0;
+    /* a steady torque 1 % under the limit: both stages on it, no rate, the loop does not act */
+    rig(1);
+    lanes(true);
+    R.tq[0] = (double)ECU_AEO_TQ_MAX - 1.0;
+    step(200);
+    UT_EQ(U(0, 0)->e.state, ECU_ENG_FLY);
+    UT_NEAR(U(0, 0)->e.tq_f1, R.tq[0], 0.01);
+    UT_NEAR(U(0, 0)->e.tq_f2, R.tq[0], 0.01);
+    UT_NEAR(U(0, 0)->e.tq_dot, 0.0, 0.05);
+    UT_ASSERT(!U(0, 0)->e.limiting);
+    /* the first usable reading sets both stages: no rate from the start value */
+    UT_NEAR(U(0, 1)->e.tq_f2, R.tq[0], 0.01);
+    /* a rise of 40 %/s from 50 %: the rate is the rise, and the second stage with what the two
+       stages are behind (twice the time constant less a frame, at that rate) is the reading */
+    R.tq[0] = 50.0;
+    step(200);
+    for (k = 0; k < 80; k++) {
+        R.tq[0] += rate * (double)ECU_DT;
+        step(1);
+    }
+    UT_NEAR(U(0, 0)->e.tq_dot, rate, 0.2);
+    UT_NEAR((double)U(0, 0)->e.tq_f2 + (2.0 * ((double)ECU_TQ_TAU - (double)ECU_DT) * (double)U(0, 0)->e.tq_dot), R.tq[0], 0.05);
+    UT_ASSERT(!U(0, 0)->e.limiting);
+    /* the rise goes on: the loop takes fuel off when the torque ECU_TQ_LEAD_S ahead reaches the
+       limit, with the torque itself still that much under it */
+    for (k = 0; k < 400 && !U(0, 0)->e.limiting; k++) {
+        R.tq[0] += rate * (double)ECU_DT;
+        step(1);
+    }
+    act_at = R.tq[0];
+    UT_ASSERT(U(0, 0)->e.limiting);
+    UT_NEAR(act_at, (double)ECU_AEO_TQ_MAX - ((double)ECU_TQ_LEAD_S * rate), 0.3);
+    {
+        float before = C[0][0].io.coil;
+        R.tq[0] += rate * (double)ECU_DT;
+        step(1);
+        UT_ASSERT(C[0][0].io.coil < before);
+    }
+    /* the torque 5 % over the limit and steady: the loop acts; falling at 40 %/s it lets go when
+       the torque ECU_TQ_LEAD_S ahead is back under the limit, the torque itself still above it:
+       no fuel is taken off for a torque that is already coming back */
+    R.tq[0] = (double)ECU_AEO_TQ_MAX + 5.0;
+    step(200);
+    UT_ASSERT(U(0, 0)->e.limiting);
+    for (k = 0; k < 400 && U(0, 0)->e.limiting; k++) {
+        R.tq[0] -= rate * (double)ECU_DT;
+        step(1);
+    }
+    off_at = R.tq[0];
+    UT_NEAR(off_at, (double)ECU_AEO_TQ_MAX + ((double)ECU_TQ_LEAD_S * rate), 0.3);
+    /* torquemeter noise of 0.3 % 1 sigma, white, on a steady torque: the torque the loop acts on
+       is right on average and no noisier than twice the reading */
+    R.tq[0] = 60.0;
+    step(200);
+    for (k = 0; k < 4000; k++) {
+        double g = 0.0;
+        int i;
+        for (i = 0; i < 12; i++) {
+            seed = (seed * 1664525u) + 1013904223u;
+            g += (double)(seed >> 8) / 16777216.0;
+        }
+        R.tq[0] = 60.0 + (0.3 * (g - 6.0));
+        step(1);
+        s_raw += (R.tq[0] - 60.0) * (R.tq[0] - 60.0);
+        s_ahead += (tq_ahead(U(0, 0)) - 60.0) * (tq_ahead(U(0, 0)) - 60.0);
+        m_ahead += tq_ahead(U(0, 0)) - 60.0;
+        n++;
+    }
+    s_raw = sqrt(s_raw / n);
+    s_ahead = sqrt(s_ahead / n);
+    m_ahead /= n;
+    if (!ut_listing()) {
+        printf("    torque rising at %.0f %%/s: the loop acts at %.1f %% (limit %.0f %%), lets go at %.1f %% falling\n", rate,
+               act_at, (double)ECU_AEO_TQ_MAX, off_at);
+        printf("    torquemeter noise %.2f %% 1 sigma: the torque the loop acts on %.2f %% 1 sigma, mean error %+.3f %%\n",
+               s_raw, s_ahead, m_ahead);
+    }
+    UT_ASSERT(s_raw > 0.25 && s_raw < 0.35);
+    UT_ASSERT(s_ahead < 2.0 * s_raw);
+    UT_ASSERT(fabs(m_ahead) < 0.02);
+    /* no usable torque reading (both channels' torquemeters): no rate, and the stages start again
+       on the first reading that is usable */
+    R.tq[0] = 60.0;
+    step(200);
+    R.wire[0][0] = R.wire[0][1] = 1u << ECU_S_TQ;
+    R.tq[0] = 70.0;
+    step(10);
+    UT_ASSERT(!U(0, 0)->use[ECU_S_TQ]);
+    UT_ASSERT(!U(0, 0)->e.tq_init);
+    UT_NEAR(U(0, 0)->e.tq_dot, 0.0, 0.0);
+    R.wire[0][0] = R.wire[0][1] = 0u;
+    for (k = 0; k < 2 * (int)ECU_SENS_OK_FRAMES && !U(0, 0)->use[ECU_S_TQ]; k++) {
+        step(1);
+    }
+    UT_ASSERT(U(0, 0)->use[ECU_S_TQ] && U(0, 0)->e.tq_init);
+    UT_NEAR(U(0, 0)->e.tq_f2, 70.0, 0.01);
+    UT_NEAR(U(0, 0)->e.tq_dot, 0.0, 0.05);
+}
+
 /* @verifies HLR-ECU-012 HLR-ECU-013 HLR-ECU-014 HLR-ECU-018 LLR-ECU-SNS-001 LLR-ECU-SNS-002
    LLR-ECU-CHN-001 LLR-ECU-CHN-002 LLR-ECU-CTL-028 LLR-ECU-INP-003 LLR-ECU-OUT-001 LLR-ECU-OUT-002 */
 static void t_changeover(void)
@@ -753,10 +865,42 @@ static void t_oei(void)
     UT_EQ(U(0, 0)->e.state, ECU_ENG_OEI);
     step(4);
     UT_ASSERT((((unsigned)C[0][0].io.sts[ECU_STS1][0][2] << 8) & ECU_SW_OEI) != 0u);
-    /* the relight succeeds: both deliver again and share */
-    R.n1[1] = 88.0;
-    R.tq[1] = 48.0;
-    step(4);
+    /* the torque margin of status 2 is the margin of this engine to its active limit, as it is:
+       in OEI at 20 % torque 108 %, more than the 100 % sent by an engine that delivers no power
+       (the lanes' own figure for P0 stops at 100 there, LLR-FCS-ENG-027; the unit's does not) */
+    {
+        float w[BP_CAN_FIELDS_MAX];
+        R.tq[0] = 20.0;
+        step((int)ECU_STS2_FRAMES + 1);
+        UT_EQ(U(0, 0)->e.state, ECU_ENG_OEI);
+        bus_can_unpack((azos_u8)BC_ECU_STS2, C[0][0].io.sts[ECU_STS2][0], w);
+        UT_NEAR(w[2], ECU_OEI_TQ_MAX - 20.0f, 0.02);
+        bus_can_unpack((azos_u8)BC_ECU_STS2, C[1][0].io.sts[ECU_STS2][0], w);
+        UT_NEAR(w[2], ECU_TQ_MARGIN_NONE, 0.02); /* the engine relighting: no power */
+        R.tq[0] = 50.0;
+    }
+    /* the relight succeeds: both deliver again and share. The governor of the relit engine starts
+       from the relight fuel: the fuel does not step, and its integrator is what that takes (the
+       fuel less the anticipation), not 0 (LLR-ECU-CTL-016, LLR-ECU-CTL-018) */
+    {
+        float wf_relight = 0.0f;
+        float gov_int;
+        int k;
+        R.n1[1] = 88.0;
+        R.tq[1] = 48.0;
+        for (k = 0; k < 4 && U(1, 0)->e.state == ECU_ENG_RELIGHT; k++) {
+            wf_relight = C[1][0].io.coil;
+            step(1);
+        }
+        UT_EQ(U(1, 0)->e.state, ECU_ENG_FLY);
+        UT_ASSERT(wf_relight > 0.0f);
+        UT_ASSERT(fabs((double)C[1][0].io.coil - (double)wf_relight) <= (double)(ECU_WF_ACC * ECU_DT) + 1e-6);
+        gov_int = wf_relight - (ECU_WF_FF0 + (ECU_WF_FF1 * 0.5f));
+        if (gov_int < -ECU_GOV_INT_MAX) gov_int = -ECU_GOV_INT_MAX;
+        UT_ASSERT(fabs((double)gov_int) > 0.05);
+        UT_NEAR(U(1, 0)->e.gov_int, gov_int, 0.02);
+        step(3);
+    }
     UT_EQ(U(1, 0)->e.state, ECU_ENG_FLY);
     UT_EQ(U(0, 0)->e.state, ECU_ENG_FLY);
     /* the overspeed trip never shuts down the last engine delivering power */
@@ -1061,6 +1205,7 @@ void suite_ecu(void)
         { "ECU lanes lost: references held 100 ms, governing alone on its lever, back after 500 ms", t_lanes_lost },
         { "ECU start: crank, light-off, acceleration, idle, aborts, shutdown", t_start },
         { "ECU governing: N2 held through a load change and a collective pull, topping, minimum", t_governing },
+        { "ECU torque topping: filtered torque and rate, anticipation both ways, torquemeter noise", t_torque_lead },
         { "ECU channels: sensor fallback, coil fault, change-over without a step, caution discrete", t_changeover },
         { "ECU OEI: cross-engine link, by droop without it, overspeed never the last engine, training", t_oei },
         { "ECU fault records: eight fields, once per occurrence, ring", t_fault_log },

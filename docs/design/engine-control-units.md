@@ -20,7 +20,7 @@ control lanes** (FHA SFC-31; software FHA open item 6).
 | Engine bus in the lanes | `hal/drivers/bus_icd.c` (CAN-E entries), `hal/sitl/hal_sitl_bus.c` (`hal_sitl_ecu_write`, `hal_sitl_ecu_read`), `sim/devices/dev_can.c` |
 | What the lanes send, read and announce | `apps/fcs/src/fcs_engine.c` (`send_supervision`, `ecu_follow`, `ecu_monitor`), `apps/fcs/src/fcs_health.c` (faults 400 to 404, the alerts) |
 | Interface | [engine-bus.md](../icd/engine-bus.md) |
-| Requirements | HLR-ECU-001 to HLR-ECU-021, HLR-FCS-400 to HLR-FCS-405 |
+| Requirements | HLR-ECU-001 to HLR-ECU-023, HLR-FCS-400 to HLR-FCS-406 |
 | Tests | `tests/unit/test_ecu.c`, `tests/scenarios/test_ecu_scenarios.c`; `s_ecu_landings`, `s_rev_landings` and `s_ecu_backup_alerts` in `tests/scenarios/test_backup_scenarios.c` |
 | Robustness | `robustness/ecu.ini` |
 
@@ -209,7 +209,44 @@ What differs from P1:
 | Ground | lanes' WOW | lanes' (supervised) or own (autonomous) |
 | Sensor validity | the lanes' EIU data valid flag | own range, staleness and wire-break checks per sensor, partner's value as fallback |
 | N1 topping | on the limit (in practice it stopped 0.3 % short) | held `ECU_N1_TOP_MARGIN` (0.2 %) under the active limit, so that the steady state is below the limit and not on it (section 10.5) |
-| Torque topping | on the limit (in practice 2.9 % short) | on the limit (0.5 % short), with a transient allowance that is a requirement: not above the limit + 2 % for 0.5 s, never more than 3 % over (HLR-ECU-022), checked after every test case |
+| Torque topping | on the limit (in practice 2.9 % short), on the torque as read | on the limit (0.5 % short), on the torque 0.112 s ahead (section 5.1, HLR-ECU-023), with a transient allowance that is a requirement: not above the limit + 2 % for 0.5 s (HLR-ECU-022), checked after every test case |
+
+### 5.1 Torque topping: filter and anticipation
+
+The topping loops are integrators: each frame the fuel may be at most the present fuel plus a gain
+times the margin to the limit. On the torque this loop has a gain of 78 per second around an
+engine whose gas generator follows the fuel with a lag of about 0.5 s: two lags in a row and
+almost no damping. In a fast pull the fuel is far ahead of the torque when the torque reaches the
+limit, and the torque goes on rising while the loop takes the fuel back: 6 to 11 % over the limit
+for 0.3 to 0.4 s (gap G16), then under it by as much.
+
+**What the loop acts on** (HLR-ECU-023, `ecu_ctl.c tq_filter`, `tq_ahead`): the torque reading
+goes through two first-order stages of 25 ms (`ECU_TQ_TAU`). The rate is the change of the second
+stage per frame. The loop is given
+
+    second stage + rate x 2 x (25 ms - 5 ms) + rate x ECU_TQ_LEAD_S
+
+The middle term puts back what the two stages are behind on a steady rate; the last is the
+anticipation, 0.112 s. A torque rising at 40 %/s is limited from 73.5 % (limit 78 %); a torque
+falling at 40 %/s from above the limit is let go at 82.5 %. The loop is now damped: for the linear
+loop critical damping is at 0.15 s of anticipation; the fuel rate limits and the torquemeter's own
+lag move the best value, which was found by measurement (section 10.6).
+
+- **Both ways.** A falling torque is anticipated like a rising one. Anticipating the rise only
+  would take fuel off for a torque already coming back (the undershoot after a pull), and it would
+  turn torquemeter noise into a bias: half of the noise would count and the engine would be held
+  under its limit by it.
+- **Noise.** The filter is designed for the torquemeter assumed for the unit: 0.3 % 1 sigma of
+  white noise at the frame rate, 0.1 % resolution, 20 ms lag (section 7.2,
+  [assumed-data.md](assumed-data.md)). The torque the loop acts on then carries 0.5 % 1 sigma,
+  against 0.3 % on the reading, with no bias (unit test `ECU torque topping`). One stage on the
+  rate alone left 6 %/s of noise on it; two stages of 50 ms were too slow for the pull.
+- **No usable reading.** Without a usable torque reading (own and partner's) there is no torque
+  loop, the rate is 0 and the stages start again on the first usable reading. A step of the
+  reading (a change of the torquemeter in use) passes the two stages; what it can do to the fuel
+  is bounded by the fuel rate limits (`ECU_WF_ACC`, `ECU_WF_DEC`) as before.
+- **The channel in standby** runs the same filter on its own reading, so that a change-over finds
+  the stages current.
 
 ## 6 Channels and change-over
 
@@ -262,6 +299,18 @@ wire break is reported; it is good again after `ECU_SENS_OK_FRAMES` (100 ms) of 
 Otherwise the partner's reading over the cross-channel link is used, and if neither is usable the
 function that needs it is left out (N1 and N2: the channel is not healthy). The collective lever
 sensor is checked the same way and used only in AUTONOMOUS.
+
+**What the simulator gives each channel** (`sim/ecu_host.c`). Until pull request 3 every reading
+of a unit was the model's value itself, with no lag and no noise, while the lanes' sensors had
+their error models. A loop tuned on such a reading proves little, so the **torque** reading now
+has an error model: a first-order lag of 20 ms (`ECUH_TQ_TAU_MS`: torquemeter and input filter),
+then the white noise and the resolution of the torquemeter channel of the sensor error models
+(0.3 % 1 sigma, 0.1 %), each channel with its own random stream, at the noise level set in the
+simulator (nominal by default; high: 0.75 %; off: the torque itself). All of it is assumed
+([assumed-data.md](assumed-data.md)): the engine supplier's to confirm. What it changed in the
+suite is in section 10.6. **N1, N2, TOT and the lever are still ideal** in the unit's inputs
+(gap G18 of the safety verification matrix): the N1 and TOT topping loops and the N2 governor
+have not been shown on readings with errors.
 
 ### 7.3 Cross-engine link and OEI
 
@@ -462,20 +511,8 @@ unit on its own governor for those 20 ms, rotor 99.96 to 100.04 %; B's caution d
 Both restarted: B takes the running engine back without a start, rotor 99.90 to 100.36 %. In the
 unit tests (a simple N2 model) the fuel step at a change-over is 0.0001.
 
-### 10.4 The units in control (pull request 2)
-
-All engine scenarios, the backup landings and the full suites pass with the units driving. Three
-things had to change in the unit and the lanes to get there; each is a finding:
-
-| Found by | What happened | Change |
-| --- | --- | --- |
-| `engine switch: FLY to IDLE through neither contact` | the hard-wired shut-off closed the valve in the 5 ms transit of the switch | the hold time of the valve's solenoid on that path (100 ms, assumed). Switch at OFF to valve shut: **100.0 ms** (97.5 ms with the lanes): the unit's debounce and the hold run side by side, not one after the other |
-| `engine blow-out in a hover: automatic relight` | a relit engine took 8 s to pick up load (10.7 m lost): its governor reference ramped from its own N2 (70 %) at the run-up rate | while its own torque is below 10 % the unit governs on the rotor speed (the other engine's N2), as P1 did with the voted NR (section 5) |
-| the same, and `blow-out in a low hover` | 6.1 m lost against 4.0 m, lowest height from 10 m 5.5 m against 7.4 m: the unit holds the remaining engine closer to its OEI torque limit (127.8 % on average against 126 %, limit 128 %); the lanes' collective limit then saw no torque margin and held the collective back, the rotor recovered to 99.4 to 100 % and the aircraft sank | while the units control every engine that delivers power, the collective limit follows the rotor speed only (HLR-FCS-406): the unit owns the torque topping, the lanes no longer limit it a second time, and the rotor is allowed to sag to its droop limit (98 %), as a pilot would use it. The torque lowers the limit only beyond 3 % over its limit. Decided by the project lead: one rule whatever the number of engines. A slower topping gain (0.0032) was tried and changed nothing |
-| `hot and high: lever through the soft stop and back` | the same double limiting with all engines: the collective was held at the torque limit in the pull, and the torque dipped to 43 % when the lever came back (the scenario asks 45 %) | the same rule (HLR-FCS-406); the scenario passes unchanged |
-
-**Rotor speed, before and after.** "Before": the lanes governing (pull request 1). "After": the
-units governing, with the collective limit calibrated for them (HLR-FCS-406).
+**Rotor speed and heights with the collective limit calibrated for the units** (HLR-FCS-406).
+"Before": the lanes governing (pull request 1). "After": the units governing.
 
 | Case | Before | After |
 | --- | --- | --- |
@@ -547,6 +584,11 @@ ground, no master lamp, cleared after 15 s at IDLE.
 
 ### 10.5 Engine limits with the units in control: the exceedance survey
 
+*The figures of this section are those of pull request 2: the plain topping loop on an ideal
+torque reading, the guard at 8 %, two cases with bounds of their own. Section 10.6 gives what the
+same loop does on the torquemeter now modelled, and the figures after pull request 3 (anticipation,
+guard 5.5 %, one case with its own bound).*
+
 Because the units hold the engines closer to their limits than the lanes' own engine control
 did, every test case is now watched (HLR-ECU-022, `tests/mon_watch.c`): while an engine delivers
 power the simulator records the largest torque, N1 and TOT above the active limit, the longest
@@ -599,6 +641,116 @@ above today's figures, so that a regression still fails:
   static ports blocked. Bounded at +12 % and 0.45 s. A finding on the flight control side, with
   either engine control; not fixed here (section 11, item 9).
 
+### 10.6 Engine handling at the limits (pull request 3)
+
+**The torque reading was ideal.** Every figure of sections 10.4 and 10.5 was measured with the
+units reading the model's torque itself. With the torquemeter of section 7.2 (20 ms lag, 0.3 %
+1 sigma of noise, 0.1 % resolution) the plain topping loop of pull request 2 does not meet its own
+bounds: +8.5 % in the hot and high climb (guard 8 %) and +13.6 % in the full-lever step with the
+static ports blocked (its own bound 12 %). The anticipation of section 5.1 (HLR-ECU-023) meets
+them on that torquemeter. Torque over the limit, the largest of each case:
+
+| Case | Plain loop, ideal reading (pull request 2) | Plain loop, torquemeter | Anticipation, torquemeter (this pull request) |
+| --- | --- | --- | --- |
+| `tactile cue: soft stop at the N1 limit in a hot and high climb` | +6.68 %, 0.27 s above the band | **+8.50 %**, 0.32 s | +0.02 % |
+| `height above ground at Seattle-Tacoma (132 m), above the radar range` | +6.13 %, 0.26 s (the lanes' own engine control: never above the limit) | +7.91 %, 0.30 s | never above the limit |
+| `terrain: a route below its minimum is refused; at its minimum it is flown over the ridge` | +5.04 %, 0.23 s | +5.42 %, 0.24 s | +0.15 % |
+| `raw faults detected: pitot-static` (full-lever step in the cruise) | +11.12 %, 0.37 s | **+13.64 %**, 0.42 s | +1.02 %, never above the band |
+| `backup: runaway command of three lanes in the cruise, recovery by reaction time` | +3.22 %, 0.16 s | +4.46 %, 0.21 s | +0.07 % |
+| `tail rotor drive monitor: no trip in gusts, pedal steps, engine failures, slow tail servo` | +3.15 %, 0.14 s | +3.91 %, 0.17 s | +0.31 % |
+| `engine blow-out in a hover: automatic relight` | +1.10 % | +1.98 % | +0.26 % |
+| `hot and high: pull through the soft stop and back, rotor speed settles` | +1.80 % | +2.04 % | +0.15 % |
+| `hot and high: lever through the soft stop and back, no sink, at the hover ceiling too` | +1.77 % | +2.12 % | +0.26 % |
+| `tactile cue: soft stop moves to the OEI limit` | +1.63 % | +2.04 % | never above the limit |
+
+After an engine failure in the hover the remaining engine comes up to its 30 s limit as fast as
+before. `engine control units: rotor speed with the lanes and with the units`, engine 1 blow-out:
+
+| | Lanes governing | Units, plain loop, ideal reading | Units, plain loop, torquemeter | Units, anticipation, torquemeter |
+| --- | --- | --- | --- | --- |
+| At 30 m: height lost (asserted: at most 4.0 m) | 3.87 m | 3.32 m | 3.45 m | 3.32 m |
+| At 10 m: lowest height (asserted: at least 7.4 m) | 7.51 m | 7.95 m | 7.92 m | 7.90 m |
+
+**What the torquemeter alone moved** (the same with the plain loop and with the anticipation; no
+assertion fails): `hot and high: lever through the soft stop and back`, 30 deg C and 2000 m: back
+in the detent at 82.5 m instead of 82.9 m; at the hover ceiling at 58.5 m instead of 60.0 m,
+rotor from 5 s on 98.8 instead of 99.0 %. `hot and high: density altitude, power and TOT`: 13.8 m
+lost in 4 s instead of 13.9 m. Rotor speed governing: after the ground start 99.95 to 100.11 %
+instead of 99.96 to 100.08 % (peak 101.96 instead of 101.95 %); engine 1 out in the cruise 97.73
+to 100.81 % instead of 97.72 to 100.81 %.
+
+**How the two values were found** (the hot and high climb and the Seattle case, torquemeter as
+assumed):
+
+| Filter stages, anticipation | Torque over the limit | Engine failure at 30 m, 10 m | Note |
+| --- | --- | --- | --- |
+| 2 x 50 ms, none | +9.1 %, +8.5 % | 3.79 m, 7.81 m | the filter by itself costs height: the rate lags the pull |
+| 2 x 50 ms, 0.09 s | +2.6 %, +2.7 % | 3.62 m, 7.74 m | too slow |
+| 2 x 25 ms, 0.08 s | +1.6 %, +1.7 % | 3.30 m, 7.94 m | |
+| 2 x 25 ms, 0.104 s | +0.1 %, +0.2 % | 3.31 m, 7.92 m | |
+| **2 x 25 ms, 0.112 s** | **+0.02 %, none** | **3.32 m, 7.90 m** | kept |
+| 2 x 25 ms, 0.12 s | none | 3.33 m, 7.89 m | |
+| 2 x 25 ms, 0.136 s | none | 3.37 m, 7.88 m | 0.5 s into a full pull the torque is still more than 1 % under the limit |
+
+**Sensitivity** (13 cases each; torque over the limit, engine failure at 30 m and 10 m):
+
+| Variation | Fast pulls (climb, Seattle, terrain) | Full-lever step in the cruise | Engine failure | What does not hold |
+| --- | --- | --- | --- | --- |
+| As designed | +0.02 %, none, +0.15 % | +1.02 % | 3.32 m, 7.90 m | - |
+| Anticipation +25 % (0.14 s) | none, none, +0.11 % | +0.11 % | 3.37 m, 7.87 m | the 0.5 s pull of the hot and high case stops more than 1 % under the limit: its check "the pull reached the torque limit" fails |
+| Anticipation -25 % (0.084 s) | +1.36 %, +1.45 %, +1.72 % | +3.84 %, 0.17 s above the band | 3.30 m, 7.94 m | the torque passes the limit; the 0.5 s pull is caught by the collective limit again (below) |
+| Torquemeter noise high (0.75 %) | none, +0.32 %, +0.14 % | +1.81 % | 3.47 m, 7.77 m | - |
+| Torquemeter lag 50 ms | +2.26 %, +2.47 %, +2.58 % | **+4.78 %, 0.21 s above the band** | 3.40 m, 7.92 m | above the band, for less than its 0.5 s: the worst case found; it sets the guard |
+| Filter stages 15 ms | none, none, +0.06 % | +0.89 % | 3.44 m, 7.88 m | - |
+| Filter stages 40 ms | +0.65 %, +0.78 %, +0.73 % | +1.76 % | 3.41 m, 7.82 m | - |
+| Ideal torque reading | none, none, +0.05 % | +0.02 % | 3.30 m, 7.94 m | - |
+
+The window of the anticipation is narrow on both sides: under 0.104 s the torque passes the
+limit, from 0.136 s on a 0.5 s pull has not reached it. That is not a property of the unit. A
+0.5 s pull ends just as the torque arrives at the limit, and what the aircraft does after the
+release depends on the lanes' collective limit having caught or not (next paragraph).
+
+**The guard.** `ECU_TQ_TRANS_PEAK` goes from 8 % to **5.5 %**: the worst credible case of the
+table above (the full-lever step with a torquemeter lag of 50 ms, +4.78 %) plus 0.7 %. As
+designed no case of the suite passes +1.2 %. `raw faults detected: pitot-static` no longer
+carries a bound of its own. `monitors: common runaway` keeps one: there the three lanes' commands
+raise the collective themselves.
+
+**Gap G17: the lever step, not the air data** (`engine control units: full-lever step in the
+cruise, alone and with the static ports blocked`). The three runs apart, plain loop on the ideal
+reading: the lever stepped to full travel alone +11.12 %, 0.37 s above the band; with the static
+ports blocked the same to the second decimal; the static ports blocked with the lever in the
+detent: never near the limit, and the collective does not move. The air data fault response is
+not involved. What loads the engines is the heave law: a full lever is a vertical speed error
+beyond its limit of 4 m/s, and its proportional term (0.06 per m/s) steps the collective by 0.24
+in 25 ms. **The lanes' collective limit does not see it: it is off above 15 % of torque margin**
+(`GUI_TQ_MARGIN_LIM`; 12.6 % with the calibration of HLR-FCS-406). In a hot and high hover the
+margin is under that and the same lever gives a ramp of 0.16 per second instead. This dependency
+is recorded here and in [control-law-design.md](control-law-design.md) section 5.8; the unit's
+anticipation takes the step to +1 %, and nothing was changed in the lanes for it.
+
+**The 0.5 s pull, and what the collective limit catches.** `hot and high: pull through the soft
+stop and back` pulls the lever to the top for 0.5 s and for 3.5 s and lets it back into the
+detent. With the plain loop the 0.5 s pull showed no sink at all after the release; with the
+anticipation the aircraft dips 1.0 m below the height of the release and comes back (the case
+allows 5 m). The same pulls in other air, torquemeter as assumed:
+
+| Air | Plain loop: 0.5 s pull | Anticipation: 0.5 s pull | 3.5 s pull, lowest rotor speed (plain, anticipation) | "The pull reached the torque limit" |
+| --- | --- | --- | --- | --- |
+| 20 deg C, 2000 m | rotor 99.5 %, no sink | 99.3 %, dip 0.9 m | 95.4 %, 94.9 % | yes, both |
+| 30 deg C, 2000 m (the case) | 99.5 %, no sink | 99.2 %, dip 1.0 m | 95.2 %, 94.8 % | yes, both |
+| 35 deg C, 2000 m | 98.7 %, dip 1.0 m | the same | 95.0 %, 95.0 % | no, both: N1 limits first |
+| 30 deg C, 2500 m | 98.5 %, dip 1.0 m | the same | 95.0 %, 95.0 % | no, both |
+| 35 deg C, 2500 m | 97.8 %, dip 1.1 m | the same | 95.2 %, 95.2 % | no, both |
+
+The dip is what the aircraft already did wherever N1 limits first. "No sink" existed only where
+the torque passed its limit by more than 0.4 %: the collective limit works on the torque margin
+plus 2.4 % (HLR-FCS-406) and lets the collective rise at 0.19 per second with the engines on
+their limit, more than the 0.16 per second the heave law asks, so it catches only on an
+overshoot. And the heave law gives the collective back, at the release, up to the last limit
+that caught, which makes two outcomes of one pull. With the anticipation there is one. Both
+causes are in the lanes and are the subject of section 11, item 7.
+
 ## 11 Delivery
 
 **Pull request 1** (this note, the interface, the units in the simulator, the lanes still in
@@ -618,7 +770,14 @@ new split with the figures of section 10.4; the collective limit calibrated for 
 (HLR-FCS-406); FHA SFC-31, FTA events FMU, ECU and CM-ECU, the software FHA open item 6, the
 options note (G3 reduced), the verification matrix.
 
-**Left open** (a pull request 3, and a supplier):
+**Pull request 3** (engine handling at the limits, delivered): the anticipation of the torque
+topping loop and its filter (section 5.1, HLR-ECU-023); the unit's torquemeter no longer ideal in
+the simulator (section 7.2); the two causes of gap G17 apart; the guard of the suite at 5.5 %;
+`LLR-ECU-CTL-015` and `-016` corrected (the governor of an engine entering FLY always starts from
+the present fuel, `LLR-ECU-CTL-018`; "integrator at 0" was overwritten in the same frame, as in
+the lanes' `LLR-FCS-ENG-032`); the figures of section 10.6.
+
+**Left open** (the lanes' own engine law, the collective limit, and a supplier):
 
 1. P1 still carries the old engine control law as its model of the engine (section 4.1), with
    its requirements (HLR-FCS-049 to 059, 155, 156) and its engine command message on CAN-B, which
@@ -632,16 +791,24 @@ options note (G3 reduced), the verification matrix.
    assumed ([assumed-data.md](assumed-data.md)): the engine supplier's to confirm.
 5. The count of starts without a reversion test is lost at a power cycle (no non-volatile store).
 6. OEI training has no cockpit control (not approved); the function is in the units.
-7. The collective limit: its rotor speed term cannot hold the rotor alone (section 10.4,
-   "considered and not kept"), so the torque margin term stays, calibrated for the units. A
-   handling review should make the rotor speed term able to stand alone.
-8. **The units' torque topping overshoots the limit in a fast pull**, for 0.3 to 0.4 s (section
-   10.5). First target: `height above ground at Seattle-Tacoma, above the radar range`, +6.1 %
-   with the units where the lanes' own engine control never passed the limit. Then the hot and
-   high climb (+6.7 %; +7.6 % with the lanes). A lead term in the unit's topping is the proposed
-   fix; the engine supplier is to give a transient rating to judge it against. Gap G16 of the
-   safety verification matrix.
-9. **A step of the lever to full travel in the cruise with the static ports blocked** drives the
-   torque 11 to 12 % over its limit with either engine control (`raw faults detected:
-   pitot-static`). Not separated yet: the air data fault response or the lever step alone. A
-   finding on the flight control side, not fixed here. Gap G17.
+7. **The lanes' collective limit** (section 10.6, and
+   [control-law-design.md](control-law-design.md) section 5.8). Three things found in pull
+   request 3, none changed in it: it is off above 15 % of torque margin, so a full-lever step in
+   the cruise reaches the rotor as a step; it works on the torque margin only, so it never catches
+   where N1 or TOT limits first; and with the engines on their torque limit it catches only on an
+   overshoot, which the units no longer make. Its rotor speed term cannot hold the rotor alone
+   (section 10.4, "considered and not kept"; rotor down to 94.8 % in a 3.5 s pull through the
+   soft stop). After the release of a short pull the heave law gives the collective back up to
+   the last limit that caught: two outcomes of one pull before pull request 3, one now (a dip of
+   1 m). What was measured toward a limit on the rotor speed margin is in the hand-off of pull
+   request 3 and in the pull request's text.
+8. Closed in pull request 3: the units' torque topping no longer passes the limit in a fast pull
+   (HLR-ECU-023, section 10.6; gap G16). What remains of it: the torquemeter is assumed, and a
+   lag of 50 ms instead of 20 ms brings back 2.3 to 4.8 %; the engine supplier is to give the
+   torquemeter's data and a transient rating.
+9. Closed in pull request 3: the full-lever step in the cruise was separated from the air data
+   fault (gap G17): the step alone loads the engines, the fault adds nothing. The units hold it
+   within 1 % of the limit; the lanes still pass the step (item 7).
+10. **The unit's N1, N2, TOT and lever readings are ideal in the simulator** (section 7.2; gap
+    G18). Only the torque reading has an error model. N2 matters most: it is what the unit
+    governs the rotor on, and its governor has a rate term.

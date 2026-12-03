@@ -10,7 +10,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 
 | Files | LLRs | LLRs with a test |
 |---:|---:|---:|
-| 117 | 1686 | 1444 |
+| 117 | 1688 | 1446 |
 
 ## Contents
 
@@ -52,7 +52,7 @@ the high-level requirements are in [SRS-HLR.md](SRS-HLR.md).
 - [apps/backup/bcu_link.c](#appsbackupbcu_linkc) (7)
 - [apps/backup/bcu_params.h](#appsbackupbcu_paramsh) (1)
 - [apps/ecu/ecu.c](#appsecuecuc) (27)
-- [apps/ecu/ecu_ctl.c](#appsecuecu_ctlc) (27)
+- [apps/ecu/ecu_ctl.c](#appsecuecu_ctlc) (29)
 - [apps/ecu/ecu_faults.h](#appsecuecu_faultsh) (1)
 - [apps/ecu/ecu_link.c](#appsecuecu_linkc) (19)
 - [apps/ecu/ecu_params.h](#appsecuecu_paramsh) (1)
@@ -4458,7 +4458,7 @@ fault_def shall return the catalogue entry with the code, or NULL when the catal
 
 - Function: [`fault_def`](../../apps/ecu/ecu.c#L47)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L959)
 
 ### LLR-ECU-FLT-002
 
@@ -4466,7 +4466,7 @@ ecu_fault_severity shall return the severity of the code in the catalogue, and F
 
 - Function: [`ecu_fault_severity`](../../apps/ecu/ecu.c#L66)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L959)
 
 ### LLR-ECU-FLT-003
 
@@ -4474,7 +4474,7 @@ ecu_fault_text shall return the text of the code in the catalogue, and an empty 
 
 - Function: [`ecu_fault_text`](../../apps/ecu/ecu.c#L79)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L959)
 
 ### LLR-ECU-FLT-004
 
@@ -4482,7 +4482,7 @@ For a code below ECU_FAULT_CODES, ecu_fault shall keep whether the fault is acti
 
 - Function: [`ecu_fault`](../../apps/ecu/ecu.c#L95)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L959)
 
 ### LLR-ECU-FLT-005
 
@@ -4490,7 +4490,7 @@ ecu_fault_active shall be true when the code is below ECU_FAULT_CODES and its fa
 
 - Function: [`ecu_fault_active`](../../apps/ecu/ecu.c#L130)
 - Parent HLRs: [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records)
-- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L815)
+- Verified by: [`t_fault_log`](../../tests/unit/test_ecu.c#L959)
 
 ### LLR-ECU-UTL-001
 
@@ -4530,7 +4530,7 @@ For each sensor, sensors shall count the frames without a new conversion (the co
 
 - Function: [`sensors`](../../apps/ecu/ecu.c#L224)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L791)
 
 ### LLR-ECU-INP-001
 
@@ -4554,7 +4554,7 @@ links shall decode a new frame of the partner (ecu_xch_decode) and of the other 
 
 - Function: [`links`](../../apps/ecu/ecu.c#L334)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L791)
 
 ### LLR-ECU-SUP-001
 
@@ -4594,7 +4594,7 @@ For each sensor, values shall use the own reading when it is usable, the partner
 
 - Function: [`values`](../../apps/ecu/ecu.c#L538)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L791)
 
 ### LLR-ECU-CHN-001
 
@@ -4602,7 +4602,7 @@ The channel shall be healthy when it is in RUN (self-test passed), has a usable 
 
 - Function: [`health`](../../apps/ecu/ecu.c#L565)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health), [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L791)
 
 ### LLR-ECU-CHN-002
 
@@ -4610,7 +4610,7 @@ While the channel drove its coil in the last frame, the current read back differ
 
 - Function: [`drive_monitor`](../../apps/ecu/ecu.c#L597)
 - Parent HLRs: [HLR-ECU-012](SRS-HLR.md#hlr-ecu-012-sensors-and-channel-health)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L791)
 
 ### LLR-ECU-STS-001
 
@@ -4634,7 +4634,7 @@ link_out shall write, every frame, the cross-channel frame (in control, healthy,
 
 - Function: [`link_out`](../../apps/ecu/ecu.c#L731)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link), [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L791)
 
 ### LLR-ECU-OUT-002
 
@@ -4642,7 +4642,7 @@ outputs shall set the coil demand to the fuel demand; the shut-off valve, starte
 
 - Function: [`outputs`](../../apps/ecu/ecu.c#L791)
 - Parent HLRs: [HLR-ECU-013](SRS-HLR.md#hlr-ecu-013-control-by-one-channel), [HLR-ECU-015](SRS-HLR.md#hlr-ecu-015-status-and-fault-records), [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-018](SRS-HLR.md#hlr-ecu-018-caution-discrete), [HLR-ECU-020](SRS-HLR.md#hlr-ecu-020-engine-annunciator-without-the-lanes)
-- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491), [`t_changeover`](../../tests/unit/test_ecu.c#L679), [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_lanes_lost`](../../tests/unit/test_ecu.c#L491), [`t_changeover`](../../tests/unit/test_ecu.c#L791), [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ### LLR-ECU-REV-008
 
@@ -4650,7 +4650,7 @@ The channel in standby shall run no reversion test and take from its partner's f
 
 - Function: [`rev_follow`](../../apps/ecu/ecu.c#L827)
 - Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
-- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ### LLR-ECU-INI-001
 
@@ -4726,7 +4726,7 @@ other_data shall be true when the cross-engine frame is fresh and flags its N1 a
 
 - Function: [`other_data`](../../apps/ecu/ecu_ctl.c#L140)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
 ### LLR-ECU-CTL-010
 
@@ -4734,7 +4734,7 @@ With fresh cross-engine data, FLY shall become OEI in flight when the other engi
 
 - Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
 ### LLR-ECU-CTL-011
 
@@ -4742,7 +4742,7 @@ Without fresh cross-engine data (OEI by droop), FLY shall become OEI in flight w
 
 - Function: [`oei_transitions`](../../apps/ecu/ecu_ctl.c#L160)
 - Parent HLRs: [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
 ### LLR-ECU-CTL-012
 
@@ -4758,7 +4758,7 @@ IDLE, FLY and OEI: N1 below ECU_N1_RUNNING_MIN for ECU_FAIL_FRAMES shall give RE
 
 - Function: [`running_transitions`](../../apps/ecu/ecu_ctl.c#L211)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
 ### LLR-ECU-CTL-014
 
@@ -4766,29 +4766,29 @@ While the idle request is in use, or OEI training selects this engine, a switch 
 
 - Function: [`switch_taken`](../../apps/ecu/ecu_ctl.c#L253)
 - Parent HLRs: [HLR-ECU-005](SRS-HLR.md#hlr-ecu-005-acceptance-and-selection-of-the-supervision), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
 ### LLR-ECU-CTL-015
 
-OFF: a switch at IDLE or FLY with a usable N1 at or above ECU_N1_IDLE_REACHED (an engine already running when this channel starts) shall resume control in the state of the switch: in FLY with the fuel demand at ECU_WF_FF0 + ECU_WF_FF1 x collective and the governor integrator at 0, in IDLE with the fuel demand and the governor integrator at ECU_WF_RESUME_IDLE. Otherwise a switch at IDLE or FLY without the start inhibit and with a usable N1 shall begin a start in CRANK with no fuel, light-off not seen and no abort reason.
+OFF: a switch at IDLE or FLY with a usable N1 at or above ECU_N1_IDLE_REACHED (an engine already running when this channel starts) shall resume control in the state of the switch: in FLY with the fuel demand at ECU_WF_FF0 + ECU_WF_FF1 x collective (the governor then starts from that fuel, LLR-ECU-CTL-018), in IDLE with the fuel demand and the governor integrator at ECU_WF_RESUME_IDLE. Otherwise a switch at IDLE or FLY without the start inhibit and with a usable N1 shall begin a start in CRANK with no fuel, light-off not seen and no abort reason.
 
-- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L285)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-016
 
-RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above ECU_N1_IDLE_REACHED shall give FLY with the governor integrator at 0 when the switch is at FLY, or IDLE with the integrator at the present fuel; more than ECU_RELIGHT_FRAMES, or N1 below ECU_N1_RELIGHT_MIN, shall give FAILED with the failure latched.
+RELIGHT: switch OFF shall give SHUTDOWN; N1 at or above ECU_N1_IDLE_REACHED shall give FLY when the switch is at FLY (the governor then starts from the present fuel, LLR-ECU-CTL-018: the relit engine's fuel does not step), or IDLE with the integrator at the present fuel; more than ECU_RELIGHT_FRAMES, or N1 below ECU_N1_RELIGHT_MIN, shall give FAILED with the failure latched.
 
-- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L285)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
 ### LLR-ECU-CTL-017
 
 SHUTDOWN shall become OFF when N1 falls below ECU_N1_STOPPED, or IDLE when the switch leaves OFF with N1 still at or above ECU_N1_IDLE_REACHED. MOTOR shall become ABORT after ECU_MOTOR_FRAMES, or OFF when the switch is set to OFF. FAILED and ABORT shall become OFF when the switch is set to OFF, clearing the latched failure and the overspeed trip.
 
-- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L283)
+- Function: [`transitions`](../../apps/ecu/ecu_ctl.c#L285)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4796,7 +4796,7 @@ SHUTDOWN shall become OFF when N1 falls below ECU_N1_STOPPED, or IDLE when the s
 
 governed_speed shall be the N2 in use; or, while the own torque is usable and below ECU_ENGAGE_TQ (the engine does not drive the rotor yet) and the other engine delivers power with usable cross-engine data, the other engine's N2 when it is the higher (the rotor speed, which a free turbine never exceeds).
 
-- Function: [`governed_speed`](../../apps/ecu/ecu_ctl.c#L375)
+- Function: [`governed_speed`](../../apps/ecu/ecu_ctl.c#L388)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-010](SRS-HLR.md#hlr-ecu-010-one-engine-inoperative-and-the-cross-engine-link)
 - Verified by: [`s_figures`](../../tests/scenarios/test_ecu_scenarios.c#L395)
 
@@ -4804,7 +4804,7 @@ governed_speed shall be the N2 in use; or, while the own torque is usable and be
 
 On entering FLY or OEI from another state, the governor reference shall start at the present governed speed (LLR-ECU-CTL-029), at most the NR reference in use, and the governor integrator shall be set so that the fuel does not step; the reference shall then move to the NR reference in use at ECU_NR_RAMP per second.
 
-- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L401)
+- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L414)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4812,23 +4812,39 @@ On entering FLY or OEI from another state, the governor reference shall start at
 
 The fuel shall be the feedforward ECU_WF_FF0 + ECU_WF_FF1 x collective plus a PI loop on the governed speed (LLR-ECU-CTL-029) toward the governor reference (ECU_K_GOV_P, ECU_K_GOV_I, integrator within +-ECU_GOV_INT_MAX), plus ECU_K_GOV_D times the reference rate less the filtered N2 rate, plus torque sharing when both engines deliver power, the cross-engine data is usable and the other engine's N1 is at least ECU_SHARE_N1_MIN: ECU_K_SHARE x (other torque - own torque), limited to 0..ECU_SHARE_MAX; while the other engine's torque is the higher, the integrator shall also rise by ECU_K_SHARE_I x the difference (at most ECU_SHARE_DIFF_MAX) per second.
 
-- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L401)
+- Function: [`governor`](../../apps/ecu/ecu_ctl.c#L414)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
+### LLR-ECU-CTL-030
+
+With a usable torque reading, tq_filter shall pass it through two first-order stages of time constant ECU_TQ_TAU, one after the other, and take the torque rate as the change of the second stage over ECU_DT. The first usable reading shall set both stages to it (rate 0). Without a usable reading the rate shall be 0 and the next usable reading shall start the stages again.
+
+- Function: [`tq_filter`](../../apps/ecu/ecu_ctl.c#L452)
+- Parent HLRs: [HLR-ECU-023](SRS-HLR.md#hlr-ecu-023-torque-topping-anticipation)
+- Verified by: [`t_torque_lead`](../../tests/unit/test_ecu.c#L685)
+
+### LLR-ECU-CTL-031
+
+tq_ahead shall return the second filter stage of the torque (LLR-ECU-CTL-030) plus the torque rate times ECU_TQ_STAGES x (ECU_TQ_TAU - ECU_DT), which is how far the two stages are behind the reading on a steady rate, plus the anticipation: the torque rate times ECU_TQ_LEAD_S. A falling torque is anticipated as a rising one.
+
+- Function: [`tq_ahead`](../../apps/ecu/ecu_ctl.c#L480)
+- Parent HLRs: [HLR-ECU-023](SRS-HLR.md#hlr-ecu-023-torque-topping-anticipation)
+- Verified by: [`s_lever_step`](../../tests/scenarios/test_ecu_scenarios.c#L765), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685)
+
 ### LLR-ECU-CTL-020
 
-The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1 (held ECU_N1_TOP_MARGIN under its limit, so that the steady state is below the limit and not on it), TOT and torque with the active limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop only with its reading usable), and by the N2 topping loop: for N2 above ECU_N2_TOP the present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
+The governor fuel, after the rate limits ECU_WF_DEC and ECU_WF_ACC per second, shall be raised to at least the present fuel plus ECU_K_LIM x ECU_LIM_N1_SCALE x (ECU_N1_FLT_IDLE - N1), then limited by topping loops on N1 (held ECU_N1_TOP_MARGIN under its limit, so that the steady state is below the limit and not on it), TOT and torque with the active limits (OEI limits in OEI without OEI training, AEO limits otherwise), each giving the present fuel plus ECU_K_LIM x margin x its scale, the smallest applying (a TOT or torque loop only with its reading usable; the torque loop on the anticipated torque of LLR-ECU-CTL-031), and by the N2 topping loop: for N2 above ECU_N2_TOP the present fuel plus ECU_K_N2_TOP x (ECU_N2_TOP - N2). The governor integrator shall follow the fuel these loops add or remove; whether a topping loop reduced the fuel shall be kept.
 
-- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L443)
-- Parent HLRs: [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training), [HLR-ECU-022](SRS-HLR.md#hlr-ecu-022-limits-steady-state-and-transient-allowance)
-- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
+- Function: [`limits`](../../apps/ecu/ecu_ctl.c#L500)
+- Parent HLRs: [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training), [HLR-ECU-022](SRS-HLR.md#hlr-ecu-022-limits-steady-state-and-transient-allowance), [HLR-ECU-023](SRS-HLR.md#hlr-ecu-023-torque-topping-anticipation)
+- Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629), [`t_torque_lead`](../../tests/unit/test_ecu.c#L685)
 
 ### LLR-ECU-CTL-021
 
 CRANK and MOTOR shall command the starter only, no fuel. LIGHTOFF shall command starter, ignition and the shut-off valve open, the fuel starting at ECU_WF_START and rising at ECU_WF_START_RAMP per second. ACCEL shall command the starter while N1 is below ECU_N1_STARTER_OFF, ignition, the valve open and fuel rising at ECU_WF_START_RAMP per second, above N1 ECU_ACCEL_N1_IDLE moved toward the idle N1 by ECU_K_IDLE_P x (ECU_N1_IDLE_REF - N1) x ECU_ACCEL_IDLE_GAIN per second.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L566)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4836,7 +4852,7 @@ CRANK and MOTOR shall command the starter only, no fuel. LIGHTOFF shall command 
 
 IDLE shall command the valve open and govern the fuel to N1 ECU_N1_IDLE_REF by a PI loop (ECU_K_IDLE_P, ECU_K_IDLE_I, integrator within ECU_IDLE_INT_MIN..ECU_IDLE_INT_MAX); in flight while the idle request is in use or OEI training selects this engine, toward ECU_N1_FLT_IDLE.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L566)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
@@ -4844,7 +4860,7 @@ IDLE shall command the valve open and govern the fuel to N1 ECU_N1_IDLE_REF by a
 
 FLY and OEI shall command the valve open and the fuel of LLR-ECU-CTL-018 to LLR-ECU-CTL-020. RELIGHT shall command ignition and the valve open without the starter, the fuel starting at ECU_WF_RELIGHT and rising at ECU_WF_RELIGHT_RAMP per second up to ECU_WF_RELIGHT_MAX. OFF, SHUTDOWN, FAILED and ABORT shall command the valve closed, no fuel, no ignition and no starter.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L566)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4852,7 +4868,7 @@ FLY and OEI shall command the valve open and the fuel of LLR-ECU-CTL-018 to LLR-
 
 While running (IDLE, FLY, OEI) the fuel shall change by at most ECU_WF_ACC per second up and ECU_WF_DEC per second down and stay within ECU_WF_MIN_RUN..1; it shall always stay within 0..1. The governor shall be marked off in any state other than FLY and OEI.
 
-- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L509)
+- Function: [`fuel`](../../apps/ecu/ecu_ctl.c#L566)
 - Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-019](SRS-HLR.md#hlr-ecu-019-oei-training)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
@@ -4860,33 +4876,33 @@ While running (IDLE, FLY, OEI) the fuel shall change by at most ECU_WF_ACC per s
 
 The protection shall be armed while the valve may be open (LIGHTOFF, ACCEL, RELIGHT, IDLE, FLY, OEI), except in flight while the other engine is not known to deliver power (the cross-engine data not fresh, or the other engine not in FLY or OEI), so that it never shuts down the last engine delivering power. Armed, a usable N2 above ECU_N2_TRIP for ECU_N2_TRIP_FRAMES shall latch the trip, record ECU_FLT_OVERSPEED and change the engine to FAILED with the failure latched and the fuel demand cleared.
 
-- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L587)
+- Function: [`overspeed`](../../apps/ecu/ecu_ctl.c#L644)
 - Parent HLRs: [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
-- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L737)
+- Verified by: [`t_oei`](../../tests/unit/test_ecu.c#L849)
 
 ### LLR-ECU-CTL-026
 
 n2_rate shall update the filtered N2 rate with the difference of two successive values of the governed speed (LLR-ECU-CTL-029) over ECU_DT, filtered with the time constant ECU_NR_DOT_TAU (0 until two values have been seen).
 
-- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L619)
+- Function: [`n2_rate`](../../apps/ecu/ecu_ctl.c#L676)
 - Parent HLRs: [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing)
 - Verified by: [`t_governing`](../../tests/unit/test_ecu.c#L629)
 
 ### LLR-ECU-CTL-027
 
-ecu_control shall update the N2 rate, then the state transitions, the overspeed protection and the fuel demand and discretes, in this order.
+ecu_control shall update the N2 rate and the filtered torque (LLR-ECU-CTL-030), then the state transitions, the overspeed protection and the fuel demand and discretes, in this order.
 
-- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L636)
-- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed)
+- Function: [`ecu_control`](../../apps/ecu/ecu_ctl.c#L694)
+- Parent HLRs: [HLR-ECU-007](SRS-HLR.md#hlr-ecu-007-engine-states), [HLR-ECU-008](SRS-HLR.md#hlr-ecu-008-fuel-scheduling-and-n2-governing), [HLR-ECU-009](SRS-HLR.md#hlr-ecu-009-limits), [HLR-ECU-011](SRS-HLR.md#hlr-ecu-011-n2-overspeed), [HLR-ECU-023](SRS-HLR.md#hlr-ecu-023-torque-topping-anticipation)
 - Verified by: [`t_start`](../../tests/unit/test_ecu.c#L545)
 
 ### LLR-ECU-CTL-028
 
-ecu_track shall update the N2 rate, take from the partner's frame the engine state (restarting the state timer when it changes), the abort reason, the relight count, the governor reference and integrator and the start timer, set the fuel demand to the metering valve position, mark the governor on in FLY and OEI and the engine lit in any running state, and the failure latched in FAILED; it shall command no discrete.
+ecu_track shall update the N2 rate and the filtered torque (LLR-ECU-CTL-030, so that a change-over finds them current), take from the partner's frame the engine state (restarting the state timer when it changes), the abort reason, the relight count, the governor reference and integrator and the start timer, set the fuel demand to the metering valve position, mark the governor on in FLY and OEI and the engine lit in any running state, and the failure latched in FAILED; it shall command no discrete.
 
-- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L654)
+- Function: [`ecu_track`](../../apps/ecu/ecu_ctl.c#L714)
 - Parent HLRs: [HLR-ECU-014](SRS-HLR.md#hlr-ecu-014-tracking-by-the-channel-in-standby)
-- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L679)
+- Verified by: [`t_changeover`](../../tests/unit/test_ecu.c#L791)
 
 ## apps/ecu/ecu_faults.h
 
@@ -5078,7 +5094,7 @@ The conditions of the reversion test shall be, in this order of reporting: the c
 
 - Function: [`conditions`](../../apps/ecu/ecu_rev.c#L24)
 - Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion)
-- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ### LLR-ECU-REV-002
 
@@ -5086,7 +5102,7 @@ A failed test shall end the test (the channel drives its coil again from the nex
 
 - Function: [`fail`](../../apps/ecu/ecu_rev.c#L49)
 - Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion)
-- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ### LLR-ECU-REV-003
 
@@ -5094,7 +5110,7 @@ The test of a start shall become due when the engine leaves OFF (and is due at p
 
 - Function: [`starts`](../../apps/ecu/ecu_rev.c#L68)
 - Parent HLRs: [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
-- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ### LLR-ECU-REV-004
 
@@ -5102,7 +5118,7 @@ Not running: with the test due, the conditions of LLR-ECU-REV-001 holding, the e
 
 - Function: [`ecu_rev_test`](../../apps/ecu/ecu_rev.c#L110)
 - Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
-- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ### LLR-ECU-REV-005
 
@@ -5110,7 +5126,7 @@ Coil current removed: the lowest N1 shall be kept. N1 below ECU_REV_N1_FLOOR sha
 
 - Function: [`ecu_rev_test`](../../apps/ecu/ecu_rev.c#L110)
 - Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
-- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ### LLR-ECU-REV-006
 
@@ -5118,7 +5134,7 @@ Driving again: when the transfer valve no longer reports the reversion the test 
 
 - Function: [`ecu_rev_test`](../../apps/ecu/ecu_rev.c#L110)
 - Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
-- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ### LLR-ECU-REV-007
 
@@ -5126,7 +5142,7 @@ While the coil current is removed, the fuel demand and the governor integrator o
 
 - Function: [`ecu_rev_test`](../../apps/ecu/ecu_rev.c#L110)
 - Parent HLRs: [HLR-ECU-017](SRS-HLR.md#hlr-ecu-017-pre-flight-test-of-the-reversion), [HLR-ECU-021](SRS-HLR.md#hlr-ecu-021-reversion-not-tested)
-- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L880)
+- Verified by: [`t_reversion`](../../tests/unit/test_ecu.c#L1024)
 
 ## apps/fcs/include/fcs_act_params.h
 
@@ -9518,7 +9534,7 @@ For each lane, from the actuator view: FLT_MON_TRIP (detail: the lane) shall be 
 
 - Function: [`mon_faults`](../../apps/fcs/src/fcs_health.c#L515)
 - Parent HLRs: [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check)
-- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1139)
+- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1140)
 
 ### LLR-FCS-HLT-842
 
@@ -9734,7 +9750,7 @@ MON TRIP shall be on while FLT_MON_TRIP is active and MON FAIL while FLT_MON_FAI
 
 - Function: [`evaluate_cas`](../../apps/fcs/src/fcs_health.c#L816)
 - Parent HLRs: [HLR-FCS-072](SRS-HLR.md#hlr-fcs-072-crew-alerting), [HLR-FCS-073](SRS-HLR.md#hlr-fcs-073-crew-alert-inhibition), [HLR-FCS-164](SRS-HLR.md#hlr-fcs-164-drive-train-crew-alerts), [HLR-FCS-180](SRS-HLR.md#hlr-fcs-180-actuator-degraded-alert), [HLR-FCS-181](SRS-HLR.md#hlr-fcs-181-actuator-failed-alert), [HLR-FCS-213](SRS-HLR.md#hlr-fcs-213-flight-management-disagreement-monitor), [HLR-FCS-147](SRS-HLR.md#hlr-fcs-147-no-path), [HLR-FCS-148](SRS-HLR.md#hlr-fcs-148-obstacle-proximity-monitor), [HLR-FCS-149](SRS-HLR.md#hlr-fcs-149-go-around-among-obstacles), [HLR-FCS-241](SRS-HLR.md#hlr-fcs-241-law-selection-without-air-data), [HLR-FCS-270](SRS-HLR.md#hlr-fcs-270-lane-supply-monitoring), [HLR-FCS-277](SRS-HLR.md#hlr-fcs-277-electrical-crew-alerts), [HLR-FCS-232](SRS-HLR.md#hlr-fcs-232-tail-rotor-drive-failure-alerting), [HLR-FCS-235](SRS-HLR.md#hlr-fcs-235-tail-rotor-drive-failure-autopilot-modes), [HLR-FCS-279](SRS-HLR.md#hlr-fcs-279-lanes-while-the-backup-control-unit-flies), [HLR-FCS-280](SRS-HLR.md#hlr-fcs-280-backup-availability), [HLR-FCS-307](SRS-HLR.md#hlr-fcs-307-obstacle-ahead), [HLR-FCS-308](SRS-HLR.md#hlr-fcs-308-vision-fail), [HLR-FCS-330](SRS-HLR.md#hlr-fcs-330-lane-cut-off-by-its-monitor), [HLR-FCS-331](SRS-HLR.md#hlr-fcs-331-monitor-unable-to-check), [HLR-FCS-342](SRS-HLR.md#hlr-fcs-342-go-around-with-no-racetrack-clear), [HLR-FCS-352](SRS-HLR.md#hlr-fcs-352-height-invalid), [HLR-FCS-361](SRS-HLR.md#hlr-fcs-361-lidar-fail), [HLR-FCS-363](SRS-HLR.md#hlr-fcs-363-one-caution-when-no-report-is-accepted), [HLR-FCS-402](SRS-HLR.md#hlr-fcs-402-eng-n-fuel-rev), [HLR-FCS-403](SRS-HLR.md#hlr-fcs-403-eng-n-rev-fail), [HLR-FCS-404](SRS-HLR.md#hlr-fcs-404-eng-n-ecu), [HLR-FCS-405](SRS-HLR.md#hlr-fcs-405-eng-n-rev-untested)
-- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1101), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1139)
+- Verified by: [`s_mon_runaway`](../../tests/scenarios/test_backup_scenarios.c#L1036), [`s_mon_reset`](../../tests/scenarios/test_backup_scenarios.c#L1102), [`s_mon_failures`](../../tests/scenarios/test_backup_scenarios.c#L1140)
 
 ### LLR-FCS-CAS-842
 
@@ -10578,7 +10594,7 @@ The north and east accelerations shall be the north and east components of the b
 
 - Function: [`accel_ne`](../../apps/fcs/src/fcs_nav.c#L41)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
 ### LLR-FCS-NAV-102
 
@@ -10586,7 +10602,7 @@ A declaration shall be set when its condition has held for the set count of cons
 
 - Function: [`declare`](../../apps/fcs/src/fcs_nav.c#L64)
 - Parent HLRs: [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L461)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
 
 ### LLR-FCS-NAV-103
 
@@ -10626,7 +10642,7 @@ The horizontal filter shall start (LLR-FCS-NAV-103) on the first frame with the 
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348), [`t_geo_nav_anchor`](../../tests/unit/test_geo.c#L435)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347), [`t_geo_nav_anchor`](../../tests/unit/test_geo.c#L435)
 
 ### LLR-FCS-NAV-105
 
@@ -10634,7 +10650,7 @@ A GNSS sample whose position innovation exceeds FNP_GATE_POS or whose velocity i
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes)
-- Verified by: [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L357), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L365), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L373)
+- Verified by: [`n_long_high_hover`](../../tests/scenarios/test_noise_scn.c#L356), [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L364), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L372)
 
 ### LLR-FCS-NAV-106
 
@@ -10642,7 +10658,7 @@ Velocity and position shall be valid while the filter runs and the GNSS has been
 
 - Function: [`horiz_filter`](../../apps/fcs/src/fcs_nav.c#L218)
 - Parent HLRs: [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset), [HLR-FCS-250](SRS-HLR.md#hlr-fcs-250-positions-as-wgs-84-position-codes)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
 ### LLR-FCS-NAV-117
 
@@ -10674,7 +10690,7 @@ With GNSS valid and the radar-altimeter height valid and below FNP_RA_AID_MAX, t
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
 ### LLR-FCS-NAV-119
 
@@ -10682,7 +10698,7 @@ Altitude and vertical speed shall be valid while a reference is available and th
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
 ### LLR-FCS-NAV-118
 
@@ -10698,7 +10714,7 @@ With GNSS and air data valid for FNP_BARO_INIT consecutive frames, the barometri
 
 - Function: [`vert_filter`](../../apps/fcs/src/fcs_nav.c#L360)
 - Parent HLRs: [HLR-FCS-022](SRS-HLR.md#hlr-fcs-022-altitude-and-vertical-speed), [HLR-FCS-114](SRS-HLR.md#hlr-fcs-114-navigation-filters), [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability), [HLR-FCS-118](SRS-HLR.md#hlr-fcs-118-gnss-gating-and-navigation-reset)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
 ### LLR-FCS-NAV-108
 
@@ -10706,7 +10722,7 @@ The air temperature shall be voted (LLR-FCS-VOT-001) from the lanes whose messag
 
 - Function: [`tat_vote`](../../apps/fcs/src/fcs_nav.c#L466)
 - Parent HLRs: [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
-- Verified by: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L435)
+- Verified by: [`n_detect_heaters_and_probe`](../../tests/scenarios/test_noise_scn.c#L434)
 
 ### LLR-FCS-NAV-109
 
@@ -10714,7 +10730,7 @@ With air data valid, the static pressure shall be recovered from the voted press
 
 - Function: [`air_data`](../../apps/fcs/src/fcs_nav.c#L508)
 - Parent HLRs: [HLR-FCS-104](SRS-HLR.md#hlr-fcs-104-air-data-from-raw-pressures), [HLR-FCS-105](SRS-HLR.md#hlr-fcs-105-air-temperature-and-density-altitude)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L461)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
 
 ### LLR-FCS-NAV-240
 
@@ -10738,7 +10754,7 @@ With true airspeed, velocity and attitude valid, the horizontal filter settled (
 
 - Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L626)
 - Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate)
-- Verified by: [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L365), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L373), [`t_slip_wind_estimate`](../../tests/unit/test_safety.c#L500)
+- Verified by: [`n_long_high_cruise`](../../tests/scenarios/test_noise_scn.c#L364), [`n_long_high_approach`](../../tests/scenarios/test_noise_scn.c#L372), [`t_slip_wind_estimate`](../../tests/unit/test_safety.c#L500)
 
 ### LLR-FCS-NAV-241
 
@@ -10754,7 +10770,7 @@ The predicted airspeed shall be the component along the heading of the velocity 
 
 - Function: [`wind_airspeed`](../../apps/fcs/src/fcs_nav.c#L626)
 - Parent HLRs: [HLR-FCS-110](SRS-HLR.md#hlr-fcs-110-wind-estimate), [HLR-FCS-115](SRS-HLR.md#hlr-fcs-115-airspeed-reliability), [HLR-FCS-243](SRS-HLR.md#hlr-fcs-243-sideslip-estimate)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L461)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
 
 ### LLR-FCS-NAV-112
 
@@ -10762,7 +10778,7 @@ With GNSS and air data valid and a barometric bias held, a pressure altitude min
 
 - Function: [`baro_monitor`](../../apps/fcs/src/fcs_nav.c#L702)
 - Parent HLRs: [HLR-FCS-116](SRS-HLR.md#hlr-fcs-116-barometric-altitude-and-vertical-speed-reliability)
-- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L461)
+- Verified by: [`n_detect_pitot_static`](../../tests/scenarios/test_noise_scn.c#L460)
 
 ### LLR-FCS-NAV-113
 
@@ -10770,7 +10786,7 @@ The magnetic variation shall be the voted GNSS variation of the last frame with 
 
 - Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L738)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L448), [`t_geo_simulator_far`](../../tests/unit/test_geo.c#L547), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
+- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L447), [`t_geo_simulator_far`](../../tests/unit/test_geo.c#L547), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
 
 ### LLR-FCS-NAV-114
 
@@ -10778,7 +10794,7 @@ A magnetic heading that differs from the AHRS heading by more than FNP_HDG_DIFF 
 
 - Function: [`mag_heading`](../../apps/fcs/src/fcs_nav.c#L738)
 - Parent HLRs: [HLR-FCS-111](SRS-HLR.md#hlr-fcs-111-magnetic-heading), [HLR-FCS-117](SRS-HLR.md#hlr-fcs-117-heading-cross-check)
-- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L448), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
+- Verified by: [`n_detect_magnetometer`](../../tests/scenarios/test_noise_scn.c#L447), [`t_fcs_mag_heading`](../../tests/unit/test_noise.c#L665)
 
 ### LLR-FCS-NAV-351
 
@@ -12586,7 +12602,7 @@ The radar-altimeter miscompare threshold shall be the group threshold plus FCP_R
 
 - Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L282)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
 ### LLR-FCS-VOT-102
 
@@ -12594,7 +12610,7 @@ With the voted airspeed below FCP_AIR_LOWSPEED the airspeed and pressure vertica
 
 - Function: [`value_compared`](../../apps/fcs/src/fcs_vote.c#L282)
 - Parent HLRs: [HLR-FCS-012](SRS-HLR.md#hlr-fcs-012-sensor-failure-detection-and-isolation), [HLR-FCS-109](SRS-HLR.md#hlr-fcs-109-vote-tolerances-for-sensor-errors)
-- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L330), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L339), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L348)
+- Verified by: [`n_long_nominal_hover`](../../tests/scenarios/test_noise_scn.c#L329), [`n_long_nominal_cruise`](../../tests/scenarios/test_noise_scn.c#L338), [`n_long_nominal_approach`](../../tests/scenarios/test_noise_scn.c#L347)
 
 ### LLR-FCS-VOT-007
 

@@ -104,6 +104,7 @@
 4.1	monitors: a drift inside the band and a frozen common command
 4.0	hung start: abort, dry motoring
 4.0	translational-rate command and stop
+4.0	engine control units: full-lever step in the cruise, alone and with the static ports blocked
 3.5	drive train: no false alerts on the ground, in the hover and in cruise
 3.5	engine control units: three lanes halt, each unit governs alone, no caution
 3.5	BIT: initiated BIT failures and abort

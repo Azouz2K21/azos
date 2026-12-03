@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 138 headers: every `typedef struct`, 311 structures with 3884 fields. Unit and meaning come from the comment of each field.
+Generated from 138 headers: every `typedef struct`, 311 structures with 3887 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4866,6 +4866,9 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3884 fie
 | `xeng_seen` | `uint32_t` |  | Cross-engine frames already passed to the other unit |
 | `mode_seen` | `uint8_t` |  | Mode last shown as an event |
 | `booted` | `bool` |  | It has powered up since the simulator start |
+| `tq_primed` | `bool` |  | Its torquemeter model holds a value |
+| `tq_lag` | `double` | % | Torque behind the lag of its torquemeter |
+| `tq_rng` | `nz_rng_t` |  | Noise stream of its torquemeter |
 
 **`ecu_host_t`**: The engine control units.
 
@@ -6403,7 +6406,7 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3884 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3844 constants.
+Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3846 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -9119,6 +9122,8 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `ECUH_PMA_N1` | `40.0` |  | % | N1 above which the engine's permanent-magnet alternator powers both channels of its unit |
 | `ECUH_STATS_LINE` | `96u` |  |  | Length of the text of the first disagreement kept by the shadow statistics, characters |
 | `ECUH_SHADOW_WF_TOL` | `0.05` |  |  | Fuel demand difference between the unit in control and the lanes counted as a disagreement in shadow mode, 1 |
+| `ECUH_TQ_TAU_MS` | `20u` |  | ms | Lag of the unit's torquemeter and its input filter |
+| `ECUH_TQ_STREAM` | `0xEC0u` | `3776` |  | Stream number of the torquemeter noise of ENG 1 channel A; the other channels follow |
 | `ECUH_TEST_HOLD_MS` | `4000u` |  | ms | Longest time the TEST discrete of a channel keeps the ENG n FUEL REV lamp from lighting MASTER CAUTION (on the ground only): the timer of the engine annunciator |
 | `ECUH_START_GRACE_MS` | `300u` |  | ms | After a simulator start with an engine running: time its fuel metering unit holds its flow without reverting while the channels of its unit come up |
 | `ECUH_LANE_SCAN` | `20u` |  | frames | Frames of a channel between two looks at the lanes' fault logs for an engine exceedance fault (the exceedance survey of the test suite) |

@@ -21,7 +21,7 @@
  * | --- | --- |
  * | Design | docs/design/engine-control-units.md |
  * | Interfaces | docs/icd/engine-bus.md, ecu_link.h |
- * | Requirements | HLR-ECU-001 to HLR-ECU-022 (docs/do178c/SRS-HLR.md) |
+ * | Requirements | HLR-ECU-001 to HLR-ECU-023 (docs/do178c/SRS-HLR.md) |
  * | Parameters, fault codes | params/ecu.ini, faults/ecu.ini |
  *
  * Number formats: engineering units in azos_f32 (%, deg C, fraction of the fuel demand range); a
@@ -246,6 +246,10 @@ typedef struct {
     azos_f32 n2_prev;        /**< N2 of the last frame. */
     azos_f32 n2_dot;         /**< Filtered N2 rate, %/s. */
     azos_bool n2_init;       /**< n2_prev holds a sample. */
+    azos_f32 tq_f1;          /**< Torque reading after the first filter stage, %. */
+    azos_f32 tq_f2;          /**< Torque reading after the second filter stage, %. */
+    azos_f32 tq_dot;         /**< Torque rate, from the two stages, %/s. */
+    azos_bool tq_init;       /**< The filter stages hold a reading. */
     azos_bool starter;       /**< Starter command. */
     azos_bool ign;           /**< Igniters command. */
     azos_bool valve;         /**< Shut-off valve open command. */

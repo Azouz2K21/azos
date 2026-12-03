@@ -16,7 +16,6 @@
 #include "fcs_internal.h"
 #include "scenario.h"
 #include "sensors.h"
-#include "mon_watch.h"
 #include "ut.h"
 #include "world.h"
 
@@ -468,12 +467,11 @@ static void n_detect_pitot_static(void)
                                       "fault static C blocked", NULL };
     static const char *const sa[] = { "fault static A blocked", "fault static B blocked",
                                       "fault static C blocked", "sel alt 500", NULL };
-    /* the lever stepped to full travel in the cruise with the static ports blocked: the torque
-       passes its limit by 11.1 % and is 0.37 s above the limit + 2 % with the engine control units
-       (12.4 % and 0.39 s with the lanes' own engine control, develop). An open item, not fixed
-       here (docs/design/engine-control-units.md section 11); bounded a little above today's
-       figures so that a regression still fails (HLR-ECU-022) */
-    ecu_watch_expect(12.0, 0.45);
+    /* the lever stepped to full travel in the cruise with the static ports blocked passed the
+       torque limit by 11.1 % (12.4 % with the lanes' own engine control) and carried its own bound
+       until the units' torque topping got its anticipation (HLR-ECU-023): it now stays within the
+       transient band like every other case (about +1 %), and the step is flown by itself in
+       "engine control units: full-lever step in the cruise" */
     ns_detect_case("all pitot inlets blocked", "cruise", pb, 0, FLT_AIRSPEED_UNREL, 0u, 20.0, true);
     g_lever = 1.0; /* full collective: about 6 m/s climb */
     ns_detect_case("static ports blocked, full-lever climb", "cruise", sb, 0, FLT_BARO_VS_UNREL, 0u, 20.0,

@@ -1442,6 +1442,34 @@ engines delivering power, from P1. The droop gain was reduced to 0.0002 after cl
 showed the earlier, harder limit overstressed the aircraft after an engine failure (commit
 2df2e4d).
 
+**What this limit does not see** (found with gap G17, 2026-12-03;
+[engine-control-units.md](engine-control-units.md) section 10.6):
+
+- *Above 15 % of torque margin it is off* ($c_{max} = 1$; 12.6 % with the calibration for the
+  units). A lever stepped to full travel is then a vertical speed error beyond the heave law's
+  limit of 4 m/s, and its proportional term (0.06 per m/s) steps the collective by 0.24 in 25 ms:
+  in the cruise at 44 % torque the engines were asked from 44 to over 78 % in 0.5 s. Below 15 %
+  of margin (a hot and high hover) the first frame of the same lever is caught and the collective
+  ramps at 0.16 per second. The engine control units now hold that step within 1 % of the limit
+  (HLR-ECU-023); the lanes still pass it.
+- *It works on the torque margin only.* Where N1 or TOT limits the engines first (35 °C at 2000 m,
+  30 °C at 2500 m) the margin never closes and the limit never catches; only the rotor droop term
+  is left.
+- *With the engines on their torque limit it still lets the collective rise* at 0.19 per second
+  (margin 0 plus the 2.4 %), more than the 0.16 per second the heave law asks: it catches only when
+  the torque passes its limit by more than 0.4 %. With the units' anticipation the torque no
+  longer does, so in a pull through the soft stop only the droop term holds the rotor.
+- *A known property of the heave law beside it.* While the limit holds the collective the heave
+  integrator lends its proportional term, and at the release of the lever gives the collective
+  back up to the last limit that caught (LLR-FCS-CLA-240). When the limit caught only in the
+  first frame of a pull and not again, that is the collective of before the pull: the aircraft
+  dips about 1 m under the height of the release and comes back. When it caught again at the end
+  of the pull the aircraft keeps what the pull gained. Two outcomes of one pull, decided by
+  whether the torque passed its limit in the last tenths of a second. With the units' anticipation
+  only the first shows. A collective limit that catches every pull that runs out of power (on the
+  rotor speed margin: measured, not built; engine-control-units.md section 11, item 7) leaves only
+  the second; the heave law itself is not to be changed for it.
+
 The droop threshold is 1 % above the ROTOR LOW alert, the type certificate's power-on minimum
 of 97 % (assumed-data.md section 5, c). It was 95 %, below the alert: after a pull through the
 soft stop at 30 °C and 2000 m, with the engines at the 2 x 78 % torque limit, the rotor then took

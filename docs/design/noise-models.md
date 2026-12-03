@@ -203,6 +203,13 @@ The FCC no longer receives airspeed and altitude. It receives the raw **static p
 N1 and torque are computed every simulator step. TOT and oil pressure are computed at the
 engine data rate.
 
+These are the lanes' channels (the engine interface unit's data). **The engine control units have
+their own sensors** (`sim/ecu_host.c`): their torque reading has the noise and the resolution of
+the torque row above, each channel with its own random stream, behind a first-order lag of 20 ms
+(`ECUH_TQ_TAU_MS`: torquemeter and input filter), and no offset; it follows the noise level like
+the rest. Their N1, N2, TOT and lever readings have no error model yet (gap G18 of the safety
+verification matrix).
+
 ### Pilot inceptors (5 kΩ potentiometers, 12-bit ADC)
 
 | Term | Value |
