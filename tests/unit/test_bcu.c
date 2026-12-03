@@ -1199,7 +1199,7 @@ static void t_link_follow(void)
         step();
     }
     UT_ASSERT(bcu_fault_active(&B, BCU_FLT_LINK_CHAN));
-    /* Review R1, question 4, as it stands (FMEA B14, open): an MCE channel that repeats an old
+    /* Review R1, question 4, as it stands (FMEA B20, open): an MCE channel that repeats an old
        status frame with "driven by my lane" is found by this check and recorded, but its flag
        still counts, so the unit does not engage by itself when the lanes are lost. The guarded
        switch engages it */

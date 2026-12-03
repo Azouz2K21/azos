@@ -718,7 +718,7 @@ export class Panels {
       cmR.disabled = cmM.value !== 'ramp';
       return `fault common ${cmM.value}${cmM.value === 'ramp' ? ' ' + (Number(cmR.value) || 0.05) : ''}`;
     });
-    const bkM = select(['halt', 'gyro', 'incept', 'erroneous', 'none'], 'halt');
+    const bkM = select(['halt', 'gyro', 'incept', 'erroneous', 'upset', 'arith1', 'arith', 'clock', 'link_tail_a', 'link_tail', 'none'], 'halt');
     injectCard('Backup control unit', [['FAULT', bkM]], () => `fault bcu ${bkM.value}`);
     // a lane monitor's own failures: it halts, its read-back freezes, its gyro input freezes, its
     // clock runs slow, or its relay welds closed

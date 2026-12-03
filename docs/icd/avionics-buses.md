@@ -897,8 +897,8 @@ Status frame, 7 bytes:
 |---|---|---|
 | 0 | Sync | 0x5B |
 | 1 | Identity | actuator x 4 + channel (channel 0-2; a frame with another identity than its place is refused) |
-| 2 | Sequence number | of the last command frame the channel took |
-| 3 | Flags | bit 0 its lane drives it (engage relay closed, fresh intact commands with the engage flag, no latched failure of the channel; stays set while a low supply keeps the power stage off), bit 1 engaged in backup mode, bit 2 latched hardware failure, bit 3 guarded switch seen closed |
+| 2 | Sequence number | of the last command frame the channel took. The unit takes a channel whose number has not moved for 25 ms as not following it (HLR-BCU-017) |
+| 3 | Flags | bit 0 its lane drives it (engage relay closed, fresh intact commands with the engage flag, no latched failure of the channel; stays set while a low supply keeps the power stage off), bit 1 engaged in backup mode (latched and its power stage on: it follows the unit), bit 2 latched hardware failure (the unit does not use the ram position of such a frame), bit 3 guarded switch seen closed, bit 4 latched in backup mode, whether engaged or standing by (revision 2) |
 | 4-5 | Ram position | int16, Q15, from the channel's LVDT |
 | 6 | CRC-8 | of bytes 0-5 |
 
@@ -906,9 +906,26 @@ Timing: a channel hears the unit for 25 ms after a frame it took (`MCE_BACKUP_TI
 hears a channel for 25 ms after a status frame (`BCU_LINK_TIMEOUT_FRAMES`). What a channel does
 with the frames is IR-MCE-01 to IR-MCE-06 of backup-fcs.md section 5.
 
+Revisions of the backup link frames. The frames carry no version number: the unit and the MCE
+channels of an aircraft are of the same revision.
+
+| Revision | Date | Change |
+|---|---|---|
+| 1 | with the backup control unit | First issue |
+| 2 | 2026-12-03 | Status frame, flags: bit 4 "latched in backup mode" added; bit 1 is defined as "engaged in backup mode", which is what the channels always sent. No change of length or of any other field. A unit of revision 2 with channels of revision 1 would never take the engagement back after a restart and never report a failed hand-back (review findings R1-001, R1-006) |
+
 Discretes of the unit (hard-wired, not on the link): inputs guarded switch (its own pole),
 weight on wheels (its own switch), BACKUP RESET; outputs "engaged" (MASTER WARNING, BACKUP FCS
 annunciator, voice) and "fault". The second pole of the guarded switch goes to every MCE channel.
+The guarded switch is a two-pole toggle switch under a guard: it stays where it is put, so it is
+normally still closed long after the pilot has selected the backup (he opens it on the ground,
+before BACKUP RESET). BACKUP RESET is a push-button.
+
+Registers of the unit's watchdog (hardware of the unit, not on the link; IR-BCU-01 to 03 of
+backup-fcs.md section 10): the watchdog output the software toggles every frame; the count of the
+watchdog's own 1 MHz oscillator, 16 bits, which the software compares with its frame; the number
+of restarts the watchdog has made since power-up; and the number it may make in all, which the
+software writes every frame (1 while it stands by, 3 while it is engaged).
 
 To the lanes, each MCE channel reports in its status 2 frame (§3) bit 10 of the link word,
 backup mode, and bit 11, backup available (the unit is heard, reports no fault and does not
