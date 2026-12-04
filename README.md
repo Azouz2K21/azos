@@ -93,6 +93,7 @@ flowchart TB
       LA["Lane A<br/>floating-point control law"]
       LB["Lane B<br/>Q16.16 fixed-point control law"]
       LC["Lane C<br/>state-space control law"]
+      LA ~~~ LB ~~~ LC
     end
     MON["Lane monitors<br/>one beside each lane"]
     BCU["Backup control unit<br/>independent and dissimilar"]
