@@ -138,7 +138,8 @@ channel lat1=45.5886965 lon1=-122.5742537 lat2=45.5886941 lon2=-122.5646268 gap=
 ```
 
 `obstacles/demo_course.obs` in the repository is this example: a tower on the route, a block
-beside it, a wall across it and a channel along it, at KPDX (picture in the README).
+beside it, a wall across it and a channel along it, at KPDX (picture in
+[flying.md](../flying.md#obstacles-and-point-destinations)).
 
 `obs load <name>` empties the set and adds each line; lines that are refused are counted in the
 event. `obs sets` lists the files found (the ground station's SETS list).

@@ -68,8 +68,8 @@ are listed so that a reviewer knows not to change them by hand.
 | Scenario runner | `tools/run_scenarios.py` (parallel, one process per case; the longest case on a processor core of its own) |
 | Coding-rule baseline | `tools/rules_baseline.json` |
 | Doxygen configuration | `Doxyfile` |
-| Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` |
-| README pictures | `docs/images/*.png` (screenshots of the ground station, the AZOS app and the Unreal IG; not verification data) |
+| Repository settings | `.gitignore`, `.gitattributes` (line endings), `LICENSE`, `README.md` and the user pages in `docs/` (`SETUP.md`, `flying.md`, `ground-station.md`, `controller.md`, `unreal.md`, `architecture.md`, `building.md`, `known-limits.md`) |
+| Pictures of the README and the user pages | `docs/images/` (screenshots of the ground station, the AZOS app and the Unreal IG; not verification data) |
 
 ### 2.3 Life cycle data
 

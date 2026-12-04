@@ -24,7 +24,7 @@ Build and test, from the repository folder:
 
 ```
 make -j4                 # unit tests, scenario tests, vision evaluation and the simulator (build/)
-make test                # 419 unit cases, then 181 closed-loop scenarios in parallel
+make test                # the unit cases, then the closed-loop scenarios in parallel
 make params-check        # the databases and generated files in step (also runs the tool tests)
 make trace               # requirements traceability
 python tools/check_rules.py --check     # coding rules: 0 findings

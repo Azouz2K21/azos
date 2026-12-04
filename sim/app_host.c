@@ -740,8 +740,8 @@ static bool ig_start(app_host_t *a, world_t *w, ig_host_t *ig, char **tok, int n
             }
             editor = true;
             if (!file_exists(exe) || !file_exists(proj)) {
-                say(a, w, "WARN", "No Unreal IG found: no packaged IG in %s and no Unreal Engine in %s (README, "
-                                  "High-fidelity graphics; or set AZOS_IG_PACKAGE / AZOS_UE_DIR)", pkg, ue);
+                say(a, w, "WARN", "No Unreal IG found: no packaged IG in %s and no Unreal Engine in %s (docs/unreal.md; "
+                                  "or set AZOS_IG_PACKAGE / AZOS_UE_DIR)", pkg, ue);
                 return true;
             }
         }
