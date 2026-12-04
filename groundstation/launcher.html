@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- keep this title: the simulator finds the launcher's window by it (docs/icd/ground-station-protocol.md, "AZOS app") -->
+<title>AZOS</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="stylesheet" href="launcher.css">
+<script>
+/* Script errors (including a module that fails to load) show on the page. */
+window.addEventListener('error', function (e) {
+  var m = document.getElementById('l-err');
+  if (!m) return;
+  var where = e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '';
+  m.textContent = 'LAUNCHER ERROR: ' + (e.message || e) + where;
+  m.hidden = false;
+});
+</script>
+</head>
+<body>
+<main id="launcher">
+  <header class="l-head">
+    <img src="icon-192.png" alt="" class="l-logo">
+    <div class="l-title">
+      <h1>AZOS</h1>
+      <div class="l-sub">Triplex helicopter fly-by-wire simulator</div>
+    </div>
+    <div class="l-conn"><span id="l-dot" class="dot"></span><span id="l-conn">CONNECTING</span></div>
+  </header>
+
+  <section class="l-status" aria-label="Status">
+    <div class="l-row"><span class="k">SIMULATOR</span><span id="st-sim" class="v">---</span></div>
+    <div class="l-row"><span class="k">CONTROLLER</span><span id="st-pad" class="v">---</span></div>
+    <div class="l-row"><span class="k">UNREAL</span><span id="st-ig" class="v">---</span></div>
+    <div class="l-row"><span class="k">LOCATION</span><span id="st-geo" class="v">---</span></div>
+    <div id="st-msg" class="l-msg"></div>
+  </section>
+
+  <section class="l-crash" id="p-crash" hidden role="alert"></section>
+
+  <!-- HOW TO FLY above the buttons: seen at once when the launcher opens for the first time -->
+  <section class="l-panel" id="p-how" hidden></section>
+
+  <section class="l-buttons" id="l-buttons"></section>
+
+  <section class="l-panel" id="p-loc" hidden></section>
+  <section class="l-panel" id="p-set" hidden></section>
+
+  <div id="l-err" hidden></div>
+</main>
+<script type="module" src="js/launcher.js"></script>
+</body>
+</html>

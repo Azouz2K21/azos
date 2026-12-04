@@ -1,0 +1,10 @@
+name Backup unit fails: BACKUP FCS FAIL
+category Backup
+order 50
+desc Hovering at 30 m. After 8 s the backup control unit starts to send engaged frames with every
+desc servo hard over. No actuator follows it while a lane drives it (the motor control electronics
+desc decide), and the lanes raise the caution BACKUP FCS FAIL. After 20 s the unit halts: the same
+desc caution. Nothing else changes: the primary system flies on without its backup.
+start air height=30
+at 8 fault bcu erroneous
+at 20 fault bcu halt

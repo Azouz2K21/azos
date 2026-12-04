@@ -1,0 +1,11 @@
+name Runaway command in the cruise
+category Backup
+order 40
+desc Cruise at 300 m and 40 m/s. After 10 s the forward servo command of all three lanes runs
+desc away at 5 % of travel per second: left alone the nose rises 15 deg in 2 s and 34 deg in 3 s.
+desc The lanes agree with each other; their monitors see the command leave the band and cut them
+desc off after about 1.4 s (MON TRIP), and the backup control unit takes over by itself with about
+desc 8 deg of upset. Be ready to select BACKUP FCS yourself (FCS tab, B held, or D-pad right held)
+desc and recover with the stick.
+start air height=300 speed=40 hdg=90
+at 10 fault common ramp

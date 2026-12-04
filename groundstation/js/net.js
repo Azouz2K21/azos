@@ -1,5 +1,6 @@
 // WebSocket link to the simulator (docs/icd/ground-station-protocol.md).
-// JSON messages in, one plain-text command per frame out. Reconnects every 2 s.
+// JSON messages in, one plain-text command per frame out. Reconnects every 2 s. Binary messages
+// (the camera picture, for clients that sent `cam watch on`) are passed on as 'binary' events.
 
 import { Emitter } from './store.js';
 
@@ -41,11 +42,16 @@ export class Net extends Emitter {
       return;
     }
     this.ws = ws;
+    ws.binaryType = 'arraybuffer';
     ws.onopen = () => {
       if (this.ws === ws) this._setState('open');
     };
     ws.onmessage = (ev) => {
-      if (this.ws !== ws || typeof ev.data !== 'string') return;
+      if (this.ws !== ws) return;
+      if (typeof ev.data !== 'string') {
+        this.emit('binary', ev.data);
+        return;
+      }
       let m;
       try {
         m = JSON.parse(ev.data);
@@ -98,8 +104,30 @@ export class Net extends Emitter {
       case 'event':
         S.addEvent(m);
         break;
+      case 'bus':
+        S.bus = m;
+        S.emit('bus', m);
+        break;
       case 'maint_reply':
         S.emit('maint', m);
+        break;
+      case 'scenarios':
+        S.scenarios = m;
+        S.emit('scenarios', m);
+        break;
+      case 'os_config':
+        S.osConfig = m;
+        S.emit('os_config', m);
+        break;
+      case 'bit_config':
+        S.bitConfig = m;
+        S.emit('bit_config', m);
+        break;
+      case 'pad':
+        S.emit('pad', m);
+        break;
+      case 'app':
+        S.emit('app', m); // the AZOS app (docs/icd/ground-station-protocol.md, "AZOS app")
         break;
       default:
         break;

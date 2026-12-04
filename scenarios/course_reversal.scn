@@ -1,0 +1,10 @@
+name Autopilot course reversal
+category Normal
+order 60
+desc Cruising east. After 5 s the autopilot turns to heading 270 at its bank limit and holds the
+desc new heading; watch the FMA and the attitude.
+start air height=300 speed=50 hdg=90
+btn ap_alt
+btn ap_spd
+at 5 sel hdg 270
+at 5 btn ap_hdg

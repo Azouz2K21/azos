@@ -18,6 +18,10 @@
 /nvm/
 *.csv
 
+# Folders the unit tests make and remove in the working directory (left behind when a run is cut)
+/ut_terrain_dir/
+/ut_plan_tmp/
+
 # Editors and OS
 .vscode/
 .idea/
@@ -25,3 +29,14 @@
 .DS_Store
 Thumbs.db
 __pycache__/
+
+# Real world: terrain grids fetched by tools/build_terrain.py, and the ground station's local
+# settings (a Google Map Tiles API key must never be committed)
+/terrain_cache/
+/groundstation/local_config.json
+# AZOS app settings (tools/app, sim/app_host.c) and the simulator logs of the Start-menu starter
+/groundstation/app_settings.json
+/logs/
+
+# Third-party downloads (tools/get_sdl3.sh)
+/third_party/

@@ -1,0 +1,6 @@
+name Approach and landing
+category Normal
+order 50
+desc 1.5 km south of the pad at 150 m, 25 m/s, descending. Fly to the pad, press HOVER over it
+desc and lower the collective to land.
+start air n=-1500 height=150 speed=25 hdg=0 vs=-2

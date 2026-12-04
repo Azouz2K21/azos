@@ -1,0 +1,7 @@
+name Cross-channel link babble
+category Systems
+order 30
+desc Cruise. After 6 s lane C floods the cross-channel data link with corrupt messages; the other
+desc lanes reject them by CRC and counter checks.
+start air height=300 speed=45 hdg=0
+at 6 fault lane C babble

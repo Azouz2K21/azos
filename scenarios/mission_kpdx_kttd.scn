@@ -1,0 +1,15 @@
+name Mission: Portland Intl to Troutdale
+category Normal
+order 90
+desc On the ground at Portland International (KPDX), rotor turning, with a 17 km route to
+desc Portland-Troutdale (KTTD) loaded: over the Columbia River, then a 3 km final to runway 07.
+desc Put the collective in the detent and press FMS (MISSION tab: ENGAGE) to fly it.
+# Geo-reference at KPDX (the map, the 3D world and the IG open there; MISSION tab: START AT KPDX
+# does the same). Route: north and east of KPDX (m), height above KPDX (m), ground speed (m/s), type.
+geo origin 45.588699 -122.598000 9.4 KPDX
+start ground_run hdg=78
+route clear
+route add 1149 5297 300 50 flyby
+route add -4453 11648 300 50 flyby
+route add -4377 14651 2.5 30 land
+route activate

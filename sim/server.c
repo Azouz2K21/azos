@@ -3,11 +3,15 @@
  * @brief Minimal HTTP and WebSocket server. See server.h.
  */
 #include "server.h"
+#include "gtiles.h"
+#include "terrain_params.h"
 
 #include <ctype.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -36,94 +40,101 @@ static int sock_would_block(void)
 }
 #endif
 
-#define IN_MAX (64u * 1024u)
-#define MSG_MAX (64u * 1024u)
-#define OUT_DROP (8u * 1024u * 1024u)
-
 typedef enum { C_FREE = 0, C_HTTP, C_WS, C_CLOSING } cstate_t;
 
 typedef struct {
     sock_t s;
     cstate_t st;
-    unsigned char in[IN_MAX];
+    unsigned char in[SRV_IN_MAX];
     size_t in_len;
-    char msg[MSG_MAX + 1];
+    char msg[SRV_MSG_MAX + 1];
     size_t msg_len;
     unsigned char *out;
     size_t out_len, out_cap, out_pos;
     bool opened;
+    uint32_t id; /* names this connection (server_client_id) */
 } client_t;
 
 static sock_t g_listen = SOCK_BAD;
 static client_t g_c[SERVER_MAX_CLIENTS];
-static char g_root[512];
+static uint32_t g_ids; /* connections accepted so far */
+static char g_root[SRV_ROOT_TEXT];
 
 /* ---- SHA-1 and base64 (WebSocket handshake) ------------------------------------------------- */
 
+/** The working variables a to e of SHA-1, as indices of the hash value H0 to H4. */
+enum { SHA_A = 0, SHA_B, SHA_C, SHA_D, SHA_E };
+
 static uint32_t rol(uint32_t x, int n)
 {
-    return (x << n) | (x >> (32 - n));
+    return (x << n) | (x >> (SRV_SHA1_WORD_BITS - n));
 }
 
-static void sha1(const unsigned char *data, size_t len, unsigned char out[20])
+/** SHA-1 of data (FIPS 180-4 section 6.1); words are big-endian. */
+static void sha1(const unsigned char *data, size_t len, unsigned char out[SRV_SHA1_DIGEST])
 {
-    uint32_t h[5] = { 0x67452301u, 0xEFCDAB89u, 0x98BADCFEu, 0x10325476u, 0xC3D2E1F0u };
-    size_t total = ((len + 8u) / 64u + 1u) * 64u;
+    static const uint32_t k_round[] = SRV_SHA1_K;
+    uint32_t h[SRV_SHA1_WORDS] = SRV_SHA1_H;
+    size_t total = ((len + SRV_SHA1_LEN_BYTES) / SRV_SHA1_BLOCK + 1u) * SRV_SHA1_BLOCK;
     unsigned char *m = (unsigned char *)calloc(total, 1);
-    uint64_t bits = (uint64_t)len * 8u;
-    size_t off;
+    uint64_t bits = (uint64_t)len * CHAR_BIT;
+    size_t off, j;
     int i;
     if (m == NULL) {
-        memset(out, 0, 20);
+        memset(out, 0, SRV_SHA1_DIGEST);
         return;
     }
     memcpy(m, data, len);
-    m[len] = 0x80;
-    for (i = 0; i < 8; i++) {
-        m[total - 1u - (size_t)i] = (unsigned char)(bits >> (8 * i));
+    m[len] = SRV_SHA1_PAD;
+    for (j = 0; j < SRV_SHA1_LEN_BYTES; j++) {
+        m[total - 1u - j] = (unsigned char)(bits >> (CHAR_BIT * j));
     }
-    for (off = 0; off < total; off += 64u) {
-        uint32_t w[80], a, b, c, d, e;
-        for (i = 0; i < 16; i++) {
-            const unsigned char *p = m + off + (size_t)i * 4u;
-            w[i] = ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+    for (off = 0; off < total; off += SRV_SHA1_BLOCK) {
+        uint32_t w[SRV_SHA1_ROUNDS], a, b, c, d, e;
+        for (i = 0; i < SRV_SHA1_BLOCK_WORDS; i++) {
+            const unsigned char *p = m + off + (size_t)i * SRV_SHA1_WORD_BYTES;
+            w[i] = 0u;
+            for (j = 0; j < SRV_SHA1_WORD_BYTES; j++) {
+                w[i] = (w[i] << CHAR_BIT) | p[j];
+            }
         }
-        for (i = 16; i < 80; i++) {
-            w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+        for (i = SRV_SHA1_BLOCK_WORDS; i < SRV_SHA1_ROUNDS; i++) {
+            w[i] = rol(w[i - SRV_SHA1_TAP_A] ^ w[i - SRV_SHA1_TAP_B] ^ w[i - SRV_SHA1_TAP_C] ^ w[i - SRV_SHA1_TAP_D], 1);
         }
-        a = h[0]; b = h[1]; c = h[2]; d = h[3]; e = h[4];
-        for (i = 0; i < 80; i++) {
-            uint32_t f, k, t;
-            if (i < 20) { f = (b & c) | (~b & d); k = 0x5A827999u; }
-            else if (i < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1u; }
-            else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDCu; }
-            else { f = b ^ c ^ d; k = 0xCA62C1D6u; }
-            t = rol(a, 5) + f + e + k + w[i];
-            e = d; d = c; c = rol(b, 30); b = a; a = t;
+        a = h[SHA_A]; b = h[SHA_B]; c = h[SHA_C]; d = h[SHA_D]; e = h[SHA_E];
+        for (i = 0; i < SRV_SHA1_ROUNDS; i++) {
+            uint32_t f, t;
+            if (i < SRV_SHA1_PARITY_FIRST) f = (b & c) | (~b & d);             /* Ch */
+            else if (i < SRV_SHA1_MAJ_FIRST) f = b ^ c ^ d;                     /* Parity */
+            else if (i < SRV_SHA1_MAJ_END) f = (b & c) | (b & d) | (c & d);     /* Maj */
+            else f = b ^ c ^ d;                                                 /* Parity */
+            t = rol(a, SRV_SHA1_ROT_A) + f + e + k_round[i / SRV_SHA1_STAGE_ROUNDS] + w[i];
+            e = d; d = c; c = rol(b, SRV_SHA1_ROT_B); b = a; a = t;
         }
-        h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e;
+        h[SHA_A] += a; h[SHA_B] += b; h[SHA_C] += c; h[SHA_D] += d; h[SHA_E] += e;
     }
     free(m);
-    for (i = 0; i < 5; i++) {
-        out[i * 4] = (unsigned char)(h[i] >> 24);
-        out[i * 4 + 1] = (unsigned char)(h[i] >> 16);
-        out[i * 4 + 2] = (unsigned char)(h[i] >> 8);
-        out[i * 4 + 3] = (unsigned char)h[i];
+    for (i = 0; i < SRV_SHA1_WORDS; i++) {
+        for (j = 0; j < SRV_SHA1_WORD_BYTES; j++) {
+            out[(size_t)i * SRV_SHA1_WORD_BYTES + j] = (unsigned char)(h[i] >> (CHAR_BIT * (SRV_SHA1_WORD_BYTES - 1u - j)));
+        }
     }
 }
 
+/** Base64 of n bytes (RFC 4648 section 4), padded with '=', NUL-terminated. */
 static void base64(const unsigned char *in, size_t n, char *out)
 {
     static const char t[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    size_t i, o = 0;
-    for (i = 0; i < n; i += 3u) {
-        uint32_t v = (uint32_t)in[i] << 16;
-        if (i + 1u < n) v |= (uint32_t)in[i + 1u] << 8;
-        if (i + 2u < n) v |= in[i + 2u];
-        out[o++] = t[(v >> 18) & 63u];
-        out[o++] = t[(v >> 12) & 63u];
-        out[o++] = (i + 1u < n) ? t[(v >> 6) & 63u] : '=';
-        out[o++] = (i + 2u < n) ? t[v & 63u] : '=';
+    size_t i, j, o = 0;
+    for (i = 0; i < n; i += SRV_B64_IN_BYTES) {
+        uint32_t v = 0u;
+        for (j = 0; j < SRV_B64_IN_BYTES; j++) {
+            v = (v << CHAR_BIT) | ((i + j < n) ? in[i + j] : 0u);
+        }
+        /* character j exists while it holds bits of input byte j - 1 (the first two always) */
+        for (j = 0; j < SRV_B64_OUT_CHARS; j++) {
+            out[o++] = (i + j <= n) ? t[(v >> (SRV_B64_BITS * (SRV_B64_OUT_CHARS - 1u - j))) & SRV_B64_MASK] : '=';
+        }
     }
     out[o] = '\0';
 }
@@ -136,7 +147,7 @@ static void out_put(client_t *c, const void *data, size_t n)
         c->out_pos = c->out_len = 0u;
     }
     if (c->out_len + n > c->out_cap) {
-        size_t cap = c->out_cap ? c->out_cap : 65536u;
+        size_t cap = c->out_cap ? c->out_cap : SRV_OUT_INITIAL;
         unsigned char *p;
         if (c->out_pos > 0u) {
             memmove(c->out, c->out + c->out_pos, c->out_len - c->out_pos);
@@ -144,7 +155,7 @@ static void out_put(client_t *c, const void *data, size_t n)
             c->out_pos = 0u;
         }
         while (c->out_len + n > cap) {
-            cap *= 2u;
+            cap *= SRV_OUT_GROWTH;
         }
         if (cap != c->out_cap) {
             p = (unsigned char *)realloc(c->out, cap);
@@ -162,24 +173,24 @@ static void out_put(client_t *c, const void *data, size_t n)
 
 static void ws_frame(client_t *c, int opcode, const void *data, size_t n)
 {
-    unsigned char h[10];
+    unsigned char h[SRV_WS_HEAD64];
     size_t hl;
-    h[0] = (unsigned char)(0x80 | opcode);
-    if (n < 126u) {
+    h[0] = (unsigned char)(SRV_WS_FIN | opcode);
+    if (n < SRV_WS_LEN16) {
         h[1] = (unsigned char)n;
-        hl = 2u;
-    } else if (n < 65536u) {
-        h[1] = 126;
-        h[2] = (unsigned char)(n >> 8);
-        h[3] = (unsigned char)n;
-        hl = 4u;
+        hl = SRV_WS_HEAD;
+    } else if (n < SRV_WS_LEN16_LIMIT) {
+        h[1] = SRV_WS_LEN16;
+        h[SRV_WS_HEAD] = (unsigned char)(n >> CHAR_BIT);
+        h[SRV_WS_HEAD + 1u] = (unsigned char)n;
+        hl = SRV_WS_HEAD16;
     } else {
-        int i;
-        h[1] = 127;
-        for (i = 0; i < 8; i++) {
-            h[2 + i] = (unsigned char)((uint64_t)n >> (56 - 8 * i));
+        size_t i;
+        h[1] = SRV_WS_LEN64;
+        for (i = 0; i < SRV_WS_EXT64_BYTES; i++) {
+            h[SRV_WS_HEAD + i] = (unsigned char)((uint64_t)n >> (CHAR_BIT * (SRV_WS_EXT64_BYTES - 1u - i)));
         }
-        hl = 10u;
+        hl = SRV_WS_HEAD64;
     }
     out_put(c, h, hl);
     out_put(c, data, n);
@@ -209,13 +220,14 @@ static const char *mime(const char *path)
     if (strcmp(dot, ".svg") == 0) return "image/svg+xml";
     if (strcmp(dot, ".png") == 0) return "image/png";
     if (strcmp(dot, ".ico") == 0) return "image/x-icon";
+    if (strcmp(dot, ".wav") == 0) return "audio/wav"; /* aural alerts (groundstation/aural) */
     if (strcmp(dot, ".txt") == 0 || strcmp(dot, ".md") == 0 || strcmp(dot, ".LICENSE") == 0) return "text/plain; charset=utf-8";
     return "application/octet-stream";
 }
 
 static void http_status(client_t *c, int code, const char *text)
 {
-    char hdr[256];
+    char hdr[SRV_HEADER_TEXT];
     int n = snprintf(hdr, sizeof(hdr),
                      "HTTP/1.1 %d %s\r\nContent-Type: text/plain\r\nContent-Length: %u\r\nConnection: close\r\n\r\n",
                      code, text, (unsigned)strlen(text));
@@ -226,11 +238,12 @@ static void http_status(client_t *c, int code, const char *text)
 
 static const char *header(const char *req, const char *name, char *val, size_t vn)
 {
+    static const char crlf[] = "\r\n"; /* end of a header line (RFC 9112 section 2.1) */
     const char *p = req;
     size_t nl = strlen(name);
-    while ((p = strstr(p, "\r\n")) != NULL) {
-        p += 2;
-        if (strncmp(p, "\r\n", 2) == 0) break;
+    while ((p = strstr(p, crlf)) != NULL) {
+        p += strlen(crlf);
+        if (strncmp(p, crlf, strlen(crlf)) == 0) break;
         {
             size_t i;
             bool match = true;
@@ -255,12 +268,12 @@ static const char *header(const char *req, const char *name, char *val, size_t v
 
 static void serve_file(client_t *c, const char *url)
 {
-    char path[1024];
-    char rel[512];
+    char path[SRV_FILE_PATH];
+    char rel[SRV_URL_TEXT];
     size_t i, k = 0;
     FILE *f;
     long sz;
-    char hdr[256];
+    char hdr[SRV_HEADER_TEXT];
     int n;
     for (i = 0; url[i] != '\0' && url[i] != '?' && url[i] != '#' && k + 1u < sizeof(rel); i++) {
         rel[k++] = url[i];
@@ -270,13 +283,26 @@ static void serve_file(client_t *c, const char *url)
         snprintf(rel, sizeof(rel), "/index.html");
     }
     if (strstr(rel, "..") != NULL || strchr(rel, '\\') != NULL || rel[0] != '/') {
-        http_status(c, 403, "Forbidden");
+        http_status(c, SRV_HTTP_FORBIDDEN, "Forbidden");
         return;
     }
     snprintf(path, sizeof(path), "%s%s", g_root, rel);
     f = fopen(path, "rb");
+    if (f == NULL && strcmp(rel, GS_LOCAL_CONFIG_URL) == 0) {
+        /* the optional local settings file is absent: an empty object, so the browser reads
+           "no settings" instead of logging a failed request */
+        static const char empty[] = "{}";
+        n = snprintf(hdr, sizeof(hdr),
+                     "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %u\r\n"
+                     "Cache-Control: no-store\r\nConnection: close\r\n\r\n",
+                     (unsigned)(sizeof(empty) - 1u));
+        out_put(c, hdr, (size_t)n);
+        out_put(c, empty, sizeof(empty) - 1u);
+        c->st = C_CLOSING;
+        return;
+    }
     if (f == NULL) {
-        http_status(c, 404, "Not Found");
+        http_status(c, SRV_HTTP_NOT_FOUND, "Not Found");
         return;
     }
     fseek(f, 0, SEEK_END);
@@ -299,21 +325,119 @@ static void serve_file(client_t *c, const char *url)
     c->st = C_CLOSING;
 }
 
-static void http_request(client_t *c, char *req, const server_cb_t *cb, int idx)
+/** Content-Length of a request: 0 when absent, GTILES_BODY_MAX + 1 when it is not a number. */
+static size_t body_length(const char *req)
 {
-    char method[8], url[512], key[128], upg[64];
-    if (sscanf(req, "%7s %511s", method, url) != 2 || strcmp(method, "GET") != 0) {
-        http_status(c, 405, "Method Not Allowed");
+    char v[GTILES_KEY_MAX + GTILES_KEY_MAX];
+    unsigned long n;
+    if (header(req, "Content-Length", v, sizeof(v)) == NULL) {
+        return 0u;
+    }
+    if (sscanf(v, "%lu", &n) != 1) {
+        return GTILES_BODY_MAX + 1u;
+    }
+    return (n > GTILES_BODY_MAX) ? (GTILES_BODY_MAX + 1u) : (size_t)n;
+}
+
+static bool starts(const char *s, const char *prefix)
+{
+    return strncmp(s, prefix, strlen(prefix)) == 0;
+}
+
+/** A request from a page of this computer's ground station: Host and Origin (when sent) on loopback. */
+static bool loopback_request(const char *req)
+{
+    char v[GTILES_PATH_MAX];
+    if ((header(req, "Host", v, sizeof(v)) != NULL) && !starts(v, GTILES_HOST_LOCALHOST) &&
+        !starts(v, GTILES_HOST_LOOPBACK)) {
+        return false; /* another name resolving to this computer (DNS rebinding) */
+    }
+    if ((header(req, "Origin", v, sizeof(v)) != NULL) && !starts(v, GTILES_ORIGIN_LOCALHOST) &&
+        !starts(v, GTILES_ORIGIN_LOOPBACK)) {
+        return false; /* a page of another site */
+    }
+    return true;
+}
+
+static void http_json(client_t *c, int code, const char *body)
+{
+    char hdr[GTILES_REPLY_MAX];
+    int n = snprintf(hdr, sizeof(hdr),
+                     "HTTP/1.1 %d %s\r\nContent-Type: application/json\r\nContent-Length: %u\r\n"
+                     "Cache-Control: no-store\r\nConnection: close\r\n\r\n",
+                     code, (code == GTILES_HTTP_OK) ? "OK" : "Error", (unsigned)strlen(body));
+    out_put(c, hdr, (size_t)n);
+    out_put(c, body, strlen(body));
+    c->st = C_CLOSING;
+}
+
+/** The shared Google 3D Tiles counter (gtiles.h). */
+static void api_google_tiles(client_t *c, const char *method, const char *req, const char *body)
+{
+    char out[GTILES_REPLY_MAX];
+    char config[GTILES_PATH_MAX];
+    int n;
+    if (!loopback_request(req)) {
+        http_json(c, GTILES_HTTP_FORBIDDEN, "{\"error\":\"only the ground station served by this simulator may use this\"}");
+        return;
+    }
+    n = snprintf(config, sizeof(config), "%s%s", g_root, GS_LOCAL_CONFIG_URL);
+    if ((n < 0) || ((size_t)n >= sizeof(config))) {
+        http_json(c, GTILES_HTTP_UNAVAILABLE, "{\"error\":\"the ground station folder path is too long\"}");
+        return;
+    }
+    http_json(c, gtiles_http(method, body, config, time(NULL), out, sizeof(out)), out);
+}
+
+/** The app endpoint (SRV_APP_URL): answered by the simulator's callback (server_cb_t.on_app). */
+static void api_app(client_t *c, const char *method, const char *req, const char *body, const server_cb_t *cb)
+{
+    char out[SRV_APP_REPLY_MAX];
+    int code;
+    if (!loopback_request(req)) {
+        http_json(c, GTILES_HTTP_FORBIDDEN, "{\"error\":\"only a program on this computer may use this\"}");
+        return;
+    }
+    if (cb == NULL || cb->on_app == NULL) {
+        http_json(c, GTILES_HTTP_UNAVAILABLE, "{\"error\":\"no app host\"}");
+        return;
+    }
+    out[0] = '\0';
+    code = cb->on_app(cb->ctx, method, body, out, sizeof(out));
+    http_json(c, code, out[0] != '\0' ? out : "{}");
+}
+
+/** Whether a request's path is an API path (exactly, or followed by a query). */
+static bool is_api(const char *url, const char *path)
+{
+    size_t n = strlen(path);
+    return (strncmp(url, path, n) == 0) && ((url[n] == '\0') || (url[n] == '?'));
+}
+
+static void http_request(client_t *c, char *req, const char *body, const server_cb_t *cb, int idx)
+{
+    char method[SRV_METHOD_TEXT], url[SRV_URL_TEXT], key[SRV_WS_KEY_TEXT], upg[SRV_UPGRADE_TEXT];
+    bool parsed = (sscanf(req, "%7s %511s", method, url) == SRV_REQUEST_FIELDS); /* widths: the sizes less 1 */
+    if (parsed && is_api(url, GTILES_URL)) {
+        api_google_tiles(c, method, req, body);
+        return;
+    }
+    if (parsed && is_api(url, SRV_APP_URL)) {
+        api_app(c, method, req, body, cb);
+        return;
+    }
+    if (!parsed || strcmp(method, "GET") != 0) {
+        http_status(c, SRV_HTTP_NOT_ALLOWED, "Method Not Allowed");
         return;
     }
     if (strcmp(url, "/ws") == 0 && header(req, "Upgrade", upg, sizeof(upg)) != NULL &&
         header(req, "Sec-WebSocket-Key", key, sizeof(key)) != NULL) {
-        char cat[256], acc[64], resp[256];
-        unsigned char dig[20];
+        char cat[SRV_ACCEPT_INPUT], acc[SRV_ACCEPT_TEXT], resp[SRV_RESPONSE_TEXT];
+        unsigned char dig[SRV_SHA1_DIGEST];
         int n;
-        snprintf(cat, sizeof(cat), "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", key);
+        snprintf(cat, sizeof(cat), "%s%s", key, SRV_WS_GUID);
         sha1((const unsigned char *)cat, strlen(cat), dig);
-        base64(dig, 20, acc);
+        base64(dig, SRV_SHA1_DIGEST, acc);
         n = snprintf(resp, sizeof(resp),
                      "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                      "Sec-WebSocket-Accept: %s\r\n\r\n",
@@ -335,44 +459,44 @@ static void ws_input(client_t *c, const server_cb_t *cb, int idx)
 {
     for (;;) {
         unsigned char *b = c->in;
-        size_t avail = c->in_len, hl = 2u, n, i;
+        size_t avail = c->in_len, hl = SRV_WS_HEAD, n, i;
         int fin, op;
         bool masked;
-        unsigned char mask[4] = { 0, 0, 0, 0 };
-        if (avail < 2u) return;
-        fin = (b[0] & 0x80) != 0;
-        op = b[0] & 0x0F;
-        masked = (b[1] & 0x80) != 0;
-        n = b[1] & 0x7Fu;
-        if (n == 126u) {
-            if (avail < 4u) return;
-            n = ((size_t)b[2] << 8) | b[3];
-            hl = 4u;
-        } else if (n == 127u) {
+        unsigned char mask[SRV_WS_MASK_BYTES] = { 0 };
+        if (avail < SRV_WS_HEAD) return;
+        fin = (b[0] & SRV_WS_FIN) != 0;
+        op = b[0] & SRV_WS_OPCODE_MASK;
+        masked = (b[1] & SRV_WS_MASKED) != 0;
+        n = b[1] & SRV_WS_LEN_MASK;
+        if (n == SRV_WS_LEN16) {
+            if (avail < SRV_WS_HEAD16) return;
+            n = ((size_t)b[SRV_WS_HEAD] << CHAR_BIT) | b[SRV_WS_HEAD + 1u];
+            hl = SRV_WS_HEAD16;
+        } else if (n == SRV_WS_LEN64) {
             uint64_t v = 0;
-            if (avail < 10u) return;
-            for (i = 0; i < 8u; i++) v = (v << 8) | b[2 + i];
-            if (v > IN_MAX) { c->st = C_CLOSING; return; }
+            if (avail < SRV_WS_HEAD64) return;
+            for (i = 0; i < SRV_WS_EXT64_BYTES; i++) v = (v << CHAR_BIT) | b[SRV_WS_HEAD + i];
+            if (v > SRV_IN_MAX) { c->st = C_CLOSING; return; }
             n = (size_t)v;
-            hl = 10u;
+            hl = SRV_WS_HEAD64;
         }
         if (masked) {
-            if (avail < hl + 4u) return;
-            memcpy(mask, b + hl, 4);
-            hl += 4u;
+            if (avail < hl + SRV_WS_MASK_BYTES) return;
+            memcpy(mask, b + hl, SRV_WS_MASK_BYTES);
+            hl += SRV_WS_MASK_BYTES;
         }
-        if (hl + n > IN_MAX) { c->st = C_CLOSING; return; }
+        if (hl + n > SRV_IN_MAX) { c->st = C_CLOSING; return; }
         if (avail < hl + n) return;
-        for (i = 0; i < n; i++) b[hl + i] ^= mask[i & 3u];
+        for (i = 0; i < n; i++) b[hl + i] ^= mask[i % SRV_WS_MASK_BYTES];
 
-        if (op == 0x8) {
-            ws_frame(c, 0x8, b + hl, n < 2u ? n : 2u);
+        if (op == SRV_WS_OP_CLOSE) {
+            ws_frame(c, SRV_WS_OP_CLOSE, b + hl, n < SRV_WS_CLOSE_ECHO ? n : SRV_WS_CLOSE_ECHO);
             c->st = C_CLOSING;
-        } else if (op == 0x9) {
-            ws_frame(c, 0xA, b + hl, n);
-        } else if (op == 0x1 || op == 0x2 || op == 0x0) {
-            if (op != 0x0) c->msg_len = 0u;
-            if (c->msg_len + n <= MSG_MAX) {
+        } else if (op == SRV_WS_OP_PING) {
+            ws_frame(c, SRV_WS_OP_PONG, b + hl, n);
+        } else if (op == SRV_WS_OP_TEXT || op == SRV_WS_OP_BINARY || op == SRV_WS_OP_CONT) {
+            if (op != SRV_WS_OP_CONT) c->msg_len = 0u;
+            if (c->msg_len + n <= SRV_MSG_MAX) {
                 memcpy(c->msg + c->msg_len, b + hl, n);
                 c->msg_len += n;
             }
@@ -392,23 +516,35 @@ static void ws_input(client_t *c, const server_cb_t *cb, int idx)
 
 /* ---- Public API -------------------------------------------------------------------------------- */
 
-int server_open(uint16_t port, const char *root)
+/** Socket library and connection slots, and the folder files are served from. False when the
+    socket library cannot be started. */
+static bool server_init(const char *root)
 {
-    struct sockaddr_in a;
-    int one = 1, i;
+    int i;
 #ifdef _WIN32
     WSADATA wd;
-    u_long nb = 1;
-    if (WSAStartup(MAKEWORD(2, 2), &wd) != 0) return -1;
+    if (WSAStartup(MAKEWORD(SRV_WINSOCK_MAJOR, SRV_WINSOCK_MINOR), &wd) != 0) return false;
 #endif
     snprintf(g_root, sizeof(g_root), "%s", root);
     for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
         memset(&g_c[i], 0, sizeof(g_c[i]));
         g_c[i].s = SOCK_BAD;
     }
-    g_listen = socket(AF_INET, SOCK_STREAM, 0);
-    if (g_listen == SOCK_BAD) return -1;
+    return true;
+}
+
+/** Listen on a loopback port; false when the port is in use (or no socket can be made). */
+static bool listen_on(uint16_t port)
+{
+    struct sockaddr_in a;
+    int one = 1;
 #ifdef _WIN32
+    u_long nb = 1;
+#endif
+    g_listen = socket(AF_INET, SOCK_STREAM, 0);
+    if (g_listen == SOCK_BAD) return false;
+#ifdef _WIN32
+    /* another program on the port makes bind fail, whatever its options (no port sharing) */
     setsockopt(g_listen, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&one, sizeof(one));
     ioctlsocket(g_listen, FIONBIO, &nb);
 #else
@@ -419,12 +555,89 @@ int server_open(uint16_t port, const char *root)
     a.sin_family = AF_INET;
     a.sin_port = htons(port);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (bind(g_listen, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(g_listen, 8) != 0) {
+    if (bind(g_listen, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(g_listen, SRV_LISTEN_BACKLOG) != 0) {
         sock_close(g_listen);
         g_listen = SOCK_BAD;
+        return false;
+    }
+    return true;
+}
+
+int server_open(uint16_t port, const char *root)
+{
+    if (!server_init(root)) return -1;
+    if (!listen_on(port)) {
+#ifdef _WIN32
+        WSACleanup();
+#endif
         return -1;
     }
     return 0;
+}
+
+/** Whether an exclusive bind of a test socket to the wildcard address of the family (0.0.0.0 or
+    [::]) on the port fails because another socket holds the port. False when the family is not
+    available. */
+static bool held_in_family(int family, uint16_t port)
+{
+    struct sockaddr_in a4;
+    struct sockaddr_in6 a6;
+    sock_t s = socket(family, SOCK_STREAM, 0);
+    bool busy;
+    int one = 1, r;
+    if (s == SOCK_BAD) return false;
+#ifdef _WIN32
+    setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&one, sizeof(one));
+#else
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
+#endif
+    if (family == AF_INET) {
+        memset(&a4, 0, sizeof(a4));
+        a4.sin_family = AF_INET;
+        a4.sin_port = htons(port);
+        a4.sin_addr.s_addr = htonl(INADDR_ANY);
+        r = bind(s, (struct sockaddr *)&a4, sizeof(a4));
+    } else {
+        memset(&a6, 0, sizeof(a6));
+        a6.sin6_family = AF_INET6;
+        a6.sin6_port = htons(port);
+        a6.sin6_addr = in6addr_any;
+        r = bind(s, (struct sockaddr *)&a6, sizeof(a6));
+    }
+#ifdef _WIN32
+    busy = (r != 0) && ((WSAGetLastError() == WSAEADDRINUSE) || (WSAGetLastError() == WSAEACCES));
+#else
+    busy = (r != 0) && (errno == EADDRINUSE);
+#endif
+    sock_close(s);
+    return busy;
+}
+
+/** Whether another program holds the port on any address of this computer: 127.0.0.1, [::1] or
+    the wildcard of either family. The exclusive wildcard bind fails when any socket of the family
+    holds the port, so a program on 127.0.0.1:<port> or [::1]:<port> that does not exclude others
+    is seen too: it could bind beside the simulator, and a browser asked for
+    http://localhost:<port>/ may connect to it (over IPv6 first). */
+static bool port_busy(uint16_t port)
+{
+    return held_in_family(AF_INET, port) || held_in_family(AF_INET6, port);
+}
+
+int server_open_search(uint16_t first, int count, const char *root, uint16_t *chosen)
+{
+    int i;
+    if (!server_init(root)) return -1;
+    for (i = 0; i < count && (long)first + i <= (long)UINT16_MAX; i++) {
+        if (port_busy((uint16_t)(first + i))) continue;
+        if (listen_on((uint16_t)(first + i))) {
+            if (chosen != NULL) *chosen = (uint16_t)(first + i);
+            return 0;
+        }
+    }
+#ifdef _WIN32
+    WSACleanup();
+#endif
+    return -1;
 }
 
 static void accept_new(void)
@@ -452,6 +665,9 @@ static void accept_new(void)
         memset(&g_c[i], 0, sizeof(g_c[i]));
         g_c[i].s = s;
         g_c[i].st = C_HTTP;
+        g_ids++;
+        if (g_ids == 0u) g_ids = 1u; /* 0 stands for no connection */
+        g_c[i].id = g_ids;
     }
 }
 
@@ -472,8 +688,8 @@ void server_poll(int timeout_ms, const server_cb_t *cb)
         if (c->out_len > c->out_pos) FD_SET(c->s, &wr);
         if (c->s > maxfd) maxfd = c->s;
     }
-    tv.tv_sec = timeout_ms / 1000;
-    tv.tv_usec = (timeout_ms % 1000) * 1000;
+    tv.tv_sec = timeout_ms / SRV_MS_PER_S;
+    tv.tv_usec = (timeout_ms % SRV_MS_PER_S) * SRV_US_PER_MS;
     if (select((int)maxfd + 1, &rd, &wr, NULL, &tv) <= 0) return;
     if (FD_ISSET(g_listen, &rd)) accept_new();
 
@@ -481,7 +697,7 @@ void server_poll(int timeout_ms, const server_cb_t *cb)
         client_t *c = &g_c[i];
         if (c->st == C_FREE) continue;
         if (FD_ISSET(c->s, &rd) && c->st != C_CLOSING) {
-            int r = (int)recv(c->s, (char *)c->in + c->in_len, (int)(IN_MAX - c->in_len), 0);
+            int r = (int)recv(c->s, (char *)c->in + c->in_len, (int)(SRV_IN_MAX - c->in_len), 0);
             if (r == 0 || (r < 0 && !sock_would_block())) {
                 drop(c);
                 continue;
@@ -490,14 +706,22 @@ void server_poll(int timeout_ms, const server_cb_t *cb)
                 c->in_len += (size_t)r;
                 if (c->st == C_HTTP) {
                     char *end;
-                    c->in[c->in_len < IN_MAX ? c->in_len : IN_MAX - 1u] = '\0';
+                    c->in[c->in_len < SRV_IN_MAX ? c->in_len : SRV_IN_MAX - 1u] = '\0';
                     end = strstr((char *)c->in, "\r\n\r\n");
                     if (end != NULL) {
-                        end[2] = '\0';
-                        http_request(c, (char *)c->in, cb, i);
-                        c->in_len = 0u;
-                    } else if (c->in_len >= IN_MAX - 1u) {
-                        http_status(c, 431, "Request Header Fields Too Large");
+                        /* the header, then Content-Length bytes of body (POST to the API) */
+                        size_t head = (size_t)(end - (char *)c->in) + strlen("\r\n\r\n");
+                        size_t body = body_length((char *)c->in);
+                        if (body > GTILES_BODY_MAX) {
+                            http_status(c, GTILES_HTTP_TOO_LARGE, "Payload Too Large");
+                        } else if (c->in_len >= head + body) {
+                            end[strlen("\r\n")] = '\0'; /* keep the last header line's CRLF */
+                            c->in[head + body] = '\0';
+                            http_request(c, (char *)c->in, (char *)c->in + head, cb, i);
+                            c->in_len = 0u;
+                        }
+                    } else if (c->in_len >= SRV_IN_MAX - 1u) {
+                        http_status(c, SRV_HTTP_HEADER_TOO_LARGE, "Request Header Fields Too Large");
                     }
                 } else if (c->st == C_WS) {
                     ws_input(c, cb, i);
@@ -525,12 +749,31 @@ void server_send(int client, const char *text, size_t len)
     for (i = 0; i < SERVER_MAX_CLIENTS; i++) {
         client_t *c = &g_c[i];
         if ((client >= 0 && i != client) || c->st != C_WS) continue;
-        if (c->out_len - c->out_pos > OUT_DROP) {
+        if (c->out_len - c->out_pos > SRV_OUT_DROP) {
             c->st = C_CLOSING; /* client not reading: drop it */
             continue;
         }
-        ws_frame(c, 0x1, text, len);
+        ws_frame(c, SRV_WS_OP_TEXT, text, len);
     }
+}
+
+bool server_send_binary(int client, const void *data, size_t len)
+{
+    client_t *c;
+    if (client < 0 || client >= SERVER_MAX_CLIENTS || g_c[client].st != C_WS) return false;
+    c = &g_c[client];
+    if (c->out_len - c->out_pos > SRV_OUT_DROP) {
+        c->st = C_CLOSING; /* client not reading: drop it */
+        return false;
+    }
+    ws_frame(c, SRV_WS_OP_BINARY, data, len);
+    return true;
+}
+
+uint32_t server_client_id(int client)
+{
+    if (client < 0 || client >= SERVER_MAX_CLIENTS || g_c[client].st != C_WS) return 0u;
+    return g_c[client].id;
 }
 
 size_t server_backlog(int client)

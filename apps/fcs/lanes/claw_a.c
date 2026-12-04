@@ -7,62 +7,49 @@
  * with dissimilar designs: lane A (this file), lane B (fixed point, claw_b.c) and lane C
  * (state space with trapezoidal integration, claw_c.c).
  */
+#include <math.h>
 #include <string.h>
 
+#include "fcs_claw_params.h"
 #include "fcs_internal.h"
 #include "fcs_util.h"
 
-/* Gains (common control-law specification, see docs/do178c/SDD-LLR.md, section "Control law"). */
-#define A_KTH 3.3f     /**< Pitch attitude gain. */
-#define A_KITH 1.0f    /**< Pitch attitude integral gain. */
-#define A_KQ 1.43f     /**< Pitch rate damping. */
-#define A_KPH 2.41f    /**< Roll attitude gain. */
-#define A_KIPH 0.7f    /**< Roll attitude integral gain. */
-#define A_KP 0.535f    /**< Roll rate damping. */
-#define A_KR 1.0f      /**< Yaw rate gain. */
-#define A_KIR 1.5f     /**< Yaw rate integral gain. */
-#define A_KPED_FF 0.6f /**< Collective-to-pedal feedforward. */
-#define A_KH 0.06f     /**< Vertical-speed gain. */
-#define A_KIH 0.04f    /**< Vertical-speed integral gain. */
-#define A_GROUND_RAMP 0.25f /**< Take-off collective ramp, 1/s. */
-#define A_FLAT_PITCH 0.05f  /**< Ground collective. */
-#define A_KNR 0.02f    /**< Rotor-speed proportional gain, per %. */
-#define A_KINR 0.01f   /**< Rotor-speed integral gain, per % s. */
-#define A_KQR 0.8f     /**< Degraded pitch-rate gain. */
-#define A_KIQR 1.0f    /**< Degraded pitch-rate integral gain. */
-#define A_KPR 0.4f     /**< Degraded roll-rate gain. */
-#define A_KIPR 0.8f    /**< Degraded roll-rate integral gain. */
-#define A_KDIR 0.6f    /**< Direct-law stick gain. */
-#define A_KQD 0.5f     /**< Direct-law pitch damping. */
-#define A_KPD 0.3f     /**< Direct-law roll damping. */
-#define A_KRD 0.5f     /**< Direct-law yaw damping. */
-#define A_INT_ATT 0.5f /**< Pitch and roll integrator limit. */
-#define A_INT_YAW 0.8f /**< Yaw integrator limit. */
-#define A_FADE 0.99f   /**< Transition fader decay per frame (1 s time constant). */
-#define HV_ERR_MAX 4.0f /**< Largest vertical-speed error used by the heave loop, m/s. */
+/* Gains, limits and mixing of the common control-law specification: fcs_claw_params.h
+ * (params/fcs_claw.ini, docs/design/control-law-design.md section 3.8). */
+#define A_FADE (1.0f - FCS_DT) /**< Transition fader decay per frame (1 s time constant). */
 
 /** Lane A state. */
 typedef struct {
-    float ip, ir, iy, ih;      /**< Integrators: pitch, roll, yaw, heave. */
-    float fade[4];             /**< Transition offsets per axis. */
-    float prev_axis[4];        /**< Axis outputs of the last frame. */
-    fcs_law_t prev_law;        /**< Law of the last frame. */
-    bool prev_ground;          /**< On the ground in the last frame. */
-    bool started;              /**< At least one step run. */
+    azos_f32 ip, ir, iy, ih;        /**< Integrators: pitch, roll, yaw, heave. */
+    azos_f32 fade[AXIS_COUNT];      /**< Transition offsets per axis. */
+    azos_f32 prev_axis[AXIS_COUNT]; /**< Axis outputs of the last frame. */
+    fcs_law_t prev_law;             /**< Law of the last frame. */
+    azos_bool prev_ground;          /**< On the ground in the last frame. */
+    azos_bool started;              /**< At least one step run. */
+    azos_bool prev_yaw_off;         /**< Yaw loop off in the last frame. */
+    azos_f32 hv_lent;               /**< Proportional term the collective limit has taken off the heave integrator. */
+    azos_f32 hv_lim;                /**< Collective limit when it last took something off. */
+    azos_f32 c_slow;                /**< Collective followed with CLAW_AUG_TC (envelope). */
+    azos_f32 env_f[AXIS_COUNT];     /**< Pitch and roll outputs less the rate damping, followed (monitor's band). */
+    azos_u32 env_arm;               /**< Frames left before the outputs keep to the monitor's band. */
 } claw_a_t;
+
+/** Frames in NORMAL or DEGRADED law in flight before the outputs keep to the monitor's band. */
+#define ENV_ARM_FRAMES FCS_FRAMES(CLAW_ENV_ARM)
 
 /**
  * @brief Reset lane A's control-law state.
  *
- * @llr LLR-FCS-CLA-001 claw_a_init shall clear every state and set the heave integrator to the
- *      ground collective.
+ * @llr LLR-FCS-CLA-001 claw_a_init shall clear every state, set the heave integrator to the
+ *      ground collective and start the wait of LLR-FCS-CLA-335.
  * @trace HLR-FCS-041
  */
 static void claw_a_init(void *state)
 {
     claw_a_t *s = (claw_a_t *)state;
     (void)memset(s, 0, sizeof(*s));
-    s->ih = A_FLAT_PITCH;
+    s->ih = CLAW_FLAT_PITCH;
+    s->env_arm = ENV_ARM_FRAMES;
 }
 
 /**
@@ -72,7 +59,7 @@ static void claw_a_init(void *state)
  *      the given values.
  * @trace HLR-FCS-017
  */
-static void claw_a_equalize(void *state, const float integ[4])
+static void claw_a_equalize(void *state, const azos_f32 integ[INT_COUNT])
 {
     claw_a_t *s = (claw_a_t *)state;
     s->ip = integ[INT_PITCH];
@@ -84,23 +71,36 @@ static void claw_a_equalize(void *state, const float integ[4])
 /**
  * @brief Heave axis of lane A.
  *
- * @llr LLR-FCS-CLA-003 Heave GROUND shall move the heave integrator toward the ground
- *      collective at 0.3 per second and output it; DIRECT shall output the lever; NR_GOV shall
- *      integrate A_KINR x (rotor speed - 100) and output the integrator plus A_KNR x (rotor
- *      speed - 100) plus the collective bias; ALT_HOLD and VSPEED shall integrate A_KIH x
- *      vertical-speed error limited to +-HV_ERR_MAX (plus A_GROUND_RAMP per second while on
- *      the ground and climbing) and output the integrator plus A_KH x error.
- * @llr LLR-FCS-CLA-004 The collective shall be limited to 0..collective limit, and the heave
- *      integrator to 0..1 and to the collective limit.
- * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044
+ * @llr LLR-FCS-CLA-003 Heave GROUND shall move the heave integrator toward the ground collective at
+ *      CLAW_GROUND_SLEW per second and output it; DIRECT shall output the lever; NR_GOV shall
+ *      integrate CLAW_KINR x (rotor speed - CLAW_NR_REF) and output the integrator plus CLAW_KNR
+ *      x (rotor speed - CLAW_NR_REF) plus the collective bias; ALT_HOLD and VSPEED shall integrate
+ *      CLAW_KIH x vertical-speed error limited to +-CLAW_HV_ERR_MAX (plus CLAW_GROUND_RAMP per
+ *      second while on the ground and climbing) and output the integrator plus CLAW_KH x error.
+ * @llr LLR-FCS-CLA-004 The collective shall be limited to 0..collective limit. The heave
+ *      integrator shall be limited to 0..1 and, when the collective before this limit is above
+ *      the collective limit, lowered by the excess (not below 0), so that the integrator plus
+ *      the proportional term is at the limit; a collective at or below the limit shall leave
+ *      the integrator unchanged.
+ * @llr LLR-FCS-CLA-240 In ALT_HOLD and VSPEED the law shall keep the amount that the collective
+ *      limit has taken off the heave integrator (the lent amount) and the limit at which it last
+ *      did. Before the limit is applied, while an amount is lent and the collective is below
+ *      that limit, the integrator shall be raised by the difference, at most by the lent
+ *      amount, which is reduced by as much, and the collective recomputed; an excess over the
+ *      present limit shall then be added to the lent amount as it comes off the integrator
+ *      (LLR-FCS-CLA-004). The lent amount shall never exceed the positive part of the
+ *      proportional term, and shall be 0 in the other heave modes.
+ * @trace HLR-FCS-036, HLR-FCS-039, HLR-FCS-040, HLR-FCS-044, HLR-FCS-200, HLR-FCS-201, HLR-FCS-246
  */
-static float heave_a(claw_a_t *s, const fcs_claw_in_t *in)
+static azos_f32 heave_a(claw_a_t *s, const fcs_claw_in_t *in)
 {
-    float coll;
-    float e;
+    azos_f32 coll;
+    azos_f32 e;
+    azos_f32 pp = 0.0f; /* positive part of the proportional term (ALT_HOLD, VSPEED) */
+    azos_bool vs_law = false;
     switch (in->heave_mode) {
     case HV_GROUND:
-        s->ih = fcs_rate_limit(A_FLAT_PITCH, s->ih, 0.3f * FCS_DT);
+        s->ih = fcs_rate_limit(CLAW_FLAT_PITCH, s->ih, CLAW_GROUND_SLEW * FCS_DT);
         coll = s->ih;
         break;
     case HV_DIRECT:
@@ -108,133 +108,306 @@ static float heave_a(claw_a_t *s, const fcs_claw_in_t *in)
         s->ih = in->lever;
         break;
     case HV_NR_GOV:
-        e = in->nr - 100.0f;
-        s->ih += A_KINR * e * FCS_DT;
+        e = in->nr - CLAW_NR_REF;
+        s->ih += CLAW_KINR * e * FCS_DT;
         s->ih = fcs_clamp(s->ih, 0.0f, 1.0f);
-        coll = s->ih + (A_KNR * e) + in->coll_bias;
+        coll = s->ih + (CLAW_KNR * e) + in->coll_bias;
         break;
     case HV_ALT_HOLD:
     case HV_VSPEED:
     default:
-        e = fcs_clamp(in->hdot_cmd - in->hdot, -HV_ERR_MAX, HV_ERR_MAX);
-        s->ih += A_KIH * e * FCS_DT;
+        e = fcs_clamp(in->hdot_cmd - in->hdot, -CLAW_HV_ERR_MAX, CLAW_HV_ERR_MAX);
+        s->ih += CLAW_KIH * e * FCS_DT;
         if (in->on_ground && (in->hdot_cmd > 0.0f)) {
-            s->ih += A_GROUND_RAMP * FCS_DT;
+            s->ih += CLAW_GROUND_RAMP * FCS_DT;
         }
         s->ih = fcs_clamp(s->ih, 0.0f, 1.0f);
-        coll = s->ih + (A_KH * e);
+        coll = s->ih + (CLAW_KH * e);
+        vs_law = true;
+        pp = (e > 0.0f) ? (CLAW_KH * e) : 0.0f;
+        if ((s->hv_lent > 0.0f) && (coll < s->hv_lim)) {
+            /* The demand comes off the limit. While limited, back-calculation kept the integrator
+               below the limit by the proportional term; give that back as the term falls, or the
+               collective would start again from the limit less twice that term (HLR-FCS-246). */
+            azos_f32 give = s->hv_lim - coll;
+            if (give > s->hv_lent) {
+                give = s->hv_lent;
+            }
+            s->ih = fcs_clamp(s->ih + give, 0.0f, 1.0f);
+            s->hv_lent -= give;
+            coll = s->ih + (CLAW_KH * e);
+        }
         break;
     }
-    if (s->ih > in->coll_max) {
-        s->ih = in->coll_max;
+    if (!vs_law) {
+        s->hv_lent = 0.0f;
+    } else if (coll > in->coll_max) {
+        s->hv_lent += coll - in->coll_max;
+        s->hv_lim = in->coll_max;
+    } else {
+        /* within the limit: nothing more is lent */
+    }
+    if (s->hv_lent > pp) {
+        s->hv_lent = pp;
+    }
+    if (coll > in->coll_max) {
+        /* Back-calculation: only the excess comes off the integrator. The collective limit
+           follows the present collective, so clamping the integrator to it would also take the
+           proportional term off every frame and run the collective down (HLR-FCS-200). */
+        s->ih = fcs_clamp(s->ih - (coll - in->coll_max), 0.0f, 1.0f);
     }
     return fcs_clamp(coll, 0.0f, in->coll_max);
 }
 
 /**
+ * @brief Add one frame's increment to a pitch, roll or yaw integrator (the trim).
+ *
+ * @llr LLR-FCS-CLA-330 In NORMAL and DEGRADED laws in flight, the increment of the pitch and roll
+ *      integrators shall be limited to +-(CLAW_TRIM_RATE x the frame period + the collective step
+ *      of LLR-FCS-CLA-333), that of the yaw integrator to +-CLAW_TRIM_RATE_YAW x the frame period,
+ *      before the integrator is limited.
+ * @trace HLR-FCS-333
+ */
+static azos_f32 trim_a(azos_f32 x, azos_f32 inc, azos_f32 step, azos_f32 lim)
+{
+    return fcs_clamp(x + fcs_clamp(inc, -step, step), -lim, lim);
+}
+
+/**
+ * @brief Limit the augmentation of one axis to its envelope.
+ *
+ * @llr LLR-FCS-CLA-331 The augmentation of an axis shall be limited to lo..hi with
+ *      lo = -size - (stick term when positive) + (stabilising term when negative) and
+ *      hi = size - (stick term when negative) + (stabilising term when positive), where the stick
+ *      term is CLAW_KDIR x the axis's inceptor and the stabilising term CLAW_AUG_WQ q (pitch),
+ *      -CLAW_AUG_WP p (roll) or -CLAW_AUG_WR r (yaw).
+ * @trace HLR-FCS-333
+ */
+static azos_f32 aug_a(azos_f32 aug, azos_f32 size, azos_f32 stick_term, azos_f32 stab)
+{
+    azos_f32 lo = -size;
+    azos_f32 hi = size;
+    if (stick_term > 0.0f) {
+        lo -= stick_term; /* the attitude loop may take back what the direct law gives the stick */
+    } else {
+        hi -= stick_term;
+    }
+    if (stab > 0.0f) {
+        hi += stab; /* the extra rate damping of the loop */
+    } else {
+        lo += stab;
+    }
+    return fcs_clamp(aug, lo, hi);
+}
+
+/**
+ * @brief Keep a pitch or roll output inside the band of the lane monitor, and follow it.
+ *
+ * @llr LLR-FCS-CLA-334 While binding, a pitch or roll output u shall be limited to
+ *      d0 + f + lo..hi, then to -1..1, where d0 is the rate damping of the direct law (CLAW_KQD q,
+ *      -CLAW_KPD p), f the followed value, lo = -CLAW_ENV_CYC - wide + (stick term when negative) +
+ *      (stabilising term when negative) and hi = CLAW_ENV_CYC + wide + (stick term when positive)
+ *      + (stabilising term when positive), with the stick and stabilising terms of LLR-FCS-CLA-331
+ *      and wide the collective widening of LLR-FCS-CLA-333; f shall then move toward u - d0 by at
+ *      most step. While not binding, u shall only be limited to -1..1 and f set to u - d0.
+ * @trace HLR-FCS-333
+ */
+static azos_f32 env_a(azos_f32 *f, azos_f32 u, azos_f32 d0, azos_f32 stick_term, azos_f32 stab, azos_f32 wide,
+                      azos_f32 step, azos_bool bind)
+{
+    azos_f32 y = u;
+    azos_f32 x;
+    if (bind) {
+        azos_f32 lo = (*f - CLAW_ENV_CYC) - wide;
+        azos_f32 hi = (*f + CLAW_ENV_CYC) + wide;
+        if (stick_term > 0.0f) {
+            hi += stick_term; /* the side the pilot asks for */
+        } else {
+            lo += stick_term;
+        }
+        if (stab > 0.0f) {
+            hi += stab; /* the side that opposes the rotation */
+        } else {
+            lo += stab;
+        }
+        y = d0 + fcs_clamp(u - d0, lo, hi);
+    }
+    y = fcs_clamp(y, -1.0f, 1.0f);
+    x = y - d0;
+    *f = bind ? (*f + fcs_clamp(x - *f, -step, step)) : x;
+    return y;
+}
+
+/**
  * @brief One step of lane A's control law.
  *
- * @llr LLR-FCS-CLA-005 In NORMAL law in flight, the pitch output shall be
- *      -(A_KTH e_theta + I_p - A_KQ q) and the roll output A_KPH e_phi + I_r - A_KP p, with
- *      I_p and I_r integrating A_KITH e_theta and A_KIPH e_phi, limited to +-A_INT_ATT.
- * @llr LLR-FCS-CLA-006 In DEGRADED law the pitch output shall be -(A_KQR (q_cmd - q) + I_p)
- *      and the roll output A_KPR (p_cmd - p) + I_r, with I_p and I_r integrating A_KIQR and
- *      A_KIPR times the rate errors.
- * @llr LLR-FCS-CLA-007 Except in DIRECT law and on the ground, the pedal output shall be the
- *      feedforward -A_KPED_FF (collective - 0.5) plus A_KR (r_cmd - r) plus I_y, with I_y
- *      integrating A_KIR times the error, limited to +-A_INT_YAW.
- * @llr LLR-FCS-CLA-008 On the ground in NORMAL law, the pitch, roll and yaw integrators shall
- *      be zero and the outputs 0.3 x stick (pitch, roll) and the pedal feedforward plus
- *      A_KDIR x pedal (yaw).
- * @llr LLR-FCS-CLA-009 In DIRECT law the outputs shall be A_KDIR x stick plus rate damping
- *      (A_KQD q, -A_KPD p, -A_KRD r) when rates are valid, the pedal feedforward on yaw, and
- *      zero integrators.
+ * @llr LLR-FCS-CLA-005 In NORMAL law in flight, the loop terms shall be -(CLAW_KTH e_theta -
+ *      CLAW_KQ q) in pitch and CLAW_KPH e_phi - CLAW_KP p in roll, with the integrators I_p and I_r
+ *      integrating CLAW_KITH e_theta and CLAW_KIPH e_phi, limited to +-CLAW_INT_ATT.
+ * @llr LLR-FCS-CLA-006 In DEGRADED law the loop terms shall be -CLAW_KQR (q_cmd - q) in pitch and
+ *      CLAW_KPR (p_cmd - p) in roll, with I_p and I_r integrating CLAW_KIQR and CLAW_KIPR times the
+ *      rate errors.
+ * @llr LLR-FCS-CLA-007 Except in DIRECT law and on the ground, the loop term of yaw shall be the
+ *      feedforward -CLAW_KPED_FF (collective - CLAW_COLL_MID) plus CLAW_KR (r_cmd - r), with I_y
+ *      integrating CLAW_KIR times the error, limited to +-CLAW_INT_YAW.
+ * @llr LLR-FCS-CLA-333 Every frame the lane shall follow its collective output with a first-order
+ *      lag of time constant CLAW_AUG_TC (from the collective at its first frame); the collective
+ *      widening shall be CLAW_AUG_KC x |collective - followed collective| and the collective step
+ *      CLAW_AUG_KC x the change of the followed collective in the frame.
+ * @llr LLR-FCS-CLA-332 In NORMAL and DEGRADED laws in flight, each of pitch, roll and yaw shall
+ *      output its direct-law term (LLR-FCS-CLA-009 with the rate damping) plus its integrator (-I_p
+ *      in pitch) plus its loop term minus the direct-law term limited by LLR-FCS-CLA-331, with the
+ *      size CLAW_AUG_LON or CLAW_AUG_LAT plus the collective widening, or CLAW_AUG_PED.
+ * @llr LLR-FCS-CLA-335 After the transition offsets, the pitch and roll outputs shall go through
+ *      LLR-FCS-CLA-334 with the collective step added to step = CLAW_ENV_RATE x the frame period,
+ *      binding once the lane has been in NORMAL or DEGRADED law in flight for ENV_ARM_FRAMES frames
+ *      (CLAW_ENV_ARM) since it was last in DIRECT law or on the ground; the output kept for the
+ *      next transition offset shall be the limited output less its offset.
+ * @llr LLR-FCS-CLA-008 On the ground in NORMAL law, the pitch, roll and yaw integrators shall be
+ *      zero and the outputs CLAW_GROUND_STICK x stick (pitch, roll) and the pedal feedforward plus
+ *      CLAW_KDIR x pedal (yaw).
+ * @llr LLR-FCS-CLA-009 In DIRECT law the outputs shall be CLAW_KDIR x stick plus rate damping
+ *      (CLAW_KQD q, -CLAW_KPD p, -CLAW_KRD r) when rates are valid, the pedal feedforward on yaw,
+ *      and zero integrators.
+ * @llr LLR-FCS-CLA-242 In the heave mode NR_GOV (autorotation) the pedal feedforward shall be zero.
+ * @llr LLR-FCS-CLA-241 With the yaw loop off (tail rotor drive failed), in every law and on the
+ *      ground, the yaw integrator shall be zero and the pedal output zero (tail servo at
+ *      mid-travel); a change of that input shall start the transition offsets of
+ *      LLR-FCS-CLA-010.
  * @llr LLR-FCS-CLA-010 On a change of law or of weight on wheels, the difference between the
  *      previous output and the new axis output shall be kept as an offset that decays by
  *      A_FADE per frame.
  * @llr LLR-FCS-CLA-011 Axis outputs shall be limited to -1..1 (collective 0..1) and mixed:
- *      fwd = z0 - 0.4 lon, left = z0 + 0.4 lat, right = z0 - 0.4 lat, tail = pedal, with
- *      z0 = 0.6 (2 coll - 1), each limited to -1..1; while rigging, the servo outputs shall be
- *      the rigging commands.
- * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046
+ *      fwd = z0 - CLAW_MIX_CYC lon, left = z0 + CLAW_MIX_CYC lat, right = z0 - CLAW_MIX_CYC lat,
+ *      tail = pedal, with z0 = CLAW_MIX_COLL (CLAW_COLL_SCALE coll - 1), each limited to -1..1;
+ *      while rigging, the servo outputs shall be the rigging commands.
+ * @trace HLR-FCS-041, HLR-FCS-042, HLR-FCS-043, HLR-FCS-044, HLR-FCS-045, HLR-FCS-046, HLR-FCS-233,
+ *        HLR-FCS-333
  */
 static void claw_a_step(void *state, const fcs_claw_in_t *in, fcs_claw_out_t *out)
 {
     claw_a_t *s = (claw_a_t *)state;
-    float ax[4];
-    float ped_ff;
-    float e;
-    uint8_t i;
+    azos_f32 ax[AXIS_COUNT];
+    azos_f32 ped_ff;
+    azos_f32 e;
+    azos_f32 c_prev;
+    azos_f32 c_wide;
+    azos_f32 c_step;
+    azos_bool env;
+    azos_u8 i;
 
     ax[AXIS_COLL] = heave_a(s, in);
-    ped_ff = -A_KPED_FF * (ax[AXIS_COLL] - 0.5f);
+    if (!s->started) {
+        s->c_slow = ax[AXIS_COLL];
+    }
+    c_prev = s->c_slow;
+    s->c_slow += (ax[AXIS_COLL] - s->c_slow) * (FCS_DT / CLAW_AUG_TC);
+    c_wide = CLAW_AUG_KC * fabsf(ax[AXIS_COLL] - s->c_slow);
+    c_step = CLAW_AUG_KC * fabsf(s->c_slow - c_prev);
+    ped_ff = -CLAW_KPED_FF * (ax[AXIS_COLL] - CLAW_COLL_MID);
+    if (in->heave_mode == HV_NR_GOV) {
+        ped_ff = 0.0f; /* autorotation: the collective brings no engine torque to balance */
+    }
 
     if (in->law == LAW_DIRECT) {
         s->ip = 0.0f;
         s->ir = 0.0f;
         s->iy = 0.0f;
-        ax[AXIS_LON] = A_KDIR * in->stick_lon;
-        ax[AXIS_LAT] = A_KDIR * in->stick_lat;
-        ax[AXIS_PED] = (A_KDIR * in->pedal) + ped_ff;
+        ax[AXIS_LON] = CLAW_KDIR * in->stick_lon;
+        ax[AXIS_LAT] = CLAW_KDIR * in->stick_lat;
+        ax[AXIS_PED] = (CLAW_KDIR * in->pedal) + ped_ff;
         if (in->rates_ok) {
-            ax[AXIS_LON] += A_KQD * in->q;
-            ax[AXIS_LAT] -= A_KPD * in->p;
-            ax[AXIS_PED] -= A_KRD * in->r;
+            ax[AXIS_LON] += CLAW_KQD * in->q;
+            ax[AXIS_LAT] -= CLAW_KPD * in->p;
+            ax[AXIS_PED] -= CLAW_KRD * in->r;
         }
     } else if (in->on_ground && (in->law == LAW_NORMAL)) {
         s->ip = 0.0f;
         s->ir = 0.0f;
         s->iy = 0.0f;
-        ax[AXIS_LON] = 0.3f * in->stick_lon;
-        ax[AXIS_LAT] = 0.3f * in->stick_lat;
-        ax[AXIS_PED] = ped_ff + (A_KDIR * in->pedal);
+        ax[AXIS_LON] = CLAW_GROUND_STICK * in->stick_lon;
+        ax[AXIS_LAT] = CLAW_GROUND_STICK * in->stick_lat;
+        ax[AXIS_PED] = ped_ff + (CLAW_KDIR * in->pedal);
     } else {
+        /* direct law + trim + bounded augmentation (control-law-design.md 3.10) */
+        azos_f32 d_lon = (CLAW_KDIR * in->stick_lon) + (CLAW_KQD * in->q);
+        azos_f32 d_lat = (CLAW_KDIR * in->stick_lat) - (CLAW_KPD * in->p);
+        azos_f32 d_ped = (CLAW_KDIR * in->pedal) + ped_ff - (CLAW_KRD * in->r);
+        azos_f32 loop_lon;
+        azos_f32 loop_lat;
         if (in->law == LAW_DEGRADED) {
             e = in->q_cmd - in->q;
-            s->ip = fcs_clamp(s->ip + (A_KIQR * e * FCS_DT), -A_INT_ATT, A_INT_ATT);
-            ax[AXIS_LON] = -((A_KQR * e) + s->ip);
+            s->ip = trim_a(s->ip, CLAW_KIQR * e * FCS_DT, (CLAW_TRIM_RATE * FCS_DT) + c_step, CLAW_INT_ATT);
+            loop_lon = -(CLAW_KQR * e);
             e = in->p_cmd - in->p;
-            s->ir = fcs_clamp(s->ir + (A_KIPR * e * FCS_DT), -A_INT_ATT, A_INT_ATT);
-            ax[AXIS_LAT] = (A_KPR * e) + s->ir;
+            s->ir = trim_a(s->ir, CLAW_KIPR * e * FCS_DT, (CLAW_TRIM_RATE * FCS_DT) + c_step, CLAW_INT_ATT);
+            loop_lat = CLAW_KPR * e;
         } else {
             e = in->theta_cmd - in->theta;
-            s->ip = fcs_clamp(s->ip + (A_KITH * e * FCS_DT), -A_INT_ATT, A_INT_ATT);
-            ax[AXIS_LON] = -((A_KTH * e) + s->ip - (A_KQ * in->q));
+            s->ip = trim_a(s->ip, CLAW_KITH * e * FCS_DT, (CLAW_TRIM_RATE * FCS_DT) + c_step, CLAW_INT_ATT);
+            loop_lon = -((CLAW_KTH * e) - (CLAW_KQ * in->q));
             e = in->phi_cmd - in->phi;
-            s->ir = fcs_clamp(s->ir + (A_KIPH * e * FCS_DT), -A_INT_ATT, A_INT_ATT);
-            ax[AXIS_LAT] = (A_KPH * e) + s->ir - (A_KP * in->p);
+            s->ir = trim_a(s->ir, CLAW_KIPH * e * FCS_DT, (CLAW_TRIM_RATE * FCS_DT) + c_step, CLAW_INT_ATT);
+            loop_lat = (CLAW_KPH * e) - (CLAW_KP * in->p);
         }
+        ax[AXIS_LON] = (d_lon - s->ip) + aug_a(loop_lon - d_lon, CLAW_AUG_LON + c_wide, CLAW_KDIR * in->stick_lon,
+                                               CLAW_AUG_WQ * in->q);
+        ax[AXIS_LAT] = (d_lat + s->ir) + aug_a(loop_lat - d_lat, CLAW_AUG_LAT + c_wide, CLAW_KDIR * in->stick_lat,
+                                               -CLAW_AUG_WP * in->p);
         e = in->r_cmd - in->r;
-        s->iy = fcs_clamp(s->iy + (A_KIR * e * FCS_DT), -A_INT_YAW, A_INT_YAW);
-        ax[AXIS_PED] = ped_ff + (A_KR * e) + s->iy;
+        s->iy = trim_a(s->iy, CLAW_KIR * e * FCS_DT, CLAW_TRIM_RATE_YAW * FCS_DT, CLAW_INT_YAW);
+        ax[AXIS_PED] = (d_ped + s->iy) + aug_a((ped_ff + (CLAW_KR * e)) - d_ped, CLAW_AUG_PED,
+                                               CLAW_KDIR * in->pedal, -CLAW_AUG_WR * in->r);
     }
 
-    if (s->started && ((in->law != s->prev_law) || (in->on_ground != s->prev_ground))) {
-        for (i = 0u; i < 4u; i++) {
+    if (in->yaw_off) {
+        /* tail rotor drive failed: no yaw loop to wind up, the tail servo at mid-travel */
+        s->iy = 0.0f;
+        ax[AXIS_PED] = 0.0f;
+    }
+    if (s->started && ((in->law != s->prev_law) || (in->on_ground != s->prev_ground) ||
+                       (in->yaw_off != s->prev_yaw_off))) {
+        for (i = 0u; i < AXIS_COUNT; i++) {
             s->fade[i] = (s->prev_axis[i] + s->fade[i]) - ax[i];
         }
     }
-    for (i = 0u; i < 4u; i++) {
+    for (i = 0u; i < AXIS_COUNT; i++) {
         s->fade[i] *= A_FADE;
         s->prev_axis[i] = ax[i];
         ax[i] += s->fade[i];
     }
+    /* the band of the lane monitor (control-law-design.md 3.10) */
+    env = ((in->law == LAW_NORMAL) || (in->law == LAW_DEGRADED)) && !in->on_ground;
+    if (!env) {
+        s->env_arm = ENV_ARM_FRAMES;
+    } else if (s->env_arm > 0u) {
+        s->env_arm--;
+    } else {
+        /* binding */
+    }
+    ax[AXIS_LON] = env_a(&s->env_f[AXIS_LON], ax[AXIS_LON], CLAW_KQD * in->q, CLAW_KDIR * in->stick_lon,
+                         CLAW_AUG_WQ * in->q, c_wide, (CLAW_ENV_RATE * FCS_DT) + c_step, env && (s->env_arm == 0u));
+    ax[AXIS_LAT] = env_a(&s->env_f[AXIS_LAT], ax[AXIS_LAT], -CLAW_KPD * in->p, CLAW_KDIR * in->stick_lat,
+                         -CLAW_AUG_WP * in->p, c_wide, (CLAW_ENV_RATE * FCS_DT) + c_step, env && (s->env_arm == 0u));
+    s->prev_axis[AXIS_LON] = ax[AXIS_LON] - s->fade[AXIS_LON];
+    s->prev_axis[AXIS_LAT] = ax[AXIS_LAT] - s->fade[AXIS_LAT];
     s->prev_law = in->law;
     s->prev_ground = in->on_ground;
+    s->prev_yaw_off = in->yaw_off;
     s->started = true;
 
     ax[AXIS_COLL] = fcs_clamp(ax[AXIS_COLL], 0.0f, 1.0f);
     ax[AXIS_LON] = fcs_clamp(ax[AXIS_LON], -1.0f, 1.0f);
     ax[AXIS_LAT] = fcs_clamp(ax[AXIS_LAT], -1.0f, 1.0f);
     ax[AXIS_PED] = fcs_clamp(ax[AXIS_PED], -1.0f, 1.0f);
-    for (i = 0u; i < 4u; i++) {
+    for (i = 0u; i < AXIS_COUNT; i++) {
         out->axis[i] = ax[i];
     }
     {
-        float z0 = 0.6f * ((2.0f * ax[AXIS_COLL]) - 1.0f);
-        out->servo[HAL_ACT_FWD] = fcs_clamp(z0 - (0.4f * ax[AXIS_LON]), -1.0f, 1.0f);
-        out->servo[HAL_ACT_LEFT] = fcs_clamp(z0 + (0.4f * ax[AXIS_LAT]), -1.0f, 1.0f);
-        out->servo[HAL_ACT_RIGHT] = fcs_clamp(z0 - (0.4f * ax[AXIS_LAT]), -1.0f, 1.0f);
+        azos_f32 z0 = CLAW_MIX_COLL * ((CLAW_COLL_SCALE * ax[AXIS_COLL]) - 1.0f);
+        out->servo[HAL_ACT_FWD] = fcs_clamp(z0 - (CLAW_MIX_CYC * ax[AXIS_LON]), -1.0f, 1.0f);
+        out->servo[HAL_ACT_LEFT] = fcs_clamp(z0 + (CLAW_MIX_CYC * ax[AXIS_LAT]), -1.0f, 1.0f);
+        out->servo[HAL_ACT_RIGHT] = fcs_clamp(z0 - (CLAW_MIX_CYC * ax[AXIS_LAT]), -1.0f, 1.0f);
         out->servo[HAL_ACT_TAIL] = ax[AXIS_PED];
     }
     if (in->rig_active) {

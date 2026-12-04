@@ -1,0 +1,6 @@
+name Ready for take-off
+category Normal
+order 20
+desc On the pad with both engines in FLY and the rotor at 100 %. Raise the collective to lift off,
+desc or press AUTO T/O on the AUTOPILOT tab.
+start ground_run hdg=0

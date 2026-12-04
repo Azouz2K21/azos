@@ -2,7 +2,7 @@
 
 | Document | Revision | Status |
 |---|---|---|
-| AZOS-SVP | Draft A | Demonstration project. Not reviewed by a certification authority. Coverage and independence objectives planned, not achieved. |
+| AZOS-SVP | Draft B (`develop`, 2026-12-01) | Demonstration project. Not reviewed by a certification authority. Coverage and independence objectives planned, not achieved. |
 
 ## 1 Scope and approach
 
@@ -19,12 +19,15 @@ exercised, and any gap is resolved by adding a requirement, adding a test, or re
 | LLR review | `@llr` blocks, SDD-LLR.md | checklist: complete with respect to the parent HLRs, verifiable, conforms to SDS-standards, no unintended function | review record |
 | Code review | `*.c`, `*.h` | checklist: implements its LLRs and nothing else, conforms to SCS.md, no dead code | review record |
 | Trace analysis | all trace tags | `python3 tools/trace.py --check`, then a manual review of the matrix | console log, trace-matrix.md |
+| Parameter and fault catalogue check | `params/*.ini`, `faults/*.ini` and the files generated from them | `make params-check`: generated files in step, values in range, names and codes unique, fault codes used in code present in the catalogue; the unit test `tests/unit/test_params.c` compares every compiled value and code with the database; review of each entry's unit, range and source (status `reviewed`) | console log, test log, review record |
 | Unit and software integration tests | kernel, HAL, FCS functions | requirements-based test cases in `tests/unit/` | test log |
 | Closed-loop scenario tests | the complete lane software | test cases in `tests/scenarios/` that fly the three-lane software against the aircraft and engine model in `sim/` | test log |
 | Back-to-back tests | the three control laws | same inputs to implementations A, B and C, outputs compared (`tests/unit/test_fcs.c`) | test log |
+| Simulator model tests | the models of `sim/` (verification environment) | unit and scenario cases without a requirement tag that check the models of the sensors, actuators and MCE, drive train, terrain, CIGI link and game controller against their references (SVCP.md section 1) | test log |
+| Code standard check | airborne code and simulator | `make rules` (`tools/check_rules.py`): rules TYPES, MAGIC and FAULT of SCS.md, with reviewed waivers | console log |
 | Structural coverage analysis | airborne code | `make coverage` (gcov), report with gcovr | coverage report and analysis of gaps |
 | Data and control coupling analysis | interfaces between components and partitions | review of the port table, HAL operations and call structure against the tests | analysis record |
-| Timing and resource analysis | processes and partitions | budgets from `fcs_lane.c`, AZOS execution statistics (HLR-AZOS-017) on target hardware | analysis record |
+| Timing and resource analysis | processes and partitions | budgets of `fcs_lane.c` (`LNP_BUDGET_*_US` of `params/fcs_lane.ini`, `FMS_BUDGET_US`), AZOS execution statistics (HLR-AZOS-017) on target hardware | analysis record |
 
 `tests/scenarios/` and `sim/` are built and run by `make test`. The simulator is a
 verification tool: it is not qualified, so a scenario result is evidence about the software
@@ -53,7 +56,8 @@ Unit tests use the small framework in `tests/ut.h` and `tests/ut.c`. Each case p
 `FAIL` with the failing check, and the test executable exits with the number of failed cases,
 so a failure stops `make test` and CI.
 
-Scenario tests run the three lanes in one process against the simulator, inject failures
+Scenario tests run the three lanes in one process against the simulator (one process per case
+when `make test` runs them in parallel with `tools/run_scenarios.py`), inject failures
 (sensor, lane, CCDL, engine, hydraulic) and check the closed-loop response against the HLRs
 (for example: a single lane failure causes no transient beyond a stated limit; an engine
 failure in the hover leads to OEI and the ENG FAIL warning).
@@ -70,8 +74,10 @@ failure in the hover leads to OEI and the ENG FAIL warning).
 Coverage is measured with the requirements-based tests only. `make coverage` rebuilds with
 `-O0 --coverage` and runs the tests; the gcovr report is written under `coverage/` (not under
 version control). gcov branch coverage is not the same as decision coverage and gives no MC/DC;
-the difference has to be closed by analysis. **No coverage has been measured for the current
-baseline and no coverage credit is claimed.**
+the difference has to be closed by analysis. Coverage has been measured for release 1.1.0 and
+for `develop` on 2026-12-01 ([SVCP.md](SVCP.md) section 4) with the scenario tests included,
+which exercise code beyond the requirements they name; **the gaps have not been analysed and no
+coverage credit is claimed.**
 
 ## 5 Independence
 
@@ -83,15 +89,19 @@ review record would name the reviewer.
 
 ## 6 Tools used in verification
 
-`tools/trace.py`, gcov and gcovr are verification tools. None is qualified (see PSAC.md
-section 7). The trace tool's results are therefore checked by a manual review of the trace
+`tools/trace.py`, `tools/check_rules.py`, `tools/run_scenarios.py`, the simulator, gcov and
+gcovr are verification tools. None is qualified (see PSAC.md section 7). The trace tool's results are therefore checked by a manual review of the trace
 matrix, and no coverage credit is taken.
 
 ## 7 Regression and re-verification
 
-CI (`.github/workflows/ci.yml`) builds everything and runs `make test` on Ubuntu and Windows on
-every push to `main` or `develop` and on every pull request. The trace check is run with
-`make trace` before a merge (it is not yet part of CI). After a change, the affected
+CI (`.github/workflows/ci.yml`) builds everything, then checks the parameter and fault catalogue
+databases and runs the unit tests, the scenario cases, the trace check, the coding-rule ratchet
+and the glossary check side by side (`tools/ci_tests.sh`: the same commands as `make
+params-check`, `make test`, `make trace` and `make rules`, each run to its end) on
+Windows (gcc 11.2) and on a clean export under Ubuntu (WSL, gcc 13.3) on every push to `main` or
+`develop` and on every pull request from the repository, using the self-hosted runner on the
+developer's PC. After a change, the affected
 requirements, design and code are reviewed again, and all tests are rerun.
 
 ## 8 Procedures and records

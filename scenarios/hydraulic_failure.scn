@@ -1,0 +1,7 @@
+name Hydraulic system 1 failure in a hover
+category Emergencies
+order 50
+desc Hovering at 30 m. Hydraulic system 1 fails after 5 s: the servos run on system 2 at reduced
+desc rate. Fly gently and land.
+start air height=30
+at 5 fault hyd 1 fail

@@ -6,10 +6,13 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "fcs_ccdl.h"
+#include "fcs_claw_params.h"
 #include "fcs_internal.h"
+#include "fcs_util.h"
 
 /**
- * @brief Control-law process (100 Hz).
+ * @brief Control-law process (160 Hz, every minor frame).
  *
  * @llr LLR-FCS-CTL-001 The control-law process shall fill the control-law input from the
  *      guidance commands, the navigation solution, the voted inceptors, the weight on wheels
@@ -17,8 +20,25 @@
  * @llr LLR-FCS-CTL-002 The process shall broadcast on CCDL channel 1 a command message with
  *      the counter, lane, state, engagement, vote-out ballot, phase, law, autopilot modes,
  *      the servo commands and integrators of the control law, the guidance states listed by
- *      GEQ_*, and a CRC-32 of the preceding bytes.
- * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041
+ *      GEQ_*, this lane's tactile cue (LLR-FCS-CUE-022), and a CRC-32 of the preceding bytes.
+ * @llr LLR-FCS-CTL-601 The command message shall carry this lane's MCE channel records
+ *      (fcs_act_pack_ccdl).
+ * @llr LLR-FCS-CTL-602 The command message shall carry this lane's flight-management state for
+ *      equalisation: the upload number and CRC of the loaded route (0 for none), the active
+ *      path point and the mission phase, the upload number, CRC and check of this lane's latest
+ *      obstacle list and the CRC of the path flown (0 for none); it shall be serialised with
+ *      fcs_ccdl_cmd_encode and sent on CCDL channel 1.
+ * @llr LLR-FCS-CTL-241 While the aircraft slides on its skids after an automatic autorotative
+ *      landing (LLR-FCS-GUI-238), the control-law input shall not report the aircraft on the
+ *      ground, so that the attitude loops hold it level.
+ * @llr LLR-FCS-CTL-240 The control-law input shall carry the tail rotor drive failure (yaw loop
+ *      off), and the command message this lane's tail rotor drive flags (TLB_*).
+ * @llr LLR-FCS-CTL-334 In NORMAL law in flight the process shall move its pitch and roll
+ *      references toward the guidance's theta_cmd and phi_cmd by at most CLAW_THETA_REF_RATE and
+ *      CLAW_PHI_REF_RATE times the frame period and give them to the law as its attitude
+ *      commands; otherwise it shall set the references to the guidance's commands.
+ * @trace HLR-FCS-014, HLR-FCS-017, HLR-FCS-041, HLR-FCS-173, HLR-FCS-195, HLR-FCS-210, HLR-FCS-212,
+ *        HLR-FCS-141, HLR-FCS-231, HLR-FCS-233, HLR-FCS-334
  */
 void fcs_proc_claw(void *arg)
 {
@@ -26,11 +46,12 @@ void fcs_proc_claw(void *arg)
     fcs_p0_t *p0 = &l->p0;
     fcs_claw_in_t *in = &p0->claw_in;
     ccdl_cmd_msg_t *m = &p0->own_cmd;
-    uint8_t i;
+    azos_u8 wire[FCS_CCDL_CMD_BYTES];
+    azos_u8 i;
 
     in->law = p0->guid.law;
     in->heave_mode = p0->guid.heave_mode;
-    in->on_ground = p0->v.wow;
+    in->on_ground = p0->v.wow && !p0->arl.slide;
     in->rates_ok = p0->nav.rate_ok;
     in->rig_active = p0->health.rig_active;
     in->theta = p0->nav.theta;
@@ -40,8 +61,18 @@ void fcs_proc_claw(void *arg)
     in->r = p0->nav.r;
     in->hdot = p0->nav.hdot;
     in->nr = p0->v.nr;
-    in->theta_cmd = p0->guid.theta_cmd;
-    in->phi_cmd = p0->guid.phi_cmd;
+    if ((in->law == LAW_NORMAL) && !in->on_ground) {
+        /* in flight the attitude references move at a limited rate (HLR-FCS-334) */
+        p0->theta_ref += fcs_clamp(p0->guid.theta_cmd - p0->theta_ref, -CLAW_THETA_REF_RATE * FCS_DT,
+                                   CLAW_THETA_REF_RATE * FCS_DT);
+        p0->phi_ref += fcs_clamp(p0->guid.phi_cmd - p0->phi_ref, -CLAW_PHI_REF_RATE * FCS_DT,
+                                 CLAW_PHI_REF_RATE * FCS_DT);
+    } else {
+        p0->theta_ref = p0->guid.theta_cmd;
+        p0->phi_ref = p0->guid.phi_cmd;
+    }
+    in->theta_cmd = p0->theta_ref;
+    in->phi_cmd = p0->phi_ref;
     in->p_cmd = p0->guid.p_cmd;
     in->q_cmd = p0->guid.q_cmd;
     in->r_cmd = p0->guid.r_cmd;
@@ -52,6 +83,7 @@ void fcs_proc_claw(void *arg)
     in->lever = p0->v.inc.coll;
     in->coll_max = p0->guid.coll_max;
     in->coll_bias = p0->guid.coll_bias;
+    in->yaw_off = p0->tail.fail;
     for (i = 0u; i < HAL_ACTS; i++) {
         in->rig[i] = p0->health.rig[i];
     }
@@ -60,27 +92,40 @@ void fcs_proc_claw(void *arg)
     (void)memset(m, 0, sizeof(*m));
     m->seq = p0->seq;
     m->lane = l->lane;
-    m->state = (uint8_t)p0->state;
+    m->state = (azos_u8)p0->state;
     m->engaged = p0->engaged ? 1u : 0u;
     m->vote_out = p0->vote_out;
-    m->phase = (uint8_t)p0->phase;
-    m->law = (uint8_t)p0->guid.law;
+    m->phase = (azos_u8)p0->phase;
+    m->law = (azos_u8)p0->guid.law;
     m->ap = p0->ap;
     for (i = 0u; i < HAL_ACTS; i++) {
         m->servo[i] = p0->claw_out.servo[i];
     }
-    for (i = 0u; i < 4u; i++) {
+    for (i = 0u; i < INT_COUNT; i++) {
         m->integ[i] = p0->claw_out.integ[i];
     }
     m->guid[GEQ_VX_INT] = p0->vx_int;
     m->guid[GEQ_VY_INT] = p0->vy_int;
     m->guid[GEQ_VX_CMD] = p0->guid.vx_cmd;
     m->guid[GEQ_VY_CMD] = p0->guid.vy_cmd;
-    m->guid[GEQ_POS_N] = p0->pos_ref_n;
-    m->guid[GEQ_POS_E] = p0->pos_ref_e;
+    m->pos_ref = p0->pos_ref;
     m->guid[GEQ_ALT_REF] = p0->alt_ref;
     m->guid[GEQ_PSI_REF] = p0->psi_ref;
     m->guid[GEQ_SPD_REF] = p0->spd_ref;
-    m->crc = azos_crc32(0u, m, offsetof(ccdl_cmd_msg_t, crc));
-    (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, m, (uint16_t)sizeof(*m));
+    m->guid[GEQ_RA_GROUND] = p0->navf.ra_ground;
+    m->guid[GEQ_BARO_BIAS] = p0->navf.baro_bias;
+    m->guid[GEQ_WIND_N] = p0->navf.wind_n;
+    m->guid[GEQ_WIND_E] = p0->navf.wind_e;
+    fcs_cue_pack(p0, m);
+    fcs_act_pack_ccdl(&p0->act, l->lane, m->act);
+    m->fms_route_id = p0->fms.loaded ? p0->fms.route.id : 0u;
+    m->fms_route_crc = p0->fms.loaded ? p0->fms.route.crc : 0u;
+    m->fms_leg = p0->fms.to;
+    m->fms_phase = p0->fms.phase;
+    m->fms_obst_id = p0->fms.ob_id;
+    m->fms_obst_crc = p0->fms.ob_crc;
+    m->fms_obst_stat = p0->fms.ob_stat;
+    m->fms_path_crc = (p0->fms.np > 0u) ? p0->fms.path_crc : 0u;
+    m->tail = p0->tail.flags;
+    (void)l->hal->ops->ccdl_send(l->hal->ctx, CCDL_CH_COMMANDS, wire, fcs_ccdl_cmd_encode(m, wire));
 }

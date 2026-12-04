@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AZOS Ground Station</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<script>
+/* ?layout=telemetry is the telemetry window (telemetry.html): the same layout without 3D view. */
+if (new URLSearchParams(location.search).get('layout') === 'telemetry') {
+  location.replace('telemetry.html' + location.search.replace(/([?&])layout=telemetry(&|$)/, '$1').replace(/[?&]$/, ''));
+}
+</script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="overlay.css">
+<link rel="stylesheet" href="camera.css">
 <script>
 /* Catch script errors (including module load failures) and show them on the page. */
 (function () {
@@ -46,6 +55,7 @@
     <div class="tb-item" title="Active pilot input source"><span class="lbl">INPUT</span><span id="tb-input" class="mono">KBD</span></div>
     <div class="tb-item grow" title="Last command sent"><span class="lbl">TX</span><span id="tb-tx" class="mono tx"></span></div>
     <div class="tb-item">
+      <button id="tb-camera" class="btn sm" title="Forward camera: the live picture of the aircraft's left camera">CAMERA</button>
       <button id="tb-pause" class="btn sm" title="Pause / resume the simulation">PAUSE</button>
     </div>
   </header>
@@ -53,7 +63,12 @@
   <section id="view3d">
     <div id="gl-host"></div>
     <div id="hud3d" class="hud"></div>
-    <button id="cam-btn" class="btn sm" title="Cycle camera (V). Drag to orbit, wheel to zoom.">CAM: CHASE</button>
+    <div id="view-tools">
+      <button id="snd-btn" class="btn sm" title="Sound on/off (sound starts with the first click or key press on the page)">SND: CLICK</button>
+      <input id="snd-vol" type="range" min="0" max="1" step="0.05" title="Volume">
+      <select id="gfx-q" title="Graphics quality (antialiasing and paint changes apply after a reload)"></select>
+      <button id="cam-btn" class="btn sm" title="Cycle camera (V): chase, cockpit, orbit, tower. Drag to orbit (to look around in the cockpit), wheel to zoom.">CAM: CHASE</button>
+    </div>
     <canvas id="input-ind" title="Pilot inceptors: filled = sent by this page, hollow = received by the FCS"></canvas>
     <div id="crash-banner" hidden>
       <div class="crash-title">CRASHED</div>

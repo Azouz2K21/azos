@@ -1,0 +1,9 @@
+name Dual engine failure: autorotation
+category Emergencies
+order 30
+desc 500 m, 40 m/s. Both engines flame out after 8 s. The flight control system keeps the rotor
+desc speed with the collective; keep about 35 m/s, and near the ground the FCS flares and cushions
+desc the landing.
+start air height=500 speed=40 hdg=0
+at 8 fault eng 1 flameout
+at 8 fault eng 2 flameout

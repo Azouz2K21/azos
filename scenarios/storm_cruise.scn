@@ -1,0 +1,9 @@
+name Cruise in a storm
+category Weather
+order 50
+desc 400 m at 55 m/s into a storm: 16 m/s on the ground, nearly 28 m/s at your height, gusts of
+desc 10 m/s, turbulence, rain and cloud at 400 m. Slow down and the ground speed falls quickly.
+env preset storm
+start air height=400 speed=55 hdg=230
+btn ap_alt
+btn ap_hdg

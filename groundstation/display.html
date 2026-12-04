@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AZOS display</title>
+<!-- keep this title: the image generator shows a page only when it has it (docs/icd/cigi-ig.md) -->
+<link rel="icon" href="data:,">
+<!--
+  One live cockpit display, full window, for external renderers (the image generator's web-browser
+  widget): display.html?d=pfd|nd|eng|cas[&w=<px>&h=<px>][&ws=<host:port>]
+  See docs/icd/ground-station-protocol.md, "Display page".
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #f1f5f7; }
+  #display { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; object-fit: contain; background: #000; }
+  #msg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 90vw; padding: 1.5vh 2.5vw;
+    font: bold 4vh Consolas, "Courier New", monospace; text-align: center; background: #000; z-index: 1; }
+  #msg.link { color: #ffb526; border: 0.4vh solid #ffb526; }
+  #msg.error { color: #ff4040; border: 0.4vh solid #ff4040; font-size: 2.6vh; }
+</style>
+<script>
+/* Script errors (including a module that fails to load) show on the page, not only in the console. */
+window.addEventListener('error', function (e) {
+  var m = document.getElementById('msg');
+  if (!m) return;
+  var where = e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '';
+  m.textContent = 'DISPLAY ERROR: ' + (e.message || e) + where;
+  m.className = 'error';
+  m.hidden = false;
+});
+window.addEventListener('unhandledrejection', function (e) {
+  var m = document.getElementById('msg');
+  if (!m) return;
+  m.textContent = 'DISPLAY ERROR: ' + (e.reason && e.reason.message ? e.reason.message : e.reason);
+  m.className = 'error';
+  m.hidden = false;
+});
+</script>
+</head>
+<body>
+<div id="msg" hidden></div>
+<script type="module" src="js/display_page.js"></script>
+</body>
+</html>

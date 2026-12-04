@@ -123,8 +123,9 @@ def source_files(dirs, exts):
 
 
 def id_key(ident):
-    """Sort key: text parts compared as text, number parts as numbers."""
-    return [int(p) if p.isdigit() else p for p in ident.split("-")]
+    """Sort key: text parts compared as text, number parts as numbers (a number before a text
+    when IDs of different shapes meet, e.g. LLR-PRM-KERNEL-001 and LLR-PRM-KERNEL-FAULTS-001)."""
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in ident.split("-")]
 
 
 def slug(heading):
@@ -333,6 +334,10 @@ def parse_tests(findings):
         while i < len(lines):
             m = VERIFIES_RE.match(lines[i])
             if not m:
+                if re.search(r"(?<!`)@verifies\b", lines[i]):  # `@verifies` in backticks is prose
+                    # not at the start of a comment line ("/*", "*" or "//"): the tag would be lost
+                    findings.warn("%s:%d" % (rel(path), i + 1),
+                                  "@verifies not at the start of a comment line: not read")
                 i += 1
                 continue
             start = i

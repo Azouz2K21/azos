@@ -1,24 +1,54 @@
 // AZOS ground station entry point: builds every view, wires the top bar and runs the display loop.
+//
+// ?view=off: no 3D view (the AZOS app's mission and scenario windows, docs/icd/ground-station-
+// protocol.md "AZOS app"): the panels and the flight data only; the page sends no pilot input and
+// is named after its tab (the app finds its window by that title).
 
 import { Store } from './store.js';
 import { Net } from './net.js';
-import { Scene3D } from './scene3d.js';
 import { PFD, FMA } from './pfd.js';
 import { EngineDisplay, CasList } from './engines.js';
 import { Input } from './input.js';
 import { Panels } from './panels.js';
+import { followApp } from './app_window.js';
+import { OverlayLayer } from './overlay_layer.js';
+import { installHelpKey } from './guide.js';
+import { CameraWindow } from './camera_view.js';
 import { $, fmtTime, isTyping, reportError, setText, setClass } from './util.js';
+import { CAMERA } from './visual_config.js';
+
+const params = new URLSearchParams(location.search);
+const viewOff = params.get('view') === 'off';
+const VIEW_OFF_TITLES = { mis: 'AZOS Mission & Obstacles', scn: 'AZOS Scenarios' };
 
 const store = new Store();
 const net = new Net(store);
 
-const scene = new Scene3D($('#view3d'), store);
+let scene = null;
+if (viewOff) {
+  document.body.classList.add('view-off');
+  document.title = VIEW_OFF_TITLES[params.get('tab')] || document.title;
+  $('#view3d').hidden = true;
+} else {
+  const { Scene3D } = await import('./scene3d.js'); // three.js and the world: only with the 3D view
+  scene = new Scene3D($('#view3d'), store);
+}
 const fma = new FMA($('#fma'), store);
 const pfd = new PFD($('#pfd'), store);
 const engines = new EngineDisplay($('#eng'), store);
 const cas = new CasList($('#cas'), store, net);
-const input = new Input(net, store, $('#input-ind'));
+const input = new Input(net, store, $('#input-ind'), { fly: !viewOff });
 const panels = new Panels($('#tabs'), $('#tab-body'), store, net, input);
+followApp(store);
+
+// pilot guidance: the state notes over the 3D view (what a press did: "ENGINES: FLY", "HOVER not
+// available: on the ground") and the controls and help card over the page (F1 or ?, or "ui help
+// on" from any window). The advice of the alerts is on the CAS panel.
+const notes = viewOff ? null : new OverlayLayer($('#view3d'), store, { advice: false, notes: true, help: false });
+const help = new OverlayLayer(document.body, store, { advice: false, notes: false, help: true });
+help.root.classList.add('ov-fixed');
+help.onHelpClick = () => net.send('ui help off');
+installHelpKey(net, store, (what) => help.toggleLocalHelp(what));
 
 // ---------------------------------------------------------------- top bar
 const tb = {
@@ -44,16 +74,31 @@ net.on('tx', ({ cmd, ok }) => {
 
 const banner = $('#crash-banner');
 const crashReason = $('#crash-reason');
+const crashTitle = $('#crash-banner .crash-title');
 store.on('status', (s) => {
   setText(tb.run, s.paused ? 'PAUSED' : `${Number(s.speed) || 1}×`);
   setClass(tb.run, 'mono' + (s.paused ? ' paused' : ''));
   setText(tb.pause, s.paused ? 'RESUME' : 'PAUSE');
   banner.hidden = !s.crashed;
-  if (s.crashed) setText(crashReason, s.crash_reason || 'no reason given');
+  if (s.crashed) {
+    // an obstacle hit (status.obstacles.collided) is named as such
+    const hit = !!(s.obstacles && s.obstacles.collided);
+    setText(crashTitle, hit ? 'COLLISION' : 'CRASHED');
+    banner.classList.toggle('collision', hit);
+    setText(crashReason, s.crash_reason || 'no reason given');
+  }
 });
 store.on('schema', () => {
   banner.hidden = true;
 });
+// forward camera: a floating window with the left camera's live picture (?camera=1 opens it)
+const camwin = new CameraWindow(net, store);
+const tbCamera = $('#tb-camera');
+tbCamera.addEventListener('click', () => {
+  setClass(tbCamera, 'btn sm' + (camwin.toggle() ? ' on' : ''));
+  tbCamera.blur();
+});
+if (params.get('camera') === '1') tbCamera.click();
 tb.pause.addEventListener('click', () => {
   const paused = store.status && store.status.paused;
   net.send(paused ? 'sim resume' : 'sim pause');
@@ -64,18 +109,48 @@ banner.addEventListener('click', (e) => {
   if (b) panels.resetSim(b.dataset.reset);
 });
 
-// camera
-$('#cam-btn').addEventListener('click', (e) => {
-  scene.cycleCamera();
-  e.currentTarget.blur();
-});
+// camera (V, the camera button, or R1 on a gamepad)
+// glance at the panel in the cockpit view (P: tap to toggle, or hold; D-pad left on a gamepad), here
+// and in the image generator's cockpit view ("ig glance": each one turns its view; a press held
+// GLANCE.HOLD_S or longer that turned it to the panel turns it back on release, as here)
+const igGlance = { at: null, on: false };
+const igCockpit = () => {
+  const ig = (store.status && store.status.ig) || {};
+  return !!ig.connected && ig.ig_view === 'cockpit';
+};
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyV' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.cycleCamera();
+  if (e.code === 'KeyP' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (scene) scene.glanceKey(true);
+    if (!igCockpit()) return;
+    net.send('ig glance');
+    igGlance.on = !igGlance.on;
+    igGlance.at = performance.now();
+  }
 });
-const camParam = new URLSearchParams(location.search).get('cam');
-if (camParam) {
-  const i = ['chase', 'cockpit', 'orbit'].indexOf(camParam.toLowerCase());
-  if (i >= 0) scene.setMode(i);
+window.addEventListener('keyup', (e) => {
+  if (e.code !== 'KeyP') return;
+  if (scene) scene.glanceKey(false);
+  if (igGlance.at !== null && igGlance.on && igCockpit() && performance.now() - igGlance.at >= CAMERA.COCKPIT.GLANCE.HOLD_S * 1000) {
+    net.send('ig glance');
+    igGlance.on = false;
+  }
+  igGlance.at = null;
+});
+if (scene) {
+  input.onCamera = () => scene.cycleCamera();
+  $('#cam-btn').addEventListener('click', (e) => {
+    scene.cycleCamera();
+    e.currentTarget.blur();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyV' && !e.repeat && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) scene.cycleCamera();
+  });
+  input.onGlance = () => scene.toggleGlance();
+  const camParam = params.get('cam');
+  if (camParam) {
+    const i = ['chase', 'cockpit', 'orbit', 'tower'].indexOf(camParam.toLowerCase());
+    if (i >= 0) scene.setMode(i);
+  }
 }
 
 $('#err-toast').addEventListener('click', (e) => {
@@ -100,10 +175,10 @@ function step(name, fn) {
 function loop(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
-  step('3D view', () => scene.update(dt, now));
+  if (scene) step('3D view', () => scene.update(dt, now));
   step('PFD', () => pfd.draw(now));
   step('engine display', () => engines.draw(now));
-  step('inceptor indicator', () => input.drawIndicator());
+  if (scene) step('inceptor indicator', () => input.drawIndicator());
   step('panels', () => panels.tick(now));
   frames++;
   if (now - statT >= 500) {
@@ -124,4 +199,4 @@ requestAnimationFrame(loop);
 net.connect();
 
 // handle for debugging from the browser console
-window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels };
+window.gs = { store, net, scene, pfd, fma, engines, cas, input, panels, buses: panels.bus, camwin, notes, help };

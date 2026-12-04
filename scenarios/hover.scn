@@ -1,0 +1,6 @@
+name Hover at 30 m
+category Normal
+order 30
+desc Hovering over the pad at 30 m. Centre stick holds the position; the stick commands a ground
+desc speed.
+start air height=30

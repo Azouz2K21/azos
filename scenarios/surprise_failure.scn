@@ -1,0 +1,7 @@
+name Surprise failure in cruise
+category Training
+order 10
+desc Cruise at 300 m. Something will fail at a random time in the next two minutes. Find it, deal
+desc with it and land.
+start air height=300 speed=50 hdg=90
+at 20..120 fault random
