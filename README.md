@@ -27,7 +27,7 @@ shows HOVER DECEL, and the charts show the altitude held while the nose comes up
 - **AZOS kernel** (`kernel/`): time-triggered and partitioned in the ARINC 653 style. A 40 Hz
   major frame of four 160 Hz minor frames, each of ten 625 µs ticks; static schedule tables;
   sampling and queuing ports; execution budgets; a health monitor; memory regions with an MPU
-  hook; a central fault log kept in NVM; and continuous built-in tests in the slack time.
+  hook; a central fault log copied to NVM; and continuous built-in tests in the slack time.
 - **Hardware abstraction layer** (`hal/`): the flight software reaches sensors, actuators,
   engines and the other lanes only through one table of functions, and through bit-exact bus
   drivers: ARINC 429, CAN with ARINC 825 identifiers, an HDLC cross-channel data link, SPI and
