@@ -79,29 +79,30 @@ shows HOVER DECEL, and the charts show the altitude held while the nose comes up
 ## Architecture
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart TB
-  GS["Ground station and AZOS app<br/>(browser)"]
-  SIM["Simulator<br/>6-DOF helicopter model, sensors, buses,<br/>electrical power, weather, fault injection"]
-  IG["Image generator<br/>(Unreal Engine 5)"]
+  GS["Ground station<br/>and AZOS app"]
+  SIM["Simulator<br/>6-DOF helicopter model,<br/>sensors, buses, power,<br/>fault injection"]
+  IG["Image generator<br/>Unreal Engine 5"]
   GS <-- "WebSocket" --> SIM
   SIM -- "CIGI 3.3" --> IG
 
   subgraph AIR["Airborne software (C99)"]
-    VIS["Vision computer<br/>stereo cameras and obstacle lidar,<br/>on the AZOS kernel"]
+    VIS["Vision computer<br/>stereo cameras, lidar"]
     MON["Lane monitors<br/>one beside each lane"]
-    FCC["Flight control computer: three lanes voting over the CCDL<br/>Lane A: floating-point control law<br/>Lane B: Q16.16 fixed-point control law<br/>Lane C: state-space control law<br/>each lane on the AZOS kernel and HAL"]
-    BCU["Backup control unit<br/>independent and dissimilar"]
-    ECU["Engine control units 1 and 2<br/>two channels each"]
+    FCC["Flight control computer<br/>three lanes, voting<br/>A: floating point<br/>B: Q16.16 fixed point<br/>C: state space"]
+    BCU["Backup control unit<br/>independent, dissimilar"]
+    ECU["Engine control units<br/>two channels each"]
   end
 
-  ACT["4 flight control actuators<br/>3 motor control channels each"]
-  ENG["2 engines<br/>hydromechanical reversion in each fuel metering unit"]
+  ACT["4 actuators<br/>3 channels each"]
+  ENG["2 engines<br/>hydromechanical<br/>reversion"]
 
-  SIM <== "avionics buses, through the HAL" ==> FCC
+  SIM <== "avionics buses" ==> FCC
   VIS -- "obstacle reports" --> FCC
-  MON -. "checks the commands, cuts off its lane" .-> FCC
+  MON -. "cuts off its lane" .-> FCC
   FCC -- "servo commands" --> ACT
-  BCU -- "when the lanes are lost" --> ACT
+  BCU -- "if the lanes are lost" --> ACT
   FCC -- "supervision" --> ECU
   ECU -- "fuel demand" --> ENG
 ```
