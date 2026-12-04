@@ -365,7 +365,7 @@ at the destination as at the departure: nothing grows with the distance flown.
   cruise's. Now the cruise's burn, kept.
 
 **At `sim speed 4` in the interactive simulator** (the user's view: `azos_sitl`, the MISSION tab
-and the steps of the README), with the ground station connected, from the take-off to the
+and the steps of [flying.md](../flying.md#missions-between-airports)), with the ground station connected, from the take-off to the
 landing: a build from before the descent speed ran at 3.8 times real time on an unloaded host
 (8418 s of flight in 37 minutes) and went around once (above). This build flew it in 8533 s of
 flight and 59 minutes (2.4 times real time: the host was also running three scenario processes

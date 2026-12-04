@@ -4,7 +4,7 @@
  *        background for the MISSION tab's BUILD TERRAIN, follows its progress and says when the
  *        grids are there (test equipment, not airborne software).
  *
- * The tool is the one a person would run (README, Real world): elevation tiles of the free AWS
+ * The tool is the one a person would run (docs/flying.md, Real world): elevation tiles of the free AWS
  * Terrain Tiles open data set, kept in the terrain folder, resampled into grid patches along the
  * route. Tiles and patches already there are reused, so a second build of the same route fetches
  * nothing, and the simulator itself never downloads anything: what it flies over is what is in

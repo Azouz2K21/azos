@@ -4,7 +4,7 @@
 // telemetry window and the launcher all draw it from here.
 //
 // The controller mapping is docs/controller.md (sim/pad_map.c, js/input.js); the keys are those of
-// the ground station (js/input.js, js/main.js) and of the image generator's window (README).
+// the ground station (js/input.js, js/main.js) and of the image generator's window (docs/flying.md).
 
 import { h, isTyping } from './util.js';
 

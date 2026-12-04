@@ -954,17 +954,17 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "FCC LANE A", /* 7, caution */
       "Flight computer lane A is out: disengaged, voted out, silent or without power.",
       { "Carry on: lanes B and C fly the aircraft.", "Press FCC RESET once (FCS tab) to try to get it back.", "If a second lane goes: land as soon as possible." }, 3u,
-      "AZOS design: LLR-FCS-CAS-003 (lane not engaged, voted out or link lost); 2-out-of-3 voting, README \"Redundancy\"; docs/design/electrical-power.md section 5.3 (a lane without power is away and rejoins by itself)",
+      "AZOS design: LLR-FCS-CAS-003 (lane not engaged, voted out or link lost); 2-out-of-3 voting, docs/architecture.md \"Redundancy\"; docs/design/electrical-power.md section 5.3 (a lane without power is away and rejoins by itself)",
       k_cause_7, 5u, k_fault_7, 3u, NULL, 0u, NULL, 0u },
     { "FCC LANE B", /* 8, caution */
       "Flight computer lane B is out: disengaged, voted out, silent or without power.",
       { "Carry on: lanes A and C fly the aircraft.", "Press FCC RESET once (FCS tab) to try to get it back.", "If a second lane goes: land as soon as possible." }, 3u,
-      "AZOS design: LLR-FCS-CAS-003 (lane not engaged, voted out or link lost); 2-out-of-3 voting, README \"Redundancy\"; docs/design/electrical-power.md section 5.3 (a lane without power is away and rejoins by itself)",
+      "AZOS design: LLR-FCS-CAS-003 (lane not engaged, voted out or link lost); 2-out-of-3 voting, docs/architecture.md \"Redundancy\"; docs/design/electrical-power.md section 5.3 (a lane without power is away and rejoins by itself)",
       k_cause_8, 5u, k_fault_8, 3u, NULL, 0u, NULL, 0u },
     { "FCC LANE C", /* 9, caution */
       "Flight computer lane C is out: disengaged, voted out, silent or without power.",
       { "Carry on: lanes A and B fly the aircraft.", "Press FCC RESET once (FCS tab) to try to get it back.", "If a second lane goes: land as soon as possible." }, 3u,
-      "AZOS design: LLR-FCS-CAS-003 (lane not engaged, voted out or link lost); 2-out-of-3 voting, README \"Redundancy\"; docs/design/electrical-power.md section 5.3 (a lane without power is away and rejoins by itself)",
+      "AZOS design: LLR-FCS-CAS-003 (lane not engaged, voted out or link lost); 2-out-of-3 voting, docs/architecture.md \"Redundancy\"; docs/design/electrical-power.md section 5.3 (a lane without power is away and rejoins by itself)",
       k_cause_9, 5u, k_fault_9, 3u, NULL, 0u, NULL, 0u },
     { "HYD 1 PRESS", /* 10, caution */
       "Hydraulic system 1 is below 100 bar: system 2 alone moves the servos, more slowly.",
@@ -1049,17 +1049,17 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "SENSOR DEGRADED", /* 26, advisory */
       "One sensor of a triplex set has failed or disagrees: the other two are in use.",
       { "Carry on: nothing changes in the handling.", "Remember: a second failure of that sensor can degrade the control law.", "Have it checked after landing (BIT tab, fault log)." }, 3u,
-      "AZOS design: LLR-FCS-CAS-003, mid-value voting with persistence monitoring (README \"Sensors and voting\")",
+      "AZOS design: LLR-FCS-CAS-003, mid-value voting with persistence monitoring (docs/architecture.md \"Sensors and voting\")",
       k_cause_26, 13u, k_fault_26, 3u, NULL, 0u, NULL, 0u },
     { "MAINT MODE", /* 27, advisory */
       "Maintenance mode is on (ground, engines off): the engines cannot be started.",
       { "Set the maintenance switch to OFF before flight (MAINT tab)." }, 1u,
-      "AZOS design: README \"Maintenance mode\"; LLR-FCS-ENG-013 (start inhibit)",
+      "AZOS design: docs/architecture.md \"Maintenance mode\"; LLR-FCS-ENG-013 (start inhibit)",
       NULL, 0u, NULL, 0u, NULL, 0u, NULL, 0u },
     { "IBIT IN PROGRESS", /* 28, advisory */
       "The initiated built-in test is running: it moves the servos and opens the engage relays.",
       { "Wait until it ends; keep off the controls.", "Read the result on the BIT tab." }, 2u,
-      "AZOS design: README \"Built-in tests\" (IBIT: pressure, servo stroke, relay, memory)",
+      "AZOS design: docs/ground-station.md \"Built-in tests\" (IBIT: pressure, servo stroke, relay, memory)",
       NULL, 0u, NULL, 0u, NULL, 0u, NULL, 0u },
     { "ENG 1 STARTING", /* 29, advisory */
       "Engine 1 is starting: starter, then ignition and fuel, under the computers' control.",
@@ -1079,7 +1079,7 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "FCC FAULT LOGGED", /* 32, advisory */
       "On the ground: the fault log of the flight computers holds faults that are still present.",
       { "Read it: MAINT tab, FAULT LOG.", "Clear it there once it is understood (CLEAR LOG)." }, 2u,
-      "AZOS design: LLR-FCS-CAS-003; README \"MAINT tab\" (status, faultlog, clearlog)",
+      "AZOS design: LLR-FCS-CAS-003; docs/flying.md \"MAINT tab\" (status, faultlog, clearlog)",
       NULL, 0u, NULL, 0u, NULL, 0u, NULL, 0u },
     { "ENG 1 RELIGHT", /* 33, advisory */
       "Engine 1 went out in flight: the computers are relighting it (up to 10 s).",
@@ -1159,7 +1159,7 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "FUEL LOW", /* 48, caution */
       "Less than 50 kg of fuel is on board, or a supply tank is nearly empty.",
       { "Read the endurance on the CAS line: minutes left at this power.", "Land as soon as possible, well inside that time." }, 2u,
-      "AZOS design: FCS_DRV_FUEL_LOW_KG, DT_LOW_LEVEL_KG; README \"Drive train and fuel\"; EHEST leaflet HE 11: land as soon as possible",
+      "AZOS design: FCS_DRV_FUEL_LOW_KG, DT_LOW_LEVEL_KG; docs/architecture.md \"Drive train and fuel\"; EHEST leaflet HE 11: land as soon as possible",
       k_cause_48, 2u, k_fault_48, 2u, k_value_48, 2u, NULL, 0u },
     { "FUEL 1 PRESS", /* 49, caution */
       "Fuel pressure at engine 1 is below 0.5 bar: the engine may flame out within seconds.",
@@ -1249,17 +1249,17 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "FMS DISAGREE", /* 66, caution */
       "The three flight computers do not agree on the mission: route, waypoint or phase.",
       { "Take over: autopilot off, fly by hand.", "Upload the route again (MISSION tab) before you engage the mission." }, 2u,
-      "AZOS design: LLR-FCS-CAS-603; README \"Avionics buses\" (the lanes share their flight-management state)",
+      "AZOS design: LLR-FCS-CAS-603; docs/architecture.md \"Avionics buses\" (the lanes share their flight-management state)",
       NULL, 0u, k_fault_66, 1u, NULL, 0u, NULL, 0u },
     { "OBSTACLE", /* 67, caution */
       "The aircraft is within 15 m of a known obstacle (beside it, or less than 10 m above its top).",
       { "Climb or turn away from it now.", "If the mission was flying, it now hovers: fly clear by hand." }, 2u,
-      "AZOS design: LLR-FCS-CAS-604, PLN_PROX_D, PLN_PROX_V; README \"How the helicopter avoids obstacles\"",
+      "AZOS design: LLR-FCS-CAS-604, PLN_PROX_D, PLN_PROX_V; docs/flying.md \"How the helicopter avoids obstacles\"",
       NULL, 0u, k_fault_67, 1u, k_value_67, 1u, NULL, 0u },
     { "FMS NO PATH", /* 68, caution */
       "The flight computers found no safe path round the obstacles for this route.",
       { "Fly by hand: the mission cannot be engaged, or has stopped in a hover.", "Move the route or the obstacles (MISSION tab) and upload again." }, 2u,
-      "AZOS design: LLR-FCS-CAS-604; README \"How the helicopter avoids obstacles\" (No path); HLR-FCS-149, HLR-FCS-344 (a go-around whose climb-out, or the rest of its racetrack, is blocked: a hover climbing to the go-around altitude)",
+      "AZOS design: LLR-FCS-CAS-604; docs/flying.md \"How the helicopter avoids obstacles\" (No path); HLR-FCS-149, HLR-FCS-344 (a go-around whose climb-out, or the rest of its racetrack, is blocked: a hover climbing to the go-around altitude)",
       NULL, 0u, k_fault_68, 4u, NULL, 0u, NULL, 0u },
     { "FCS GND SPEED", /* 69, advisory */
       "No usable airspeed: the forward-flight law is now chosen from ground speed less the last known wind.",

@@ -21,6 +21,8 @@ mkdir -p "$STAGE"
 cp build/release/azos_sitl.exe build/release/SDL3.dll "$STAGE/"
 cp -r groundstation scenarios "$STAGE/"
 cp README.md LICENSE THIRD_PARTY.md "$STAGE/"
+mkdir -p "$STAGE/docs"   # the pages the README sends a pilot to (their pictures are not in the archive)
+cp docs/SETUP.md docs/flying.md docs/ground-station.md docs/controller.md docs/known-limits.md "$STAGE/docs/"
 cp third_party/SDL3/LICENSE.txt "$STAGE/SDL3-LICENSE.txt"
 printf '@echo off\r\nrem Start the simulator and open the ground station (extra arguments go to azos_sitl).\r\ncd /d "%%~dp0"\r\nazos_sitl.exe --open %%*\r\n' > "$STAGE/fly.bat"
 
