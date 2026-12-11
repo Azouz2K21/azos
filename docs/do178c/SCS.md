@@ -121,7 +121,7 @@ help text). A waiver is reviewed with the change that adds it; none has a review
 | `sim/world.c` | `microburst`, `env_step` | MAGIC | 2 | 0.5: microburst outflow profile; 1-cosine gust |
 | `sim/world.c` | macro `VOTE_MAJORITY`, `engine_commands` | MAGIC | 2 | 2: majority 2 k >= n; 0.5: mean of the two voting lanes |
 
-<!--n:waivers-->62<!--/n--> lines: <!--n:waivers_magic-->48<!--/n--> MAGIC (<!--n:waivers_magic_air-->9<!--/n--> airborne, <!--n:waivers_magic_sim-->39<!--/n--> simulator) and <!--n:waivers_fault-->14<!--/n--> FAULT (airborne). Every waiver line is at most 120
+<!--n:waivers-->63<!--/n--> lines: <!--n:waivers_magic-->49<!--/n--> MAGIC (<!--n:waivers_magic_air-->9<!--/n--> airborne, <!--n:waivers_magic_sim-->40<!--/n--> simulator) and <!--n:waivers_fault-->14<!--/n--> FAULT (airborne). Every waiver line is at most 120
 characters.
 
 ## 5 Style
