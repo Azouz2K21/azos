@@ -539,7 +539,8 @@ static void air_data(fcs_p0_t *p0)
  * @llr LLR-FCS-NAV-240 With true airspeed, attitude, rotor speed and servo positions valid, the
  *      airspeed not declared unreliable and the aircraft airborne, the side-force balance shall
  *      be FNP_SLIP_TR_SHARE x sigma x nr x (FNP_SLIP_TR_K x nr x tail rotor pitch +
- *      FNP_SLIP_TR_KV x yaw rate x FNP_SLIP_TR_ARM) - FNP_SLIP_MASS x lateral specific force,
+ *      FNP_SLIP_TR_KV x yaw rate x FNP_SLIP_TR_ARM) - FNP_SLIP_MASS x lateral specific force +
+ *      dynamic pressure x FNP_SLIP_FIN_SA x FNP_SLIP_FIN_B0 (the fin's side force at zero sideslip),
  *      with the tail rotor pitch FNP_SLIP_TR_PITCH0 - FNP_SLIP_TR_RANGE x voted tail servo
  *      position, nr the rotor speed over FNP_SLIP_NR_REF and sigma the square of calibrated over true
  *      airspeed (limited to FNP_SLIP_SIGMA_MIN..FNP_SLIP_SIGMA_MAX), filtered with the time
@@ -569,9 +570,10 @@ static azos_f32 slip_measure(fcs_p0_t *p0, azos_f32 *conf)
         azos_f32 nr = v->nr / FNP_SLIP_NR_REF;
         azos_f32 pitch = FNP_SLIP_TR_PITCH0 - (FNP_SLIP_TR_RANGE * v->act_pos[HAL_ACT_TAIL]);
         azos_f32 k = p0->tail.fail ? 0.0f : (FNP_SLIP_TR_SHARE * sigma * nr);
+        azos_f32 qfin = UTL_HALF * FCP_RHO0 * cas * cas * FNP_SLIP_FIN_SA;
         azos_f32 bal = (k * ((FNP_SLIP_TR_K * nr * pitch) + (FNP_SLIP_TR_KV * n->r * FNP_SLIP_TR_ARM))) -
-                       (FNP_SLIP_MASS * n->ay);
-        azos_f32 den = (k * FNP_SLIP_TR_KV * n->tas) + (UTL_HALF * FCP_RHO0 * cas * cas * FNP_SLIP_FIN_SA);
+                       (FNP_SLIP_MASS * n->ay) + (qfin * FNP_SLIP_FIN_B0);
+        azos_f32 den = (k * FNP_SLIP_TR_KV * n->tas) + qfin;
         if (!f->slip_init) {
             f->slip_f = bal;
             f->slip_init = true;

@@ -398,7 +398,8 @@ static double slip_cq(double cas)
 static float ay_of_beta(double beta, double tas, double cas)
 {
     double ttr = (double)FNP_SLIP_TR_SHARE * (double)FNP_SLIP_TR_K * (double)FNP_SLIP_TR_PITCH0;
-    double side = beta * slip_den(tas, cas, 1.0) + slip_cq(cas) * beta * fabs(beta);
+    double camber = 0.5 * (double)FCP_RHO0 * cas * cas * (double)FNP_SLIP_FIN_SA * (double)FNP_SLIP_FIN_B0;
+    double side = beta * slip_den(tas, cas, 1.0) + slip_cq(cas) * beta * fabs(beta) - camber;
     return (float)((ttr - side) / (double)FNP_SLIP_MASS);
 }
 
@@ -420,7 +421,7 @@ static void t_slip_side_force_balance(void)
     pitch = (double)FNP_SLIP_TR_PITCH0 - (double)FNP_SLIP_TR_RANGE * 0.20;
     k = (double)FNP_SLIP_TR_SHARE * sigma * nr;
     bal = k * ((double)FNP_SLIP_TR_K * nr * pitch + (double)FNP_SLIP_TR_KV * 0.05 * (double)FNP_SLIP_TR_ARM) -
-          (double)FNP_SLIP_MASS * 0.30;
+          (double)FNP_SLIP_MASS * 0.30 + 0.5 * (double)FCP_RHO0 * 40.0 * 40.0 * (double)FNP_SLIP_FIN_SA * (double)FNP_SLIP_FIN_B0;
     den = k * (double)FNP_SLIP_TR_KV * tas + 0.5 * (double)FCP_RHO0 * 40.0 * 40.0 * (double)FNP_SLIP_FIN_SA;
     {
         /* balance = den b + cq b |b|: the root with the sign of the balance */
@@ -432,10 +433,10 @@ static void t_slip_side_force_balance(void)
     UT_ASSERT(n->beta_ok); /* full confidence at 40 m/s: valid before any wind estimate */
     UT_NEAR(n->beta, n->beta_ay, 1e-6);
 
-    /* the trimmed cruise of the model (50 m/s, pedal 0.216, 0.38 m/s^2): about -2 deg, as flown */
-    nav_flight(50.0f, 50.0f, 0.0f, 0.38f, 0.216f);
+    /* the trimmed cruise of the model (50 m/s, pedal 0.31, 0.47 m/s^2): the fin carries most of the torque, -0.2 deg flown */
+    nav_flight(50.0f, 50.0f, 0.0f, 0.47f, 0.31f);
     nav_run(FCS_DT);
-    UT_NEAR((double)n->beta_ay * R2D, -1.8, 0.3);
+    UT_NEAR((double)n->beta_ay * R2D, -0.2, 0.3);
     /* tail rotor drive failed: the fin and the fuselage alone carry the side force, the tail
        servo position does not count (12 deg of sideslip at 50 m/s: 0.61 m/s^2 to the right) */
     nav_flight(50.0f, 50.0f, 0.0f, 0.0f, 0.9f);
@@ -443,7 +444,7 @@ static void t_slip_side_force_balance(void)
     {
         double b = -12.0 * D2R;
         double q = 0.5 * (double)FCP_RHO0 * 50.0 * 50.0;
-        double side = q * (double)FNP_SLIP_FIN_SA * b + slip_cq(50.0) * b * fabs(b);
+        double side = q * (double)FNP_SLIP_FIN_SA * (b - (double)FNP_SLIP_FIN_B0) + slip_cq(50.0) * b * fabs(b);
         nav_ay((float)(-side / (double)FNP_SLIP_MASS));
     }
     nav_run(FCS_DT);
