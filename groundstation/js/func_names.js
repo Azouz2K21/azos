@@ -247,12 +247,14 @@ export const FUNC_NAMES = {
   },
   'apps/fcs/src/fcs_guidance.c': {
     0x056D: 'protections',
+    0x2E6C: 'ar_rotor_collective',
     0x30C8: 'low_speed',
     0x41D3: 'lever_to_hdot',
     0x4829: 'fms_lat',
     0x8611: 'velocity_loop',
     0xBA11: 'fcs_proc_guidance',
     0xBC6E: 'yaw',
+    0xBFD7: 'coll_now',
     0xC359: 'waypoint',
     0xCCC4: 'to_heading',
     0xDBB5: 'fms_vert',
@@ -346,6 +348,7 @@ export const FUNC_NAMES = {
     0x69B8: 'forward_mode',
     0x8F2A: 'ap_drop',
     0xC7C6: 'fcs_proc_modes',
+    0xEF33: 'power_loss',
   },
   'apps/fcs/src/fcs_nav.c': {
     0x093B: 'horiz_reset',

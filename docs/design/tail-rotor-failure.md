@@ -226,8 +226,9 @@ the engines back.
   failed the nose is not on the track.
 - **Tail clearance.** The pitch command is limited to what keeps the tail, 7 m behind, 0.6 m
   clear at the height the aircraft will have 0.4 s later. The first flares struck the tail.
-- **The collective** is the rotor-speed governor of the lanes with a faster proportional part
-  (`GUI_AR_KNR_FAST`), or the *cushion* when that is larger. The cushion follows a profile of
+- **The collective** holds the predicted rotor speed (control-law-design.md 5.7; before
+  2026-12-11 the lanes' governor with a faster proportional part), or the *cushion* when that is
+  larger. The cushion follows a profile of
   rate of descent against height, √(v² + 2 a h), with a = 3 m/s² in forward flight and
   1.5 m/s² from the hover, by a proportional-integral law on the rate of descent. It starts
   when the rate of descent comes within 1 m/s of the profile.
@@ -322,13 +323,21 @@ same cases are in `scenarios/tail_rotor_*.scn` (SCENARIOS tab, Emergencies).
 | Case | Measured | Pass criteria |
 |---|---|---|
 | Cruise 50 m/s, ALT HDG SPD (`s_tr_cruise`) | latch 0.39 s; yaw rate ≤ 16 deg/s; attitude ≤ 8°; sideslip ≤ 12.7° from 20 s on; track 0.3°; height −1 m; HDG 120 selected: track 120° | latch < 0.6 s; yaw rate < 25 deg/s; attitude < 20°; sideslip < 16°; track within 5°; height loss < 60 m; selected track within 3° |
-| ... then AUTO LAND | 2.49 m/s down; 11.7 m/s; yaw rate 1 deg/s; attitude 2.7°; NR 73 % | < 2.8 m/s; < 12 m/s; < 30 deg/s; < 8°; on the way: yaw rate < 45 deg/s, attitude < 30° |
+| ... then AUTO LAND | 2.34 m/s down; 12.5 m/s; yaw rate 1 deg/s; attitude 2.6°; NR 76 % | < 2.8 m/s; < 14 m/s; < 30 deg/s; < 8°; on the way: yaw rate < 45 deg/s, attitude < 30° |
 | 3 m hover (`s_tr_hover`) | latch 0.30 s; 1.84 m/s down; 0.5 m/s; yaw rate ≤ 46 deg/s; attitude ≤ 4° | latch < 0.6 s; < 2.5 m/s; < 2 m/s; < 120 deg/s; < 10° |
 | 30 m hover (`s_tr_hover`) | latch 0.28 s; 15.7 m/s down (a crash in the real aircraft); 1.1 m/s; yaw rate ≤ 51 deg/s; attitude 5.3° at touchdown | latch < 0.6 s; < 18 m/s; < 4 m/s; < 120 deg/s; < 12°; nothing worse than a hard landing |
-| Climb-out, 25 m/s climbing 4 m/s through 90 m (`s_tr_climb_out`) | latch 0.41 s; 2.91 m/s down, the skids bottom and the tail touches; 11.0 m/s; yaw rate 4 deg/s at touchdown, ≤ 28 deg/s on the way; attitude ≤ 25° (the flare) | latch < 0.6 s; < 3.5 m/s, nothing worse than the tail strike; < 12 m/s; < 30 deg/s; on the way < 40 deg/s and < 30° |
-| Mission (`s_tr_mission`) | 2.46 m/s down; 11.8 m/s; 24 m from the point, 2 m across; no go-around | mission still engaged, 50 to 67 m/s, within 60 m of the leg; < 2.8 m/s; < 12 m/s; < 30 deg/s; within 250 m of the point and 40 m of the centre line |
-| Both engines failed, 30 m/s at 200 m and 45 m/s at 150 m (`s_autorotative_landing`) | 2.43 and 2.53 m/s down; 13.3 and 13.1 m/s; attitude 3.4° and 3.6°, 11° in the run-on; NR 73 % | < 2.8 m/s; < 14 m/s; < 8°; NR > 55 %; level within 13° through the slide |
+| Climb-out, 25 m/s climbing 4 m/s through 90 m (`s_tr_climb_out`) | latch 0.41 s; 2.56 m/s down; 13.2 m/s; yaw rate 4 deg/s at touchdown, ≤ 29 deg/s on the way; attitude ≤ 24° (the flare) | latch < 0.6 s; < 3.5 m/s, nothing worse than the tail strike; < 14 m/s; < 30 deg/s; on the way < 40 deg/s and < 30° |
+| Mission (`s_tr_mission`) | 2.22 m/s down; 12.6 m/s; 34 m from the point, 3 m across; no go-around | mission still engaged, 50 to 67 m/s, within 60 m of the leg; < 2.8 m/s; < 14 m/s; < 30 deg/s; within 250 m of the point and 40 m of the centre line |
+| Both engines failed, 30 m/s at 200 m and 45 m/s at 150 m (`s_autorotative_landing`) | 2.45 and 2.64 m/s down; 13.1 and 12.5 m/s; attitude 3.5° and 4.1°, 6.8° and 8.3° in the run-on; NR 73 and 71 % | < 2.8 m/s; < 14 m/s; < 8°; NR > 55 %; level within 13° through the slide |
 | No nuisance trips (`s_tr_no_nuisance`) | no detection in any lane | none |
+
+The three landings after a tail rotor drive failure touched down at 2.46 to 2.91 m/s and 11.0 to
+11.8 m/s before the automatic entry (2026-12-11), the climb-out with the skids bottoming and the
+tail touching; they now touch down softer (2.22 to 2.56 m/s) and faster (12.5 to 13.2 m/s): the
+collective comes down at once and the glide keeps 100 % rotor speed (87 to 96 % before), and
+more rotor energy left for the cushion is less collective, so less deceleration, in the flare
+(the trade of `GUI_AR_NR_FLARE`). Their ground speed bound is the
+14 m/s of every autorotative landing ([autorotation-envelope.md](autorotation-envelope.md)).
 
 The yaw rate in the hover cases is what remains from the 0.3 s before the latch and the spool
 down of the engines; it is bounded but not small, and the aircraft touches down turning.
@@ -339,8 +348,8 @@ down of the engines; it is bounded but not small, and the aircraft touches down 
 fitted to the AAIB data, instead of an assumed 2000: 42 % less energy in the rotor for the
 cushion. The landing law was retuned (control-law-design.md 5.7) and the pass criteria of
 section 8 moved with it: touchdown below 2.8 m/s (the skids bottom near 2.9 m/s) and 14 m/s.
-The same law on the old inertia lands at 2.2 m/s and 12 m/s. Probe runs of the retuned law
-(`fdm_probe closed`, the simulator's crash rules):
+The same law on the old inertia lands at 2.2 m/s and 12 m/s. Probe runs of the retuned law,
+before the automatic entry below (`fdm_probe closed`, the simulator's crash rules):
 
 | Entry | Result |
 |---|---|
@@ -357,22 +366,24 @@ The same law on the old inertia lands at 2.2 m/s and 12 m/s. Probe runs of the r
 | Tail rotor drive, hover at 100 to 300 m | a crash at every height (13 to 21 m/s, or a tail strike) |
 | Tail rotor drive, hover at 400 m | 2.1 m/s at 16 m/s over the ground: too fast for the skids |
 
-A double engine failure above about 55 m/s (107 kt) in NORMAL law is lost: the rotor speed falls
-23 % per second at cruise power until the collective is down, which takes about 1 s through the
-droop limit and the autorotation phase, and the glide speed loop slows the aircraft at only
-1.5 m/s². A real crew has the same problem (the AAIB report); an automatic entry that lowers the
-collective at once and flares to the glide speed is the first follow-up. The search behind the
-retune and these runs are not regression tests; a landing law that holds across the entries is
-the second follow-up.
+**Automatic autorotation entry (2026-12-11, HLR-FCS-247 to 249).** A double engine failure is
+now seen from the torques and the rotor speed 0.06 to 0.11 s after it, the collective goes down
+at once with aft cyclic, and the collective holds the predicted rotor speed: from 20 to 65 m/s at
+400 m and from the hover at 150 to 500 m the rotor stays within 85 to 106 % (control-law-design.md
+5.7). The glide turns into the wind above 60 m. The entries the law lands from, and the avoid
+area of the height-velocity diagram where it cannot, are in
+[autorotation-envelope.md](autorotation-envelope.md); `python tools/autorot_sweep.py` flies them.
+The table above is from before that work.
 
 - **Hover between 13 m and about 280 m**: a hard landing or a crash (section 6): 3.9 m/s from
   15 m, 8 m/s from 30 m, 12.6 m/s from 50 m, a crash from 80 and 100 m, 4.1 m/s from 200 m. Only
   the 3 m and the 30 m hover are regression tests. Follow-up: an entry law for the high hover
   that stops the turn and gains airspeed with less height, and a cushion that uses the rotor
   energy later in a vertical descent.
-- **Tail wind**: the automatic landing is flown along the track; more than 5 m/s of tail wind
-  puts the touchdown above the 15 m/s the skids take (section 7). An automatic turn into the
-  wind before the gate is a follow-up.
+- **Tail wind**: after a double engine failure the glide turns into the wind
+  (control-law-design.md 5.7). After a tail rotor drive failure it does not (the nose is where
+  the fin puts it): the landing is flown along the track, and more than 5 m/s of tail wind puts
+  the touchdown above the 15 m/s the skids take (section 7).
 - **The landing site** is the crew's or the mission's choice. The gate uses the flight
   management's distance to go and knows nothing of what lies under the glide.
 - **Stuck tail rotor control** (`fault act tail jam`): detected and shown by the existing servo

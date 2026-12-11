@@ -116,6 +116,7 @@ typedef struct {
     azos_bool guid_fwd_prev;                     /**< Forward-flight mode in the last frame. */
     azos_bool guid_init;                         /**< Guidance references initialised. */
     fcs_arl_t arl;                               /**< Automatic autorotative landing. */
+    fcs_pl_t pl;                                 /**< Power loss of both engines (early autorotation). */
     fcs_tail_t tail;                             /**< Tail rotor drive failure monitor and response. */
     /* Control law */
     const fcs_claw_ops_t *claw;                  /**< This lane's implementation. */

@@ -23,6 +23,58 @@ static azos_bool ground_phase(fcs_phase_t ph)
 }
 
 /**
+ * @brief Power loss of both engines from torque and rotor speed, ahead of the engine states.
+ *
+ * @llr LLR-FCS-MOD-250 Airborne, with every engine's voted torque below MOD_PL_TQ and either the
+ *      voted rotor speed below MOD_PL_NR and its rate (filtered with MOD_PL_TAU) below
+ *      -MOD_PL_NRDOT, or the rotor speed below MOD_PL_NR_FAST and its rate below
+ *      -MOD_PL_NRDOT_FAST, for MOD_PL_FRAMES frames in a row, the power loss shall be declared.
+ *      It shall be cleared on the ground; once the engine states have confirmed it (no engine delivering power), when
+ *      an engine delivers power again; and without that confirmation within MOD_PL_CONFIRM_FRAMES,
+ *      or when an engine's torque exceeds MOD_PL_TQ_CLEAR.
+ * @trace HLR-FCS-247
+ */
+static void power_loss(fcs_p0_t *p0)
+{
+    fcs_pl_t *pl = &p0->pl;
+    azos_f32 raw = (p0->v.nr - pl->nr_prev) / FCS_DT;
+    azos_f32 tq = p0->v.eng[0].torque;
+    azos_u32 i;
+    for (i = 1u; i < (azos_u32)HAL_ENGINES; i++) {
+        if (p0->v.eng[i].torque > tq) {
+            tq = p0->v.eng[i].torque;
+        }
+    }
+    if (pl->nr_prev <= 0.0f) {
+        raw = 0.0f;
+    }
+    pl->nr_prev = p0->v.nr;
+    pl->nr_dot += (raw - pl->nr_dot) * (FCS_DT / MOD_PL_TAU);
+    if (p0->v.wow) {
+        pl->lost = false;
+        pl->n = 0u;
+    } else if (!pl->lost) {
+        if ((tq < MOD_PL_TQ) && (((p0->v.nr < MOD_PL_NR) && (pl->nr_dot < -MOD_PL_NRDOT)) ||
+                                 ((p0->v.nr < MOD_PL_NR_FAST) && (pl->nr_dot < -MOD_PL_NRDOT_FAST)))) {
+            pl->n++;
+        } else {
+            pl->n = 0u;
+        }
+        if (pl->n >= MOD_PL_FRAMES) {
+            pl->lost = true;
+            pl->age = 0u;
+            pl->n = 0u;
+        }
+    } else if (p0->eng.all_out) {
+        pl->age = AZOS_U16_MAX; /* confirmed: the engine states lead from here */
+    } else if ((pl->age == AZOS_U16_MAX) || (tq > MOD_PL_TQ_CLEAR) || (pl->age >= MOD_PL_CONFIRM_FRAMES)) {
+        pl->lost = false;
+    } else {
+        pl->age++;
+    }
+}
+
+/**
  * @brief Determine the flight phase.
  *
  * @llr LLR-FCS-MOD-002 While the power-up BIT runs the phase shall be PBIT, and after a failed
@@ -32,12 +84,13 @@ static azos_bool ground_phase(fcs_phase_t ph)
  *      engine starts; otherwise with an engine running, GROUND_RUN at rotor speed of 95 % or
  *      more and GROUND_IDLE below; with no engine running, SHUTDOWN above 10 % rotor speed and
  *      GROUND_OFF below.
- * @llr LLR-FCS-MOD-005 Airborne the phase shall be AUTOROTATION while no engine delivers power;
+ * @llr LLR-FCS-MOD-005 Airborne the phase shall be AUTOROTATION while no engine delivers power
+ *      or the power loss of LLR-FCS-MOD-250 is declared;
  *      TAKEOFF after leaving a ground phase until the height exceeds 3 m; otherwise
  *      FORWARD_FLIGHT in forward-flight mode, LANDING below 3 m while descending faster than
  *      0.2 m/s, and HOVER otherwise. Only a valid height above ground shall count as below
  *      3 m.
- * @trace HLR-FCS-031, HLR-FCS-134
+ * @trace HLR-FCS-031, HLR-FCS-134, HLR-FCS-247
  */
 static fcs_phase_t next_phase(const fcs_p0_t *p0)
 {
@@ -58,7 +111,7 @@ static fcs_phase_t next_phase(const fcs_p0_t *p0)
         } else {
             ph = (p0->v.nr > MOD_NR_STOPPED) ? PH_SHUTDOWN : PH_GROUND_OFF;
         }
-    } else if (p0->eng.all_out) {
+    } else if (p0->eng.all_out || p0->pl.lost) {
         ph = PH_AUTOROTATION;
     } else if (ground_phase(ph) || ((ph == PH_TAKEOFF) && n->agl_ok && (n->agl < MOD_LOW_HEIGHT))) {
         ph = PH_TAKEOFF;
@@ -293,8 +346,9 @@ static void forward_mode(fcs_p0_t *p0)
  *      modes and the flight phase.
  * @llr LLR-FCS-MOD-014 An FCC reset seen by P0 shall be passed to the law selection.
  * @llr LLR-FCS-MOD-242 After the autopilot modes, the modes process shall run the tail rotor
- *      drive failure monitor, vote and response (LLR-FCS-TRF-005 to 009).
- * @trace HLR-FCS-031, HLR-FCS-032, HLR-FCS-034, HLR-FCS-231
+ *      drive failure monitor, vote and response (LLR-FCS-TRF-005 to 009), then the power loss
+ *      monitor (LLR-FCS-MOD-250), before the flight phase.
+ * @trace HLR-FCS-031, HLR-FCS-032, HLR-FCS-034, HLR-FCS-231, HLR-FCS-247
  */
 void fcs_proc_modes(void *arg)
 {
@@ -314,5 +368,6 @@ void fcs_proc_modes(void *arg)
     }
     autopilot(p0);
     fcs_tail_step(l);
+    power_loss(p0);
     p0->phase = next_phase(p0);
 }

@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-11<!--/n--> it holds <!--n:hlr-->424<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->49<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->242<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->318<!--/n--> at DAL A, <!--n:hlr_dal:B-->71<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-11<!--/n--> it holds <!--n:hlr-->427<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->49<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->245<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->321<!--/n--> at DAL A, <!--n:hlr_dal:B-->71<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -1423,10 +1423,12 @@ rotor (one servo).
 
 ### HLR-FCS-039 Autorotation assistance
 
-- **Requirement:** When no engine delivers power in flight, the FCS shall govern rotor speed with
-  the collective (heave mode NR_GOV, biased by the lever) and, below 25 m with more than 8 m/s
-  forward speed, command a flare of at least 12 deg nose up.
-- **Rationale:** Rotor speed must be kept after a total power loss for a safe landing.
+- **Requirement:** When no engine delivers power in flight, or the power loss of HLR-FCS-247 is
+  declared, the FCS shall govern rotor speed with the collective (heave mode NR_GOV, biased by
+  the lever; HLR-FCS-248, HLR-FCS-249) and, below 25 m with more than 8 m/s forward speed,
+  command a flare of at least 12 deg nose up. In DIRECT law it shall do neither.
+- **Rationale:** Rotor speed must be kept after a total power loss for a safe landing. DIRECT law
+  is the reversion of last resort and stays raw.
 - **Allocation:** P0
 - **DAL:** A
 
@@ -3327,11 +3329,19 @@ described in `docs/design/noise-models.md`.
   shall follow a profile of rate of descent against height (0.8 m/s at the ground, 1.5 m/s2),
   held from the start below 6 m. In autorotation the control laws shall add no pedal for the
   collective. After the touchdown the attitude shall be held level while the aircraft slides
-  faster than 2 m/s, for 8 s at most. From 30 m/s at 200 m and from 45 m/s at 150 m the
-  touchdown shall be below 2.5 m/s of descent and 12 m/s of ground speed with less than 8 deg of
-  bank and pitch.
+  faster than 2 m/s, for 8 s at most, the collective coming down at 0.25 per second. Above 60 m
+  with more than 3 m/s of wind, the tail rotor working and no lateral autopilot or flight
+  management mode, the glide shall turn into the wind at 6 deg/s at most. In the flare the rotor speed shall be let rise to 102 % at the glide speed
+  (100 % from 15 m/s above it). From 30 m/s at 200 m and from 45 m/s at 150 m the touchdown
+  shall be below 2.8 m/s of descent and 14 m/s of ground speed with less than 8 deg of bank and
+  pitch; over the safe envelope of autorotation-envelope.md (heights, speeds, masses and winds
+  outside the height-velocity avoid area) the touchdown shall meet the same bounds, no entry
+  there failing that the law of before landed.
 - **Rationale:** The landing that the tail rotor procedure ends with must not depend on the crew
-  finding the flare height; the same law serves a failure of both engines.
+  finding the flare height; the same law serves a failure of both engines. A tail or cross wind
+  adds to the ground speed at the touchdown; the landing is made into the wind and the turn
+  completed by 200 ft (FAA-H-8083-21B chapter 11). The rotor speed stored in the flare is the
+  energy of the cushion (AAIB 3/2015 appendix A: collective to cushion the landing).
 - **Allocation:** P0
 - **DAL:** A
 
@@ -3456,6 +3466,64 @@ described in `docs/design/noise-models.md`.
   and 2000 m; 19.8 m at the hover ceiling, where no power is left to stop a sink, with the rotor
   at 97.9 % for more than 30 s).
 - **Allocation:** P0 (control laws, the three lanes)
+- **DAL:** A
+
+### HLR-FCS-247 Power loss of both engines
+
+- **Requirement:** In flight, when the larger voted engine torque is below 5 % and the voted
+  rotor speed is below 98 % and falling faster than 2 %/s, or below 99.5 % and falling faster
+  than 6 %/s, for 0.05 s, the FCS shall declare a power loss and enter AUTOROTATION (HLR-FCS-039)
+  without waiting for the engine states. The declaration shall clear on the ground; when an
+  engine torque exceeds 20 %; when the engine states have confirmed it and an engine delivers
+  power again; and after 3 s without that confirmation. One engine failing, the lever put fully
+  down, a flare and the one-engine-inoperative transients shall not declare it. From cruise at
+  20 to 65 m/s the declaration shall follow the flame-out of both engines within 0.15 s.
+- **Rationale:** The engine states (N1 below 55 % for 0.3 s) confirm a flame-out about 1.5 s
+  after it, when a rotor at cruise power (23 %/s at 65 m/s) is already below the power-off
+  minimum of the type certificate (85 %, UK CAA TCDS UK.TC.R.00064 III.9): with the late entry
+  the double engine failure above 55 m/s was lost. The collective must be lowered at once
+  (FAA-H-8083-21B chapter 11, p. 11-2; AAIB 3/2015 appendix G: the rotor reaches the transient
+  power-off minimum in about 2 s). A flamed-out engine reads no torque at once (the freewheel
+  overruns); the thresholds keep a margin of 2 over the least torque and 4 over the fastest
+  rotor decay seen in the transients flown without a failure (control-law-design.md 5.7).
+- **Allocation:** P0 (modes, the three lanes)
+- **DAL:** A
+
+### HLR-FCS-248 Autorotation entry
+
+- **Requirement:** On entering AUTOROTATION in flight in NORMAL or DEGRADED law, the FCS shall
+  lower the collective at 3 per second (the full range in a third of a second) until the rotor
+  speed predicted 0.8 s ahead has drooped below 100 % and is back at it, or is 2 % above it
+  (engines idled by the FCS, the rotor not yet drooped). In NORMAL law in forward flight with the cyclic centred it shall
+  at the same time command aft cyclic: the pitch attitude of the entry plus 1 deg per m/s of
+  airspeed above the glide speed (at most 15 deg), then the pitch that keeps the load factor at
+  1 g x (rotor speed / 100 %)^2 (within +-20 deg), and at the end of the entry hand over to the
+  speed loop without a step, which brings the airspeed to the glide speed (30 m/s, the least
+  rate of descent) at 2.5 m/s2 down and 1.5 m/s2 up. In DIRECT law there shall be no entry.
+- **Rationale:** FAA-H-8083-21B chapter 11, p. 11-3: "immediately apply simultaneous down
+  collective, aft cyclic"; as the collective comes down at cruise the nose pitches down and the
+  disc unloads, and the rotor then loses more speed than the collective alone recovers (at
+  65 m/s 79 % with the attitude held, 85 % with the aft cyclic). EC135 T2+ checklist (AAIB
+  3/2015 appendix A): collective to keep the rotor speed in limits, 60 KIAS for the least rate
+  of descent.
+- **Allocation:** P0 (guidance, the three lanes)
+- **DAL:** A
+
+### HLR-FCS-249 Rotor speed in autorotation
+
+- **Requirement:** In AUTOROTATION in NORMAL and DEGRADED law after the entry, the collective
+  shall hold the rotor speed predicted 0.8 s ahead at 100 % with a proportional-integral law,
+  without the step of a reset at the end of the entry. From failures of both engines at 2700 kg
+  at 20, 40, 55 and 65 m/s at 400 m and from the hover at 150, 300 and 500 m, the rotor speed
+  from 0.5 s after the failure to the cushion shall stay within the power-off limits of the
+  type certificate, 85 to 106 %.
+- **Rationale:** UK CAA TCDS UK.TC.R.00064 III.9 (EC135 T2+): power off at most 106 %, at least
+  85 % above 1900 kg. The governor of before (proportional on the present rotor speed, its
+  integrator wound down to 0 during the entry) let the rotor reach 110 % after the 40 m/s
+  entry; the prediction raises the collective as the rotor speed rises, as a pilot does on the
+  needle's movement (FAA-H-8083-21B chapter 11, p. 11-3: raise the collective when the rpm is
+  high).
+- **Allocation:** P0 (guidance, the three lanes)
 - **DAL:** A
 
 ## 20 FCS: long-range navigation and routes

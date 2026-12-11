@@ -35,6 +35,8 @@ static const char *const k_usage =
     "                   both engines cut, controls held (collective lowered after delay with lower=1)\n"
     "fdm_probe olsweep  m=<kg> v=<m/s> axis=<lat|lon|ped|coll> amp=<servo> f0=<Hz> f1=<Hz> T=<s>  bare airframe sweep, CSV\n"
     "fdm_probe closed   <start> <fuel kg> <t_end> <dt_print> [\"t:command\" ...]   closed loop, CSV\n"
+    "fdm_probe landing  <start> <fuel kg> <eng|tr|none> [\"pre:command\" ...] [\"t:command\" ...] [tend=<s>]\n"
+    "                   failure 4 s after the start, flown to the ground, one summary line\n"
     "fdm_probe sweep    <start> <fuel kg> <lon|lat|ped|coll> <amp> <f0 Hz> <f1 Hz> <T s>   frequency sweep, CSV\n"
     "hp: pressure altitude; dt: deviation from ISA temperature\n";
 
@@ -635,7 +637,7 @@ static void print_row(double t)
     const heli_t *h = &W.heli;
     const fcs_bus_msg_t *m = &W.lane[0].tlm;
     printf("%.3f,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,"
-           "%.2f,%.4f,%.3f,%.3f,%d,%d,%.0f,%s,%.2f,%.2f,%d,%.2f,%.2f,%.2f,%d,%d,%.3f,%.3f,%u,%d,%d,%.3f,%.3f,%.1f,%.4f\n",
+           "%.2f,%.4f,%.3f,%.3f,%d,%d,%.0f,%s,%.2f,%.2f,%d,%.2f,%.2f,%.2f,%d,%d,%.3f,%.3f,%u,%d,%d,%.3f,%.3f,%.1f,%.4f",
            t, heli_height(h), -h->vel_ned[2], h->vel[0], h->tas, heli_nr(h), h->eng[0].torque, h->eng[1].torque,
            h->eng[0].n1, h->eng[1].n1, h->power_req / 1000.0, h->phi * R2D, h->theta * R2D, h->psi * R2D,
            h->p * R2D, h->q * R2D, h->r * R2D, h->coll_deg, h->lon_deg, h->lat_deg, h->tr_deg, h->cts, h->stall,
@@ -644,10 +646,12 @@ static void print_row(double t)
            atan2(h->vel[1] - (-h->wind[0] * sin(h->psi) + h->wind[1] * cos(h->psi)),
                  h->vel[0] - (h->wind[0] * cos(h->psi) + h->wind[1] * sin(h->psi))) * R2D, W.lane[0].fcs.p0.nav.beta * R2D, W.lane[0].fcs.p0.nav.beta_ay * R2D,
            (int)W.lane[0].fcs.p0.arl.stage, (int)W.lane[0].fcs.p0.arl.cushion, W.lane[0].fcs.p0.arl.c0, W.lane[0].fcs.p0.guid.coll_max, (unsigned)W.lane[0].fcs.p0.tail.flags, (int)W.mon[0].mon.tripped + (int)W.mon[1].mon.tripped + (int)W.mon[2].mon.tripped, (int)W.mon[0].mon.trip_axis * 10 + (int)W.mon[0].mon.trip_why, W.lane[0].fcs.p0.nav.ay, W.lane[0].fcs.p0.v.act_pos[HAL_ACT_TAIL], W.heli.eng[0].tot, W.hin.wf[0]);
+    printf(",%.2f,%d,%.2f,%.3f,%.2f,%.2f\n", -h->acc[2] / 9.80665, (int)W.lane[0].fcs.p0.arl.entry, W.lane[0].fcs.p0.pl.nr_dot,
+           W.lane[0].fcs.p0.arl.c_int, W.lane[0].fcs.p0.spd_ref, W.lane[0].fcs.p0.nav.agl);
 }
 
 static const char *const k_hdr = "t,h,vz,u,tas,nr,tq1,tq2,n1a,n1b,power_kw,phi,theta,psi,p,q,r,coll,lon,lat,tr,cts,"
-                                 "stall,tr_sat,law,phase,mass,crash,theta_cmd,phi_cmd,pitch_mode,beta,beta_est,beta_meas,ar_stage,ar_cush,c0,coll_max,tail,mon_trips,mon_why,ay,ped_pos,tot1,wf1\n";
+                                 "stall,tr_sat,law,phase,mass,crash,theta_cmd,phi_cmd,pitch_mode,beta,beta_est,beta_meas,ar_stage,ar_cush,c0,coll_max,tail,mon_trips,mon_why,ay,ped_pos,tot1,wf1,nz,ar_entry,nr_dot,c_int,spd_ref,agl\n";
 
 static int cmd_closed(int argc, char **argv)
 {
@@ -675,6 +679,113 @@ static int cmd_closed(int argc, char **argv)
         sim_tick(&W);
         t += DT_MODEL;
     }
+    return 0;
+}
+
+/* ---- Closed-loop landing after a failure ------------------------------------------------------- */
+
+/** True when every lane is in AUTOROTATION. */
+static int all_autorot(void)
+{
+    int i;
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        if (W.lane[i].fcs.p0.phase != PH_AUTOROTATION) return 0;
+    }
+    return 1;
+}
+
+static int cmd_landing(int argc, char **argv)
+{
+    const char *fail;
+    double t = 0.0, t_td = -1.0, t_det = -1.0, t_pl = -1.0, nr_min = 999.0, nr_max = 0.0, nr_min_g = 999.0, nr_max_g = 0.0;
+    double att_max = 0.0, nz_max = 0.0, sink_max = 0.0, td_sink = 0.0, td_gs = 0.0, td_att = 0.0, td_th = 0.0;
+    double td_nr = 0.0, td_r = 0.0, gnd_att = 0.0, h0, v0, tend;
+    int i, cush = 0, trips = 0;
+    if (argc < 5) return 2;
+    world_init(&W, ""); /* sensor noise as in the scenario suite */
+    drivetrain_set_load(&W.dt, atof(argv[3]), true);
+    for (i = 5; i < argc; i++) { /* "pre:command" before the start, "t:command" after the failure */
+        if (strncmp(argv[i], "pre:", 4) == 0 && !sim_command(&W, argv[i] + 4)) fprintf(stderr, "rejected: %s\n", argv[i]);
+    }
+    if (!sim_command(&W, argv[2])) {
+        fprintf(stderr, "bad start %s\n", argv[2]);
+        return 2;
+    }
+    {
+        uint64_t n = (uint64_t)(4.0 * WORLD_STEPS_PER_S), wait = (uint64_t)(15.0 * WORLD_STEPS_PER_S);
+        while (W.hold && wait-- > 0u) {
+            world_step(&W);
+            sim_tick(&W);
+        }
+        while (n-- > 0u) {
+            world_step(&W);
+            sim_tick(&W);
+        }
+    }
+    fail = argv[4];
+    h0 = heli_height(&W.heli);
+    v0 = W.heli.tas;
+    if (strcmp(fail, "eng") == 0) {
+        (void)sim_command(&W, "fault eng 1 flameout");
+        (void)sim_command(&W, "fault eng 2 flameout");
+    } else if (strcmp(fail, "tr") == 0) {
+        (void)sim_command(&W, "fault tr drive");
+    } else if (strcmp(fail, "none") != 0) {
+        fprintf(stderr, "bad failure %s\n", fail);
+        return 2;
+    }
+    tend = arg(argc, argv, "tend", 240.0);
+    while (t < tend && !W.heli.crashed) {
+        bool wow0 = W.heli.wow;
+        double sink = W.heli.vel_ned[2], g = hypot(W.heli.vel_ned[0], W.heli.vel_ned[1]);
+        double att = fmax(fabs(W.heli.phi), fabs(W.heli.theta)) * R2D, nr = heli_nr(&W.heli);
+        for (i = 5; i < argc; i++) {
+            double ta = atof(argv[i]);
+            const char *c = strchr(argv[i], ':');
+            if (strncmp(argv[i], "pre:", 4) != 0 && c != NULL && ta >= t - 1e-9 && ta < t + DT_MODEL - 1e-9) {
+                if (!sim_command(&W, c + 1)) fprintf(stderr, "rejected: %s\n", c + 1);
+            }
+        }
+        world_step(&W);
+        sim_tick(&W);
+        t += DT_MODEL;
+        if (t_det < 0.0 && all_autorot()) t_det = t;
+        if (t_pl < 0.0 && W.lane[0].fcs.p0.pl.lost) t_pl = t;
+        cush = cush || W.lane[0].fcs.p0.arl.cushion;
+        trips = (int)W.mon[0].mon.tripped + (int)W.mon[1].mon.tripped + (int)W.mon[2].mon.tripped;
+        if (t_td < 0.0) {
+            if (nr < nr_min) nr_min = nr;
+            if (nr > nr_max) nr_max = nr;
+            if (!cush && t > 0.5) { /* the glide: from the entry to the cushion */
+                if (nr < nr_min_g) nr_min_g = nr;
+                if (nr > nr_max_g) nr_max_g = nr;
+            }
+            if (att > att_max) att_max = att;
+            if (sink > sink_max) sink_max = sink;
+            if (-W.heli.acc[AX_Z] / 9.80665 > nz_max) nz_max = -W.heli.acc[AX_Z] / 9.80665;
+        } else if (att > gnd_att) {
+            gnd_att = att;
+        }
+        if (!wow0 && W.heli.wow && t_td < 0.0) {
+            t_td = t;
+            td_sink = sink;
+            td_gs = g;
+            td_att = att;
+            td_th = W.heli.theta * R2D;
+            td_nr = nr;
+            td_r = fabs(W.heli.r) * R2D;
+        }
+        if (t_td >= 0.0 && t - t_td > 4.0 && hypot(W.heli.vel_ned[0], W.heli.vel_ned[1]) < 1.0) break;
+        if (t_td >= 0.0 && t - t_td > 15.0) break;
+    }
+    if (nr_min_g > 900.0) nr_min_g = nr_min;
+    if (nr_max_g < 1.0) nr_max_g = nr_max;
+    printf("h0,v0,mass,t_det,t_pl,nr_min,nr_max,nr_min_glide,nr_max_glide,att_max,nz_max,sink_max,touched,t_td,td_sink,"
+           "td_gs,td_att,td_theta,td_nr,td_r,gnd_att,trips,crash,crash_after_td\n");
+    printf("%.1f,%.1f,%.0f,%.3f,%.3f,%.1f,%.1f,%.1f,%.1f,%.1f,%.2f,%.1f,%d,%.1f,%.2f,%.2f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%s,%d\n",
+           h0, v0, W.hin.mass, t_det, t_pl, nr_min, nr_max, nr_min_g, nr_max_g, att_max, nz_max, sink_max,
+           t_td >= 0.0 ? 1 : 0, t_td, td_sink, td_gs, td_att, td_th, td_nr, td_r, gnd_att, trips,
+           W.heli.crashed ? W.heli.crash_reason : "-", (W.heli.crashed && t_td >= 0.0 && t > t_td + 0.05) ? 1 : 0);
     return 0;
 }
 
@@ -734,6 +845,7 @@ int main(int argc, char **argv)
     if (strcmp(argv[1], "vrs_thrust") == 0) return cmd_vrs_thrust(argc, argv);
     if (strcmp(argv[1], "cut") == 0) return cmd_cut(argc, argv);
     if (strcmp(argv[1], "closed") == 0) return cmd_closed(argc, argv);
+    if (strcmp(argv[1], "landing") == 0) return cmd_landing(argc, argv);
     if (strcmp(argv[1], "olsweep") == 0) return cmd_olsweep(argc, argv);
     if (strcmp(argv[1], "sweep") == 0) return cmd_sweep(argc, argv);
     fprintf(stderr, "unknown command %s\n", argv[1]);

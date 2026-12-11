@@ -396,7 +396,22 @@ typedef struct {
     azos_f32 v_glide;   /**< Airspeed target of the glide, m/s. */
     azos_bool slide;    /**< On the skids after the landing and still sliding: attitude held level. */
     azos_u16 slide_n;   /**< Frames of the slide. */
+    azos_bool entry;    /**< Entry: the collective down, the attitude held, until the rotor speed is back. */
+    azos_bool gov;      /**< The autorotation collective law runs (NORMAL and DEGRADED law). */
+    azos_bool droop;    /**< The predicted rotor speed has been below the reference in the entry. */
+    azos_f32 c_int;     /**< Integral part of the rotor-speed collective. */
+    azos_f32 theta_hold; /**< Pitch attitude at the entry: the least pitch command of the entry, rad. */
+    azos_f32 nr_ref;    /**< Rotor speed the autorotation collective holds, %. */
 } fcs_arl_t;
+
+/** Power loss of both engines seen from torque and rotor speed (P0, ahead of the engine states). */
+typedef struct {
+    azos_bool lost;     /**< Both engines without torque and the rotor speed decaying: autorotation. */
+    azos_u16 n;         /**< Frames the condition has held. */
+    azos_u16 age;       /**< Frames since the detection without the engine states' confirmation. */
+    azos_f32 nr_prev;   /**< Rotor speed of the last frame, %. */
+    azos_f32 nr_dot;    /**< Filtered rotor speed rate, %/s. */
+} fcs_pl_t;
 
 /** Source of the height above ground. */
 typedef enum {

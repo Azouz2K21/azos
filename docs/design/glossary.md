@@ -844,7 +844,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 138 headers: every `typedef struct`, 311 structures with 3920 fields. Unit and meaning come from the comment of each field.
+Generated from 138 headers: every `typedef struct`, 312 structures with 3932 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -1529,6 +1529,7 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3920 fie
 | `guid_fwd_prev` | `azos_bool` |  | Forward-flight mode in the last frame |
 | `guid_init` | `azos_bool` |  | Guidance references initialised |
 | `arl` | `fcs_arl_t` |  | Automatic autorotative landing |
+| `pl` | `fcs_pl_t` |  | Power loss of both engines (early autorotation) |
 | `tail` | `fcs_tail_t` |  | Tail rotor drive failure monitor and response |
 | `claw` | `const fcs_claw_ops_t *` |  | This lane's implementation |
 | `claw_state` | `azos_u64[FCS_CLAW_STATE_BYTES/sizeof(azos_u64)]` |  | Its state (64-bit aligned storage) |
@@ -2029,6 +2030,22 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3920 fie
 | `v_glide` | `azos_f32` | m/s | Airspeed target of the glide |
 | `slide` | `azos_bool` |  | On the skids after the landing and still sliding: attitude held level |
 | `slide_n` | `azos_u16` |  | Frames of the slide |
+| `entry` | `azos_bool` |  | Entry: the collective down, the attitude held, until the rotor speed is back |
+| `gov` | `azos_bool` |  | The autorotation collective law runs (NORMAL and DEGRADED law) |
+| `droop` | `azos_bool` |  | The predicted rotor speed has been below the reference in the entry |
+| `c_int` | `azos_f32` |  | Integral part of the rotor-speed collective |
+| `theta_hold` | `azos_f32` | rad | Pitch attitude at the entry: the least pitch command of the entry |
+| `nr_ref` | `azos_f32` | % | Rotor speed the autorotation collective holds |
+
+**`fcs_pl_t`**: Power loss of both engines seen from torque and rotor speed (P0, ahead of the engine states).
+
+| Field | Type | Unit | Meaning |
+|---|---|---|---|
+| `lost` | `azos_bool` |  | Both engines without torque and the rotor speed decaying: autorotation |
+| `n` | `azos_u16` |  | Frames the condition has held |
+| `age` | `azos_u16` |  | Frames since the detection without the engine states' confirmation |
+| `nr_prev` | `azos_f32` | % | Rotor speed of the last frame |
+| `nr_dot` | `azos_f32` | %/s | Filtered rotor speed rate |
 
 **`fcs_nav_t`**: Navigation solution.
 
@@ -6449,7 +6466,7 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3920 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3916 constants.
+Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3943 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -7187,7 +7204,24 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `GUI_AR_KI` | `0.0525f` |  |  | Cushion: collective per second per m/s of rate of descent above the profile, 1/m |
 | `GUI_AR_INT_MAX` | `0.6f` |  |  | Limit of the cushion integral |
 | `GUI_AR_DECEL_HOV` | `1.5f` |  | m/s^2 | Deceleration of the cushion profile of a landing without a flare (entered in the low-speed law) |
-| `GUI_AR_KNR_FAST` | `0.0216f` |  |  | Collective per percent of rotor speed error added to the lanes' rotor-speed governor during the automatic autorotative landing, 1/% |
+| `GUI_AR_ENTRY_RATE` | `3.0f` |  | 1/s | Rate at which the collective comes down in the entry to autorotation |
+| `GUI_AR_ENTRY_NR_OVER` | `2.0f` |  | % | Predicted rotor speed above the reference that ends the entry before the rotor has drooped |
+| `GUI_AR_NR_LEAD` | `0.8f` |  | s | Time ahead at the present rotor speed rate for the rotor speed the autorotation collective governs (the predicted rotor speed) |
+| `GUI_AR_KP_NR` | `0.035f` |  |  | Collective per percent of predicted rotor speed error in autorotation, 1/% |
+| `GUI_AR_KI_NR` | `0.00539f` |  |  | Collective per second per percent of predicted rotor speed error in autorotation, 1/(% s) |
+| `GUI_AR_SPD_RATE` | `2.5f` |  | m/s^2 | Rate at which the speed reference comes down to the glide speed after the entry (it goes up at GUI_SPD_ACC_AP) |
+| `GUI_AR_WIND_MIN` | `3.0f` |  | m/s | Estimated wind above which the autorotative glide turns into the wind |
+| `GUI_AR_TURN_RATE` | `(6.0f * FCS_D2R)` | `0.10472` | rad/s | Rate of the heading reference in the turn into the wind of the autorotative glide |
+| `GUI_AR_TURN_AGL` | `60.0f` |  | m | Height above ground below which the autorotative glide turns no further |
+| `GUI_AR_ENTRY_NZ` | `1.0f` |  | g | Load factor held in the entry to autorotation at 100 % rotor speed, scaled with the square of the rotor speed |
+| `GUI_AR_ENTRY_KNZ` | `(20.0f * FCS_D2R)` | `0.349066` | rad/ | Pitch command rate per g of load factor below GUI_AR_ENTRY_NZ in the entry (s g) |
+| `GUI_AR_ENTRY_THETA` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Largest pitch command, nose up or down, of the entry to autorotation |
+| `GUI_AR_ENTRY_LEAD` | `(4.0f * FCS_D2R)` | `0.0698132` | rad | Largest difference between the pitch command of the entry and the pitch attitude |
+| `GUI_AR_ENTRY_KV` | `(1.0f * FCS_D2R)` | `0.0174533` | rad/ | Nose-up step of the pitch command at the start of the entry per m/s of airspeed above the glide speed (m/s) |
+| `GUI_AR_ENTRY_FLARE` | `(15.0f * FCS_D2R)` | `0.261799` | rad | Largest nose-up step of the pitch command at the start of the entry |
+| `GUI_AR_NR_FLARE` | `102.0f` |  | % | Rotor speed the autorotation collective holds after the flare begins, at the glide speed |
+| `GUI_AR_NR_FLARE_DV` | `15.0f` |  | m/s | Ground speed above the glide speed over which the flare rotor speed falls back to CLAW_NR_REF |
+| `GUI_AR_NR_REF_RATE` | `4.0f` |  | %/s | Rate of change of the rotor speed the autorotation collective holds |
 | `GUI_AR_HOLD_AGL` | `11.8f` |  | m | Height above ground below which, in the low-speed law, the cushion begins at once (the collective is held, not lowered for rotor speed) |
 | `GUI_AR_E_NEG` | `1.5f` |  | m/s | Largest rate of descent below the cushion profile that lowers the cushion collective |
 | `GUI_AR_FLOOR` | `4.96f` |  | m | Height above ground at which the cushion profile ends during the flare |
@@ -7211,6 +7245,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `GUI_COLL_MAX_MIN` | `0.05f` |  |  | Lowest collective limit |
 | `GUI_AR_TRK_GS_MIN` | `3.0f` |  | m/s | Ground speed above which the flare tilts the rotor against the ground velocity instead of along the heading |
 | `GUI_AR_SLIDE_GS` | `2.0f` |  | m/s | Ground speed above which, on the skids after an automatic autorotative landing, the attitude loops stay closed |
+| `GUI_AR_SLIDE_COLL_RATE` | `0.25f` |  | 1/s | Rate at which the collective comes down in the slide after an autorotative landing |
 | `GUI_AR_SLIDE_FRAMES` | `FCS_FRAMES(8000u)` |  | frames | Longest time the attitude loops stay closed on the ground after the landing (8 s) |
 
 #### `apps/fcs/include/fcs_health_params.h`
@@ -7340,6 +7375,15 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `MOD_LAND_SINK` | `(-0.2f)` |  | m/s | Vertical speed (up positive) below which the aircraft counts as descending for the landing phase |
 | `MOD_NR_RUN` | `95.0f` |  | % | Rotor speed at which the ground idle phase becomes ground run |
 | `MOD_NR_STOPPED` | `10.0f` |  | % | Rotor speed below which the rotor counts as stopped (shutdown ends) |
+| `MOD_PL_TQ` | `5.0f` |  | % | Torque below which an engine counts as giving no power for the power loss detection |
+| `MOD_PL_TQ_CLEAR` | `20.0f` |  | % | Torque of an engine above which a power loss not confirmed by the engine states is cleared |
+| `MOD_PL_NR` | `98.0f` |  | % | Rotor speed below which a rotor speed decay (MOD_PL_NRDOT) with no engine torque is a power loss |
+| `MOD_PL_NRDOT` | `2.0f` |  | %/s | Rotor speed decay (filtered rate, negative) needed below MOD_PL_NR |
+| `MOD_PL_NR_FAST` | `99.5f` |  | % | Rotor speed below which a fast rotor speed decay (MOD_PL_NRDOT_FAST) with no engine torque is a power loss |
+| `MOD_PL_NRDOT_FAST` | `6.0f` |  | %/s | Rotor speed decay (filtered rate, negative) needed below MOD_PL_NR_FAST |
+| `MOD_PL_TAU` | `0.05f` |  | s | Time constant of the rotor speed rate filter of the power loss detection |
+| `MOD_PL_FRAMES` | `FCS_FRAMES(50u)` |  | frames | Frames the power loss condition must hold before the power loss is declared, 0.1 s |
+| `MOD_PL_CONFIRM_FRAMES` | `FCS_FRAMES(3000u)` |  | frames | Time within which the engine states must confirm a power loss, 3 s |
 | `MOD_AP_DISC_FRAMES` | `FCS_FRAMES(2000u)` |  | frames | Time the AP DISCONNECT advisory is shown after a reversion, 2 s |
 | `MOD_AUTOLAND_GS_MAX` | `5.0f` |  | m/s | Largest ground speed at which AUTO LAND is accepted |
 

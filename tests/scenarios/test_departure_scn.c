@@ -284,7 +284,7 @@ static void s_oei_heavy_hover(void)
 }
 
 /* Both engines lost in NORMAL law: yaw kick nose left, NR droop, then the automatic entry governs NR. */
-/* @verifies HLR-FCS-039 HLR-FCS-040 */
+/* @verifies HLR-FCS-039 HLR-FCS-040 HLR-FCS-249 */
 static void s_autorotation_entry_normal(void)
 {
     seen_t s;
@@ -297,8 +297,8 @@ static void s_autorotation_entry_normal(void)
     UT_ASSERT(s.r_max < -3.0); /* the torque goes: nose left */
     fly(14.0, &s);
     say("15 s", &s);
-    UT_ASSERT(s.nr_lo > 75.0 && s.nr_lo < 92.0); /* a real droop, above the least recoverable */
-    UT_ASSERT(s.nr_hi < 112.0 && !s.crashed); /* finding: 110 % at the entry, past the 106 % power-off maximum (TCDS) */
+    UT_ASSERT(s.nr_lo > 85.0 && s.nr_lo < 95.0); /* a real droop, within the power-off minimum (TCDS) */
+    UT_ASSERT(s.nr_hi < 106.0 && !s.crashed); /* the power-off maximum (TCDS); 110 % before the entry law */
     UT_ASSERT(heli_nr(&W.heli) > 95.0 && heli_nr(&W.heli) < 106.0);
 }
 

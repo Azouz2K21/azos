@@ -97,6 +97,96 @@
 /* ---- Autopilot ------------------------------------------------------------------------------- */
 
 /**
+ * Torque below which an engine counts as giving no power for the power loss detection, %.
+ *
+ * After a flame-out the freewheel unloads the engine within one frame (0 % at once). In the
+ * transients flown without a failure (lever steps from full down to full up in the hover and at 40
+ * and 65 m/s, full aft cyclic at 40 and 65 m/s, one engine out at 2700 kg) the larger engine torque
+ * never fell below 24.6 % while the rotor speed was under 98 %; in the torque and rotor speed
+ * oscillation that follows the lever put fully down at 65 m/s and back to the detent
+ * (control-law-design.md 5.7) it fell to 9.7 % with the rotor speed falling 20 %/s. Half of that.
+ * Valid range 0 .. 50 %. Source: analysis: control-law-design.md 5.7 (transients flown with the
+ * simulator).
+ */
+#define MOD_PL_TQ 5.0f
+
+/**
+ * Torque of an engine above which a power loss not confirmed by the engine states is cleared, %.
+ *
+ * An engine that gives this much is driving the rotor; twice MOD_PL_TQ, so that the detection does
+ * not toggle. Valid range MOD_PL_TQ .. 100 %. Source: design: control-law-design.md 5.7.
+ */
+#define MOD_PL_TQ_CLEAR 20.0f
+
+/**
+ * Rotor speed below which a rotor speed decay (MOD_PL_NRDOT) with no engine torque is a power loss,
+ * %.
+ *
+ * The rotor-droop protection threshold (GUI_NR_DROOP), 1 % above the power-on minimum of the type
+ * certificate (UK CAA TCDS UK.TC.R.00064 III.9): governed by the engines the rotor speed stays
+ * within 99.9 to 100.3 %. In the transients flown without a failure the larger engine torque was at
+ * least 24.6 % whenever the rotor speed was below 98 %. Valid range 80 .. 100 %. Source: analysis:
+ * control-law-design.md 5.7 (transients flown with the simulator).
+ */
+#define MOD_PL_NR 98.0f
+
+/**
+ * Rotor speed decay (filtered rate, negative) needed below MOD_PL_NR, %/s.
+ *
+ * A rotor without power decays at 10 to 23 %/s (cruise at 20 to 65 m/s; AAIB 3/2015: 60 to 70 % in
+ * 2.5 s); a slow run-down (fuel starvation) is caught here, a rotor speed that only sits low
+ * without falling is left to the engine states. Valid range 0 .. 50 %/s. Source: analysis:
+ * flight-model-validation.md (NR-1 to NR-3).
+ */
+#define MOD_PL_NRDOT 2.0f
+
+/**
+ * Rotor speed below which a fast rotor speed decay (MOD_PL_NRDOT_FAST) with no engine torque is a
+ * power loss, %.
+ *
+ * Every frame counts at cruise power (23 %/s): the fast decay is seen 0.07 s after a flame-out
+ * instead of 0.14 s. Just below the governed band (99.9 to 100.3 %). Valid range MOD_PL_NR .. 100
+ * %. Source: design: control-law-design.md 5.7.
+ */
+#define MOD_PL_NR_FAST 99.5f
+
+/**
+ * Rotor speed decay (filtered rate, negative) needed below MOD_PL_NR_FAST, %/s.
+ *
+ * In the transients flown without a failure the rotor speed never fell faster than 1.45 %/s while
+ * both engine torques were below 15 % and the rotor speed below 100 % (after a flare, the engines
+ * spooling up); a flame-out gives 10 to 23 %/s. Valid range MOD_PL_NRDOT .. 50 %/s. Source:
+ * analysis: control-law-design.md 5.7 (transients flown with the simulator).
+ */
+#define MOD_PL_NRDOT_FAST 6.0f
+
+/**
+ * Time constant of the rotor speed rate filter of the power loss detection, s.
+ *
+ * The engine control's own rotor speed rate filter (control-law-design.md 6, step 2). Valid range
+ * 0.00625 .. 1 s. Source: design: control-law-design.md 6.
+ */
+#define MOD_PL_TAU 0.05f
+
+/**
+ * Frames the power loss condition must hold before the power loss is declared, 0.1 s, frames.
+ *
+ * Long against a single bad sample (the torque and rotor speed are voted); short against the rotor
+ * speed decay at cruise power (23 %/s: 2.3 % in 0.1 s). Valid range 1 .. 160 frames. Source:
+ * design: control-law-design.md 5.7.
+ */
+#define MOD_PL_FRAMES FCS_FRAMES(50u)
+
+/**
+ * Time within which the engine states must confirm a power loss, 3 s, frames.
+ *
+ * An engine without power is declared failed after its N1 has been below 55 % for 0.3 s: 0.8 to 1.6
+ * s after the flame-out in the cases flown; twice that and a margin. Valid range 1 .. 16000 frames.
+ * Source: design: control-law-design.md 5.7.
+ */
+#define MOD_PL_CONFIRM_FRAMES FCS_FRAMES(3000u)
+
+/**
  * Time the AP DISCONNECT advisory is shown after a reversion, 2 s, frames.
  *
  * Valid range 1 .. 65535 frames. Source: design: control-law-design.md 4.5.
@@ -113,6 +203,8 @@
 
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT(((MOD_PL_FRAMES) >= 1u) && ((MOD_PL_FRAMES) <= 160u), prm_MOD_PL_FRAMES);
+AZOS_STATIC_ASSERT(((MOD_PL_CONFIRM_FRAMES) >= 1u) && ((MOD_PL_CONFIRM_FRAMES) <= 16000u), prm_MOD_PL_CONFIRM_FRAMES);
 AZOS_STATIC_ASSERT(((MOD_AP_DISC_FRAMES) >= 1u) && ((MOD_AP_DISC_FRAMES) <= 65535u), prm_MOD_AP_DISC_FRAMES);
 
 #endif /* FCS_MODES_PARAMS_H */
