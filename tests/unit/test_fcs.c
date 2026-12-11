@@ -1121,6 +1121,37 @@ static void t_vote_debounce(void)
     }
 }
 
+/* @verifies LLR-FCS-VOT-407 LLR-FCS-CCD-012 LLR-FCS-CCD-013 HLR-FCS-407 */
+static void t_vote_rotor_brake(void)
+{
+    static fcs_p0_t p0;
+    static ccdl_sensor_msg_t m, r;
+    static uint8_t buf[FCS_CCDL_SENS_BYTES];
+    uint32_t i;
+    memset(&p0, 0, sizeof(p0));
+    switches(&p0, 1u, HAL_ENG_SW_OFF, 0u, 0u);
+    vote_n(&p0, 1u);
+    UT_EQ(p0.v.rbrk_sw, false);
+    /* two lanes applied, one released: applied after VOT_SWITCH_DEBOUNCE steady */
+    p0.rx_sens[0].rbrk_sw = 1u;
+    p0.rx_sens[1].rbrk_sw = 1u;
+    vote_n(&p0, VOT_SWITCH_DEBOUNCE - 1u);
+    UT_EQ(p0.v.rbrk_sw, false);
+    vote_n(&p0, 1u);
+    UT_EQ(p0.v.rbrk_sw, true);
+    /* one lane alone: no change */
+    for (i = 0u; i < 3u; i++) p0.rx_sens[i].rbrk_sw = (i == 2u) ? 1u : 0u;
+    vote_n(&p0, 2u * VOT_SWITCH_DEBOUNCE);
+    UT_EQ(p0.v.rbrk_sw, false);
+    /* the lever travels in the sensor message */
+    memset(&m, 0, sizeof(m));
+    m.rbrk_sw = 1u;
+    UT_EQ(fcs_ccdl_sens_encode(&m, buf), FCS_CCDL_SENS_BYTES);
+    memset(&r, 0, sizeof(r));
+    UT_EQ(fcs_ccdl_sens_decode(buf, FCS_CCDL_SENS_BYTES, 0u, &r), FCS_CCDL_OK);
+    UT_EQ(r.rbrk_sw, 1u);
+}
+
 void suite_fcs(void);
 void suite_fcs(void)
 {
@@ -1147,6 +1178,7 @@ void suite_fcs(void)
         { "fault log: 16-bit codes and site, layout version 3, migrations", t_fault_log_v3 },
         { "vote: cross-lane inputs monitored and isolated", t_vote_inputs_monitored },
         { "vote: weight on wheels, switches and engine switches taken only when steady", t_vote_debounce },
+        { "vote: rotor brake lever, majority and debounce, in the sensor message", t_vote_rotor_brake },
     };
     (void)ut_run("Flight control software", cases, UT_COUNT(cases));
 }

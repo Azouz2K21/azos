@@ -110,7 +110,7 @@ stays at 70 % (`BP_CB_LOAD_PCT`).
 | I2C | 2-wire, fast mode | 400 kHz | lane board | 2.8 % periodic (see note) | n/a |
 
 An ARINC 429 word occupies 36 bit times: 32 bits plus a 4-bit gap. The CCDL figure is the two
-messages of each minor frame, 252 and 173 bytes, as frames of 520 and 362 bytes with every
+messages of each minor frame, 253 and 173 bytes, as frames of 522 and 362 bytes with every
 byte escaped, and the vision message of each major frame, 255 bytes, as a frame of 526 bytes. SPI: 88 us (IMU) and 30 us (ADC) every 6.25 ms and 120 us (MAG) every 10 ms.
 I2C, periodic: power rail (three register reads) every 100 ms, board temperature every 1 s and
 one 1 KiB NVM page check (16 chunks of 64 bytes) every 1 s, about 11.4 kbit/s. Note: an NVM
@@ -554,7 +554,7 @@ Rejected frames:
 
 The CRC-32 check value is `0xCBF43926`.
 
-### Application messages, layout version 7 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231, HLR-FCS-301, HLR-FCS-136)
+### Application messages, layout version 8 (HLR-FCS-210, HLR-FCS-253, HLR-FCS-231, HLR-FCS-301, HLR-FCS-136)
 
 Serialised byte by byte by `fcs_ccdl_sens_encode` and `fcs_ccdl_cmd_encode`
 (`apps/fcs/src/fcs_ccdl.c`, serialiser `fcs_ser.c`): integers little-endian, floats as their
@@ -567,18 +567,19 @@ flags at the end of the command message, which grew from 172 to 173 bytes. Versi
 channel 2, the vision message (`fcs_vis_msg_encode`, `apps/fcs/src/fcs_vis.c`); channels 0 and 1
 did not change. Version 7 gave the sensor message's validity word its top bit,
 `FCS_CCDL_RA_NCD` (0x8000): this lane's radar altimeter sends no computed data; the sizes did
-not change.
+not change. Version 8 added the rotor brake lever to the sensor message's discretes, which grew
+from 252 to 253 bytes.
 
 | Offset | Bytes | Header field (both messages) |
 |---|---|---|
-| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 6 |
+| 0 | 1 | Layout version, `FCS_CCDL_VERSION` = 8 |
 | 1 | 1 | Type: `'S'` (0x53) sensors, `'C'` (0x43) commands, `'V'` (0x56) vision |
 | 2 | 1 | Sending lane (0 A, 1 B, 2 C) |
 | 3 | 1 | Sender's lane state |
 | 4 | 4 | Sequence number, u32, +1 every message |
 | n − 4 | 4 | CRC-32 (`azos_crc32`, from 0) of bytes 0 .. n − 5 |
 
-**Channel 0, sensor message** (`ccdl_sensor_msg_t`, 252 bytes, every minor frame):
+**Channel 0, sensor message** (`ccdl_sensor_msg_t`, 253 bytes, every minor frame):
 
 | Offset | Bytes | Fields |
 |---|---|---|
@@ -599,9 +600,9 @@ not change.
 | 209 | 12 | selections (3): heading, altitude, speed |
 | 221 | 8 | selected waypoint: latitude and longitude (position codes, s32) |
 | 229 | 4 | buttons (u32) |
-| 233 | 7 | WOW, engine switches 1, 2, MAINT, DIRECT, raw-data valid, route validation result (u8 each) |
-| 240 | 8 | route upload number, route CRC (u32) |
-| 248 | 4 | CRC-32 |
+| 233 | 8 | WOW, engine switches 1, 2, MAINT, DIRECT, rotor brake lever, raw-data valid, route validation result (u8 each) |
+| 241 | 8 | route upload number, route CRC (u32) |
+| 249 | 4 | CRC-32 |
 
 **Channel 1, command message** (`ccdl_cmd_msg_t`, 173 bytes, every minor frame):
 
@@ -641,7 +642,7 @@ management process after its step; design in [sensed-obstacles.md](../design/sen
 
 | Channel | Message | Information | Wire bytes, no escapes / every byte escaped | Interval | Age |
 |---|---|---|---|---|---|
-| 0 | sensors | 252 bytes | 261 / 520 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
+| 0 | sensors | 253 bytes | 262 / 522 | 6.25 ms (every minor frame) | ≤ 1.25 ms (two ticks) |
 | 1 | commands | 173 bytes | 182 / 362 | 6.25 ms | ≤ 1.25 ms |
 | 2 | vision | 255 bytes | 264 / 526 | 25 ms (every major frame) | one major frame: voted in the receiver's next step |
 
@@ -781,6 +782,7 @@ Bus time at 400 kHz:
 | MAINT | in | 0x20 | Ground maintenance switch |
 | DIRECT | in | 0x40 | Direct-law switch |
 | RELAY | in | 0x80 | Servo engage relay auxiliary contact (read back) |
+| RBRK OFF / ON | in | 0x100 / 0x200 | Rotor brake lever contacts: released, and away from released. Exactly one closed is a valid code; neither or both for 1 s (`BP_DIN_RBRK_BAD_READS`) is reported as `0x0603`, the last valid position held. |
 | ENGAGE | out | 0x01 | Servo engage relay coil, through the MCE interlock loop |
 | AUX PUMP | out | 0x02 | Electric hydraulic pump |
 | MW / MC | out | 0x04 / 0x08 | Master warning and master caution lamps |

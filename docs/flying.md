@@ -81,6 +81,7 @@ prints the address; `--port N` asks for one port and stops if it is taken). Ctrl
 | Space | Autopilot off |
 | M | Press MASTER WARNING and MASTER CAUTION (acknowledge the alerts) |
 | B, held 2 s | Guarded BACKUP FCS switch: the backup control unit takes the actuators |
+| K, held 1 s | Rotor brake lever: on, or off. Only on the ground, both engines off, below 50 % NR: the rotor then stops in 20 to 40 s. With the brake on an engine does not start, and ROTOR BRAKE comes on |
 | F1 or ? | Controls and help card, on and off in every window |
 | Esc | In the Unreal image generator's window: its menu (the simulation pauses) |
 | V | Camera: chase, cockpit, orbit, tower (mouse drag orbits, or looks around in the cockpit; wheel zooms) |
@@ -116,6 +117,7 @@ browser shows the controller to the page; INPUT in the top bar then shows `PS5 P
 | D-pad up | Engine switches one step up: OFF, IDLE, FLY |
 | D-pad down, held 1 s | On the ground: engine switches one step down (in flight only the ENGINES tab does this) |
 | Create (View), held 2 s | Guarded BACKUP FCS switch: the backup control unit takes the actuators (also key B held 2 s, or the button under its guard on the FCS tab) |
+| L3 (LS), left stick click, held 1 s | Rotor brake lever: on, or off (also key K held 1 s, or ROTOR BRAKE on the ENGINES tab) |
 | OPTIONS (Menu) | With the Unreal image generator: its menu (the simulation pauses; D-pad moves, ✕ selects, ○ goes back). Without it: pause / resume |
 
 With the controller a whole flight needs no keyboard: D-pad up twice (IDLE, then FLY once the

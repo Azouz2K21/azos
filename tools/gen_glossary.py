@@ -413,6 +413,7 @@ CURATED_ENUMS = {
     "IN_ENG_SW1": "Engine 1 control switch",
     "IN_ENG_SW2": "Engine 2 control switch",
     "IN_BUTTONS": "Cockpit button word",
+    "IN_RBRK_SW": "Rotor brake lever",
     "CAS_NONE": "No alert",
     "CAS_ADVISORY": "Advisory (cyan): no master lamp",
     "CAS_CAUTION": "Caution (amber): MASTER CAUTION",

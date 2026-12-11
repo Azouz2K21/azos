@@ -18,6 +18,7 @@ const SECTIONS = [
       ['Wait for the note ENGINES: IDLE, then step up to FLY', '', ''],
       ['Wait for the note ROTOR AT FLIGHT SPEED: ready to lift off', '', 'ENG display'],
       ['Engines one step down (on the ground)', 'D-pad down, hold 1 s', 'ENGINES tab'],
+      ['Rotor brake on or off (on the ground, engines off, below 50 % NR)', 'L3 (LS), hold 1 s', 'K held 1 s; ENGINES tab'],
     ],
   },
   {

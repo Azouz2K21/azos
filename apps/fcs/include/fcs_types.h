@@ -116,7 +116,7 @@ typedef enum {
 /** Cross-lane inputs outside the sensor groups: values, cockpit selections and discretes. */
 typedef enum {
     IN_HYD1 = 0, IN_HYD2, IN_BUS, IN_SEL_HDG, IN_SEL_ALT, IN_SEL_SPD, IN_SEL_WPN, IN_SEL_WPE,
-    IN_WOW, IN_MAINT_SW, IN_DIRECT_SW, IN_ENG_SW1, IN_ENG_SW2, IN_BUTTONS, IN_COUNT
+    IN_WOW, IN_MAINT_SW, IN_DIRECT_SW, IN_ENG_SW1, IN_ENG_SW2, IN_BUTTONS, IN_RBRK_SW, IN_COUNT
 } fcs_input_t;
 
 /** Crew-alerting levels. */
@@ -166,6 +166,7 @@ typedef enum {
     CAS_ENG1_REV_FAIL, CAS_ENG2_REV_FAIL,         /**< The pre-flight test of the reversion failed (FLT_ECU_REV_FAIL). */
     CAS_ENG1_ECU, CAS_ENG2_ECU,                   /**< A channel of the unit lost, or the unit hears no lane (FLT_ECU_CHANNEL, FLT_ECU_NO_LANE). */
     CAS_ENG1_REV_UNTESTED, CAS_ENG2_REV_UNTESTED, /**< FLY selected on the ground without a tested reversion (FLT_ECU_REV_UNTESTED). */
+    CAS_ROTOR_BRAKE,   /**< Rotor brake applied with an engine on or the rotor fast (FLT_RBRK_*). */
     CAS_COUNT
 } fcs_cas_t;
 
@@ -262,6 +263,7 @@ typedef struct {
     azos_u8 eng_sw[HAL_ENGINES];        /**< Engine switches. */
     azos_u8 maint_sw;                   /**< Maintenance switch. */
     azos_u8 direct_sw;                  /**< Direct-law switch. */
+    azos_u8 rbrk_sw;                    /**< Rotor brake lever applied. */
     azos_u8 raw_ok;                     /**< RAW_* flags of raw values outside the sensor groups. */
     azos_u8 route_stat;                 /**< Sender's route validation (fcs_route_stat_t). */
     azos_u32 route_id;                  /**< Sender's latest route upload number. */
@@ -350,6 +352,7 @@ typedef struct {
     azos_u8 eng_sw[HAL_ENGINES];         /**< Engine switches (majority). */
     azos_bool maint_sw;                  /**< Maintenance switch (majority). */
     azos_bool direct_sw;                 /**< Direct-law switch (majority). */
+    azos_bool rbrk_sw;                   /**< Rotor brake lever applied (majority). */
 } fcs_voted_t;
 
 /** Voted switches taken only when steady (fcs_vote.c settle, docs/design/robustness.md). */
@@ -359,6 +362,7 @@ typedef enum {
     SET_DIRECT,   /**< DIRECT LAW switch. */
     SET_ENG1,     /**< Engine 1 switch. */
     SET_ENG2,     /**< Engine 2 switch. */
+    SET_RBRK,     /**< Rotor brake lever. */
     SET_COUNT
 } fcs_settle_id_t;
 
@@ -575,6 +579,7 @@ typedef struct {
     azos_bool on_ground;              /**< Weight on wheels. */
     azos_bool maint_sw;               /**< Maintenance switch. */
     azos_u8 eng_sw[HAL_ENGINES];      /**< Engine switches. */
+    azos_bool rbrk_sw;                /**< Rotor brake lever applied (voted). */
     azos_u32 buttons;                 /**< Buttons pressed. */
     hal_inceptors_t inc;              /**< Voted inceptors. */
     azos_bool inc_ok;                 /**< Inceptors valid. */
@@ -707,6 +712,7 @@ typedef struct {
     azos_u8 master_warning;         /**< MASTER WARNING lamp on. */
     azos_u8 master_caution;         /**< MASTER CAUTION lamp on. */
     azos_u8 aural;                  /**< Aural alert: message number + 1, 0 for none. */
+    azos_u8 rbrk;                   /**< Rotor brake lever applied (voted, as P2 has it). */
     fcs_elec_tlm_t elec;            /**< Electrical power system. */
 } msg_tlm_health_t;
 

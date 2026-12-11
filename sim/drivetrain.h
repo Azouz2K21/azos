@@ -14,6 +14,8 @@
  * without oil pressure seizes; a main gearbox without oil heats up and, if flown on, fails and
  * the drive to both rotors is lost; a slipping freewheel unloads its power turbine, which
  * overspeeds; a failing tail shaft bearing vibrates more and more until the shaft fails.
+ *
+ * Rotor brake: torque on the main rotor shaft that heats a disc; hot, it fades, then is damaged.
  */
 #ifndef SIM_DRIVETRAIN_H
 #define SIM_DRIVETRAIN_H
@@ -85,6 +87,16 @@ typedef struct {
     double vib_1r, vib_nr, vib_tr;    /**< Vibration, in/s. */
     double tr_shaft_t;                /**< Time since the tail shaft bearing started to fail, s. */
     bool tr_shaft_failed;             /**< Tail drive shaft failed. */
+    /* Rotor brake */
+    bool rbrk_lever;                  /**< Lever applied (cockpit). */
+    double rbrk_apply;                /**< Pad application, 0 released .. 1 applied. */
+    double rbrk_nm;                   /**< Brake torque on the main rotor shaft, N m. */
+    double rbrk_temp;                 /**< Disc temperature, deg C. */
+    double rbrk_oat;                  /**< Outside air temperature at the last step, deg C. */
+    double rbrk_energy_j;             /**< Energy taken by the brake since the start, J. */
+    double rbrk_nr_applied;           /**< Rotor speed when last applied, %. */
+    bool rbrk_damaged;                /**< Disc and pads overheated: inspection needed. */
+    bool rbrk_failed;                 /**< Pads destroyed: no brake torque. */
 } drivetrain_t;
 
 /** Clear the model, its failures and set the default fuel load (full). */
@@ -101,6 +113,8 @@ void drivetrain_set_load(drivetrain_t *d, double kg, bool now);
 void drivetrain_start(drivetrain_t *d, const heli_t *h, const heli_in_t *in);
 /** Remove every injected failure and repair the damage it caused (tanks are not refilled). */
 void drivetrain_clear_faults(drivetrain_t *d);
+/** Set the rotor brake lever (true: applied). */
+void drivetrain_rotor_brake(drivetrain_t *d, bool applied);
 /** Advance the model by dt s with the aircraft state h and its inputs in (fuel demand and
     valves, atmosphere). */
 void drivetrain_step(drivetrain_t *d, const heli_t *h, const heli_in_t *in, double dt);

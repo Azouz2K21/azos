@@ -1135,11 +1135,11 @@ static bool engine_fault_scenario(const scenario_t *sc)
     return false;
 }
 
-/** Whether a scenario injects a drive-train, engine oil or fuel failure (or a random one). */
+/** Whether a scenario injects a drive-train, engine oil or fuel failure (or a random one) or applies the rotor brake. */
 static bool drivetrain_fault_scenario(const scenario_t *sc)
 {
     static const char *const k_cmds[] = { "fault fuel", "fault oil", "fault chip", "fault freewheel", "fault vib",
-                                          "fault random" };
+                                          "fault random", "sw rbrk ON" };
     int k;
     unsigned c;
     for (k = 0; k < sc->n_ev; k++) {

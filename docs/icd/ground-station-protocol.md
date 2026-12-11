@@ -621,6 +621,7 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `ap hold <alt\|hdg\|spd>` | Set the selection to the present altitude, heading or forward speed (as `sel`) and engage the mode when it is not engaged |
 | `sw eng1 <OFF\|IDLE\|FLY>` | Engine 1 control switch (same for `eng2`) |
 | `sw maint <ON\|OFF>` | Ground maintenance switch |
+| `sw rbrk <ON\|OFF>` | Rotor brake lever: applied or released. On the ground with both engines off and below 50 % NR it stops the rotor in 20 to 40 s; with an engine on, above 50 % NR or in flight it raises ROTOR BRAKE, and against a turning rotor the disc overheats (damaged at 350 deg C, pads destroyed at 650 deg C). Released at every start |
 | `sw law <AUTO\|DIRECT>` | Pilot selection of direct law |
 | `sw lane <A\|B\|C> <ON\|OFF>` | Lane power switch. It acts behind the lane's hold-up reservoir: OFF stops the lane at once, without the orderly shutdown of a lost bus (`fault elec ...`) |
 | `sel hdg <deg>` / `sel alt <m>` / `sel spd <m/s>` | Autopilot references |
@@ -677,7 +678,7 @@ pilot did took effect) or `REFUSED` (it did not, with the reason); see
 | `noise <off\|nominal\|high>` / `noise <group>\|all <0..10>` / `noise seed <n>` | Sensor error level, per-group scale (`imu ahrs air radalt gnss incept lvdt nr eng hyd btn vib mag tat`) and the seed used at the next start |
 | `fault random` | One failure picked at random (engine, hydraulics, tail rotor drive, lane, sensor, actuator, fuel, oil, chip, vibration) |
 | `fault clear` | Remove every injected fault, including the actuator and MCE failures and the bus faults |
-| `bus <bus> <lane> <fault> [value]` | Avionics bus fault (`docs/icd/avionics-buses.md` section 10). `bus`: `ahrs`, `adc`, `ra`, `gnss`, `wrap` (ARINC 429); `can`; `ccdl`; `imu`, `ain`, `mag` (SPI); `i2c`; `board`; `din`. `fault`: `ber [rate]` (1e-3), `drop [fraction]` (0.5), `babble [p]` (0.5), `stuck`, `label`, `ssm`, `sdi`, `off`, `busoff`, `crc`, `rci`, `dlc`, `echo`, `nack [fraction]` (1), `temp [deg_C]` (110), `volt [V]` (20), `current [A]` (3.5), `fram [page]` (7), `switch <1\|2>`. Each bus accepts only its own faults. `none` restores the bus. |
+| `bus <bus> <lane> <fault> [value]` | Avionics bus fault (`docs/icd/avionics-buses.md` section 10). `bus`: `ahrs`, `adc`, `ra`, `gnss`, `wrap` (ARINC 429); `can`; `ccdl`; `imu`, `ain`, `mag` (SPI); `i2c`; `board`; `din`. `fault`: `ber [rate]` (1e-3), `drop [fraction]` (0.5), `babble [p]` (0.5), `stuck`, `label`, `ssm`, `sdi`, `off`, `busoff`, `crc`, `rci`, `dlc`, `echo`, `nack [fraction]` (1), `temp [deg_C]` (110), `volt [V]` (20), `current [A]` (3.5), `fram [page]` (7), `switch <1\|2\|3>` (1, 2: engine switch with both contacts closed; 3: rotor brake lever with both contacts closed). Each bus accepts only its own faults. `none` restores the bus. |
 | `bus clear` | Remove every bus fault |
 | `bus watch <A\|B\|C>` / `bus watch off` | Start or stop the `bus` monitor stream for one lane |
 | `env wind <from_deg> <speed_mps> <turbulence_0_to_1>` | Wind at 10 m |
@@ -1340,7 +1341,10 @@ bar, `sim.eng1_oil_press` bar, `sim.eng1_oil_temp` degC, `sim.eng1_oil_qty` l, a
 `eng2`; `sim.fuel_main` `sim.fuel_supply1` `sim.fuel_supply2` `sim.fuel_total` `sim.fuel_used`
 kg, `sim.mass` kg, `sim.mgb_oil_press` bar, `sim.mgb_oil_temp` `sim.tgb_oil_temp` degC,
 `sim.mgb_tq` % (main gearbox torque, 100 % = twice the 432 kW engine MCP at 100 % NR), `sim.vib_1r` `sim.vib_nr`
-`sim.vib_tr` in/s (main rotor once and N per rev, tail drive shaft).
+`sim.vib_tr` in/s (main rotor once and N per rev, tail drive shaft). Rotor brake:
+`sim.rbrk_lever` (0/1), `sim.rbrk_apply` (pads, 0..1), `sim.rbrk_torque` N m (on the main rotor
+shaft), `sim.rbrk_disc_temp` degC, `sim.rbrk_energy` J (taken since the start),
+`sim.rbrk_damaged` `sim.rbrk_failed` (0/1).
 
 Actuators and blade pitch (truth), group `Actuators (truth)`:
 
@@ -1402,7 +1406,7 @@ the P1 engine telemetry of the first engaged lane; NaN without a lane):
 `fcs.chip_mgb` `fcs.chip_tgb` (chip detector bridged), `fcs.fuel1_bypass` `fcs.fuel2_bypass`
 (filter impending bypass), `fcs.fuel1_boost` `fcs.fuel2_boost` (boost pump pressure present),
 `fcs.fuel1_xfer` `fcs.fuel2_xfer` (transfer pump delivering), `fcs.fuel1_low` `fcs.fuel2_low`
-(supply-tank low-level switch).
+(supply-tank low-level switch), `fcs.rotor_brake` (rotor brake lever applied, as the lanes vote it).
 
 Lanes, groups `Lane A`, `Lane B`, `Lane C` (shown for A):
 

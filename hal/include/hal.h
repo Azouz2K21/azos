@@ -423,6 +423,7 @@ typedef struct {
     azos_bool wow;                        /**< Weight on wheels (this lane's switch). */
     azos_u8 eng_switch[HAL_ENGINES];      /**< HAL_ENG_SW_* per engine. */
     azos_bool maint_switch;               /**< Ground maintenance switch. */
+    azos_bool rotor_brake;                /**< Rotor brake lever away from released. */
     azos_bool direct_law;                 /**< Pilot-selected direct law. */
     azos_u32 buttons;                     /**< HAL_BTN_* pressed since the last read. */
     azos_f32 sel_hdg;                     /**< Selected heading, rad. */

@@ -98,6 +98,7 @@ typedef struct {
     double lon, lat, coll, ped;   /**< Inceptors. */
     uint8_t eng_sw[HELI_ENGINES]; /**< Engine switches. */
     bool maint_sw;                /**< Maintenance switch. */
+    bool rbrk;                    /**< Rotor brake lever applied. */
     bool direct_sw;               /**< Direct law. */
     uint32_t buttons;             /**< Buttons waiting to be latched in each lane. */
     double sel_hdg_deg, sel_alt, sel_spd, wp_n, wp_e; /**< Selections. */

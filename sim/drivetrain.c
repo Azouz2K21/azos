@@ -143,6 +143,9 @@ void drivetrain_clear_faults(drivetrain_t *d)
     d->tgb_failed = false;
     d->tr_shaft_t = 0.0;
     d->tr_shaft_failed = false;
+    d->rbrk_damaged = false;
+    d->rbrk_failed = false;
+    d->rbrk_temp = d->rbrk_oat; /* new disc and pads */
 }
 
 void drivetrain_start(drivetrain_t *d, const heli_t *h, const heli_in_t *in)
@@ -173,6 +176,17 @@ void drivetrain_start(drivetrain_t *d, const heli_t *h, const heli_in_t *in)
     d->tgb_temp = (nr > DT_NR_STOPPED) ? tgb_t_eq(d, nrf, p_total, oat) : oat;
     d->mgb_tq = 0.0;
     d->vib_1r = d->vib_nr = d->vib_tr = 0.0;
+    d->rbrk_apply = d->rbrk_lever ? 1.0 : 0.0;
+    d->rbrk_nm = 0.0;
+    d->rbrk_temp = oat;
+    d->rbrk_oat = oat;
+    d->rbrk_energy_j = 0.0;
+    d->rbrk_nr_applied = 0.0;
+}
+
+void drivetrain_rotor_brake(drivetrain_t *d, bool applied)
+{
+    d->rbrk_lever = applied;
 }
 
 /** Fuel feed, fuel flow, tank contents, transfer and leak. */
@@ -345,6 +359,31 @@ static void gearbox_step(drivetrain_t *d, const heli_t *h, double nr, double oat
     }
 }
 
+/** Rotor brake: pads, torque from the disc temperature, heating by the slip power, cooling. */
+static void rbrk_step(drivetrain_t *d, const heli_t *h, double nr, double oat, double dt)
+{
+    double target = d->rbrk_lever ? 1.0 : 0.0;
+    double fade, q;
+    bool was = d->rbrk_apply > DT_RBRK_APPLIED;
+    d->rbrk_oat = oat;
+    d->rbrk_apply += (target - d->rbrk_apply) * clampd(dt / DT_RBRK_APPLY_TAU_S, 0.0, 1.0);
+    if (!was && (d->rbrk_apply > DT_RBRK_APPLIED)) {
+        d->rbrk_nr_applied = nr;
+    }
+    fade = 1.0 - (1.0 - DT_RBRK_FADE_MIN) *
+                     clampd((d->rbrk_temp - DT_RBRK_T_FADE) / (DT_RBRK_T_FADE_END - DT_RBRK_T_FADE), 0.0, 1.0);
+    q = DT_RBRK_Q_MAX_NM * d->rbrk_apply * fade;
+    if (d->rbrk_damaged) {
+        q *= DT_RBRK_DAMAGED_FRAC;
+    }
+    d->rbrk_nm = d->rbrk_failed ? 0.0 : q;
+    /* slip power heats the disc; it cools to the outside air */
+    d->rbrk_energy_j += d->rbrk_nm * h->omega * dt;
+    d->rbrk_temp += (d->rbrk_nm * h->omega / DT_RBRK_DISC_J_PER_K - (d->rbrk_temp - oat) / DT_RBRK_COOL_TAU_S) * dt;
+    d->rbrk_damaged = d->rbrk_damaged || (d->rbrk_temp >= DT_RBRK_T_DAMAGE);
+    d->rbrk_failed = d->rbrk_failed || (d->rbrk_temp >= DT_RBRK_T_FAIL);
+}
+
 void drivetrain_step(drivetrain_t *d, const heli_t *h, const heli_in_t *in, double dt)
 {
     double oat = oat_of(in);
@@ -353,6 +392,7 @@ void drivetrain_step(drivetrain_t *d, const heli_t *h, const heli_in_t *in, doub
     n2_step(d, h, nr, dt);
     oil_step(d, h, oat, dt);
     gearbox_step(d, h, nr, oat, dt);
+    rbrk_step(d, h, nr, oat, dt);
 }
 
 void drivetrain_apply(const drivetrain_t *d, heli_in_t *in)
@@ -364,6 +404,7 @@ void drivetrain_apply(const drivetrain_t *d, heli_in_t *in)
         in->drive_lost[i] = d->f.freewheel[i] || d->mgb_failed;
     }
     in->tr_drive_fail = in->tr_drive_fail || d->tgb_failed || d->tr_shaft_failed || d->mgb_failed;
+    in->rotor_brake_nm = d->rbrk_nm;
 }
 
 double drivetrain_fuel(const drivetrain_t *d)

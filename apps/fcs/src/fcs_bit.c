@@ -401,10 +401,12 @@ void fcs_bit_ibit_step(fcs_lane_t *l)
  * @llr LLR-FCS-BIT-021 The process shall publish to P0 the power-up BIT status, maintenance
  *      mode, the servo drive of rigging or IBIT, the auxiliary pump (IBIT or rigging), the reset
  *      count and the IBIT engage-relay test; and to P1 the engine start inhibit (maintenance
- *      mode or IBIT running).
+ *      mode or IBIT running, or LLR-FCS-BIT-409).
+ * @llr LLR-FCS-BIT-409 The start inhibit shall also be set while the FCS status is fresh, the voted rotor brake lever is applied and the aircraft is on the ground.
  * @llr LLR-FCS-BIT-603 The process shall publish to P0 the lane whose MCE channels alone are
  *      to be engaged in the IBIT channel test, FCS_ACT_SOLO_NONE otherwise.
- * @trace HLR-FCS-018, HLR-FCS-060, HLR-FCS-065, HLR-FCS-074, HLR-FCS-080, HLR-FCS-081, HLR-FCS-183
+ * @trace HLR-FCS-018, HLR-FCS-060, HLR-FCS-065, HLR-FCS-074, HLR-FCS-080, HLR-FCS-081, HLR-FCS-183,
+ *        HLR-FCS-409
  */
 void fcs_proc_bit(void *arg)
 {
@@ -461,6 +463,7 @@ void fcs_proc_bit(void *arg)
     (void)azos_sampling_write(l->os, PORT_HEALTH_TO_FCS, &h, (azos_u16)sizeof(h));
 
     (void)memset(&e, 0, sizeof(e));
-    e.inhibit_start = p2->maint || (p2->ibit == BIT_RUNNING);
+    e.inhibit_start = p2->maint || (p2->ibit == BIT_RUNNING) ||
+                      (p2->fcs_ok && p2->fcs.rbrk_sw && p2->fcs.on_ground); /* rotor brake on the ground */
     (void)azos_sampling_write(l->os, PORT_HEALTH_TO_ENG, &e, (azos_u16)sizeof(e));
 }

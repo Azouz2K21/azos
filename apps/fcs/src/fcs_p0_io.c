@@ -61,6 +61,7 @@ static void ccdl_reject_age(fcs_p0_t *p0)
  * @brief Read this lane's sensors and broadcast them on the CCDL.
  *
  * @llr LLR-FCS-INP-001 The input process shall add one to the minor-frame counter.
+ * @llr LLR-FCS-INP-407 The sensor message shall carry this lane's reading of the rotor brake lever.
  * @llr LLR-FCS-INP-002 The input process shall read every sensor, the cockpit discretes and
  *      the actuator feedback through the HAL and set the valid bit of each group whose read
  *      returned HAL_OK (an engine group needs its engine read, the LVDT group the feedback).
@@ -81,7 +82,7 @@ static void ccdl_reject_age(fcs_p0_t *p0)
  * @llr LLR-FCS-INP-801 The input process shall read this lane's supply voltage through the HAL
  *      every frame and give it, with the validity of the read, to fcs_pwr_step.
  * @trace HLR-FCS-010, HLR-FCS-100, HLR-FCS-122, HLR-FCS-136, HLR-FCS-171, HLR-FCS-172, HLR-FCS-270,
- *        HLR-FCS-271
+ *        HLR-FCS-271, HLR-FCS-407
  */
 void fcs_proc_input(void *arg)
 {
@@ -141,6 +142,7 @@ void fcs_proc_input(void *arg)
     m->eng_sw[1] = ck.eng_switch[1];
     m->maint_sw = ck.maint_switch ? 1u : 0u;
     m->direct_sw = ck.direct_law ? 1u : 0u;
+    m->rbrk_sw = ck.rotor_brake ? 1u : 0u;
     m->buttons = ck.buttons;
     m->sel[SEL_HDG] = ck.sel_hdg;
     m->sel[SEL_ALT] = ck.sel_alt;
@@ -590,9 +592,10 @@ static azos_bool ra_out_of_range(const fcs_p0_t *p0, azos_u8 lane)
  * @llr LLR-FCS-OUT-240 The P0 telemetry shall carry the navigation solution with the lateral
  *      specific force, the estimated sideslip with its validity and the sideslip measured from
  *      the side-force balance (slip indication).
+ * @llr LLR-FCS-OUT-407 The FCS status shall carry the voted rotor brake lever.
  * @trace HLR-FCS-001, HLR-FCS-090, HLR-FCS-103, HLR-FCS-112, HLR-FCS-131, HLR-FCS-132,
  *        HLR-FCS-136, HLR-FCS-184, HLR-FCS-197, HLR-FCS-211, HLR-FCS-216, HLR-FCS-245, HLR-FCS-270, HLR-FCS-278,
- *        HLR-FCS-232, HLR-FCS-239, HLR-FCS-279, HLR-FCS-280, HLR-FCS-352
+ *        HLR-FCS-232, HLR-FCS-239, HLR-FCS-279, HLR-FCS-280, HLR-FCS-352, HLR-FCS-407
  */
 static void publish(fcs_lane_t *l)
 {
@@ -680,6 +683,7 @@ static void publish(fcs_lane_t *l)
     s.maint_sw = p0->v.maint_sw;
     s.eng_sw[0] = p0->v.eng_sw[0];
     s.eng_sw[1] = p0->v.eng_sw[1];
+    s.rbrk_sw = p0->v.rbrk_sw;
     s.buttons = p0->v.buttons;
     s.inc = p0->v.inc;
     s.inc_ok = p0->v.ok[SG_INCEPT];

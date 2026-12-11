@@ -1,0 +1,10 @@
+name Rotor brake after shut-down
+category Systems
+order 70
+desc On the pad, rotor at 100 %, both engines at FLY. Both engines go OFF at 2 s; the rotor brake
+desc is applied at 30 s, below 50 % NR, and stops the rotor in about 25 s (Airbus: 20 to 40 s
+desc from 50 % NR). Watch NR and the brake disc on the ENGINES tab.
+start ground_run
+at 2 sw eng1 OFF
+at 2 sw eng2 OFF
+at 30 sw rbrk ON

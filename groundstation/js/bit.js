@@ -17,7 +17,7 @@ const KERNEL_CBIT_FAULT = 0x0040;
 // details are group (or input) x 16 + lane.
 const SENSOR_GROUPS = ['IMU', 'AHRS', 'AIR', 'RADALT', 'GNSS', 'INCEPT', 'NR', 'ENG1', 'ENG2', 'LVDT', 'MAG'];
 const INPUTS = ['HYD 1', 'HYD 2', 'BUS', 'SEL HDG', 'SEL ALT', 'SEL SPD', 'SEL WPN', 'SEL WPE', 'WOW', 'MAINT SW',
-  'DIRECT SW', 'ENG SW 1', 'ENG SW 2', 'BUTTONS'];
+  'DIRECT SW', 'ENG SW 1', 'ENG SW 2', 'BUTTONS', 'RBRK SW'];
 const DETAIL_STRIDE = 16; // FCS_ACT_DETAIL_STRIDE and the sensor and input details
 
 const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);

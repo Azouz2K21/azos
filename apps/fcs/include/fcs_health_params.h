@@ -178,6 +178,27 @@
 #define HLT_PERSIST_RELAY FCS_HALF_FRAMES(100u)
 
 /**
+ * Persistence of the rotor brake applied with an engine running or the rotor above HLT_RBRK_NR_MAX,
+ * 0.5 s in 80 Hz runs, frames.
+ *
+ * longer than the voted rotor speed and engine state take to settle after a lever movement. Valid
+ * range 1 .. 65535 frames. Source: assumed. Status: assumed.
+ */
+#define HLT_PERSIST_RBRK FCS_HALF_FRAMES(500u)
+
+/**
+ * Highest rotor speed at which the rotor brake may be applied (above it: FLT_RBRK_NR_HIGH), %.
+ *
+ * Airbus rotor brake: apply only with the engines shut down and below 50 % NR; above it, an
+ * emergency use, the brake needs a maintenance assessment (AAIB bulletin AAIB-28975, EC175 B
+ * G-MCSH, 2025). EC135/H135: apply only with both engines shut down (Airbus Helicopters SIN
+ * 2868-S-00); the 50 % for the EC135 is from secondary sources only. Valid range 0 .. 100 %.
+ * Source: datasheet: AAIB-28975 (EC175 flight manual); Airbus Helicopters SIN 2868-S-00 (EC135).
+ * Status: imported.
+ */
+#define HLT_RBRK_NR_MAX 50.0f
+
+/**
  * Runs a crew alert stays listed after its condition has cleared, 1 s in 80 Hz runs, frames.
  *
  * a condition at the edge of its threshold must not make its message, the master caution or warning
@@ -220,6 +241,7 @@ AZOS_STATIC_ASSERT(((HLT_PERSIST_NR_LOW) >= 1u) && ((HLT_PERSIST_NR_LOW) <= 6553
 AZOS_STATIC_ASSERT(((HLT_PERSIST_NR_HIGH) >= 1u) && ((HLT_PERSIST_NR_HIGH) <= 65535u), prm_HLT_PERSIST_NR_HIGH);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_ACT) >= 1u) && ((HLT_PERSIST_ACT) <= 65535u), prm_HLT_PERSIST_ACT);
 AZOS_STATIC_ASSERT(((HLT_PERSIST_RELAY) >= 1u) && ((HLT_PERSIST_RELAY) <= 65535u), prm_HLT_PERSIST_RELAY);
+AZOS_STATIC_ASSERT(((HLT_PERSIST_RBRK) >= 1u) && ((HLT_PERSIST_RBRK) <= 65535u), prm_HLT_PERSIST_RBRK);
 AZOS_STATIC_ASSERT(((CAS_OFF_DELAY) >= 1u) && ((CAS_OFF_DELAY) <= 255u), prm_CAS_OFF_DELAY);
 AZOS_STATIC_ASSERT(((HLT_GROUP_DETAIL) >= 4u) && ((HLT_GROUP_DETAIL) <= 64u), prm_HLT_GROUP_DETAIL);
 AZOS_STATIC_ASSERT((HLT_SCRUB_WORDS) >= 1u, prm_HLT_SCRUB_WORDS);
