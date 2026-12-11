@@ -5236,10 +5236,11 @@ for comparison).
   the other engine because the detection takes about 0.3 s, during which the remaining engine
   already carries the load. **The peak is not a requirement:** no transient torque rating of
   these engines or of the transmission is in the project's data, and the engine supplier is to
-  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (8 %) over the
-  limit, taken from what the aircraft does today (+7.6 % with the lanes' own engine control,
-  +6.7 % with the units, for about 0.3 s in a fast pull to the soft stop, hot and high), so that
-  it does not grow unseen. Decided by the project lead.
+  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (11 %) over the
+  limit, taken from what the aircraft does today, so that it does not grow unseen: +10.6 % for
+  0.35 s at most, in a fast lever pull, since the rotor inertia of the AAIB data (1150 kg m²)
+  droops the rotor 1.7 times faster than before (8 %, from +7.6 % with the lanes' own engine
+  control). Decided by the project lead.
 - **Allocation:** `apps/ecu` (ecu_ctl); checked after every test case (`tests/mon_watch.c`)
 - **DAL:** A
 
