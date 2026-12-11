@@ -602,6 +602,18 @@ $$u_{ped} = K_{dir}\,\text{ped} - K_{ff}\,(u_{coll} - 0.5) - K_{rd}\,r, \qquad u
 (The $K_{qd}$, $K_{pd}$, $K_{rd}$ terms are dropped when the rates are invalid.) The three
 integrators are held at zero.
 
+No protection acts in DIRECT law (LLR-FCS-GUI-041): the collective limit is 1, so the lever can
+overtorque the engines, droop the rotor or, after a double engine failure, stall it, as with a
+mechanical control. What the aircraft then does is measured in `tests/scenarios/test_departure_scn.c`:
+
+| Case | Result |
+|---|---|
+| Tail rotor drive failure in the hover, pedal at its stop | 200 deg/s of yaw in 3 s, nearly three turns in 6 s; engines to idle and the lever down: the spin falls below half, a vertical autorotation |
+| Both engines lost at 40 m/s, lever held | rotor down to 59 %, 75 deg of attitude, 162 deg of heading and 34 m/s of descent within 8 s: loss of control |
+| The same, lever down within 1.5 s | rotor 75 to 112 %, a steady autorotation |
+| Lever down 0.15 in the hover, spot held, then above the hover collective | descent 14.5 m/s, then 19.5 m/s: more collective deepens the vortex ring |
+| The same, nose 15 deg down after the lever comes up | 3 m/s down after 10 s: out of the ring with speed |
+
 ### 3.5 On the ground
 
 On the ground in NORMAL law (HLR-FCS-044, LLR-FCS-CLA-008) the attitude integrators are held at
@@ -1452,7 +1464,7 @@ commands (the inverse of the mixing) and then:
 - if airborne, not in autorotation and NR below `GUI_NR_DROOP` (98 %):
   $c_{max} \leftarrow \min\big(c_{max},\ c - 0.0002\,(98 - NR)\big)$;
 
-and clamps the result to 0.05..1. Because $c$ is the present collective, this works per frame:
+and clamps the result to 0.05..1; in DIRECT law the limit is 1 (section 3.4). Because $c$ is the present collective, this works per frame:
 with a positive margin the collective may rise by at most 0.0005 × margin per frame (0.08 per
 second per % of margin); with a negative margin (overtorque) it must come down; with a drooping
 rotor it must come down by 0.0002 per % per frame. The torque margin is the smallest margin of the
