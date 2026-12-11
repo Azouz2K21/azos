@@ -16,7 +16,7 @@
 #
 # Run it after "make all" (it builds nothing itself beyond what make finds out of date). The
 # parts are those of "make params-check", "make trace", "make rules", the glossary, counts and
-# aural checks and "make test".
+# aural checks, "make validate" and "make test".
 
 PY=${1:-python3}
 COUNTS=${2:-}
@@ -51,6 +51,7 @@ if [ -n "$COUNTS" ]; then
 fi
 part aural       "$PY" tools/gen_aural.py --check
 part unit-tests  make unit
+part flight-model "$PY" tools/validate_flight_model.py --check --no-plots
 
 t0=$(date +%s)
 make scenarios
