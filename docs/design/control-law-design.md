@@ -609,10 +609,10 @@ mechanical control. What the aircraft then does is measured in `tests/scenarios/
 | Case | Result |
 |---|---|
 | Tail rotor drive failure in the hover, pedal at its stop | 200 deg/s of yaw in 3 s, nearly three turns in 6 s; engines to idle and the lever down: the spin falls below half, a vertical autorotation |
-| Both engines lost at 40 m/s, lever held | rotor down to 59 %, 75 deg of attitude, 162 deg of heading and 34 m/s of descent within 8 s: loss of control |
-| The same, lever down within 1.5 s | rotor 75 to 112 %, a steady autorotation |
+| Both engines lost at 40 m/s, lever held | rotor down to 64 %, 53 deg of attitude, 86 deg of heading and 19 m/s of descent within 8 s: loss of control |
+| The same, lever down after 1 s | rotor 80 to 100 %, a steady autorotation at 12 m/s down |
 | Lever down 0.15 in the hover, spot held, then above the hover collective | descent 14.5 m/s, then 19.5 m/s: more collective deepens the vortex ring |
-| The same, nose 15 deg down after the lever comes up | 3 m/s down after 10 s: out of the ring with speed |
+| The same, nose 15 deg down after the lever comes up | 1.4 m/s down after 10 s: out of the ring with speed |
 
 ### 3.5 On the ground
 
