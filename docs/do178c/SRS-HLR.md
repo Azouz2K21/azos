@@ -3198,7 +3198,7 @@ described in `docs/design/noise-models.md`.
 - **Requirement:** Each lane shall detect a tail rotor drive failure in flight from two
   independent kinds of evidence together: the tail gearbox output speed more than 15 % below
   the rotor speed (transmission sensors of the lane, 100 ms persistence), and the yaw not
-  answering: the yaw rate more than 8 deg/s above its command while the tail servo stands more
+  answering: the yaw rate more than 4 deg/s above its command while the tail servo stands more
   than 0.12 of its travel on the opposing side of its trim position, or at its stop, for
   100 ms. When the tail gearbox speed is not monitored (sensors invalid), the yaw evidence alone
   shall detect it with 15 deg/s, 0.4 of travel and 400 ms. Speed evidence alone shall raise
@@ -3206,7 +3206,9 @@ described in `docs/design/noise-models.md`.
   suspected.
 - **Rationale:** The response is drastic (in the hover, engines to idle), so one kind of
   evidence is not enough: a failed speed pick-up must not start it, and a gust yaws the aircraft
-  against the pedal for a moment. The failure itself shows in both within 0.3 s.
+  against the pedal for a moment. The failure itself shows in both within 0.3 s in the hover;
+  in cruise, where the cambered fin carries most of the anti-torque, the yaw peaks near 6 deg/s
+  and shows within 0.7 s.
 - **Allocation:** P1 (speed monitor), P0 (yaw monitor, detection)
 - **DAL:** A
 
@@ -5234,10 +5236,11 @@ for comparison).
   the other engine because the detection takes about 0.3 s, during which the remaining engine
   already carries the load. **The peak is not a requirement:** no transient torque rating of
   these engines or of the transmission is in the project's data, and the engine supplier is to
-  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (8 %) over the
-  limit, taken from what the aircraft does today (+7.6 % with the lanes' own engine control,
-  +6.7 % with the units, for about 0.3 s in a fast pull to the soft stop, hot and high), so that
-  it does not grow unseen. Decided by the project lead.
+  give one (assumed-data.md). The test suite guards the peak at ECU_TQ_TRANS_PEAK (11 %) over the
+  limit, taken from what the aircraft does today, so that it does not grow unseen: +10.6 % for
+  0.35 s at most, in a fast lever pull, since the rotor inertia of the AAIB data (1150 kg m²)
+  droops the rotor 1.7 times faster than before (8 %, from +7.6 % with the lanes' own engine
+  control). Decided by the project lead.
 - **Allocation:** `apps/ecu` (ecu_ctl); checked after every test case (`tests/mon_watch.c`)
 - **DAL:** A
 

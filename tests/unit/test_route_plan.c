@@ -336,8 +336,9 @@ static void t_plan_profiles(void)
     UT_ASSERT(p->leg[0].climb_short && !p->leg[1].climb_short);
 
     /* performance from the helicopter model at the mass on board: the hover out of ground effect
-       and a 50 m/s cruise have power in hand at the field's 15 deg C; 75 m/s at low level takes
-       more than the transmission's limit, and the plan says which speed does not */
+       and a 50 m/s cruise have power in hand at the field's 15 deg C; 78 m/s at low level, near
+       the never-exceed speed, takes more than the transmission's limit (75 m/s is within it, as
+       the type's 137 kt at maximum continuous power says), and the plan says which speed does not */
     UT_ASSERT(p->hover_dep.done && p->hover_dep.trim);
     UT_ASSERT(p->hover_dep.margin > 5.0 && p->hover_dep.margin < 50.0);
     UT_ASSERT(p->hover_dep.power_kw > 300.0 && p->hover_dep.power_kw < p->hover_dep.avail_kw);
@@ -352,11 +353,11 @@ static void t_plan_profiles(void)
     UT_NEAR(p->spd_ok, 0.0, 0.0);
     UT_NEAR(p->mass_kg, 2700.0, 300.0);
     UT_ASSERT(sim_command(&W, "route clear"));
-    UT_ASSERT(sim_command(&W, "route add 0 40000 600 75 flyby"));
+    UT_ASSERT(sim_command(&W, "route add 0 40000 600 78 flyby"));
     UT_ASSERT(sim_command(&W, "route plan"));
     UT_ASSERT(!p->perf_ok);
     UT_ASSERT(p->leg[0].cruise.margin < 5.0);
-    UT_ASSERT(p->spd_ok >= 30.0 && p->spd_ok <= 70.0);
+    UT_ASSERT(p->spd_ok >= 30.0 && p->spd_ok <= 75.0);
     /* the climb is at the FMS's climb speed whatever the cruise's: 4 m/s at 50 m/s, 8 %, with
        power in hand at the departure and at the top */
     UT_NEAR(p->climb_grad, 0.08, 1e-6);

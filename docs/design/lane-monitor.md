@@ -33,7 +33,7 @@ fly-by-wire computers, but no part of it has been reviewed by an authority.
 | What it computes | modes, holds, envelope, three laws | the direct law and a band around it |
 | Inputs | everything the lane has | the lane's rate gyros and inceptor sensors, through its own receivers; the commands its MCE channels took |
 | Outputs | servo commands | one relay in series with the lane's engage relay; a status frame to the MCE |
-| Size | <!--n:loc_lanes sp-->33 558<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-11<!--/n-->) | <!--n:loc_monitor sp-->1 227<!--/n--> lines in four files, <!--n:loc_monitor_code-->754<!--/n--> without comments and blank lines |
+| Size | <!--n:loc_lanes sp-->33 584<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-11<!--/n-->) | <!--n:loc_monitor sp-->1 227<!--/n--> lines in four files, <!--n:loc_monitor_code-->754<!--/n--> without comments and blank lines |
 | Software level | A | A |
 
 It shares no source with the lanes or the backup unit (HLR-MON-001; the unit test
@@ -359,7 +359,8 @@ attitude before the fault, at the hand-over and over the whole run (15 s);
 
 The reference of the options note is the slow runaway (0.05/s) in the cruise: 13 deg when the
 pilot switches after 1.5 s and 28 deg after 2 s (backup scenario "runaway command of three lanes
-in the cruise, recovery by reaction time": 4.5, 13.2, 27.7, 43.9 and 60.1 deg after 1.0 to 3.0 s).
+in the cruise, recovery by reaction time": 4.5, 13.2, 27.7, 43.9 and 60.1 deg after 1.0 to 3.0 s;
+5.4, 17.3, 39.9, 64.5 and 97.9 deg with the flight model mapped to the EC135 data).
 What the table says:
 
 - **Every runaway is now caught without the pilot**, the reference one too. From 0.2/s the

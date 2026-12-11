@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" font-family="sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="white"/>
+<line x1="64.0" y1="36" x2="64.0" y2="352" stroke="#e9ecef"/>
+<text x="64.0" y="368" text-anchor="middle">0</text>
+<line x1="199.3" y1="36" x2="199.3" y2="352" stroke="#e9ecef"/>
+<text x="199.3" y="368" text-anchor="middle">5</text>
+<line x1="334.7" y1="36" x2="334.7" y2="352" stroke="#e9ecef"/>
+<text x="334.7" y="368" text-anchor="middle">10</text>
+<line x1="470.0" y1="36" x2="470.0" y2="352" stroke="#e9ecef"/>
+<text x="470.0" y="368" text-anchor="middle">15</text>
+<line x1="64" y1="352.0" x2="470" y2="352.0" stroke="#e9ecef"/>
+<text x="58" y="356.0" text-anchor="end">0</text>
+<line x1="64" y1="299.3" x2="470" y2="299.3" stroke="#e9ecef"/>
+<text x="58" y="303.3" text-anchor="end">0.5</text>
+<line x1="64" y1="246.7" x2="470" y2="246.7" stroke="#e9ecef"/>
+<text x="58" y="250.7" text-anchor="end">1</text>
+<line x1="64" y1="194.0" x2="470" y2="194.0" stroke="#e9ecef"/>
+<text x="58" y="198.0" text-anchor="end">1.5</text>
+<line x1="64" y1="141.3" x2="470" y2="141.3" stroke="#e9ecef"/>
+<text x="58" y="145.3" text-anchor="end">2</text>
+<line x1="64" y1="88.7" x2="470" y2="88.7" stroke="#e9ecef"/>
+<text x="58" y="92.7" text-anchor="end">2.5</text>
+<line x1="64" y1="36.0" x2="470" y2="36.0" stroke="#e9ecef"/>
+<text x="58" y="40.0" text-anchor="end">3</text>
+<rect x="64" y="36" width="406" height="316" fill="none" stroke="#343a40"/>
+<text x="64" y="22" font-size="14" font-weight="bold">Derivatives, hover: model over Bo 105 (DLR)</text>
+<text x="267.0" y="390" text-anchor="middle">derivative</text>
+<text transform="translate(16,194.0) rotate(-90)" text-anchor="middle">ratio</text>
+<clipPath id="c"><rect x="64" y="36" width="406" height="316"/></clipPath>
+<circle cx="91.1" cy="347.7" r="4.5" fill="#d9480f"/>
+<circle cx="118.1" cy="298.0" r="4.5" fill="#d9480f"/>
+<circle cx="145.2" cy="241.1" r="4.5" fill="#d9480f"/>
+<circle cx="172.3" cy="295.5" r="4.5" fill="#d9480f"/>
+<circle cx="199.3" cy="265.3" r="4.5" fill="#d9480f"/>
+<circle cx="226.4" cy="278.3" r="4.5" fill="#d9480f"/>
+<circle cx="253.5" cy="299.3" r="4.5" fill="#d9480f"/>
+<circle cx="280.5" cy="303.1" r="4.5" fill="#d9480f"/>
+<circle cx="307.6" cy="221.4" r="4.5" fill="#d9480f"/>
+<circle cx="334.7" cy="273.7" r="4.5" fill="#d9480f"/>
+<circle cx="361.7" cy="231.1" r="4.5" fill="#d9480f"/>
+<circle cx="388.8" cy="233.8" r="4.5" fill="#d9480f"/>
+<circle cx="415.9" cy="219.1" r="4.5" fill="#d9480f"/>
+<circle cx="442.9" cy="153.3" r="4.5" fill="#d9480f"/>
+<circle cx="490" cy="44" r="4.5" fill="#d9480f"/>
+<text x="506" y="48">model / data (Xu, Yv, Zw, Lp, Lq, Mu, Mq, Mp, Nv, Nr, Zcol, Mlon, Llat, Nped)</text>
+<polyline clip-path="url(#c)" points="64.0,246.7 470.0,246.7" fill="none" stroke="#2b8a3e" stroke-width="2" stroke-dasharray="6,4"/>
+<line x1="480" y1="62" x2="500" y2="62" stroke="#2b8a3e" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="506" y="66">equal</text>
+<polyline clip-path="url(#c)" points="64.0,299.3 470.0,299.3" fill="none" stroke="#495057" stroke-width="2" stroke-dasharray="6,4"/>
+<line x1="480" y1="80" x2="500" y2="80" stroke="#495057" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="506" y="84">factor 2</text>
+<polyline clip-path="url(#c)" points="64.0,141.3 470.0,141.3" fill="none" stroke="#495057" stroke-width="2" stroke-dasharray="6,4"/>
+<line x1="480" y1="98" x2="500" y2="98" stroke="#495057" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="506" y="102"></text>
+</svg>

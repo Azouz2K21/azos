@@ -24,7 +24,7 @@ a dissimilar backup, but no part of it has been reviewed by an authority.
 ## 1 Why, and what "dissimilar" means here
 
 The three lanes vote, so one wrong lane is outvoted. They cannot outvote an error they share.
-The lanes' control laws are three different implementations, but that is <!--n:loc_laws sp-->1 335<!--/n--> of the <!--n:loc_lanes sp-->33 558<!--/n--> lines
+The lanes' control laws are three different implementations, but that is <!--n:loc_laws sp-->1 335<!--/n--> of the <!--n:loc_lanes sp-->33 584<!--/n--> lines
 each lane runs; the kernel, the HAL drivers, the voting, the modes, the mission functions and the
 health monitoring are the same code three times.
 
@@ -40,7 +40,7 @@ The backup control unit (BCU) shares none of it:
 | Data from other computers | CCDL, votes | none; from the MCE only "is a lane driving you" and the ram position |
 | Path to the actuators | CAN-A to its own MCE channel | the backup link to all twelve MCE channels |
 | Power | DC BUS 1, DC BUS 2, essential bus | essential bus (with lane C) |
-| Size | <!--n:loc_lanes sp-->33 558<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-11<!--/n-->) | <!--n:loc_backup sp-->1 256<!--/n--> lines in four files |
+| Size | <!--n:loc_lanes sp-->33 584<!--/n--> lines (without the generated headers, <!--n:date-->2026-12-11<!--/n-->) | <!--n:loc_backup sp-->1 256<!--/n--> lines in four files |
 
 The check that the unit shares no source is in the build: `apps/backup` includes only its own
 headers and `azos/azos_types.h` (which brings the port's basic type names with it), and a unit
@@ -300,15 +300,18 @@ servo command at 5 % of travel per second in the cruise:
 
 | Backup selected after | Pitch and pitch rate at the switch | Largest attitude change afterwards | 15 s later |
 | --- | --- | --- | --- |
-| 1.0 s | 2.8 deg, 7.6 deg/s | 4.5 deg | back at the cruise attitude and 40 m/s |
-| 1.5 s | 7.9 deg, 12.6 deg/s | 13.2 deg | the same |
-| 2.0 s | 15.2 deg, 16.6 deg/s | 27.7 deg | the same |
-| 2.5 s | 24.1 deg, 20.0 deg/s | 43.9 deg | recovered in the model |
-| 3.0 s | 33.9 deg, 22.9 deg/s | 60.1 deg | recovered in the model |
+| 1.0 s | 2.8 deg, 8.1 deg/s | 5.4 deg | back at the cruise attitude and 40 m/s |
+| 1.5 s | 8.7 deg, 15.4 deg/s | 17.3 deg | the same |
+| 2.0 s | 18.4 deg, 23.1 deg/s | 39.9 deg | roll 8.8 deg off; back at the cruise attitude 25 s after the switch |
+| 2.5 s | 32.0 deg, 31.6 deg/s | 64.5 deg | recovered in the model |
+| 3.0 s | 50.7 deg, 43.7 deg/s | 97.9 deg | recovered in the model |
 
-The test asserts the recovery up to 2.0 s. Beyond that the model survives and the scripted pilot
-recovers, but a 44 or 60 deg upset is not a result to rely on. Near the ground there is no such
-margin at all.
+The test asserts the recovery up to 2.0 s (15 s after the switch up to 1.5 s, 25 s at 2.0 s).
+With the flight model mapped to the EC135 data ([flight-model-validation.md](flight-model-validation.md))
+the aircraft pitches up faster than before (23 deg/s against 16.6 deg/s at 2.0 s), and the scripted
+pilot overcontrols for about 10 s before he settles. Beyond 2.0 s the model survives and the
+scripted pilot recovers, but a 65 or 98 deg upset is not a result to rely on. Near the ground there
+is no such margin at all.
 
 **Failures of the unit.** A unit that sends engaged hard-over frames for 3 s with healthy lanes:
 no channel follows (ram movement 0.004, the hover's own), BACKUP FCS FAIL after 1 s. Unit halted,

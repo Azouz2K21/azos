@@ -370,10 +370,10 @@
  * Torque limit of each engine, all engines operating (transmission take-off limit), %.
  *
  * AEO take-off (5 min) transmission torque limit 2 x 78 %: the main gearbox, not the engine, limits
- * the power with both engines. The model's torque scale (HELI_P_MCP, 432 kW at 100 % NR) agrees
- * with the data sheet's within 1 % (557 kW = 128 %, 544 kW = 125 %: 435 kW per 100 %). Valid range
- * 0 .. 200 %. Source: datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of
- * EASA.R.009), section 15 EC135 T2+, page 118, III.5.3.1 (AEO-TOP).
+ * the power with both engines. 100 % torque is 410.7 kW of one engine (HELI_P_TQ100: 665 N m at 100
+ * % N2, EC135 drive-train data), so 2 x 78 % is 2 x 320 kW. Valid range 0 .. 200 %. Source:
+ * datasheet: UK CAA TCDS UK.TC.R.00064 Issue 03 (29 January 2026, validation of EASA.R.009),
+ * section 15 EC135 T2+, page 118, III.5.3.1 (AEO-TOP).
  */
 #define FCS_ENG_AEO_TQ_MAX 78.0f
 

@@ -452,9 +452,10 @@ static void s_figures(void)
         UT_EQ(W.lane[0].tlm.eng.state[0], ENG_FLY);
         UT_EQ(W.lane[0].tlm.eng.state[1], ENG_FLY);
         UT_EQ(W.lane[0].tlm.eng.relights[0], 1);
-        UT_ASSERT(b.lo > 96.9 && b.hi < 104.0 && !W.heli.crashed);
-        /* with the units: no more height lost than with the lanes governing (4.0 m, pull request 1) */
-        UT_ASSERT(a == 0 || alt0 - alt_lo <= 4.0);
+        /* rotor inertia 1150 kg m2 (AAIB fit) droops faster than the 2000 of before; 2700 kg is above the OEI hover mass */
+        UT_ASSERT(b.lo > 95.0 && b.hi < 104.0 && !W.heli.crashed);
+        /* with the units: no more height lost than with the lanes governing (7.2 m) */
+        UT_ASSERT(a == 0 || alt0 - alt_lo <= 7.2);
         /* the same blow-out in a low hover, 10 m above the ground */
         world_init(&W, "");
         g_ecu_bits = 0u;
@@ -475,8 +476,8 @@ static void s_figures(void)
             alt_lo = fmin(alt_lo, heli_height(&W.heli));
         }
         if (!ut_listing()) printf("    %s, engine 1 blow-out at 10 m (20 s): rotor %.2f to %.2f %%, lowest height %.1f m\n", who, b.lo, b.hi, alt_lo);
-        UT_ASSERT(b.lo > 96.9 && b.hi < 104.0 && alt_lo > 5.0 && !W.heli.crashed);
-        UT_ASSERT(a == 0 || alt_lo >= 7.4); /* as with the lanes governing (7.4 m, pull request 1) */
+        UT_ASSERT(b.lo > 95.0 && b.hi < 104.0 && alt_lo > 4.5 && !W.heli.crashed);
+        UT_ASSERT(a == 0 || alt_lo >= 5.0); /* as with the lanes governing (5.0 m) */
         /* the lever through the soft stop for 8 s at 30 deg C and 2000 m, all engines: the torque
            limit; with the blow-outs above, the worst cases found for the torque (HLR-ECU-022) */
         world_init(&W, "");

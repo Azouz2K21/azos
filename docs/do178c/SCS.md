@@ -110,9 +110,10 @@ help text). A waiver is reviewed with the change that adds it; none has a review
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_ccdl_recv` | FAULT | 1 | `HAL_E_INVALID`: no message yet is not a failure |
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_vis_recv` | FAULT | 1 | `HAL_E_INVALID`: no vision report yet is not a failure |
 | `hal/sitl/hal_sitl_bus.c` | `hal_sitl_bit_io` | FAULT | 1 | `HAL_E_HW`: `ain_sample` recorded `BP_FLT_AIN_XFER`, `_CRC` or `_STATUS` |
-| `sim/heli.c` | `heli_decode_swash`, `encode_swash` | MAGIC | 3 | 0.5 and 2: mean of two servos; collective -1 .. 1 to 0 .. 1 and back |
-| `sim/heli.c` | `axial_fit` | MAGIC | 1 | 2 and 4: momentum theory, windmill brake state |
-| `sim/heli.c` | `evaluate` | MAGIC | 14 | factors of the blade-element thrust, momentum-theory induced velocity and power, blow-back, blade inertia from the Lock number, flap frequency, coning, profile power, fuselage drag and dynamic pressure (each formula is in the comment above its line) |
+| `sim/heli.c` | `heli_decode_swash`, `heli_encode_swash` | MAGIC | 3 | 0.5 and 2: mean of two servos; collective -1 .. 1 to 0 .. 1 and back |
+| `sim/heli.c` | `cubic`, `cubic_fit` | MAGIC | 4 | 2 and 3: slope of a cubic |
+| `sim/heli.c` | `vrs_baseline`, `vrs_inflow` | MAGIC | 4 | Johnson 2005 table 3: 0.5, 2 and 3 of the boundary shape; midpoint and half span |
+| `sim/heli.c` | `evaluate` | MAGIC | 17 | factors of the blade-element thrust, momentum-theory induced velocity and power, blow-back, blade inertia from the Lock number, flap frequency, coning, profile power, ground effect (2R), fuselage drag, Munk moments and dynamic pressure (each formula is in the comment above its line) |
 | `sim/noise.c` | `nz_johnson_vrms` | MAGIC | 1 | 4: Johnson-Nyquist v^2 = 4 k T R B |
 | `sim/noise.c` | `nz_biquad_lowpass` | MAGIC | 3 | Butterworth Q = 1 / sqrt(2); bilinear low-pass coefficients |
 | `sim/sensors.c` | `imu_model` | MAGIC | 1 | 2: the 8/rev phase is twice the 4/rev phase |
@@ -120,7 +121,7 @@ help text). A waiver is reviewed with the change that adds it; none has a review
 | `sim/world.c` | `microburst`, `env_step` | MAGIC | 2 | 0.5: microburst outflow profile; 1-cosine gust |
 | `sim/world.c` | macro `VOTE_MAJORITY`, `engine_commands` | MAGIC | 2 | 2: majority 2 k >= n; 0.5: mean of the two voting lanes |
 
-<!--n:waivers-->52<!--/n--> lines: <!--n:waivers_magic-->38<!--/n--> MAGIC (<!--n:waivers_magic_air-->9<!--/n--> airborne, <!--n:waivers_magic_sim-->29<!--/n--> simulator) and <!--n:waivers_fault-->14<!--/n--> FAULT (airborne). Every waiver line is at most 120
+<!--n:waivers-->63<!--/n--> lines: <!--n:waivers_magic-->49<!--/n--> MAGIC (<!--n:waivers_magic_air-->9<!--/n--> airborne, <!--n:waivers_magic_sim-->40<!--/n--> simulator) and <!--n:waivers_fault-->14<!--/n--> FAULT (airborne). Every waiver line is at most 120
 characters.
 
 ## 5 Style

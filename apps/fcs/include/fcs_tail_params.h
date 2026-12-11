@@ -26,11 +26,12 @@
 /**
  * Yaw rate above its command beyond which the yaw counts as disturbed, rad/s.
  *
- * After the failure the yaw rate passes 8 deg/s within 0.15 s in cruise and 0.07 s in the hover;
- * pedal steps and turns stay below it once the tail rotor answers. Valid range 0 .. 2 rad/s.
+ * After the failure the yaw rate passes 4 deg/s within 0.3 s in cruise, where the cambered fin
+ * carries most of the anti-torque and the yaw peaks at 6 to 7 deg/s, and within 0.05 s in the
+ * hover; pedal steps and turns stay below it once the tail rotor answers. Valid range 0 .. 2 rad/s.
  * Source: design: tail-rotor-failure.md. Status: assumed.
  */
-#define TRF_YAW_ERR (8.0f * FCS_D2R)
+#define TRF_YAW_ERR (4.0f * FCS_D2R)
 
 /**
  * The same for the detection without the tail gearbox speed, rad/s.

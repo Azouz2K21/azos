@@ -203,19 +203,20 @@
 /**
  * Main rotor solidity N c / (pi R).
  *
- * four blades of 0.30 m chord on a 5.1 m radius. Valid range 0.03 .. 0.15. Source: assumed: H135
- * class. Status: assumed.
+ * EC135 rotor solidity (4 blades, chord 0.29 m, R = 5.1 m). Valid range 0.03 .. 0.15. Source:
+ * datasheet: S. Seher-Weiss, Comparing Different Approaches for Modeling the Vertical Motion of the
+ * EC 135, 40th European Rotorcraft Forum (2014), table 1.
  */
-#define HELI_SIGMA 0.075
+#define HELI_SIGMA 0.0724
 
 /**
  * Blade lift-curve slope, 1/rad.
  *
- * usual value for a rotor blade section with compressibility and tip losses (2 pi reduced by about
- * 10 %). Valid range 4.0 .. 6.5 1/rad. Source: assumed: textbook value (Johnson, Helicopter
- * Theory). Status: assumed.
+ * EC135 blade lift-curve slope used by DLR in its EC135 models. Valid range 4.0 .. 6.5 1/rad.
+ * Source: datasheet: S. Seher-Weiss, Comparing Different Approaches for Modeling the Vertical
+ * Motion of the EC 135, 40th European Rotorcraft Forum (2014), table 1.
  */
-#define HELI_A_LIFT 5.7
+#define HELI_A_LIFT 5.6
 
 /**
  * Blade profile drag coefficient.
@@ -226,30 +227,46 @@
 #define HELI_CD0 0.011
 
 /**
+ * Rise of the mean blade profile drag with the thrust coefficient: delta = HELI_CD0 + HELI_CD2
+ * C_T^2.
+ *
+ * Profile drag rises with blade loading. With the mean blade angle of attack 6 C_T / (sigma a),
+ * 38.66 C_T^2 is 0.18 alpha^2, below the 0.4 alpha^2 of a typical aerofoil polar because the
+ * induced factor HELI_KAPPA already holds part of the rise. With HELI_CD0 it gives the hover power
+ * of the EC135 technical data (hover ceiling OGE at 2910 kg within 50 ft, OEI hover mass within 45
+ * kg) and the power at VH within 1 %. Valid range 0.0 .. 100.0. Source: analysis: fit to the EC135
+ * Technical Data hover and VH power (flight-model-validation.md, HOGE-1, OEI-1, LVL-1).
+ */
+#define HELI_CD2 38.66
+
+/**
  * Main rotor speed at 100 % NR, rad/s.
  *
- * 396 rpm, tip speed 212 m/s, the usual 200 to 220 m/s of a light helicopter; the TCDS gives rotor
- * speed limits in % only, and no public figure in rpm was found. Valid range 25.0 .. 60.0 rad/s.
- * Source: assumed. Status: assumed.
+ * EC135 main rotor speed at 100 % NR: 395 rpm, a tip speed of 211 m/s at R = 5.1 m. Valid range
+ * 25.0 .. 60.0 rad/s. Source: datasheet: S. Seher-Weiss, Comparing Different Approaches for
+ * Modeling the Vertical Motion of the EC 135, 40th European Rotorcraft Forum (2014), table 1; 395
+ * rpm in Doleschel and Emmerling, The EC135 Drive Train, ERF 2007, figure 2.
  */
-#define HELI_OMEGA0 41.5
+#define HELI_OMEGA0 41.36
 
 /**
  * Blade Lock number gamma = rho a c R^4 / I_b.
  *
- * usual range 5 to 10 for light-helicopter blades. Valid range 4.0 .. 12.0. Source: assumed.
- * Status: assumed.
+ * EC135 Lock number; it sets the flap damping and the rate feedback of the flapping. Valid range
+ * 4.0 .. 12.0. Source: datasheet: S. Seher-Weiss, Comparing Different Approaches for Modeling the
+ * Vertical Motion of the EC 135, 40th European Rotorcraft Forum (2014), table 1.
  */
-#define HELI_LOCK 8.0
+#define HELI_LOCK 7.35
 
 /**
  * Hub moment stiffness per radian of disc tilt at 100 % NR (scaled with NR^2), N m/rad.
  *
- * bearingless rotor: with the thrust offset gives about 180 000 N m/rad in pitch and roll
- * (docs/design/control-law-design.md, rotor moment derivative). Valid range 0.0 .. 500000.0 N
- * m/rad. Source: assumed. Status: assumed.
+ * Hub moment capacity of the bearingless EC135 rotor, about 2000 N m per degree of cyclic flapping
+ * (equivalent hinge offset 8.7 % R). Valid range 0.0 .. 500000.0 N m/rad. Source: datasheet: K.
+ * Kampa, B. Enenkl, G. Polz, G. Roth, Aeromechanic Aspects in the Design of the EC135, 23rd
+ * European Rotorcraft Forum (1997), page 38.2.
  */
-#define HELI_K_HUB 140000.0
+#define HELI_K_HUB 114600.0
 
 /**
  * Hub position on the body z axis: 1.5 m above the reference point (z down, so negative), m.
@@ -279,27 +296,31 @@
 /**
  * Longitudinal cyclic at full stick, deg.
  *
- * H135-class model value; not in the public type-certificate or engine data sheets (needs
- * manufacturer or flight-test data). Valid range 5.0 .. 20.0 deg. Source: assumed. Status: assumed.
+ * Longitudinal cyclic range 21.8 deg over the full stick travel of 215 mm, so +-10.9 deg. Valid
+ * range 5.0 .. 20.0 deg. Source: datasheet: K. Kampa, B. Enenkl, G. Polz, G. Roth, Aeromechanic
+ * Aspects in the Design of the EC135, 23rd European Rotorcraft Forum (1997), table 3 page 38.11.
  */
-#define HELI_LON_MAX_DEG 10.0
+#define HELI_LON_MAX_DEG 10.9
 
 /**
  * Lateral cyclic at full stick, deg.
  *
- * H135-class model value; not in the public type-certificate or engine data sheets (needs
- * manufacturer or flight-test data). Valid range 3.0 .. 15.0 deg. Source: assumed. Status: assumed.
+ * Lateral cyclic range 15 deg over the full stick travel of 160 mm, so +-7.5 deg. Valid range 3.0
+ * .. 15.0 deg. Source: datasheet: K. Kampa, B. Enenkl, G. Polz, G. Roth, Aeromechanic Aspects in
+ * the Design of the EC135, 23rd European Rotorcraft Forum (1997), table 3 page 38.11.
  */
-#define HELI_LAT_MAX_DEG 7.0
+#define HELI_LAT_MAX_DEG 7.5
 
 /**
  * Polar moment of inertia of the rotor and drive train about the shaft, kg m^2.
  *
- * H135-class model value; not in the public type-certificate or engine data sheets (needs
- * manufacturer or flight-test data). Valid range 500.0 .. 5000.0 kg m^2. Source: assumed. Status:
- * assumed.
+ * Fitted to the manufacturer simulation of a double engine failure at 40 kt with the collective
+ * held (AAIB report 3/2015, G-SPAO, 1.16.4): NR 60 to 70 % within 2 to 3 s, 50 % after about 4.5 s.
+ * Consistent with four blades of flap inertia 204 kg m^2 (Seher-Weiss, ERF 2014, table 1) plus the
+ * hinge-offset, hub and drive terms. Valid range 500.0 .. 5000.0 kg m^2. Source: analysis: fit to
+ * AAIB report 3/2015 (G-SPAO), section 1.16.4.
  */
-#define HELI_I_ROTOR 2000.0
+#define HELI_I_ROTOR 1150.0
 
 /**
  * Dynamic-inflow time constant, s.
@@ -317,11 +338,119 @@
 #define HELI_CT_MIN (-0.004)
 
 /**
- * Highest thrust coefficient: about three times the hover value (blade stall is not modelled).
+ * Highest thrust coefficient: a numerical guard above the stall boundary (blade stall:
+ * HELI_CTS_MAX0).
  *
  * Valid range 0.01 .. 0.05. Source: design: numerical guard. Status: imported.
  */
 #define HELI_CT_MAX 0.02
+
+/**
+ * Stall boundary of the main rotor in the hover: the largest mean blade loading C_T / sigma.
+ *
+ * Rotor lift limit C_L / sigma of the McHugh wind-tunnel boundary, line fitted over the advance
+ * ratios flown, 0.1 to 0.4 (VNE is mu 0.38): 0.153 at mu = 0 against 0.156 measured. Valid range
+ * 0.08 .. 0.25. Source: datasheet: F. H. Harris, NASA/SP-2015-215959 vol. III (2015), figure 2-23
+ * (McHugh, Clark and Soloman, NASA CR-145217, 1977).
+ */
+#define HELI_CTS_MAX0 0.153
+
+/**
+ * Fall of the stall boundary C_T / sigma per unit of advance ratio (retreating-blade stall).
+ *
+ * Line fit of the McHugh boundary over the advance ratios flown: 0.141 at mu 0.1, 0.135 at 0.2,
+ * 0.12 at 0.3, 0.109 at 0.4 (fit 0.142, 0.131, 0.120, 0.109, within 0.004); beyond VNE, 0.07 at 0.6
+ * (fit 0.087). Valid range 0.0 .. 0.5. Source: datasheet: F. H. Harris, NASA/SP-2015-215959 vol.
+ * III (2015), figure 2-23 (McHugh, Clark and Soloman, NASA CR-145217, 1977).
+ */
+#define HELI_CTS_MAX_MU 0.11
+
+/**
+ * Lowest stall boundary C_T / sigma at any advance ratio.
+ *
+ * keeps the boundary positive beyond the speeds the model is flown at. Valid range 0.02 .. 0.2.
+ * Source: design: numerical guard.
+ */
+#define HELI_CTS_MAX_MIN 0.08
+
+/**
+ * Stall onset as a share of the stall boundary: below it the blade-element thrust is used
+ * unchanged.
+ *
+ * A rotor's thrust against collective rounds off before McHugh's maximum rather than at it; the
+ * last 15 % below the boundary is rounded so that the thrust and its slope stay continuous. A level
+ * 35 deg turn at 97 kt and 2700 kg (C_T / sigma 0.105) stays at the onset. Valid range 0.5 .. 1.0.
+ * Source: assumed. Status: assumed.
+ */
+#define HELI_CTS_ONSET 0.85
+
+/**
+ * Thrust lost in deep stall: share of the stall-limited thrust lost when the loading asked is twice
+ * the boundary.
+ *
+ * Past the stall an aerofoil's lift falls by about a quarter of its maximum (a NACA 0012 section
+ * from 1.4 to about 1.0 a few degrees past the stall); the drop is reached when the blade-element
+ * loading is twice the boundary. Valid range 0.0 .. 0.6. Source: assumed. Status: assumed.
+ */
+#define HELI_STALL_DROP 0.25
+
+/**
+ * Rise of the mean profile drag coefficient with the square of the blade loading asked beyond the
+ * stall onset.
+ *
+ * The stalled part of the disc adds profile drag: up to 0.05 at the cap HELI_STALL_OVER_MAX, about
+ * five times HELI_CD0, as a section's drag coefficient rises from 0.01 to 0.1 and more past the
+ * stall. Valid range 0.0 .. 50.0. Source: assumed. Status: assumed.
+ */
+#define HELI_CD_STALL_K 5.0
+
+/**
+ * Retreating-blade stall moment per unit stall depth past the boundary, times T R (pitch up and
+ * roll left).
+ *
+ * The moment starts at the boundary, where the lift of the retreating blades stops growing: below
+ * it a 35 deg banked turn at 97 kt (1.22 g) has no stall moment, as on the EC135. At depth 0.1 past
+ * the boundary it is 1.5 % of T R, about 1 deg of disc tilt with the EC135 hub moment; at the cap
+ * 7.5 %, about 4.5 deg. Valid range 0.0 .. 1.0. Source: assumed. Status: assumed.
+ */
+#define HELI_STALL_M_K 0.15
+
+/**
+ * Stall depth past the boundary beyond which the retreating-blade stall moment grows no more.
+ *
+ * The moment tilts the disc, which unloads the stalled blades: at this depth it is 7.5 % of T R,
+ * about 4.5 deg of disc tilt with the EC135 hub moment, less than the cyclic left in a 35 deg turn
+ * at 97 kt. Uncapped, a deep stall rolled the aircraft past 140 deg within 2 s. Valid range 0.0 ..
+ * 1.0. Source: assumed. Status: assumed.
+ */
+#define HELI_STALL_M_DEPTH_MAX 0.5
+
+/**
+ * Advance ratio at which the stall moment reaches its full value (none in the hover).
+ *
+ * Retreating-blade stall is a forward-flight effect: the moment grows with the advance ratio up to
+ * 0.2 (about 80 kt) and is zero in the hover, where the stall is the same all round the disc. Valid
+ * range 0.01 .. 0.5. Source: assumed. Status: assumed.
+ */
+#define HELI_STALL_MU_REF 0.2
+
+/**
+ * Largest stall depth of the model output and the stall moment.
+ *
+ * Past this depth the whole disc is stalled; the blade-element loading asked at low rotor speed in
+ * a fast descent has no physical meaning. Valid range 1.0 .. 10.0. Source: design: numerical guard.
+ */
+#define HELI_STALL_DEPTH_MAX 2.0
+
+/**
+ * Largest blade loading C_T / sigma beyond the stall onset counted in the stall profile drag.
+ *
+ * Caps the mean profile drag of a fully stalled disc at about six times its unstalled value
+ * (HELI_CD_STALL_K x 0.1^2 = 0.05), the order of the drag of a stalled section; beyond it the
+ * windmill drive of the upflow takes over. Valid range 0.01 .. 0.5. Source: assumed. Status:
+ * assumed.
+ */
+#define HELI_STALL_OVER_MAX 0.1
 
 /**
  * Factor of the advance ratio in the profile power, P0 = sigma Cd0 / 8 rho A (Omega R)^3 (1 + K
@@ -341,6 +470,18 @@
  * Helicopter Flight Dynamics, chapter 3). Status: imported.
  */
 #define HELI_FLAP_K 16.0
+
+/**
+ * Gyroscopic cross-coupling of the tip-path plane: off-axis tilt per body rate over rotor speed.
+ *
+ * Hover flapping of a rotor with flap frequency near 1/rev: the disc lags a body rate by 16 / Lock
+ * times rate / Omega on axis and tilts off axis by rate / Omega (gyroscopic). For the anticlockwise
+ * rotor a pitch-up rate rolls the aircraft right (L_q > 0) and a roll-right rate pitches it down
+ * (M_p < 0), as identified on the Bo 105 (Kaletka and Gimonet, ERF 1995: L_q 2.4, M_p -1.1 to
+ * -1.9). Valid range 0.0 .. 2.0. Source: analysis: G. D. Padfield, Helicopter Flight Dynamics, 2nd
+ * ed. (2007), section 3.2.1 (hover flapping response to body rates).
+ */
+#define HELI_FLAP_CROSS 1.0
 
 /**
  * Largest steady disc tilt relative to the shaft, rad.
@@ -483,46 +624,167 @@
 #define HELI_INFLOW_MAX_K 4.0
 
 /**
- * Lowest climb ratio Vc / vh of Johnson's vortex-ring fit; below it the windmill branch of momentum
- * theory applies.
+ * Edgewise ratio Vx / vh above which the baseline inflow is momentum theory (point C).
  *
- * Valid range -2.0 .. -2.0. Source: analysis: range of the empirical fit (W. Johnson, Helicopter
- * Theory, 1980). Status: imported.
+ * Johnson's baseline model bridges the vertical-descent gap of momentum theory below this speed.
+ * Valid range 0.5 .. 1.0. Source: analysis: W. Johnson, Model for Vortex Ring State Influence on
+ * Rotorcraft Flight Dynamics, NASA/TP-2005-213477 (2005), table 4.
  */
-#define HELI_VR_X_MIN (-2.0)
+#define HELI_VRS_XC 0.75
 
 /**
- * Johnson's vortex-ring fit vi / vh = kappa - k1 x - k2 x^2 - k3 x^3 - k4 x^4, x = Vc / vh:
- * coefficient k1.
+ * Climb ratio Vz / vh where the baseline cubic leaves the helicopter branch (point A).
  *
- * Valid range 1.125 .. 1.125. Source: analysis: empirical fit to flight and wind-tunnel data (W.
- * Johnson, Helicopter Theory, 1980). Status: imported.
+ * Measured inflow follows momentum theory down to Vz = -1.5 vh. Valid range -2.0 .. -1.0. Source:
+ * analysis: W. Johnson, Model for Vortex Ring State Influence on Rotorcraft Flight Dynamics,
+ * NASA/TP-2005-213477 (2005), table 4.
  */
-#define HELI_VR_K1 1.125
+#define HELI_VRS_ZA (-1.5)
 
 /**
- * Johnson's vortex-ring fit: coefficient k2 (see HELI_VR_K1).
+ * Climb ratio Vz / vh where the baseline cubic joins the windmill branch (point B).
  *
- * Valid range 1.372 .. 1.372. Source: analysis: empirical fit to flight and wind-tunnel data (W.
- * Johnson, Helicopter Theory, 1980). Status: imported.
+ * Just past ideal autorotation, Vz = -2 vh. Valid range -3.0 .. -2.0. Source: analysis: W. Johnson,
+ * Model for Vortex Ring State Influence on Rotorcraft Flight Dynamics, NASA/TP-2005-213477 (2005),
+ * table 4.
  */
-#define HELI_VR_K2 1.372
+#define HELI_VRS_ZB (-2.1)
 
 /**
- * Johnson's vortex-ring fit: coefficient k3 (see HELI_VR_K1).
+ * Shift of points A and B with (Vx / VxC)^2.
  *
- * Valid range 1.718 .. 1.718. Source: analysis: empirical fit to flight and wind-tunnel data (W.
- * Johnson, Helicopter Theory, 1980). Status: imported.
+ * Shape of the baseline model. Valid range 0.2 .. 0.2. Source: analysis: W. Johnson,
+ * NASA/TP-2005-213477 (2005), table 3 (algorithm).
  */
-#define HELI_VR_K3 1.718
+#define HELI_VRS_Z_SHIFT 0.2
 
 /**
- * Johnson's vortex-ring fit: coefficient k4 (see HELI_VR_K1).
+ * Blend of point B toward A above Vx = VxC / 2.
  *
- * Valid range 0.655 .. 0.655. Source: analysis: empirical fit to flight and wind-tunnel data (W.
- * Johnson, Helicopter Theory, 1980). Status: imported.
+ * Shape of the baseline model. Valid range 0.7 .. 0.7. Source: analysis: W. Johnson,
+ * NASA/TP-2005-213477 (2005), table 3 (algorithm).
  */
-#define HELI_VR_K4 0.655
+#define HELI_VRS_ZB_BLEND 0.7
+
+/**
+ * Edgewise ratio Vx / vh at which the vortex ring state ends (point M).
+ *
+ * Flight data: the effects vanish near Vx = vh (Drees, Taghizad). Valid range 0.5 .. 1.2. Source:
+ * analysis: W. Johnson, Model for Vortex Ring State Influence on Rotorcraft Flight Dynamics,
+ * NASA/TP-2005-213477 (2005), table 4.
+ */
+#define HELI_VRS_XM 0.95
+
+/**
+ * Climb ratio where the vortex-ring increment starts (point D).
+ *
+ * The increment joins the baseline with zero value and slope. Valid range -0.5 .. 0.0. Source:
+ * analysis: W. Johnson, Model for Vortex Ring State Influence on Rotorcraft Flight Dynamics,
+ * NASA/TP-2005-213477 (2005), table 4.
+ */
+#define HELI_VRS_ZD (-0.2)
+
+/**
+ * Climb ratio of the inflow minimum, upper edge of the unstable region (point N).
+ *
+ * Zero-slope (stability) boundary in vertical descent from helicopter and tiltrotor flight tests;
+ * Drees roughness starts at -0.62, H-34 flight at -0.23. Valid range -1.0 .. -0.2. Source:
+ * analysis: W. Johnson, Model for Vortex Ring State Influence on Rotorcraft Flight Dynamics,
+ * NASA/TP-2005-213477 (2005), table 4.
+ */
+#define HELI_VRS_ZN (-0.45)
+
+/**
+ * Net inflow (Vz + v) / vh at point N.
+ *
+ * Local minimum of the mean inflow in vertical descent from the test data (Johnson figure 36).
+ * Valid range 0.5 .. 1.2. Source: analysis: W. Johnson, Model for Vortex Ring State Influence on
+ * Rotorcraft Flight Dynamics, NASA/TP-2005-213477 (2005), table 4.
+ */
+#define HELI_VRS_NN 0.85
+
+/**
+ * Climb ratio of the inflow maximum, lower edge of the unstable region (point X).
+ *
+ * Drees roughness ends at -1.53, H-34 flight at -1.25. Valid range -2.0 .. -1.0. Source: analysis:
+ * W. Johnson, Model for Vortex Ring State Influence on Rotorcraft Flight Dynamics,
+ * NASA/TP-2005-213477 (2005), table 4.
+ */
+#define HELI_VRS_ZX (-1.5)
+
+/**
+ * Net inflow (Vz + v) / vh at point X.
+ *
+ * Local maximum of the mean inflow (Johnson figure 36; 1.10 to 1.40 studied). Valid range 0.8 ..
+ * 1.6. Source: analysis: W. Johnson, Model for Vortex Ring State Influence on Rotorcraft Flight
+ * Dynamics, NASA/TP-2005-213477 (2005), table 4.
+ */
+#define HELI_VRS_NX 1.25
+
+/**
+ * Climb ratio where the increment returns to zero (point E).
+ *
+ * Ideal autorotation in vertical descent. Valid range -2.5 .. -1.5. Source: analysis: W. Johnson,
+ * Model for Vortex Ring State Influence on Rotorcraft Flight Dynamics, NASA/TP-2005-213477 (2005),
+ * table 4.
+ */
+#define HELI_VRS_ZE (-2.0)
+
+/**
+ * Exponent of the shape of the boundary at N with Vx.
+ *
+ * Shape of the stability boundary. Valid range 0.2 .. 0.2. Source: analysis: W. Johnson,
+ * NASA/TP-2005-213477 (2005), table 3 (algorithm).
+ */
+#define HELI_VRS_EXP_N 0.2
+
+/**
+ * Exponent of the shape of the boundary at X with Vx.
+ *
+ * Shape of the stability boundary. Valid range 1.5 .. 1.5. Source: analysis: W. Johnson,
+ * NASA/TP-2005-213477 (2005), table 3 (algorithm).
+ */
+#define HELI_VRS_EXP_X 1.5
+
+/**
+ * Exponent of the fade of the increment with Vx / VxM.
+ *
+ * The increment fades as (1 - (Vx / VxM)^6)^0.5. Valid range 6.0 .. 6.0. Source: analysis: W.
+ * Johnson, NASA/TP-2005-213477 (2005), table 3 (algorithm).
+ */
+#define HELI_VRS_EXP_M 6.0
+
+/**
+ * Factor on the vortex-ring increment (f of Johnson's model).
+ *
+ * Full increment, as fitted to the flight data; 0 removes the instability. Valid range 0.0 .. 1.5.
+ * Source: analysis: W. Johnson, Model for Vortex Ring State Influence on Rotorcraft Flight
+ * Dynamics, NASA/TP-2005-213477 (2005), table 4.
+ */
+#define HELI_VRS_F 1.0
+
+/**
+ * Start of the Newton iteration above the helicopter-branch root, scaled with vh.
+ *
+ * Newton from above converges to the largest root, the helicopter branch. Valid range 1.0 .. 3.0.
+ * Source: design: numerical method.
+ */
+#define HELI_VRS_V0_HELI 1.5
+
+/**
+ * Newton iterations of the momentum equation of the vortex-ring model, count.
+ *
+ * Quadratic convergence from the start used. Valid range 5 .. 100 count. Source: design: numerical
+ * method.
+ */
+#define HELI_VRS_ITER 20
+
+/**
+ * Smallest divisor of the vortex-ring model.
+ *
+ * Keeps the Newton step finite. Valid range 1e-9 .. 1e-3. Source: design: numerical guard.
+ */
+#define HELI_VRS_EPS 1e-6
 
 /**
  * Hub height, in rotor radii, above which there is no ground effect, R.
@@ -533,13 +795,24 @@
 #define HELI_IGE_H_MAX_R 4.0
 
 /**
- * Factor of the hub height in the ground-effect term (R / (4 z))^2.
+ * Hayden's ground effect: induced power IGE / OGE = 1 / (A + B (2R / z)^2), constant A.
  *
- * Valid range 4.0 .. 4.0. Source: analysis: I. C. Cheeseman and W. E. Bennett, The Effect of the
- * Ground on a Helicopter Rotor in Forward Flight, ARC R&M 3021, 1955 (method of images). Status:
- * imported.
+ * Fit to helicopter flight-test data; at the EC135 hub height with the skids 1 m up (z = 0.8 R) it
+ * cuts the induced power by 19 %, which gives the IGE OEI hover mass of the data within 1 %. The
+ * Cheeseman-Bennett image model (9 %) gave 4 % too little. Valid range 0.9926 .. 0.9926. Source:
+ * datasheet: J. S. Hayden, The Effect of the Ground on Helicopter Hovering Power Required, 32nd
+ * Annual Forum of the American Helicopter Society (1976), fit to flight-test data.
  */
-#define HELI_IGE_CB_K 4.0
+#define HELI_IGE_HAYDEN_A 0.9926
+
+/**
+ * Hayden's ground effect: constant B.
+ *
+ * See HELI_IGE_HAYDEN_A. Valid range 0.0379 .. 0.0379. Source: datasheet: J. S. Hayden, The Effect
+ * of the Ground on Helicopter Hovering Power Required, 32nd Annual Forum of the American Helicopter
+ * Society (1976), fit to flight-test data.
+ */
+#define HELI_IGE_HAYDEN_B 0.0379
 
 /**
  * Smallest hub height used in the ground-effect term (no division by zero below the ground), m.
@@ -644,6 +917,43 @@
  */
 #define HELI_TR_RUNDOWN_S 0.4
 
+/**
+ * Stall limit of the Fenestron thrust at 100 % rotor speed in ISA sea-level air (either direction),
+ * N.
+ *
+ * Fan blade stall at a C_T / sigma of about 0.18 for the EC135 fan (1.0 m, 10 blades of 0.05 m
+ * chord, sigma 0.32, 187 m/s tip speed: about 1900 N), with the duct carrying as much again, gives
+ * about 3800 N: twice the 1830 N the hover at 2700 kg needs. Valid range 1000.0 .. 10000.0 N.
+ * Source: analysis: from the Fenestron geometry of Vialle and Arnaud, A New Generation of Fenestron
+ * on EC135, 19th ERF (1993); C_T / sigma assumed. Status: assumed.
+ */
+#define HELI_TR_T_MAX 3800.0
+
+/**
+ * Fenestron stall onset as a share of its thrust limit.
+ *
+ * As HELI_CTS_ONSET: the fan thrust rounds off over the last 15 % below its limit. Valid range 0.5
+ * .. 1.0. Source: assumed. Status: assumed.
+ */
+#define HELI_TR_T_ONSET 0.85
+
+/**
+ * Rise of the Fenestron profile power with the square of the thrust asked beyond the stall onset
+ * (share of the limit).
+ *
+ * The stalled fan's profile power: 45 % more at the thrust limit, and rising as the demand goes
+ * past it, as a stalled blade's drag does. Valid range 0.0 .. 200.0. Source: assumed. Status:
+ * assumed.
+ */
+#define HELI_TR_P_STALL_K 20.0
+
+/**
+ * Thrust limit below which the Fenestron stall is not applied (fan stopped), N.
+ *
+ * Valid range 0.0 .. 100.0 N. Source: design: numerical guard.
+ */
+#define HELI_TR_T_EPS 1.0
+
 /* ---- Fuselage and tail surfaces -------------------------------------------------------------- */
 
 /**
@@ -671,12 +981,27 @@
 #define HELI_FZ_AREA 10.0
 
 /**
+ * Yaw damping of the fuselage, tail boom and fin turning in still air: yaw moment -K r |r| at ISA
+ * sea-level density, N m s^2/rad^2.
+ *
+ * Cross-flow drag of the parts away from the centre of gravity turning in yaw, rho / 2 C_D S x^3
+ * r|r|: the fin (1.26 m^2 at 6 m) about 200, the Fenestron shroud (about 1.5 m^2 at 6 m) about 240,
+ * the boom (0.5 m deep from 1.5 to 6 m) about 100 and the cabin about 10, with C_D 1.0 to 1.2:
+ * about 550; rounded up for the skids and the stabiliser end plates. The fuselage side drag
+ * HELI_FY_AREA acts at the centre and gives no yaw moment. Valid range 0.0 .. 5000.0 N m s^2/rad^2.
+ * Source: analysis: strip estimate from the EC135 general arrangement (Kampa et al., ERF 1997);
+ * drag coefficients assumed. Status: assumed.
+ */
+#define HELI_YAW_DRAG_K 630.0
+
+/**
  * Horizontal stabiliser area, m^2.
  *
- * H135-class model value; not in the public type-certificate or engine data sheets (needs
- * manufacturer or flight-test data). Valid range 0.5 .. 4.0 m^2. Source: assumed. Status: assumed.
+ * Horizontal stabiliser of span 2.60 m and chord 0.52 m. Valid range 0.5 .. 4.0 m^2. Source:
+ * datasheet: K. Kampa, B. Enenkl, G. Polz, G. Roth, Aeromechanic Aspects in the Design of the
+ * EC135, 23rd European Rotorcraft Forum (1997), pages 38.9 and 38.10.
  */
-#define HELI_S_HS 1.5
+#define HELI_S_HS 1.35
 
 /**
  * Horizontal stabiliser arm behind the reference point, m.
@@ -687,12 +1012,58 @@
 #define HELI_L_HS 5.5
 
 /**
+ * Downwash gradient at the horizontal stabiliser in forward flight (d epsilon / d alpha).
+ *
+ * The main rotor wake and the fuselage reduce the angle of attack change seen by the stabiliser;
+ * 0.3 to 0.6 is usual in forward flight. Valid range 0.0 .. 0.8. Source: assumed: usual range for a
+ * stabiliser behind a main rotor (Padfield 2007, section 4.2.4). Status: assumed.
+ */
+#define HELI_HS_DOWNWASH 0.4
+
+/**
+ * Fuselage pitching moment per dynamic pressure, M = K q sin(2 alpha) / 2 (Munk moment, unstable),
+ * m^3.
+ *
+ * Munk moment of a body is 2 (k2 - k1) times its volume, about 13 m^3 for the EC135 fuselage; half
+ * of it is used, as the cabin and boom are not a slender body. With the full value the
+ * bare-airframe pitch bandwidth at 75 kt falls to 0.9 rad/s against 1.84 measured on the EC135
+ * (Kampa et al., table 4); with half it is 1.6 rad/s. Valid range 0.0 .. 40.0 m^3. Source: assumed:
+ * Munk slender-body moment applied to an EC135-sized fuselage. Status: assumed.
+ */
+#define HELI_FUS_K_M 6.0
+
+/**
+ * Fuselage yawing moment per dynamic pressure, N = -K q sin(2 beta) / 2 (Munk moment, unstable),
+ * m^3.
+ *
+ * The fuselage is the large destabilising part of the directional stability, which the fin and
+ * Fenestron must counter (Kampa et al., ERF 1997, figure 18). Same Munk estimate as in pitch. Valid
+ * range 0.0 .. 40.0 m^3. Source: assumed: Munk slender-body moment applied to an EC135-sized
+ * fuselage. Status: assumed.
+ */
+#define HELI_FUS_K_N 12.0
+
+/**
  * Vertical fin area, m^2.
  *
- * H135-class model value; not in the public type-certificate or engine data sheets (needs
- * manufacturer or flight-test data). Valid range 0.3 .. 4.0 m^2. Source: assumed. Status: assumed.
+ * Fin of about 0.9 m^2 plus the two stabiliser endplates of 0.18 m^2 each. Valid range 0.3 .. 4.0
+ * m^2. Source: datasheet: K. Kampa, B. Enenkl, G. Polz, G. Roth, Aeromechanic Aspects in the Design
+ * of the EC135, 23rd European Rotorcraft Forum (1997), pages 38.9 and 38.10.
  */
-#define HELI_S_VF 1.2
+#define HELI_S_VF 1.26
+
+/**
+ * Sideslip of zero side force of the fin (camber and incidence): it carries anti-torque in forward
+ * flight, deg.
+ *
+ * The EC135 fin is optimised for yaw stability and for safe flight without tail thrust (Zwicker,
+ * ERF 1993, figure 13). 8 deg lets the fin carry the torque of cruise with a few degrees of
+ * sideslip, so the Fenestron is offloaded at speed and a tail rotor failure in cruise can be flown
+ * to a run-on landing. Valid range 0.0 .. 15.0 deg. Source: assumed: design aim of Zwicker,
+ * Configuration and Program Status of the EC135, 19th European Rotorcraft Forum (1993), paper D1,
+ * figure 13. Status: assumed.
+ */
+#define HELI_VF_CAMBER_DEG 8.0
 
 /**
  * Vertical fin arm behind the reference point, m.
@@ -801,14 +1172,26 @@
 #define HELI_P_ENG_REF 480000.0
 
 /**
- * Maximum continuous power of one engine: 100 % torque at 100 % NR, W.
+ * Maximum continuous power rating of one engine, W.
  *
- * Arrius 2B2 maximum continuous rating 432 kW. It is also the torque scale of the EC135 data sheet
- * within 1 % (UK.TC.R.00064 III.5.3.1: 557 kW at 128 %, 544 kW at 125 %). Valid range 200000.0 ..
- * 1000000.0 W. Source: datasheet: EASA TCDS E.029 Arrius 2 series, Issue 09 (15 March 2019), page
- * 7, III.6 (ratings).
+ * Arrius 2B2 maximum continuous rating 432 kW. The torque scale is HELI_P_TQ100; this rating scales
+ * the blade lead-lag animation of the image generator. Valid range 200000.0 .. 1000000.0 W. Source:
+ * datasheet: EASA TCDS E.029 Arrius 2 series, Issue 09 (15 March 2019), page 7, III.6 (ratings).
  */
 #define HELI_P_MCP 432000.0
+
+/**
+ * Shaft power of one engine at 100 % torque and 100 % NR (the torque scale), W.
+ *
+ * 665 N m at the engine output shaft at 100 % N2 (5898 rpm) is 410.7 kW. It reproduces the
+ * transmission limits of the EC135 technical data: AEO take-off 2 x 320 kW = 2 x 78 %, AEO maximum
+ * continuous 2 x 283 kW = 2 x 69 %, OEI 526 kW (30 s) = 128 %, 513 kW (2 min) = 125 %, 368 kW
+ * (continuous) = 89.5 %. Valid range 200000.0 .. 1000000.0 W. Source: datasheet: Doleschel and
+ * Emmerling, The EC135 Drive Train, ERF 2007 (ECD-0159-07-PUB), table 1 page 2 (100 % torque 665 N
+ * m) and figure 2 page 3 (5898 rpm); Eurocopter EC135 Technical Data 135.08.101.01 E (2006) page 9
+ * (transmission limits).
+ */
+#define HELI_P_TQ100 410700.0
 
 /**
  * Gas generator speed of ground idle: the power map gives zero power there, and hot and hung starts
@@ -843,6 +1226,18 @@
  * power-speed characteristic. Status: assumed.
  */
 #define HELI_ENG_P_EXP 1.8
+
+/**
+ * Slope of the power over (N1 - idle) / span above the take-off point, in units of the take-off
+ * power.
+ *
+ * Arrius 2B2: take-off 480 kW at 100 % N1, OEI 30 s 557 kW at 105 % N1, so 15.4 kW per % of N1
+ * (1.22 x 480 kW over the 38 % span); OEI 2 min 544 kW at 103.5 % follows within 2 %. The power law
+ * below would give 600 kW at 105 %. Valid range 0.5 .. 2.0. Source: datasheet: EASA TCDS E.029
+ * Arrius 2 series, Issue 09, page 7 III.6 (ratings), and UK.TC.R.00064 III.5.3.1 (N1 limits of the
+ * ratings).
+ */
+#define HELI_ENG_P_HI_SLOPE 1.22
 
 /**
  * Largest power ratio P / P_ref given to the inverse power map (about HELI_ENG_X_MAX^n).
@@ -977,6 +1372,25 @@
  * assumed.
  */
 #define HELI_TOT_GAIN 600.0
+
+/**
+ * Corrected N1 above which the TOT rises steeply toward the rating limits, %.
+ *
+ * Fitted with HELI_TOT_HI_K so that the steady TOT is 897 deg C at 100 % N1 (take-off) and 1024 deg
+ * C at 105 % N1 (OEI 30 s); it then gives 876 at 99 % (data 879), 927 at 101.3 % (942) and 982 at
+ * 103.5 % (994). Below this N1 (starts, idle, cruise) the TOT is unchanged. Valid range 70.0 ..
+ * 100.0 %. Source: analysis: fit to UK.TC.R.00064 III.5.3.1 (N1 and TOT limits of each rating) and
+ * EASA E.029 IV.2.1.
+ */
+#define HELI_TOT_HI_N1 88.1
+
+/**
+ * Quadratic TOT rise above HELI_TOT_HI_N1, deg C/%^2.
+ *
+ * See HELI_TOT_HI_N1. Valid range 0.0 .. 5.0 deg C/%^2. Source: analysis: fit to UK.TC.R.00064
+ * III.5.3.1.
+ */
+#define HELI_TOT_HI_K 0.713
 
 /**
  * Smallest corrected N1 in the temperature map (no division by a stopped gas generator), %.
@@ -1460,6 +1874,7 @@ AZOS_STATIC_ASSERT(((HELI_CRASH_TEXT) >= 16) && ((HELI_CRASH_TEXT) <= 256), prm_
 AZOS_STATIC_ASSERT(((HELI_SKID_POINTS) >= 4) && ((HELI_SKID_POINTS) <= 4), prm_HELI_SKID_POINTS);
 AZOS_STATIC_ASSERT(((HELI_N_BLADES) >= 2) && ((HELI_N_BLADES) <= 7), prm_HELI_N_BLADES);
 AZOS_STATIC_ASSERT(((HELI_INFLOW_ITER) >= 1) && ((HELI_INFLOW_ITER) <= 100), prm_HELI_INFLOW_ITER);
+AZOS_STATIC_ASSERT(((HELI_VRS_ITER) >= 5) && ((HELI_VRS_ITER) <= 100), prm_HELI_VRS_ITER);
 AZOS_STATIC_ASSERT(((HELI_QS_ITER) >= 10) && ((HELI_QS_ITER) <= 1000), prm_HELI_QS_ITER);
 AZOS_STATIC_ASSERT(((HELI_TRIM_ITER) >= 5) && ((HELI_TRIM_ITER) <= 200), prm_HELI_TRIM_ITER);
 AZOS_STATIC_ASSERT((HELI_RNG_SEED) >= 1u, prm_HELI_RNG_SEED);

@@ -146,7 +146,7 @@ static void perf(const world_t *w, double alt_msl, double tas, double vs, double
         power += h.eng[i].power;
         ff += heli_trim_wf(h.eng[i].n1, &env) * DT_FF_MAX_KGH;
     }
-    avail = fmin((double)FCS_ENG_AEO_TQ_MAX / PHYS_PERCENT * HELI_P_MCP,
+    avail = fmin((double)FCS_ENG_AEO_TQ_MAX / PHYS_PERCENT * HELI_P_TQ100,
                  heli_engine_power((double)FCS_ENG_AEO_N1_MAX, &env)) * HELI_ENGINES;
     out->torque = h.eng[0].torque;
     out->power_kw = power / RPL_W_PER_KW;

@@ -561,7 +561,8 @@ the transmission is in the project's data; the engine supplier is to give one
 ([assumed-data.md](assumed-data.md)). The requirement is the project's own definition of an
 exceedance: the torque does not stay above its limit + 2 % for 0.5 s. The peak is guarded at
 8 % over the limit, which is what the aircraft does today with either engine control, so that it
-does not grow unseen. A case fails if it breaks either.
+does not grow unseen. A case fails if it breaks either. (11 % since 2026-12-11: see the end of
+this section.)
 
 **Result over the whole suite (198 cases), the units in control:**
 
@@ -578,7 +579,7 @@ does not grow unseen. A case fails if it breaks either.
 | --- | --- | --- |
 | `monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach` | +20.6 %, 0.53 s, overtorque fault logged | +23.5 %, 0.58 s, overtorque fault logged |
 | `raw faults detected: pitot-static` | +11.1 %, 0.37 s | +12.4 %, 0.39 s |
-| `tactile cue: soft stop at the N1 limit in a hot and high climb` | +6.7 %, 0.27 s | +7.6 %, 0.30 s |
+| `tactile cue: soft stop at the TOT limit in a hot and high climb` | +6.7 %, 0.27 s | +7.6 %, 0.30 s |
 | `height above ground at Seattle-Tacoma (132 m), above the radar range` | +6.1 %, 0.26 s | never above the limit |
 | `terrain: a route below its minimum is refused; at its minimum it is flown over the ridge` | +5.0 %, 0.23 s | +5.2 %, 0.23 s |
 | `backup: runaway command of three lanes in the cruise, recovery by reaction time` | +3.2 %, 0.16 s | +2.5 %, 0.13 s |
@@ -598,6 +599,25 @@ above today's figures, so that a regression still fails:
 - `raw faults detected: pitot-static`: the lever stepped to full travel in the cruise with the
   static ports blocked. Bounded at +12 % and 0.45 s. A finding on the flight control side, with
   either engine control; not fixed here (section 11, item 9).
+
+**With the flight model mapped to EC135 data (2026-12-11).** The rotor inertia fitted to the AAIB
+data (1150 kg m² against 2000) droops the rotor 1.7 times faster for the same power step, and 100 %
+torque is now 410.7 kW (432 before). The survey over the 218 cases, units in control:
+
+| Case | Peak over the limit, time above the limit + 2 % |
+| --- | --- |
+| `monitors: common runaway` (injected) | +22.9 %, 0.54 s (bound raised to +24 %, 0.6 s) |
+| `raw faults detected: pitot-static` (injected) | +11.7 %, 0.36 s (bound +12 %, 0.45 s, unchanged) |
+| `go-around: obstacles in both turns` | +10.6 %, 0.35 s |
+| `mission: why the FMS did not engage, one-press ENGAGE with a controller` | +10.3 %, 0.34 s (the controller's lever jumps from 0.5 to 0.94; NR droops to 95.5 % and the units' recovery overshoots) |
+| `terrain: below the minimum safe altitude in flight` | +7.3 %, 0.28 s |
+| `terrain: a route below its minimum is refused` | +7.0 %, 0.27 s |
+
+No case stays above the limit + 2 % for 0.5 s except the injected runaway: the requirement holds.
+The guard on the peak (`ECU_TQ_TRANS_PEAK`) is 11 %. Other figures that moved: an engine
+blow-out in the hover at 30 m and 2700 kg (above the OEI hover mass of the data) loses 7.2 m
+(4.0 before), the low hover blow-out bottoms at 5.0 m (7.4); the hot and high cases now stop at
+the TOT limit the rating data give, before N1 (`tactile cue: soft stop at the TOT limit`).
 
 ## 11 Delivery
 

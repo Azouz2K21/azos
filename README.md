@@ -194,12 +194,12 @@ How to build and run each of these: [docs/building.md](docs/building.md).
 
 | Part | Built with | Lines |
 |---|---|---|
-| Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 558<!--/n--> |
-| Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->56 941<!--/n--> |
-| Tests (`tests/`) | C99 | <!--n:loc_tests sp-->51 658<!--/n--> |
+| Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 584<!--/n--> |
+| Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->57 635<!--/n--> |
+| Tests (`tests/`) | C99 | <!--n:loc_tests sp-->52 453<!--/n--> |
 | Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 446<!--/n--> |
 | Image generator | C++ for Unreal Engine 5.8, Cesium for Unreal | <!--n:loc_ig sp-->13 619<!--/n--> |
-| Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->15 823<!--/n--> |
+| Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->16 445<!--/n--> |
 
 Builds with GNU make and gcc on Windows (MinGW-w64) and Linux. CI is GitHub Actions on a
 self-hosted runner. The backup control unit, the lane monitors, the engine control units and the
@@ -214,7 +214,7 @@ vision computer are C99 as well.
   review, no qualified tools and no independent review of the work.
 - **Host only.** It runs on a desktop computer through the host port. There is no flight
   hardware, so no memory protection unit and no worst-case execution time analysis.
-- **Assumed data.** <!--n:params_assumed-->1272<!--/n--> of the <!--n:params-->4743<!--/n-->
+- **Assumed data.** <!--n:params_assumed-->1284<!--/n--> of the <!--n:params-->4791<!--/n-->
   parameters are assumed, because no public document gives them for this aircraft. Each is
   marked, with its rationale ([assumed-data.md](docs/design/assumed-data.md)).
 - **Known limits.** The cameras look ahead only; the lane monitors miss slow drifts; a tail

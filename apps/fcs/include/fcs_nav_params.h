@@ -435,13 +435,23 @@
 #define FNP_SLIP_TR_SHARE 0.853f
 
 /**
- * Side force of the fin per unit of dynamic pressure and radian of sideslip (area 1.2 m^2 x lift
+ * Side force of the fin per unit of dynamic pressure and radian of sideslip (area 1.26 m^2 x lift
  * slope 3.5 /rad), m^2.
  *
  * Valid range 0 .. 50 m^2. Source: assumed: data of the aircraft model, params/sim_heli.ini
  * HELI_S_VF x HELI_A_SURF. Status: assumed.
  */
-#define FNP_SLIP_FIN_SA 4.2f
+#define FNP_SLIP_FIN_SA 4.41f
+
+/**
+ * Sideslip of zero side force of the fin (camber and incidence, 8 deg): at zero sideslip the fin
+ * pushes to the right and carries anti-torque, rad.
+ *
+ * Without it the balance read the fin's anti-torque in cruise as 4.4 deg of sideslip from the left,
+ * and the yaw law flew 4 deg of real sideslip. Valid range 0 .. 0.3 rad. Source: assumed: data of
+ * the aircraft model, params/sim_heli.ini HELI_VF_CAMBER_DEG. Status: assumed.
+ */
+#define FNP_SLIP_FIN_B0 0.1396f
 
 /**
  * Calibrated airspeed below which the lateral specific force is not used for the sideslip, m/s.

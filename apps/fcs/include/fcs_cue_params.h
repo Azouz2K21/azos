@@ -5,7 +5,7 @@
  *        sources. Requirements HLR-FCS-190 to HLR-FCS-197.
  *
  * Aircraft data are those of the AZOS helicopter model (sim/heli.c): gross weight 2700 kg,
- * main rotor radius 5.1 m, rotor speed 41.5 rad/s, engine maximum continuous power 432 kW
+ * main rotor radius 5.1 m, rotor speed 41.5 rad/s, engine maximum continuous power 410.7 kW
  * at 100 % torque (Arrius 2B2, EASA TCDS E.029). Engine sensitivities are the slopes of the model's engine maps near
  * maximum continuous power at ISA sea level.
  *
@@ -28,11 +28,13 @@
 /**
  * Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C, 1/deg C.
  *
- * The model engine gives 5.3 deg C of TOT per % N1 (corrected TOT map at 95 % corrected N1), and
- * the torque slope below makes this 0.05 / 5.3 = 0.0095 of the present torque per deg C. Source:
- * analysis: engine model TOT map at 95 % corrected N1. Status: imported.
+ * Where the TOT limits (hot day, N1 99 %, corrected N1 96 %) the model engine gives 17 deg C of TOT
+ * per % N1 (11 to 22 deg C per % from 95 to 100 % N1, the steep rise of the rating data), and the
+ * torque slope below makes this 0.05 / 17 = 0.003 of the present torque per deg C. Source:
+ * analysis: engine model TOT map fitted to the Arrius 2B2 ratings (sim_heli.ini HELI_TOT_HI_N1).
+ * Status: imported.
  */
-#define CUE_TQF_PER_TOT 0.0095f
+#define CUE_TQF_PER_TOT 0.003f
 
 /**
  * Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes as
@@ -46,12 +48,12 @@
 #define CUE_TQF_PER_N1 0.05f
 
 /**
- * Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_MCP / 100), W (432 kW / 100
- * %).
+ * Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_TQ100 / 100), W (410.7 kW /
+ * 100 %).
  *
  * Source: definition. Status: imported.
  */
-#define CUE_W_PER_TQ 4320.0f
+#define CUE_W_PER_TQ 4107.0f
 
 /**
  * Nominal gross weight, N (2700 kg x 9.80665 m/s^2), N.

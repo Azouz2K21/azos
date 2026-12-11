@@ -9,6 +9,7 @@
 #   make scenarios-long     the long group, on demand: KLAX to KSFO over the real terrain (needs its
 #                   terrain grids: AZOS_TERRAIN=<folder>, default terrain_cache)
 #   make sitl       build the simulator only
+#   make fdm        build the flight-model probe; make validate runs the model against EC135 data
 #   make coverage   build with gcov instrumentation and run the tests (needs gcovr for the report)
 #   make trace      check requirement traceability (needs Python 3)
 #   make rules      check the coding rules (types, constants, fault reporting) against the baseline
@@ -88,6 +89,7 @@ SIM_LIB    := $(filter-out sim/sitl_main.c,$(wildcard sim/*.c)) $(wildcard sim/d
 UNIT_SRC   := tests/ut.c tests/mon_watch.c $(wildcard tests/unit/*.c)
 SCEN_SRC   := tests/ut.c tests/mon_watch.c $(wildcard tests/scenarios/*.c)
 EVAL_SRC   := $(wildcard tests/eval/*.c)
+FDM_SRC    := $(wildcard tests/fdm/*.c)
 
 AIR_SRC := $(KERNEL_SRC) $(PORT_SRC) $(HAL_SRC) $(FCS_SRC) $(VIS_SRC) $(BCU_SRC) $(MON_SRC) $(ECU_SRC) $(DEMO_SRC)
 AIR_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(AIR_SRC))
@@ -95,11 +97,13 @@ SIM_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(SIM_LIB))
 UNIT_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(UNIT_SRC))
 SCEN_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(SCEN_SRC))
 EVAL_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(EVAL_SRC))
+FDM_OBJ  := $(patsubst %.c,$(BUILD)/obj/%.o,$(FDM_SRC))
 
 SITL     := $(BUILD)/azos_sitl$(EXE)
 UNIT     := $(BUILD)/unit_tests$(EXE)
 SCEN     := $(BUILD)/scenario_tests$(EXE)
 VEVAL    := $(BUILD)/vis_eval$(EXE)
+FDM      := $(BUILD)/fdm_probe$(EXE)
 
 HAVE_SITL := $(wildcard sim/sitl_main.c)
 HAVE_SCEN := $(wildcard tests/scenarios/*.c)
@@ -124,9 +128,9 @@ else
 endif
 SIM_OBJ_SITL := $(filter-out $(BUILD)/obj/sim/pad_native.o,$(SIM_OBJ)) $(PAD_SITL)
 
-.PHONY: all sitl test unit scenarios scenarios-serial scenarios-long vision-eval coverage trace rules glossary counts params params-check nosdl clean
+.PHONY: all sitl test unit scenarios scenarios-serial scenarios-long vision-eval fdm validate coverage trace rules glossary counts params params-check nosdl clean
 
-all: $(UNIT) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN)) $(if $(HAVE_EVAL),$(VEVAL))
+all: $(UNIT) $(FDM) $(if $(HAVE_SITL),$(SITL) $(SDL_DLL)) $(if $(HAVE_SCEN),$(SCEN)) $(if $(HAVE_EVAL),$(VEVAL))
 
 sitl: $(SITL) $(SDL_DLL)
 
@@ -182,6 +186,15 @@ scenarios-long: $(SCEN)
 vision-eval: $(VEVAL)
 	$(VEVAL)
 
+fdm: $(FDM)
+
+# Flight model against EC135 data (docs/design/flight-model-validation.md).
+validate: $(FDM)
+	$(PYTHON) tools/validate_flight_model.py --check --no-plots
+
+$(FDM): $(AIR_OBJ) $(SIM_OBJ) $(FDM_OBJ)
+	$(CC) $(OPT) $(COV) -o $@ $^ $(SYSLIBS) -lm
+
 test: unit $(if $(HAVE_SCEN),scenarios)
 
 # The scenarios run in one process here: parallel processes would write the same .gcda files.
@@ -232,4 +245,4 @@ clean:
 	$(call RMDIR,$(BUILD))
 
 -include $(AIR_OBJ:.o=.d) $(SIM_OBJ:.o=.d) $(BUILD)/obj/sim/sitl_main.d $(BUILD)/obj/sim/pad_native_sdl.d \
-         $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d) $(EVAL_OBJ:.o=.d)
+         $(UNIT_OBJ:.o=.d) $(SCEN_OBJ:.o=.d) $(EVAL_OBJ:.o=.d) $(FDM_OBJ:.o=.d)

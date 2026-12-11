@@ -1751,12 +1751,13 @@
  *
  * not a rating: no transient torque rating of these engines or of the transmission is in the
  * project's data, and the engine supplier is to give one. Taken from what the aircraft does today:
- * +7.62 % with the lanes' own engine control and +6.68 % with the units, for about 0.3 s, in a fast
- * pull to the soft stop at 30 deg C and 2500 m (design note section 10.5). A first figure of 3 %
- * was a guess that the aircraft has never met. Valid range 1 .. 15 %. Source: assumed:
- * docs/design/assumed-data.md (engine control units). Status: assumed.
+ * with the rotor inertia of the AAIB data (1150 kg m^2, 2026-12-11) the rotor droops 1.7 times
+ * faster for the same collective step and the units' recovery overshoots further: +10.6 % for 0.35
+ * s at most, in a fast lever pull of the go-around and the FMS engage cases (design note section
+ * 10.5). Before: 8 %, from +7.6 % with the lanes' own engine control. Valid range 1 .. 15 %.
+ * Source: assumed: docs/design/assumed-data.md (engine control units). Status: assumed.
  */
-#define ECU_TQ_TRANS_PEAK 8.0f
+#define ECU_TQ_TRANS_PEAK 11.0f
 
 /**
  * Persistence of the failure detection (0.3 s), frames.
