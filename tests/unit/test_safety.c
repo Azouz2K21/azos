@@ -233,6 +233,24 @@ static void t_trc_tail_wind_range(void)
     UT_NEAR(L.p0.guid.vx_cmd, vmax, 0.05);
 }
 
+/* @verifies LLR-FCS-GUI-041 LLR-FCS-GUI-015 HLR-FCS-040 */
+static void t_direct_law_no_collective_limit(void)
+{
+    /* overtorque and a drooping rotor: NORMAL law takes the collective down, DIRECT law does not */
+    airborne(0.0f, 0.0f);
+    L.p0.eng.tq_margin = -5.0f;
+    L.p0.v.nr = 90.0f;
+    fcs_proc_guidance(&L);
+    UT_ASSERT(L.p0.guid.coll_max < 0.9f);
+    airborne(0.0f, 0.0f);
+    L.p0.law = LAW_DIRECT;
+    L.p0.guid.law = LAW_DIRECT;
+    L.p0.eng.tq_margin = -5.0f;
+    L.p0.v.nr = 90.0f;
+    fcs_proc_guidance(&L);
+    UT_NEAR(L.p0.guid.coll_max, 1.0, 1e-6);
+}
+
 /* @verifies LLR-FCS-GUI-010 HLR-FCS-242 HLR-FCS-035 */
 static void t_turn_coordination_speed(void)
 {
@@ -1017,6 +1035,7 @@ void suite_safety(void)
         { "forward-flight mode on airspeed with the ground-speed floor", t_fwd_mode_airspeed },
         { "forward-flight mode without air data: wind-corrected or ground speed, reported", t_fwd_mode_fallback },
         { "low-speed law: forward speed range extended by the tail wind", t_trc_tail_wind_range },
+        { "DIRECT law: no collective limit for torque or rotor droop", t_direct_law_no_collective_limit },
         { "turn coordination on the true airspeed", t_turn_coordination_speed },
         { "vortex-ring cue on the horizontal airspeed", t_vrs_cue_airspeed },
         { "law selection without air data: fault code and crew alert", t_law_speed_fault_and_alert },
