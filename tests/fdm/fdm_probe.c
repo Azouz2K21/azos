@@ -635,7 +635,7 @@ static void print_row(double t)
     const heli_t *h = &W.heli;
     const fcs_bus_msg_t *m = &W.lane[0].tlm;
     printf("%.3f,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,"
-           "%.2f,%.4f,%.3f,%.3f,%d,%d,%.0f,%s,%.2f,%.2f,%d,%.2f,%.2f,%.2f,%d,%d,%.3f,%.3f,%u,%d,%d,%.3f,%.3f\n",
+           "%.2f,%.4f,%.3f,%.3f,%d,%d,%.0f,%s,%.2f,%.2f,%d,%.2f,%.2f,%.2f,%d,%d,%.3f,%.3f,%u,%d,%d,%.3f,%.3f,%.1f,%.4f\n",
            t, heli_height(h), -h->vel_ned[2], h->vel[0], h->tas, heli_nr(h), h->eng[0].torque, h->eng[1].torque,
            h->eng[0].n1, h->eng[1].n1, h->power_req / 1000.0, h->phi * R2D, h->theta * R2D, h->psi * R2D,
            h->p * R2D, h->q * R2D, h->r * R2D, h->coll_deg, h->lon_deg, h->lat_deg, h->tr_deg, h->cts, h->stall,
@@ -643,11 +643,11 @@ static void print_row(double t)
            W.lane[0].fcs.p0.guid.theta_cmd * R2D, W.lane[0].fcs.p0.guid.phi_cmd * R2D, (int)W.lane[0].fcs.p0.guid.pitch_mode,
            atan2(h->vel[1] - (-h->wind[0] * sin(h->psi) + h->wind[1] * cos(h->psi)),
                  h->vel[0] - (h->wind[0] * cos(h->psi) + h->wind[1] * sin(h->psi))) * R2D, W.lane[0].fcs.p0.nav.beta * R2D, W.lane[0].fcs.p0.nav.beta_ay * R2D,
-           (int)W.lane[0].fcs.p0.arl.stage, (int)W.lane[0].fcs.p0.arl.cushion, W.lane[0].fcs.p0.arl.c0, W.lane[0].fcs.p0.guid.coll_max, (unsigned)W.lane[0].fcs.p0.tail.flags, (int)W.mon[0].mon.tripped + (int)W.mon[1].mon.tripped + (int)W.mon[2].mon.tripped, (int)W.mon[0].mon.trip_axis * 10 + (int)W.mon[0].mon.trip_why, W.lane[0].fcs.p0.nav.ay, W.lane[0].fcs.p0.v.act_pos[HAL_ACT_TAIL]);
+           (int)W.lane[0].fcs.p0.arl.stage, (int)W.lane[0].fcs.p0.arl.cushion, W.lane[0].fcs.p0.arl.c0, W.lane[0].fcs.p0.guid.coll_max, (unsigned)W.lane[0].fcs.p0.tail.flags, (int)W.mon[0].mon.tripped + (int)W.mon[1].mon.tripped + (int)W.mon[2].mon.tripped, (int)W.mon[0].mon.trip_axis * 10 + (int)W.mon[0].mon.trip_why, W.lane[0].fcs.p0.nav.ay, W.lane[0].fcs.p0.v.act_pos[HAL_ACT_TAIL], W.heli.eng[0].tot, W.hin.wf[0]);
 }
 
 static const char *const k_hdr = "t,h,vz,u,tas,nr,tq1,tq2,n1a,n1b,power_kw,phi,theta,psi,p,q,r,coll,lon,lat,tr,cts,"
-                                 "stall,tr_sat,law,phase,mass,crash,theta_cmd,phi_cmd,pitch_mode,beta,beta_est,beta_meas,ar_stage,ar_cush,c0,coll_max,tail,mon_trips,mon_why,ay,ped_pos\n";
+                                 "stall,tr_sat,law,phase,mass,crash,theta_cmd,phi_cmd,pitch_mode,beta,beta_est,beta_meas,ar_stage,ar_cush,c0,coll_max,tail,mon_trips,mon_why,ay,ped_pos,tot1,wf1\n";
 
 static int cmd_closed(int argc, char **argv)
 {
