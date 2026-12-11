@@ -4,7 +4,7 @@
  *        tests. One command per line, words separated by spaces:
  *
  *  - Pilot: `in <lon> <lat> <coll> <ped>`, `btn <name>`, `sw eng1|eng2 OFF|IDLE|FLY`,
- *    `sw maint ON|OFF`, `sw law AUTO|DIRECT`, `sw lane A|B|C ON|OFF`,
+ *    `sw maint ON|OFF`, `sw rbrk ON|OFF`, `sw law AUTO|DIRECT`, `sw lane A|B|C ON|OFF`,
  *    `sel hdg|alt|spd <v>`, `sel wp <n> <e>`.
  *  - Faults: `fault <sensor> <lane> <mode> [value]`, `fault lane <lane> none|halt|hardover|babble`,
  *    `fault os <lane> trap|cpu [check]` (AZOS trap or failed processor check),

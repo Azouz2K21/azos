@@ -194,23 +194,27 @@ static void discretes(world_t *w, uint8_t lane)
 {
     hal_sitl_io_t *io = &w->lane[lane].io;
     const bus_fault_t *f = &w->bus.lane[lane].f[BUS_DIN];
-    static const uint8_t k_idle[HAL_ENGINES] = { BP_DIN_ENG1_IDLE, BP_DIN_ENG2_IDLE };
-    static const uint8_t k_fly[HAL_ENGINES] = { BP_DIN_ENG1_FLY, BP_DIN_ENG2_FLY };
-    uint8_t din = 0u;
+    static const uint16_t k_idle[HAL_ENGINES] = { BP_DIN_ENG1_IDLE, BP_DIN_ENG2_IDLE };
+    static const uint16_t k_fly[HAL_ENGINES] = { BP_DIN_ENG1_FLY, BP_DIN_ENG2_FLY };
+    uint16_t din = 0u;
     uint8_t e;
-    din = (uint8_t)(din | (io->cockpit.wow ? BP_DIN_WOW : 0u));
-    din = (uint8_t)(din | (io->cockpit.maint_switch ? BP_DIN_MAINT : 0u));
-    din = (uint8_t)(din | (io->cockpit.direct_law ? BP_DIN_DIRECT : 0u));
-    din = (uint8_t)(din | (io->act_fb.engaged ? BP_DIN_RELAY : 0u));
+    din = (uint16_t)(din | (io->cockpit.wow ? BP_DIN_WOW : 0u));
+    din = (uint16_t)(din | (io->cockpit.maint_switch ? BP_DIN_MAINT : 0u));
+    din = (uint16_t)(din | (io->cockpit.direct_law ? BP_DIN_DIRECT : 0u));
+    din = (uint16_t)(din | (io->act_fb.engaged ? BP_DIN_RELAY : 0u));
+    din = (uint16_t)(din | (io->cockpit.rotor_brake ? BP_DIN_RBRK_ON : BP_DIN_RBRK_OFF));
     for (e = 0; e < HAL_ENGINES; e++) {
         if (io->cockpit.eng_switch[e] == (uint8_t)HAL_ENG_SW_IDLE) {
-            din = (uint8_t)(din | k_idle[e]);
+            din = (uint16_t)(din | k_idle[e]);
         } else if (io->cockpit.eng_switch[e] == (uint8_t)HAL_ENG_SW_FLY) {
-            din = (uint8_t)(din | k_fly[e]);
+            din = (uint16_t)(din | k_fly[e]);
         }
         if (f->kind == BF_SWITCH && (uint8_t)(f->value - 1.0) == e) {
-            din = (uint8_t)(din | k_idle[e] | k_fly[e]);
+            din = (uint16_t)(din | k_idle[e] | k_fly[e]);
         }
+    }
+    if (f->kind == BF_SWITCH && (uint8_t)(f->value - 1.0) == HAL_ENGINES) {
+        din = (uint16_t)(din | BP_DIN_RBRK_OFF | BP_DIN_RBRK_ON); /* rotor brake lever: both contacts */
     }
     io->hw.din = din;
     if (!io->rotor_ok) {
@@ -377,7 +381,7 @@ bool buses_command(void *world, char **tok, int n)
     } else {
         v = fault_default((uint8_t)kind);
     }
-    if (kind == BF_SWITCH && (v < 1.0 || v > (double)HAL_ENGINES)) return false;
+    if (kind == BF_SWITCH && (v < 1.0 || v > (double)HAL_ENGINES + 1.0)) return false; /* last: rotor brake */
     {
         bus_fault_t *f = &w->bus.lane[lane].f[bus];
         f->kind = (uint8_t)kind;

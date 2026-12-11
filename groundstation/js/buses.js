@@ -27,7 +27,7 @@ const BUS_FAULTS = {
 const FAULT_VALUE = {
   ber: ['1e-3', 'bit error rate'], drop: ['0.5', 'probability'], babble: ['0.5', 'probability'],
   nack: ['1', 'probability'], temp: ['110', 'deg C'], volt: ['20', 'V'], current: ['3.5', 'A'],
-  switch: ['1', 'engine'], fram: ['7', 'page'],
+  switch: ['1', 'engine 1|2, 3 rotor brake'], fram: ['7', 'page'],
 };
 const FAULT_HINT = {
   ber: 'random bit errors on the wire', drop: 'frames lost', babble: 'a node transmits garbage',
@@ -36,7 +36,7 @@ const FAULT_HINT = {
   sdi: 'SDI of another installation', off: 'wire open', busoff: 'controller driven bus-off',
   crc: 'wrong E2E CRC', rci: 'wrong RCI', dlc: 'wrong length', echo: 'no self-reception',
   nack: 'devices do not acknowledge', temp: 'board temperature', volt: 'rail voltage',
-  current: 'lane current', fram: 'flip a byte in an NVM page', switch: 'engine switch, both contacts',
+  current: 'lane current', fram: 'flip a byte in an NVM page', switch: 'engine switch (1, 2) or rotor brake lever (3), both contacts',
 };
 const LEVEL_TEXT = ['PASS', 'WARN', 'FAIL'];
 // message status (busmon.c msgs_json) and its colour

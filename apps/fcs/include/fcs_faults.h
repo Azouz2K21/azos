@@ -149,6 +149,11 @@ typedef enum {
     FLT_DT_SENS_RANGE = 181,      /**< Transmission reading out of range. */
     FLT_FUEL_SENS_INVALID = 182,  /**< Fuel system sensors reported invalid. */
     FLT_FUEL_SENS_RANGE = 183,    /**< Fuel quantity reading out of range. */
+    /** Rotor brake applied with an engine switch not at OFF: start inhibited (detail: engine). */
+    FLT_RBRK_START = 184,
+    /** Rotor brake applied with an engine starting or running (detail: engine). */
+    FLT_RBRK_ENG_RUN = 185,
+    FLT_RBRK_NR_HIGH = 186,       /**< Rotor brake applied above 50 % rotor speed or in flight. */
     /* Input conditioning, raw sensors and navigation monitors (HLR-FCS-100..119). */
     /** Sensor invalid indication persisted. Detail: group * 16 + lane. */
     FLT_SENSOR_INVALID = 200,
@@ -574,6 +579,12 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_DT_SENS_RANGE, 181u, AZOS_SEV_CAUTION, "Transmission reading out of range")              \
     X(FLT_FUEL_SENS_INVALID, 182u, AZOS_SEV_CAUTION, "Fuel system sensors reported invalid")       \
     X(FLT_FUEL_SENS_RANGE, 183u, AZOS_SEV_CAUTION, "Fuel quantity reading out of range")           \
+    X(FLT_RBRK_START, 184u, AZOS_SEV_CAUTION,                                                      \
+      "Rotor brake applied with an engine switch not at OFF: start inhibited (detail: engine)")    \
+    X(FLT_RBRK_ENG_RUN, 185u, AZOS_SEV_CAUTION,                                                    \
+      "Rotor brake applied with an engine starting or running (detail: engine)")                   \
+    X(FLT_RBRK_NR_HIGH, 186u, AZOS_SEV_CAUTION,                                                    \
+      "Rotor brake applied above 50 % rotor speed or in flight")                                   \
     X(FLT_SENSOR_INVALID, 200u, AZOS_SEV_ADVISORY, "Sensor invalid indication persisted")          \
     X(FLT_IMU_STATUS, 201u, AZOS_SEV_CAUTION, "IMU status word reports a failure or saturation")   \
     X(FLT_IMU_TEMP, 202u, AZOS_SEV_CAUTION, "IMU temperature outside its operating range")         \
@@ -852,6 +863,9 @@ typedef azos_u16 fcs_fault_code_t;
     X(FLT_DT_SENS_RANGE, 181u, "DT SENSOR RANGE")                                                  \
     X(FLT_FUEL_SENS_INVALID, 182u, "FUEL SENSOR INVALID")                                          \
     X(FLT_FUEL_SENS_RANGE, 183u, "FUEL QTY RANGE")                                                 \
+    X(FLT_RBRK_START, 184u, "RBRK START")                                                          \
+    X(FLT_RBRK_ENG_RUN, 185u, "RBRK ENG RUN: inspect the brake disc and pads")                     \
+    X(FLT_RBRK_NR_HIGH, 186u, "RBRK NR HIGH: maintenance assessment of the brake (AAIB-28975)")    \
     X(FLT_SENSOR_INVALID, 200u, "SENSOR INVALID")                                                  \
     X(FLT_IMU_STATUS, 201u, "IMU STATUS")                                                          \
     X(FLT_IMU_TEMP, 202u, "IMU TEMP")                                                              \

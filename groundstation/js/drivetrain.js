@@ -315,5 +315,14 @@ export class DrivetrainDisplay {
     this._bar(ctx, x, yy, w, 'MR N/R', this.g('fcs.vib_nr'), LIM.vibNr, 'ips');
     yy += 16;
     this._bar(ctx, x, yy, w, 'TR SHFT', this.g('fcs.vib_tr'), LIM.vibTr, 'ips');
+    // rotor brake: the lever as the FCS votes it; the disc from the simulator
+    yy += 26;
+    this._light(ctx, x, yy, 76, 'ROTOR BRK', this.d('fcs.rotor_brake'), COL.amber);
+    const disc = this.g('sim.rbrk_disc_temp');
+    const bad = this.d('sim.rbrk_failed') ? 'FAILED' : this.d('sim.rbrk_damaged') ? 'DAMAGED' : '';
+    ctx.font = `9px ${MONO}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = bad ? COL.red : COL.dim;
+    ctx.fillText(`DISC ${isNum(disc) ? fmt(disc, 0) : '---'} °C ${bad}`, x + 82, yy);
   }
 }

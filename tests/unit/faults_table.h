@@ -172,6 +172,9 @@ static const flt_row_t k_fault_rows[] = {
     { "fcs", "FLT_DT_SENS_RANGE", (unsigned long)(FLT_DT_SENS_RANGE), 181ul, 2, "Transmission reading out of range", "DT SENSOR RANGE" },
     { "fcs", "FLT_FUEL_SENS_INVALID", (unsigned long)(FLT_FUEL_SENS_INVALID), 182ul, 2, "Fuel system sensors reported invalid", "FUEL SENSOR INVALID" },
     { "fcs", "FLT_FUEL_SENS_RANGE", (unsigned long)(FLT_FUEL_SENS_RANGE), 183ul, 2, "Fuel quantity reading out of range", "FUEL QTY RANGE" },
+    { "fcs", "FLT_RBRK_START", (unsigned long)(FLT_RBRK_START), 184ul, 2, "Rotor brake applied with an engine switch not at OFF: start inhibited (detail: engine)", "RBRK START" },
+    { "fcs", "FLT_RBRK_ENG_RUN", (unsigned long)(FLT_RBRK_ENG_RUN), 185ul, 2, "Rotor brake applied with an engine starting or running (detail: engine)", "RBRK ENG RUN: inspect the brake disc and pads" },
+    { "fcs", "FLT_RBRK_NR_HIGH", (unsigned long)(FLT_RBRK_NR_HIGH), 186ul, 2, "Rotor brake applied above 50 % rotor speed or in flight", "RBRK NR HIGH: maintenance assessment of the brake (AAIB-28975)" },
     { "fcs", "FLT_SENSOR_INVALID", (unsigned long)(FLT_SENSOR_INVALID), 200ul, 1, "Sensor invalid indication persisted", "SENSOR INVALID" },
     { "fcs", "FLT_IMU_STATUS", (unsigned long)(FLT_IMU_STATUS), 201ul, 2, "IMU status word reports a failure or saturation", "IMU STATUS" },
     { "fcs", "FLT_IMU_TEMP", (unsigned long)(FLT_IMU_TEMP), 202ul, 2, "IMU temperature outside its operating range", "IMU TEMP" },
@@ -346,6 +349,7 @@ static const flt_row_t k_fault_rows[] = {
     { "hal_bus", "BP_FLT_NVM_RANGE", (unsigned long)(BP_FLT_NVM_RANGE), 1287ul, 1, "NVM access outside the FRAM", "NVM range" },
     { "hal_bus", "BP_FLT_DIN_SWITCH", (unsigned long)(BP_FLT_DIN_SWITCH), 1537ul, 1, "Engine switch with both contacts closed for 100 ms (the last valid position is kept)", "engine switch" },
     { "hal_bus", "BP_FLT_NR_SIGNAL", (unsigned long)(BP_FLT_NR_SIGNAL), 1538ul, 2, "Rotor speed pickup: no signal (onset)", "NR no signal" },
+    { "hal_bus", "BP_FLT_DIN_RBRK", (unsigned long)(BP_FLT_DIN_RBRK), 1539ul, 1, "Rotor brake lever with neither or both contacts closed for 1 s (the last valid position is kept)", "rotor brake lever switch" },
     { "hal_bus", "BP_FLT_CB_A429_PARITY", (unsigned long)(BP_FLT_CB_A429_PARITY), 1793ul, 2, "CBIT: ARINC 429 parity error rate", "CBIT A429 parity" },
     { "hal_bus", "BP_FLT_CB_A429_SSM", (unsigned long)(BP_FLT_CB_A429_SSM), 1794ul, 2, "CBIT: ARINC 429 SSM error rate", "CBIT A429 SSM" },
     { "hal_bus", "BP_FLT_CB_A429_REFRESH", (unsigned long)(BP_FLT_CB_A429_REFRESH), 1795ul, 2, "CBIT: ARINC 429 label refresh", "CBIT A429 refresh" },
@@ -488,6 +492,6 @@ static const flt_row_t k_fault_rows[] = {
 };
 
 /** Number of rows of k_fault_rows. */
-#define FAULT_ROWS 456u
+#define FAULT_ROWS 460u
 
 #endif /* FAULTS_TABLE_H */

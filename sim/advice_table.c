@@ -914,6 +914,14 @@ static const advice_fault_ref_t k_fault_100[] = { /* ENG 1 REV UNTESTED */
 static const advice_fault_ref_t k_fault_101[] = { /* ENG 2 REV UNTESTED */
     { (uint16_t)FLT_ECU_REV_UNTESTED, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
 };
+static const advice_fault_ref_t k_fault_102[] = { /* ROTOR BRAKE */
+    { (uint16_t)FLT_RBRK_START, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+    { (uint16_t)FLT_RBRK_ENG_RUN, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+    { (uint16_t)FLT_RBRK_NR_HIGH, ADVICE_FAULT_ANY, ADVICE_FAULT_ANY },
+};
+static const advice_value_t k_value_102[] = { /* ROTOR BRAKE */
+    { "NR", "fcs.nr", "%", ADVICE_LIMIT_MAX, (double)(HLT_RBRK_NR_MAX) },
+};
 
 const advice_entry_t advice_table[ADVICE_ENTRIES] = {
     { "ENG 1 FAIL", /* 0, warning */
@@ -1426,4 +1434,9 @@ const advice_entry_t advice_table[ADVICE_ENTRIES] = {
       { "Return ENG 2 to IDLE for 15 s to test, or accept.", "The test runs by itself with the collective down.", "The ENG 2 FUEL REV lamp lights for 3 s during the test." }, 3u,
       "AZOS design: HLR-ECU-017, HLR-ECU-021, HLR-FCS-405, ECU_REV_WAIT_FRAMES, ECU_REV_OPEN_FRAMES; docs/design/engine-control-units.md section 8",
       NULL, 0u, k_fault_101, 1u, NULL, 0u, NULL, 0u },
+    { "ROTOR BRAKE", /* 102, caution */
+      "The rotor brake is on with an engine switched on or running, the rotor above 50 % NR, or in flight.",
+      { "Release the rotor brake.", "An engine start waits until the brake is released.", "Brake used above 50 % NR or against an engine: tell maintenance." }, 3u,
+      "AAIB bulletins on rotor brakes: brake only below 50 % NR with the engines shut down; above it a maintenance assessment; Airbus Helicopters SIN 2868-S-00: EC135, apply only with both engines shut down; AZOS design: HLR-FCS-408, HLR-FCS-409, HLT_RBRK_NR_MAX; the brake overheats and fades (DT_RBRK_T_DAMAGE)",
+      NULL, 0u, k_fault_102, 3u, k_value_102, 1u, NULL, 0u },
 };

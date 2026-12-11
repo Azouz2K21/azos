@@ -292,6 +292,7 @@ export const FUNC_NAMES = {
     0xE576: 'kernel_release',
     0xE600: 'cas_replaced_by',
     0xF1D7: 'fcs_fault_event',
+    0xF741: 'rbrk_faults',
     0xF756: 'scrub_read',
     0xFACD: 'keep_site',
     0xFF4A: 'kernel_record',

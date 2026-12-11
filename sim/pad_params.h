@@ -54,6 +54,14 @@
 #define PAD_TAKEOVER 0.25
 
 /**
+ * L3 hold time before the rotor brake lever moves (applied or released), s.
+ *
+ * the hold stands for the release button of the lever; input.js RBRK_HOLD_MS. Valid range 0.5 ..
+ * 10.0 s. Source: icd: input.js RBRK_HOLD_MS. Status: imported.
+ */
+#define PAD_RBRK_HOLD_S 1.0
+
+/**
  * Create [View] hold time before the guarded BACKUP FCS switch closes, s.
  *
  * the hold stands for the guard of the switch; input.js BACKUP_HOLD_MS. Valid range 0.5 .. 10.0 s.

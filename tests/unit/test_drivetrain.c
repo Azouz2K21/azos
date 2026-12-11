@@ -274,6 +274,44 @@ static void t_model_vibration(void)
     UT_ASSERT(g_d.tr_shaft_failed && in.tr_drive_fail); /* then the shaft fails */
 }
 
+/* Simulator rotor brake model (drivetrain.c rbrk_step). */
+static void t_drivetrain_rotor_brake(void)
+{
+    heli_t h;
+    heli_in_t in;
+    double e;
+    model_start(&h, &in, DT_FUEL_DEFAULT_KG);
+    UT_NEAR(g_d.rbrk_temp, 15.0, 0.5); /* ISA sea level */
+    model_run(&h, &in, 1.0, 0.01);
+    UT_NEAR(in.rotor_brake_nm, 0.0, 1e-12);
+    /* applied: the pads follow the lever, full torque cold */
+    drivetrain_rotor_brake(&g_d, true);
+    model_run(&h, &in, 5.0 * DT_RBRK_APPLY_TAU_S, 0.01);
+    UT_NEAR(in.rotor_brake_nm, DT_RBRK_Q_MAX_NM, 0.01 * DT_RBRK_Q_MAX_NM);
+    UT_NEAR(g_d.rbrk_nr_applied, 100.0, 0.5);
+    /* the slip power heats the disc: Q w / C */
+    e = g_d.rbrk_temp;
+    model_run(&h, &in, 1.0, 0.01);
+    UT_NEAR(g_d.rbrk_temp - e, DT_RBRK_Q_MAX_NM * DT_OMEGA0 / DT_RBRK_DISC_J_PER_K, 1.0);
+    /* against a turning rotor it overheats: damaged, faded, then failed */
+    model_run(&h, &in, 60.0, 0.01);
+    UT_ASSERT(g_d.rbrk_damaged && g_d.rbrk_failed);
+    UT_NEAR(in.rotor_brake_nm, 0.0, 1e-12);
+    /* released and repaired: no torque, damage cleared */
+    drivetrain_rotor_brake(&g_d, false);
+    drivetrain_clear_faults(&g_d);
+    model_run(&h, &in, 5.0 * DT_RBRK_APPLY_TAU_S, 0.01);
+    UT_ASSERT(!g_d.rbrk_damaged && !g_d.rbrk_failed);
+    UT_ASSERT(in.rotor_brake_nm < 0.01 * DT_RBRK_Q_MAX_NM);
+    /* rotor stopped: the brake holds without heating */
+    h.omega = 0.0;
+    drivetrain_rotor_brake(&g_d, true);
+    e = g_d.rbrk_temp;
+    model_run(&h, &in, 5.0, 0.01);
+    UT_NEAR(in.rotor_brake_nm, DT_RBRK_Q_MAX_NM, 0.02 * DT_RBRK_Q_MAX_NM);
+    UT_ASSERT(g_d.rbrk_temp <= e);
+}
+
 static void t_model_sensors_and_leak(void)
 {
     heli_t h;
@@ -710,6 +748,7 @@ void suite_drivetrain(void)
         { "drive train model: MGB oil loss, time to failure", t_model_mgb_oil_loss },
         { "drive train model: chip detectors and distress", t_model_chips },
         { "drive train model: rotor and tail shaft vibration", t_model_vibration },
+        { "drive train model: rotor brake torque, heating, damage and failure", t_drivetrain_rotor_brake },
         { "drive train model: sensors and fuel leak", t_model_sensors_and_leak },
         { "drive train monitors: persistence, faults, alerts", t_monitors },
         { "drive train monitors: inhibits", t_monitor_inhibits },

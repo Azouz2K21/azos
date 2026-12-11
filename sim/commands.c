@@ -987,6 +987,13 @@ bool sim_command(world_t *w, const char *text)
             world_event(w, "INFO", "Maintenance switch %s", pos);
             return true;
         }
+        if (strcmp(tok[1], "rbrk") == 0 && n == CMD_WORDS_1ARG) {
+            if (strcmp(pos, "ON") != 0 && strcmp(pos, "OFF") != 0) return false;
+            w->ck.rbrk = strcmp(pos, "ON") == 0;
+            world_event(w, "INFO", "Rotor brake %s (NR %.0f %%)", w->ck.rbrk ? "applied" : "released",
+                        heli_nr(&w->heli));
+            return true;
+        }
         if (strcmp(tok[1], "law") == 0 && n == CMD_WORDS_1ARG) {
             if (strcmp(pos, "AUTO") != 0 && strcmp(pos, "DIRECT") != 0) return false;
             w->ck.direct_sw = strcmp(pos, "DIRECT") == 0;

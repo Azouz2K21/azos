@@ -28,9 +28,10 @@
  * A receiver rejects any other version. Version 4: positions as WGS-84 position codes (GNSS,
  * selected waypoint, position-hold reference). Version 5: tail rotor drive flags at the end of the
  * command message. Version 6: channel 2, the vision message (fcs_vis.c, FVS_MSG_*). Version 7:
- * FCS_CCDL_RA_NCD in the sensor message's validity word. Source: icd. Status: imported.
+ * FCS_CCDL_RA_NCD in the sensor message's validity word. Version 8: the rotor brake lever in the
+ * sensor message's discretes. Source: icd. Status: imported.
  */
-#define FCS_CCDL_VERSION 7u
+#define FCS_CCDL_VERSION 8u
 
 /**
  * Bit of the sensor message's validity word: this lane's radar altimeter sends no computed data
@@ -95,12 +96,12 @@
  * Payload of the sensor message: validity (2), IMU (31), AHRS (12), air data (32), radar altimeter
  * (4), GNSS (28), inceptors (16), rotor (4), engines (32), magnetometer (12), servo positions (16),
  * hydraulics (8), bus voltage (4), selections (12), selected waypoint (8), buttons (4), discretes
- * (7), route upload (8) bytes, bytes.
+ * (8), route upload (8) bytes, bytes.
  *
  * Sum of the fields of ccdl_sensor_msg_t as serialised by fcs_ccdl.c. Source: icd:
  * ccdl_sensor_msg_t (fcs_types.h), serialised by fcs_ccdl.c. Status: imported.
  */
-#define FCS_CCDL_SENS_PAYLOAD 240u
+#define FCS_CCDL_SENS_PAYLOAD 241u
 
 /**
  * Whole sensor message, bytes.
