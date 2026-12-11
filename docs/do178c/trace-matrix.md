@@ -2409,7 +2409,7 @@ Tests naming this HLR: [`s_engine_start`](../../tests/scenarios/test_scenarios.c
 | [LLR-FCS-MOD-002](SDD-LLR.md#llr-fcs-mod-002) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-003](SDD-LLR.md#llr-fcs-mod-003) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-004](SDD-LLR.md#llr-fcs-mod-004) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
-| [LLR-FCS-MOD-005](SDD-LLR.md#llr-fcs-mod-005) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1047) |
+| [LLR-FCS-MOD-005](SDD-LLR.md#llr-fcs-mod-005) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1045) |
 | [LLR-FCS-MOD-013](SDD-LLR.md#llr-fcs-mod-013) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L72) |
 | [LLR-FCS-MOD-014](SDD-LLR.md#llr-fcs-mod-014) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-242](SDD-LLR.md#llr-fcs-mod-242) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
@@ -2423,10 +2423,10 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-MOD-006](SDD-LLR.md#llr-fcs-mod-006) | [`select_law`](../../apps/fcs/src/fcs_modes.c#L137) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-007](SDD-LLR.md#llr-fcs-mod-007) | [`select_law`](../../apps/fcs/src/fcs_modes.c#L137) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-013](SDD-LLR.md#llr-fcs-mod-013) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L72) |
@@ -2447,13 +2447,13 @@ Tests naming this HLR: [`s_law_tail_wind`](../../tests/scenarios/test_safety_scn
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-021](SDD-LLR.md#llr-fcs-gui-021) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-203](SDD-LLR.md#llr-fcs-gui-203) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-235](SDD-LLR.md#llr-fcs-gui-235) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_tr_hover`](../../tests/scenarios/test_safety_scn.c#L736) |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-250](SDD-LLR.md#llr-fcs-gui-250) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L295) |
 
 ### HLR-FCS-034 Forward-flight mode
@@ -2467,14 +2467,14 @@ Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-204](SDD-LLR.md#llr-fcs-gui-204) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-MOD-013](SDD-LLR.md#llr-fcs-mod-013) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L72) |
 | [LLR-FCS-MOD-014](SDD-LLR.md#llr-fcs-mod-014) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | *none* |
@@ -2496,7 +2496,7 @@ Tests naming this HLR: [`s_cruise_speed_and_heading`](../../tests/scenarios/test
 | [LLR-FCS-GUI-205](SDD-LLR.md#llr-fcs-gui-205) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-207](SDD-LLR.md#llr-fcs-gui-207) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | [`t_yaw_sideslip_feedback`](../../tests/unit/test_safety.c#L566) |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 
@@ -2540,7 +2540,7 @@ Tests naming this HLR: [`s_auto_hover_from_cruise`](../../tests/scenarios/test_s
 | [LLR-FCS-GUI-205](SDD-LLR.md#llr-fcs-gui-205) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-207](SDD-LLR.md#llr-fcs-gui-207) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | [`t_yaw_sideslip_feedback`](../../tests/unit/test_safety.c#L566) |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-235](SDD-LLR.md#llr-fcs-gui-235) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_tr_hover`](../../tests/scenarios/test_safety_scn.c#L736) |
 | [LLR-FCS-GUI-250](SDD-LLR.md#llr-fcs-gui-250) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L295) |
@@ -2570,17 +2570,17 @@ Tests naming this HLR: [`s_law_head_wind`](../../tests/scenarios/test_safety_scn
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-021](SDD-LLR.md#llr-fcs-gui-021) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-203](SDD-LLR.md#llr-fcs-gui-203) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-204](SDD-LLR.md#llr-fcs-gui-204) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-235](SDD-LLR.md#llr-fcs-gui-235) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_tr_hover`](../../tests/scenarios/test_safety_scn.c#L736) |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-250](SDD-LLR.md#llr-fcs-gui-250) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L295) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 
@@ -2621,15 +2621,15 @@ Tests naming this HLR: [`s_autorotation_entry_normal`](../../tests/scenarios/tes
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-231](SDD-LLR.md#llr-fcs-gui-231) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-232](SDD-LLR.md#llr-fcs-gui-232) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-233](SDD-LLR.md#llr-fcs-gui-233) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-239](SDD-LLR.md#llr-fcs-gui-239) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915) |
-| [LLR-FCS-GUI-262](SDD-LLR.md#llr-fcs-gui-262) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-262](SDD-LLR.md#llr-fcs-gui-262) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 
 ### HLR-FCS-040 Flight envelope protections
 
@@ -2726,10 +2726,10 @@ Tests naming this HLR: [`s_attitude_loss_reversion`](../../tests/scenarios/test_
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 
 ### HLR-FCS-043 DIRECT law
 
@@ -2760,10 +2760,10 @@ Tests naming this HLR: [`t_claw_direct`](../../tests/unit/test_fcs.c#L380)
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 
 ### HLR-FCS-044 On-ground control
 
@@ -2801,10 +2801,10 @@ Tests naming this HLR: [`s_takeoff_and_hover`](../../tests/scenarios/test_scenar
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 
 ### HLR-FCS-045 Servo mixing and limits
 
@@ -3871,10 +3871,10 @@ Tests naming this HLR: [`s_cue_power_limit_climb`](../../tests/scenarios/test_cu
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-023](SDD-LLR.md#llr-fcs-gui-023) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 
 ### HLR-FCS-191 Collective soft stop at the power limit
 
@@ -4867,7 +4867,7 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 | [LLR-FCS-GUI-205](SDD-LLR.md#llr-fcs-gui-205) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-207](SDD-LLR.md#llr-fcs-gui-207) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | [`t_yaw_sideslip_feedback`](../../tests/unit/test_safety.c#L566) |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-235](SDD-LLR.md#llr-fcs-gui-235) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_tr_hover`](../../tests/scenarios/test_safety_scn.c#L736) |
 | [LLR-FCS-GUI-250](SDD-LLR.md#llr-fcs-gui-250) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L295) |
@@ -4911,7 +4911,7 @@ Tests naming this HLR: [`s_mission_calm`](../../tests/scenarios/test_missions.c#
 | [LLR-FCS-GUI-009](SDD-LLR.md#llr-fcs-gui-009) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`t_nav_holds_track`](../../tests/unit/test_safety.c#L605) |
 | [LLR-FCS-GUI-204](SDD-LLR.md#llr-fcs-gui-204) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 
@@ -5124,7 +5124,7 @@ Tests naming this HLR: [`s_agl_elevated_field`](../../tests/scenarios/test_missi
 | [LLR-FCS-MOD-002](SDD-LLR.md#llr-fcs-mod-002) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-003](SDD-LLR.md#llr-fcs-mod-003) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-004](SDD-LLR.md#llr-fcs-mod-004) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
-| [LLR-FCS-MOD-005](SDD-LLR.md#llr-fcs-mod-005) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1047) |
+| [LLR-FCS-MOD-005](SDD-LLR.md#llr-fcs-mod-005) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1045) |
 | [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L882) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-003](SDD-LLR.md#llr-fcs-nav-003) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L882) (fcs_nav.c) | *none* |
 | [LLR-FCS-NAV-005](SDD-LLR.md#llr-fcs-nav-005) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L882) (fcs_nav.c) | *none* |
@@ -5148,7 +5148,7 @@ Tests naming this HLR: [`s_ap_cruise_sideslip`](../../tests/scenarios/test_missi
 | [LLR-FCS-GUI-205](SDD-LLR.md#llr-fcs-gui-205) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-207](SDD-LLR.md#llr-fcs-gui-207) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | [`t_yaw_sideslip_feedback`](../../tests/unit/test_safety.c#L566) |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-NAV-002](SDD-LLR.md#llr-fcs-nav-002) | [`fcs_proc_nav`](../../apps/fcs/src/fcs_nav.c#L882) (fcs_nav.c) | *none* |
@@ -6050,7 +6050,7 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-GUI-009](SDD-LLR.md#llr-fcs-gui-009) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`t_nav_holds_track`](../../tests/unit/test_safety.c#L605) |
 | [LLR-FCS-GUI-204](SDD-LLR.md#llr-fcs-gui-204) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 
@@ -6066,7 +6066,7 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-GUI-041](SDD-LLR.md#llr-fcs-gui-041) | [`protections`](../../apps/fcs/src/fcs_guidance.c#L906) (fcs_guidance.c) | [`s_tail_rotor_direct`](../../tests/scenarios/test_departure_scn.c#L157), [`s_dual_engine_direct`](../../tests/scenarios/test_departure_scn.c#L190), [`s_vortex_ring`](../../tests/scenarios/test_departure_scn.c#L225), [`t_direct_law_no_collective_limit`](../../tests/unit/test_safety.c#L238) |
 | [LLR-FCS-GUI-204](SDD-LLR.md#llr-fcs-gui-204) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-236](SDD-LLR.md#llr-fcs-gui-236) | [`protections`](../../apps/fcs/src/fcs_guidance.c#L906) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
@@ -6143,7 +6143,7 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 
 ### HLR-FCS-238 Automatic autorotative landing
 
-Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_tr_hover`](../../tests/scenarios/test_safety_scn.c#L736), [`s_tr_climb_out`](../../tests/scenarios/test_safety_scn.c#L787), [`s_tr_mission`](../../tests/scenarios/test_safety_scn.c#L818), [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990)
+Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_tr_hover`](../../tests/scenarios/test_safety_scn.c#L736), [`s_tr_climb_out`](../../tests/scenarios/test_safety_scn.c#L787), [`s_tr_mission`](../../tests/scenarios/test_safety_scn.c#L818), [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6155,7 +6155,7 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-GUI-016](SDD-LLR.md#llr-fcs-gui-016) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`t_trc_tail_wind_range`](../../tests/unit/test_safety.c#L172) |
 | [LLR-FCS-GUI-017](SDD-LLR.md#llr-fcs-gui-017) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-018](SDD-LLR.md#llr-fcs-gui-018) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-019](SDD-LLR.md#llr-fcs-gui-019) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-020](SDD-LLR.md#llr-fcs-gui-020) | [`coll_now`](../../apps/fcs/src/fcs_guidance.c#L645) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-021](SDD-LLR.md#llr-fcs-gui-021) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-022](SDD-LLR.md#llr-fcs-gui-022) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | *none* |
@@ -6163,16 +6163,16 @@ Tests naming this HLR: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L
 | [LLR-FCS-GUI-203](SDD-LLR.md#llr-fcs-gui-203) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-204](SDD-LLR.md#llr-fcs-gui-204) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-231](SDD-LLR.md#llr-fcs-gui-231) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-232](SDD-LLR.md#llr-fcs-gui-232) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-233](SDD-LLR.md#llr-fcs-gui-233) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-235](SDD-LLR.md#llr-fcs-gui-235) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_tr_hover`](../../tests/scenarios/test_safety_scn.c#L736) |
-| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-238](SDD-LLR.md#llr-fcs-gui-238) | [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-239](SDD-LLR.md#llr-fcs-gui-239) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915) |
 | [LLR-FCS-GUI-250](SDD-LLR.md#llr-fcs-gui-250) | [`low_speed`](../../apps/fcs/src/fcs_guidance.c#L191) (fcs_guidance.c) | [`s_mission_far`](../../tests/scenarios/test_missions.c#L295) |
-| [LLR-FCS-GUI-262](SDD-LLR.md#llr-fcs-gui-262) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-262](SDD-LLR.md#llr-fcs-gui-262) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 
 ### HLR-FCS-239 Engines to idle
@@ -6288,7 +6288,7 @@ Tests naming this HLR: [`s_coord_cross_wind_cruise`](../../tests/scenarios/test_
 | [LLR-FCS-GUI-205](SDD-LLR.md#llr-fcs-gui-205) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-207](SDD-LLR.md#llr-fcs-gui-207) | [`yaw`](../../apps/fcs/src/fcs_guidance.c#L478) (fcs_guidance.c) | [`t_yaw_sideslip_feedback`](../../tests/unit/test_safety.c#L566) |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 
@@ -6327,22 +6327,22 @@ Tests naming this HLR: [`s_hot_high_pull_and_back`](../../tests/scenarios/test_s
 
 ### HLR-FCS-247 Power loss of both engines
 
-Tests naming this HLR: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`s_power_loss_no_nuisance`](../../tests/scenarios/test_safety_scn.c#L1039), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1047)
+Tests naming this HLR: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`s_power_loss_no_nuisance`](../../tests/scenarios/test_safety_scn.c#L1034), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1045)
 
 | LLR | Function | Verified by |
 |---|---|---|
 | [LLR-FCS-MOD-002](SDD-LLR.md#llr-fcs-mod-002) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-003](SDD-LLR.md#llr-fcs-mod-003) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-004](SDD-LLR.md#llr-fcs-mod-004) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | *none* |
-| [LLR-FCS-MOD-005](SDD-LLR.md#llr-fcs-mod-005) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1047) |
+| [LLR-FCS-MOD-005](SDD-LLR.md#llr-fcs-mod-005) | [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95) (fcs_modes.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1045) |
 | [LLR-FCS-MOD-013](SDD-LLR.md#llr-fcs-mod-013) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | [`t_fwd_mode_airspeed`](../../tests/unit/test_safety.c#L72) |
 | [LLR-FCS-MOD-014](SDD-LLR.md#llr-fcs-mod-014) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | *none* |
 | [LLR-FCS-MOD-242](SDD-LLR.md#llr-fcs-mod-242) | [`fcs_proc_modes`](../../apps/fcs/src/fcs_modes.c#L353) (fcs_modes.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
-| [LLR-FCS-MOD-250](SDD-LLR.md#llr-fcs-mod-250) | [`power_loss`](../../apps/fcs/src/fcs_modes.c#L37) (fcs_modes.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`s_power_loss_no_nuisance`](../../tests/scenarios/test_safety_scn.c#L1039), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1047) |
+| [LLR-FCS-MOD-250](SDD-LLR.md#llr-fcs-mod-250) | [`power_loss`](../../apps/fcs/src/fcs_modes.c#L37) (fcs_modes.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`s_power_loss_no_nuisance`](../../tests/scenarios/test_safety_scn.c#L1034), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1045) |
 
 ### HLR-FCS-248 Autorotation entry
 
-Tests naming this HLR: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122)
+Tests naming this HLR: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120)
 
 | LLR | Function | Verified by |
 |---|---|---|
@@ -6350,25 +6350,25 @@ Tests naming this HLR: [`s_autorotation_entry`](../../tests/scenarios/test_safet
 | [LLR-FCS-GUI-009](SDD-LLR.md#llr-fcs-gui-009) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`t_nav_holds_track`](../../tests/unit/test_safety.c#L605) |
 | [LLR-FCS-GUI-204](SDD-LLR.md#llr-fcs-gui-204) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 | [LLR-FCS-GUI-208](SDD-LLR.md#llr-fcs-gui-208) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
-| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990) |
+| [LLR-FCS-GUI-230](SDD-LLR.md#llr-fcs-gui-230) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987) |
 | [LLR-FCS-GUI-231](SDD-LLR.md#llr-fcs-gui-231) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-232](SDD-LLR.md#llr-fcs-gui-232) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-233](SDD-LLR.md#llr-fcs-gui-233) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-234](SDD-LLR.md#llr-fcs-gui-234) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635) |
 | [LLR-FCS-GUI-239](SDD-LLR.md#llr-fcs-gui-239) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915) |
-| [LLR-FCS-GUI-260](SDD-LLR.md#llr-fcs-gui-260) | [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
-| [LLR-FCS-GUI-261](SDD-LLR.md#llr-fcs-gui-261) | [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
-| [LLR-FCS-GUI-262](SDD-LLR.md#llr-fcs-gui-262) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-260](SDD-LLR.md#llr-fcs-gui-260) | [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
+| [LLR-FCS-GUI-261](SDD-LLR.md#llr-fcs-gui-261) | [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
+| [LLR-FCS-GUI-262](SDD-LLR.md#llr-fcs-gui-262) | [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 | [LLR-FCS-GUI-263](SDD-LLR.md#llr-fcs-gui-263) | [`forward`](../../apps/fcs/src/fcs_guidance.c#L319) (fcs_guidance.c) | *none* |
 
 ### HLR-FCS-249 Rotor speed in autorotation
 
-Tests naming this HLR: [`s_autorotation_entry_normal`](../../tests/scenarios/test_departure_scn.c#L287), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122)
+Tests naming this HLR: [`s_autorotation_entry_normal`](../../tests/scenarios/test_departure_scn.c#L287), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120)
 
 | LLR | Function | Verified by |
 |---|---|---|
-| [LLR-FCS-GUI-260](SDD-LLR.md#llr-fcs-gui-260) | [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
-| [LLR-FCS-GUI-261](SDD-LLR.md#llr-fcs-gui-261) | [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122) |
+| [LLR-FCS-GUI-260](SDD-LLR.md#llr-fcs-gui-260) | [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
+| [LLR-FCS-GUI-261](SDD-LLR.md#llr-fcs-gui-261) | [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669) (fcs_guidance.c) | [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120) |
 
 ### HLR-FCS-250 Positions as WGS-84 position codes
 

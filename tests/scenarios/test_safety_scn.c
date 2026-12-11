@@ -983,12 +983,8 @@ static void fly_entry(double s, are_t *a)
     }
 }
 
-/* Failure of both engines at the heaviest mass from 20 to 65 m/s at 400 m and from the hover at
- * 150 to 500 m: the automatic entry within 0.15 s, the rotor speed within the power-off limits of
- * the type certificate (85 to 106 %) to the cushion, the landing from the entries outside the
- * height-velocity avoid area (autorotation-envelope.md).
- * @verifies HLR-FCS-247 HLR-FCS-248 HLR-FCS-249 HLR-FCS-238 LLR-FCS-MOD-250 LLR-FCS-MOD-005
- *           LLR-FCS-GUI-260 LLR-FCS-GUI-261 LLR-FCS-GUI-262 LLR-FCS-GUI-230 LLR-FCS-GUI-238 */
+/* Both engines out at 20 to 65 m/s and in the hover: entry in 0.15 s, NR 85 to 106 %, landing. */
+/* @verifies HLR-FCS-247 HLR-FCS-248 HLR-FCS-249 HLR-FCS-238 LLR-FCS-MOD-250 LLR-FCS-MOD-005 LLR-FCS-GUI-260 LLR-FCS-GUI-261 LLR-FCS-GUI-262 LLR-FCS-GUI-230 LLR-FCS-GUI-238 */
 static void s_autorotation_entry(void)
 {
     static const struct {
@@ -1034,9 +1030,8 @@ static void s_autorotation_entry(void)
     }
 }
 
-/* No power loss is declared and the phase stays out of AUTOROTATION when one engine fails at
- * 65 m/s and in the hover, and when the lever is put fully down for 4 s at 40 m/s.
- * @verifies HLR-FCS-247 LLR-FCS-MOD-250 */
+/* No power loss on one engine out at 65 m/s or in the hover, or the lever down 4 s at 40 m/s. */
+/* @verifies HLR-FCS-247 LLR-FCS-MOD-250 */
 static void s_power_loss_no_nuisance(void)
 {
     static const char *const k_start[] = { "start air height=400 speed=65 hdg=90", "start air height=150 hdg=90",

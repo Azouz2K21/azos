@@ -196,7 +196,7 @@ How to build and run each of these: [docs/building.md](docs/building.md).
 |---|---|---|
 | Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 784<!--/n--> |
 | Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->57 635<!--/n--> |
-| Tests (`tests/`) | C99 | <!--n:loc_tests sp-->53 238<!--/n--> |
+| Tests (`tests/`) | C99 | <!--n:loc_tests sp-->53 231<!--/n--> |
 | Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 449<!--/n--> |
 | Image generator | C++ for Unreal Engine 5.8, Cesium for Unreal | <!--n:loc_ig sp-->13 619<!--/n--> |
 | Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->16 661<!--/n--> |

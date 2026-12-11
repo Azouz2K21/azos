@@ -9130,7 +9130,7 @@ During the automatic autorotative landing (LLR-FCS-GUI-231) with the longitudina
 
 - Function: [`forward`](../../apps/fcs/src/fcs_guidance.c#L319)
 - Parent HLRs: [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-035](SRS-HLR.md#hlr-fcs-035-heading-hold-and-turn-coordination), [HLR-FCS-037](SRS-HLR.md#hlr-fcs-037-autopilot-modes), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-125](SRS-HLR.md#hlr-fcs-125-lateral-guidance), [HLR-FCS-127](SRS-HLR.md#hlr-fcs-127-speed-schedule), [HLR-FCS-135](SRS-HLR.md#hlr-fcs-135-sideslip-and-heading-in-forward-flight), [HLR-FCS-244](SRS-HLR.md#hlr-fcs-244-coordinated-flight-in-wind), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing), [HLR-FCS-233](SRS-HLR.md#hlr-fcs-233-tail-rotor-drive-failure-yaw-channel), [HLR-FCS-234](SRS-HLR.md#hlr-fcs-234-tail-rotor-drive-failure-flight-under-power), [HLR-FCS-248](SRS-HLR.md#hlr-fcs-248-autorotation-entry)
-- Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990)
+- Verified by: [`s_tr_cruise`](../../tests/scenarios/test_safety_scn.c#L635), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987)
 
 ### LLR-FCS-GUI-263
 
@@ -9242,7 +9242,7 @@ On the first frame of AUTOROTATION in NORMAL or DEGRADED law the entry shall beg
 
 - Function: [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669)
 - Parent HLRs: [HLR-FCS-248](SRS-HLR.md#hlr-fcs-248-autorotation-entry), [HLR-FCS-249](SRS-HLR.md#hlr-fcs-249-rotor-speed-in-autorotation)
-- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122)
+- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120)
 
 ### LLR-FCS-GUI-261
 
@@ -9250,7 +9250,7 @@ Outside the entry the integral part shall integrate GUI_AR_KI_NR times the predi
 
 - Function: [`ar_rotor_collective`](../../apps/fcs/src/fcs_guidance.c#L669)
 - Parent HLRs: [HLR-FCS-248](SRS-HLR.md#hlr-fcs-248-autorotation-entry), [HLR-FCS-249](SRS-HLR.md#hlr-fcs-249-rotor-speed-in-autorotation)
-- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122)
+- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120)
 
 ### LLR-FCS-GUI-231
 
@@ -9274,7 +9274,7 @@ On the first frame of GLIDE the entry pitch shall be the pitch attitude plus GUI
 
 - Function: [`autorotation`](../../apps/fcs/src/fcs_guidance.c#L760)
 - Parent HLRs: [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing), [HLR-FCS-248](SRS-HLR.md#hlr-fcs-248-autorotation-entry)
-- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122)
+- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120)
 
 ### LLR-FCS-GUI-233
 
@@ -9354,7 +9354,7 @@ In AUTOROTATION in flight in NORMAL law, guidance shall fly the automatic autoro
 
 - Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
-- Verified by: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1122)
+- Verified by: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`t_autorotation_entry_collective`](../../tests/unit/test_safety.c#L1120)
 
 ### LLR-FCS-GUI-238
 
@@ -9362,7 +9362,7 @@ On the ground in NORMAL law directly after an automatic autorotative landing, wh
 
 - Function: [`fcs_proc_guidance`](../../apps/fcs/src/fcs_guidance.c#L971)
 - Parent HLRs: [HLR-FCS-032](SRS-HLR.md#hlr-fcs-032-control-law-selection-and-reversion), [HLR-FCS-033](SRS-HLR.md#hlr-fcs-033-low-speed-velocity-command-and-position-hold), [HLR-FCS-034](SRS-HLR.md#hlr-fcs-034-forward-flight-mode), [HLR-FCS-039](SRS-HLR.md#hlr-fcs-039-autorotation-assistance), [HLR-FCS-042](SRS-HLR.md#hlr-fcs-042-degraded-law), [HLR-FCS-043](SRS-HLR.md#hlr-fcs-043-direct-law), [HLR-FCS-044](SRS-HLR.md#hlr-fcs-044-on-ground-control), [HLR-FCS-048](SRS-HLR.md#hlr-fcs-048-automatic-hover), [HLR-FCS-190](SRS-HLR.md#hlr-fcs-190-tactile-cueing), [HLR-FCS-238](SRS-HLR.md#hlr-fcs-238-automatic-autorotative-landing)
-- Verified by: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990)
+- Verified by: [`s_autorotative_landing`](../../tests/scenarios/test_safety_scn.c#L915), [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987)
 
 ### LLR-FCS-GUI-022
 
@@ -10486,7 +10486,7 @@ Airborne, with every engine's voted torque below MOD_PL_TQ and either the voted 
 
 - Function: [`power_loss`](../../apps/fcs/src/fcs_modes.c#L37)
 - Parent HLRs: [HLR-FCS-247](SRS-HLR.md#hlr-fcs-247-power-loss-of-both-engines)
-- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`s_power_loss_no_nuisance`](../../tests/scenarios/test_safety_scn.c#L1039), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1047)
+- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`s_power_loss_no_nuisance`](../../tests/scenarios/test_safety_scn.c#L1034), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1045)
 
 ### LLR-FCS-MOD-002
 
@@ -10518,7 +10518,7 @@ Airborne the phase shall be AUTOROTATION while no engine delivers power or the p
 
 - Function: [`next_phase`](../../apps/fcs/src/fcs_modes.c#L95)
 - Parent HLRs: [HLR-FCS-031](SRS-HLR.md#hlr-fcs-031-flight-phase), [HLR-FCS-134](SRS-HLR.md#hlr-fcs-134-height-above-ground-at-elevated-fields-and-above-the-radars-range), [HLR-FCS-247](SRS-HLR.md#hlr-fcs-247-power-loss-of-both-engines)
-- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L990), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1047)
+- Verified by: [`s_autorotation_entry`](../../tests/scenarios/test_safety_scn.c#L987), [`t_power_loss_detect`](../../tests/unit/test_safety.c#L1045)
 
 ### LLR-FCS-MOD-006
 

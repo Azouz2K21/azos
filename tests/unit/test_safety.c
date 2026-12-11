@@ -1041,10 +1041,8 @@ static void pl_run(float tq1, float tq2, float nr_rate, unsigned frames)
     }
 }
 
-/* Power loss of both engines seen from the torques and the rotor speed, ahead of the engine
- * states; not on one engine, the lever down or a flare; cleared by torque, the confirmation
- * timeout and the ground.
- * @verifies LLR-FCS-MOD-250 LLR-FCS-MOD-005 HLR-FCS-247 */
+/* Power loss from torques and rotor speed: not on one engine, the lever down or a flare. */
+/* @verifies LLR-FCS-MOD-250 LLR-FCS-MOD-005 HLR-FCS-247 */
 static void t_power_loss_detect(void)
 {
     unsigned n;
@@ -1118,8 +1116,8 @@ static void ar_servos(float coll)
     L.p0.servo_voted[HAL_ACT_RIGHT] = z0;
 }
 
-/* Autorotation entry and rotor speed collective, in NORMAL and DEGRADED law; DIRECT law raw.
- * @verifies LLR-FCS-GUI-260 LLR-FCS-GUI-261 LLR-FCS-GUI-262 LLR-FCS-GUI-019 HLR-FCS-248 HLR-FCS-249 */
+/* Autorotation entry and rotor speed collective in NORMAL and DEGRADED law; DIRECT law raw. */
+/* @verifies LLR-FCS-GUI-260 LLR-FCS-GUI-261 LLR-FCS-GUI-262 LLR-FCS-GUI-019 HLR-FCS-248 HLR-FCS-249 */
 static void t_autorotation_entry_collective(void)
 {
     static const fcs_law_t laws[] = { LAW_NORMAL, LAW_DEGRADED };
