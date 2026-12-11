@@ -74,6 +74,14 @@
 #define IG_S_PER_US 1.0e-6
 
 /**
+ * Microseconds per millisecond (the start of the simulation time in the IG Control timestamp),
+ * us/ms.
+ *
+ * Valid range 1000 .. 1000 us/ms. Source: definition.
+ */
+#define IG_US_PER_MS 1000uLL
+
+/**
  * (Units and mathematics), ms/s.
  *
  * Source: definition: 1 s = 1000 ms.
@@ -1222,7 +1230,7 @@
  *
  * Source: icd: Status object for the ground station. Status: imported.
  */
-#define IG_STATUS_JSON_MAX 1280u
+#define IG_STATUS_JSON_MAX 1536u
 
 /**
  * "ig <sub>", "hot" + 1.
@@ -2339,8 +2347,59 @@
  */
 #define IG_EVT_ROUTE_MASK 255u
 
+/* ---- One simulator per IG, the menu's pause and the IG's ground (docs/design/gs-ig-sync.md) ---- */
+
+/**
+ * The owner port of an IG on this computer: the IG's UDP port plus this (minus when that passes
+ * 65535).
+ *
+ * 47100 gives 48100, clear of the IG's own port and of the simulators' ports 8080-8099. Valid range
+ * 1 .. 32767. Source: design.
+ */
+#define IG_OWNER_PORT_OFFSET 1000u
+
+/**
+ * How long a simulator taking the IG waits for the one that has it to let go before it sends
+ * anyway, s.
+ *
+ * the other simulator answers within one pass of its main loop (about 1 ms); 1 s covers a busy
+ * computer. Valid range 0.1 .. 10.0 s. Source: design.
+ */
+#define IG_OWNER_WAIT_S 1.0
+
+/**
+ * Interval of the attempts to take the owner port while another simulator holds it, s.
+ *
+ * Valid range 0.01 .. 1.0 s. Source: design.
+ */
+#define IG_OWNER_RETRY_S 0.1
+
+/**
+ * Largest owner message read or written ("AZOS-IG-RELEASE <port> <pid> <IG address> <IG port>"),
+ * bytes.
+ *
+ * Valid range 32 .. 256 bytes. Source: design.
+ */
+#define IG_OWNER_MSG_MAX 64u
+
+/**
+ * First word of the message that asks the simulator holding an IG to let go of it.
+ *
+ * Source: design.
+ */
+#define IG_OWNER_RELEASE "AZOS-IG-RELEASE"
+
+/**
+ * The IG silent this long with its menu open (killed, hung): the menu's pause is given back, s.
+ *
+ * longer than the IG's stalls while it loads scenery (a few seconds), short enough that nobody
+ * waits on a frozen simulation. Valid range 2.0 .. 600.0 s. Source: design.
+ */
+#define IG_MENU_RELEASE_S 10.0
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
+AZOS_STATIC_ASSERT(((IG_US_PER_MS) >= 1000uLL) && ((IG_US_PER_MS) <= 1000uLL), prm_IG_US_PER_MS);
 AZOS_STATIC_ASSERT(((IG_HOT_EVERY) >= 1u) && ((IG_HOT_EVERY) <= 8u), prm_IG_HOT_EVERY);
 AZOS_STATIC_ASSERT((IG_HOT_PHASE) <= 7u, prm_IG_HOT_PHASE);
 AZOS_STATIC_ASSERT((IG_EVENT_STATE) <= 65535u, prm_IG_EVENT_STATE);
@@ -2438,5 +2497,7 @@ AZOS_STATIC_ASSERT(((IG_EVT_ROUTE_ON) >= 8u) && ((IG_EVT_ROUTE_ON) <= 8u), prm_I
 AZOS_STATIC_ASSERT(((IG_EVT_VISCAM_ON) >= 128u) && ((IG_EVT_VISCAM_ON) <= 128u), prm_IG_EVT_VISCAM_ON);
 AZOS_STATIC_ASSERT(((IG_EVT_ROUTE_SHIFT) >= 24u) && ((IG_EVT_ROUTE_SHIFT) <= 24u), prm_IG_EVT_ROUTE_SHIFT);
 AZOS_STATIC_ASSERT(((IG_EVT_ROUTE_MASK) >= 255u) && ((IG_EVT_ROUTE_MASK) <= 255u), prm_IG_EVT_ROUTE_MASK);
+AZOS_STATIC_ASSERT(((IG_OWNER_PORT_OFFSET) >= 1u) && ((IG_OWNER_PORT_OFFSET) <= 32767u), prm_IG_OWNER_PORT_OFFSET);
+AZOS_STATIC_ASSERT(((IG_OWNER_MSG_MAX) >= 32u) && ((IG_OWNER_MSG_MAX) <= 256u), prm_IG_OWNER_MSG_MAX);
 
 #endif /* SIM_IG_PARAMS_H */

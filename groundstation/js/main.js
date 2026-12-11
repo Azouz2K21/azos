@@ -72,11 +72,44 @@ net.on('tx', ({ cmd, ok }) => {
   setClass(tb.tx, 'mono tx' + (ok ? '' : ' bad'));
 });
 
+// why the simulation is paused (status.pause.by)
+const PAUSE_WHY = {
+  ig_menu: "by the IG's menu: close it in the IG (Esc, OPTIONS) or RESUME here",
+  ig_start_check: 'the IG is checking the start spot',
+  ground_station: 'from a ground station page',
+  controller: 'from the controller (OPTIONS)',
+  command: 'by a command or a scenario',
+};
+const pauseBanner = $('#pause-banner');
+const ownerBanner = $('#owner-banner');
+let ownerTaken = null;
+$('#pause-resume').addEventListener('click', () => net.send('sim resume'));
+$('#owner-open').addEventListener('click', () => {
+  if (ownerTaken) window.open(`${location.protocol}//${location.hostname}:${ownerTaken.port}/`, '_blank');
+});
+$('#owner-take').addEventListener('click', () => {
+  if (ownerTaken && ownerTaken.addr) net.send(`ig connect ${ownerTaken.addr}`);
+});
+store.on('status', (s) => {
+  const app = s.app || {};
+  setText($('#tb-sim'), app.port ? `:${app.port} PID ${app.pid}` : `:${location.port}`);
+  const by = (s.pause && s.pause.by) || '';
+  pauseBanner.hidden = !s.paused || !!s.crashed;
+  setText($('#pause-why'), PAUSE_WHY[by] || 'the simulation is stopped');
+  const ig = s.ig || {};
+  ownerTaken = !ig.enabled && ig.taken_by ? ig.taken_by : null;
+  ownerBanner.hidden = !ownerTaken;
+  if (ownerTaken) {
+    setText($('#owner-why'), `the IG at ${ownerTaken.addr} shows the simulator on port ${ownerTaken.port} (PID ${ownerTaken.pid})`);
+  }
+});
+
 const banner = $('#crash-banner');
 const crashReason = $('#crash-reason');
 const crashTitle = $('#crash-banner .crash-title');
 store.on('status', (s) => {
   setText(tb.run, s.paused ? 'PAUSED' : `${Number(s.speed) || 1}×`);
+  tb.run.title = s.paused ? `Paused ${PAUSE_WHY[(s.pause && s.pause.by) || ''] || ''}` : '';
   setClass(tb.run, 'mono' + (s.paused ? ' paused' : ''));
   setText(tb.pause, s.paused ? 'RESUME' : 'PAUSE');
   banner.hidden = !s.crashed;

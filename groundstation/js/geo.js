@@ -133,6 +133,18 @@ export function toGeo(n, e, o = origin, R = o === origin ? gaussR : gaussianRadi
   return { lat: p2 * R2D, lon: ((((l2 * R2D) + 540) % 360) - 180) };
 }
 
+const CONVERGENCE_STEP_M = 100; // params/sim_ig.ini IG_GEO_CONVERGENCE_STEP_M
+
+/** True bearing of the simulator's north at (n, e), deg (-180..180): true heading = sim.psi + this (sim/ig_geo.c). */
+export function gridConvergence(n, e, o = origin) {
+  const a = toGeo(n, e, o);
+  const b = toGeo(n + CONVERGENCE_STEP_M, e, o);
+  const p1 = a.lat * D2R;
+  const p2 = b.lat * D2R;
+  const dl = ((((b.lon - a.lon) + 540) % 360) - 180) * D2R;
+  return Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * R2D;
+}
+
 /** Great-circle distance (m) and initial bearing (deg, 0..360) from point 1 to point 2. */
 export function distanceBearing(lat1, lon1, lat2, lon2) {
   const p1 = lat1 * D2R;

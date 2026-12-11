@@ -113,6 +113,8 @@ typedef struct {
     void *launch_ctx;
     bool no_windows;                    /**< Tests: never look for or move real windows. */
     bool help;                          /**< The controls and help card is shown (`ui help`). */
+    unsigned clients;                   /**< Ground station connections now (set by the simulator loop). */
+    double alone_t0;                    /**< Wall time since which nothing watches this simulator (0: not yet). */
 } app_host_t;
 
 /** Set up: paths from the ground station folder and the NVM folder, settings read, monitors

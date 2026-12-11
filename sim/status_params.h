@@ -116,6 +116,14 @@
 /* ---- Messages to the ground station (sim/sitl_main.c) ---------------------------------------- */
 
 /**
+ * Values from this size up are sent with two decimals instead of six significant digits.
+ *
+ * positions 450 km from the origin kept to the centimetre (six digits give 1 m there, 10 m beyond
+ * 1000 km). Valid range 1.0e3 .. 1.0e9. Source: design.
+ */
+#define ST_NUM_FIXED_ABOVE 1.0e5
+
+/**
  * First size of the message buffer (it doubles when a message does not fit), bytes.
  *
  * the buffer grows on demand; the first size only saves reallocations. Valid range 1024 .. 16777216

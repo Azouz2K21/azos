@@ -50,6 +50,7 @@ if (new URLSearchParams(location.search).get('layout') === 'telemetry') {
     <div class="tb-item" title="WebSocket connection"><span id="conn-dot" class="dot"></span><span id="conn-text" class="mono">CONNECTING</span></div>
     <div class="tb-item"><span class="lbl">SIM T</span><span id="tb-time" class="mono">--:--.-</span></div>
     <div class="tb-item"><span class="lbl">RUN</span><span id="tb-run" class="mono">--</span></div>
+    <div class="tb-item" title="The simulator this page shows: its web port and process ID (the IG shows the same)"><span class="lbl">SIM</span><span id="tb-sim" class="mono">--</span></div>
     <div class="tb-item" title="Frames received per second"><span class="lbl">RX</span><span id="tb-rx" class="mono">--</span></div>
     <div class="tb-item" title="Display frames per second"><span class="lbl">FPS</span><span id="tb-fps" class="mono">--</span></div>
     <div class="tb-item" title="Active pilot input source"><span class="lbl">INPUT</span><span id="tb-input" class="mono">KBD</span></div>
@@ -81,6 +82,18 @@ if (new URLSearchParams(location.search).get('layout') === 'telemetry') {
     </div>
     <div id="gl-msg" hidden></div>
   </section>
+
+  <div id="sim-banners">
+    <div id="pause-banner" hidden>
+      <span class="pb-title">PAUSED</span><span id="pause-why" class="pb-why"></span>
+      <button id="pause-resume" class="btn">RESUME</button>
+    </div>
+    <div id="owner-banner" hidden>
+      <span class="pb-title">IG NOT FED BY THIS SIMULATOR</span><span id="owner-why" class="pb-why"></span>
+      <button id="owner-open" class="btn">OPEN THAT ONE</button>
+      <button id="owner-take" class="btn">TAKE IT BACK</button>
+    </div>
+  </div>
 
   <section id="right">
     <div id="fma"></div>

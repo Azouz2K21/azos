@@ -2462,6 +2462,7 @@ static const prm_row_t k_param_rows[] = {
     { "APP_CIGI_PORT_DEFAULT", (double)(APP_CIGI_PORT_DEFAULT), 47100.0, 1024.0, 65535.0, 0 },
     { "APP_PORT_MAX", (double)(APP_PORT_MAX), 65535.0, 65535.0, 65535.0, 0 },
     { "APP_QUIT_LINGER_S", (double)(APP_QUIT_LINGER_S), 0.5, 0.1, 5.0, 2 },
+    { "APP_ORPHAN_QUIT_S", (double)(APP_ORPHAN_QUIT_S), 120.0, 10.0, 86400.0, 2 },
     { "AURAL_REPEAT_S", (double)(AURAL_REPEAT_S), 5.0, 2.0, 30.0, 2 },
     { "AURAL_GAP_S", (double)(AURAL_GAP_S), 2.5, 0.5, 10.0, 2 },
     { "AURAL_MSG_MAX", (double)(AURAL_MSG_MAX), 128.0, 64.0, 128.0, 0 },
@@ -3326,6 +3327,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_HALF_CIRCLE_DEG", (double)(IG_HALF_CIRCLE_DEG), 180.0, -1.0e308, 1.0e308, 2 },
     { "IG_LON_WRAP_OFFSET_DEG", (double)(IG_LON_WRAP_OFFSET_DEG), 540.0, -1.0e308, 1.0e308, 2 },
     { "IG_S_PER_US", (double)(IG_S_PER_US), 1e-06, -1.0e308, 1.0e308, 2 },
+    { "IG_US_PER_MS", (double)(IG_US_PER_MS), 1000.0, 1000.0, 1000.0, 0 },
     { "IG_MS_PER_S", (double)(IG_MS_PER_S), 1000.0, -1.0e308, 1.0e308, 2 },
     { "IG_PERCENT", (double)(IG_PERCENT), 100.0, -1.0e308, 1.0e308, 2 },
     { "IG_HALF", (double)(IG_HALF), 0.5, -1.0e308, 1.0e308, 2 },
@@ -3479,7 +3481,7 @@ static const prm_row_t k_param_rows[] = {
     { "IG_DATE_FIELDS", (double)(IG_DATE_FIELDS), 3.0, -2147483648.0, 2147483647.0, 0 },
     { "IG_CMD_MAX", (double)(IG_CMD_MAX), 256.0, 0.0, 4294967295.0, 0 },
     { "IG_CMD_TOKENS", (double)(IG_CMD_TOKENS), 8.0, 0.0, 4294967295.0, 0 },
-    { "IG_STATUS_JSON_MAX", (double)(IG_STATUS_JSON_MAX), 1280.0, 0.0, 4294967295.0, 0 },
+    { "IG_STATUS_JSON_MAX", (double)(IG_STATUS_JSON_MAX), 1536.0, 0.0, 4294967295.0, 0 },
     { "IG_ARGS_SUB", (double)(IG_ARGS_SUB), 2.0, -2147483648.0, 2147483647.0, 0 },
     { "IG_ARGS_SUB1", (double)(IG_ARGS_SUB1), 3.0, -2147483648.0, 2147483647.0, 0 },
     { "IG_ARGS_SUB2", (double)(IG_ARGS_SUB2), 4.0, -2147483648.0, 2147483647.0, 0 },
@@ -3622,6 +3624,11 @@ static const prm_row_t k_param_rows[] = {
     { "IG_EVT_VISCAM_ON", (double)(IG_EVT_VISCAM_ON), 128.0, 128.0, 128.0, 0 },
     { "IG_EVT_ROUTE_SHIFT", (double)(IG_EVT_ROUTE_SHIFT), 24.0, 24.0, 24.0, 0 },
     { "IG_EVT_ROUTE_MASK", (double)(IG_EVT_ROUTE_MASK), 255.0, 255.0, 255.0, 0 },
+    { "IG_OWNER_PORT_OFFSET", (double)(IG_OWNER_PORT_OFFSET), 1000.0, 1.0, 32767.0, 0 },
+    { "IG_OWNER_WAIT_S", (double)(IG_OWNER_WAIT_S), 1.0, 0.1, 10.0, 2 },
+    { "IG_OWNER_RETRY_S", (double)(IG_OWNER_RETRY_S), 0.1, 0.01, 1.0, 2 },
+    { "IG_OWNER_MSG_MAX", (double)(IG_OWNER_MSG_MAX), 64.0, 32.0, 256.0, 0 },
+    { "IG_MENU_RELEASE_S", (double)(IG_MENU_RELEASE_S), 10.0, 2.0, 600.0, 2 },
     { "LID_COLS", (double)(LID_COLS), 160.0, 8.0, 1024.0, 0 },
     { "LID_ROWS", (double)(LID_ROWS), 96.0, 8.0, 1024.0, 0 },
     { "LID_STEP_DEG", (double)(LID_STEP_DEG), 0.25, 0.01, 5.0, 2 },
@@ -4328,6 +4335,7 @@ static const prm_row_t k_param_rows[] = {
     { "ST_URL_TEXT", (double)(ST_URL_TEXT), 64.0, 32.0, 256.0, 0 },
     { "ST_SHELL_TEXT", (double)(ST_SHELL_TEXT), 128.0, 64.0, 1024.0, 0 },
     { "ST_CMD_TOKENS", (double)(ST_CMD_TOKENS), 12.0, 4.0, 64.0, 0 },
+    { "ST_NUM_FIXED_ABOVE", (double)(ST_NUM_FIXED_ABOVE), 100000.0, 1000.0, 1000000000.0, 2 },
     { "ST_JSON_INITIAL", (double)(ST_JSON_INITIAL), 131072.0, 1024.0, 16777216.0, 0 },
     { "ST_JSON_GROWTH", (double)(ST_JSON_GROWTH), 2.0, 2.0, 2.0, 0 },
     { "ST_JSON_CTRL_END", (double)(ST_JSON_CTRL_END), 32.0, 32.0, 32.0, 0 },
@@ -4711,6 +4719,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4619u
+#define PRM_ROWS 4627u
 
 #endif /* PARAMS_TABLE_H */

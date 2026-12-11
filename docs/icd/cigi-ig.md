@@ -20,6 +20,7 @@ Golden bytes for every packet: `tools/cigi_golden.py`.
 | IG address | `--ig HOST:PORT` on the simulator command line, or the `ig connect` command. Default port of the Unreal IG: 47100 |
 | Host port | Any free port (or the one given to `ig connect`); shown in the status (`local_port`) |
 | IG answers | To the source address and port of the host's datagrams |
+| One host at a time | The Unreal IG takes another host only after the current one has been silent for 1 s; messages from another host meanwhile are ignored, reported in its log and named on the picture ("ANOTHER SIMULATOR ... IS IGNORED"). On one computer the simulators also keep to one per IG themselves: [One simulator per IG](#one-simulator-per-ig) |
 | Largest message | 1400 bytes (worst case of the subset: 1384 bytes; the hull's segment definitions go only into the room a frame has left) |
 | Byte order | The host sends big-endian (magic number 8000h in bytes 6..7 of IG Control). Both ends accept a little-endian peer (magic read as 0080h) |
 | Versions | Major 3, minor 3 |
@@ -86,7 +87,7 @@ Start of Frame arrived within the last 1.0 s.
 | Timestamp Valid | 1 |
 | Extrapolation/Interpolation Enable | 1 |
 | Host Frame Number | counts from 0 at connect |
-| Timestamp | simulation time in 10 us ticks (wraps after 11.9 h) |
+| Timestamp | simulation time since the last reset in 10 us ticks, the ground station's SIM T (frame `t`; wraps after 11.9 h) |
 | Last IG Frame Number | from the last Start of Frame |
 
 ### Entity Control (2, 48 bytes), every frame: the ownship
@@ -207,7 +208,7 @@ first (the bit pattern split in two).
 | 13 System | 0 | 1 Geodetic origin | 1 when the geoid separation is given (`ig geoid`) | 1-2: latitude deg (double), 3-4: longitude deg (double), 5: elevation m MSL (float), 6: geoid separation m (float) |
 | 13 System | 0 | 2 Simulation state | 0 running, 1 paused, 2 crashed | 1: simulation speed (float), 2: start check serial (unsigned integer: a new one asks the IG for a new check), 3: flags: bit 0 the aircraft is on the ground, bit 1 the simulator waits for the start check (the IG covers the picture), bit 2 this start was moved to a clear spot, bit 3 word 4 is given, 4: the simulator's ground under the aircraft, m above mean sea level (float), 5: how far the start was moved, m (float) |
 | 13 System | part 0..2 | 7 Crash text (`f % 6 == 3`, while crashed) | 1 something was hit (COLLISION), 2 another crash (CRASHED) | the simulator's reason in words, 24 ASCII characters a part (4 a word, the first in the high byte), the text ending at a zero: "Collision: main rotor with a building", "Touchdown too fast (17 m/s)" |
-| 13 System | 0 | 3 Web server (1 Hz, `f % 60 == 5`) | 1 | 1: the simulator's HTTP port (unsigned integer, its `--port`) |
+| 13 System | 0 | 3 Web server (1 Hz, `f % 60 == 5`) | 1 | 1: the simulator's HTTP port (unsigned integer, its `--port`), 2: the simulator's process ID (unsigned integer; 0 from an older simulator): the IG shows both, as the ground station's top bar does |
 | 13 System | 0 | 4 Aural alert | 0 none, 1 warning, 2 caution | 1: alert serial (a new one is a new alert to play), 2: CAS message number, 3: 1 while a warning is unacknowledged, 4: 1 when the IG is the player (unsigned integers) |
 | 13 System | 0 | 5 Menu input | 1 | presses of the controller, counted since the start (unsigned integers): 1 menu (OPTIONS [Menu], and `ig menu`), 2 up, 3 down, 4 select (cross [A]), 5 back (circle [B]), 6: left (low 16 bits) and right (high 16 bits) |
 | 13 System | 0 | 6 Aural text | 1 | the alert's CAS text, 4 ASCII characters a word, the first in the high byte, ending at a zero (at most 24) |
@@ -336,8 +337,14 @@ Event ID 1. Three data words (unsigned integers unless noted):
 
 The first state the host sees is a baseline (its request is not acted on). While the menu is open
 the host pauses the simulation (`sim pause`) and resumes it when the menu closes, unless it was
-paused already or resumed by hand meanwhile; after a quit request it stays paused. With the menu
-available, the controller's OPTIONS opens and closes it instead of pausing.
+paused already or resumed by hand meanwhile. The menu's pause is also given back when the IG
+quits from its menu (request 6), when the link is closed (`ig off`, the IG's process ends, another
+simulator takes the IG) and when the IG has been silent for `IG_MENU_RELEASE_S` (10 s) with its menu
+open: the simulation never stays paused by an IG that is gone. `status.pause.by` says who paused
+(`ig_menu`, `ig_start_check`, `ground_station`, `controller`, `command`); the ground station shows
+a PAUSED banner with the reason and a RESUME button, and the IG shows "SIMULATION PAUSED" on the
+picture whenever the simulation is paused outside its menu. With the menu available, the
+controller's OPTIONS opens and closes it instead of pausing.
 
 A request is sent in at least three IG messages before the next one takes its place.
 
@@ -395,9 +402,13 @@ is its own terrain plus the correction, slewed at 0.5 m/s on the skids and 60 m/
 drawn ground, also beyond the simulator's 40 km terrain grid and where it has none. Each start (a
 reset, START AT, `start air`) sets the correction to 0; the first answer for that start, within
 `WORLD_GROUND_SNAP_S` (30 s), is taken at once and the aircraft moves with the ground (same height
-above it); answers asked before the start are dropped. Without an IG (or `ig ground off`, or
-answers out of -500..9000 m) the correction slews back to 0: the simulator alone stays
-deterministic. Status: `ig.ground` (`source`, `corr`, `target`, `answers`).
+above it); answers asked before the start are dropped. While the IG is silent (a stall while it
+loads, no Start of Frame for 1 s or more) the last correction is held: the ground does not move
+under the aircraft because the IG paused. Without an IG (`ig off`, or `ig ground off`, or answers
+out of -500..9000 m) the correction slews back to 0: the simulator alone stays deterministic.
+Status: `ig.ground` (`source`, `corr`, `target`, `answers`). The ground station gets the ground
+under the aircraft as the signal `sim.ground` (m above the origin elevation) and draws the
+aircraft at `sim.alt - sim.ground` above the ground it draws, the IG's height above its terrain.
 
 The IG also never draws the ownship into the ground: when the simulator's position would put the
 skids under the terrain of the picture, the ownship is drawn standing on it, by as much as it
@@ -596,7 +607,7 @@ hot <n> <e>         terrain at a point, answered as an event
 The status message to the ground station carries an `ig` object:
 
 ```json
-"ig":{"enabled":true,"addr":"127.0.0.1:47100","local_port":53211,"connected":true,"fps":60.0,
+"ig":{"enabled":true,"owner":true,"taken_by":null,"addr":"127.0.0.1:47100","local_port":53211,"connected":true,"fps":60.0,
       "ig_frame":1234,"host_frame":1240,"latency_ms":2.1,"tx":1240,"rx":1234,"errors":0,
       "view":"chase","fov":96,
       "hot":{"valid":true,"msl":12.99,"local":15.99,"agl":14.15,"age":0.05},
@@ -608,6 +619,8 @@ The status message to the ground station carries an `ig` object:
                "spot":{"check":true,"pending":false,"result":"clear","moved":0.0}}}
 ```
 
+`owner`: this simulator holds the IG on this computer; `taken_by`: `{"port","pid","addr"}` of the
+simulator that took the IG from this one (its link is then closed), else null.
 `drawn`: what the IG draws of the simulator's obstacles and destination (IG state, see
 [Obstacles](#obstacles)), the route points it draws and whether its Show route is on
 ([Route](#route)), and whether it shows the vision camera picture ([Vision camera](#vision-camera));
@@ -620,6 +633,21 @@ counts; `contacts`: reports received; `crashes`: flights ended by the scenery; `
 
 and the aural alert as `aural` at the top level:
 `{"seq":7,"kind":"warning","text":"ENG 1 FAIL","clip":"eng-1-fail","warning":true,"player":"ig"}`.
+
+## One simulator per IG
+
+Two simulators sending to one IG interleave in its picture (the aircraft jumps between two flights)
+while each ground station shows its own. So on one computer the simulator that opens a link to an
+IG takes the IG's owner port: UDP `127.0.0.1:<IG port + 1000>` (48100 for 47100;
+`IG_OWNER_PORT_OFFSET`), bound exclusively. When another simulator holds it, the newcomer sends it
+`AZOS-IG-RELEASE <its HTTP port> <its PID> <IG address> <IG port>` (the address as a 32-bit number;
+a holder fed another IG on the same port number ignores it) and sends no frames until the port is free (at most
+`IG_OWNER_WAIT_S`, 1 s; a holder that does not answer, hung, is then overridden). The holder closes
+its link (its menu pause given back, its ground back to its own), records `status.ig.taken_by`,
+and its ground station shows "IG NOT FED BY THIS SIMULATOR" with OPEN THAT ONE (the other
+simulator's ground station) and TAKE IT BACK (`ig connect` again). The last simulator pointed at
+the IG has it. A simulator started by the AZOS app quits by itself after `APP_ORPHAN_QUIT_S` (120 s)
+with no window, no ground station and no IG: no frozen simulator is left behind.
 
 ## Attribution
 
@@ -657,6 +685,8 @@ then every 600th time (per kind, counted afresh at each connect):
 | no terrain | the IG has no terrain under the aircraft (HOT not valid) |
 | IG silent | no Start of Frame from the IG for 1.0 s |
 | frame too large | frame N too large, packets left out |
+| IG taken | the simulator on port N (PID N) took the IG at ...; this one no longer feeds it |
+| holder hung | the simulator holding the IG at ... did not let go in 1 s: sending anyway |
 
 ## Verification
 
@@ -680,6 +710,11 @@ then every 600th time (per kind, counted afresh at each connect):
   `ig origin` (a new serial); telemetry lost (no route); the presses of R3 and `ig camera`; a
   sensed box placed and destroyed; the IG state's bits in `status.ig.drawn`. The worst-case frames
   stay within one datagram.
+- `tests/unit/test_cigi.c`: a silent IG keeps its ground and gives the menu's pause back; one
+  simulator per IG (take-over, take back, a hung holder); the timestamp on the ground station's clock.
+- `tools/gs_ig_compare.py`: what the ground station receives against what goes out to the IG over a
+  scripted flight, the IG's silences, its menu, its quit and a second simulator, and the ground
+  station page in a headless browser ([gs-ig-sync.md](../design/gs-ig-sync.md)).
 - `ig/unreal/AzosIG/Source/AzosIG/Private/Cigi/`: the IG's decoder and what the AZOS packets mean
   (`AzosScene`: simulation state, crash text, hull segments, start check answer, contact filter,
   the search for a clear spot, the route and the vision camera), also tested against the golden

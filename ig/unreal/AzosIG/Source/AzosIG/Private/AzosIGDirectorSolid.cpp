@@ -91,6 +91,8 @@ namespace
 	const FLinearColor CoverText(0.60f, 0.63f, 0.66f);
 	const FLinearColor NoteBack(0.02f, 0.03f, 0.04f, 0.78f);
 	const FLinearColor NoteText(1.0f, 0.86f, 0.45f);
+	constexpr float BannerY = 0.06f;         // the paused / other simulator banner, fraction of the height
+	const FLinearColor BannerBack(0.24f, 0.17f, 0.0f, 0.86f);
 
 	struct FLocalFrame
 	{
@@ -811,6 +813,30 @@ void AAzosIGDirector::DrawOverlay(UCanvas* Canvas)
 	DrawVisionInset(Canvas, Font, S, Now, bNote ? &NoteRect : nullptr);
 	// the pilot guidance (advice, state notes, the help card) under the IG's own notes
 	DrawGuidePage(Canvas);
+	// which simulator this is, and the pause outside the menu: never silent (docs/design/gs-ig-sync.md)
+	const bool bHostLive = HostLive(Now);
+	const FString Sim = Host.HttpPort > 0 ? FString::Printf(TEXT("simulator on port %d, PID %u"), Host.HttpPort, Host.SimPid)
+		: FString::Printf(TEXT("simulator at %s"), *Link.GetHostText());
+	const FString Other = Link.GetIgnoredHostText();
+	FString Banner;
+	if (!Other.IsEmpty())
+	{
+		Banner = FString::Printf(TEXT("ANOTHER SIMULATOR (%s) IS IGNORED: this IG shows the %s"), *Other, *Sim);
+	}
+	else if (bHostLive && !Menu.IsOpen() && !bCrashed && Host.SimState == ESimState::Paused)
+	{
+		Banner = FString::Printf(TEXT("SIMULATION PAUSED (%s)  -  OPTIONS / Esc: menu, or RESUME on the ground station"), *Sim);
+	}
+	if (!Banner.IsEmpty() && Font != nullptr)
+	{
+		const float W = TextWidth(Canvas, Font, Banner, NotePx * S) + NotePx * S * 2.0f;
+		const float X = Canvas->ClipX * 0.5f;
+		const float Y = Canvas->ClipY * BannerY;
+		FCanvasTileItem Back(FVector2D(X - W * 0.5f, Y), FVector2D(W, NotePx * S * 2.0f), BannerBack);
+		Back.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(Back);
+		CentredText(Canvas, Font, Banner, X, Y + NotePx * S * 0.45f, NotePx * S, NoteText);
+	}
 	if (bNote)
 	{
 		const float W = NoteW;

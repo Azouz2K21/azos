@@ -306,6 +306,18 @@ typedef struct {
     uint8_t spot_result;                /**< Last answer taken (ig_spot_result_t). */
     bool home_valid;                    /**< home_hdg holds the heading of a ground start at this origin. */
     double home_hdg;                    /**< Heading of the last ground start at the origin, deg. */
+    /* one simulator per IG on this computer (docs/design/gs-ig-sync.md) */
+    uint32_t pid;                       /**< This simulator's process ID (set by the loop), told to the IG. */
+    uintptr_t own_sock;                 /**< Owner port socket while this link holds the IG. */
+    uint16_t own_port;                  /**< The IG's owner port on this computer. */
+    bool own;                           /**< This simulator holds the IG on this computer. */
+    bool own_wait;                      /**< The holder was asked to let go: no frames until it did or IG_OWNER_WAIT_S. */
+    double own_t0;                      /**< Wall time of that request. */
+    double own_try_t;                   /**< Wall time of the next attempt to take the owner port. */
+    bool taken;                         /**< Another simulator took the IG from this one. */
+    uint16_t taken_port;                /**< Its web server port. */
+    uint32_t taken_pid;                 /**< Its process ID. */
+    bool quitting;                      /**< The IG asked to quit: its menu no longer pauses. */
     /* simulation state given to ig_host_poll */
     bool paused;
     double speed;
@@ -349,6 +361,8 @@ bool ig_host_menu_available(const ig_host_t *ig);
 void ig_host_menu_toggle(ig_host_t *ig);
 /** The IG plays the aural alerts now (it answers with its sound on); otherwise the ground station. */
 bool ig_host_plays_aural(const ig_host_t *ig);
+/** Who holds the simulation paused for the IG: "ig_start_check", "ig_menu", or NULL. */
+const char *ig_host_pause_by(const ig_host_t *ig);
 /** Name of a part of the hull ("main rotor", ...). */
 const char *ig_host_hull_name(uint8_t part);
 
