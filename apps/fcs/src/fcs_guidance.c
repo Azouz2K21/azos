@@ -782,6 +782,7 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
  *      command, the collective limit shall be at most the present collective plus TRF_COLL_UP,
  *      and, with a valid sideslip estimate beyond +-TRF_BETA_LIM, the present collective minus
  *      TRF_K_BETA_COLL per radian of the excess.
+ * @llr LLR-FCS-GUI-041 In DIRECT law the collective limit shall be 1 (no torque, rotor speed or tail rotor limit).
  * @llr LLR-FCS-GUI-020 The present collective used by the protections shall be decoded from the
  *      voted servo command of the previous frame, z0 = (left + right) / 2,
  *      collective = (z0 / CLAW_MIX_COLL + 1) / CLAW_COLL_SCALE, so that every lane computes the
@@ -819,7 +820,7 @@ static void protections(fcs_p0_t *p0)
             cmax = b_lim;
         }
     }
-    p0->guid.coll_max = fcs_clamp(cmax, GUI_COLL_MAX_MIN, 1.0f);
+    p0->guid.coll_max = (p0->guid.law == LAW_DIRECT) ? 1.0f : fcs_clamp(cmax, GUI_COLL_MAX_MIN, 1.0f);
 }
 
 /**

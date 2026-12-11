@@ -1435,8 +1435,11 @@ rotor (one servo).
 - **Requirement:** The FCS shall keep its commands within fixed attitude, rate, acceleration and
   speed limits, limit the descent rate by height above ground, and limit the collective when
   the engine torque margin is below 15 % or, outside autorotation, the rotor speed is below 98 %.
+  In DIRECT law the collective is not limited.
 - **Rationale:** The pilot or an upper mode cannot command the aircraft outside its envelope,
-  overtorque the engines or droop the rotor.
+  overtorque the engines or droop the rotor. DIRECT law is the reversion of last resort, flown as
+  a mechanical control: the pilot keeps the rotor speed and the torque, and a held lever after a
+  double engine failure stalls the rotor (scenario "departure: both engines lost in DIRECT law").
 - **Allocation:** P0
 - **DAL:** A
 
