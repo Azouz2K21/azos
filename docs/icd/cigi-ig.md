@@ -713,8 +713,9 @@ then every 600th time (per kind, counted afresh at each connect):
 - `tests/unit/test_cigi.c`: a silent IG keeps its ground and gives the menu's pause back; one
   simulator per IG (take-over, take back, a hung holder); the timestamp on the ground station's clock.
 - `tools/gs_ig_compare.py`: what the ground station receives against what goes out to the IG over a
-  scripted flight, the IG's silences, its menu, its quit and a second simulator, and the ground
-  station page in a headless browser ([gs-ig-sync.md](../design/gs-ig-sync.md)).
+  scripted flight, the IG's silences, its menu, its quit and a second simulator, the ground
+  station page in a headless browser and the packaged IG with a second host
+  ([gs-ig-sync.md](../design/gs-ig-sync.md)).
 - `ig/unreal/AzosIG/Source/AzosIG/Private/Cigi/`: the IG's decoder and what the AZOS packets mean
   (`AzosScene`: simulation state, crash text, hull segments, start check answer, contact filter,
   the search for a clear spot, the route and the vision camera), also tested against the golden

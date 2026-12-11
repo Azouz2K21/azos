@@ -64,7 +64,7 @@ rate), the IG's height above its terrain = `sim.agl` while it answers.
 | TE-SYNC-006 | The pause made by the IG's menu shall be given back when the IG quits from its menu, when the link closes and when the IG has been silent for `IG_MENU_RELEASE_S` with its menu open. | unit `IG state`, `silent IG`, `gs_ig_compare.py` quit, lost |
 | TE-SYNC-007 | The status shall name who paused the simulation (`pause.by`); the ground station shall show PAUSED with it and a RESUME button; the IG shall show SIMULATION PAUSED while paused outside its menu. | `gs_ig_compare.py` quit, browser; IG by inspection |
 | TE-SYNC-008 | On one computer only one simulator shall feed an IG: the last one pointed at it; the other shall close its link and report the new one's port and PID; a holder that does not answer shall be overridden after `IG_OWNER_WAIT_S`. | unit `one simulator per IG`, `gs_ig_compare.py` two, browser |
-| TE-SYNC-009 | The IG shall follow one host at a time and name another host that sends meanwhile. | IG by inspection (needs the packaged IG) |
+| TE-SYNC-009 | The IG shall follow one host at a time and name another host that sends meanwhile. | `gs_ig_compare.py` real_ig (the packaged IG) |
 | TE-SYNC-010 | The IG and the ground station shall show the simulator's web port and PID. | `gs_ig_compare.py` flight (web server component), browser |
 | TE-SYNC-011 | A simulator started by the AZOS app shall quit after `APP_ORPHAN_QUIT_S` with no window, no ground station and no IG. | unit `app simulator nobody watches` |
 
@@ -73,10 +73,13 @@ rate), the IG's height above its terrain = `sim.agl` while it answers.
 ```
 python tools/gs_ig_compare.py                      # flight, silence, quit, lost, two (ports 8150-8151, UDP 47150)
 python tools/gs_ig_compare.py --only flight,browser --shots <folder>   # with the ground station in headless Edge or Chrome
+python tools/gs_ig_compare.py --only real_ig --ig-exe <package>\Windows\AzosIG.exe   # the packaged IG, offscreen, on UDP 47160
 ```
 
 It starts its own simulators (`--port`, `--exe`) and a mock IG (`tools/mock_cigi_ig.py`) whose
 terrain is `--ridge` (60 m) above the mock's synthetic terrain, records every CIGI message and
 every ground station frame, and compares them at the same simulation time. With `browser` it
 opens the ground station page of the first simulator headless (its own browser profile) and reads
-the 3D view, the mission map and the banners from the page. `--json` writes the results.
+the 3D view, the mission map and the banners from the page. With `real_ig` it starts the packaged
+IG offscreen (its own user folder), connects the simulator and sends IG Control from a second host
+that ignores the owner port, as an older simulator would. `--json` writes the results.

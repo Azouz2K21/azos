@@ -199,7 +199,7 @@ How to build and run each of these: [docs/building.md](docs/building.md).
 | Tests (`tests/`) | C99 | <!--n:loc_tests sp-->51 384<!--/n--> |
 | Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 392<!--/n--> |
 | Image generator | C++ for Unreal Engine 5.8, Cesium for Unreal | <!--n:loc_ig sp-->13 619<!--/n--> |
-| Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->15 771<!--/n--> |
+| Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->15 822<!--/n--> |
 
 Builds with GNU make and gcc on Windows (MinGW-w64) and Linux. CI is GitHub Actions on a
 self-hosted runner. The backup control unit, the lane monitors, the engine control units and the

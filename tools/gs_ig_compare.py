@@ -6,6 +6,8 @@ import json
 import math
 import os
 import shutil
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -425,6 +427,53 @@ class Run:
                 b_sim.stop()
                 self.sims.remove(b_sim)
 
+    def check_real_ig(self, s):
+        c = 'real_ig'
+        print('real_ig: the packaged IG keeps one host while another sends to it')
+        if not self.a.ig_exe:
+            self.ok(c, 'the packaged IG is given (--ig-exe)', False)
+            return
+        exe = os.path.join(os.path.dirname(self.a.ig_exe), 'AzosIG', 'Binaries', 'Win64', 'AzosIG.exe')
+        exe = exe if os.path.isfile(exe) else self.a.ig_exe
+        port = self.a.real_ig_port
+        user = os.path.join(self.work, 'iguser')
+        proc = subprocess.Popen([exe, 'AzosIG', '-CigiPort=%d' % port, '-RenderOffscreen', '-NoAudio', '-windowed',
+                                 '-ResX=640', '-ResY=360', '-unattended', '-userdir=' + user],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        intruder = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.send('ig connect 127.0.0.1:%d' % port)
+            up = self.wait(lambda: s.status().get('ig', {}).get('connected'), 180.0)
+            self.ok(c, 'the simulator connects to the packaged IG', up)
+            if not up:
+                return
+            self.pump(3.0)
+            # a host that ignores the owner port (an older simulator, another computer): IG Control at 60 Hz
+            end = time.time() + 5.0
+            frame = 0
+            while time.time() < end:
+                intruder.sendto(struct.pack('>BBBbBBHIIII', 1, 24, 3, 0, 1, 0x30, 0x8000, frame, 0, 0, 0),
+                                ('127.0.0.1', port))
+                frame += 1
+                self.pump(1.0 / 60.0)
+            st = s.status().get('ig', {})
+            self.ok(c, 'the IG keeps the simulator it shows (the other host ignored)', st.get('connected'),
+                    'connected %s, %s frames from the other host' % (st.get('connected'), frame))
+            log = os.path.join(user, 'Saved', 'Logs', 'AzosIG.log')
+            lines = []
+            if os.path.isfile(log):
+                with open(log, encoding='utf-8', errors='replace') as f:
+                    lines = [ln.strip() for ln in f if 'CIGI: host' in ln and 'ignored' in ln]
+            self.ok(c, 'the IG names the ignored host', bool(lines), lines[0].split('LogAzosIG: ')[-1] if lines else 'not in the log')
+        finally:
+            s.send('ig off')
+            intruder.close()
+            proc.terminate()
+            try:
+                proc.wait(15.0)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
     def check_two(self, a_sim):
         c = 'two'
         print('two: a second simulator is pointed at the same IG')
@@ -468,6 +517,8 @@ def main():
     ap.add_argument('--json', default='', help='write the results to this file')
     ap.add_argument('--browser', default='', help='Edge or Chrome for the browser check (default: found)')
     ap.add_argument('--shots', default='', help='folder for a screenshot of the browser check')
+    ap.add_argument('--ig-exe', default='', help='packaged IG for the real_ig check (<package>\\Windows\\AzosIG.exe)')
+    ap.add_argument('--real-ig-port', type=int, default=47160, help='CIGI port of the packaged IG in the real_ig check')
     a = ap.parse_args()
     a.exe = os.path.abspath(a.exe)
     r = Run(a)
