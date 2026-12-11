@@ -572,6 +572,8 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         }
         a->cts = tl;
         CT = clampd(tl * HELI_SIGMA, HELI_CT_MIN, HELI_CT_MAX);
+        /* stalled: flapping follows the lift the blades still carry, the stall moment adds the rest */
+        theta0 -= (a->cts_be - a->cts) / (0.5 * HELI_A_LIFT * (1.0 / 3.0 + 0.5 * mu2)); /* rules: allow MAGIC -- inverse of C_T above */
     }
     T = CT * rho * HELI_A_MR * VT * VT;
     a->T = T;
@@ -668,9 +670,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         a->M[AX_X] += m[AX_X] + kh * h->beta_r;
         a->M[AX_Y] += m[AX_Y] - kh * h->beta_f;
         a->M[AX_Z] += m[AX_Z];
-        /* Retreating-blade stall: pitch up and roll to the retreating (left) side, growing with mu. */
-        if (a->stall > 0.0) {
-            double ms = HELI_STALL_M_K * clampd(a->stall, 0.0, HELI_STALL_M_DEPTH_MAX) *
+        /* Retreating-blade stall past the boundary: pitch up and roll to the retreating (left) side. */
+        if (a->stall > 1.0 - HELI_CTS_ONSET) {
+            double ms = HELI_STALL_M_K * clampd(a->stall - (1.0 - HELI_CTS_ONSET), 0.0, HELI_STALL_M_DEPTH_MAX) *
                         clampd(sqrt(mu2) / HELI_STALL_MU_REF, 0.0, 1.0) * fabs(T) * HELI_R_MR;
             a->M[AX_Y] += ms;
             a->M[AX_X] -= ms;

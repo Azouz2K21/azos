@@ -348,21 +348,22 @@
 /**
  * Stall boundary of the main rotor in the hover: the largest mean blade loading C_T / sigma.
  *
- * Rotor lift limit C_L / sigma in the hover from the McHugh wind-tunnel boundary (0.156 at mu = 0).
- * Valid range 0.08 .. 0.25. Source: datasheet: F. H. Harris, NASA/SP-2015-215959 vol. III (2015),
- * figure 2-23 (McHugh, Clark and Soloman, NASA CR-145217, 1977).
+ * Rotor lift limit C_L / sigma of the McHugh wind-tunnel boundary, line fitted over the advance
+ * ratios flown, 0.1 to 0.4 (VNE is mu 0.38): 0.153 at mu = 0 against 0.156 measured. Valid range
+ * 0.08 .. 0.25. Source: datasheet: F. H. Harris, NASA/SP-2015-215959 vol. III (2015), figure 2-23
+ * (McHugh, Clark and Soloman, NASA CR-145217, 1977).
  */
-#define HELI_CTS_MAX0 0.156
+#define HELI_CTS_MAX0 0.153
 
 /**
  * Fall of the stall boundary C_T / sigma per unit of advance ratio (retreating-blade stall).
  *
- * Linear fit of the McHugh boundary: 0.141 at mu 0.1, 0.135 at 0.2, 0.12 at 0.3, 0.109 at 0.4, 0.07
- * at 0.6 (fit 0.142, 0.128, 0.114, 0.100, 0.072). Valid range 0.0 .. 0.5. Source: datasheet: F. H.
- * Harris, NASA/SP-2015-215959 vol. III (2015), figure 2-23 (McHugh, Clark and Soloman, NASA
- * CR-145217, 1977).
+ * Line fit of the McHugh boundary over the advance ratios flown: 0.141 at mu 0.1, 0.135 at 0.2,
+ * 0.12 at 0.3, 0.109 at 0.4 (fit 0.142, 0.131, 0.120, 0.109, within 0.004); beyond VNE, 0.07 at 0.6
+ * (fit 0.087). Valid range 0.0 .. 0.5. Source: datasheet: F. H. Harris, NASA/SP-2015-215959 vol.
+ * III (2015), figure 2-23 (McHugh, Clark and Soloman, NASA CR-145217, 1977).
  */
-#define HELI_CTS_MAX_MU 0.14
+#define HELI_CTS_MAX_MU 0.11
 
 /**
  * Lowest stall boundary C_T / sigma at any advance ratio.
@@ -377,8 +378,9 @@
  * unchanged.
  *
  * A rotor's thrust against collective rounds off before McHugh's maximum rather than at it; the
- * last 15 % below the boundary is rounded so that the thrust and its slope stay continuous. Valid
- * range 0.5 .. 1.0. Source: assumed. Status: assumed.
+ * last 15 % below the boundary is rounded so that the thrust and its slope stay continuous. A level
+ * 35 deg turn at 97 kt and 2700 kg (C_T / sigma 0.105) stays at the onset. Valid range 0.5 .. 1.0.
+ * Source: assumed. Status: assumed.
  */
 #define HELI_CTS_ONSET 0.85
 
@@ -403,25 +405,25 @@
 #define HELI_CD_STALL_K 5.0
 
 /**
- * Pitch-up and roll moment of retreating-blade stall, per unit of stall depth, as a share of thrust
- * x rotor radius.
+ * Retreating-blade stall moment per unit stall depth past the boundary, times T R (pitch up and
+ * roll left).
  *
- * At the stall boundary (depth 0.15) the moment is 4.5 % of T R, about 3 deg of disc tilt with the
- * EC135 hub moment: the nose-up and roll to the retreating side that warn of retreating-blade
- * stall. It grows with the depth of stall. Valid range 0.0 .. 1.0. Source: assumed. Status:
- * assumed.
+ * The moment starts at the boundary, where the lift of the retreating blades stops growing: below
+ * it a 35 deg banked turn at 97 kt (1.22 g) has no stall moment, as on the EC135. At depth 0.1 past
+ * the boundary it is 1.5 % of T R, about 1 deg of disc tilt with the EC135 hub moment; at the cap
+ * 7.5 %, about 4.5 deg. Valid range 0.0 .. 1.0. Source: assumed. Status: assumed.
  */
-#define HELI_STALL_M_K 0.3
+#define HELI_STALL_M_K 0.15
 
 /**
- * Stall depth beyond which the retreating-blade stall moment grows no more.
+ * Stall depth past the boundary beyond which the retreating-blade stall moment grows no more.
  *
- * The moment tilts the disc, which unloads the stalled blades: at this depth it is 10 % of T R,
- * about 6 deg of disc tilt with the EC135 hub moment, the most a stalled rotor gives before the
- * tilt relieves it. Uncapped, a deep stall rolled the aircraft past 140 deg within 2 s. Valid range
- * 0.0 .. 1.0. Source: assumed. Status: assumed.
+ * The moment tilts the disc, which unloads the stalled blades: at this depth it is 7.5 % of T R,
+ * about 4.5 deg of disc tilt with the EC135 hub moment, less than the cyclic left in a 35 deg turn
+ * at 97 kt. Uncapped, a deep stall rolled the aircraft past 140 deg within 2 s. Valid range 0.0 ..
+ * 1.0. Source: assumed. Status: assumed.
  */
-#define HELI_STALL_M_DEPTH_MAX 0.35
+#define HELI_STALL_M_DEPTH_MAX 0.5
 
 /**
  * Advance ratio at which the stall moment reaches its full value (none in the hover).
