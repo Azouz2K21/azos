@@ -92,14 +92,14 @@ static bool lever_detent(void)
 
 /** Lever beyond the soft stop on a hot and high day: the climb stops at the engines' first limit,
     the rotor droops and the shaker warns; back in the detent the aircraft holds its height and the
-    rotor recovers; at sea level the stop is beyond the lever travel in the hover and the lever
-    climbs as asked.
+    rotor recovers; at sea level the stop is near the top of the lever travel in the hover and
+    the lever climbs as asked.
     With the Arrius 2B2 limits of the type certificate (take-off N1 100 %, TOT 897 deg C) the
-    simulated engines reach N1 before TOT in every condition they can fly in (TOT 864 deg C at
-    N1 100 % at 40 deg C and 2500 m), so the hot and high stop is at the N1 limit; the TOT source
-    is checked in tests/unit/test_cue.c. 35 deg C at 2500 m (ISA + 36) is beyond the hover ceiling
-    at 2700 kg (hover at N1 99.7 %, rotor at 98.5 %), so the case runs at 30 deg C (ISA + 31),
-    where the hover keeps a small N1 margin. */
+    engine fitted to the rating data reaches TOT first on a hot day (N1 99.6 % at TOT 897 deg C
+    at ISA + 31), as turboshafts do, so the hot and high stop is at the TOT limit; the N1 source
+    is checked in tests/unit/test_cue.c. 30 deg C at 2500 m (ISA + 31) is at the hover ceiling at
+    2700 kg (the type's data give 4750 ft at 2910 kg and ISA + 20), so the case runs with 150 kg
+    less fuel (2550 kg), where the hover keeps about 8 % of power. */
 /* @verifies HLR-FCS-190 HLR-FCS-191 HLR-FCS-193 HLR-FCS-194 HLR-FCS-195 HLR-HAL-050 HLR-FCS-200 */
 static void s_cue_power_limit_climb(void)
 {
@@ -110,12 +110,13 @@ static void s_cue_power_limit_climb(void)
     world_init(&W, "");
     UT_ASSERT(sim_command(&W, "env temp 30"));
     UT_ASSERT(sim_command(&W, "env elev 2500"));
+    UT_ASSERT(sim_command(&W, "env fuel 410"));
     UT_ASSERT(sim_command(&W, "start air height=60"));
     UT_ASSERT(released());
     run(6.0);
     stop0 = cue()->coll_stop;
     UT_EQ(cue()->valid, true);
-    UT_EQ(cue()->stop_src, HAL_CUE_STOP_N1);
+    UT_EQ(cue()->stop_src, HAL_CUE_STOP_TOT);
     UT_NEAR(cue()->coll_detent, FCS_LEVER_DETENT_POS, 1e-6);
     UT_ASSERT(stop0 > FCS_LEVER_DETENT_POS + FCS_LEVER_DETENT && stop0 < 0.85);
     UT_ASSERT(W.lane[0].io.cue_rejects == 0u);
@@ -131,20 +132,21 @@ static void s_cue_power_limit_climb(void)
         n1_max = fmax(n1_max, fmax(W.heli.eng[0].n1, W.heli.eng[1].n1));
         nr_low_cue = nr_low_cue || ((cue()->shaker_src & HAL_CUE_SRC_NR_LOW) != 0u);
     }
-    printf("    30 deg C at 2500 m: soft stop %.2f in the hover (N1); lever 0.90 asks %.1f m/s, "
+    printf("    30 deg C at 2500 m, 2550 kg: soft stop %.2f in the hover (TOT); lever 0.90 asks %.1f m/s, "
            "gets %.1f m/s, N1 %.1f %%, TOT %.0f deg C, NR %.1f %%\n", stop0, lever_climb(0.9),
            climb_max, n1_max, tot_max, nr());
     UT_ASSERT(stop_max < 0.9);                         /* the lever stays beyond the stop */
     UT_ASSERT(climb_max < lever_climb(0.9) - 2.0);     /* the power is not there */
-    UT_ASSERT(n1_max > FCS_ENG_AEO_N1_MAX - 0.5);      /* at the N1 limit ... */
-    UT_ASSERT(tot_max < FCS_ENG_AEO_TOT_MAX);          /* ... below the TOT limit */
+    UT_ASSERT(tot_max > FCS_ENG_AEO_TOT_MAX - 5.0);    /* at the TOT limit ... */
+    UT_ASSERT(tot_max < FCS_ENG_AEO_TOT_MAX + 2.0);    /* ... held there by the engine control */
+    UT_ASSERT(n1_max < FCS_ENG_AEO_N1_MAX + 0.5);      /* N1 at its limit too, 0.4 % after the TOT */
     UT_ASSERT(nr_low_cue); /* rotor droop warned (the droop protection then holds the rotor) */
     UT_ASSERT(!W.heli.crashed);
 
     /* Back to the detent: the aircraft holds its height and the rotor comes back above ROTOR LOW
        (the bottom of the normal band) in time and stays. Before HLR-FCS-200 the heave integrator
        ran down to flat pitch: at 35 deg C and 2500 m the aircraft sank 74 m and the rotor stayed
-       at 90..95 % for 35 s. */
+       at 90..95 % for 35 s (earlier model). */
     h_ret = heli_height(&W.heli);
     UT_ASSERT(lever_detent());
     for (k = 1; k <= 300; k++) {
@@ -166,22 +168,23 @@ static void s_cue_power_limit_climb(void)
     UT_ASSERT(nr_hi - nr_lo < 1.5);               /* no rotor-speed limit cycle */
     UT_ASSERT(!W.heli.crashed);
 
-    /* sea level, ISA: no soft stop within the travel in the hover, and a lever that asks a climb
-       within the all-engines torque limit climbs as asked. A 5.8 m/s vertical climb at 2700 kg
-       takes the whole limit (2 x 78 %, type certificate), so the lever asks 4.2 m/s; in the steady
-       climb the stop is back near the top of the travel. */
+    /* sea level, ISA: the stop near the top of the travel in the hover, and a lever that asks a
+       climb within the all-engines torque limit climbs as asked. The hover takes 66 % torque and a
+       5.5 m/s vertical climb at 2700 kg the whole limit (2 x 78 % of 410.7 kW, type certificate),
+       less than the 7.5 m/s of the lever's top, so the lever asks 2.5 m/s; in the steady climb the
+       stop is back near the top of the travel. */
     UT_ASSERT(sim_command(&W, "env reset"));
     UT_ASSERT(sim_command(&W, "start air height=60"));
     UT_ASSERT(released());
     run(4.0);
-    UT_NEAR(cue()->coll_stop, 1.0, 1e-6);
-    UT_EQ(cue()->stop_src, HAL_CUE_STOP_NONE);
-    UT_ASSERT(sim_command(&W, "in 0 0 0.8 0"));
+    UT_ASSERT(cue()->coll_stop > 0.9);
+    UT_EQ(cue()->stop_src, HAL_CUE_STOP_TORQUE);
+    UT_ASSERT(sim_command(&W, "in 0 0 0.7 0"));
     run(8.0);
-    printf("    sea level: lever 0.80 asks %.1f m/s, gets %.1f m/s; soft stop %.2f, torque %.1f %%\n",
-           lever_climb(0.8), -W.heli.vel_ned[2], (double)cue()->coll_stop, W.heli.eng[0].torque);
-    UT_ASSERT(-W.heli.vel_ned[2] > lever_climb(0.8) - 0.5);
-    UT_ASSERT(cue()->coll_stop > 0.95);
+    printf("    sea level: lever 0.70 asks %.1f m/s, gets %.1f m/s; soft stop %.2f, torque %.1f %%\n",
+           lever_climb(0.7), -W.heli.vel_ned[2], (double)cue()->coll_stop, W.heli.eng[0].torque);
+    UT_ASSERT(-W.heli.vel_ned[2] > lever_climb(0.7) - 0.5);
+    UT_ASSERT(cue()->coll_stop > 0.9);
 }
 
 /** "env preset hot_high" (30 deg C, 2000 m, 3 m/s wind): from a 60 m hover the pilot pulls the
@@ -335,7 +338,7 @@ void suite_cue_scenarios(void);
 void suite_cue_scenarios(void)
 {
     static const ut_case_t cases[] = {
-        { "tactile cue: soft stop at the N1 limit in a hot and high climb", s_cue_power_limit_climb },
+        { "tactile cue: soft stop at the TOT limit in a hot and high climb", s_cue_power_limit_climb },
         { "hot and high: pull through the soft stop and back, rotor speed settles",
           s_cue_pull_through_stop_nr_settles },
         { "tactile cue: shaker at the bank limit, on the controller", s_cue_bank_shaker },

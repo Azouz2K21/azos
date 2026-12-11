@@ -765,7 +765,7 @@ Header `apps/fcs/include/fcs_cue_params.h`; domain airborne, DAL A; 28 parameter
 
 | Name | Value | Evaluates to | Type | Unit | Range | Source | Status | Meaning |
 |---|---|---|---|---|---|---|---|---|
-| `CUE_TQF_PER_TOT` | `0.0095f` |  | azos_f32 | 1/deg C | any | analysis: engine model TOT map at 95 % corrected N1 | imported | Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C |
+| `CUE_TQF_PER_TOT` | `0.003f` |  | azos_f32 | 1/deg C | any | analysis: engine model TOT map fitted to the Arrius 2B2 ratings (sim_heli.ini HELI_TOT_HI_N1) | imported | Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C |
 | `CUE_TQF_PER_N1` | `0.05f` |  | azos_f32 | 1/% | any | analysis: engine model power law, checked in the simulator | imported | Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes as ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per % from 100 to 95 % corrected N1 |
 | `CUE_W_PER_TQ` | `4107.0f` |  | azos_f32 | W (410.7 kW / 100 %) | any | definition | imported | Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_TQ100 / 100) |
 | `CUE_WEIGHT_N` | `26478.0f` |  | azos_f32 | N | any | definition: gross mass 2700 kg (control-law-design.md 8.1, the simulated aircraft) x standard gravity 9.80665 m/s^2 (CGPM 1901) | reviewed | Nominal gross weight, N (2700 kg x 9.80665 m/s^2) |

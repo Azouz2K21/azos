@@ -526,18 +526,19 @@ static void s_hot_high_pull_and_back(void)
     printf("    30 deg C, 2000 m, lever at the top 8 s: back in the detent at %.1f m, %.1f m lost; "
            "collective not below %.2f (hover %.2f), torque not below %.0f %%; NR %.1f..%.1f %% from 5 s on\n",
            r.h_detent, r.dip, r.coll_min, r.coll_hover, r.tq_min, r.nr_lo, r.nr_hi);
-    UT_ASSERT(r.h_detent > 70.0);                 /* the pull climbed */
+    UT_ASSERT(r.h_detent > 65.0);                 /* the pull climbed: 6 % of power in hand (2 x 78 % of 410.7 kW) */
     UT_ASSERT(r.dip < 1.0);
     UT_ASSERT(r.coll_min > r.coll_hover - 0.20);  /* no slam toward flat pitch */
     UT_ASSERT(r.tq_min > 45.0);                   /* the engines stay loaded */
     UT_ASSERT(r.nr_lo > 99.0 && r.nr_hi < 101.0);
     UT_ASSERT(!wt.crashed);
 
-    /* 35 deg C at 2500 m: the hover ceiling of the aircraft at this weight (N1 at its limit,
-       rotor at 98.5 %). There is no power to stop a sink, so the lost collective cost 19.8 m
-       and left the rotor at 97.9 % for more than 30 s. */
-    pull_through("35", "2500", 8.0, &r, &wt);
-    printf("    35 deg C, 2500 m (hover ceiling, NR %.1f %% before): back in the detent at %.1f m, %.1f m "
+    /* 30 deg C at 2500 m: the hover ceiling of the aircraft at this weight (TOT at its limit, the
+       engine fitted to the Arrius 2B2 ratings; 35 deg C with the earlier engine map). There is no
+       power to stop a sink, so the lost collective cost 19.8 m and left the rotor at 97.9 % for
+       more than 30 s. */
+    pull_through("30", "2500", 8.0, &r, &wt);
+    printf("    30 deg C, 2500 m (hover ceiling, NR %.1f %% before): back in the detent at %.1f m, %.1f m "
            "lost; collective not below %.2f (hover %.2f); NR %.1f..%.1f %% from 5 s on, at least %.1f %% "
            "from 30 s on\n", r.nr_before, r.h_detent, r.dip, r.coll_min, r.coll_hover, r.nr_lo, r.nr_hi,
            r.nr_lo2);

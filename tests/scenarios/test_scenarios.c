@@ -1347,13 +1347,20 @@ static void s_hot_and_high(void)
     UT_ASSERT(heli_nr(&W.heli) > 98.5 && heli_nr(&W.heli) < 101.5); /* still governed close to the N1 limit */
     /* altitudes are now above sea level */
     UT_NEAR(tlm(0)->fcs.nav.alt, 2030.0, 5.0);
-    /* 2500 m on a 40 deg C day: the N1 limit (take-off rating, type certificate) leaves too little
-       power to hover out of ground effect; the engines reach it below the TOT limit */
+    /* 2500 m on a 30 deg C day: the hover out of ground effect at 2700 kg takes the engines to
+       their TOT limit (the take-off rating, type certificate), which they reach before N1 on a hot
+       day; the type's data put the ceiling near this height (4750 ft at 2910 kg and ISA + 20) */
     UT_ASSERT(sim_command(&W, "env elev 2500"));
-    UT_ASSERT(sim_command(&W, "env temp 40"));
+    UT_ASSERT(sim_command(&W, "env temp 30"));
     UT_ASSERT(sim_command(&W, "start air height=60"));
     UT_ASSERT(released());
-    run(2.0);
+    run(8.0);
+    printf("    30 deg C at 2500 m: hover at %.1f m, N1 %.1f %%, TOT %.0f deg C, torque %.0f %%\n", alt(),
+           W.heli.eng[0].n1, W.heli.eng[0].tot, W.heli.eng[0].torque);
+    UT_ASSERT(fabs(alt() - 60.0) < 2.0);
+    UT_ASSERT(fabs(W.heli.eng[0].tot - FCS_ENG_AEO_TOT_MAX) < 5.0 && W.heli.eng[0].n1 < FCS_ENG_AEO_N1_MAX);
+    /* the air warms to 40 deg C: the TOT limit leaves too little power to hover */
+    UT_ASSERT(sim_command(&W, "env temp 40"));
     h0 = alt();
     run(4.0);
     h4 = h0 - alt();
@@ -1364,14 +1371,12 @@ static void s_hot_and_high(void)
     printf("    40 deg C at 2500 m: %.1f m lost in 4 s, %.1f m in 10 s, %.2f m/s down at the end; N1 %.1f %%, TOT %.0f deg C, "
            "torque %.0f %%, NR %.1f %%\n", h4, h10, h10 - h9, W.heli.eng[0].n1, W.heli.eng[0].tot,
            W.heli.eng[0].torque, heli_nr(&W.heli));
-    /* the engines sit on their N1 limit (within 0.5 %), not over it, and below the TOT and torque
+    /* the engines sit on their TOT limit (within 2 deg C), not over it, and below the N1 and torque
        limits */
-    UT_ASSERT(fabs(W.heli.eng[0].n1 - FCS_ENG_AEO_N1_MAX) < 0.5 && fabs(W.heli.eng[1].n1 - FCS_ENG_AEO_N1_MAX) < 0.5);
-    UT_ASSERT(W.heli.eng[0].tot < FCS_ENG_AEO_TOT_MAX && W.heli.eng[0].torque < FCS_ENG_AEO_TQ_MAX);
+    UT_ASSERT(fabs(W.heli.eng[0].tot - FCS_ENG_AEO_TOT_MAX) < 2.0 && fabs(W.heli.eng[1].tot - FCS_ENG_AEO_TOT_MAX) < 2.0);
+    UT_ASSERT(W.heli.eng[0].n1 < FCS_ENG_AEO_N1_MAX && W.heli.eng[0].torque < FCS_ENG_AEO_TQ_MAX);
     /* and the aircraft cannot hold the hover: it is still going down after 10 s, and the height
-       lost keeps growing. How fast depends on the engine control: 5.5 m in 4 s with the lanes'
-       own, which stopped 0.3 % of N1 short of the limit (99.7 %); 0.8 m in 4 s with the engine
-       control units, which hold the limit (100.0 %) */
+       lost keeps growing */
     UT_ASSERT(h10 > 2.0 && h10 > h4 && (h10 - h9) > 0.05);
     UT_ASSERT(sim_command(&W, "env reset"));
     UT_NEAR(W.env.oat, 15.0, 1e-9);

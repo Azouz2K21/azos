@@ -578,7 +578,7 @@ does not grow unseen. A case fails if it breaks either.
 | --- | --- | --- |
 | `monitors: common runaway from 0.05 to 2 per second in cruise, hover and approach` | +20.6 %, 0.53 s, overtorque fault logged | +23.5 %, 0.58 s, overtorque fault logged |
 | `raw faults detected: pitot-static` | +11.1 %, 0.37 s | +12.4 %, 0.39 s |
-| `tactile cue: soft stop at the N1 limit in a hot and high climb` | +6.7 %, 0.27 s | +7.6 %, 0.30 s |
+| `tactile cue: soft stop at the TOT limit in a hot and high climb` | +6.7 %, 0.27 s | +7.6 %, 0.30 s |
 | `height above ground at Seattle-Tacoma (132 m), above the radar range` | +6.1 %, 0.26 s | never above the limit |
 | `terrain: a route below its minimum is refused; at its minimum it is flown over the ridge` | +5.0 %, 0.23 s | +5.2 %, 0.23 s |
 | `backup: runaway command of three lanes in the cruise, recovery by reaction time` | +3.2 %, 0.16 s | +2.5 %, 0.13 s |

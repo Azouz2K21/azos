@@ -556,7 +556,7 @@ static const prm_row_t k_param_rows[] = {
     { "FCS_SCRUB_WORDS", (double)(FCS_SCRUB_WORDS), 16.0, 1.0, 65535.0, 0 },
     { "FCS_SLACK_MAX", (double)(FCS_SLACK_MAX), 2.0, 1.0, 8.0, 0 },
     { "FCS_NVM_AZOS_LOG_ADDR", (double)(FCS_NVM_AZOS_LOG_ADDR), 6400.0, 0.0, 8191.0, 0 },
-    { "CUE_TQF_PER_TOT", (double)(CUE_TQF_PER_TOT), 0.009499999694526196, -1.0e308, 1.0e308, 1 },
+    { "CUE_TQF_PER_TOT", (double)(CUE_TQF_PER_TOT), 0.003000000026077032, -1.0e308, 1.0e308, 1 },
     { "CUE_TQF_PER_N1", (double)(CUE_TQF_PER_N1), 0.05000000074505806, -1.0e308, 1.0e308, 1 },
     { "CUE_W_PER_TQ", (double)(CUE_W_PER_TQ), 4107.0, -1.0e308, 1.0e308, 1 },
     { "CUE_WEIGHT_N", (double)(CUE_WEIGHT_N), 26478.0, -1.0e308, 1.0e308, 1 },
