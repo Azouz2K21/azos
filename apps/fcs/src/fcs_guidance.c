@@ -321,7 +321,12 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
     if (p0->arl.stage != (azos_u8)ARL_OFF) {
         /* autorotative glide: the glide airspeed, as a ground speed along the heading */
         if (lon == 0.0f) {
-            p0->spd_ref = fcs_rate_limit(p0->arl.v_glide + p0->tail_f, p0->spd_ref, GUI_SPD_ACC_AP * FCS_DT);
+            if (p0->arl.entry) {
+                p0->spd_ref = n->vx; /* entry: the attitude is held, the speed follows */
+                g->vx_cmd = n->vx;
+            } else {
+                p0->spd_ref = fcs_rate_limit(p0->arl.v_glide + p0->tail_f, p0->spd_ref, GUI_AR_SPD_RATE * FCS_DT);
+            }
         } else {
             p0->spd_ref += lon * GUI_SPD_ACC_STICK * FCS_DT;
         }
@@ -603,6 +608,63 @@ static void heave(fcs_p0_t *p0)
 }
 
 /**
+ * @brief Present collective, decoded from the voted servo commands of the last frame.
+ *
+ * @llr LLR-FCS-GUI-020 The present collective used by the protections and the autorotation shall
+ *      be decoded from the voted servo command of the previous frame, z0 = (left + right) / 2,
+ *      collective = (z0 / CLAW_MIX_COLL + 1) / CLAW_COLL_SCALE, so that every lane computes the
+ *      same value.
+ * @trace HLR-FCS-040, HLR-FCS-238
+ */
+static azos_f32 coll_now(const fcs_p0_t *p0)
+{
+    azos_f32 z0 = UTL_HALF * (p0->servo_voted[HAL_ACT_LEFT] + p0->servo_voted[HAL_ACT_RIGHT]);
+    return fcs_clamp(((z0 / CLAW_MIX_COLL) + 1.0f) / CLAW_COLL_SCALE, 0.0f, 1.0f);
+}
+
+/**
+ * @brief Collective for rotor speed in autorotation: the entry, then the rotor speed governed.
+ *
+ * @llr LLR-FCS-GUI-260 On the first frame of AUTOROTATION in NORMAL or DEGRADED law the entry
+ *      shall begin and the integral part be the present collective. During the entry the
+ *      collective shall fall at GUI_AR_ENTRY_RATE from the last landing collective (not below
+ *      0); the entry shall end when the predicted rotor speed (rotor speed plus GUI_AR_NR_LEAD
+ *      times its filtered rate) reaches CLAW_NR_REF, the integral part then taking the
+ *      collective of that frame.
+ * @llr LLR-FCS-GUI-261 Outside the entry the integral part shall integrate GUI_AR_KI_NR times
+ *      the predicted rotor speed error (0 to 1) and the collective shall be the integral part
+ *      plus GUI_AR_KP_NR times that error.
+ * @trace HLR-FCS-248, HLR-FCS-249
+ */
+static azos_f32 ar_rotor_collective(fcs_p0_t *p0, azos_f32 c_now)
+{
+    fcs_arl_t *a = &p0->arl;
+    azos_f32 e;
+    azos_f32 c = c_now;
+    if (!a->gov) {
+        a->gov = true;
+        a->entry = true;
+        a->c_int = c_now;
+        a->c_last = c_now;
+        a->nr_ref = CLAW_NR_REF;
+    }
+    a->nr_ref = fcs_rate_limit((a->flared && (a->stage != (azos_u8)ARL_OFF)) ? GUI_AR_NR_FLARE : CLAW_NR_REF, a->nr_ref,
+                               GUI_AR_NR_REF_RATE * FCS_DT);
+    e = (p0->v.nr + (GUI_AR_NR_LEAD * p0->pl.nr_dot)) - a->nr_ref;
+    if (a->entry) {
+        c = fcs_clamp(a->c_last - (GUI_AR_ENTRY_RATE * FCS_DT), 0.0f, 1.0f);
+        if (e >= 0.0f) {
+            a->entry = false;
+            a->c_int = c;
+        }
+    } else {
+        a->c_int = fcs_clamp(a->c_int + (GUI_AR_KI_NR * e * FCS_DT), 0.0f, 1.0f);
+        c = a->c_int + (GUI_AR_KP_NR * e);
+    }
+    return c;
+}
+
+/**
  * @brief Collective, flare and landing attitude of the automatic autorotative landing.
  *
  * @llr LLR-FCS-GUI-231 In AUTOROTATION in NORMAL law the stage shall be GLIDE at first, with the
@@ -654,8 +716,7 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
     fcs_arl_t *a = &p0->arl;
     const fcs_nav_t *n = &p0->nav;
     azos_f32 sink = -n->hdot;
-    azos_f32 z0 = UTL_HALF * (p0->servo_voted[HAL_ACT_LEFT] + p0->servo_voted[HAL_ACT_RIGHT]);
-    azos_f32 c_now = fcs_clamp(((z0 / CLAW_MIX_COLL) + 1.0f) / CLAW_COLL_SCALE, 0.0f, 1.0f);
+    azos_f32 c_now = coll_now(p0);
     azos_f32 c_gov = p0->claw_out.integ[INT_HEAVE] + (CLAW_KNR * (p0->v.nr - CLAW_NR_REF));
     azos_f32 c_des;
 
@@ -667,6 +728,7 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
         a->integ = 0.0f;
         a->floor = 0.0f;
         a->theta = g->theta_cmd;
+        a->theta_hold = n->theta + fcs_clamp(GUI_AR_ENTRY_KV * (n->ias - GUI_AR_V_GLIDE), 0.0f, GUI_AR_ENTRY_FLARE);
         a->v_glide = GUI_AR_V_GLIDE;
         if (n->agl_ok && (n->agl < GUI_AR_ACCEL_AGL) && (n->ias < GUI_AR_V_GLIDE)) {
             a->v_glide = (n->ias > 0.0f) ? n->ias : 0.0f;
@@ -716,6 +778,16 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
                 /* a vertical autorotation is flown level: holding the spot costs thrust */
                 g->phi_cmd = fcs_clamp(g->phi_cmd, -GUI_AR_LAND_THETA, GUI_AR_LAND_THETA);
             }
+        } else if (a->entry && p0->fwd_mode) {
+            /* entry: aft cyclic keeps the disc loaded, at the blade loading of the trim */
+            azos_f32 r = p0->v.nr / CLAW_NR_REF;
+            azos_f32 d = GUI_AR_ENTRY_KNZ * ((GUI_AR_ENTRY_NZ * r * r) - n->nz) * FCS_DT;
+            if ((d > 0.0f) && (a->theta_hold > (n->theta + GUI_AR_ENTRY_LEAD))) {
+                d = 0.0f; /* no further ahead of the nose than the attitude loop follows */
+            }
+            a->theta_hold = fcs_clamp(a->theta_hold + d, -GUI_AR_ENTRY_THETA, GUI_AR_ENTRY_THETA);
+            g->theta_cmd = a->theta_hold;
+            p0->vx_int = fcs_clamp(-FCS_G * n->theta, -GUI_VINT_MAX, GUI_VINT_MAX); /* the speed loop takes over from here */
         } else {
             /* glide: the speed loop holds the glide speed */
         }
@@ -732,8 +804,7 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
 
     g->heave_mode = HV_NR_GOV;
     g->coll_bias = (p0->v.inc.coll > LEVER_UP) ? (GUI_AR_LEVER_GAIN * (p0->v.inc.coll - LEVER_UP)) : 0.0f;
-    /* rotor-speed side: the lanes' governor plus a faster proportional part */
-    c_des = c_gov + (GUI_AR_KNR_FAST * (p0->v.nr - CLAW_NR_REF));
+    c_des = ar_rotor_collective(p0, c_now);
     if (n->agl_ok) {
         azos_f32 hc = (n->agl > a->floor) ? (n->agl - a->floor) : 0.0f;
         azos_f32 v_end = (a->stage == (azos_u8)ARL_FLARE) ? GUI_AR_V_FLOOR : GUI_AR_TD_SINK;
@@ -783,16 +854,11 @@ static void autorotation(fcs_p0_t *p0, azos_f32 lon)
  *      and, with a valid sideslip estimate beyond +-TRF_BETA_LIM, the present collective minus
  *      TRF_K_BETA_COLL per radian of the excess.
  * @llr LLR-FCS-GUI-041 In DIRECT law the collective limit shall be 1 (no torque, rotor speed or tail rotor limit).
- * @llr LLR-FCS-GUI-020 The present collective used by the protections shall be decoded from the
- *      voted servo command of the previous frame, z0 = (left + right) / 2,
- *      collective = (z0 / CLAW_MIX_COLL + 1) / CLAW_COLL_SCALE, so that every lane computes the
- *      same limit.
  * @trace HLR-FCS-040, HLR-FCS-017, HLR-FCS-234, HLR-FCS-406
  */
 static void protections(fcs_p0_t *p0)
 {
-    azos_f32 z0 = UTL_HALF * (p0->servo_voted[HAL_ACT_LEFT] + p0->servo_voted[HAL_ACT_RIGHT]);
-    azos_f32 c = fcs_clamp(((z0 / CLAW_MIX_COLL) + 1.0f) / CLAW_COLL_SCALE, 0.0f, 1.0f);
+    azos_f32 c = coll_now(p0);
     azos_f32 cmax = 1.0f;
     /* the engine control units hold the engines closer to their torque limit than the lanes' own
        engine control did, with which this limit was tuned: with them the margin is taken from
@@ -842,8 +908,9 @@ static void protections(fcs_p0_t *p0)
  *      detent plus GUI_AR_CUSHION below GUI_AR_CUSHION_AGL.
  * @llr LLR-FCS-GUI-238 On the ground in NORMAL law directly after an automatic autorotative
  *      landing, while the ground speed is valid and above GUI_AR_SLIDE_GS and for at most
- *      GUI_AR_SLIDE_FRAMES, the slide state shall be set (attitude commands 0, LLR-FCS-GUI-017);
- *      it shall be cleared otherwise.
+ *      GUI_AR_SLIDE_FRAMES, the slide state shall be set (attitude commands 0, LLR-FCS-GUI-017)
+ *      and the collective shall fall from the last landing collective at
+ *      GUI_AR_SLIDE_COLL_RATE (heave mode NR_GOV); the slide state shall be cleared otherwise.
  * @llr LLR-FCS-GUI-022 The hover phase shall be HOLD while HOVER is engaged in flight with
  *      position hold, DECEL while HOVER is engaged in flight without it, and NONE otherwise.
  * @llr LLR-FCS-GUI-023 After the collective protections, guidance shall compute this lane's
@@ -920,20 +987,31 @@ void fcs_proc_guidance(void *arg)
         /* run-on: after the landing the attitude is held level until the slide ends */
         if (p0->v.wow && (g->law == LAW_NORMAL) && n->vel_ok && (n->gs > GUI_AR_SLIDE_GS) &&
             ((p0->arl.stage != (azos_u8)ARL_OFF) || p0->arl.slide) && (p0->arl.slide_n < GUI_AR_SLIDE_FRAMES)) {
+            azos_f32 c_gov = p0->claw_out.integ[INT_HEAVE] + (CLAW_KNR * (p0->v.nr - CLAW_NR_REF));
             p0->arl.slide = true;
             p0->arl.slide_n++;
+            /* the collective comes down smoothly: the skids are not loaded at once at speed */
+            p0->arl.c_last = fcs_rate_limit(0.0f, p0->arl.c_last, GUI_AR_SLIDE_COLL_RATE * FCS_DT);
+            g->heave_mode = HV_NR_GOV;
+            g->coll_bias = p0->arl.c_last - c_gov;
         } else {
             p0->arl.slide = false;
         }
         p0->arl.stage = (azos_u8)ARL_OFF;
         p0->arl.cushion = false;
-        if ((p0->phase == PH_AUTOROTATION) && (g->law != LAW_DIRECT)) {
+        if ((p0->phase == PH_AUTOROTATION) && (g->law != LAW_DIRECT) && !p0->v.wow) {
+            azos_f32 c_gov = p0->claw_out.integ[INT_HEAVE] + (CLAW_KNR * (p0->v.nr - CLAW_NR_REF));
+            azos_f32 c_des = fcs_clamp(ar_rotor_collective(p0, coll_now(p0)), 0.0f, 1.0f);
+            p0->arl.c_last = c_des;
             g->heave_mode = HV_NR_GOV;
-            g->coll_bias =
-                (p0->v.inc.coll > LEVER_UP) ? (GUI_AR_LEVER_GAIN * (p0->v.inc.coll - LEVER_UP)) : 0.0f;
+            g->coll_bias = (c_des - c_gov) +
+                ((p0->v.inc.coll > LEVER_UP) ? (GUI_AR_LEVER_GAIN * (p0->v.inc.coll - LEVER_UP)) : 0.0f);
             if (n->agl_ok && (n->agl < GUI_AR_CUSHION_AGL)) {
                 g->coll_bias += GUI_AR_CUSHION;
             }
+        } else {
+            p0->arl.gov = false;
+            p0->arl.entry = false;
         }
     }
     g->psi_ref = p0->psi_ref;

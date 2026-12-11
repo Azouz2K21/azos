@@ -664,6 +664,121 @@
 #define GUI_AR_DECEL_HOV 1.5f
 
 /**
+ * Rate at which the collective comes down in the entry to autorotation, 1/s.
+ *
+ * The collective down at once (FAA-H-8083-21B chapter 11, autorotation: the collective is lowered
+ * immediately to keep the rotor speed): cruise collective to flat pitch in about 0.25 s. Valid
+ * range 0.1 .. 20 1/s. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_ENTRY_RATE 3.0f
+
+/**
+ * Time ahead at the present rotor speed rate for the rotor speed the autorotation collective
+ * governs (the predicted rotor speed), s.
+ *
+ * The collective comes up as the rotor speed rises toward the limit, before it is there, as a pilot
+ * raises the lever on the needle's movement (FAA-H-8083-21B chapter 11). Valid range 0 .. 3 s.
+ * Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_NR_LEAD 0.8f
+
+/**
+ * Collective per percent of predicted rotor speed error in autorotation, 1/%.
+ *
+ * The proportional gain of the governor before (CLAW_KNR plus GUI_AR_KNR_FAST). Valid range 0 .. 1
+ * 1/%. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_KP_NR 0.035f
+
+/**
+ * Collective per second per percent of predicted rotor speed error in autorotation, 1/(% s).
+ *
+ * The integral gain of the governor before (CLAW_KINR). Valid range 0 .. 1 1/(% s). Source: design:
+ * control-law-design.md 5.7.
+ */
+#define GUI_AR_KI_NR 0.00539f
+
+/**
+ * Rate at which the speed reference moves to the glide speed after the entry, m/s^2.
+ *
+ * GUI_SPD_ACC_AP before. Valid range 0.1 .. 5 m/s^2. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_SPD_RATE 1.5f
+
+/**
+ * Load factor held in the entry to autorotation at 100 % rotor speed, scaled with the square of the
+ * rotor speed, g.
+ *
+ * Aft cyclic as the collective comes down keeps the disc loaded so that the air drives the rotor
+ * back up (FAA-H-8083-21B chapter 11); scaled with the rotor speed squared it keeps the blade
+ * loading C_T/sigma of the trim, under McHugh's stall boundary at the high advance ratio of a fast
+ * entry (flight-model-validation.md, H15). Valid range 0.3 .. 2 g. Source: design:
+ * control-law-design.md 5.7.
+ */
+#define GUI_AR_ENTRY_NZ 1.0f
+
+/**
+ * Pitch command rate per g of load factor below GUI_AR_ENTRY_NZ in the entry, rad/(s g).
+ *
+ * Set with the entries flown from 20 to 65 m/s (control-law-design.md 5.7). Valid range 0 .. 5
+ * rad/(s g). Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_ENTRY_KNZ (20.0f * FCS_D2R)
+
+/**
+ * Largest pitch command, nose up or down, of the entry to autorotation, rad.
+ *
+ * Inside the 25 deg pitch limit of forward flight (FCS_ENV_THETA_LIM_FWD). Valid range 0 .. 0.5
+ * rad. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_ENTRY_THETA (20.0f * FCS_D2R)
+
+/**
+ * Largest difference between the pitch command of the entry and the pitch attitude, rad.
+ *
+ * The command leads the attitude by no more than the attitude loop follows: it does not run ahead
+ * while the nose comes up and overshoot the load factor. Valid range 0 .. 0.5 rad. Source: design:
+ * control-law-design.md 5.7.
+ */
+#define GUI_AR_ENTRY_LEAD (4.0f * FCS_D2R)
+
+/**
+ * Nose-up step of the pitch command at the start of the entry per m/s of airspeed above the glide
+ * speed, rad/(m/s).
+ *
+ * Aft cyclic with the collective: the nose does not tuck as the thrust goes, and the disc is loaded
+ * by the airspeed to spare (FAA-H-8083-21B chapter 11). Valid range 0 .. 0.1 rad/(m/s). Source:
+ * design: control-law-design.md 5.7.
+ */
+#define GUI_AR_ENTRY_KV (1.0f * FCS_D2R)
+
+/**
+ * Largest nose-up step of the pitch command at the start of the entry, rad.
+ *
+ * Valid range 0 .. 0.4 rad. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_ENTRY_FLARE (15.0f * FCS_D2R)
+
+/**
+ * Rotor speed the autorotation collective holds in the flare, until the cushion, %.
+ *
+ * The flare loads the disc and the rotor speed rises: it is let rise to store energy for the
+ * cushion (FAA-H-8083-21B chapter 11, the flare), 2 % below the power-off maximum of the type
+ * certificate (UK CAA TCDS UK.TC.R.00064 III.9: 106 %) for the overshoot. Valid range 100 .. 106 %.
+ * Source: datasheet: UK CAA TCDS UK.TC.R.00064 III.9; design: control-law-design.md 5.7.
+ */
+#define GUI_AR_NR_FLARE 104.0f
+
+/**
+ * Rate of change of the rotor speed the autorotation collective holds, %/s.
+ *
+ * No collective step at the flare and at the cushion: 4 %/s moves the collective at most
+ * GUI_AR_KP_NR x 4 = 0.14 per second. Valid range 0.1 .. 100 %/s. Source: design:
+ * control-law-design.md 5.7.
+ */
+#define GUI_AR_NR_REF_RATE 4.0f
+
+/**
  * Collective per percent of rotor speed error added to the lanes' rotor-speed governor during the
  * automatic autorotative landing, 1/%.
  *
@@ -875,6 +990,16 @@
  * Status: assumed.
  */
 #define GUI_AR_SLIDE_GS 2.0f
+
+/**
+ * Rate at which the collective comes down in the slide after an autorotative landing, 1/s.
+ *
+ * The rotor still carries part of the weight while the ground speed decays: less skid friction, so
+ * less nose-down moment at the touchdown (FAA-H-8083-21B chapter 11: touch down level, then lower
+ * the collective smoothly); about 2 s from the cushion collective to flat pitch. Valid range 0.01
+ * .. 10 1/s. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_SLIDE_COLL_RATE 0.25f
 
 /**
  * Longest time the attitude loops stay closed on the ground after the landing (8 s), frames.
