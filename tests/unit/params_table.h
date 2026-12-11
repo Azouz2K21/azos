@@ -1183,7 +1183,8 @@ static const prm_row_t k_param_rows[] = {
     { "FNP_SLIP_TR_RANGE", (double)(FNP_SLIP_TR_RANGE), 18.0, 0.0, 60.0, 1 },
     { "FNP_SLIP_TR_ARM", (double)(FNP_SLIP_TR_ARM), 6.0, 0.0, 20.0, 1 },
     { "FNP_SLIP_TR_SHARE", (double)(FNP_SLIP_TR_SHARE), 0.8529999852180481, 0.0, 1.0, 1 },
-    { "FNP_SLIP_FIN_SA", (double)(FNP_SLIP_FIN_SA), 4.199999809265137, 0.0, 50.0, 1 },
+    { "FNP_SLIP_FIN_SA", (double)(FNP_SLIP_FIN_SA), 4.409999847412109, 0.0, 50.0, 1 },
+    { "FNP_SLIP_FIN_B0", (double)(FNP_SLIP_FIN_B0), 0.1395999938249588, 0.0, 0.3, 1 },
     { "FNP_SLIP_V0", (double)(FNP_SLIP_V0), 15.0, 0.0, 25.0, 1 },
     { "FNP_SLIP_V1", (double)(FNP_SLIP_V1), 25.0, 1.0, 100.0, 1 },
     { "FNP_SLIP_AY_TAU", (double)(FNP_SLIP_AY_TAU), 1.0, 0.05, 30.0, 1 },
@@ -1243,7 +1244,7 @@ static const prm_row_t k_param_rows[] = {
     { "PWR_SHUTDOWN_MS", (double)(PWR_SHUTDOWN_MS), 150.0, 25.0, 10000.0, 0 },
     { "PWR_SHUTDOWN_FRAMES", (double)(PWR_SHUTDOWN_FRAMES), 24.0, 4.0, 65535.0, 0 },
     { "PWR_REJOIN_MAX", (double)(PWR_REJOIN_MAX), 3.0, 0.0, 255.0, 0 },
-    { "TRF_YAW_ERR", (double)(TRF_YAW_ERR), 0.13962633907794952, 0.0, 2.0, 1 },
+    { "TRF_YAW_ERR", (double)(TRF_YAW_ERR), 0.06981316953897476, 0.0, 2.0, 1 },
     { "TRF_YAW_ERR_STRONG", (double)(TRF_YAW_ERR_STRONG), 0.2617993950843811, 0.0, 3.0, 1 },
     { "TRF_PED_DELTA", (double)(TRF_PED_DELTA), 0.11999999731779099, 0.0, 2.0, 1 },
     { "TRF_PED_DELTA_STRONG", (double)(TRF_PED_DELTA_STRONG), 0.4000000059604645, 0.0, 2.0, 1 },
@@ -3182,14 +3183,14 @@ static const prm_row_t k_param_rows[] = {
     { "HELI_TAU_INFLOW", (double)(HELI_TAU_INFLOW), 0.1, 0.01, 1.0, 2 },
     { "HELI_CT_MIN", (double)(HELI_CT_MIN), -0.004, -0.01, 0.0, 2 },
     { "HELI_CT_MAX", (double)(HELI_CT_MAX), 0.02, 0.01, 0.05, 2 },
-    { "HELI_CTS_MAX0", (double)(HELI_CTS_MAX0), 0.156, 0.08, 0.25, 2 },
-    { "HELI_CTS_MAX_MU", (double)(HELI_CTS_MAX_MU), 0.14, 0.0, 0.5, 2 },
+    { "HELI_CTS_MAX0", (double)(HELI_CTS_MAX0), 0.153, 0.08, 0.25, 2 },
+    { "HELI_CTS_MAX_MU", (double)(HELI_CTS_MAX_MU), 0.11, 0.0, 0.5, 2 },
     { "HELI_CTS_MAX_MIN", (double)(HELI_CTS_MAX_MIN), 0.08, 0.02, 0.2, 2 },
     { "HELI_CTS_ONSET", (double)(HELI_CTS_ONSET), 0.85, 0.5, 1.0, 2 },
     { "HELI_STALL_DROP", (double)(HELI_STALL_DROP), 0.25, 0.0, 0.6, 2 },
     { "HELI_CD_STALL_K", (double)(HELI_CD_STALL_K), 5.0, 0.0, 50.0, 2 },
-    { "HELI_STALL_M_K", (double)(HELI_STALL_M_K), 0.3, 0.0, 1.0, 2 },
-    { "HELI_STALL_M_DEPTH_MAX", (double)(HELI_STALL_M_DEPTH_MAX), 0.35, 0.0, 1.0, 2 },
+    { "HELI_STALL_M_K", (double)(HELI_STALL_M_K), 0.15, 0.0, 1.0, 2 },
+    { "HELI_STALL_M_DEPTH_MAX", (double)(HELI_STALL_M_DEPTH_MAX), 0.5, 0.0, 1.0, 2 },
     { "HELI_STALL_MU_REF", (double)(HELI_STALL_MU_REF), 0.2, 0.01, 0.5, 2 },
     { "HELI_STALL_DEPTH_MAX", (double)(HELI_STALL_DEPTH_MAX), 2.0, 1.0, 10.0, 2 },
     { "HELI_STALL_OVER_MAX", (double)(HELI_STALL_OVER_MAX), 0.1, 0.01, 0.5, 2 },
@@ -4752,6 +4753,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4660u
+#define PRM_ROWS 4661u
 
 #endif /* PARAMS_TABLE_H */
