@@ -1385,22 +1385,40 @@ HLR-FCS-238). With the cyclic centred the flight computers fly the landing in fo
 | Stage | From | What is flown |
 |---|---|---|
 | GLIDE | entry | 30 m/s of airspeed (the present airspeed when slower and below 120 m); the collective governs rotor speed; the track is held |
-| FLARE | height below 2.2 s of the present rate of descent (at most 45 m), ground speed above 8 m/s | tilt back at 10 deg/s to 20° against the ground velocity; the collective follows a profile of rate of descent against height that ends 4.5 m above the ground |
-| LEVEL | ground speed below 8 m/s, or height below 3.5 m | 5° nose up; the profile is taken down to the ground at 1.5 m/s at most, 0.8 m/s at the ground |
+| FLARE | height below `GUI_AR_FLARE_T` of the present rate of descent (at most `GUI_AR_FLARE_AGL`), ground speed above `GUI_AR_FLARE_VX` | tilt back against the ground velocity to the tilt whose deceleration, g tan θ, brings the ground speed to `GUI_AR_FLARE_VX` by `GUI_AR_LEVEL_AGL` at the present rate of descent (at most `GUI_AR_FLARE_THETA`); the collective follows a profile of rate of descent against height that ends `GUI_AR_FLOOR` above the ground |
+| LEVEL | ground speed below `GUI_AR_FLARE_VX`, or height below `GUI_AR_LEVEL_AGL` | `GUI_AR_LAND_THETA` nose up, reached at `GUI_AR_THETA_RATE_DN`; the profile is taken down to the ground at `GUI_AR_V_FINAL` at most, `GUI_AR_TD_SINK` at the ground |
 | Slide | on the skids faster than 2 m/s | attitude held level by the closed attitude loops, for 8 s at most |
 
 The *cushion* is the collective law of the last two stages: the profile is the rate of descent
-√(v² + 2 a h) at the height h above its floor, with a = 3 m/s² in forward flight and 1.5 m/s²
-from the hover, followed by a proportional-integral law on the rate of descent (0.25 and 0.15
-per m/s). It starts when the rate of descent comes within 1 m/s of the profile, and from a hover
-below 6 m at once. The pitch command never exceeds what keeps the tail, 7 m behind, 0.6 m clear
-of the ground at the height reached 0.4 s later. The numbers and the scans behind them are in
-[tail-rotor-failure.md](tail-rotor-failure.md) section 6; the constants are `GUI_AR_*` in
-`params/fcs_guid.ini`.
+√(v² + 2 a h) at the height h above its floor, with a = `GUI_AR_DECEL` after a flare or in
+forward flight and `GUI_AR_DECEL_HOV` from the hover, followed by a proportional-integral law on
+the rate of descent (`GUI_AR_KP`, `GUI_AR_KI`). It starts below `GUI_AR_CUSH_AGL` when the rate
+of descent comes within `GUI_AR_CUSH_MARGIN` of the profile, and from a hover below
+`GUI_AR_HOLD_AGL` at once. After a flare the collective rises at most `GUI_AR_COLL_RATE` per
+second, so that the lane monitors' trim (2 s) can follow it.
+
+The pitch command never exceeds what lets the tail, 7 m behind, stay 0.6 m clear: the height
+left after `GUI_AR_TAIL_LEAD` at the present rate of descent, over the tail arm plus the height
+lost while the nose comes down at `GUI_AR_TAIL_RATE`. A vertical autorotation (low-speed law,
+below `GUI_AR_ACCEL_AGL`) is flown level, pitch and bank within ±`GUI_AR_LAND_THETA`: holding the
+spot with a tilt costs thrust the cushion needs.
+
+**Retuned for the rotor of the AAIB data** (1150 kg m² instead of 2000, 2026-12-11; the
+flight-model note). The rotor-speed governor's gains were scaled with the inertia, since the
+loop gain of collective on rotor speed goes as 1/I; with the old gains the glide had a 4 s
+oscillation of rotor speed and descent with the collective on its stop. The flare and cushion
+constants were then set by a search over the closed-loop landings of the scenario cases (both
+engines failed from 200 m at 30 m/s and from 150 m at 45 m/s, the tail rotor climb-out and the
+cruise AUTO LAND), with the values in `params/fcs_guid.ini`. The numbers and the scans behind
+the first design are in [tail-rotor-failure.md](tail-rotor-failure.md) section 6.
 
 Measured (`s_autorotative_landing`, both engines failed at 30 m/s and 200 m, and at 45 m/s and
-150 m): touchdown at 1.8 and 1.9 m/s of descent and 9 m/s over the ground, within 5° of level,
-NR 69 %.
+150 m): touchdown at 2.4 and 2.5 m/s of descent and 13 m/s over the ground, within 4° of level,
+NR 73 %, the nose dipping to 11° in the run-on (1.8 and 1.9 m/s and 9 m/s with the rotor of
+2000 kg m² and the first tuning). The same law flown on the old rotor inertia lands at 2.2 m/s and
+12 m/s: the difference is the rotor energy the cushion has. Where the law does not land the
+aircraft (other entries, the high hover, a double engine failure above about 55 m/s) is listed in
+[tail-rotor-failure.md](tail-rotor-failure.md) section 9.
 
 **DEGRADED law** keeps the earlier, simpler law: below 5 m above ground a further +0.35 of
 collective is added, and the pilot flies the flare.

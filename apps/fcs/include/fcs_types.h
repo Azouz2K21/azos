@@ -386,6 +386,7 @@ typedef struct {
     azos_bool flared;   /**< A flare was flown (forward-flight landing). */
     azos_f32 floor;     /**< Height at which the cushion profile ends for now (the flare is flown above it), m. */
     azos_f32 c0;        /**< Collective when the cushion began. */
+    azos_f32 c_last;    /**< Landing collective of the last frame. */
     azos_f32 integ;     /**< Cushion integral, collective. */
     azos_f32 theta;     /**< Pitch command of the flare and the landing attitude, rad. */
     azos_f32 v_glide;   /**< Airspeed target of the glide, m/s. */

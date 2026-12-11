@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 138 headers: every `typedef struct`, 311 structures with 3888 fields. Unit and meaning come from the comment of each field.
+Generated from 138 headers: every `typedef struct`, 311 structures with 3889 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -2011,6 +2011,7 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3888 fie
 | `flared` | `azos_bool` |  | A flare was flown (forward-flight landing) |
 | `floor` | `azos_f32` | m | Height at which the cushion profile ends for now (the flare is flown above it) |
 | `c0` | `azos_f32` |  | Collective when the cushion began |
+| `c_last` | `azos_f32` |  | Landing collective of the last frame |
 | `integ` | `azos_f32` |  | Cushion integral, collective |
 | `theta` | `azos_f32` | rad | Pitch command of the flare and the landing attitude |
 | `v_glide` | `azos_f32` | m/s | Airspeed target of the glide |
@@ -6407,7 +6408,7 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3888 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3884 constants.
+Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3892 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6552,8 +6553,8 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `CLAW_FLAT_PITCH` | `0.05f` |  |  | Ground collective (flat pitch), and the heave integrator after a reset |
 | `CLAW_GROUND_SLEW` | `0.3f` |  | 1/s | Rate at which the ground heave mode (HV_GROUND) moves the collective to flat pitch |
 | `CLAW_NR_REF` | `100.0f` |  | % | Rotor speed the collective governs to in autorotation (HV_NR_GOV) |
-| `CLAW_KNR` | `0.02f` |  |  | Autorotation rotor-speed gain (collective per % of NR error), 1/% |
-| `CLAW_KINR` | `0.01f` |  |  | Autorotation rotor-speed integral gain, 1/(% s) |
+| `CLAW_KNR` | `0.005f` |  |  | Autorotation rotor-speed gain (collective per % of NR error), 1/% |
+| `CLAW_KINR` | `0.00539f` |  |  | Autorotation rotor-speed integral gain, 1/(% s) |
 | `CLAW_KQR` | `0.8f` |  | s/rad | DEGRADED pitch-rate gain |
 | `CLAW_KIQR` | `1.0f` |  |  | DEGRADED pitch-rate integral gain (the integral of a rate error is an attitude error: a centred stick holds the attitude), 1/rad |
 | `CLAW_KPR` | `0.4f` |  | s/rad | DEGRADED roll-rate gain |
@@ -6623,7 +6624,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `CUE_TQF_PER_TOT` | `0.0095f` |  |  | Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C, 1/deg C |
+| `CUE_TQF_PER_TOT` | `0.003f` |  |  | Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C, 1/deg C |
 | `CUE_TQF_PER_N1` | `0.05f` |  |  | Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes as ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per % from 100 to 95 % corrected N1, 1/% |
 | `CUE_W_PER_TQ` | `4107.0f` |  | W | Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_TQ100 / 100) (410.7 kW / 100 %) |
 | `CUE_WEIGHT_N` | `26478.0f` |  | N | Nominal gross weight, N (2700 kg x 9.80665 m/s^2) |
@@ -7127,30 +7128,36 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `GUI_AR_CUSHION` | `0.35f` |  |  | Collective bias of the cushion outside NORMAL law |
 | `GUI_AR_V_GLIDE` | `30.0f` |  | m/s | Airspeed of the automatic autorotative glide |
 | `GUI_AR_ACCEL_AGL` | `120.0f` |  | m | Height above ground above which an aircraft slower than the glide speed accelerates to it |
-| `GUI_AR_FLARE_T` | `2.2f` |  | s | Time to the ground at the present rate of descent at which the flare begins |
-| `GUI_AR_FLARE_AGL` | `45.0f` |  | m | Greatest height above ground at which the flare begins |
-| `GUI_AR_FLARE_VX` | `8.0f` |  | m/s | Ground speed along the heading above which the flare is flown, and below which it ends |
-| `GUI_AR_FLARE_THETA` | `(20.0f * FCS_D2R)` | `0.349066` | rad | Nose-up pitch command of the flare |
-| `GUI_AR_THETA_RATE` | `(10.0f * FCS_D2R)` | `0.174533` | rad/s | Rate at which the pitch command of the flare and of the landing attitude is reached |
-| `GUI_AR_LEVEL_AGL` | `3.5f` |  | m | Height above ground below which the flare ends and the landing attitude is held |
+| `GUI_AR_FLARE_T` | `3.74f` |  | s | Time to the ground at the present rate of descent at which the flare begins |
+| `GUI_AR_FLARE_AGL` | `32.4f` |  | m | Greatest height above ground at which the flare begins |
+| `GUI_AR_FLARE_VX` | `8.5f` |  | m/s | Ground speed along the heading above which the flare is flown, and below which it ends |
+| `GUI_AR_FLARE_THETA` | `(23.0f * FCS_D2R)` | `0.401426` | rad | Nose-up pitch command of the flare |
+| `GUI_AR_CUSH_AGL` | `36.4f` |  | m | Height above ground below which the cushion of the automatic autorotative landing may begin |
+| `GUI_AR_COLL_RATE` | `0.55f` |  | 1/s | Fastest rise of the collective in the automatic autorotative landing |
+| `GUI_AR_SINK_MIN` | `1.0f` |  | m/s | Least rate of descent used for the time left to the level-off height in the flare |
+| `GUI_AR_TGO_MIN` | `0.5f` |  | s | Least time left to the level-off height used for the deceleration of the flare |
+| `GUI_AR_THETA_RATE` | `(9.4f * FCS_D2R)` | `0.164061` | rad/s | Rate at which the pitch command of the flare and of the landing attitude is reached |
+| `GUI_AR_LEVEL_AGL` | `5.74f` |  | m | Height above ground below which the flare ends and the landing attitude is held |
 | `GUI_AR_LAND_THETA` | `(5.0f * FCS_D2R)` | `0.0872665` | rad | Nose-up pitch held for the touchdown, and the largest pitch command below GUI_AR_LEVEL_AGL |
-| `GUI_AR_TD_SINK` | `0.8f` |  | m/s | Rate of descent of the cushion profile at the ground |
-| `GUI_AR_DECEL` | `3.0f` |  | m/s^2 | Deceleration of the cushion profile: rate of descent allowed at a height h is sqrt(GUI_AR_TD_SINK^2 + 2 GUI_AR_DECEL h) |
-| `GUI_AR_CUSH_MARGIN` | `1.0f` |  | m/s | The cushion begins when the rate of descent is within this of the cushion profile |
-| `GUI_AR_KP` | `0.25f` |  | s/m | Cushion: collective per m/s of rate of descent above the profile |
-| `GUI_AR_KI` | `0.15f` |  |  | Cushion: collective per second per m/s of rate of descent above the profile, 1/m |
+| `GUI_AR_TD_SINK` | `0.85f` |  | m/s | Rate of descent of the cushion profile at the ground |
+| `GUI_AR_DECEL` | `3.46f` |  | m/s^2 | Deceleration of the cushion profile: rate of descent allowed at a height h is sqrt(GUI_AR_TD_SINK^2 + 2 GUI_AR_DECEL h) |
+| `GUI_AR_CUSH_MARGIN` | `0.0f` |  | m/s | The cushion begins when the rate of descent is within this of the cushion profile |
+| `GUI_AR_KP` | `0.211f` |  | s/m | Cushion: collective per m/s of rate of descent above the profile |
+| `GUI_AR_KI` | `0.0525f` |  |  | Cushion: collective per second per m/s of rate of descent above the profile, 1/m |
 | `GUI_AR_INT_MAX` | `0.6f` |  |  | Limit of the cushion integral |
 | `GUI_AR_DECEL_HOV` | `1.5f` |  | m/s^2 | Deceleration of the cushion profile of a landing without a flare (entered in the low-speed law) |
-| `GUI_AR_KNR_FAST` | `0.04f` |  |  | Collective per percent of rotor speed error added to the lanes' rotor-speed governor during the automatic autorotative landing, 1/% |
-| `GUI_AR_HOLD_AGL` | `6.0f` |  | m | Height above ground below which, in the low-speed law, the cushion begins at once (the collective is held, not lowered for rotor speed) |
+| `GUI_AR_KNR_FAST` | `0.0216f` |  |  | Collective per percent of rotor speed error added to the lanes' rotor-speed governor during the automatic autorotative landing, 1/% |
+| `GUI_AR_HOLD_AGL` | `11.8f` |  | m | Height above ground below which, in the low-speed law, the cushion begins at once (the collective is held, not lowered for rotor speed) |
 | `GUI_AR_E_NEG` | `1.5f` |  | m/s | Largest rate of descent below the cushion profile that lowers the cushion collective |
-| `GUI_AR_FLOOR` | `4.5f` |  | m | Height above ground at which the cushion profile ends during the flare |
+| `GUI_AR_FLOOR` | `4.96f` |  | m | Height above ground at which the cushion profile ends during the flare |
 | `GUI_AR_FLOOR_RATE` | `2.0f` |  | m/s | Rate at which the end of the cushion profile comes down to the ground after the flare |
-| `GUI_AR_V_FLOOR` | `0.5f` |  | m/s | Rate of descent of the cushion profile at GUI_AR_FLOOR during the flare |
-| `GUI_AR_V_FINAL` | `1.5f` |  | m/s | Largest rate of descent of the cushion profile after a flare |
+| `GUI_AR_V_FLOOR` | `1.78f` |  | m/s | Rate of descent of the cushion profile at GUI_AR_FLOOR during the flare |
+| `GUI_AR_V_FINAL` | `1.92f` |  | m/s | Largest rate of descent of the cushion profile after a flare |
+| `GUI_AR_THETA_RATE_DN` | `(10.8f * FCS_D2R)` | `0.188496` | rad/s | Rate at which the tilt of the autorotative landing comes back down toward level |
+| `GUI_AR_TAIL_RATE` | `(109.8f * FCS_D2R)` | `1.91637` | rad/s | Pitch rate down the tail clearance counts on to bring the attitude back before the ground |
 | `GUI_AR_TAIL_ARM` | `7.0f` |  | m | Distance of the tail stinger behind the reference point (tail clearance of the pitch command) |
 | `GUI_AR_TAIL_MARGIN` | `0.6f` |  | m | Height above ground kept under the tail stinger by the pitch limit |
-| `GUI_AR_TAIL_LEAD` | `0.4f` |  | s | Time ahead at the present rate of descent for which the tail clearance is computed |
+| `GUI_AR_TAIL_LEAD` | `0.386f` |  | s | Time ahead at the present rate of descent for which the tail clearance is computed |
 | `GUI_AR_TAIL_SIN_MAX` | `0.4f` |  | rad | Largest pitch command the tail clearance allows (no limit above it) |
 | `GUI_RATE_PITCH_DEG` | `20.0f` |  | deg/s | Pitch rate command at full aft cyclic in DEGRADED law (nose up) |
 | `GUI_RATE_ROLL_DEG` | `40.0f` |  | deg/s | Roll rate command at full lateral cyclic in DEGRADED law |
@@ -7346,7 +7353,8 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `FNP_SLIP_TR_RANGE` | `18.0f` |  | deg | Tail rotor blade pitch removed per unit of tail actuator position (nose-right pedal lowers the pitch) |
 | `FNP_SLIP_TR_ARM` | `6.0f` |  | m | Distance of the tail rotor behind the reference point (sideways airspeed at the tail from the yaw rate) |
 | `FNP_SLIP_TR_SHARE` | `0.853f` |  |  | Share of the tail rotor thrust that remains as side force on the aircraft |
-| `FNP_SLIP_FIN_SA` | `4.2f` |  | m^2 | Side force of the fin per unit of dynamic pressure and radian of sideslip (area 1.2 m^2 x lift slope 3.5 /rad) |
+| `FNP_SLIP_FIN_SA` | `4.41f` |  | m^2 | Side force of the fin per unit of dynamic pressure and radian of sideslip (area 1.26 m^2 x lift slope 3.5 /rad) |
+| `FNP_SLIP_FIN_B0` | `0.1396f` |  | rad | Sideslip of zero side force of the fin (camber and incidence, 8 deg): at zero sideslip the fin pushes to the right and carries anti-torque |
 | `FNP_SLIP_V0` | `15.0f` |  | m/s | Calibrated airspeed below which the lateral specific force is not used for the sideslip |
 | `FNP_SLIP_V1` | `25.0f` |  | m/s | Calibrated airspeed from which the lateral specific force is used in full |
 | `FNP_SLIP_AY_TAU` | `1.0f` |  | s | Time constant of the filter of the side-force balance (lateral specific force, tail rotor pitch, yaw rate) |
@@ -7421,7 +7429,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 
 | Name | Value | Evaluates to | Unit | Meaning |
 |---|---|---|---|---|
-| `TRF_YAW_ERR` | `(8.0f * FCS_D2R)` | `0.139626` | rad/s | Yaw rate above its command beyond which the yaw counts as disturbed |
+| `TRF_YAW_ERR` | `(4.0f * FCS_D2R)` | `0.0698132` | rad/s | Yaw rate above its command beyond which the yaw counts as disturbed |
 | `TRF_YAW_ERR_STRONG` | `(15.0f * FCS_D2R)` | `0.261799` | rad/s | The same for the detection without the tail gearbox speed |
 | `TRF_PED_DELTA` | `0.12f` |  |  | Tail servo travel to the nose-left side of its reference with which the yaw counts as commanded against |
 | `TRF_PED_DELTA_STRONG` | `0.4f` |  |  | The same for the detection without the tail gearbox speed |
@@ -9286,13 +9294,14 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `HELI_TAU_INFLOW` | `0.1` |  | s | Dynamic-inflow time constant |
 | `HELI_CT_MIN` | `(-0.004)` |  |  | Lowest thrust coefficient (blade stall is not modelled) |
 | `HELI_CT_MAX` | `0.02` |  |  | Highest thrust coefficient: a numerical guard above the stall boundary (blade stall: HELI_CTS_MAX0) |
-| `HELI_CTS_MAX0` | `0.156` |  |  | Stall boundary of the main rotor in the hover: the largest mean blade loading C_T / sigma |
-| `HELI_CTS_MAX_MU` | `0.14` |  |  | Fall of the stall boundary C_T / sigma per unit of advance ratio (retreating-blade stall) |
+| `HELI_CTS_MAX0` | `0.153` |  |  | Stall boundary of the main rotor in the hover: the largest mean blade loading C_T / sigma |
+| `HELI_CTS_MAX_MU` | `0.11` |  |  | Fall of the stall boundary C_T / sigma per unit of advance ratio (retreating-blade stall) |
 | `HELI_CTS_MAX_MIN` | `0.08` |  |  | Lowest stall boundary C_T / sigma at any advance ratio |
 | `HELI_CTS_ONSET` | `0.85` |  |  | Stall onset as a share of the stall boundary: below it the blade-element thrust is used unchanged |
 | `HELI_STALL_DROP` | `0.25` |  |  | Thrust lost in deep stall: share of the stall-limited thrust lost when the loading asked is twice the boundary |
 | `HELI_CD_STALL_K` | `5.0` |  |  | Rise of the mean profile drag coefficient with the square of the blade loading asked beyond the stall onset |
-| `HELI_STALL_M_K` | `0.3` |  |  | Pitch-up and roll moment of retreating-blade stall, per unit of stall depth, as a share of thrust x rotor radius |
+| `HELI_STALL_M_K` | `0.15` |  |  | Retreating-blade stall moment per unit stall depth past the boundary, times T R (pitch up and roll left) |
+| `HELI_STALL_M_DEPTH_MAX` | `0.5` |  |  | Stall depth past the boundary beyond which the retreating-blade stall moment grows no more |
 | `HELI_STALL_MU_REF` | `0.2` |  |  | Advance ratio at which the stall moment reaches its full value (none in the hover) |
 | `HELI_STALL_DEPTH_MAX` | `2.0` |  |  | Largest stall depth of the model output and the stall moment |
 | `HELI_STALL_OVER_MAX` | `0.1` |  |  | Largest blade loading C_T / sigma beyond the stall onset counted in the stall profile drag |

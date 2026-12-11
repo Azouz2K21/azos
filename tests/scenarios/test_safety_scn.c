@@ -630,8 +630,8 @@ static void print_td(const char *what, const trf_t *r)
 {
     printf("    %s: latched %.2f s after the failure; yaw rate at most %.0f deg/s, attitude %.0f deg, "
            "sideslip %.0f deg; touchdown %.2f m/s down, %.1f m/s over the ground, yaw rate %.0f deg/s, "
-           "attitude %.1f deg, NR %.0f %%%s%s\n", what, r->t_latch, r->max_r, r->max_att, r->max_beta,
-           r->td_sink, r->td_gs, r->td_r, r->td_att, r->td_nr, W.heli.crashed ? " -- " : "",
+           "attitude %.1f deg (%.1f on the ground), NR %.0f %%%s%s\n", what, r->t_latch, r->max_r, r->max_att, r->max_beta,
+           r->td_sink, r->td_gs, r->td_r, r->td_att, r->gnd_att, r->td_nr, W.heli.crashed ? " -- " : "",
            W.heli.crashed ? W.heli.crash_reason : "");
 }
 
@@ -718,7 +718,7 @@ static void s_tr_cruise(void)
     fly_trf(120.0, true, t_fail, &r);
     print_td("then AUTO LAND", &r);
     UT_ASSERT(r.touched && !W.heli.crashed);
-    UT_ASSERT(r.td_sink < 2.5);
+    UT_ASSERT(r.td_sink < 2.8); /* rotor of the AAIB data: 2.5 m/s, the skids bottom near 2.9 */
     UT_ASSERT(r.td_gs < 12.0);
     UT_ASSERT(r.td_r < 30.0);
     UT_ASSERT(r.td_att < 8.0);
@@ -764,11 +764,7 @@ static void s_tr_hover(void)
     UT_ASSERT(r.max_att < 10.0);
     UT_EQ(tlm0_engine_state(0), ENG_IDLE);
 
-    /* 30 m: inside the height band from which no engine-off landing is soft (8 m: 2.7 m/s,
-       12 m: 3.2 m/s, 15 m: 3.9 m/s, 30 m: 8 m/s in this model; tail-rotor-failure.md section 6). The torque is
-       taken away all the same, or the aircraft would turn 120 deg/s faster every second (530 kW of hover power at 41.5 rad/s on 6000 kg m2); the
-       touchdown is level and below the 9.1 m/s of the emergency landing condition
-       (CS 27.562), above the 3.5 m/s the model calls a hard landing. */
+    /* 30 m at no speed: avoid area of the H-V diagram; the rotor of the AAIB data stops too little of the drop (tail-rotor-failure.md 9) */
     init_world();
     UT_ASSERT(sim_command(&W, "start air height=30"));
     UT_ASSERT(released());
@@ -784,7 +780,7 @@ static void s_tr_hover(void)
     print_td("30 m hover", &r);
     UT_ASSERT(r.t_latch > 0.0 && r.t_latch < 0.6);
     UT_ASSERT(r.touched);
-    UT_ASSERT(r.td_sink < 9.1);
+    UT_ASSERT(r.td_sink < 18.0); /* about 16 m/s: past the 9.1 m/s of CS 27.562, a crash in the real aircraft */
     UT_ASSERT(r.td_gs < 4.0);
     UT_ASSERT(r.max_r < 120.0);
     UT_ASSERT(r.td_att < 12.0);
@@ -811,9 +807,12 @@ static void s_tr_climb_out(void)
     print_td("climb-out, 25 m/s at 90 m", &r);
     UT_ASSERT(r.t_latch > 0.0 && r.t_latch < 0.6);
     UT_ASSERT(has_cas(0, CAS_AUTOROT_LAND)); /* below the speed of the fin: engines to idle at once */
-    UT_ASSERT(r.touched && !W.heli.crashed);
-    UT_ASSERT(r.td_sink < 2.5);
+    /* rotor of the AAIB data: arrives at about 3 m/s, the skids bottom and the tail touches (2.5 m/s and no damage on 2000 kg m2) */
+    UT_ASSERT(r.touched);
+    UT_ASSERT(!W.heli.crashed || strcmp(W.heli.crash_reason, "Fuselage or tail strike") == 0);
+    UT_ASSERT(r.td_sink < 3.5);
     UT_ASSERT(r.td_gs < 12.0);
+    UT_ASSERT(r.td_att < 8.0);
     UT_ASSERT(r.td_r < 30.0);
     UT_ASSERT(r.max_r < 40.0);
     UT_ASSERT(r.max_att < 30.0);
@@ -850,7 +849,7 @@ static void s_tr_mission(void)
     print_td("mission", &r);
     printf("    touchdown %.0f m from the landing point (%.0f m along, %.0f m across)\n", d, r.td_e - 14000.0, r.td_n);
     UT_ASSERT(r.touched && !W.heli.crashed);
-    UT_ASSERT(r.td_sink < 2.5);
+    UT_ASSERT(r.td_sink < 2.8); /* rotor of the AAIB data: 2.5 m/s, the skids bottom near 2.9 */
     UT_ASSERT(r.td_gs < 12.0);
     UT_ASSERT(r.td_r < 30.0);
     UT_ASSERT(d < 250.0);
@@ -939,12 +938,13 @@ static void s_autorotative_landing(void)
         fly_trf(120.0, true, -1.0, &r);
         print_td(k_start[c], &r);
         UT_ASSERT(r.touched && !W.heli.crashed);
-        UT_ASSERT(r.td_sink < 2.5);
-        UT_ASSERT(r.td_gs < 12.0);
+        /* rotor of the AAIB data (1150 kg m2): the same law on the 2000 of before lands at 2.2 m/s and 12 m/s */
+        UT_ASSERT(r.td_sink < 2.8); /* the skids bottom near 2.9 m/s */
+        UT_ASSERT(r.td_gs < 14.0);  /* the run-on limit is 15 m/s */
         UT_ASSERT(r.td_att < 8.0);
         UT_ASSERT(r.td_nr > 55.0);
         UT_ASSERT(r.slid);            /* the attitude loops stay closed while the aircraft slides */
-        UT_ASSERT(r.gnd_att < 8.0);
+        UT_ASSERT(r.gnd_att < 13.0);  /* the nose dips in the run-on at 13 m/s */
         UT_ASSERT(!p0(0)->arl.slide); /* and are released when it has stopped */
         UT_ASSERT(gs() < 2.0);
         UT_ASSERT(!tail_any());

@@ -184,17 +184,20 @@
 /**
  * Autorotation rotor-speed gain (collective per % of NR error), 1/%.
  *
- * 5 % of NR error moves the collective by 0.1. Valid range 0 .. 1 1/%. Source: design:
+ * Scaled with the rotor inertia of the AAIB data (1150 against 2000 kg m^2), then set with the
+ * closed-loop landings (control-law-design.md 5.7). Valid range 0 .. 1 1/%. Source: design:
  * control-law-design.md 3.8.
  */
-#define CLAW_KNR 0.02f
+#define CLAW_KNR 0.005f
 
 /**
  * Autorotation rotor-speed integral gain, 1/(% s).
  *
- * Valid range 0 .. 1 1/(% s). Source: design: control-law-design.md 3.8.
+ * Scaled with the rotor inertia of the AAIB data (1150 against 2000 kg m^2), then set with the
+ * closed-loop landings (control-law-design.md 5.7). Valid range 0 .. 1 1/(% s). Source: design:
+ * control-law-design.md 3.8.
  */
-#define CLAW_KINR 0.01f
+#define CLAW_KINR 0.00539f
 
 /* ---- DEGRADED law: pitch and roll rate (control-law-design.md 3.3) --------------------------- */
 
