@@ -94,7 +94,7 @@ there when you add such an item. A signal with no meaning shows "no description 
 | Inflow, induced velocity | Air the rotor pushes down through the disc. More thrust needs more inflow, which costs power. | `vi`: about 11.5 m/s in a 30 m hover (trim of `sim/heli.c`), lag 0.1 s. |
 | Translational lift | In forward flight the rotor meets fresh air, the inflow falls and less power is needed. | Trimmed power: 535 kW in hover, 316 kW at 30 m/s (trim of `sim/heli.c`). |
 | Ground effect | Close to the ground the inflow is reduced, so a hover needs less power. | Below a hub height of 4 rotor radii, inflow reduced by up to 50 % (`sim/heli.c:evaluate`); hover at 2 m needs 479 kW instead of 535 kW. |
-| Vortex ring state | In a steep, slow descent the rotor sinks into its own wake and loses thrust. | Johnson's empirical fit blended in at low forward speed (`sim/heli.c:axial_fit`). |
+| Vortex ring state | In a steep, slow descent the rotor sinks into its own wake and loses thrust. | Johnson's vortex ring state inflow model (NASA/TP-2005-213477) at low forward speed (`sim/heli.c:vrs_inflow`). |
 | Autorotation | Flight with no engine power. Air flowing up through the rotor keeps it turning; the pilot lowers the collective to keep NR, then flares and cushions at the bottom. | Flight phase `PH_AUTOROTATION`; the collective governs NR (heave mode `HV_NR_GOV`). |
 | Flare | Raising the nose near the ground to slow down and to store rotor energy before landing. | In autorotation below 25 m and above 8 m/s, the pitch command is held at 12° or more (`fcs_guidance.c:fcs_proc_guidance`). |
 | Hover | Flight at (nearly) zero speed over a point. | Phase `PH_HOVER`; automatic hover by the HOVER mode. |
@@ -834,7 +834,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 138 headers: every `typedef struct`, 311 structures with 3884 fields. Unit and meaning come from the comment of each field.
+Generated from 138 headers: every `typedef struct`, 311 structures with 3888 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -5067,11 +5067,15 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3884 fie
 | `thrust` | `double` | N | Rotor thrusts |
 | `tr_thrust` | `double` | N | Rotor thrusts |
 | `power_req` | `double` | W | Rotor shaft power |
+| `power_tr` | `double` | W | Tail rotor share of power_req |
 | `coll_deg` | `double` | deg | Blade pitch |
 | `lon_deg` | `double` | deg | Blade pitch |
 | `lat_deg` | `double` | deg | Blade pitch |
 | `tr_deg` | `double` | deg | Blade pitch |
 | `coning` | `double` | rad | Main rotor coning angle |
+| `cts` | `double` |  | Main rotor blade loading C_T / sigma delivered |
+| `stall` | `double` |  | Main rotor stall depth (loading beyond the onset over the boundary; 0 unstalled) |
+| `tr_sat` | `double` |  | Tail rotor thrust asked over its stall limit |
 | `ground_force` | `double` | N | Skid normal force |
 | `wow` | `bool` |  | Skids loaded |
 | `crashed` | `bool` |  | Crash detected (model frozen) |
@@ -6403,7 +6407,7 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3884 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3844 constants.
+Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3884 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -6621,7 +6625,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 |---|---|---|---|---|
 | `CUE_TQF_PER_TOT` | `0.0095f` |  |  | Torque equivalent of 1 deg C of TOT margin, fraction of the present torque per deg C, 1/deg C |
 | `CUE_TQF_PER_N1` | `0.05f` |  |  | Torque equivalent of 1 % of N1 margin, fraction of the present torque per %: engine power goes as ((N1c - 62) / 38)^1.8 in the model, so dP / P = 1.8 / (N1c - 62) = 0.047 to 0.054 per % from 100 to 95 % corrected N1, 1/% |
-| `CUE_W_PER_TQ` | `4320.0f` |  | W | Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_MCP / 100) (432 kW / 100 %) |
+| `CUE_W_PER_TQ` | `4107.0f` |  | W | Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_TQ100 / 100) (410.7 kW / 100 %) |
 | `CUE_WEIGHT_N` | `26478.0f` |  | N | Nominal gross weight, N (2700 kg x 9.80665 m/s^2) |
 | `CUE_K_CLIMB_HOVER` | `2.0f` |  |  | Climb rate per unit of excess power over weight in a hover, (m/s)/(W/N): momentum theory, dP/dVc = W/2, (m/s)/(W/N) |
 | `CUE_K_CLIMB_FWD` | `1.0f` |  |  | Climb rate per unit of excess power over weight in forward flight, (m/s)/(W/N): dP/dVc = W, (m/s)/(W/N) |
@@ -9034,7 +9038,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `DT_FUEL_PRESS_TAU_S` | `0.3` |  | s | Engine-inlet fuel pressure time constant |
 | `DT_STARVE_DELAY_S` | `3.0` |  | s | Time an engine keeps running on the fuel left in its feed line after the feed stops |
 | `DT_NR_MAX_FRAC` | `1.2` |  |  | Largest rotor (or N1) speed ratio used in the pump-pressure and temperature laws |
-| `DT_OMEGA0` | `HELI_OMEGA0` | `41.5` | rad/s | Rotor speed at 100 % |
+| `DT_OMEGA0` | `HELI_OMEGA0` | `41.36` | rad/s | Rotor speed at 100 % |
 | `DT_PT_INERTIA` | `25.0` |  | kg m^2 | Power-turbine inertia referred to rotor speed |
 | `DT_PT_DRAG_W` | `6000.0` |  | W | Power absorbed by an unloaded power turbine at 100 % (windage and bearings) |
 | `DT_N2_MAX` | `160.0` |  | % | Highest power-turbine speed the model reaches |
@@ -9078,7 +9082,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `DT_TGB_T_TAU_S` | `300.0` |  | s | Tail gearbox temperature time constant |
 | `DT_TGB_T_DISTRESS` | `90.0` |  | deg C | Extra tail gearbox temperature rise at full bearing distress |
 | `DT_TGB_CHIP_FAIL_S` | `1200.0` |  | s | Time from a bridged tail gearbox chip detector to the loss of the tail rotor drive |
-| `DT_P_MCP_W` | `HELI_P_MCP` | `432000.0` | W | Engine maximum continuous power used to scale torque (HELI_P_MCP) |
+| `DT_P_MCP_W` | `HELI_P_TQ100` | `410700.0` | W | Shaft power of one engine at 100 % torque, the torque scale (HELI_P_TQ100) |
 | `DT_VIB_1R_BASE` | `0.08` |  |  | Main rotor 1/rev vibration of a well-tracked rotor, in/s |
 | `DT_VIB_1R_SPEED` | `0.05` |  |  | 1/rev growth at DT_VIB_V_REF of airspeed, in/s |
 | `DT_VIB_1R_FAULT` | `0.6` |  |  | 1/rev added by a damaged or out-of-track blade ("fault vib mr on"), in/s |
@@ -9266,23 +9270,35 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `HELI_N_BLADES` | `4` |  |  | Main rotor blades, count |
 | `HELI_R_MR` | `5.1` |  | m | Main rotor radius |
 | `HELI_A_MR` | `(PHYS_PI * HELI_R_MR * HELI_R_MR)` | `81.7128` | m^2 | Main rotor disc area pi R^2 |
-| `HELI_SIGMA` | `0.075` |  |  | Main rotor solidity N c / (pi R) |
-| `HELI_A_LIFT` | `5.7` |  |  | Blade lift-curve slope, 1/rad |
+| `HELI_SIGMA` | `0.0724` |  |  | Main rotor solidity N c / (pi R) |
+| `HELI_A_LIFT` | `5.6` |  |  | Blade lift-curve slope, 1/rad |
 | `HELI_CD0` | `0.011` |  |  | Blade profile drag coefficient |
-| `HELI_OMEGA0` | `41.5` |  | rad/s | Main rotor speed at 100 % NR |
-| `HELI_LOCK` | `8.0` |  |  | Blade Lock number gamma = rho a c R^4 / I_b |
-| `HELI_K_HUB` | `140000.0` |  | N m/rad | Hub moment stiffness per radian of disc tilt at 100 % NR (scaled with NR^2) |
+| `HELI_CD2` | `38.66` |  |  | Rise of the mean blade profile drag with the thrust coefficient: delta = HELI_CD0 + HELI_CD2 C_T^2 |
+| `HELI_OMEGA0` | `41.36` |  | rad/s | Main rotor speed at 100 % NR |
+| `HELI_LOCK` | `7.35` |  |  | Blade Lock number gamma = rho a c R^4 / I_b |
+| `HELI_K_HUB` | `114600.0` |  | N m/rad | Hub moment stiffness per radian of disc tilt at 100 % NR (scaled with NR^2) |
 | `HELI_HUB_Z` | `(-1.5)` |  | m | Hub position on the body z axis: 1.5 m above the reference point (z down, so negative) |
 | `HELI_KAPPA` | `1.15` |  |  | Induced power factor of momentum theory; also the hover value of Johnson's vortex-ring fit |
 | `HELI_COLL_MAX_DEG` | `18.0` |  | deg | Collective pitch at full collective (0 at minimum) |
-| `HELI_LON_MAX_DEG` | `10.0` |  | deg | Longitudinal cyclic at full stick |
-| `HELI_LAT_MAX_DEG` | `7.0` |  | deg | Lateral cyclic at full stick |
-| `HELI_I_ROTOR` | `2000.0` |  | kg m^2 | Polar moment of inertia of the rotor and drive train about the shaft |
+| `HELI_LON_MAX_DEG` | `10.9` |  | deg | Longitudinal cyclic at full stick |
+| `HELI_LAT_MAX_DEG` | `7.5` |  | deg | Lateral cyclic at full stick |
+| `HELI_I_ROTOR` | `1150.0` |  | kg m^2 | Polar moment of inertia of the rotor and drive train about the shaft |
 | `HELI_TAU_INFLOW` | `0.1` |  | s | Dynamic-inflow time constant |
 | `HELI_CT_MIN` | `(-0.004)` |  |  | Lowest thrust coefficient (blade stall is not modelled) |
-| `HELI_CT_MAX` | `0.02` |  |  | Highest thrust coefficient: about three times the hover value (blade stall is not modelled) |
+| `HELI_CT_MAX` | `0.02` |  |  | Highest thrust coefficient: a numerical guard above the stall boundary (blade stall: HELI_CTS_MAX0) |
+| `HELI_CTS_MAX0` | `0.156` |  |  | Stall boundary of the main rotor in the hover: the largest mean blade loading C_T / sigma |
+| `HELI_CTS_MAX_MU` | `0.14` |  |  | Fall of the stall boundary C_T / sigma per unit of advance ratio (retreating-blade stall) |
+| `HELI_CTS_MAX_MIN` | `0.08` |  |  | Lowest stall boundary C_T / sigma at any advance ratio |
+| `HELI_CTS_ONSET` | `0.85` |  |  | Stall onset as a share of the stall boundary: below it the blade-element thrust is used unchanged |
+| `HELI_STALL_DROP` | `0.25` |  |  | Thrust lost in deep stall: share of the stall-limited thrust lost when the loading asked is twice the boundary |
+| `HELI_CD_STALL_K` | `5.0` |  |  | Rise of the mean profile drag coefficient with the square of the blade loading asked beyond the stall onset |
+| `HELI_STALL_M_K` | `0.3` |  |  | Pitch-up and roll moment of retreating-blade stall, per unit of stall depth, as a share of thrust x rotor radius |
+| `HELI_STALL_MU_REF` | `0.2` |  |  | Advance ratio at which the stall moment reaches its full value (none in the hover) |
+| `HELI_STALL_DEPTH_MAX` | `2.0` |  |  | Largest stall depth of the model output and the stall moment |
+| `HELI_STALL_OVER_MAX` | `0.1` |  |  | Largest blade loading C_T / sigma beyond the stall onset counted in the stall profile drag |
 | `HELI_PROFILE_K` | `4.65` |  |  | Factor of the advance ratio in the profile power, P0 = sigma Cd0 / 8 rho A (Omega R)^3 (1 + K mu^2) |
 | `HELI_FLAP_K` | `16.0` |  |  | Numerator of the first-order flapping terms: disc time constant 16 / (gamma Omega) and lag of the disc behind a pitching or rolling shaft (16 / gamma) q / Omega |
+| `HELI_FLAP_CROSS` | `1.0` |  |  | Gyroscopic cross-coupling of the tip-path plane: off-axis tilt per body rate over rotor speed |
 | `HELI_BETA_MAX` | `0.25` |  | rad | Largest steady disc tilt relative to the shaft |
 | `HELI_TAU_FLAP_MIN` | `0.02` |  | s | Shortest flapping time constant (the integration step is 625 us) |
 | `HELI_TAU_FLAP_MAX` | `0.2` |  | s | Longest flapping time constant (rotor slowing down) |
@@ -9301,13 +9317,28 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `HELI_INFLOW_DF_MIN` | `0.2` |  |  | Smallest derivative of the inflow residual (keeps the Newton step bounded) |
 | `HELI_INFLOW_RELAX` | `0.7` |  |  | Relaxation of the Newton step of the inflow iteration |
 | `HELI_INFLOW_MAX_K` | `4.0` |  |  | Largest inflow in units of the hover induced velocity (plus 1 m/s) |
-| `HELI_VR_X_MIN` | `(-2.0)` |  |  | Lowest climb ratio Vc / vh of Johnson's vortex-ring fit; below it the windmill branch of momentum theory applies |
-| `HELI_VR_K1` | `1.125` |  |  | Johnson's vortex-ring fit vi / vh = kappa - k1 x - k2 x^2 - k3 x^3 - k4 x^4, x = Vc / vh: coefficient k1 |
-| `HELI_VR_K2` | `1.372` |  |  | Johnson's vortex-ring fit: coefficient k2 (see HELI_VR_K1) |
-| `HELI_VR_K3` | `1.718` |  |  | Johnson's vortex-ring fit: coefficient k3 (see HELI_VR_K1) |
-| `HELI_VR_K4` | `0.655` |  |  | Johnson's vortex-ring fit: coefficient k4 (see HELI_VR_K1) |
+| `HELI_VRS_XC` | `0.75` |  |  | Edgewise ratio Vx / vh above which the baseline inflow is momentum theory (point C) |
+| `HELI_VRS_ZA` | `(-1.5)` |  |  | Climb ratio Vz / vh where the baseline cubic leaves the helicopter branch (point A) |
+| `HELI_VRS_ZB` | `(-2.1)` |  |  | Climb ratio Vz / vh where the baseline cubic joins the windmill branch (point B) |
+| `HELI_VRS_Z_SHIFT` | `0.2` |  |  | Shift of points A and B with (Vx / VxC)^2 |
+| `HELI_VRS_ZB_BLEND` | `0.7` |  |  | Blend of point B toward A above Vx = VxC / 2 |
+| `HELI_VRS_XM` | `0.95` |  |  | Edgewise ratio Vx / vh at which the vortex ring state ends (point M) |
+| `HELI_VRS_ZD` | `(-0.2)` |  |  | Climb ratio where the vortex-ring increment starts (point D) |
+| `HELI_VRS_ZN` | `(-0.45)` |  |  | Climb ratio of the inflow minimum, upper edge of the unstable region (point N) |
+| `HELI_VRS_NN` | `0.85` |  |  | Net inflow (Vz + v) / vh at point N |
+| `HELI_VRS_ZX` | `(-1.5)` |  |  | Climb ratio of the inflow maximum, lower edge of the unstable region (point X) |
+| `HELI_VRS_NX` | `1.25` |  |  | Net inflow (Vz + v) / vh at point X |
+| `HELI_VRS_ZE` | `(-2.0)` |  |  | Climb ratio where the increment returns to zero (point E) |
+| `HELI_VRS_EXP_N` | `0.2` |  |  | Exponent of the shape of the boundary at N with Vx |
+| `HELI_VRS_EXP_X` | `1.5` |  |  | Exponent of the shape of the boundary at X with Vx |
+| `HELI_VRS_EXP_M` | `6.0` |  | m | Exponent of the fade of the increment with Vx / VxM |
+| `HELI_VRS_F` | `1.0` |  |  | Factor on the vortex-ring increment (f of Johnson's model) |
+| `HELI_VRS_V0_HELI` | `1.5` |  |  | Start of the Newton iteration above the helicopter-branch root, scaled with vh |
+| `HELI_VRS_ITER` | `20` |  |  | Newton iterations of the momentum equation of the vortex-ring model, count |
+| `HELI_VRS_EPS` | `1e-6` |  |  | Smallest divisor of the vortex-ring model |
 | `HELI_IGE_H_MAX_R` | `4.0` |  |  | Hub height, in rotor radii, above which there is no ground effect, R |
-| `HELI_IGE_CB_K` | `4.0` |  |  | Factor of the hub height in the ground-effect term (R / (4 z))^2 |
+| `HELI_IGE_HAYDEN_A` | `0.9926` |  |  | Hayden's ground effect: induced power IGE / OGE = 1 / (A + B (2R / z)^2), constant A |
+| `HELI_IGE_HAYDEN_B` | `0.0379` |  |  | Hayden's ground effect: constant B |
 | `HELI_IGE_H_MIN` | `0.6` |  | m | Smallest hub height used in the ground-effect term (no division by zero below the ground) |
 | `HELI_IGE_K_MAX` | `0.5` |  |  | Largest reduction of the inflow in ground effect |
 | `HELI_L_TR` | `6.0` |  | m | Tail rotor arm behind the reference point |
@@ -9320,12 +9351,21 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `HELI_TR_KAPPA` | `1.2` |  |  | Induced power factor of the tail rotor |
 | `HELI_TR_P0` | `8000.0` |  | W | Tail rotor profile power at 100 % NR (scaled with NR^3) |
 | `HELI_TR_RUNDOWN_S` | `0.4` |  | s | Time constant with which the tail rotor runs down behind a failed drive shaft |
+| `HELI_TR_T_MAX` | `3800.0` |  | N | Stall limit of the Fenestron thrust at 100 % rotor speed in ISA sea-level air (either direction) |
+| `HELI_TR_T_ONSET` | `0.85` |  |  | Fenestron stall onset as a share of its thrust limit |
+| `HELI_TR_P_STALL_K` | `20.0` |  |  | Rise of the Fenestron profile power with the square of the thrust asked beyond the stall onset (share of the limit) |
+| `HELI_TR_T_EPS` | `1.0` |  | N | Thrust limit below which the Fenestron stall is not applied (fan stopped) |
 | `HELI_FX_AREA` | `1.4` |  | m^2 | Fuselage drag area, forward |
 | `HELI_FY_AREA` | `8.0` |  | m^2 | Fuselage drag area, sideways |
 | `HELI_FZ_AREA` | `10.0` |  | m^2 | Fuselage drag area, vertical |
-| `HELI_S_HS` | `1.5` |  | m^2 | Horizontal stabiliser area |
+| `HELI_YAW_DRAG_K` | `630.0` |  | N m s^2/rad^2 | Yaw damping of the fuselage, tail boom and fin turning in still air: yaw moment -K r \|r\| at ISA sea-level density |
+| `HELI_S_HS` | `1.35` |  | m^2 | Horizontal stabiliser area |
 | `HELI_L_HS` | `5.5` |  | m | Horizontal stabiliser arm behind the reference point |
-| `HELI_S_VF` | `1.2` |  | m^2 | Vertical fin area |
+| `HELI_HS_DOWNWASH` | `0.4` |  |  | Downwash gradient at the horizontal stabiliser in forward flight (d epsilon / d alpha) |
+| `HELI_FUS_K_M` | `6.0` |  | m^3 | Fuselage pitching moment per dynamic pressure, M = K q sin(2 alpha) / 2 (Munk moment, unstable) |
+| `HELI_FUS_K_N` | `12.0` |  | m^3 | Fuselage yawing moment per dynamic pressure, N = -K q sin(2 beta) / 2 (Munk moment, unstable) |
+| `HELI_S_VF` | `1.26` |  | m^2 | Vertical fin area |
+| `HELI_VF_CAMBER_DEG` | `8.0` |  | deg | Sideslip of zero side force of the fin (camber and incidence): it carries anti-torque in forward flight |
 | `HELI_L_VF` | `6.0` |  | m | Vertical fin arm behind the reference point |
 | `HELI_A_SURF` | `3.5` |  |  | Lift-curve slope of the stabiliser and fin, 1/rad |
 | `HELI_SURF_V0` | `5.0` |  | m/s | Airspeed above which the stabiliser and fin start to act (below it they sit in the downwash) |
@@ -9338,11 +9378,13 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `HELI_Q_FRIC_K` | `2.0` |  | N m s/rad | Drive-train friction torque per rad/s of rotor speed |
 | `HELI_OMEGA_STOP` | `0.5` |  | rad/s | Rotor speed below which friction holds a rotor that the engines do not drive |
 | `HELI_P_ENG_REF` | `480000.0` |  | W | Engine power at N1 100 % (sea level, ISA) |
-| `HELI_P_MCP` | `432000.0` |  | W | Maximum continuous power of one engine: 100 % torque at 100 % NR |
+| `HELI_P_MCP` | `432000.0` |  | W | Maximum continuous power rating of one engine |
+| `HELI_P_TQ100` | `410700.0` |  | W | Shaft power of one engine at 100 % torque and 100 % NR (the torque scale) |
 | `HELI_N1_IDLE` | `62.0` |  | % | Gas generator speed of ground idle: the power map gives zero power there, and hot and hung starts act below it |
 | `HELI_N1_P_SPAN` | `(PHYS_PERCENT - HELI_N1_IDLE)` | `38.0` | % | Gas generator speed span from ground idle to 100 %, over which the power map rises to HELI_P_ENG_REF |
 | `HELI_ENG_X_MAX` | `1.4` |  |  | Largest normalised gas generator speed of the power map (N1 about 115 %) |
 | `HELI_ENG_P_EXP` | `1.8` |  |  | Exponent of the power map P = P_ref x^n, x = (N1 - idle) / (100 - idle) |
+| `HELI_ENG_P_HI_SLOPE` | `1.22` |  |  | Slope of the power over (N1 - idle) / span above the take-off point, in units of the take-off power |
 | `HELI_ENG_P_RATIO_MAX` | `1.8` |  |  | Largest power ratio P / P_ref given to the inverse power map (about HELI_ENG_X_MAX^n) |
 | `HELI_N1_WF0` | `33.0` |  | % | Steady corrected N1 at zero fuel demand of the fuel map N1 = a + b wf |
 | `HELI_N1_PER_WF` | `81.0` |  | % | Steady corrected N1 per unit of fuel demand (slope of the fuel map) |
@@ -9359,6 +9401,8 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `HELI_N1_TAU_DN_UNLIT` | `3.0` |  | s | Gas generator run-down time constant, unlit |
 | `HELI_TOT_BASE` | `300.0` |  | deg C | Corrected turbine outlet temperature at zero fuel demand of the map TOT = a + b wc sqrt(100 / N1c) |
 | `HELI_TOT_GAIN` | `600.0` |  | deg C | Corrected turbine outlet temperature per unit of corrected fuel flow at 100 % N1 |
+| `HELI_TOT_HI_N1` | `88.1` |  | % | Corrected N1 above which the TOT rises steeply toward the rating limits |
+| `HELI_TOT_HI_K` | `0.713` |  | deg C/%^2 | Quadratic TOT rise above HELI_TOT_HI_N1 |
 | `HELI_TOT_N1C_MIN` | `15.0` |  | % | Smallest corrected N1 in the temperature map (no division by a stopped gas generator) |
 | `HELI_TOT_HOTSTART` | `600.0` |  | deg C | Extra turbine outlet temperature of an injected hot start below ground idle |
 | `HELI_TOT_TAU_LIT` | `1.2` |  | s | Turbine outlet temperature lag, lit |

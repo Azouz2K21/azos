@@ -1775,8 +1775,9 @@ flight-idle floor is applied first, so the topping limits win over it.
 | Torque | 78 % (transmission) | 128 % |
 
 The limits are the installed take-off (AEO) and 30 s OEI limits of the EC135 T2+ type certificate
-(UK.TC.R.00064 Issue 03, page 118, III.5.3.1). 100 % torque is 432 kW of one engine (the Arrius
-2B2 maximum continuous rating), so 128 % is 553 kW, the 557 kW 30 s OEI rating within 1 %. The
+(UK.TC.R.00064 Issue 03, page 118, III.5.3.1). 100 % torque is 410.7 kW of one engine (665 N m
+at 5898 rpm, Doleschel and Emmerling, ERF 2007), so 2 x 78 % is the 640 kW take-off limit of the
+main gearbox and 128 % is its 526 kW 30 s OEI limit (EC135 technical data). The
 maximum continuous and the OEI 2 min and continuous ratings, which need rating timers, are not
 implemented (assumed-data.md section 4).
 
@@ -2123,7 +2124,10 @@ $$\dot u = F_x/m - qw + rv, \qquad \dot v = F_y/m - ru + pw, \qquad \dot w = F_z
 
 $$I_{xx}\dot p = L - (I_{zz} - I_{yy})qr, \quad I_{yy}\dot q = M - (I_{xx} - I_{zz})pr, \quad I_{zz}\dot r = N - (I_{yy} - I_{xx})pq$$
 
-with Euler-angle kinematics for φ, θ, ψ. Mass 2700 kg; I_xx 1800, I_yy 7000, I_zz 6000 kg m².
+with Euler-angle kinematics for φ, θ, ψ. Mass 2700 kg; I_xx 1800, I_yy 7000, I_zz 6000 kg m²
+(assumed: no EC135 inertias are published; I_xx is close to the Bo 105's 1803 kg m² at 2200 kg).
+The values of this section were mapped to EC135 data; the sources, the comparison and what is
+still different are in [flight-model-validation.md](flight-model-validation.md).
 
 ### 8.2 Atmosphere
 
@@ -2166,66 +2170,95 @@ The weather presets (`sim/commands.c:env_preset`):
 ### 8.4 Main rotor
 
 `sim/heli.c:evaluate`. The swashplate servos are decoded into collective θ₀ (0 to 18°),
-longitudinal cyclic B₁ (±10°) and lateral cyclic A₁ (±7°). Air velocities are taken at the hub,
-1.5 m above the reference point.
+longitudinal cyclic B₁ (±10.9°) and lateral cyclic A₁ (±7.5°), the EC135's 21.8° and 15° ranges.
+Air velocities are taken at the hub, 1.5 m above the reference point. The rotor turns
+anticlockwise seen from above, at 395 rpm (41.36 rad/s) at 100 % NR.
 
 **Thrust** (blade-element theory), with tip speed ΩR, advance ratios $\mu_x = u_h/\Omega R$,
 $\mu_y = v_h/\Omega R$, climb speed $V_c$ and induced velocity $v_i$:
 
 $$\lambda = \frac{v_i + V_c}{\Omega R}, \qquad C_T = \frac{\sigma a}{2}\left[\theta_0\left(\frac13 + \frac{\mu^2}{2}\right) - \frac{\lambda}{2}\right], \qquad T = C_T\,\rho A (\Omega R)^2$$
 
-with solidity σ = 0.075, lift slope a = 5.7 /rad, $C_T$ clamped to −0.004..0.02.
+with solidity σ = 0.0724, lift slope a = 5.6 /rad.
+
+**Blade stall.** The blade loading $C_T/\sigma$ cannot exceed McHugh's boundary,
+$(C_T/\sigma)_{max} = 0.156 - 0.14\,\mu$ (at least 0.08). Above 85 % of it the loading levels off
+smoothly, and beyond the boundary it drops by up to 25 % (deep stall). The stall depth
+$s = (C_T/\sigma - 0.85\,(C_T/\sigma)_{max})/(C_T/\sigma)_{max}$ (at most 2) adds profile drag and, in
+forward flight, a nose-up and roll-left moment $0.3\,s\,\min(\mu/0.2, 1)\,T R$ (retreating-blade
+stall). With the rotor speed low, the same collective gives a higher blade loading: the rotor stalls,
+its drag rises and the speed falls faster. This is what makes a double engine failure with the
+collective held unrecoverable.
 
 **Induced velocity (inflow).** The target is found by Newton iteration of Glauert's momentum
-theory, $v = v_h^2 / \sqrt{V_{hor}^2 + (V_c + v)^2}$ with $v_h = \sqrt{T/(2\rho A)}$. In a descent it
-is blended with Johnson's empirical fit for the *vortex ring state* (`sim/heli.c:axial_fit`),
-weighted by $\text{clamp}(1 - V_{hor}/v_h, 0, 1)$. In *ground effect* (hub below 4R) it is reduced by
-$k = (R/4h)^2 / (1 + (V_{hor}/v)^2)$, at most 50 %. The actual $v_i$ follows the target with a 0.1 s
-lag (*dynamic inflow*).
+theory, $v = v_h^2 / \sqrt{V_{hor}^2 + (V_c + v)^2}$ with $v_h = \sqrt{T/(2\rho A)}$. In a descent
+slower than $0.95\,v_h$ horizontally it is replaced by Johnson's *vortex ring state* model (NASA
+TP-2005-213477, tables 3 and 4, `sim/heli.c:vrs_inflow`): the inflow rises above momentum theory
+from a descent of $0.2\,v_h$, peaks at $1.25\,v_h$ near $1.5\,v_h$ of descent, and joins the windmill
+state beyond $2\,v_h$. At a fixed collective the thrust first rises with the descent rate and then
+falls; descending faster then needs more collective, and more collective makes it worse. In
+*ground effect* (hub below 4R) the induced velocity is reduced by Hayden's flight-test fit,
+$1 - 1/(0.9926 + 0.0379\,(2R/z)^2)$, faded out with $1/(1 + (V_{hor}/v)^2)$, at most 50 %. The
+actual $v_i$ follows the target with a 0.1 s lag (*dynamic inflow*).
 
 **Flapping.** The disc tilts relative to the shaft, forward ($\beta_f$) and right ($\beta_r$):
 
-$$\beta_{f,ss} = B_1 - \mu_x\,\frac{\tfrac83\theta_0 - 2\lambda}{1 - \mu^2/2} + \frac{16}{\gamma}\,\frac{q}{\Omega}, \qquad \beta_{r,ss} = A_1 - \mu_y\,\frac{\tfrac83\theta_0 - 2\lambda}{1 - \mu^2/2} - \frac{16}{\gamma}\,\frac{p}{\Omega}$$
+$$\beta_{f,ss} = B_1 - \mu_x\,\frac{\tfrac83\theta_0 - 2\lambda}{1 - \mu^2/2} + \frac{16}{\gamma}\,\frac{q}{\Omega} + \frac{p}{\Omega}, \qquad \beta_{r,ss} = A_1 - \mu_y\,\frac{\tfrac83\theta_0 - 2\lambda}{1 - \mu^2/2} - \frac{16}{\gamma}\,\frac{p}{\Omega} + \frac{q}{\Omega}$$
 
-clamped to ±0.25 rad, followed with a lag $\tau_f = 16/(\gamma\Omega)$ (0.048 s at 100 % NR), with Lock
-number γ = 8. The middle term is the *blow-back* of the disc in forward flight; the last term makes
-the disc lag behind a pitching or rolling shaft, which is the rotor's natural damping.
+clamped to ±0.25 rad, followed with a lag $\tau_f = 16/(\gamma\Omega)$ (0.053 s at 100 % NR), with Lock
+number γ = 7.35. The middle term is the *blow-back* of the disc in forward flight; the $16/\gamma$
+term makes the disc lag behind a pitching or rolling shaft, which is the rotor's natural damping;
+the last term is the gyroscopic cross-coupling of a rotor turning anticlockwise (Padfield,
+section 3.2): a roll rate tilts the disc in pitch and a pitch rate tilts it in roll.
 
 **Forces and moments.** The thrust acts along the disc normal
 $(\sin\beta_f,\ \sin\beta_r,\ -\cos\beta_f\cos\beta_r)$ at the hub; the hub stiffness adds a moment
-$K_{hub}\,(NR/100)^2$ per radian of tilt ($K_{hub}$ = 140 000 N m/rad) in roll and pitch.
+$K_{hub}\,(NR/100)^2$ per radian of tilt ($K_{hub}$ = 114 600 N m/rad, the EC135's 2000 N m/deg)
+in roll and pitch.
 
 **Power.** Induced $\kappa T v_i$ (κ = 1.15), profile
-$\tfrac{\sigma C_{D0}}{8}\rho A(\Omega R)^3(1 + 4.65\mu^2)$, and the work of the rotor force on the
-air ($\mathbf F \cdot \mathbf v_h$).
+$\tfrac{\sigma\delta}{8}\rho A(\Omega R)^3(1 + 4.65\mu^2)$ with
+$\delta = 0.011 + 38.66\,C_T^2$ plus the stall drag, and the work of the rotor force on the air
+($\mathbf F \cdot \mathbf v_h$).
 
 ### 8.5 Tail rotor
 
-A ducted fan 6 m behind and 1 m above the reference point:
+A ducted fan (Fenestron) 6 m behind and 1 m above the reference point:
 
 $$T_{tr} = \sigma_{atm}\left[250\,(NR/100)^2\,\theta_{tr} - 120\,v_{ty}\,(NR/100)\right], \qquad \theta_{tr} = 7° - 18° \times \text{pedal}$$
 
-where $v_{ty}$ is the sideways air speed at the tail. Its power is
-$1.2\,|T|\sqrt{|T|/(2\rho A_{tr})} + 8000\,(NR/100)^3$ W. A *tail rotor drive failure*
-(`fault tr drive`) breaks the shaft: the fan runs down with a time constant of 0.4 s
-(`HELI_TR_RUNDOWN_S`), its thrust and power go with the square and the cube of its speed, and
-the tail gearbox output speed sensor (in % of its speed at 100 % NR) shows it. What the flight
-computers do then is in [tail-rotor-failure.md](tail-rotor-failure.md).
+where $v_{ty}$ is the sideways air speed at the tail. The fan blades stall: above 85 % of
+3800 N (times $\sigma_{atm}(NR/100)^2$) the thrust levels off, either way, and its profile power
+rises. Its power is $1.2\,|T|\sqrt{|T|/(2\rho A_{tr})} + 8000\,(NR/100)^3$ W (76 kW in the hover at
+2700 kg). The fin is cambered (8°), so that in cruise it carries most of the anti-torque and the fan
+little (13 kW at 60 m/s). A *tail rotor drive failure* (`fault tr drive`) breaks the shaft: the
+fan runs down with a time constant of 0.4 s (`HELI_TR_RUNDOWN_S`), its thrust and power go with
+the square and the cube of its speed, and the tail gearbox output speed sensor (in % of its speed
+at 100 % NR) shows it. With no fan thrust the main rotor torque yaws the aircraft nose left; the
+side drag of the boom and fin, $-630\,\sigma_{atm}\,r|r|$ N m, holds the spin at a finite rate. In
+cruise the fin alone holds the heading with a sideslip. What the flight computers do then is in
+[tail-rotor-failure.md](tail-rotor-failure.md).
 
 ### 8.6 Fuselage and tail surfaces
 
 Fuselage drag $-\tfrac12\rho S\,v|v|$ per body axis (1.4 m² forward, 8 m² sideways, 10 m² vertical).
-The horizontal stabiliser (1.5 m², 5.5 m arm) and the fin (1.2 m², 6 m arm) give lift
-$\tfrac12\rho V^2 S\,a\,\alpha$ (a = 3.5 /rad, α clamped to ±0.4 rad), faded in between 5 and 15 m/s.
-They give pitch and yaw stability in forward flight.
+The horizontal stabiliser (1.35 m², 5.5 m arm) and the fin (1.26 m², 6 m arm, 8° camber) give lift
+$\tfrac12\rho V^2 S\,a\,\alpha$ (a = 3.5 /rad, α clamped to ±0.4 rad), faded in between 5 and 15 m/s;
+the stabiliser sees 40 % of the angle of attack, the rest being cancelled by the rotor downwash.
+They give pitch and yaw stability in forward flight. The fuselage itself is unstable in pitch and
+yaw: its Munk moments are $K\,\tfrac12\rho V^2 \sin(2\alpha)/2$ with $K$ = 6 m³ in pitch and
+12 m³ in yaw.
 
 ### 8.7 Rotor speed
 
 $$I_R\,\dot\Omega = Q_{eng} - \frac{P_{rotor} + P_{tr} + P_{acc}}{\Omega} - (20 + 2\Omega)$$
 
-with $I_R$ = 2000 kg m², accessory power 15 kW at 100 % NR, and a friction torque. The engine
-torque goes through a *freewheel*: engines can drive the rotor but never brake it. Its reaction
-yaws the fuselage, which the tail rotor balances.
+with $I_R$ = 1150 kg m², accessory power 15 kW at 100 % NR, and a friction torque. $I_R$ is fitted
+to the AAIB report on G-SPAO: after a double engine failure at 40 kt with the collective held, the
+rotor speed falls to 60 to 70 % in 2 to 3 s (section 3 of
+[flight-model-validation.md](flight-model-validation.md)). The engine torque goes through a
+*freewheel*: engines can drive the rotor but never brake it. Its reaction yaws the fuselage, which
+the tail rotor balances.
 
 ### 8.8 Engines
 
@@ -2235,18 +2268,23 @@ at any altitude and temperature:
 $$w_c = \frac{w_f}{\delta\sqrt\theta}, \qquad N1_{ss} = \sqrt\theta\,(33 + 81\,w_c)$$
 
 N1 follows $N1_{ss}$ with a lag of 0.5 s (rising) or 0.7 s (falling) while lit. The starter adds
-15 % (or holds at least 25 % unlit).
+15 % (or holds at least 25 % unlit). With $x = (N1/\sqrt\theta - 62)/38$:
 
-$$P = \delta\sqrt\theta \times 480\ \text{kW} \times \left(\frac{N1/\sqrt\theta - 62}{38}\right)^{1.8}$$
+$$P = \delta\sqrt\theta \times 480\ \text{kW} \times \begin{cases} x^{1.8} & x \le 1 \\ 1 + 1.22\,(x - 1) & x > 1 \end{cases}$$
 
-$$TOT_{ss} = (300 + 600\,w_c\sqrt{100/N1_c}\,) \text{ (corrected, °C)}, \text{ lag } 1.2\ \text{s}$$
+The slope above 100 % N1 matches the Arrius 2B2's OEI ratings (E.029). The turbine outlet
+temperature is
 
-Torque is $100\,(P/\Omega_e)/(P_{MCP}/\Omega_0)$ %, with $P_{MCP}$ = 432 kW (480 and 432 kW: the
-Arrius 2B2 take-off and maximum continuous ratings, E.029 III.6). The engine lights with
-fuel, ignition and N1 above 10 %, and flames out below a fuel demand of 0.03. Hot and hung starts
-and flame-outs can be injected. A hot or high day (small δ√θ) gives less power at the same N1 and a
-higher TOT. The TOT map is not the Arrius's: it stays below the 897 °C limit at 100 % N1 (864 °C
-at 40 °C and 2500 m), so the model engines are N1-limited on hot days (assumed-data.md section 4).
+$$TOT_{ss} = 300 + 600\,w_c\sqrt{100/N1_c} + 0.713\,\max(N1_f - 88.1, 0)^2 \text{ (corrected, °C)}, \text{ lag } 1.2\ \text{s}$$
+
+where $N1_f = 33 + 81\,w_c$; the last term puts the TOT limits (897, 994 and 1024 °C) at the
+power of the take-off, 2 min OEI and 30 s OEI ratings at sea level. Torque is
+$100\,(P/\Omega_e)/(P_{100}/\Omega_0)$ % with $P_{100}$ = 410.7 kW: 100 % torque is 665 N m at
+5898 rpm of the engine output shaft (Doleschel and Emmerling, The EC135 Drive Train, ERF 2007). The transmission limits (78 % each AEO
+for take-off, 128 % OEI for 30 s) then come out at the EC135 gearbox ratings (2 × 320 kW,
+526 kW). The engine lights with fuel, ignition and N1 above 10 %, and flames out below a fuel
+demand of 0.03. Hot and hung starts and flame-outs can be injected. A hot or high day (small
+δ√θ) gives less power at the same N1 and a higher TOT.
 
 ### 8.9 Hydraulics and servos
 
@@ -2294,23 +2332,24 @@ accelerations (Newton iteration with a numerical Jacobian, `solve6`), and `heli_
 to start in a trimmed hover or cruise. `heli_reset` offers ground, hover (30 m) and cruise (300 m,
 40 m/s).
 
-**Analysis: trim table** (ISA sea level, no wind; computed with `heli_start`):
+**Analysis: trim table** (2700 kg, ISA sea level, no wind; `build/fdm_probe trim`, the same
+trim as `heli_start`):
 
-| Condition | Collective | Lon | Pedal | Pitch | Bank | Power | Torque per engine |
-|---|---|---|---|---|---|---|---|
-| Hover, 30 m | 0.52 | 0.00 | −0.01 | 0.0° | −3.3° | 535 kW | 59 % |
-| Hover, 2 m (ground effect) | 0.49 | 0.00 | 0.03 | 0.0° | −3.0° | 479 kW | 53 % |
-| 10 m/s | 0.48 | 0.08 | 0.04 | −0.2° | −2.9° | 466 kW | 52 % |
-| 20 m/s | 0.41 | 0.15 | 0.12 | −0.7° | −2.2° | 359 kW | 40 % |
-| 30 m/s | 0.37 | 0.23 | 0.15 | −1.5° | −2.0° | 316 kW | 35 % |
-| 40 m/s | 0.36 | 0.32 | 0.14 | −2.6° | −2.0° | 325 kW | 36 % |
-| 50 m/s | 0.37 | 0.45 | 0.10 | −3.7° | −2.3° | 377 kW | 42 % |
-| 60 m/s | 0.39 | 0.61 | 0.02 | −4.9° | −2.9° | 474 kW | 53 % |
-| 70 m/s | 0.42 | 0.81 | −0.10 | −6.0° | −3.8° | 624 kW | 69 % |
+| Condition | Collective | Lon | Pedal | Pitch | Bank | Power | Torque per engine | Fenestron |
+|---|---|---|---|---|---|---|---|---|
+| Hover, 30 m | 0.54 | 0.00 | −0.02 | 0.0° | −3.3° | 545 kW | 66 % | 76 kW |
+| Hover, 2 m (ground effect) | 0.48 | 0.00 | 0.06 | 0.0° | −2.7° | 444 kW | 54 % | 58 kW |
+| 10 m/s | 0.51 | 0.08 | 0.02 | −0.2° | −2.9° | 480 kW | 58 % | 64 kW |
+| 20 m/s | 0.43 | 0.15 | 0.14 | −0.7° | −2.3° | 365 kW | 44 % | 40 kW |
+| 30 m/s | 0.40 | 0.22 | 0.21 | −1.6° | −2.1° | 313 kW | 38 % | 27 kW |
+| 40 m/s | 0.39 | 0.29 | 0.26 | −2.7° | −2.2° | 311 kW | 38 % | 19 kW |
+| 50 m/s | 0.40 | 0.39 | 0.30 | −4.1° | −2.6° | 348 kW | 42 % | 14 kW |
+| 60 m/s | 0.43 | 0.51 | 0.31 | −5.7° | −3.3° | 423 kW | 52 % | 13 kW |
+| 70 m/s | 0.47 | 0.66 | 0.29 | −7.3° | −4.3° | 540 kW | 66 % | 13 kW |
 
-The power falls from hover to a minimum near 30 to 40 m/s (*translational lift*), then rises with
-drag. The small left bank in the hover balances the tail rotor's sideways thrust. The hover
-collective, 0.52, is close to 0.5: the pedal feedforward is zero there, and in DEGRADED or DIRECT
+The power falls from hover to a minimum near 35 m/s (70 kt, the EC135's best rate of climb speed
+is 65 kt), then rises with drag. The small left bank in the hover balances the tail rotor's sideways thrust. The hover
+collective, 0.54, is close to 0.5: the pedal feedforward is zero there, and in DEGRADED or DIRECT
 law, where the lever sets the collective directly, a lever at mid-travel is close to the hover.
 
 ### 8.12 The backplane

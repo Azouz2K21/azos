@@ -143,6 +143,7 @@ python3 tools/trace.py --sdd --matrix        # regenerate the SDD and the trace 
 python3 tools/check_rules.py --check         # coding rules: 0 findings above the baseline
 python3 tools/gen_glossary.py --check        # glossary in step with the sources
 python3 tools/refresh_counts.py --check      # the counts quoted in the documents (make counts rewrites them)
+make validate                                # flight model against EC135 data (flight-model-validation.md)
 git diff --stat docs/do178c                  # generated files must be committed if changed
 ```
 
