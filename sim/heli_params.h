@@ -414,6 +414,16 @@
 #define HELI_STALL_M_K 0.3
 
 /**
+ * Stall depth beyond which the retreating-blade stall moment grows no more.
+ *
+ * The moment tilts the disc, which unloads the stalled blades: at this depth it is 10 % of T R,
+ * about 6 deg of disc tilt with the EC135 hub moment, the most a stalled rotor gives before the
+ * tilt relieves it. Uncapped, a deep stall rolled the aircraft past 140 deg within 2 s. Valid range
+ * 0.0 .. 1.0. Source: assumed. Status: assumed.
+ */
+#define HELI_STALL_M_DEPTH_MAX 0.35
+
+/**
  * Advance ratio at which the stall moment reaches its full value (none in the hover).
  *
  * Retreating-blade stall is a forward-flight effect: the moment grows with the advance ratio up to

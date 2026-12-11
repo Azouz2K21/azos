@@ -605,7 +605,7 @@ static int cmd_olsweep(int argc, char **argv)
 static void boot_world(const char *start, double fuel)
 {
     world_init(&W, "");
-    (void)sensors_set_level(&W, "off");
+    if (getenv("FDM_NOISE") == NULL) (void)sensors_set_level(&W, "off");
     drivetrain_set_load(&W.dt, fuel, true);
     if (strcmp(start, "hover") == 0) {
         world_reset(&W, HELI_RESET_HOVER);
@@ -618,7 +618,11 @@ static void boot_world(const char *start, double fuel)
         }
     }
     {
-        uint64_t n = (uint64_t)(3.0 * WORLD_STEPS_PER_S);
+        uint64_t n = (uint64_t)(3.0 * WORLD_STEPS_PER_S), wait = (uint64_t)(15.0 * WORLD_STEPS_PER_S);
+        while (W.hold && wait-- > 0u) { /* until every powered lane has engaged */
+            world_step(&W);
+            sim_tick(&W);
+        }
         while (n-- > 0u) {
             world_step(&W);
             sim_tick(&W);

@@ -3189,6 +3189,7 @@ static const prm_row_t k_param_rows[] = {
     { "HELI_STALL_DROP", (double)(HELI_STALL_DROP), 0.25, 0.0, 0.6, 2 },
     { "HELI_CD_STALL_K", (double)(HELI_CD_STALL_K), 5.0, 0.0, 50.0, 2 },
     { "HELI_STALL_M_K", (double)(HELI_STALL_M_K), 0.3, 0.0, 1.0, 2 },
+    { "HELI_STALL_M_DEPTH_MAX", (double)(HELI_STALL_M_DEPTH_MAX), 0.35, 0.0, 1.0, 2 },
     { "HELI_STALL_MU_REF", (double)(HELI_STALL_MU_REF), 0.2, 0.01, 0.5, 2 },
     { "HELI_STALL_DEPTH_MAX", (double)(HELI_STALL_DEPTH_MAX), 2.0, 1.0, 10.0, 2 },
     { "HELI_STALL_OVER_MAX", (double)(HELI_STALL_OVER_MAX), 0.1, 0.01, 0.5, 2 },
@@ -4751,6 +4752,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4659u
+#define PRM_ROWS 4660u
 
 #endif /* PARAMS_TABLE_H */

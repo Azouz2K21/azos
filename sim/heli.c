@@ -670,7 +670,7 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         a->M[AX_Z] += m[AX_Z];
         /* Retreating-blade stall: pitch up and roll to the retreating (left) side, growing with mu. */
         if (a->stall > 0.0) {
-            double ms = HELI_STALL_M_K * clampd(a->stall, 0.0, 1.0) *
+            double ms = HELI_STALL_M_K * clampd(a->stall, 0.0, HELI_STALL_M_DEPTH_MAX) *
                         clampd(sqrt(mu2) / HELI_STALL_MU_REF, 0.0, 1.0) * fabs(T) * HELI_R_MR;
             a->M[AX_Y] += ms;
             a->M[AX_X] -= ms;
