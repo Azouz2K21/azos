@@ -98,7 +98,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the <!--n:cases-->690<!--/n--> test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->696<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [design/lane-monitor.md](design/lane-monitor.md).

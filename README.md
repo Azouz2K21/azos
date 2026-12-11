@@ -167,11 +167,11 @@ code.
 | Interface control documents: avionics buses, engine bus, ground-station protocol, image-generator link | [docs/icd/](docs/icd/) |
 
 On <!--n:date-->2026-12-11<!--/n-->: <!--n:hlr-->424<!--/n--> high-level and
-<!--n:llr-->1695<!--/n--> low-level requirements, every one traced; <!--n:cases-->690<!--/n-->
-test cases (<!--n:cases_unit-->469<!--/n--> unit cases and <!--n:cases_scn-->221<!--/n-->
+<!--n:llr-->1696<!--/n--> low-level requirements, every one traced; <!--n:cases-->696<!--/n-->
+test cases (<!--n:cases_unit-->470<!--/n--> unit cases and <!--n:cases_scn-->226<!--/n-->
 closed-loop scenarios that fly the lanes against the helicopter model),
-<!--n:tagged-->524<!--/n--> of them tagged with the requirements they verify;
-<!--n:llr_tested-->1451<!--/n--> of the low-level requirements are named by a test. These counts
+<!--n:tagged-->530<!--/n--> of them tagged with the requirements they verify;
+<!--n:llr_tested-->1453<!--/n--> of the low-level requirements are named by a test. These counts
 are rewritten from the sources by `make counts`, and CI fails when one is out of date.
 
 - **Every pull request, and every push to `main` or `develop`,** builds on Windows (MinGW
@@ -194,9 +194,9 @@ How to build and run each of these: [docs/building.md](docs/building.md).
 
 | Part | Built with | Lines |
 |---|---|---|
-| Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 584<!--/n--> |
+| Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 585<!--/n--> |
 | Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->57 635<!--/n--> |
-| Tests (`tests/`) | C99 | <!--n:loc_tests sp-->52 453<!--/n--> |
+| Tests (`tests/`) | C99 | <!--n:loc_tests sp-->52 791<!--/n--> |
 | Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 446<!--/n--> |
 | Image generator | C++ for Unreal Engine 5.8, Cesium for Unreal | <!--n:loc_ig sp-->13 619<!--/n--> |
 | Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->16 445<!--/n--> |
