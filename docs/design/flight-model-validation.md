@@ -79,7 +79,7 @@ Each value is in `params/sim_heli.ini` with its source (see [parameters.md](para
 | 100 % torque | 432 kW (engine continuous rating) | 410.7 kW | DT; 2 x 78 % = 640 kW and 128 % = 526 kW are then the gearbox limits of TD |
 | Engine power above 100 % N1 | x^1.8 continued | linear, slope 1.22, through the OEI ratings | E.029 |
 | TOT near the ratings | below 897 °C at 100 % N1 | a term that puts 897, 994 and 1024 °C at the take-off, 2 min and 30 s OEI powers | TCDS, E.029 |
-| Blade stall | none (C_T clamped at 0.02) | McHugh boundary 0.156 - 0.14 μ, soft above 85 %, deep-stall drop, drag and pitch-up | H15 |
+| Blade stall | none (C_T clamped at 0.02) | McHugh boundary 0.153 - 0.11 μ, soft above 85 %, deep-stall drop, drag; pitch-up and roll past the boundary | H15 |
 | Vortex ring state | Johnson's axial fit blended by speed | Johnson 2005 model (tables 3 and 4), with its boundaries in descent rate and speed | J05 |
 | Ground effect | Cheeseman-Bennett image (R/4z)² | Hayden's flight-test fit | HAY76 |
 | Flapping | on-axis damping only | plus the gyroscopic cross-coupling (p in pitch, q in roll) | PAD |
@@ -104,8 +104,8 @@ aircraft.
 | HOGE-1 | Hover ceiling OGE, 2910 kg, ISA, take-off power | 6600 | 6647 | +-1000 | ft | TD | pass |
 | HOGE-2 | Hover ceiling OGE, 2910 kg, ISA+20, take-off power | 4750 | 4375 | +-1000 | ft | TD | pass |
 | HOGE-3 | Hover ceiling OGE, 2720 kg, ISA, take-off power | 11050 | 13307 | +-1000 | ft | TD | info: engine power at altitude about 12 % high |
-| HIGE-1 | Hover ceiling IGE, 2910 kg, ISA+20, take-off power | 7850 | 12883 | +-1000 | ft | TD | info: engine power at altitude about 12 % high |
-| HIGE-2 | Hover ceiling IGE, 2720 kg, ISA, take-off power | 14200 | 16893 | +-1000 | ft | TD | info: engine power at altitude about 12 % high |
+| HIGE-1 | Hover ceiling IGE, 2910 kg, ISA+20, take-off power | 7850 | 12813 | +-1000 | ft | TD | info: engine power at altitude about 12 % high |
+| HIGE-2 | Hover ceiling IGE, 2720 kg, ISA, take-off power | 14200 | 16840 | +-1000 | ft | TD | info: engine power at altitude about 12 % high |
 | OEI-1 | Largest OEI hover mass OGE, sea level ISA, 30 s power | 2665 | 2620 | +-75.0 | kg | TD | pass |
 | OEI-2 | Largest OEI hover mass IGE, sea level ISA, 2 min power | 2870 | 2925 | +-75.0 | kg | TD | pass |
 | LVL-1 | Power at VH 137 kt, 2910 kg, sea level ISA (max. continuous) | 567 | 570 | +-28.3 | kW | TD | pass |
@@ -114,9 +114,9 @@ aircraft.
 | CLB-2 | Rate of climb at Vy, OEI max. continuous, 2910 kg, sea level | 215 | 217 | +-200 | ft/min | TD | pass |
 | AUT-1 | Rate of descent in autorotation at 75 kt, 2828 kg | 2000 | 2332 | +-400 | ft/min | AAIB | pass |
 | AUT-2 | Speed of least descent rate in autorotation, 2828 kg | 60.0 | 60.3 | +-8 | kt | AAIB | pass |
-| NR-1 | NR 2.5 s after a double engine failure at 40 kt, collective held (upper bound) | 60.0 to 70.0 | 71.0 | +-5 | % | AAIB | pass |
-| NR-2 | NR 2.5 s after a double engine failure at 40 kt, full collective (lower bound) | 60.0 to 70.0 | 56.8 | +-15.0 | % | AAIB | pass |
-| NR-3 | NR 4.5 s after a double engine failure at 40 kt, collective held | 50.0 | 64.5 | +-15.0 | % | AAIB | pass |
+| NR-1 | NR 2.5 s after a double engine failure at 40 kt, collective held (upper bound) | 60.0 to 70.0 | 70.9 | +-5 | % | AAIB | pass |
+| NR-2 | NR 2.5 s after a double engine failure at 40 kt, full collective (lower bound) | 60.0 to 70.0 | 59.0 | +-15.0 | % | AAIB | pass |
+| NR-3 | NR 4.5 s after a double engine failure at 40 kt, collective held | 50.0 | 63.0 | +-15.0 | % | AAIB | pass |
 | NR-4 | Yaw rate 1 s after a double engine failure (RFM cue: nose left) | -90.0 to -2 | -8.58 | +-0 | deg/s | AAIB | pass |
 | VRS-1 | Descent ratio Vz / vh where thrust at fixed collective starts to fall | -0.62 to -0.23 | -0.5 | +-0.05 | - | J05 | pass |
 | HQ-1 | Bare-airframe roll bandwidth at 75 kt | 3.7 | 3.5 | +-1.2 | rad/s | KAMPA | pass |

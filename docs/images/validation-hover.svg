@@ -34,7 +34,7 @@
 <polyline clip-path="url(#c)" points="64.0,66.7 122.0,85.3 180.0,103.5 238.0,121.1 296.0,138.3 354.0,179.6 412.0,240.7 470.0,305.0" fill="none" stroke="#1f6fb2" stroke-width="2"/>
 <line x1="480" y1="44" x2="500" y2="44" stroke="#1f6fb2" stroke-width="2"/>
 <text x="506" y="48">model OGE</text>
-<polyline clip-path="url(#c)" points="64.0,12.7 122.0,30.7 180.0,48.2 238.0,65.2 296.0,81.8 354.0,98.0 412.0,113.8 470.0,129.3" fill="none" stroke="#2b8a3e" stroke-width="2"/>
+<polyline clip-path="url(#c)" points="64.0,13.3 122.0,31.4 180.0,48.9 238.0,66.0 296.0,82.6 354.0,98.9 412.0,114.8 470.0,130.3" fill="none" stroke="#2b8a3e" stroke-width="2"/>
 <line x1="480" y1="62" x2="500" y2="62" stroke="#2b8a3e" stroke-width="2"/>
 <text x="506" y="66">model IGE</text>
 <circle cx="417.8" cy="247.7" r="4.5" fill="#d9480f"/>

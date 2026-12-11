@@ -2182,11 +2182,13 @@ $$\lambda = \frac{v_i + V_c}{\Omega R}, \qquad C_T = \frac{\sigma a}{2}\left[\th
 with solidity σ = 0.0724, lift slope a = 5.6 /rad.
 
 **Blade stall.** The blade loading $C_T/\sigma$ cannot exceed McHugh's boundary,
-$(C_T/\sigma)_{max} = 0.156 - 0.14\,\mu$ (at least 0.08). Above 85 % of it the loading levels off
-smoothly, and beyond the boundary it drops by up to 25 % (deep stall). The stall depth
-$s = (C_T/\sigma - 0.85\,(C_T/\sigma)_{max})/(C_T/\sigma)_{max}$ (at most 2) adds profile drag and, in
-forward flight, a nose-up and roll-left moment $0.3\,s\,\min(\mu/0.2, 1)\,T R$ (retreating-blade
-stall). With the rotor speed low, the same collective gives a higher blade loading: the rotor stalls,
+$(C_T/\sigma)_{max} = 0.153 - 0.11\,\mu$ (at least 0.08; McHugh's line from μ 0.1 to 0.4 within
+0.004). Above 85 % of it the loading levels off smoothly, and beyond the boundary it drops by up to
+25 % (deep stall). The stall depth $s = (C_T/\sigma - 0.85\,(C_T/\sigma)_{max})/(C_T/\sigma)_{max}$
+(at most 2) adds profile drag; past the boundary itself ($s > 0.15$) it adds, in forward flight, a
+nose-up and roll-left moment $0.15\,\min(s - 0.15, 0.5)\,\min(\mu/0.2, 1)\,T R$ (retreating-blade
+stall), and the flapping follows the lift the blades still carry. A 35 deg turn at 97 kt stays at
+the onset. With the rotor speed low, the same collective gives a higher blade loading: the rotor stalls,
 its drag rises and the speed falls faster. This is what makes a double engine failure with the
 collective held unrecoverable.
 
