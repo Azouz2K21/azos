@@ -97,8 +97,12 @@ typedef struct {
     double vel_ned[AX_N];        /**< Velocity NED. */
     double thrust, tr_thrust;    /**< Rotor thrusts, N. */
     double power_req;            /**< Rotor shaft power, W. */
+    double power_tr;             /**< Tail rotor share of power_req, W. */
     double coll_deg, lon_deg, lat_deg, tr_deg; /**< Blade pitch, deg. */
     double coning;               /**< Main rotor coning angle, rad. */
+    double cts;                  /**< Main rotor blade loading C_T / sigma delivered. */
+    double stall;                /**< Main rotor stall depth (loading beyond the onset over the boundary; 0 unstalled). */
+    double tr_sat;               /**< Tail rotor thrust asked over its stall limit. */
     double ground_force;         /**< Skid normal force, N. */
     bool wow;                    /**< Skids loaded. */
     bool crashed;                /**< Crash detected (model frozen). */
@@ -127,6 +131,10 @@ void heli_reset(heli_t *h, heli_reset_t mode);
  */
 bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env);
 void heli_step(heli_t *h, const heli_in_t *in, double dt);
+/** Induced velocity over vh at climb ratio Vz / vh and edgewise ratio Vx / vh in descent at low speed (vortex ring state). */
+double heli_vrs_inflow(double z, double x);
+/** Trim again from the present controls and attitude at an airspeed along the heading and a climb rate. */
+bool heli_retrim(heli_t *h, const heli_in_t *in, double speed, double vs);
 /** Mark a crash from outside the model (an obstacle hit, sim/obstacles.c) and freeze it; the
     first reason is kept. */
 void heli_crash(heli_t *h, const char *why);
@@ -134,8 +142,14 @@ void heli_update_outputs(heli_t *h, const heli_in_t *in);
 double heli_nr(const heli_t *h);
 double heli_height(const heli_t *h);
 void heli_decode_swash(const double act[HELI_ACTS], double *coll, double *lon, double *lat);
+/** Servo positions of collective (0..1), cyclic and pedal (-1..1): inverse of heli_decode_swash. */
+void heli_encode_swash(double coll, double lon, double lat, double ped, double act[HELI_ACTS]);
+/** Quasi-steady body force and moment of state h (rotor at steady state, engines governed), for linearisation. */
+void heli_qs_forces(const heli_t *h, const heli_in_t *in, double F[AX_N], double M[AX_N], double *power);
 double heli_trim_wf(double n1, const heli_in_t *in);
 /** Shaft power of one engine at a gas-generator speed (%) in the ambient air of in, W. */
 double heli_engine_power(double n1, const heli_in_t *in);
+/** Steady turbine outlet temperature of one engine at a gas-generator speed (%), deg C. */
+double heli_engine_tot(double n1, const heli_in_t *in);
 
 #endif /* HELI_H */

@@ -46,12 +46,12 @@
 #define CUE_TQF_PER_N1 0.05f
 
 /**
- * Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_MCP / 100), W (432 kW / 100
- * %).
+ * Shaft power of one engine per % torque at 100 % rotor speed (HELI_P_TQ100 / 100), W (410.7 kW /
+ * 100 %).
  *
  * Source: definition. Status: imported.
  */
-#define CUE_W_PER_TQ 4320.0f
+#define CUE_W_PER_TQ 4107.0f
 
 /**
  * Nominal gross weight, N (2700 kg x 9.80665 m/s^2), N.

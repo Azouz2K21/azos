@@ -553,12 +553,12 @@
 #define DT_TGB_CHIP_FAIL_S 1200.0
 
 /**
- * Engine maximum continuous power used to scale torque (HELI_P_MCP), W.
+ * Shaft power of one engine at 100 % torque, the torque scale (HELI_P_TQ100), W.
  *
- * the engine model of sim/heli.c scales its torque with the same power. Valid range HELI_P_MCP ..
- * HELI_P_MCP W. Source: analysis: equal to HELI_P_MCP by construction. Status: imported.
+ * the engine model of sim/heli.c scales its torque with the same power. Valid range HELI_P_TQ100 ..
+ * HELI_P_TQ100 W. Source: analysis: equal to HELI_P_TQ100 by construction. Status: imported.
  */
-#define DT_P_MCP_W HELI_P_MCP
+#define DT_P_MCP_W HELI_P_TQ100
 
 /* ---- Vibration (HUMS-style, cabin vertical and tail shaft, in/s) ----------------------------- */
 

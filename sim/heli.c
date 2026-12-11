@@ -48,6 +48,10 @@ typedef struct {
     double tr_deg;             /**< Tail rotor pitch. */
     double Fr[AX_N];           /**< Rotor force. */
     double Q_eng;              /**< Engine torque on the rotor shaft. */
+    double cts_be;             /**< Blade loading C_T / sigma that blade-element theory asks for. */
+    double cts;                /**< Blade loading C_T / sigma delivered (after stall). */
+    double stall;              /**< Stall depth: loading asked beyond the onset, over the stall limit (0 unstalled). */
+    double tr_sat;             /**< Tail rotor thrust asked over its stall limit (above 1: saturated). */
     double anchor[HELI_SKID_POINTS][AX_N]; /**< On terrain: skid friction anchors for the next step. */
     bool stuck[HELI_SKID_POINTS]; /**< On terrain: skid in contact (anchor valid). */
 } aero_t;
@@ -55,6 +59,16 @@ typedef struct {
 static double clampd(double v, double lo, double hi)
 {
     return (v < lo) ? lo : ((v > hi) ? hi : v);
+}
+
+/** Soft limit: x up to the onset, then a tanh approach to the maximum (C1 at the onset). */
+static double soft_limit(double x, double onset, double max)
+{
+    double span = max - onset;
+    if (x <= onset || span <= 0.0) {
+        return (x < max || span > 0.0) ? x : max;
+    }
+    return onset + span * tanh((x - onset) / span);
 }
 
 /** Aircraft mass of the inputs (fuel burned), kg. */
@@ -221,7 +235,7 @@ void heli_decode_swash(const double act[HELI_ACTS], double *coll, double *lon, d
     *lat = clampd((act[HELI_ACT_LEFT] - act[HELI_ACT_RIGHT]) / HELI_SWASH_DIFF, -1.0, 1.0);
 }
 
-static void encode_swash(double coll, double lon, double lat, double ped, double act[HELI_ACTS])
+void heli_encode_swash(double coll, double lon, double lat, double ped, double act[HELI_ACTS])
 {
     double z0 = HELI_SWASH_COLL * (2.0 * coll - 1.0); /* rules: allow MAGIC -- 0 .. 1 to -1 .. 1 */
     act[HELI_ACT_FWD] = clampd(z0 - HELI_SWASH_CYC * lon, -1.0, 1.0);
@@ -244,7 +258,8 @@ double heli_height(const heli_t *h)
 static double eng_power(double n1)
 {
     double x = clampd((n1 - HELI_N1_IDLE) / HELI_N1_P_SPAN, 0.0, HELI_ENG_X_MAX);
-    return HELI_P_ENG_REF * pow(x, HELI_ENG_P_EXP);
+    /* above the take-off point the power grows linearly, at the slope of the OEI ratings */
+    return HELI_P_ENG_REF * ((x <= 1.0) ? pow(x, HELI_ENG_P_EXP) : 1.0 + HELI_ENG_P_HI_SLOPE * (x - 1.0));
 }
 
 /** Steady-state N1 for a fuel demand. */
@@ -257,8 +272,18 @@ static double n1_ss_from_wf(double wf)
 /** Inverse of eng_power. */
 static double n1_for_power(double p)
 {
-    double x = pow(clampd(p / HELI_P_ENG_REF, 0.0, HELI_ENG_P_RATIO_MAX), 1.0 / HELI_ENG_P_EXP);
+    double r = clampd(p / HELI_P_ENG_REF, 0.0, HELI_ENG_P_RATIO_MAX);
+    double x = (r <= 1.0) ? pow(r, 1.0 / HELI_ENG_P_EXP) : 1.0 + (r - 1.0) / HELI_ENG_P_HI_SLOPE;
     return HELI_N1_IDLE + HELI_N1_P_SPAN * x;
+}
+
+/** Steady corrected TOT from corrected fuel flow and N1, with the steep rise near the ratings, deg C. */
+static double tot_corrected(double wfc, double n1c)
+{
+    double n1c_lim = (n1c > HELI_TOT_N1C_MIN) ? n1c : HELI_TOT_N1C_MIN;
+    double n1f = HELI_N1_WF0 + HELI_N1_PER_WF * wfc; /* the N1 the fuel flow would settle at */
+    double hi = fmax(n1f - HELI_TOT_HI_N1, 0.0);
+    return HELI_TOT_BASE + HELI_TOT_GAIN * wfc * sqrt(PHYS_PERCENT / n1c_lim) + HELI_TOT_HI_K * hi * hi;
 }
 
 /** Atmosphere ratios to ISA sea level; zero (not set) means ISA sea level. */
@@ -304,6 +329,7 @@ double heli_engine_power(double n1, const heli_in_t *in)
     return eng_power_amb(n1, in);
 }
 
+
 /** Inverse of eng_power_amb. */
 static double n1_for_power_amb(double p, const heli_in_t *in)
 {
@@ -317,6 +343,12 @@ static double temp_amb(double t_isa, const heli_in_t *in)
     return (t_isa + PHYS_C_TO_K) * atm_theta(in) - PHYS_C_TO_K;
 }
 
+double heli_engine_tot(double n1, const heli_in_t *in)
+{
+    double n1c = n1 / sqrt(atm_theta(in));
+    return temp_amb(tot_corrected(clampd((n1c - HELI_N1_WF0) / HELI_N1_PER_WF, 0.0, 1.0), n1c), in);
+}
+
 /** Mean wind plus the extra wind (no turbulence), NED. */
 static void mean_wind(const heli_in_t *in, double w[AX_N])
 {
@@ -326,20 +358,165 @@ static void mean_wind(const heli_in_t *in, double w[AX_N])
     w[AX_Z] = in->wind_extra[AX_Z];
 }
 
-/** Axial induced velocity from the empirical vortex-ring fit and windmill branch. */
-static double axial_fit(double x)
+/** Coefficients of a cubic, c0 + c1 z + c2 z^2 + c3 z^3. */
+enum { CUB_0 = 0, CUB_1, CUB_2, CUB_3, CUB_N };
+
+/** Solve n <= CUB_N linear equations A x = b (Gaussian elimination, partial pivoting). */
+static void solve_small(int n, double A[CUB_N][CUB_N], double b[CUB_N], double x[CUB_N])
 {
-    double r;
-    if (x >= HELI_VR_X_MIN) {
-        /* Johnson's fit, divided by its hover value so that it joins momentum theory at x = 0
-           (the induced-power factor is applied separately). */
-        r = (HELI_KAPPA - HELI_VR_K1 * x - HELI_VR_K2 * x * x - HELI_VR_K3 * x * x * x -
-             HELI_VR_K4 * x * x * x * x) / HELI_KAPPA;
-    } else {
-        /* Momentum theory, windmill brake state: vi / vh = -x / 2 - sqrt(x^2 / 4 - 1). */
-        r = -x / 2.0 - sqrt(x * x / 4.0 - 1.0); /* rules: allow MAGIC -- formula above */
+    int i, j, k;
+    for (i = 0; i < n; i++) {
+        int piv = i;
+        for (j = i + 1; j < n; j++) {
+            if (fabs(A[j][i]) > fabs(A[piv][i])) {
+                piv = j;
+            }
+        }
+        for (k = 0; k < n; k++) {
+            double t = A[i][k];
+            A[i][k] = A[piv][k];
+            A[piv][k] = t;
+        }
+        {
+            double t = b[i];
+            b[i] = b[piv];
+            b[piv] = t;
+        }
+        if (fabs(A[i][i]) < HELI_TRIM_PIVOT_MIN) {
+            A[i][i] = HELI_TRIM_PIVOT_MIN;
+        }
+        for (j = i + 1; j < n; j++) {
+            double f = A[j][i] / A[i][i];
+            for (k = i; k < n; k++) {
+                A[j][k] -= f * A[i][k];
+            }
+            b[j] -= f * b[i];
+        }
     }
-    return r;
+    for (i = n - 1; i >= 0; i--) {
+        double sum = b[i];
+        for (k = i + 1; k < n; k++) {
+            sum -= A[i][k] * x[k];
+        }
+        x[i] = sum / A[i][i];
+    }
+}
+
+/** Momentum-theory induced velocity v (scaled with vh) at climb ratio z, edgewise ratio x, from start v0; slope dv/dz. */
+static double mom_root(double z, double x, double v0, double *dvdz)
+{
+    double v = v0, s, S;
+    int k;
+    for (k = 0; k < HELI_VRS_ITER; k++) {
+        double g, gv;
+        s = z + v;
+        S = fmax(sqrt(x * x + s * s), HELI_VRS_EPS);
+        g = v * S - 1.0;
+        gv = S + v * s / S;
+        if (fabs(gv) < HELI_VRS_EPS) {
+            break;
+        }
+        v = fmax(v - g / gv, 0.0);
+    }
+    s = z + v;
+    S = fmax(sqrt(x * x + s * s), HELI_VRS_EPS);
+    *dvdz = -(v * s / S) / fmax(S + v * s / S, HELI_VRS_EPS);
+    return v;
+}
+
+/** Cubic p(z) = c0 + c1 z + c2 z^2 + c3 z^3 and its slope. */
+static double cubic(const double c[CUB_N], double z, double *slope)
+{
+    *slope = c[CUB_1] + 2.0 * c[CUB_2] * z + 3.0 * c[CUB_3] * z * z; /* rules: allow MAGIC -- derivative of a cubic */
+    return c[CUB_0] + z * (c[CUB_1] + z * (c[CUB_2] + z * c[CUB_3]));
+}
+
+/** Cubic through value and slope at z1, and value and slope at z2 (or value only and no constant term when d2 is NULL). */
+static void cubic_fit(double z1, double p1, double d1, double z2, double p2, const double *d2, double c[CUB_N])
+{
+    double A[CUB_N][CUB_N] = { { 0 } }, b[CUB_N] = { p1, d1, p2, 0.0 }, x[CUB_N] = { 0.0, 0.0, 0.0, 0.0 };
+    if (d2 != NULL) {
+        double r[CUB_N][CUB_N] = { { 1.0, z1, z1 * z1, z1 * z1 * z1 },
+                                   { 0.0, 1.0, 2.0 * z1, 3.0 * z1 * z1 }, /* rules: allow MAGIC -- slope of a cubic */
+                                   { 1.0, z2, z2 * z2, z2 * z2 * z2 },
+                                   { 0.0, 1.0, 2.0 * z2, 3.0 * z2 * z2 } }; /* rules: allow MAGIC -- slope of a cubic */
+        memcpy(A, r, sizeof(A));
+        b[CUB_3] = *d2;
+        solve_small(CUB_N, A, b, x);
+        memcpy(c, x, sizeof(x));
+    } else {
+        double r[CUB_N][CUB_N] = { { z1, z1 * z1, z1 * z1 * z1, 0.0 },
+                                   { 1.0, 2.0 * z1, 3.0 * z1 * z1, 0.0 }, /* rules: allow MAGIC -- slope of a cubic */
+                                   { z2, z2 * z2, z2 * z2 * z2, 0.0 },
+                                   { 0.0, 0.0, 0.0, 0.0 } };
+        memcpy(A, r, sizeof(A));
+        solve_small(CUB_3, A, b, x); /* no constant term: three unknowns */
+        c[CUB_0] = 0.0;
+        c[CUB_1] = x[CUB_0];
+        c[CUB_2] = x[CUB_1];
+        c[CUB_3] = x[CUB_2];
+    }
+}
+
+/** Baseline inflow (scaled): momentum theory, its vertical-descent gap bridged by a cubic (Johnson 2005 table 3 step 2). */
+static double vrs_baseline(double z, double x, double *dvdz)
+{
+    double xr = x / HELI_VRS_XC, za, zb;
+    if (z >= 0.0 || xr >= 1.0) {
+        return mom_root(z, x, fmax(-z, 0.0) + HELI_VRS_V0_HELI, dvdz);
+    }
+    za = HELI_VRS_ZA + HELI_VRS_Z_SHIFT * xr * xr;
+    zb = HELI_VRS_ZB + HELI_VRS_Z_SHIFT * xr * xr;
+    if (xr > 0.5) { /* rules: allow MAGIC -- Johnson 2005 table 3 */
+        zb += HELI_VRS_ZB_BLEND * (za - zb) * pow(2.0 * xr - 1.0, 3.0); /* rules: allow MAGIC -- table 3 */
+    }
+    if (z > za) {
+        return mom_root(z, x, -z + HELI_VRS_V0_HELI, dvdz);
+    }
+    if (z < zb) {
+        return mom_root(z, x, 0.0, dvdz);
+    }
+    {
+        double da, db, va = mom_root(za, x, -za + HELI_VRS_V0_HELI, &da), vb = mom_root(zb, x, 0.0, &db), c[CUB_N];
+        cubic_fit(za, va, da, zb, vb, NULL, c);
+        return cubic(c, z, dvdz);
+    }
+}
+
+/** Induced velocity in vortex ring state, scaled with vh: Johnson, NASA/TP-2005-213477, tables 3 and 4. */
+static double vrs_inflow(double z, double x)
+{
+    double dvb, v = vrs_baseline(z, x, &dvb);
+    if (z < 0.0 && x < HELI_VRS_XM) {
+        double xm = x / HELI_VRS_XM;
+        double wn = pow(1.0 - xm * xm, HELI_VRS_EXP_N), wx = pow(1.0 - xm * xm, HELI_VRS_EXP_X);
+        double zmid = 0.5 * (HELI_VRS_ZN + HELI_VRS_ZX); /* rules: allow MAGIC -- midpoint */
+        double zhalf = 0.5 * (HELI_VRS_ZN - HELI_VRS_ZX); /* rules: allow MAGIC -- half span */
+        double zd = HELI_VRS_ZD, zn = zmid + zhalf * wn, zx = zmid - zhalf * wx;
+        double ze = HELI_VRS_ZE + (zx - HELI_VRS_ZX);
+        double fade = sqrt(1.0 - pow(xm, HELI_VRS_EXP_M));
+        if (z > ze && z < zd) {
+            double dn, dx, c[CUB_N], slope, inc;
+            double vn = vrs_baseline(zn, x, &dn), vx = vrs_baseline(zx, x, &dx);
+            double pn = (HELI_VRS_NN - (zn + vn)) * fade, px = (HELI_VRS_NX - (zx + vx)) * fade;
+            double sn = -(1.0 + dn), sx = -(1.0 + dx);
+            if (z >= zn) {
+                cubic_fit(zd, 0.0, 0.0, zn, pn, &sn, c);
+            } else if (z >= zx) {
+                cubic_fit(zn, pn, sn, zx, px, &sx, c);
+            } else {
+                cubic_fit(zx, px, sx, ze, 0.0, NULL, c);
+            }
+            inc = cubic(c, z, &slope);
+            v += HELI_VRS_F * inc;
+        }
+    }
+    return fmax(v, 0.0);
+}
+
+double heli_vrs_inflow(double z, double x)
+{
+    return vrs_inflow(z, x);
 }
 
 /** Forces, moments and powers for the present state. */
@@ -382,7 +559,20 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     /* Blade-element thrust: C_T = sigma a / 2 (theta0 (1/3 + mu^2 / 2) - lambda / 2). */
     CT = 0.5 * HELI_SIGMA * HELI_A_LIFT * /* rules: allow MAGIC -- formula above */
          (theta0 * (1.0 / 3.0 + 0.5 * mu2) - 0.5 * lam); /* rules: allow MAGIC -- formula above */
-    CT = clampd(CT, HELI_CT_MIN, HELI_CT_MAX);
+    /* Blade stall: C_T / sigma levels off at the stall boundary (falling with mu) and drops in deep stall. */
+    {
+        double tl_max = fmax(HELI_CTS_MAX0 - HELI_CTS_MAX_MU * sqrt(mu2), HELI_CTS_MAX_MIN);
+        double tl_on = HELI_CTS_ONSET * tl_max;
+        double tl = CT / HELI_SIGMA;
+        a->cts_be = tl;
+        if (tl > tl_on) {
+            double deep = clampd((tl - tl_max) / tl_max, 0.0, 1.0);
+            a->stall = fmin((tl - tl_on) / tl_max, HELI_STALL_DEPTH_MAX);
+            tl = soft_limit(tl, tl_on, tl_max) * (1.0 - HELI_STALL_DROP * deep);
+        }
+        a->cts = tl;
+        CT = clampd(tl * HELI_SIGMA, HELI_CT_MIN, HELI_CT_MAX);
+    }
     T = CT * rho * HELI_A_MR * VT * VT;
     a->T = T;
 
@@ -414,16 +604,16 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
                 }
                 v = clampd(v - HELI_INFLOW_RELAX * f / df, 0.0, HELI_INFLOW_MAX_K * vh0 + 1.0);
             }
-            if (Vc < 0.0) {
-                double x = Vc / vh0;
-                double w = clampd(1.0 - Vhor / vh0, 0.0, 1.0);
-                v = w * vh0 * axial_fit(x) + (1.0 - w) * v;
+            if (Vc < 0.0 && Vhor < HELI_VRS_XM * vh0) {
+                v = vh0 * vrs_inflow(Vc / vh0, Vhor / vh0); /* descent at low speed: vortex ring state */
             }
             if (hub_h < HELI_IGE_H_MAX_R * HELI_R_MR) {
-                double zr = HELI_R_MR /
-                            (HELI_IGE_CB_K * ((hub_h > HELI_IGE_H_MIN) ? hub_h : HELI_IGE_H_MIN));
+                /* Hayden: induced power IGE / OGE = 1 / (A + B (2R / z)^2), faded out with speed */
+                double zh = (hub_h > HELI_IGE_H_MIN) ? hub_h : HELI_IGE_H_MIN;
+                double dz = 2.0 * HELI_R_MR / zh; /* rules: allow MAGIC -- rotor diameter 2R */
+                double red = fmax(1.0 - 1.0 / (HELI_IGE_HAYDEN_A + HELI_IGE_HAYDEN_B * dz * dz), 0.0);
                 double ratio = Vhor / ((v > 1.0) ? v : 1.0);
-                double k_ige = zr * zr / (1.0 + ratio * ratio);
+                double k_ige = red / (1.0 + ratio * ratio);
                 v *= 1.0 - clampd(k_ige, 0.0, HELI_IGE_K_MAX);
             }
             if (T < 0.0) {
@@ -437,10 +627,11 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
     {
         /* Blow-back: (8/3 theta0 - 2 lambda) / (1 - mu^2 / 2). */
         double blow = (8.0 / 3.0 * theta0 - 2.0 * lam) / (1.0 - 0.5 * mu2); /* rules: allow MAGIC -- formula above */
-        a->beta_f_ss = clampd(B1 - mux * blow + (HELI_FLAP_K / HELI_LOCK) * h->q / om, -HELI_BETA_MAX,
-                              HELI_BETA_MAX);
-        a->beta_r_ss = clampd(A1 - muy * blow - (HELI_FLAP_K / HELI_LOCK) * h->p / om, -HELI_BETA_MAX,
-                              HELI_BETA_MAX);
+        /* body rates: on-axis lag 16 / Lock, gyroscopic cross term for the anticlockwise rotor */
+        a->beta_f_ss = clampd(B1 - mux * blow + ((HELI_FLAP_K / HELI_LOCK) * h->q + HELI_FLAP_CROSS * h->p) / om,
+                              -HELI_BETA_MAX, HELI_BETA_MAX);
+        a->beta_r_ss = clampd(A1 - muy * blow + (-(HELI_FLAP_K / HELI_LOCK) * h->p + HELI_FLAP_CROSS * h->q) / om,
+                              -HELI_BETA_MAX, HELI_BETA_MAX);
     }
 
     /* Coning (output only): each blade's flap equilibrium of lift, centrifugal and hub-spring
@@ -477,13 +668,23 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         a->M[AX_X] += m[AX_X] + kh * h->beta_r;
         a->M[AX_Y] += m[AX_Y] - kh * h->beta_f;
         a->M[AX_Z] += m[AX_Z];
+        /* Retreating-blade stall: pitch up and roll to the retreating (left) side, growing with mu. */
+        if (a->stall > 0.0) {
+            double ms = HELI_STALL_M_K * clampd(a->stall, 0.0, 1.0) *
+                        clampd(sqrt(mu2) / HELI_STALL_MU_REF, 0.0, 1.0) * fabs(T) * HELI_R_MR;
+            a->M[AX_Y] += ms;
+            a->M[AX_X] -= ms;
+        }
     }
 
     /* Rotor power */
     {
         double p_ind = (T > 0.0 && h->vi > 0.0) ? HELI_KAPPA * T * h->vi : T * h->vi;
-        /* Profile power: sigma Cd0 / 8 rho A (Omega R)^3 (1 + K mu^2). */
-        double p0 = HELI_SIGMA * HELI_CD0 / 8.0 * rho * HELI_A_MR * /* rules: allow MAGIC -- formula above */
+        /* Profile power sigma delta / 8 rho A (Omega R)^3 (1 + K mu^2), delta = d0 + d2 C_T^2 + stall drag. */
+        double stall_over = fmin(a->stall * fmax(HELI_CTS_MAX0 - HELI_CTS_MAX_MU * sqrt(mu2), HELI_CTS_MAX_MIN),
+                                 HELI_STALL_OVER_MAX);
+        double delta = HELI_CD0 + HELI_CD2 * CT * CT + HELI_CD_STALL_K * stall_over * stall_over;
+        double p0 = HELI_SIGMA * delta / 8.0 * rho * HELI_A_MR * /* rules: allow MAGIC -- formula above */
                     VT * VT * VT * (1.0 + HELI_PROFILE_K * mu2);
         double fv = a->Fr[AX_X] * vh[AX_X] + a->Fr[AX_Y] * vh[AX_Y] + a->Fr[AX_Z] * vh[AX_Z];
         if (h->omega < 1.0) {
@@ -497,8 +698,15 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         double vty = va[AX_Y] - h->r * HELI_L_TR - h->p * HELI_Z_TR;
         double nrt = nrr * h->tr_spd; /* after a drive failure the fan runs down: thrust with its speed */
         double ttr;
+        double tmax = HELI_TR_T_MAX * nrt * nrt * atm_sigma(in);
         a->tr_deg = HELI_TR_PITCH0 - HELI_TR_PITCH_RANGE * h->act[HELI_ACT_TAIL];
         ttr = (HELI_K_TR * nrt * nrt * a->tr_deg - HELI_KV_TR * vty * nrt) * atm_sigma(in);
+        /* fan blade stall: the thrust levels off at its limit, either way */
+        if (tmax > HELI_TR_T_EPS) {
+            a->tr_sat = fabs(ttr) / tmax;
+            ttr = (ttr < 0.0) ? -soft_limit(-ttr, HELI_TR_T_ONSET * tmax, tmax)
+                              : soft_limit(ttr, HELI_TR_T_ONSET * tmax, tmax);
+        }
         a->Ttr = ttr;
         a->F[AX_Y] += ttr;
         a->M[AX_X] += -HELI_Z_TR * ttr;
@@ -507,7 +715,10 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         a->P_tr = in->tr_drive_fail
                       ? 0.0
                       : fabs(ttr) * sqrt(fabs(ttr) / (2.0 * rho * HELI_A_TR)) * /* rules: allow MAGIC -- see above */
-                            HELI_TR_KAPPA + HELI_TR_P0 * nrr * nrr * nrr;
+                            HELI_TR_KAPPA +
+                        HELI_TR_P0 * nrr * nrr * nrr *
+                            (1.0 + HELI_TR_P_STALL_K * fmax(a->tr_sat - HELI_TR_T_ONSET, 0.0) *
+                                       fmax(a->tr_sat - HELI_TR_T_ONSET, 0.0));
     }
     a->P_acc = HELI_P_ACC * clampd(nrr, 0.0, HELI_NR_ACC_MAX);
 
@@ -525,6 +736,9 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         a->M[AX_Z] += qe - (a->P_tr + a->P_acc) / om;
     }
 
+    /* Side drag of the boom and fin turning in yaw, -K r|r|: a spin settles at a finite rate. */
+    a->M[AX_Z] += -HELI_YAW_DRAG_K * atm_sigma(in) * h->r * fabs(h->r);
+
     /* Fuselage drag, -rho / 2 S v |v| on each axis */
     a->F[AX_X] += -0.5 * rho * HELI_FX_AREA * va[AX_X] * fabs(va[AX_X]); /* rules: allow MAGIC -- drag */
     a->F[AX_Y] += -0.5 * rho * HELI_FY_AREA * va[AX_Y] * fabs(va[AX_Y]); /* rules: allow MAGIC -- drag */
@@ -535,16 +749,23 @@ static void evaluate(const heli_t *h, const heli_in_t *in, aero_t *a, bool groun
         double fade = clampd((va[AX_X] - HELI_SURF_V0) / HELI_SURF_FADE_V, 0.0, 1.0);
         double qd = 0.5 * rho * /* rules: allow MAGIC -- dynamic pressure rho V^2 / 2 */
                     (va[AX_X] * va[AX_X] + va[AX_Y] * va[AX_Y] + va[AX_Z] * va[AX_Z]);
-        double alpha = atan2(va[AX_Z] + h->q * HELI_L_HS, va[AX_X]);
+        double alpha = atan2(va[AX_Z] * (1.0 - HELI_HS_DOWNWASH) + h->q * HELI_L_HS, va[AX_X]);
         double beta = atan2(va[AX_Y] - h->r * HELI_L_VF, va[AX_X]);
         double lhs = qd * HELI_S_HS * HELI_A_SURF *
                      clampd(alpha, -HELI_SURF_ALPHA_MAX, HELI_SURF_ALPHA_MAX) * fade;
         double yvf = qd * HELI_S_VF * HELI_A_SURF *
-                     clampd(beta, -HELI_SURF_ALPHA_MAX, HELI_SURF_ALPHA_MAX) * fade;
+                     clampd(beta - HELI_VF_CAMBER_DEG * PHYS_D2R, -HELI_SURF_ALPHA_MAX, HELI_SURF_ALPHA_MAX) * fade;
         a->F[AX_Z] += -lhs;
         a->M[AX_Y] += -lhs * HELI_L_HS;
         a->F[AX_Y] += -yvf;
         a->M[AX_Z] += yvf * HELI_L_VF;
+        /* fuselage Munk moments, unstable in pitch and yaw: K q sin(2 alpha) / 2 */
+        {
+            double sa = sin(2.0 * atan2(va[AX_Z], va[AX_X])) * 0.5; /* rules: allow MAGIC -- sin(2 alpha) / 2 */
+            double sb = sin(2.0 * atan2(va[AX_Y], va[AX_X])) * 0.5; /* rules: allow MAGIC -- sin(2 beta) / 2 */
+            a->M[AX_Y] += HELI_FUS_K_M * qd * fade * sa;
+            a->M[AX_Z] -= HELI_FUS_K_N * qd * fade * sb;
+        }
     }
 
     /* Gravity */
@@ -625,7 +846,7 @@ static void trim_residual(heli_t *h, const heli_in_t *in, const double x[TR_N],
 {
     aero_t a;
     double c[AX_N][AX_N];
-    encode_swash(x[TR_COLL], x[TR_LON], x[TR_LAT], x[TR_PED], h->act);
+    heli_encode_swash(x[TR_COLL], x[TR_LON], x[TR_LAT], x[TR_PED], h->act);
     h->theta = x[TR_THETA];
     h->phi = x[TR_PHI];
     dcm(h, c);
@@ -704,22 +925,26 @@ static void engines_share_power(heli_t *h, const heli_in_t *in)
         e->lit = true;
         e->power = need / HELI_ENGINES;
         e->n1 = n1_for_power_amb(e->power, in);
-        e->tot = temp_amb(HELI_TOT_BASE + HELI_TOT_GAIN * heli_trim_wf(e->n1, in) / atm_dsq(in) *
-                              sqrt(PHYS_PERCENT * sqrt(atm_theta(in)) / e->n1), in);
+        e->tot = heli_engine_tot(e->n1, in);
         e->oil = HELI_OIL_P100 * e->n1 / PHYS_PERCENT;
-        e->torque = PHYS_PERCENT * e->power / HELI_P_MCP;
+        e->torque = PHYS_PERCENT * e->power / HELI_P_TQ100;
     }
 }
 
 /** Trim the aircraft at the given NED velocity (heading held at h->psi, no rates). Returns
     true when every force and moment residual is small. */
-static bool trim(heli_t *h, const heli_in_t *in, const double vned[AX_N])
+static bool trim(heli_t *h, const heli_in_t *in, const double vned[AX_N], bool from_present)
 {
     double x[TR_N] = { HELI_TRIM_COLL0, 0.0, 0.0, 0.0, 0.0, 0.0 };
     double res[RS_N];
     bool ok = true;
     int it, i, j;
-    if (hypot(vned[AX_X], vned[AX_Y]) > HELI_TRIM_FWD_V) {
+    if (from_present) {
+        heli_decode_swash(h->act, &x[TR_COLL], &x[TR_LON], &x[TR_LAT]);
+        x[TR_PED] = h->act[HELI_ACT_TAIL];
+        x[TR_THETA] = h->theta;
+        x[TR_PHI] = h->phi;
+    } else if (hypot(vned[AX_X], vned[AX_Y]) > HELI_TRIM_FWD_V) {
         x[TR_COLL] = HELI_TRIM_COLL0_FWD;
         x[TR_LON] = HELI_TRIM_LON0_FWD;
         x[TR_THETA] = HELI_TRIM_THETA0_FWD;
@@ -760,6 +985,24 @@ static bool trim(heli_t *h, const heli_in_t *in, const double vned[AX_N])
     return ok;
 }
 
+void heli_qs_forces(const heli_t *h, const heli_in_t *in, double F[AX_N], double M[AX_N], double *power)
+{
+    heli_t hc = *h;
+    aero_t a;
+    int i;
+    mean_wind(in, hc.wind);
+    quasi_steady(&hc, in, &a);
+    /* governed engines: torque reaction of the power required, as in the trim */
+    a.M[AX_Z] += (a.P_rotor + a.P_tr + a.P_acc) / hc.omega - a.Q_eng;
+    for (i = 0; i < AX_N; i++) {
+        F[i] = a.F[i];
+        M[i] = a.M[i];
+    }
+    if (power != NULL) {
+        *power = a.P_rotor + a.P_tr + a.P_acc;
+    }
+}
+
 void heli_update_outputs(heli_t *h, const heli_in_t *in)
 {
     double c[AX_N][AX_N];
@@ -776,11 +1019,15 @@ void heli_update_outputs(heli_t *h, const heli_in_t *in)
     h->thrust = a.T;
     h->tr_thrust = a.Ttr;
     h->power_req = a.P_rotor + a.P_tr + a.P_acc;
+    h->power_tr = a.P_tr;
     h->coll_deg = a.coll * HELI_COLL_MAX_DEG;
     h->lon_deg = a.lon * HELI_LON_MAX_DEG;
     h->lat_deg = a.lat * HELI_LAT_MAX_DEG;
     h->tr_deg = a.tr_deg;
     h->coning = a.beta0;
+    h->cts = a.cts;
+    h->stall = a.stall;
+    h->tr_sat = a.tr_sat;
     h->ground_force = a.ground_N;
     h->wow = a.ground_N > HELI_WOW_N;
     for (i = 0; i < AX_N; i++) {
@@ -846,7 +1093,7 @@ bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
             h->pos[AX_Z] = mass_of(&in) * PHYS_G0 / (HELI_SKID_POINTS * HELI_SKID_K) -
                            (1.0 / HELI_SKID_POINTS) * sum; /* static sink below the mean ground height */
         }
-        encode_swash(HELI_GROUND_COLL, 0.0, 0.0, HELI_GROUND_PED, h->act);
+        heli_encode_swash(HELI_GROUND_COLL, 0.0, 0.0, HELI_GROUND_PED, h->act);
         if (s->rotor) {
             /* ground run: flat pitch, rotor governed, engines carrying the rotor */
             h->omega = HELI_OMEGA0;
@@ -872,9 +1119,22 @@ bool heli_start(heli_t *h, const heli_start_t *s, const heli_in_t *env)
         vned[AX_Y] = s->speed * sn + ((s->speed > HELI_START_GS_MAX) ? h->wind[AX_Y] : 0.0);
         vned[AX_Z] = -s->vs;
         h->vi = HELI_VI_START;
-        ok = trim(h, &in, vned);
+        ok = trim(h, &in, vned, false);
     }
     heli_update_outputs(h, &in);
+    return ok;
+}
+
+bool heli_retrim(heli_t *h, const heli_in_t *in, double speed, double vs)
+{
+    double vned[AX_N];
+    bool ok;
+    vned[AX_X] = speed * cos(h->psi);
+    vned[AX_Y] = speed * sin(h->psi);
+    vned[AX_Z] = -vs;
+    mean_wind(in, h->wind);
+    ok = trim(h, in, vned, true);
+    heli_update_outputs(h, in);
     return ok;
 }
 
@@ -912,9 +1172,7 @@ static void engines_step(heli_t *h, const heli_in_t *in, double dt)
         }
         e->n1 += (n1ss - e->n1) * dt / tau;
         if (e->lit) {
-            double n1c = e->n1 / sq;
-            double n1c_lim = (n1c > HELI_TOT_N1C_MIN) ? n1c : HELI_TOT_N1C_MIN;
-            totss = HELI_TOT_BASE + HELI_TOT_GAIN * wfc * sqrt(PHYS_PERCENT / n1c_lim);
+            totss = tot_corrected(wfc, e->n1 / sq);
             if (in->hotstart[i] && (e->n1 < HELI_N1_IDLE)) {
                 totss += HELI_TOT_HOTSTART;
             }
@@ -926,7 +1184,7 @@ static void engines_step(heli_t *h, const heli_in_t *in, double dt)
         {
             double om_min = HELI_OMEGA_ENG_MIN_FRAC * HELI_OMEGA0;
             double om_e = (h->omega > om_min) ? h->omega : om_min;
-            e->torque = in->drive_lost[i] ? 0.0 : PHYS_PERCENT * (e->power / om_e) / (HELI_P_MCP / HELI_OMEGA0);
+            e->torque = in->drive_lost[i] ? 0.0 : PHYS_PERCENT * (e->power / om_e) / (HELI_P_TQ100 / HELI_OMEGA0);
         }
         e->oil = HELI_OIL_P100 * e->n1 / PHYS_PERCENT;
     }
@@ -1107,6 +1365,9 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
     h->lat_deg = a.lat * HELI_LAT_MAX_DEG;
     h->tr_deg = a.tr_deg;
     h->coning = a.beta0;
+    h->cts = a.cts;
+    h->stall = a.stall;
+    h->tr_sat = a.tr_sat;
     h->ground_force = a.ground_N;
     h->wow = a.ground_N > HELI_WOW_N;
     dcm(h, c);
