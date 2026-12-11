@@ -36,6 +36,10 @@ Each gap of the safety assessment is listed with what is proposed for it in
   than 162 m below it), the flight computers do not guess the height: HEIGHT INVALID comes on and
   AUTO LAND is not available until a radar tracks again; the crew lands by hand
   ([control-law-design.md](design/control-law-design.md), radar altimeter).
+- **The rotor brake** is modelled on the rotor shaft only: its yaw reaction on the fuselage is
+  left out, its torque and disc limits are assumed (EC175 figures), and the Unreal cockpit has no
+  brake lever to show (the ENGINES tab shows it)
+  ([control-law-design.md](design/control-law-design.md) section 8.7.1).
 - **The lanes' obstacle map** holds at most 32 obstacles and a path of 48 points
   ([obstacle-avoidance.md](design/obstacle-avoidance.md) section 7).
 - **Tail rotor drive failure** in a hover between about 13 m and 280 m still ends in a hard
