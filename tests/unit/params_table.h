@@ -1017,7 +1017,10 @@ static const prm_row_t k_param_rows[] = {
     { "GUI_AR_NR_LEAD", (double)(GUI_AR_NR_LEAD), 0.800000011920929, 0.0, 3.0, 1 },
     { "GUI_AR_KP_NR", (double)(GUI_AR_KP_NR), 0.03500000014901161, 0.0, 1.0, 1 },
     { "GUI_AR_KI_NR", (double)(GUI_AR_KI_NR), 0.0053900000639259815, 0.0, 1.0, 1 },
-    { "GUI_AR_SPD_RATE", (double)(GUI_AR_SPD_RATE), 1.5, 0.1, 5.0, 1 },
+    { "GUI_AR_SPD_RATE", (double)(GUI_AR_SPD_RATE), 2.5, 0.1, 5.0, 1 },
+    { "GUI_AR_WIND_MIN", (double)(GUI_AR_WIND_MIN), 3.0, 0.0, 20.0, 1 },
+    { "GUI_AR_TURN_RATE", (double)(GUI_AR_TURN_RATE), 0.10471975803375244, 0.0, 0.5, 1 },
+    { "GUI_AR_TURN_AGL", (double)(GUI_AR_TURN_AGL), 60.0, 0.0, 500.0, 1 },
     { "GUI_AR_ENTRY_NZ", (double)(GUI_AR_ENTRY_NZ), 1.0, 0.3, 2.0, 1 },
     { "GUI_AR_ENTRY_KNZ", (double)(GUI_AR_ENTRY_KNZ), 0.3490658402442932, 0.0, 5.0, 1 },
     { "GUI_AR_ENTRY_THETA", (double)(GUI_AR_ENTRY_THETA), 0.3490658402442932, 0.0, 0.5, 1 },
@@ -1025,8 +1028,8 @@ static const prm_row_t k_param_rows[] = {
     { "GUI_AR_ENTRY_KV", (double)(GUI_AR_ENTRY_KV), 0.01745329238474369, 0.0, 0.1, 1 },
     { "GUI_AR_ENTRY_FLARE", (double)(GUI_AR_ENTRY_FLARE), 0.2617993950843811, 0.0, 0.4, 1 },
     { "GUI_AR_NR_FLARE", (double)(GUI_AR_NR_FLARE), 104.0, 100.0, 106.0, 1 },
+    { "GUI_AR_NR_FLARE_DV", (double)(GUI_AR_NR_FLARE_DV), 15.0, 1.0, 50.0, 1 },
     { "GUI_AR_NR_REF_RATE", (double)(GUI_AR_NR_REF_RATE), 4.0, 0.1, 100.0, 1 },
-    { "GUI_AR_KNR_FAST", (double)(GUI_AR_KNR_FAST), 0.02160000056028366, 0.0, 0.5, 1 },
     { "GUI_AR_HOLD_AGL", (double)(GUI_AR_HOLD_AGL), 11.800000190734863, 0.0, 50.0, 1 },
     { "GUI_AR_E_NEG", (double)(GUI_AR_E_NEG), 1.5, 0.0, 20.0, 1 },
     { "GUI_AR_FLOOR", (double)(GUI_AR_FLOOR), 4.960000038146973, 0.0, 50.0, 1 },
@@ -1154,8 +1157,8 @@ static const prm_row_t k_param_rows[] = {
     { "MOD_LAND_SINK", (double)(MOD_LAND_SINK), -0.20000000298023224, -1.0e308, 0.0, 1 },
     { "MOD_NR_RUN", (double)(MOD_NR_RUN), 95.0, 0.0, 120.0, 1 },
     { "MOD_NR_STOPPED", (double)(MOD_NR_STOPPED), 10.0, 0.0, 120.0, 1 },
-    { "MOD_PL_TQ", (double)(MOD_PL_TQ), 10.0, 0.0, 50.0, 1 },
-    { "MOD_PL_TQ_CLEAR", (double)(MOD_PL_TQ_CLEAR), 20.0, 10.0, 100.0, 1 },
+    { "MOD_PL_TQ", (double)(MOD_PL_TQ), 5.0, 0.0, 50.0, 1 },
+    { "MOD_PL_TQ_CLEAR", (double)(MOD_PL_TQ_CLEAR), 20.0, 5.0, 100.0, 1 },
     { "MOD_PL_NR", (double)(MOD_PL_NR), 98.0, 80.0, 100.0, 1 },
     { "MOD_PL_NRDOT", (double)(MOD_PL_NRDOT), 2.0, 0.0, 50.0, 1 },
     { "MOD_PL_NR_FAST", (double)(MOD_PL_NR_FAST), 99.5, 98.0, 100.0, 1 },
@@ -4808,6 +4811,6 @@ static const prm_row_t k_param_rows[] = {
 };
 
 /** Number of rows of k_param_rows. */
-#define PRM_ROWS 4716u
+#define PRM_ROWS 4719u
 
 #endif /* PARAMS_TABLE_H */

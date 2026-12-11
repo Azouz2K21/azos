@@ -6,7 +6,9 @@
  *        sideslip estimate from the side-force balance and the wind (fcs_nav.c) and the
  *        coordinated-flight yaw and track laws (fcs_guidance.c); the heave law of the three
  *        lanes coming off the collective limit, their yaw loop off (apps/fcs/lanes); the tail
- *        rotor drive monitor, vote and response decisions (fcs_tail.c).
+ *        rotor drive monitor, vote and response decisions (fcs_tail.c); the power loss of both
+ *        engines (fcs_modes.c) and the autorotation entry and rotor speed collective
+ *        (fcs_guidance.c).
  */
 #include <string.h>
 
@@ -1028,6 +1030,156 @@ static void t_autoland_height_invalid(void)
     UT_ASSERT(L.p0.ap_disc_timer + 1u >= MOD_AP_DISC_FRAMES);
 }
 
+/** Frames of the mode logic with both engine torques and the rotor speed moving at a rate. */
+static void pl_run(float tq1, float tq2, float nr_rate, unsigned frames)
+{
+    while (frames-- > 0u) {
+        L.p0.v.eng[0].torque = tq1;
+        L.p0.v.eng[1].torque = tq2;
+        L.p0.v.nr += nr_rate * FCS_DT;
+        (void)modes(40.0f, 40.0f);
+    }
+}
+
+/* Power loss of both engines seen from the torques and the rotor speed, ahead of the engine
+ * states; not on one engine, the lever down or a flare; cleared by torque, the confirmation
+ * timeout and the ground.
+ * @verifies LLR-FCS-MOD-250 LLR-FCS-MOD-005 HLR-FCS-247 */
+static void t_power_loss_detect(void)
+{
+    unsigned n;
+    airborne(40.0f, 40.0f);
+    pl_run(60.0f, 60.0f, 0.0f, 20u);
+    UT_ASSERT(!L.p0.pl.lost);
+    /* one engine out: the rotor droops, the other engine still delivers */
+    pl_run(0.0f, 60.0f, -20.0f, 80u);
+    UT_ASSERT(!L.p0.pl.lost);
+    UT_ASSERT(L.p0.phase != PH_AUTOROTATION);
+    /* the lever down: no torque, the rotor speed held */
+    L.p0.v.nr = 100.0f;
+    pl_run(5.0f, 5.0f, 0.0f, 200u);
+    UT_ASSERT(!L.p0.pl.lost);
+    /* no torque and the rotor speed below the governed band but sinking slowly (a flare ends) */
+    L.p0.v.nr = 99.0f;
+    L.p0.pl.nr_prev = 99.0f;
+    L.p0.pl.nr_dot = 0.0f;
+    pl_run(5.0f, 5.0f, -0.5f * MOD_PL_NRDOT, 200u);
+    UT_ASSERT(!L.p0.pl.lost);
+    /* both engines out at cruise: the rotor decays 20 %/s, declared within 0.1 s */
+    L.p0.v.nr = 100.0f;
+    pl_run(60.0f, 60.0f, 0.0f, 20u);
+    for (n = 0u; (n < 40u) && !L.p0.pl.lost; n++) {
+        pl_run(0.0f, 0.0f, -20.0f, 1u);
+    }
+    UT_ASSERT(L.p0.pl.lost);
+    UT_ASSERT(n <= (unsigned)(0.1 * (double)FCS_RATE_HZ));
+    UT_EQ(L.p0.phase, PH_AUTOROTATION);
+    UT_ASSERT(L.p0.eng.state[0] == (uint8_t)ENG_FLY); /* ahead of the engine states */
+    /* an engine delivers again before the engine states confirm: cleared */
+    pl_run(MOD_PL_TQ_CLEAR + 5.0f, 0.0f, 0.0f, 1u);
+    UT_ASSERT(!L.p0.pl.lost);
+    /* declared again and never confirmed: cleared after the confirmation time */
+    L.p0.v.nr = 100.0f;
+    pl_run(60.0f, 60.0f, 0.0f, 20u);
+    pl_run(0.0f, 0.0f, -20.0f, 40u);
+    UT_ASSERT(L.p0.pl.lost);
+    pl_run(0.0f, 0.0f, 0.0f, (unsigned)MOD_PL_CONFIRM_FRAMES - 30u);
+    UT_ASSERT(L.p0.pl.lost);
+    pl_run(0.0f, 0.0f, 0.0f, 40u);
+    UT_ASSERT(!L.p0.pl.lost);
+    /* confirmed by the engine states: kept until an engine delivers again */
+    L.p0.v.nr = 100.0f;
+    pl_run(60.0f, 60.0f, 0.0f, 20u);
+    pl_run(0.0f, 0.0f, -20.0f, 40u);
+    L.p0.eng.all_out = true;
+    pl_run(0.0f, 0.0f, 0.0f, (unsigned)MOD_PL_CONFIRM_FRAMES + 10u);
+    UT_ASSERT(L.p0.pl.lost);
+    L.p0.eng.all_out = false;
+    pl_run(0.0f, 0.0f, 0.0f, 1u);
+    UT_ASSERT(!L.p0.pl.lost);
+    /* on the ground: never */
+    L.p0.v.wow = true;
+    L.p0.v.nr = 100.0f;
+    pl_run(0.0f, 0.0f, -20.0f, 40u);
+    UT_ASSERT(!L.p0.pl.lost);
+}
+
+/** Collective the lanes are commanded, from the guidance bias of the NR_GOV heave mode. */
+static float ar_coll(void)
+{
+    return L.p0.guid.coll_bias + L.p0.claw_out.integ[INT_HEAVE] + (CLAW_KNR * (L.p0.v.nr - CLAW_NR_REF));
+}
+
+/** Voted servo positions of a collective (no cyclic), as coll_now() decodes them. */
+static void ar_servos(float coll)
+{
+    float z0 = ((coll * CLAW_COLL_SCALE) - 1.0f) * CLAW_MIX_COLL;
+    L.p0.servo_voted[HAL_ACT_LEFT] = z0;
+    L.p0.servo_voted[HAL_ACT_RIGHT] = z0;
+}
+
+/* Autorotation entry and rotor speed collective, in NORMAL and DEGRADED law; DIRECT law raw.
+ * @verifies LLR-FCS-GUI-260 LLR-FCS-GUI-261 LLR-FCS-GUI-262 LLR-FCS-GUI-019 HLR-FCS-248 HLR-FCS-249 */
+static void t_autorotation_entry_collective(void)
+{
+    static const fcs_law_t laws[] = { LAW_NORMAL, LAW_DEGRADED };
+    unsigned k;
+    for (k = 0u; k < 2u; k++) {
+        unsigned n;
+        float c0 = 0.6f;
+        float c = c0;
+        airborne(55.0f, 55.0f);
+        L.p0.law = laws[k];
+        L.p0.guid.law = laws[k];
+        L.p0.fwd_mode = true;
+        L.p0.nav.agl = 300.0f;
+        L.p0.nav.theta = -0.1f;
+        L.p0.phase = PH_AUTOROTATION;
+        L.p0.v.nr = 92.0f;
+        L.p0.pl.nr_dot = -15.0f;
+        ar_servos(c0);
+        fcs_proc_guidance(&L);
+        UT_EQ(L.p0.guid.heave_mode, HV_NR_GOV);
+        UT_ASSERT(L.p0.arl.entry);
+        /* the collective falls at the entry rate, the servos following */
+        for (n = 0u; n < 20u; n++) {
+            float prev = ar_coll();
+            ar_servos(prev);
+            fcs_proc_guidance(&L);
+            UT_NEAR(ar_coll(), prev - (GUI_AR_ENTRY_RATE * FCS_DT), 1e-4);
+        }
+        if (laws[k] == LAW_NORMAL) {
+            /* aft cyclic: the nose held above the entry attitude */
+            UT_ASSERT(L.p0.guid.theta_cmd > L.p0.nav.theta + 0.05f);
+        }
+        /* the predicted rotor speed back at the reference: the entry ends, the law governs */
+        L.p0.v.nr = 99.0f;
+        L.p0.pl.nr_dot = 3.0f;
+        c = ar_coll();
+        ar_servos(c);
+        fcs_proc_guidance(&L);
+        UT_ASSERT(!L.p0.arl.entry);
+        /* rotor speed high: the collective rises; low: it falls */
+        L.p0.v.nr = 104.0f;
+        L.p0.pl.nr_dot = 0.0f;
+        c = ar_coll();
+        fcs_proc_guidance(&L);
+        UT_ASSERT(ar_coll() > c + (GUI_AR_KP_NR * 3.0f));
+        L.p0.v.nr = 96.0f;
+        fcs_proc_guidance(&L);
+        UT_ASSERT(ar_coll() < c - (GUI_AR_KP_NR * 3.0f));
+    }
+    /* DIRECT law: the lever, no entry */
+    airborne(55.0f, 55.0f);
+    L.p0.law = LAW_DIRECT;
+    L.p0.guid.law = LAW_DIRECT;
+    L.p0.phase = PH_AUTOROTATION;
+    L.p0.v.nr = 92.0f;
+    fcs_proc_guidance(&L);
+    UT_EQ(L.p0.guid.heave_mode, HV_DIRECT);
+    UT_ASSERT(!L.p0.arl.gov);
+}
+
 void suite_safety(void);
 void suite_safety(void)
 {
@@ -1048,6 +1200,8 @@ void suite_safety(void)
         { "tail rotor drive failure: vote, latch, reset, speed band, idle and landing requests", t_tail_vote_and_response },
         { "control laws: yaw loop off, no pedal feedforward in autorotation", t_claw_yaw_off },
         { "AUTO LAND not available without a height above ground", t_autoland_height_invalid },
+        { "power loss of both engines: early, not on one engine, the lever down or a flare", t_power_loss_detect },
+        { "autorotation entry: collective down, aft cyclic, rotor speed governed; DIRECT raw", t_autorotation_entry_collective },
     };
     (void)ut_run("Flight safety", cases, UT_COUNT(cases));
 }

@@ -5,7 +5,7 @@
  *        in cross winds (sideslip estimate, coordinated flight with a crab angle), and hot and
  *        high with the lever pulled through the soft stop and back; a tail rotor drive failure
  *        in cruise, in the hover, in the climb-out and during a mission, and the automatic
- *        autorotative landing.
+ *        autorotative landing; the automatic autorotation entry after a failure of both engines.
  *        Run from tests/scenarios/test_scenarios.c.
  */
 #include <math.h>
@@ -948,6 +948,125 @@ static void s_autorotative_landing(void)
     }
 }
 
+/** What an automatic autorotation entry showed. */
+typedef struct {
+    double t_pl;              /**< Time from the failure to the power loss in lane A, s (-1: never). */
+    double t_ar;              /**< Time from the failure to AUTOROTATION in all three lanes, s (-1: never). */
+    double nr_min, nr_max;    /**< Rotor speed from 0.5 s after the failure to the cushion, %. */
+    bool cushion;             /**< The cushion began. */
+} are_t;
+
+/** Fly after a failure of both engines until the cushion begins or the time runs out. */
+static void fly_entry(double s, are_t *a)
+{
+    double t0 = W.heli.t;
+    a->t_pl = -1.0;
+    a->t_ar = -1.0;
+    a->nr_min = 999.0;
+    a->nr_max = 0.0;
+    a->cushion = false;
+    while ((W.heli.t - t0 < s) && !W.heli.crashed && !a->cushion) {
+        double nr;
+        world_step(&W);
+        sim_tick(&W);
+        nr = heli_nr(&W.heli);
+        if ((a->t_pl < 0.0) && p0(0)->pl.lost) a->t_pl = W.heli.t - t0;
+        if ((a->t_ar < 0.0) && (p0(0)->phase == PH_AUTOROTATION) && (p0(1)->phase == PH_AUTOROTATION) &&
+            (p0(2)->phase == PH_AUTOROTATION)) {
+            a->t_ar = W.heli.t - t0;
+        }
+        a->cushion = p0(0)->arl.cushion;
+        if ((W.heli.t - t0 > 0.5) && !a->cushion) {
+            if (nr < a->nr_min) a->nr_min = nr;
+            if (nr > a->nr_max) a->nr_max = nr;
+        }
+    }
+}
+
+/* Failure of both engines at the heaviest mass from 20 to 65 m/s at 400 m and from the hover at
+ * 150 to 500 m: the automatic entry within 0.15 s, the rotor speed within the power-off limits of
+ * the type certificate (85 to 106 %) to the cushion, the landing from the entries outside the
+ * height-velocity avoid area (autorotation-envelope.md).
+ * @verifies HLR-FCS-247 HLR-FCS-248 HLR-FCS-249 HLR-FCS-238 LLR-FCS-MOD-250 LLR-FCS-MOD-005
+ *           LLR-FCS-GUI-260 LLR-FCS-GUI-261 LLR-FCS-GUI-262 LLR-FCS-GUI-230 LLR-FCS-GUI-238 */
+static void s_autorotation_entry(void)
+{
+    static const struct {
+        const char *start;
+        bool lands; /**< Outside the avoid area: flown to the ground. */
+    } k[] = {
+        { "start air height=400 speed=20 hdg=90", true }, { "start air height=400 speed=40 hdg=90", true },
+        { "start air height=400 speed=55 hdg=90", true }, { "start air height=400 speed=65 hdg=90", true },
+        { "start air height=150 hdg=90", false },          { "start air height=300 hdg=90", false },
+        { "start air height=500 hdg=90", true },
+    };
+    unsigned c;
+    for (c = 0; c < UT_COUNT(k); c++) {
+        watch_t wt;
+        are_t a;
+        init_world();
+        drivetrain_set_load(&W.dt, 560.0, true); /* 2700 kg */
+        UT_ASSERT(sim_command(&W, k[c].start));
+        UT_ASSERT(released());
+        watch_reset(&wt);
+        fly(3.0, &wt);
+        UT_ASSERT(sim_command(&W, "fault eng 1 flameout"));
+        UT_ASSERT(sim_command(&W, "fault eng 2 flameout"));
+        fly_entry(90.0, &a);
+        printf("    %s: power loss %.2f s, AUTOROTATION %.2f s after the failure; NR %.1f to %.1f %% to the cushion\n",
+               k[c].start, a.t_pl, a.t_ar, a.nr_min, a.nr_max);
+        UT_ASSERT((a.t_pl >= 0.0) && (a.t_pl < 0.15));
+        UT_ASSERT((a.t_ar >= 0.0) && (a.t_ar < 0.2));
+        UT_ASSERT(a.nr_min > 85.0);
+        UT_ASSERT(a.nr_max < 106.0);
+        UT_ASSERT(a.cushion && !W.heli.crashed);
+        if (k[c].lands) {
+            trf_t r;
+            trf_reset(&r);
+            fly_trf(60.0, true, -1.0, &r);
+            print_td(k[c].start, &r);
+            UT_ASSERT(r.touched && !W.heli.crashed);
+            UT_ASSERT(r.td_sink < 2.8);
+            UT_ASSERT(r.td_gs < 14.0);
+            UT_ASSERT(r.td_att < 8.0);
+            UT_ASSERT(r.gnd_att < 13.0);
+        }
+    }
+}
+
+/* No power loss is declared and the phase stays out of AUTOROTATION when one engine fails at
+ * 65 m/s and in the hover, and when the lever is put fully down for 4 s at 40 m/s.
+ * @verifies HLR-FCS-247 LLR-FCS-MOD-250 */
+static void s_power_loss_no_nuisance(void)
+{
+    static const char *const k_start[] = { "start air height=400 speed=65 hdg=90", "start air height=150 hdg=90",
+                                           "start air height=400 speed=40 hdg=90" };
+    unsigned c;
+    for (c = 0; c < 3u; c++) {
+        watch_t wt;
+        unsigned n;
+        bool seen = false;
+        init_world();
+        drivetrain_set_load(&W.dt, 560.0, true);
+        UT_ASSERT(sim_command(&W, k_start[c]));
+        UT_ASSERT(released());
+        watch_reset(&wt);
+        fly(3.0, &wt);
+        if (c < 2u) {
+            UT_ASSERT(sim_command(&W, "fault eng 1 flameout"));
+        } else {
+            UT_ASSERT(sim_command(&W, "in 0 0 0 0"));
+        }
+        for (n = 0; n < 160u; n++) {
+            if ((c == 2u) && (n == 40u)) UT_ASSERT(sim_command(&W, "in 0 0 0.5 0"));
+            fly(0.1, &wt);
+            seen = seen || p0(0)->pl.lost || p0(1)->pl.lost || p0(2)->pl.lost || (p0(0)->phase == PH_AUTOROTATION);
+        }
+        UT_ASSERT(!seen);
+        UT_ASSERT(!wt.crashed);
+    }
+}
+
 void suite_safety_scenarios(void);
 void suite_safety_scenarios(void)
 {
@@ -965,6 +1084,8 @@ void suite_safety_scenarios(void)
         { "tail rotor drive failure during a mission: on to the destination, autorotative landing", s_tr_mission },
         { "tail rotor drive monitor: no trip in gusts, pedal steps, engine failures, slow tail servo", s_tr_no_nuisance },
         { "automatic autorotative landing after a failure of both engines", s_autorotative_landing },
+        { "automatic autorotation entry from 20 to 65 m/s and the hover: rotor speed within limits", s_autorotation_entry },
+        { "power loss of both engines: not on one engine or the lever down", s_power_loss_no_nuisance },
     };
     (void)ut_run("Flight-safety scenarios", cases, UT_COUNT(cases));
 }

@@ -28,8 +28,8 @@ static azos_bool ground_phase(fcs_phase_t ph)
  * @llr LLR-FCS-MOD-250 Airborne, with every engine's voted torque below MOD_PL_TQ and either the
  *      voted rotor speed below MOD_PL_NR and its rate (filtered with MOD_PL_TAU) below
  *      -MOD_PL_NRDOT, or the rotor speed below MOD_PL_NR_FAST and its rate below
- *      -MOD_PL_NRDOT_FAST, for MOD_PL_FRAMES frames in a row, the power loss shall be declared. It shall be cleared
- *      on the ground; once the engine states have confirmed it (no engine delivering power), when
+ *      -MOD_PL_NRDOT_FAST, for MOD_PL_FRAMES frames in a row, the power loss shall be declared.
+ *      It shall be cleared on the ground; once the engine states have confirmed it (no engine delivering power), when
  *      an engine delivers power again; and without that confirmation within MOD_PL_CONFIRM_FRAMES,
  *      or when an engine's torque exceeds MOD_PL_TQ_CLEAR.
  * @trace HLR-FCS-247
@@ -346,8 +346,9 @@ static void forward_mode(fcs_p0_t *p0)
  *      modes and the flight phase.
  * @llr LLR-FCS-MOD-014 An FCC reset seen by P0 shall be passed to the law selection.
  * @llr LLR-FCS-MOD-242 After the autopilot modes, the modes process shall run the tail rotor
- *      drive failure monitor, vote and response (LLR-FCS-TRF-005 to 009).
- * @trace HLR-FCS-031, HLR-FCS-032, HLR-FCS-034, HLR-FCS-231
+ *      drive failure monitor, vote and response (LLR-FCS-TRF-005 to 009), then the power loss
+ *      monitor (LLR-FCS-MOD-250), before the flight phase.
+ * @trace HLR-FCS-031, HLR-FCS-032, HLR-FCS-034, HLR-FCS-231, HLR-FCS-247
  */
 void fcs_proc_modes(void *arg)
 {

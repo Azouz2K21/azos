@@ -685,8 +685,10 @@
 /**
  * Collective per percent of predicted rotor speed error in autorotation, 1/%.
  *
- * The proportional gain of the governor before (CLAW_KNR plus GUI_AR_KNR_FAST). Valid range 0 .. 1
- * 1/%. Source: design: control-law-design.md 5.7.
+ * Above the gain of the governor it replaces (0.027 of collective per percent): with the predicted
+ * rotor speed the loop stays damped, and the closed-loop entry sweep kept the rotor speed within
+ * the power-off limits from 20 to 65 m/s (tools/autorot_sweep.py). Valid range 0 .. 1 1/%. Source:
+ * design: control-law-design.md 5.7.
  */
 #define GUI_AR_KP_NR 0.035f
 
@@ -699,11 +701,43 @@
 #define GUI_AR_KI_NR 0.00539f
 
 /**
- * Rate at which the speed reference moves to the glide speed after the entry, m/s^2.
+ * Rate at which the speed reference comes down to the glide speed after the entry (it goes up at
+ * GUI_SPD_ACC_AP), m/s^2.
  *
- * GUI_SPD_ACC_AP before. Valid range 0.1 .. 5 m/s^2. Source: design: control-law-design.md 5.7.
+ * From 65 m/s the glide speed must be reached before the flare: at 1.5 m/s2 (the autopilot's rate
+ * before) entries below 200 m reached the flare above 45 m/s and the rotor speed overshot to 107 %;
+ * 2.5 m/s2 is a pitch about 14 deg above the trim and loads the rotor. Speeding up at that rate
+ * from 15 m/s at 150 m dived the aircraft 22 deg nose down into the ground: up, the autopilot's
+ * rate is kept. Valid range 0.1 .. 5 m/s^2. Source: design: control-law-design.md 5.7.
  */
-#define GUI_AR_SPD_RATE 1.5f
+#define GUI_AR_SPD_RATE 2.5f
+
+/**
+ * Estimated wind above which the autorotative glide turns into the wind, m/s.
+ *
+ * A tail wind adds to the touchdown ground speed (14 m/s at most in the scenario bounds; 12 to 13
+ * m/s in calm air) and a cross wind drifts the aircraft at the touchdown: the landing is made into
+ * the wind (FAA-H-8083-21B chapter 11); below 3 m/s the wind estimate is too uncertain to pick a
+ * direction. Valid range 0 .. 20 m/s. Source: design: control-law-design.md 5.7.
+ */
+#define GUI_AR_WIND_MIN 3.0f
+
+/**
+ * Rate of the heading reference in the turn into the wind of the autorotative glide, rad/s.
+ *
+ * Twice the standard rate: about 18 deg of bank at the glide speed, 1.05 g; a 180 deg turn takes 30
+ * s, about 360 m of height at the rate of descent of the glide. Valid range 0 .. 0.5 rad/s. Source:
+ * design: control-law-design.md 5.7.
+ */
+#define GUI_AR_TURN_RATE (6.0f * FCS_D2R)
+
+/**
+ * Height above ground below which the autorotative glide turns no further, m.
+ *
+ * FAA-H-8083-21B chapter 11: the turn completed before passing 200 ft above the ground. Valid range
+ * 0 .. 500 m. Source: standard: FAA-H-8083-21B chapter 11 (autorotation with turns).
+ */
+#define GUI_AR_TURN_AGL 60.0f
 
 /**
  * Load factor held in the entry to autorotation at 100 % rotor speed, scaled with the square of the
@@ -770,6 +804,17 @@
 #define GUI_AR_NR_FLARE 104.0f
 
 /**
+ * Ground speed above the glide speed over which the flare rotor speed falls back to CLAW_NR_REF,
+ * m/s.
+ *
+ * A flare from above the glide speed loads the rotor hard and its rotor speed overshoots: from 45
+ * m/s at 80 to 150 m it reached 107 to 108.5 % with the flare rotor speed held at 104 %, 104.5 to
+ * 105.8 % with 100 %. Valid range 1 .. 50 m/s. Source: analysis: closed-loop entry sweep
+ * (tools/autorot_sweep.py).
+ */
+#define GUI_AR_NR_FLARE_DV 15.0f
+
+/**
  * Rate of change of the rotor speed the autorotation collective holds, %/s.
  *
  * No collective step at the flare and at the cushion: 4 %/s moves the collective at most
@@ -777,16 +822,6 @@
  * control-law-design.md 5.7.
  */
 #define GUI_AR_NR_REF_RATE 4.0f
-
-/**
- * Collective per percent of rotor speed error added to the lanes' rotor-speed governor during the
- * automatic autorotative landing, 1/%.
- *
- * Set with the closed-loop landings of the scenario cases and the rotor of the AAIB data
- * (control-law-design.md 5.7). Valid range 0 .. 0.5 1/%. Source: design: control-law-design.md 5.7.
- * Status: assumed.
- */
-#define GUI_AR_KNR_FAST 0.0216f
 
 /**
  * Height above ground below which, in the low-speed law, the cushion begins at once (the collective

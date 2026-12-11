@@ -102,11 +102,13 @@
  * After a flame-out the freewheel unloads the engine within one frame (0 % at once). In the
  * transients flown without a failure (lever steps from full down to full up in the hover and at 40
  * and 65 m/s, full aft cyclic at 40 and 65 m/s, one engine out at 2700 kg) the larger engine torque
- * never fell below 24.6 % while the rotor speed was under 97 % (control-law-design.md 5.7). Valid
- * range 0 .. 50 %. Source: analysis: control-law-design.md 5.7 (transients flown with the
+ * never fell below 24.6 % while the rotor speed was under 98 %; in the torque and rotor speed
+ * oscillation that follows the lever put fully down at 65 m/s and back to the detent
+ * (control-law-design.md 5.7) it fell to 9.7 % with the rotor speed falling 20 %/s. Half of that.
+ * Valid range 0 .. 50 %. Source: analysis: control-law-design.md 5.7 (transients flown with the
  * simulator).
  */
-#define MOD_PL_TQ 10.0f
+#define MOD_PL_TQ 5.0f
 
 /**
  * Torque of an engine above which a power loss not confirmed by the engine states is cleared, %.
