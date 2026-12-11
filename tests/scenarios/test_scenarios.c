@@ -1347,9 +1347,7 @@ static void s_hot_and_high(void)
     UT_ASSERT(heli_nr(&W.heli) > 98.5 && heli_nr(&W.heli) < 101.5); /* still governed close to the N1 limit */
     /* altitudes are now above sea level */
     UT_NEAR(tlm(0)->fcs.nav.alt, 2030.0, 5.0);
-    /* 2500 m on a 30 deg C day: the hover out of ground effect at 2700 kg takes the engines to
-       their TOT limit (the take-off rating, type certificate), which they reach before N1 on a hot
-       day; the type's data put the ceiling near this height (4750 ft at 2910 kg and ISA + 20) */
+    /* 2500 m, 30 deg C: HOGE at 2700 kg reaches the TOT limit before N1 (ceiling 4750 ft at 2910 kg, ISA + 20) */
     UT_ASSERT(sim_command(&W, "env elev 2500"));
     UT_ASSERT(sim_command(&W, "env temp 30"));
     UT_ASSERT(sim_command(&W, "start air height=60"));

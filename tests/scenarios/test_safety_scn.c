@@ -533,10 +533,7 @@ static void s_hot_high_pull_and_back(void)
     UT_ASSERT(r.nr_lo > 99.0 && r.nr_hi < 101.0);
     UT_ASSERT(!wt.crashed);
 
-    /* 30 deg C at 2500 m: the hover ceiling of the aircraft at this weight (TOT at its limit, the
-       engine fitted to the Arrius 2B2 ratings; 35 deg C with the earlier engine map). There is no
-       power to stop a sink, so the lost collective cost 19.8 m and left the rotor at 97.9 % for
-       more than 30 s. */
+    /* 30 deg C at 2500 m: hover ceiling at this weight (TOT limit of the Arrius 2B2 ratings), no power to stop a sink */
     pull_through("30", "2500", 8.0, &r, &wt);
     printf("    30 deg C, 2500 m (hover ceiling, NR %.1f %% before): back in the detent at %.1f m, %.1f m "
            "lost; collective not below %.2f (hover %.2f); NR %.1f..%.1f %% from 5 s on, at least %.1f %% "

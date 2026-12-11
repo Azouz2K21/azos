@@ -168,11 +168,7 @@ static void s_cue_power_limit_climb(void)
     UT_ASSERT(nr_hi - nr_lo < 1.5);               /* no rotor-speed limit cycle */
     UT_ASSERT(!W.heli.crashed);
 
-    /* sea level, ISA: the stop near the top of the travel in the hover, and a lever that asks a
-       climb within the all-engines torque limit climbs as asked. The hover takes 66 % torque and a
-       5.5 m/s vertical climb at 2700 kg the whole limit (2 x 78 % of 410.7 kW, type certificate),
-       less than the 7.5 m/s of the lever's top, so the lever asks 2.5 m/s; in the steady climb the
-       stop is back near the top of the travel. */
+    /* sea level ISA: 5.5 m/s climb takes the whole AEO limit (2 x 78 % of 410.7 kW), so a 2.5 m/s ask climbs as asked */
     UT_ASSERT(sim_command(&W, "env reset"));
     UT_ASSERT(sim_command(&W, "start air height=60"));
     UT_ASSERT(released());
