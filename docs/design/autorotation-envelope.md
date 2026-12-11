@@ -1,7 +1,7 @@
 # Autorotation entry envelope
 
 What the automatic autorotation (control-law-design.md 5.7, HLR-FCS-238, HLR-FCS-247 to 249)
-does after a failure of both engines, over the entries a crew meets: the height above ground
+does after a failure of both engines or of the tail rotor drive, over the entries a crew meets: the height above ground
 and the airspeed at the failure, the mass and the wind. Where it lands within the bounds of the
 scenario suite is the *safe envelope*; the rest is the avoid area of the height-velocity (H-V)
 diagram, where the law does not land the aircraft and, in part, no law can.
@@ -61,18 +61,22 @@ where the fin puts it).
 | Wind | Speed at the failure | Least height above ground |
 |---|---|---|
 | calm | 30 m/s | 100 m |
-| | 20 m/s | 200 m |
+| | 20 m/s | 300 m |
 | | hover | 500 m |
 | 8 m/s head wind | 30 m/s | 100 m |
 | | 20 m/s | 200 m |
-| 8 m/s cross wind | 30 m/s | 50 m |
+| 8 m/s cross wind | 30 m/s | 100 m |
 | 5 m/s tail wind | hover | 300 m |
 
-All 62 cases land, none fails that the law of before landed (it landed 42, 28 with the rotor
-speed within the limits). At 40 m/s, below the fin's band, the response of before this work
-already crashed from most heights (a dive to 33 deg nose down with the collective held on its
-floor by the sideslip limit, 118 % rotor speed, before the engines are idled): an open item of
-the tail rotor failure response, not of the landing.
+All 58 cases land (at most 2.46 m/s of descent, 13.5 m/s over the ground, 3.2 deg at the
+touchdown and 6.5 deg in the run-on), none fails that the law of before landed (it landed 42, 28
+of them with the rotor speed within the limits). Over the whole grid the new law lands 104 of
+432 cases, the old 70. The bands are narrower than after a failure of both engines: without a
+tail rotor the aircraft sideslips (20 to 30 deg), and from 20 m/s in a cross wind or in a tail
+wind it does not slow enough in the flare. At 40 m/s, below the fin's band, the response of
+before this work already crashed from most heights (a dive to 33 deg nose down with the
+collective held on its floor by the sideslip limit, 118 % rotor speed, before the engines are
+idled): an open item of the tail rotor failure response, not of the landing.
 
 ## 4 The avoid area
 
@@ -100,7 +104,7 @@ knee at about 50 kt and 150 ft. Here, flown with the model:
 
 Touchdown descent / ground speed in m/s; in bold the safe envelope, in brackets outside it. HL:
 hard landing (m/s), TS: tail or fuselage strike in the flare, RS: the same in the run-on, GS:
-ground speed above the bound (m/s), AT and RA: attitude at the touchdown and in the run-on
+ground speed above the bound (m/s), SK: descent above the bound (m/s), AT and RA: attitude at the touchdown and in the run-on
 (deg), NR: the rotor speed left 85 to 106 % before the cushion.
 
 **2700 kg, calm**
@@ -217,116 +221,117 @@ ground speed above the bound (m/s), AT and RA: attitude at the touchdown and in 
 
 ## 6 Results, tail rotor drive
 
-As in section 5; `on`: still flying after 240 s (on the fin, by design), MR: main rotor strike.
+As in section 5; `on`: still flying after 240 s (on the fin, by design), MR: main rotor strike,
+OS: rotor overspeed.
 
 **2700 kg, calm**
 
 | Height \ speed | 0 m/s | 20 m/s | 30 m/s | 40 m/s | 55 m/s | 65 m/s |
 |---|---|---|---|---|---|---|
-| 10 m | (HL 5.4 NR) | (HL 4.5) | (HL 3.7) | (HL 3.6) | (HL 5.1) | (on) |
-| 30 m | (HL 14.8) | (HL 10.5) | (GS 17) | (2.4/13.9) | (HL 9.5) | (on) |
-| 50 m | (HL 19.3) | (HL 13.7) | (GS 17) | (HL 21.6) | (on) | (on) |
-| 100 m | (HL 21.0) | (HL 11.3) | **2.2/13.7** | (MR) | (on) | (on) |
-| 150 m | (TS) | (GS 14.6) | **2.4/12.2** | (MR) | (on) | (on) |
-| 200 m | (HL 14.1) | **2.3/13.0** | **2.5/12.0** | (HL 17.3) | (on) | (on) |
-| 300 m | (GS 14.6) | **2.4/12.2** | **2.4/12.4** | (TS) | (on) | (on) |
-| 400 m | (GS 14.8) | **2.4/12.5** | **2.4/12.6** | (GS 14.0) | (on) | (on) |
-| 500 m | **2.4/12.3** | **2.4/12.4** | **2.4/12.6** | (GS 16) | (on) | (on) |
+| 10 m | (HL 5.1 NR) | (HL 3.7) | (GS 29) | (HL 3.6) | (HL 5.1) | (on) |
+| 30 m | (HL 14.4) | (HL 9.1) | (GS 17) | (2.4/13.9) | (TS) | (on) |
+| 50 m | (HL 19.3) | (HL 12.4) | (GS 14.1) | (HL 21.6) | (on) | (on) |
+| 100 m | (HL 21.0) | (HL 10.7) | **2.3/12.8** | (MR) | (on) | (on) |
+| 150 m | (TS) | (2.4/12.6) | **2.5/11.8** | (MR) | (on) | (on) |
+| 200 m | (HL 14.1) | (2.4/12.4) | **2.5/12.0** | (HL 13.9 NR) | (on) | (on) |
+| 300 m | (GS 14.4) | **2.4/12.4** | **2.4/12.3** | (2.4/12.5 NR) | (on) | (on) |
+| 400 m | (GS 14.6) | **2.4/12.4** | **2.4/12.3** | (GS 14.0) | (on) | (on) |
+| 500 m | **2.4/12.2** | **2.4/12.3** | **2.4/12.3** | (2.4/12.5 NR) | (on) | (on) |
 
 **2300 kg, calm**
 
 | Height \ speed | 0 m/s | 20 m/s | 30 m/s | 40 m/s | 55 m/s | 65 m/s |
 |---|---|---|---|---|---|---|
-| 10 m | (HL 3.9 NR) | (GS 19) | (GS 27) | (GS 35) | (MR NR) | (on) |
-| 30 m | (HL 13.0) | (HL 4.9) | (GS 17) | (2.2/12.6) | (MR NR) | (on) |
-| 50 m | (HL 18.1) | (HL 5.4) | (GS 17) | (HL 19.4) | (on) | (on) |
-| 100 m | (HL 19.3) | (TS) | **2.1/12.4** | (MR) | (on) | (on) |
-| 150 m | (TS) | (HL 7.9) | **2.2/10.9** | (HL 7.4) | (on) | (on) |
-| 200 m | (TS) | **2.3/9.0** | **2.2/11.0** | (TS) | (on) | (on) |
-| 300 m | (GS 22) | **2.2/11.3** | **2.2/11.3** | (TS) | (on) | (on) |
-| 400 m | (2.2/11.0) | **2.2/11.3** | **2.2/11.3** | (2.2/11.4) | (on) | (on) |
-| 500 m | **2.2/11.2** | **2.2/11.5** | **2.2/11.3** | (2.2/11.4) | (on) | (on) |
+| 10 m | (SK 3.5 NR) | (GS 19) | (GS 27) | (GS 35) | (MR NR) | (on) |
+| 30 m | (HL 12.6) | (2.7/11.8) | (GS 16) | (2.2/12.6) | (2.3/13.2) | (on) |
+| 50 m | (HL 18.1) | (HL 5.0) | (GS 14.7) | (HL 19.4) | (on) | (on) |
+| 100 m | (HL 19.3) | (TS) | **2.1/12.2** | (MR) | (on) | (on) |
+| 150 m | (TS) | (HL 5.4) | **2.2/10.6** | (HL 7.4) | (on) | (on) |
+| 200 m | (TS) | (HL 12.8) | **2.2/11.1** | (TS) | (on) | (on) |
+| 300 m | (GS 21) | **2.2/11.6** | **2.2/11.5** | (TS) | (on) | (on) |
+| 400 m | (2.3/11.0) | **2.2/11.1** | **2.2/11.1** | (2.2/11.4) | (on) | (on) |
+| 500 m | **2.2/11.3** | **2.2/11.6** | **2.2/11.4** | (2.2/11.4) | (on) | (on) |
 
 **2700 kg, 8 m/s head wind**
 
 | Height \ speed | 0 m/s | 20 m/s | 30 m/s | 40 m/s | 55 m/s | 65 m/s |
 |---|---|---|---|---|---|---|
-| 10 m | (HL 5.3 NR) | (HL 4.3) | (HL 4.0) | (GS 29) | (HL 5.3) | (on) |
-| 30 m | (HL 14.2) | (HL 10.2) | (TS) | (2.2/7.7) | (HL 9.5) | (on) |
-| 50 m | (HL 19.0) | (HL 14.2) | (2.1/7.4) | (HL 21.4) | (on) | (on) |
-| 100 m | (HL 19.7) | (TS) | **2.5/4.2** | (MR) | (on) | (on) |
-| 150 m | (HL 15.6) | (TS) | **2.4/4.3** | (HL 17.5) | (on) | (on) |
-| 200 m | (TS) | **2.4/4.5** | **2.5/4.1** | (HL 10.8) | (on) | (on) |
-| 300 m | (TS) | **2.4/4.2** | **2.4/4.1** | (TS) | (on) | (on) |
-| 400 m | (GS 14.4) | **2.4/4.4** | **2.4/4.4** | (2.4/4.5) | (on) | (on) |
-| 500 m | (2.3/12.9) | **2.4/4.3** | **2.3/4.5** | (2.3/4.5) | (on) | (on) |
+| 10 m | (HL 4.9 NR) | (HL 3.8) | (GS 21) | (GS 29) | (HL 5.0) | (on) |
+| 30 m | (HL 13.9) | (HL 8.9) | (2.1/10.8) | (2.2/7.7) | (TS) | (on) |
+| 50 m | (HL 18.8) | (HL 12.6) | (2.2/6.2) | (HL 21.4) | (on) | (on) |
+| 100 m | (HL 19.7) | (TS) | **2.4/4.2** | (MR) | (on) | (on) |
+| 150 m | (HL 16.0) | (2.4/4.0) | **2.4/4.1** | (TS NR) | (on) | (on) |
+| 200 m | (TS) | **2.4/4.6** | **2.4/4.4** | (HL 10.2 NR) | (on) | (on) |
+| 300 m | (TS) | **2.4/4.4** | **2.4/4.3** | (2.3/4.7 NR) | (on) | (on) |
+| 400 m | (GS 15) | **2.3/4.6** | **2.4/4.5** | (2.4/4.5 NR) | (on) | (on) |
+| 500 m | (2.4/13.9) | **2.4/4.4** | **2.4/4.3** | (2.4/4.2 NR) | (on) | (on) |
 
 **2300 kg, 8 m/s head wind**
 
 | Height \ speed | 0 m/s | 20 m/s | 30 m/s | 40 m/s | 55 m/s | 65 m/s |
 |---|---|---|---|---|---|---|
-| 10 m | (HL 3.6 NR) | (1.9/11.5) | (GS 20) | (GS 28) | (HL 4.0) | (on) |
-| 30 m | (HL 12.5) | (HL 5.8) | (2.0/9.7) | (2.0/8.2) | (HL 3.8) | (on) |
-| 50 m | (HL 17.3) | (SK 3.3) | (2.1/7.6) | (HL 19.8) | (on) | (on) |
-| 100 m | (HL 18.4) | (2.8/3.8) | **2.2/3.1** | (HL 22.6) | (on) | (on) |
-| 150 m | (HL 15.4) | (AT 9) | **2.3/3.4** | (HL 11.1) | (on) | (on) |
-| 200 m | (TS) | **2.3/2.9** | **2.3/3.2** | (HL 11.5) | (on) | (on) |
-| 300 m | (GS 22) | **2.2/3.4** | **2.2/3.4** | (2.2/3.5) | (on) | (on) |
-| 400 m | (GS 18) | **2.2/3.7** | **2.2/3.5** | (2.2/3.6) | (on) | (on) |
-| 500 m | (GS 17) | **2.2/3.7** | **2.2/3.5** | (2.2/3.5) | (on) | (on) |
+| 10 m | (SK 3.2 NR) | (1.8/11.3) | (GS 20) | (GS 28) | (HL 3.7) | (on) |
+| 30 m | (HL 12.0) | (2.7/4.7) | (2.1/9.9) | (2.2/4.8) | (HL 3.8) | (on) |
+| 50 m | (HL 17.1) | (SK 2.9) | (2.0/6.5) | (MR) | (on) | (on) |
+| 100 m | (HL 18.2) | (2.6/3.4) | **2.2/3.2** | (HL 25.3) | (on) | (on) |
+| 150 m | (HL 15.9) | (TS) | **2.3/3.0** | (HL 11.1) | (on) | (on) |
+| 200 m | (TS) | **2.3/2.8** | **2.2/3.4** | (HL 11.5) | (on) | (on) |
+| 300 m | (GS 22) | **2.2/3.5** | **2.2/3.5** | (2.2/3.5) | (on) | (on) |
+| 400 m | (GS 18) | **2.2/3.6** | **2.2/3.4** | (2.2/3.6) | (on) | (on) |
+| 500 m | (GS 18) | **2.2/3.7** | **2.2/3.5** | (2.2/3.5) | (on) | (on) |
 
 **2700 kg, 8 m/s cross wind**
 
 | Height \ speed | 0 m/s | 20 m/s | 30 m/s | 40 m/s | 55 m/s | 65 m/s |
 |---|---|---|---|---|---|---|
-| 10 m | (HL 5.4 NR) | (HL 5.2) | (HL 4.2) | (HL 3.7) | (HL 5.2) | (HL 6.4) |
-| 30 m | (HL 14.6) | (HL 12.5) | (GS 18) | (GS 20) | (TS) | (HL 9.8) |
-| 50 m | (HL 19.4) | (HL 17.0) | **2.5/13.0** | (HL 20.5) | (HL 19.7) | (on) |
-| 100 m | (HL 17.5) | (HL 9.7) | **2.5/13.1** | (MR) | (HL 28.7 NR) | (on) |
-| 150 m | (HL 14.3) | (HL 12.7) | **2.4/13.4** | (TS NR) | (MR NR) | (on) |
-| 200 m | (HL 24.6) | (GS 14.9) | **2.4/13.3** | (HL 20.2 NR) | (MR NR) | (on) |
-| 300 m | (HL 11.4) | (GS 14.8) | **2.3/13.6** | (2.4/12.6 NR) | (MR NR) | (on) |
-| 400 m | (HL 27.4) | (GS 14.9) | **2.4/13.5** | (2.4/12.9 NR) | (TS NR) | (on) |
-| 500 m | (HL 16.6) | (GS 14.7) | **2.3/13.5** | (2.3/13.0 NR) | (OS NR) | (on) |
+| 10 m | (HL 5.0 NR) | (HL 4.7) | (HL 3.7) | (HL 3.7) | (HL 5.2) | (HL 6.4) |
+| 30 m | (HL 14.2) | (HL 10.3) | (GS 19) | (GS 20) | (TS) | (HL 9.8) |
+| 50 m | (HL 19.2) | (HL 15.0) | (TS) | (HL 20.5) | (HL 19.8) | (on) |
+| 100 m | (HL 17.6) | (HL 9.2) | **2.4/13.2** | (MR) | (HL 28.7 NR) | (on) |
+| 150 m | (HL 12.3) | (GS 20) | **2.4/13.3** | (TS NR) | (MR NR) | (on) |
+| 200 m | (HL 26.4) | (GS 16) | **2.4/13.4** | (HL 20.2 NR) | (MR NR) | (on) |
+| 300 m | (HL 12.9) | (GS 14.9) | **2.4/13.3** | (2.4/12.6 NR) | (MR NR) | (on) |
+| 400 m | (HL 7.5) | (GS 14.9) | **2.3/13.5** | (2.4/12.9 NR) | (TS NR) | (on) |
+| 500 m | (TS) | (GS 14.8 NR) | **2.3/13.5** | (2.3/13.0 NR) | (OS NR) | (on) |
 
 **2300 kg, 8 m/s cross wind**
 
 | Height \ speed | 0 m/s | 20 m/s | 30 m/s | 40 m/s | 55 m/s | 65 m/s |
 |---|---|---|---|---|---|---|
-| 10 m | (HL 3.8 NR) | (GS 22) | (GS 30) | (GS 37) | (HL 4.2) | (HL 5.4) |
-| 30 m | (HL 12.8) | (HL 7.9) | (GS 17) | (2.2/12.5) | (2.2/13.3) | (HL 7.6) |
-| 50 m | (HL 17.9) | (HL 4.1) | **2.3/11.4** | (HL 17.5) | (on) | (on) |
-| 100 m | (HL 16.2) | (TS) | **2.2/11.7** | (HL 15.5) | (on) | (on) |
-| 150 m | (HL 12.8) | (GS 14.9) | **2.2/12.2** | (HL 10.6) | (on) | (on) |
-| 200 m | (HL 16.7) | (GS 14.1) | **2.2/12.3** | (HL 10.9) | (on) | (on) |
-| 300 m | (2.6/2.8) | (2.1/13.5) | **2.1/12.5** | (2.2/11.6) | (on) | (on) |
-| 400 m | (2.2/9.3) | (2.1/13.7) | **2.1/12.5** | (2.1/11.8) | (on) | (on) |
-| 500 m | (2.1/5.7) | (2.1/13.7) | **2.1/12.3** | (2.1/11.7) | (on) | (on) |
+| 10 m | (SK 3.4 NR) | (GS 21) | (GS 29) | (GS 37) | (HL 3.9) | (HL 5.4) |
+| 30 m | (HL 12.3) | (GS 18) | (GS 17) | (2.2/12.5) | (2.2/13.3) | (HL 7.6) |
+| 50 m | (HL 17.6) | (SK 3.0) | (2.2/11.0) | (HL 14.6) | (on) | (on) |
+| 100 m | (HL 16.4) | (SK 3.0) | **2.2/12.0** | (HL 16.6) | (on) | (on) |
+| 150 m | (HL 11.0) | (GS 14.6) | **2.2/12.1** | (HL 10.6) | (on) | (on) |
+| 200 m | (2.1/6.3) | (2.1/13.9) | **2.2/12.2** | (HL 10.9) | (on) | (on) |
+| 300 m | (2.2/8.2) | (2.1/13.5) | **2.2/12.1** | (2.2/11.6) | (on) | (on) |
+| 400 m | (2.2/4.6) | (2.1/13.5) | **2.1/12.5** | (2.1/11.8) | (on) | (on) |
+| 500 m | (2.2/5.0) | (2.1/13.5) | **2.1/12.3** | (2.1/11.7) | (on) | (on) |
 
 **2700 kg, 5 m/s tail wind**
 
 | Height \ speed | 0 m/s | 20 m/s | 30 m/s | 40 m/s | 55 m/s | 65 m/s |
 |---|---|---|---|---|---|---|
-| 10 m | (HL 5.4 NR) | (HL 4.5) | (HL 3.6) | (HL 4.0) | (MR NR) | (on) |
-| 30 m | (HL 14.7) | (HL 10.7) | (GS 21) | (GS 18) | (HL 8.9) | (on) |
-| 50 m | (TS) | (HL 13.6) | (TS) | (HL 19.8) | (on) | (on) |
-| 100 m | (HL 20.9) | (HL 11.7) | (GS 19) | (MR) | (on) | (on) |
-| 150 m | (TS) | (GS 17) | (GS 17) | (HL 18.1) | (on) | (on) |
-| 200 m | (HL 13.5) | (GS 17) | (GS 17) | (TS) | (on) | (on) |
-| 300 m | **2.4/7.5** | (GS 17) | (GS 17) | (TS) | (on) | (on) |
+| 10 m | (HL 5.1 NR) | (HL 3.5) | (GS 34) | (GS 43) | (MR NR) | (on) |
+| 30 m | (HL 14.3) | (HL 8.7) | (GS 21) | (GS 18) | (HL 8.9) | (on) |
+| 50 m | (TS) | (HL 12.0) | (GS 18) | (HL 20.7) | (on) | (on) |
+| 100 m | (HL 20.9) | (HL 11.4) | (GS 19) | (MR) | (on) | (on) |
+| 150 m | (TS) | (GS 17) | (GS 17) | (TS) | (on) | (on) |
+| 200 m | (HL 13.3) | (GS 17) | (GS 17) | (TS) | (on) | (on) |
+| 300 m | **2.4/7.5** | (GS 17) | (GS 17) | (GS 20) | (on) | (on) |
 | 400 m | **2.4/7.4** | (GS 18) | (GS 17) | (GS 17) | (on) | (on) |
-| 500 m | **2.3/7.6** | (GS 17) | (GS 17) | (GS 17) | (on) | (on) |
+| 500 m | **2.4/7.5** | (GS 17) | (GS 17) | (GS 17) | (on) | (on) |
 
 **2300 kg, 5 m/s tail wind**
 
 | Height \ speed | 0 m/s | 20 m/s | 30 m/s | 40 m/s | 55 m/s | 65 m/s |
 |---|---|---|---|---|---|---|
-| 10 m | (HL 3.9 NR) | (GS 25) | (GS 32) | (GS 40) | (on) | (on) |
-| 30 m | (HL 13.0) | (HL 5.0) | (GS 20) | (GS 17) | (on) | (on) |
-| 50 m | (HL 18.3) | (HL 5.8) | (GS 23) | (HL 19.8) | (on) | (on) |
-| 100 m | (HL 19.5) | (TS) | (GS 19) | (MR) | (on) | (on) |
-| 150 m | (TS) | (HL 8.0) | (GS 16) | (HL 13.8) | (on) | (on) |
-| 200 m | (2.3/10.3) | (HL 14.7) | (GS 16) | (TS) | (on) | (on) |
-| 300 m | **2.2/6.3** | (GS 16) | (GS 16) | (TS) | (on) | (on) |
-| 400 m | **2.2/6.1** | (GS 16) | (GS 16) | (GS 16) | (on) | (on) |
-| 500 m | **2.2/6.3** | (GS 16) | (GS 16) | (GS 16) | (on) | (on) |
+| 10 m | (HL 3.5 NR) | (GS 24) | (GS 32) | (GS 40) | (on) | (on) |
+| 30 m | (HL 12.5) | (GS 17) | (GS 20) | (GS 16) | (on) | (on) |
+| 50 m | (HL 18.0) | (HL 5.2) | (GS 21) | (HL 20.8) | (on) | (on) |
+| 100 m | (HL 19.6) | (TS) | (GS 18) | (HL 8.5) | (on) | (on) |
+| 150 m | (HL 6.4) | (HL 6.9 NR) | (GS 16) | (HL 16.8) | (on) | (on) |
+| 200 m | (2.3/10.7) | (HL 14.9 NR) | (GS 16) | (GS 24) | (on) | (on) |
+| 300 m | **2.2/6.5** | (GS 16 NR) | (GS 16) | (GS 16) | (on) | (on) |
+| 400 m | **2.2/6.2** | (GS 16 NR) | (GS 16) | (GS 16) | (on) | (on) |
+| 500 m | **2.2/6.4** | (GS 16 NR) | (GS 16) | (GS 16) | (on) | (on) |
