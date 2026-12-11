@@ -34,7 +34,7 @@ catalogue database (`faults/*.ini`). The `*_params.h`, `azos_limits.h`, `azos_fa
 is a third database (`advice/cas.ini`, [design/alert-advice.md](design/alert-advice.md)):
 a new alert in the CAS table needs its entry there.
 
-`make test` runs <!--n:cases_unit-->466<!--/n--> unit test cases and <!--n:cases_scn-->221<!--/n--> closed-loop
+`make test` runs <!--n:cases_unit-->469<!--/n--> unit test cases and <!--n:cases_scn-->221<!--/n--> closed-loop
 scenarios. The scenario tests fly with nominal sensor noise. Set `AZOS_NOISE=off` or `AZOS_NOISE=high` to
 use another level.
 

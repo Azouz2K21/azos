@@ -42,13 +42,15 @@ The order of `signals` is the order of the values in every `frame` message. A si
 {"type":"frame","t":12.34,"v":[0.0, 1.5, ...]}
 ```
 
-`t` is simulation time in seconds. `v` holds one number per schema signal.
+`t` is simulation time in seconds (the IG Control timestamp of the CIGI link is the same clock).
+`v` holds one number per schema signal: six significant digits, or two decimals from 100000 up
+(`ST_NUM_FIXED_ABOVE`: positions far from the origin to the centimetre, as the IG gets them).
 
 ### `status` (4 Hz)
 
 ```json
 {"type":"status","t":12.3,"paused":false,"speed":1.0,
- "crashed":false,"crash_reason":"",
+ "crashed":false,"crash_reason":"","pause":{"by":""},
  "phase":"HOVER","law":"NORMAL",
  "modes":{"pitch":"TRC","roll":"TRC","yaw":"HDG HOLD","heave":"ALT HOLD",
           "ap":["ALT","HDG","HOVER"],"armed":[],"hover":"HOLD"},
@@ -82,6 +84,10 @@ The order of `signals` is the order of the values in every `frame` message. A si
            "fault":["none","none"],"noise":1.00,"frame_ms":9.50,"slice_ms":0.180}}
 ```
 
+- `pause.by`: who paused the simulation while `paused`: `ig_menu` (the IG's menu is open),
+  `ig_start_check` (the IG checks the start spot), `ground_station` (a page's PAUSE), `controller`
+  (OPTIONS without the IG's menu), `command` (a scenario, the console); empty when running. The
+  ground station shows a PAUSED banner with it and a RESUME button.
 - `modes.hover`: phase of the automatic hover while HOVER is engaged in flight: `DECEL` (slowing
   down at 1.5 m/s^2) or `HOLD` (holding the position); `null` otherwise.
 - `modes.armed`: always empty. Every AZOS autopilot mode engages when its button is pressed; none
@@ -903,6 +909,10 @@ and units, and the `status.geo` field names are stable.
   at the origin's latitude, R = sqrt(M N). Distance and bearing from the origin are kept.
   Inverse: bearing = atan2(e, n), angle = sqrt(n^2 + e^2) / R, then the great-circle destination
   from the origin.
+- Heading: `sim.psi` is the heading on the simulator's flat frame (grid north). The true heading
+  (the IG's, the mission map's) is `sim.psi` + the grid convergence at the aircraft, the true
+  bearing of the frame's north there (`geo.gridConvergence(n, e)`, `ig_geo_grid_convergence`;
+  3.5 deg at 450 km from an origin at 44 N).
 - Vertical: `sim.alt` is height above the origin's elevation; height above mean sea level =
   `elev` + `sim.alt`; height above the WGS84 ellipsoid = that + the EGM96 geoid height N.
 - Terrain: heights in a grid are above the origin's elevation, on the same north/east frame;
@@ -1035,7 +1045,9 @@ defaults.
        "msg":"Unreal IG starting on monitor 1 (cesium world, packaged build, PID 5678); the picture comes in about 20 s"}
 ```
 
-`port` and `pid`: the simulator's. `by_app`: started with `--app` (`app quit` stops it).
+`port` and `pid`: the simulator's (the top bar's SIM item; the IG shows the same). `by_app`:
+started with `--app` (`app quit` stops it; with no window, no ground station and no IG for
+`APP_ORPHAN_QUIT_S`, 120 s, it quits by itself).
 `browser`: Edge or Chrome found. `monitors`: rectangles in virtual-screen pixels.
 `unreal_monitor`, `windows_monitor`: the monitors chosen now (settings resolved). `ui`: what
 every window shows of the pilot guidance: `help` (the controls and help card, `ui help`) and
@@ -1323,7 +1335,9 @@ as in `status.obstacles.closest`), `obs.closest_id`, `obs.collision` (0/1).
 `sim.pos_n` m, `sim.pos_e` m, `sim.alt` m, `sim.vn` `sim.ve` `sim.vd` m/s, `sim.u` `sim.v` `sim.w`
 m/s, `sim.tas` m/s, `sim.gs` m/s, `sim.phi` `sim.theta` `sim.psi` deg, `sim.p` `sim.q` `sim.r`
 deg/s, `sim.nz` g, `sim.wow` (0/1), `sim.wind_n` `sim.wind_e` m/s, `sim.agl` m (skids above the
-ground: the terrain grid, or flat ground at the origin's elevation).
+ground: the terrain grid, or flat ground at the origin's elevation, plus the IG's correction),
+`sim.ground` m (that ground under the aircraft, above the origin's elevation: the 3D view draws the
+aircraft at `sim.alt - sim.ground` above its own ground, the IG's height above its terrain).
 
 Rotor and engines (truth), group `Rotor and engines (truth)`:
 

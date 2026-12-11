@@ -51,6 +51,8 @@ public:
 	uint64 GetMessagesOut() const { return MessagesOut; }
 	double GetLastMessageTime() const { return LastMessageTime; }
 	uint32 GetLastHostFrame() const { return LastHostFrame; }
+	/** Another host sending while the current one is live (ignored), "" when none lately. */
+	FString GetIgnoredHostText() const;
 
 private:
 	enum class EFail : uint8
@@ -62,6 +64,7 @@ private:
 		BadPacket,
 		Send,
 		HostChanged,
+		OtherHost,
 		Count
 	};
 	/** Log a failure: the first of each kind and then every ReportEvery-th. */
@@ -72,6 +75,8 @@ private:
 
 	FSocket* Socket = nullptr;
 	TSharedPtr<FInternetAddr> HostAddr;
+	TSharedPtr<FInternetAddr> IgnoredAddr; // the last host ignored (one host at a time)
+	double IgnoredTime = 0.0;
 	int32 BoundPort = 0;
 	uint32 FailCount[static_cast<int32>(EFail::Count)] = {};
 	uint32 ErrorCount = 0;

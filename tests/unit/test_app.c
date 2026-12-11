@@ -392,6 +392,33 @@ static void t_ig_process(void)
 #endif
 }
 
+static void t_orphan(void)
+{
+    static app_host_t a;
+    fake_t f;
+    const double q = APP_ORPHAN_QUIT_S;
+    host_for_test(&a, &f, true);
+    a.clients = 1u;
+    app_host_poll(&a, NULL, NULL, 10.0); /* last seen watched */
+    a.clients = 0u;
+    app_host_poll(&a, NULL, NULL, 11.0);
+    app_host_poll(&a, NULL, NULL, 9.0 + q);
+    UT_ASSERT(!a.quit);
+    a.clients = 1u; /* a window again: the count starts over */
+    app_host_poll(&a, NULL, NULL, 9.5 + q);
+    a.clients = 0u;
+    app_host_poll(&a, NULL, NULL, 9.0 + 2.0 * q);
+    UT_ASSERT(!a.quit);
+    app_host_poll(&a, NULL, NULL, 10.0 + 2.0 * q);
+    UT_ASSERT(a.quit);
+    UT_ASSERT(strstr(a.msg, "no window, ground station or IG") != NULL);
+    /* a simulator started by hand never quits by itself */
+    host_for_test(&a, &f, false);
+    app_host_poll(&a, NULL, NULL, 10.0);
+    app_host_poll(&a, NULL, NULL, 10.0 + 10.0 * q);
+    UT_ASSERT(!a.quit);
+}
+
 static void t_instance_and_endpoint(void)
 {
     static app_host_t a;
@@ -599,6 +626,7 @@ void suite_app(void)
         { "app window command line", t_browser_cmdline },
         { "ui open, ui help, ui advice, app set, app quit", t_commands },
         { "IG started and stopped by its process", t_ig_process },
+        { "an app simulator nobody watches quits", t_orphan },
         { "instance file and app endpoint", t_instance_and_endpoint },
         { "automatic port", t_port_search },
     };

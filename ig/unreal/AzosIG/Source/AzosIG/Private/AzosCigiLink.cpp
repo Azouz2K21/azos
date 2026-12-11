@@ -17,6 +17,7 @@ namespace
 	constexpr uint32 ReportEvery = 600;           // repeated failures: first and every 600th
 	constexpr double RateWindowS = 1.0;
 	constexpr uint8 HostFrameLsnMask = 0x0F;
+	constexpr double HostHoldS = 1.0;             // another host is taken only after the current one is silent this long
 }
 
 FAzosCigiLink::~FAzosCigiLink()
@@ -68,6 +69,12 @@ void FAzosCigiLink::Close()
 FString FAzosCigiLink::GetHostText() const
 {
 	return HostAddr.IsValid() ? HostAddr->ToString(true) : FString(TEXT("-"));
+}
+
+FString FAzosCigiLink::GetIgnoredHostText() const
+{
+	const bool bLately = IgnoredAddr.IsValid() && (FPlatformTime::Seconds() - IgnoredTime) < 2.0 * HostHoldS;
+	return bLately ? IgnoredAddr->ToString(true) : FString();
 }
 
 FString FAzosCigiLink::GetHostIp() const
@@ -152,6 +159,15 @@ void FAzosCigiLink::Handle(const uint8* Data, int32 Length, const FInternetAddr&
 									  ANSI_TO_TCHAR(AzosCigi::StatusText(Begin)), Length));
 		return;
 	}
+	const double Now = FPlatformTime::Seconds();
+	if (HostAddr.IsValid() && !(*HostAddr == From) && (Now - LastMessageTime) < HostHoldS)
+	{
+		// one host at a time: two simulators never interleave in the picture
+		IgnoredAddr = From.Clone();
+		IgnoredTime = Now;
+		Report(EFail::OtherHost, FString::Printf(TEXT("host %s ignored: %s feeds this IG"), *From.ToString(true), *HostAddr->ToString(true)));
+		return;
+	}
 	if (!HostAddr.IsValid() || !(*HostAddr == From))
 	{
 		if (HostAddr.IsValid())
@@ -165,7 +181,6 @@ void FAzosCigiLink::Handle(const uint8* Data, int32 Length, const FInternetAddr&
 		}
 		HostAddr = From.Clone();
 	}
-	const double Now = FPlatformTime::Seconds();
 	AzosCigi::FPacket P;
 	AzosCigi::EStatus St;
 	while ((St = Reader.Next(P)) == AzosCigi::EStatus::Ok)
@@ -293,6 +308,7 @@ void FAzosCigiLink::Apply(const AzosCigi::FPacket& P, FAzosHostState& S, TArray<
 		else if (C.Class == ClassSystem && C.Id == CompSysWeb)
 		{
 			S.HttpPort = C.State != 0 && C.Data[0] > 0 && C.Data[0] <= MAX_uint16 ? static_cast<int32>(C.Data[0]) : 0;
+			S.SimPid = C.State != 0 ? C.Data[1] : 0u;
 		}
 		else if (C.Class == ClassSystem && C.Id == CompSysState)
 		{

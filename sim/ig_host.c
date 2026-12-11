@@ -334,6 +334,7 @@ void ig_host_init(ig_host_t *ig)
     int i;
     memset(ig, 0, sizeof(*ig));
     ig->sock = (uintptr_t)IG_SOCK_BAD;
+    ig->own_sock = (uintptr_t)IG_SOCK_BAD;
     ig_geo_set_origin(&ig->origin, IG_DEFAULT_ORIGIN_LAT_DEG, IG_DEFAULT_ORIGIN_LON_DEG, IG_DEFAULT_ORIGIN_ELEV_M);
     ig->view = IG_VIEW_CHASE;
     ig->fov_deg = IG_FOV_DEFAULT_DEG;
@@ -451,6 +452,153 @@ static void follow_geo(ig_host_t *ig, world_t *w)
     }
 }
 
+/* ---- One simulator per IG on this computer (docs/design/gs-ig-sync.md) ------------------------ */
+
+/** Take the IG's owner port on 127.0.0.1 (a lock the operating system frees with the process). */
+static bool owner_bind(ig_host_t *ig)
+{
+    struct sockaddr_in a;
+    ig_sock_t s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (s == IG_SOCK_BAD) {
+        return false;
+    }
+#ifdef _WIN32
+    {
+        BOOL excl = TRUE; /* no other socket may share the port */
+        (void)setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&excl, (int)sizeof(excl));
+    }
+#endif
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_port = htons(ig->own_port);
+    if ((bind(s, (const struct sockaddr *)(const void *)&a, (ig_socklen_t)sizeof(a)) != 0) || !sock_nonblocking(s)) {
+        sock_close(s);
+        return false;
+    }
+    ig->own_sock = (uintptr_t)s;
+    ig->own = true;
+    ig->own_wait = false;
+    return true;
+}
+
+static void owner_close(ig_host_t *ig)
+{
+    if (ig->own_sock != (uintptr_t)IG_SOCK_BAD) {
+        sock_close((ig_sock_t)ig->own_sock);
+    }
+    ig->own_sock = (uintptr_t)IG_SOCK_BAD;
+    ig->own = false;
+    ig->own_wait = false;
+}
+
+/** A new link: hold the IG, or ask the simulator on this computer that holds it to let go. */
+static void owner_claim(ig_host_t *ig, world_t *w)
+{
+    char msg[IG_OWNER_MSG_MAX];
+    struct sockaddr_in to;
+    int n;
+    ig->own_port = (uint16_t)((ig->peer_port <= IG_PORT_MAX - IG_OWNER_PORT_OFFSET) ? ig->peer_port + IG_OWNER_PORT_OFFSET
+                                                                                    : ig->peer_port - IG_OWNER_PORT_OFFSET);
+    if (owner_bind(ig)) {
+        return;
+    }
+    n = snprintf(msg, sizeof(msg), "%s %u %lu %lu %u", IG_OWNER_RELEASE, (unsigned)ig->http_port, (unsigned long)ig->pid,
+                 (unsigned long)ntohl(ig->peer_ip), (unsigned)ig->peer_port);
+    memset(&to, 0, sizeof(to));
+    to.sin_family = AF_INET;
+    to.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    to.sin_port = htons(ig->own_port);
+    (void)sendto((ig_sock_t)ig->sock, msg, n, 0, (const struct sockaddr *)(const void *)&to, (ig_socklen_t)sizeof(to));
+    ig->own_wait = true;
+    ig->own_t0 = ig->now_s;
+    ig->own_try_t = ig->now_s;
+    world_event(w, "INFO", "IG link: another simulator on this computer feeds the IG at %s: asked it to let go", ig->addr_text);
+}
+
+/** A request to let go of this IG: "AZOS-IG-RELEASE <port> <pid> <IG address> <IG port>"; true when one came. */
+static bool owner_released(ig_host_t *ig)
+{
+    char buf[IG_OWNER_MSG_MAX];
+    size_t k = strlen(IG_OWNER_RELEASE);
+    bool got = false;
+    for (;;) {
+        struct sockaddr_in from;
+        ig_socklen_t fl = (ig_socklen_t)sizeof(from);
+        long n = (long)recvfrom((ig_sock_t)ig->own_sock, buf, (int)sizeof(buf) - 1, 0, (struct sockaddr *)(void *)&from, &fl);
+        char *end;
+        unsigned long port, pid, ip, igp;
+        if (n <= 0) {
+            break;
+        }
+        buf[n] = '\0';
+        if ((from.sin_addr.s_addr != htonl(INADDR_LOOPBACK)) || (strncmp(buf, IG_OWNER_RELEASE, k) != 0) || (buf[k] != ' ')) {
+            continue;
+        }
+        port = strtoul(buf + k, &end, IG_DECIMAL);
+        pid = strtoul(end, &end, IG_DECIMAL);
+        ip = strtoul(end, &end, IG_DECIMAL);
+        igp = strtoul(end, &end, IG_DECIMAL);
+        if ((*end != '\0') || (port > IG_PORT_MAX) || (ip != (unsigned long)ntohl(ig->peer_ip)) || (igp != ig->peer_port)) {
+            continue; /* malformed, or another IG on the same port number */
+        }
+        ig->taken_port = (uint16_t)port;
+        ig->taken_pid = (uint32_t)pid;
+        got = true;
+    }
+    return got;
+}
+
+/** Each poll: let go when asked; while waiting for the holder, take the port as soon as it is free. */
+static bool owner_service(ig_host_t *ig, world_t *w)
+{
+    if (ig->own_port == 0u) {
+        return true; /* no link opened by ig_host_connect */
+    }
+    if (ig->own && owner_released(ig)) {
+        ig->taken = true;
+        world_event(w, "WARN",
+                    "IG link: the simulator on port %u (PID %lu) took the IG at %s; this one no longer feeds it (ig connect takes it back)",
+                    (unsigned)ig->taken_port, (unsigned long)ig->taken_pid, ig->addr_text);
+        ig_host_disconnect(ig, w);
+        return false;
+    }
+    if (!ig->own && (ig->now_s >= ig->own_try_t)) {
+        ig->own_try_t = ig->now_s + IG_OWNER_RETRY_S;
+        if (owner_bind(ig)) {
+            world_event(w, "INFO", "IG link: this simulator now feeds the IG at %s", ig->addr_text);
+        } else if (ig->own_wait && (ig->now_s - ig->own_t0 > IG_OWNER_WAIT_S)) {
+            ig->own_wait = false;
+            world_event(w, "WARN", "IG link: the simulator holding the IG at %s did not let go in %.0f s: sending anyway",
+                        ig->addr_text, IG_OWNER_WAIT_S);
+        }
+    }
+    return true;
+}
+
+/** Give back the pause the IG's menu made (the IG quit, closed or went silent with it open). */
+static void menu_release(ig_host_t *ig, world_t *w, const char *why)
+{
+    if (ig->menu_paused) {
+        queue_cmd(ig, "sim resume");
+        world_event(w, "INFO", "IG link: %s; the simulation goes on, as before the menu opened", why);
+    } else if (ig->paused && (ig->ig_menu_open || ig->menu_was_open)) {
+        world_event(w, "INFO", "IG link: %s; the simulation stays paused as before the menu opened (RESUME on the ground station)",
+                    why);
+    }
+    ig->menu_paused = false;
+    ig->ig_menu_open = false;
+    ig->menu_was_open = false;
+}
+
+const char *ig_host_pause_by(const ig_host_t *ig)
+{
+    if (!ig->menu_paused) {
+        return NULL;
+    }
+    return ig->spot_pending ? "ig_start_check" : "ig_menu";
+}
+
 const char *ig_host_view_name(ig_view_mode_t v)
 {
     return ((int)v >= 0 && v < IG_VIEW_COUNT) ? k_view_names[v] : "?";
@@ -533,6 +681,8 @@ bool ig_host_connect(ig_host_t *ig, world_t *w, const char *hostport, uint16_t l
     }
     ig->sock = (uintptr_t)s;
     ig->peer_port = (uint16_t)port;
+    ig->taken = false;
+    ig->quitting = false;
     snprintf(ig->addr_text, sizeof(ig->addr_text), "%s", hostport);
     follow_geo(ig, w); /* the first frame carries the current geo origin */
     ig->enabled = true;
@@ -549,6 +699,7 @@ bool ig_host_connect(ig_host_t *ig, world_t *w, const char *hostport, uint16_t l
     forget_ig(ig, w);
     world_event(w, "INFO", "IG link: CIGI 3.3 to %s at %.0f Hz, answers on UDP port %u", ig->addr_text, IG_FRAME_HZ,
                 (unsigned)ig->local_port);
+    owner_claim(ig, w);
     return true;
 }
 
@@ -557,6 +708,12 @@ void ig_host_disconnect(ig_host_t *ig, world_t *w)
     if (!ig->enabled) {
         return;
     }
+    if (ig->menu_paused) {
+        menu_release(ig, w, "the link to the IG is closed");
+    }
+    ig->ig_menu_open = false;
+    ig->menu_was_open = false;
+    owner_close(ig);
     sock_close((ig_sock_t)ig->sock);
     net_stop();
     ig->sock = (uintptr_t)IG_SOCK_BAD;
@@ -1118,6 +1275,7 @@ static void put_web(const ig_host_t *ig, cigi_writer_t *wr)
 {
     cigi_component_ctrl_t c = component(CIGI_CLASS_SYSTEM, 0u, IG_COMP_SYS_WEB, 1u);
     c.data[IG_WORD_A] = ig->http_port;
+    c.data[IG_WORD_B] = ig->pid; /* which simulator the IG shows */
     (void)cigi_put_component_ctrl(wr, &c);
 }
 
@@ -1660,7 +1818,7 @@ size_t ig_host_build_frame(ig_host_t *ig, const world_t *w, double now_s, uint8_
     c.timestamp_valid = true;
     c.extrapolation = true;
     c.host_frame = f;
-    c.timestamp = (uint32_t)(w->us / CIGI_US_PER_TICK);
+    c.timestamp = (uint32_t)((w->us - w->epoch_ms * IG_US_PER_MS) / CIGI_US_PER_TICK); /* the ground station's sim time */
     c.last_ig_frame = ig->ig_frame;
     (void)cigi_put_ig_ctrl(&wr, &c);
     put_ownship(ig, w, &wr);
@@ -1728,6 +1886,7 @@ static void on_sof(ig_host_t *ig, world_t *w, const cigi_sof_t *s, double now_s)
     ig->last_sof_t = now_s;
     if (!ig->connected) {
         ig->connected = true;
+        ig->quitting = false; /* the IG that answers may be a new one */
         ig->fps_t0 = now_s;
         ig->fps_count = 0u;
         ig->hull_burst = ig->hull_n; /* the IG may be a new one: all the hull segments at once */
@@ -1883,8 +2042,8 @@ static void on_request(ig_host_t *ig, world_t *w, uint32_t code)
         queue_cmd(ig, "btn mw_ack");
         queue_cmd(ig, "btn mc_ack");
     } else if (code == (uint32_t)IG_REQ_QUIT) {
-        ig->menu_paused = false; /* the simulation stays paused */
-        world_event(w, "INFO", "IG link: the IG was closed from its menu; the simulation stays paused (sim resume)");
+        ig->quitting = true; /* its last messages still show the menu open */
+        menu_release(ig, w, "the IG was closed from its menu");
     } else if (code == (uint32_t)IG_REQ_FLY_HERE) {
         /* the crash screen: on the ground where the aircraft is, rotor turning (the start check
            moves it when the spot is not clear) */
@@ -2124,7 +2283,10 @@ static void on_event(ig_host_t *ig, world_t *w, const cigi_event_t *e)
         return;
     }
     f = e->data[IG_EVT_WORD_FLAGS];
-    ig->ig_menu_open = (f & IG_EVT_MENU_OPEN) != 0u;
+    if ((f & IG_EVT_MENU_OPEN) == 0u) {
+        ig->quitting = false; /* the IG did not go after all */
+    }
+    ig->ig_menu_open = ((f & IG_EVT_MENU_OPEN) != 0u) && !ig->quitting;
     ig->ig_sound_on = (f & IG_EVT_SOUND_ON) != 0u;
     ig->ig_menu_avail = (f & IG_EVT_MENU_AVAIL) != 0u;
     ig->ig_solid = (f & IG_EVT_SOLID) != 0u;
@@ -2190,7 +2352,7 @@ static void ground_state(ig_host_t *ig, world_t *w)
         ig->ground_start = w->start_serial;
         ig->ground_valid = false; /* a start: the last place's answer is not this one's */
     }
-    w->ground_ig = ig->enabled && ig->connected && ig->ground_valid && !ig->ground_off;
+    w->ground_ig = ig->enabled && ig->ground_valid && !ig->ground_off; /* held while the IG is silent */
     if (w->ground_ig) {
         w->ground_ig_corr = ig->ground_corr;
     }
@@ -2336,11 +2498,16 @@ void ig_host_poll(ig_host_t *ig, world_t *w, double now_s, bool paused, double s
         ig->ig_state_seen = false;
         ig->ig_solid = false;
         ig->spot_need = true; /* the IG that comes back may be a new one */
-        ig->ground_valid = false;
         world_event(w, "WARN", "IG link: no Start of Frame from the IG for %.1f s", IG_LINK_TIMEOUT_S);
     }
+    if (!ig->connected && ig->menu_paused && !ig->spot_pending && (now_s - ig->last_sof_t > IG_MENU_RELEASE_S)) {
+        menu_release(ig, w, "the IG has been silent with its menu open");
+    }
+    if (!owner_service(ig, w)) {
+        return; /* another simulator took the IG */
+    }
     ig_host_service(ig, w);
-    if (now_s >= ig->next_frame_t) {
+    if (!ig->own_wait && (now_s >= ig->next_frame_t)) {
         size_t n = ig_host_build_frame(ig, w, now_s, buf, sizeof(buf));
         if (ig->frame_overflow) {
             ig->overflows++;
@@ -2607,9 +2774,16 @@ static const char *num_or_null(char *b, size_t n, bool ok, double v)
 void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, char *buf, size_t size)
 {
     char lat[IG_NUM_TEXT_MAX], msl[IG_NUM_TEXT_MAX], loc[IG_NUM_TEXT_MAX], agl[IG_NUM_TEXT_MAX], age[IG_NUM_TEXT_MAX];
+    char taken[IG_OWNER_MSG_MAX + sizeof(ig->addr_text)];
     bool hv = ig->hot_valid && (now_s - ig->hot_t <= IG_HOT_STALE_S);
+    if (ig->taken) {
+        snprintf(taken, sizeof(taken), "{\"port\":%u,\"pid\":%lu,\"addr\":\"%s\"}", (unsigned)ig->taken_port,
+                 (unsigned long)ig->taken_pid, ig->addr_text);
+    } else {
+        snprintf(taken, sizeof(taken), "null");
+    }
     snprintf(buf, size,
-             "{\"enabled\":%s,\"addr\":\"%s\",\"local_port\":%u,\"connected\":%s,\"fps\":%.1f,\"ig_frame\":%u,"
+             "{\"enabled\":%s,\"owner\":%s,\"taken_by\":%s,\"addr\":\"%s\",\"local_port\":%u,\"connected\":%s,\"fps\":%.1f,\"ig_frame\":%u,"
              "\"host_frame\":%u,\"latency_ms\":%s,\"tx\":%u,\"rx\":%u,\"errors\":%u,\"view\":\"%s\",\"fov\":%.0f,"
              "\"hot\":{\"valid\":%s,\"msl\":%s,\"local\":%s,\"agl\":%s,\"age\":%s},"
              "\"origin\":{\"lat\":%.7f,\"lon\":%.7f,\"elev\":%.2f},"
@@ -2618,7 +2792,8 @@ void ig_host_status_json(const ig_host_t *ig, const world_t *w, double now_s, ch
              "\"drawn\":{\"obstacles\":%u,\"dest\":%s,\"route\":%u,\"route_on\":%s,\"camera\":%s},"
              "\"solid\":{\"ig\":%s,\"collide\":%s,\"armed\":%s,\"segments\":%u,\"contacts\":%u,\"crashes\":%u,"
              "\"spot\":{\"check\":%s,\"pending\":%s,\"result\":\"%s\",\"moved\":%.1f}}}",
-             ig->enabled ? "true" : "false", ig->enabled ? ig->addr_text : "", (unsigned)ig->local_port,
+             ig->enabled ? "true" : "false", (ig->enabled && ig->own) ? "true" : "false", taken,
+             ig->enabled ? ig->addr_text : "", (unsigned)ig->local_port,
              ig->connected ? "true" : "false", ig->fps, (unsigned)ig->ig_frame, (unsigned)ig->host_frame,
              num_or_null(lat, sizeof(lat), ig->latency_valid && ig->connected, ig->latency_s * IG_MS_PER_S),
              (unsigned)ig->tx_msgs, (unsigned)ig->rx_msgs,

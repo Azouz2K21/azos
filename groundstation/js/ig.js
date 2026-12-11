@@ -29,6 +29,7 @@ export function igCard(store, send) {
     kv.append(h('span', { class: 'fk' }, label), f[key]);
   };
   field('link', 'LINK');
+  field('owner', 'FED BY');
   field('addr', 'IG ADDRESS');
   field('fps', 'IG FRAMES');
   field('lat', 'ROUND TRIP');
@@ -52,10 +53,13 @@ export function igCard(store, send) {
 
   store.on('status', (s) => {
     const ig = s && s.ig;
+    const app = (s && s.app) || {};
     if (!ig || !ig.enabled) {
-      setClass(top.dot, 'dot');
-      setText(top.text, 'OFF');
-      setText(f.link, ig ? 'off' : 'not reported by this simulator');
+      const t = ig && ig.taken_by;
+      setClass(top.dot, 'dot' + (t ? ' bad' : ''));
+      setText(top.text, t ? `TAKEN BY :${t.port}` : 'OFF');
+      setText(f.link, ig ? (t ? 'closed: another simulator took the IG' : 'off') : 'not reported by this simulator');
+      setText(f.owner, t ? `the simulator on port ${t.port} (PID ${t.pid})` : '---');
       for (const k of ['addr', 'fps', 'lat', 'hot', 'agl', 'ground', 'err', 'origin']) setText(f[k], '---');
       for (const id in viewBtns) viewBtns[id].classList.remove('on');
       return;
@@ -64,6 +68,8 @@ export function igCard(store, send) {
     setClass(top.dot, 'dot ' + (ok ? 'ok' : 'bad'));
     setText(top.text, ok ? `${fmt(ig.fps, 0)} Hz` : 'NO IG');
     setText(f.link, ok ? 'connected' : 'waiting for the IG');
+    setText(f.owner, ig.owner === false ? 'another simulator on this computer still holds the IG'
+      : `this simulator${app.port ? ` (port ${app.port}, PID ${app.pid})` : ''}`);
     setText(f.addr, ig.addr ? `${ig.addr}${isNum(ig.local_port) ? ` (from port ${ig.local_port})` : ''}` : '---');
     setText(f.fps, ok ? `${fmt(ig.fps, 1)} Hz, frame ${ig.ig_frame}` : '---');
     setText(f.lat, ok && isNum(ig.latency_ms) ? `${fmt(ig.latency_ms, 1)} ms` : '---');

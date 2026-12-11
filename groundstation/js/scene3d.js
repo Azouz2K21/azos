@@ -214,7 +214,7 @@ export class Scene3D {
     const n = (k) => S.idx.get(k);
     this.I = {
       n: n('sim.pos_n'), e: n('sim.pos_e'), alt: n('sim.alt'),
-      phi: n('sim.phi'), theta: n('sim.theta'), psi: n('sim.psi'),
+      phi: n('sim.phi'), theta: n('sim.theta'), psi: n('sim.psi'), gnd: n('sim.ground'),
     };
   }
 
@@ -225,7 +225,7 @@ export class Scene3D {
     const s = {
       w: performance.now(),
       n: g(I.n), e: g(I.e), alt: g(I.alt),
-      phi: g(I.phi), theta: g(I.theta), psi: g(I.psi),
+      phi: g(I.phi), theta: g(I.theta), psi: g(I.psi), gnd: g(I.gnd),
     };
     if (!isNum(s.n) || !isNum(s.e) || !isNum(s.alt)) return;
     if (!isNum(s.phi)) s.phi = 0;
@@ -260,6 +260,7 @@ export class Scene3D {
           phi: lerpAngle(a.phi, b.phi, f),
           theta: lerpAngle(a.theta, b.theta, f),
           psi: lerpAngle(a.psi, b.psi, f),
+          gnd: a.gnd + (b.gnd - a.gnd) * f,
         };
       }
     }
@@ -731,13 +732,13 @@ export class Scene3D {
     let gnd = 0; // ground height under the aircraft (real-world terrain), m
     if (p) {
       psi = p.psi;
-      // ground under the aircraft (world.heightAt: real terrain in the satellite and Google worlds).
-      // On the ground, a difference between the simulator's ground and the drawn ground beyond the
-      // skid compression is learned and taken off the drawn height, so the skids sit on the ground.
+      // ground under the aircraft (world.heightAt: real terrain in the satellite and Google worlds)
       gnd = this._ground(p.e, -p.n);
       const skidAbove = p.alt + AIRCRAFT.SKID_Y - gnd;
       const G = SCENE.GROUND_FIT;
-      if (num('sim.wow') >= 0.5 && skidAbove > G.RANGE[0] && skidAbove < G.RANGE[1]) {
+      if (isNum(p.gnd)) {
+        this.groundRef = p.gnd - gnd; // the simulator's (the IG's) ground on the drawn one: same height above it
+      } else if (num('sim.wow') >= 0.5 && skidAbove > G.RANGE[0] && skidAbove < G.RANGE[1]) {
         const want = skidAbove - clamp(skidAbove, -SKIDS.MAX_COMPRESSION, 0);
         this.groundRef += (want - this.groundRef) * Math.min(1, dt * G.RATE);
       }

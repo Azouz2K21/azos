@@ -422,7 +422,7 @@ software sees and does.
 
 <!-- BEGIN GENERATED: signals (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from `signals()` in `sim/sitl_main.c`: 272 signals (204 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
+Generated from `signals()` in `sim/sitl_main.c`: 273 signals (205 rows; `{A,B,C}` stands for one signal per letter). The order is the order of the values in every `frame` message. *Computed from* is the expression in the source (`h` is the aircraft model, `f`, `e` and `hl` the P0, P1 and P2 telemetry of the lane shown, `L` a backplane lane); FCS values are NaN (JSON `null`) while that lane's telemetry is not available.
 
 #### Aircraft (truth)
 
@@ -432,6 +432,7 @@ Generated from `signals()` in `sim/sitl_main.c`: 272 signals (204 rows; `{A,B,C}
 | `sim.pos_e` | m | Aircraft position east of the start origin | `h->pos[VEC_Y]` |
 | `sim.alt` | m | Height of the aircraft reference point above the ground (field) | `heli_height(h)` |
 | `sim.agl` | m | Skid height above the simulator's ground (flat, or the terrain grid), truth | `world_agl(&W)` |
+| `sim.ground` | m | (no description yet: add it to CURATED_SIGNALS in tools/gen_glossary.py) | `world_ground(&W, h->pos[VEC_X], h->pos[VEC_Y])` |
 | `sim.vn` | m/s | Ground velocity, north component | `h->vel_ned[VEC_X]` |
 | `sim.ve` | m/s | Ground velocity, east component | `h->vel_ned[VEC_Y]` |
 | `sim.vd` | m/s | Ground velocity, down component (positive = descending) | `h->vel_ned[VEC_Z]` |
@@ -691,7 +692,7 @@ The discrete state of the simulation, sent four times a second (`docs/icd/ground
 
 <!-- BEGIN GENERATED: status (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 140 fields. `[]` marks a field of every element of an array.
+Generated from the `status` example and its notes in `docs/icd/ground-station-protocol.md`: 141 fields. `[]` marks a field of every element of an array.
 
 | Field | Type | Example | Meaning |
 |---|---|---|---|
@@ -701,6 +702,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 | `speed` | number | `1.0` | Simulation speed factor (0.25 to 4) |
 | `crashed` | boolean | `false` | The crash detector of the model has fired; the model is frozen |
 | `crash_reason` | string | `""` | Why the model crashed (empty otherwise) |
+| `pause.by` | string | `""` | Who paused the simulation while `paused`: `ig_menu` (the IG's menu is open), `ig_start_check` (the IG checks the start spot), `ground_station` (a page's PAUSE), `controller` (OPTIONS without the IG's menu), `command` (a scenario, the console); empty when running. The ground station shows a PAUSED banner with it and a RESUME button. |
 | `phase` | string | `"HOVER"` | Flight phase of the lane used for telemetry |
 | `law` | string | `"NORMAL"` | Control law in use |
 | `modes.pitch` | string | `"TRC"` | Pitch axis mode (fcs_axis_mode_t) |
@@ -842,7 +844,7 @@ Generated from the `status` example and its notes in `docs/icd/ground-station-pr
 
 <!-- BEGIN GENERATED: structs (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 138 headers: every `typedef struct`, 311 structures with 3902 fields. Unit and meaning come from the comment of each field.
+Generated from 138 headers: every `typedef struct`, 311 structures with 3915 fields. Unit and meaning come from the comment of each field.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -4199,6 +4201,8 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3902 fie
 | `launch_ctx` | `void *` |  |  |
 | `no_windows` | `bool` |  | Tests: never look for or move real windows |
 | `help` | `bool` |  | The controls and help card is shown (`ui help`) |
+| `clients` | `unsigned` |  | Ground station connections now (set by the simulator loop) |
+| `alone_t0` | `double` |  | Wall time since which nothing watches this simulator (0: not yet) |
 
 #### `sim/app_tables.h`
 
@@ -5334,6 +5338,17 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3902 fie
 | `spot_result` | `uint8_t` |  | Last answer taken (ig_spot_result_t) |
 | `home_valid` | `bool` |  | home_hdg holds the heading of a ground start at this origin |
 | `home_hdg` | `double` | deg | Heading of the last ground start at the origin |
+| `pid` | `uint32_t` |  | This simulator's process ID (set by the loop), told to the IG |
+| `own_sock` | `uintptr_t` |  | Owner port socket while this link holds the IG |
+| `own_port` | `uint16_t` |  | The IG's owner port on this computer |
+| `own` | `bool` |  | This simulator holds the IG on this computer |
+| `own_wait` | `bool` |  | The holder was asked to let go: no frames until it did or IG_OWNER_WAIT_S |
+| `own_t0` | `double` |  | Wall time of that request |
+| `own_try_t` | `double` |  | Wall time of the next attempt to take the owner port |
+| `taken` | `bool` |  | Another simulator took the IG from this one |
+| `taken_port` | `uint16_t` |  | Its web server port |
+| `taken_pid` | `uint32_t` |  | Its process ID |
+| `quitting` | `bool` |  | The IG asked to quit: its menu no longer pauses |
 | `paused` | `bool` |  | (simulation state given to ig_host_poll) |
 | `speed` | `double` |  | (simulation state given to ig_host_poll) |
 | `now_s` | `double` |  | Wall time of the present poll or message |
@@ -6429,7 +6444,7 @@ Generated from 138 headers: every `typedef struct`, 311 structures with 3902 fie
 
 <!-- BEGIN GENERATED: constants (tools/gen_glossary.py; edits here are overwritten) -->
 
-Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3859 constants.
+Generated from 225 files: every `#define` at file level (include guards and macros defined inside functions are left out). *Value* is the text in the source; *Evaluates to* is its value worked out from the other constants (blank when the script cannot evaluate it). 3868 constants.
 
 #### `apps/fcs/include/fcs_act.h`
 
@@ -8547,6 +8562,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `APP_WORK_DIR_DEFAULT` | `"D:\\AzosIG"` |  |  | IG work folder when AZOS_WORK_DIR is not set (ig/unreal/setup.ps1) |
 | `APP_UPROJECT` | `"ig\\unreal\\AzosIG\\AzosIG.uproject"` |  |  | The IG's Unreal project in the repository |
 | `APP_QUIT_LINGER_S` | `0.5` |  | s | After app quit, how long the simulator keeps serving so the app windows get the quit message before it stops |
+| `APP_ORPHAN_QUIT_S` | `120.0` |  | s | A simulator started by the AZOS app quits after this long with no window, no ground station and no IG |
 
 #### `sim/app_tables.h`
 
@@ -9478,6 +9494,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `IG_HALF_CIRCLE_DEG` | `180.0` |  | deg | (Units and mathematics) |
 | `IG_LON_WRAP_OFFSET_DEG` | `540.0` |  | deg | geo.js: ((lon + 540) % 360) - 180 |
 | `IG_S_PER_US` | `1.0e-6` |  | s/us | (Units and mathematics) |
+| `IG_US_PER_MS` | `1000uLL` |  | us/ms | Microseconds per millisecond (the start of the simulation time in the IG Control timestamp) |
 | `IG_MS_PER_S` | `1000.0` |  | ms/s | (Units and mathematics) |
 | `IG_PERCENT` | `100.0` |  |  | (Units and mathematics) |
 | `IG_HALF` | `0.5` |  |  | (Units and mathematics) |
@@ -9631,7 +9648,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `IG_DATE_FIELDS` | `3` |  |  | yyyy-mm-dd, count |
 | `IG_CMD_MAX` | `256u` |  |  | Command line copy |
 | `IG_CMD_TOKENS` | `8u` |  |  | (Text) |
-| `IG_STATUS_JSON_MAX` | `1280u` |  |  | Status object for the ground station |
+| `IG_STATUS_JSON_MAX` | `1536u` |  |  | Status object for the ground station |
 | `IG_ARGS_SUB` | `2` |  |  | "ig &lt;sub>", "hot" + 1 |
 | `IG_ARGS_SUB1` | `3` |  |  | "ig &lt;sub> &lt;a>" |
 | `IG_ARGS_SUB2` | `4` |  |  | "ig &lt;sub> &lt;a> &lt;b>", "hot &lt;n> &lt;e>" is IG_ARGS_SUB1 |
@@ -9774,6 +9791,12 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `IG_EVT_VISCAM_ON` | `128u` |  |  | IG state flags, bit 7: the IG shows the vision camera inset |
 | `IG_EVT_ROUTE_SHIFT` | `24u` |  |  | IG state flags, bits 24-31: route points the IG draws, bit |
 | `IG_EVT_ROUTE_MASK` | `255u` |  |  | IG state flags: mask of the route point count after the shift |
+| `IG_OWNER_PORT_OFFSET` | `1000u` |  |  | The owner port of an IG on this computer: the IG's UDP port plus this (minus when that passes 65535) |
+| `IG_OWNER_WAIT_S` | `1.0` |  | s | How long a simulator taking the IG waits for the one that has it to let go before it sends anyway |
+| `IG_OWNER_RETRY_S` | `0.1` |  | s | Interval of the attempts to take the owner port while another simulator holds it |
+| `IG_OWNER_MSG_MAX` | `64u` |  | bytes | Largest owner message read or written ("AZOS-IG-RELEASE &lt;port> &lt;pid> &lt;IG address> &lt;IG port>") |
+| `IG_OWNER_RELEASE` | `"AZOS-IG-RELEASE"` |  |  | First word of the message that asks the simulator holding an IG to let go of it |
+| `IG_MENU_RELEASE_S` | `10.0` |  | s | The IG silent this long with its menu open (killed, hung): the menu's pause is given back |
 
 #### `sim/lidar_params.h`
 
@@ -10610,6 +10633,7 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `ST_URL_TEXT` | `64` |  | bytes | Size of the ground station address opened in the browser (http://localhost:&lt;port>/) |
 | `ST_SHELL_TEXT` | `128` |  | bytes | Size of the command that opens the browser on Linux and macOS |
 | `ST_CMD_TOKENS` | `12` |  |  | Words of a ground station command looked at by the main loop's own commands (sim, scn list); the whole line goes on to sim_command (CMD_TOKENS_MAX words), count |
+| `ST_NUM_FIXED_ABOVE` | `1.0e5` |  |  | Values from this size up are sent with two decimals instead of six significant digits |
 | `ST_JSON_INITIAL` | `(128u * 1024u)` | `131072` | bytes | First size of the message buffer (it doubles when a message does not fit) |
 | `ST_JSON_GROWTH` | `2u` |  |  | Factor by which the message buffer grows |
 | `ST_JSON_CTRL_END` | `0x20u` | `32` |  | First character code that a JSON string may hold unescaped; codes below are written as \\u00XX |

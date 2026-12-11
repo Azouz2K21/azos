@@ -1751,7 +1751,7 @@ void AAzosIGDirector::ApplyMenuAction(EAzosMenuAction Action, const FAzosMenuMod
 		Request(ERequest::OpenGroundStation);
 		break;
 	case EAzosMenuAction::Quit:
-		// the simulator stays paused (it hears the request in the next frames); then the IG goes
+		// the simulator resumes as before the menu (it hears the request in the next frames); then the IG goes
 		Request(ERequest::Quit);
 		QuitAt = FPlatformTime::Seconds() + QuitDelayS;
 		break;
@@ -2383,6 +2383,9 @@ void AAzosIGDirector::GetStatusLines(TArray<FString>& Out) const
 	{
 		Out.Add(FString::Printf(TEXT("AZOS IG | CIGI 3.3 on UDP %d | host %s | %.0f Hz in | IG %.0f fps | host frame %u | errors %u"),
 			Link.GetPort(), *Link.GetHostText(), Link.GetHostRate(), FrameRate, Link.GetLastHostFrame(), Link.GetErrorCount()));
+		// the same port, PID and SIM T as the ground station's top bar
+		Out.Add(FString::Printf(TEXT("simulator: web port %d | PID %u | sim time %.1f s"), Host.HttpPort, Host.SimPid,
+			Host.Timestamp * 1.0e-5));
 	}
 	if (Ownship != nullptr && Host.bHaveEntity)
 	{

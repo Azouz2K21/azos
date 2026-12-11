@@ -324,6 +324,15 @@
  */
 #define APP_QUIT_LINGER_S 0.5
 
+/**
+ * A simulator started by the AZOS app quits after this long with no window, no ground station and
+ * no IG, s.
+ *
+ * no orphan stays alive frozen in the background; long enough for a browser window to start or be
+ * reopened. Valid range 10.0 .. 86400.0 s. Source: design.
+ */
+#define APP_ORPHAN_QUIT_S 120.0
+
 /* ---- Range checks (generated from min and max) ----------------------------------------------- */
 
 AZOS_STATIC_ASSERT(((APP_PAGE_COUNT) >= 1) && ((APP_PAGE_COUNT) <= 16), prm_APP_PAGE_COUNT);
