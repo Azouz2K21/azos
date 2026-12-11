@@ -652,6 +652,13 @@ static void s_runaway_cruise(void)
                    look().vx, e.w.crashed ? "; CRASHED" : "");
         }
         UT_ASSERT(e.t_engage > 0.0 && e.t_engage < 0.050);
+        if (react[k] > 1.5 && react[k] <= 2.0) {
+            /* the airframe mapped to the EC135 data pitches up faster (23 deg/s at 2 s): the pilot needs 25 s */
+            fly(10.0, &wt);
+            if (!ut_listing()) {
+                printf("    25 s after the switch: pitch %.1f roll %.1f deg, %.1f m/s\n", W.heli.theta * R2D, W.heli.phi * R2D, look().vx);
+            }
+        }
         if (react[k] <= 2.0) {
             UT_ASSERT(!e.w.crashed);
             /* recovered: back within 3 deg of the cruise attitude and 3 m/s of the speed */

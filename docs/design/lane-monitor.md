@@ -359,7 +359,8 @@ attitude before the fault, at the hand-over and over the whole run (15 s);
 
 The reference of the options note is the slow runaway (0.05/s) in the cruise: 13 deg when the
 pilot switches after 1.5 s and 28 deg after 2 s (backup scenario "runaway command of three lanes
-in the cruise, recovery by reaction time": 4.5, 13.2, 27.7, 43.9 and 60.1 deg after 1.0 to 3.0 s).
+in the cruise, recovery by reaction time": 4.5, 13.2, 27.7, 43.9 and 60.1 deg after 1.0 to 3.0 s;
+5.4, 17.3, 39.9, 64.5 and 97.9 deg with the flight model mapped to the EC135 data).
 What the table says:
 
 - **Every runaway is now caught without the pilot**, the reference one too. From 0.2/s the
