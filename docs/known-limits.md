@@ -36,6 +36,10 @@ Each gap of the safety assessment is listed with what is proposed for it in
   than 162 m below it), the flight computers do not guess the height: HEIGHT INVALID comes on and
   AUTO LAND is not available until a radar tracks again; the crew lands by hand
   ([control-law-design.md](design/control-law-design.md), radar altimeter).
+- **The rotor brake** is modelled on the rotor shaft only: its yaw reaction on the fuselage is
+  left out, its torque and disc limits are assumed (EC175 figures), and the Unreal cockpit has no
+  brake lever to show (the ENGINES tab shows it)
+  ([control-law-design.md](design/control-law-design.md) section 8.7.1).
 - **The lanes' obstacle map** holds at most 32 obstacles and a path of 48 points
   ([obstacle-avoidance.md](design/obstacle-avoidance.md) section 7).
 - **Tail rotor drive failure** in a hover between about 13 m and 280 m still ends in a hard
@@ -53,11 +57,11 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - It runs on a desktop computer through the host port, not on flight hardware: no memory
   protection unit, no worst-case execution time analysis, the same compiler for the lanes and the
   backup (G9). The tools are not qualified and nothing has had an independent review.
-- <!--n:llr_untested-->242<!--/n--> of the <!--n:llr-->1686<!--/n--> low-level requirements are not
+- <!--n:llr_untested-->244<!--/n--> of the <!--n:llr-->1695<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
-- <!--n:params_assumed-->1261<!--/n--> of the <!--n:params-->4725<!--/n--> parameters and the
-  severity of <!--n:faults_assumed-->166<!--/n--> of the <!--n:faults-->456<!--/n--> fault codes are
+- <!--n:params_assumed-->1272<!--/n--> of the <!--n:params-->4743<!--/n--> parameters and the
+  severity of <!--n:faults_assumed-->169<!--/n--> of the <!--n:faults-->460<!--/n--> fault codes are
   assumed: no document gives them ([assumed-data.md](design/assumed-data.md)).
 - The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per
   tile request; AZOS caps it at 900 requests a month, inside Google's free 1,000.

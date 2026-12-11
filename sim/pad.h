@@ -50,6 +50,7 @@ enum {
     PAD_ACT_AP_NEXT,   /**< D-pad right: the next autopilot mode ("ap next", sim/commands.c). */
     PAD_ACT_BACKUP,    /**< Create [View] held: close the guarded BACKUP FCS switch (the hold is the guard). */
     PAD_ACT_VISCAM,    /**< R3 (right stick click): show or hide the image generator's vision camera inset. */
+    PAD_ACT_RBRK,      /**< L3 (left stick click) held: move the rotor brake lever. */
     PAD_ACT_COUNT
 };
 
@@ -85,6 +86,8 @@ typedef struct {
     bool down_done;              /**< The hold acted (or the button was held at connect). */
     double backup_t;             /**< Time Create [View] has been held, s. */
     bool backup_done;            /**< That hold acted (or the button was held at connect). */
+    double rbrk_t;               /**< Time L3 has been held, s. */
+    bool rbrk_done;              /**< That hold acted (or the button was held at connect). */
     bool in_detent;              /**< Lever in the detent band in the last step. */
     bool r1_look;                /**< R1 is held and the right stick has moved: a look, not a tap. */
     double rx_hold;              /**< Right stick x when R1 went down (held for the pedals). */

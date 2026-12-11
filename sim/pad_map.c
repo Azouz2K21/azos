@@ -62,6 +62,7 @@ void pad_map_reset(pad_map_t *m, double coll)
     m->fresh = true;
     m->down_done = true;
     m->backup_done = true;
+    m->rbrk_done = true;
 }
 
 void pad_map_yield(pad_map_t *m)
@@ -112,6 +113,8 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         m->down_done = true;
         m->backup_t = 0.0;
         m->backup_done = true;
+        m->rbrk_t = 0.0;
+        m->rbrk_done = true;
     }
     newb = b & ~m->prev;
     if (!m->have_ref) {
@@ -201,6 +204,16 @@ void pad_map_step(pad_map_t *m, const pad_raw_t *r, int coll_mode, const pad_cue
         } else {
             m->backup_t = 0.0;
             m->backup_done = false;
+        }
+        if (pressed(b, PAD_BTN_L3)) { /* L3 held: the rotor brake lever (the hold is its release button) */
+            m->rbrk_t += dt;
+            if (!m->rbrk_done && m->rbrk_t >= PAD_RBRK_HOLD_S) {
+                out->act[PAD_ACT_RBRK] = true;
+                m->rbrk_done = true;
+            }
+        } else {
+            m->rbrk_t = 0.0;
+            m->rbrk_done = false;
         }
     }
     m->prev = b;

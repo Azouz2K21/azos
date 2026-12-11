@@ -593,7 +593,8 @@ static azos_u8 settle(fcs_settle_t *s, azos_u8 raw, azos_u32 limit)
  * @llr LLR-FCS-VOT-801 The supply voltage shall not be voted or compared across lanes (each lane
  *      is fed from its own bus): the voted data shall carry this lane's own supply voltage, and
  *      the input IN_BUS shall never be latched failed.
- * @trace HLR-FCS-011, HLR-FCS-013, HLR-FCS-270, HLR-FCS-335
+ * @llr LLR-FCS-VOT-407 The rotor brake lever shall be voted as the maintenance switch (IN_RBRK_SW, VOT_SWITCH_DEBOUNCE).
+ * @trace HLR-FCS-011, HLR-FCS-013, HLR-FCS-270, HLR-FCS-335, HLR-FCS-407
  */
 void fcs_vote_sensors(fcs_p0_t *p0)
 {
@@ -649,4 +650,9 @@ void fcs_vote_sensors(fcs_p0_t *p0)
         d[l] = p0->rx_sens[l].buttons & VOT_BUTTON_MASK;
     }
     p0->v.buttons = vote_discrete_input(p0, IN_BUTTONS, d);
+    for (l = 0u; l < HAL_LANES; l++) {
+        d[l] = (p0->rx_sens[l].rbrk_sw != 0u) ? 1u : 0u;
+    }
+    p0->v.rbrk_sw = (settle(&p0->settle[SET_RBRK], (azos_u8)vote_discrete_input(p0, IN_RBRK_SW, d),
+                            VOT_SWITCH_DEBOUNCE) != 0u);
 }

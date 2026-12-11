@@ -514,6 +514,12 @@
    "text": "ENG 2 ECU",
    "level": "caution",
    "words": "engine two ecu"
+  },
+  {
+   "clip": "rotor-brake",
+   "text": "ROTOR BRAKE",
+   "level": "caution",
+   "words": "rotor brake"
   }
  ]
 }

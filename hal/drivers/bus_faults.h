@@ -174,6 +174,11 @@
  */
 #define BP_FLT_DIN_SWITCH 0x0601u
 #define BP_FLT_NR_SIGNAL 0x0602u        /**< Rotor speed pickup: no signal (onset). Detail: 0. */
+/**
+ * Rotor brake lever with neither or both contacts closed for 1 s (the last valid position is kept).
+ * Detail: contacts read (BP_DIN_RBRK_OFF and BP_DIN_RBRK_ON bits).
+ */
+#define BP_FLT_DIN_RBRK 0x0603u
 /** CBIT: ARINC 429 parity error rate. Detail: channel << 16 | errors. */
 #define BP_FLT_CB_A429_PARITY 0x0701u
 /** CBIT: ARINC 429 SSM error rate. Detail: channel << 16 | words. */
@@ -344,6 +349,9 @@
     X(BP_FLT_DIN_SWITCH, 0x0601u, AZOS_SEV_ADVISORY,                                               \
       "Engine switch with both contacts closed for 100 ms (the last valid position is kept)")      \
     X(BP_FLT_NR_SIGNAL, 0x0602u, AZOS_SEV_CAUTION, "Rotor speed pickup: no signal (onset)")        \
+    X(BP_FLT_DIN_RBRK, 0x0603u, AZOS_SEV_ADVISORY,                                                 \
+      "Rotor brake lever with neither or both contacts closed for 1 s (the last valid position "   \
+      "is kept)")                                                                                  \
     X(BP_FLT_CB_A429_PARITY, 0x0701u, AZOS_SEV_CAUTION, "CBIT: ARINC 429 parity error rate")       \
     X(BP_FLT_CB_A429_SSM, 0x0702u, AZOS_SEV_CAUTION, "CBIT: ARINC 429 SSM error rate")             \
     X(BP_FLT_CB_A429_REFRESH, 0x0703u, AZOS_SEV_CAUTION, "CBIT: ARINC 429 label refresh")          \
@@ -471,6 +479,7 @@
     X(BP_FLT_NVM_RANGE, 0x0507u, "NVM range")                                                      \
     X(BP_FLT_DIN_SWITCH, 0x0601u, "engine switch")                                                 \
     X(BP_FLT_NR_SIGNAL, 0x0602u, "NR no signal")                                                   \
+    X(BP_FLT_DIN_RBRK, 0x0603u, "rotor brake lever switch")                                        \
     X(BP_FLT_CB_A429_PARITY, 0x0701u, "CBIT A429 parity")                                          \
     X(BP_FLT_CB_A429_SSM, 0x0702u, "CBIT A429 SSM")                                                \
     X(BP_FLT_CB_A429_REFRESH, 0x0703u, "CBIT A429 refresh")                                        \

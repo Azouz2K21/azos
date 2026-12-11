@@ -589,6 +589,13 @@ static void signals(sigctx_t *s)
         S("sim.vib_1r", "in/s", d->vib_1r);
         S("sim.vib_nr", "in/s", d->vib_nr);
         S("sim.vib_tr", "in/s", d->vib_tr);
+        S("sim.rbrk_lever", "", W.ck.rbrk ? 1.0 : 0.0);
+        S("sim.rbrk_apply", "", d->rbrk_apply);
+        S("sim.rbrk_torque", "N m", d->rbrk_nm);
+        S("sim.rbrk_disc_temp", "degC", d->rbrk_temp);
+        S("sim.rbrk_energy", "J", d->rbrk_energy_j);
+        S("sim.rbrk_damaged", "", d->rbrk_damaged ? 1.0 : 0.0);
+        S("sim.rbrk_failed", "", d->rbrk_failed ? 1.0 : 0.0);
     }
 
     grp = "Actuators (truth)";
@@ -730,6 +737,7 @@ static void signals(sigctx_t *s)
         S("fcs.mgb_oil_temp", "degC", ok ? d->mgb_temp : X);
         S("fcs.tgb_oil_temp", "degC", ok ? d->tgb_temp : X);
         S("fcs.mgb_tq", "%", ok ? d->mgb_tq : X);
+        S("fcs.rotor_brake", "", ok ? (double)hl->rbrk : X);
         S("fcs.vib_1r", "in/s", ok ? d->vib[VIB_1R] : X);
         S("fcs.vib_nr", "in/s", ok ? d->vib[VIB_NR] : X);
         S("fcs.vib_tr", "in/s", ok ? d->vib[VIB_TR] : X);

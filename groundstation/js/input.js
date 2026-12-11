@@ -40,10 +40,11 @@ const ENG_DOWN_HOLD_MS = 1000; // D-pad down must be held this long to step the 
 const AP_NEXT_DELAY_MS = 500; // D-pad right: the mode follows the lever going to its detent by this long
 const DETENT = 0.5; // the hold detent of the collective lever
 const DETENT_TOL = 0.01;
+const RBRK_HOLD_MS = 1000; // K, or L3, held this long moves the rotor brake lever (the hold is its release button)
 const BACKUP_HOLD_MS = 2000; // B, or Create [View], held this long closes the guarded BACKUP FCS switch (the hold is the guard)
 const ENG_SW = ['OFF', 'IDLE', 'FLY'];
 // Standard-mapping button indices, named after the PlayStation buttons.
-const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15, CREATE: 8 };
+const PAD = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15, CREATE: 8 };
 const FLIGHT_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF']);
 
 const deadzone = (x) => {
@@ -87,6 +88,9 @@ export class Input {
     this.backupSince = null; // when B or Create [View] was pressed (BACKUP FCS after a hold)
     this.backupDone = false;
     this.backupKey = false; // B is down
+    this.rbrkKey = false; // K is down
+    this.rbrkSince = null; // when K or L3 went down
+    this.rbrkDone = false; // that hold has acted
     this.downDone = false;
     this.onCamera = null; // set by main.js: cycle the 3D view camera
     this.onGlance = null; // set by main.js: glance at the panel in the cockpit view, and back
@@ -255,9 +259,27 @@ export class Input {
       this.centreCollective();
       e.preventDefault();
     }
+    if (k === 'KeyK') {
+      this.rbrkKey = down; // held RBRK_HOLD_MS: the rotor brake lever (tick)
+      e.preventDefault();
+    }
     if (k === 'KeyB') {
       this.backupKey = down; // held BACKUP_HOLD_MS: the guarded BACKUP FCS switch (tick)
       e.preventDefault();
+    }
+  }
+
+  /** The rotor brake lever from the keyboard (K) or the controller (L3), held RBRK_HOLD_MS: on, or off. */
+  _rbrkHold(held, now) {
+    if (!held) {
+      this.rbrkSince = null;
+      this.rbrkDone = false;
+      return;
+    }
+    if (this.rbrkSince === null) this.rbrkSince = now;
+    if (!this.rbrkDone && now - this.rbrkSince >= RBRK_HOLD_MS) {
+      this.net.send(`sw rbrk ${this.store.get('sim.rbrk_lever') >= 0.5 ? 'OFF' : 'ON'}`);
+      this.rbrkDone = true;
     }
   }
 
@@ -317,6 +339,7 @@ export class Input {
 
     const pad = native ? null : this._pad();
     let padBackup = false;
+    let padRbrk = false;
     if (pad) {
       this.padName = pad.id;
       const ax = pad.axes;
@@ -357,6 +380,7 @@ export class Input {
         if (edge(PAD.CIRCLE)) this.net.send('btn ap_off');
         if (std && focused) this._padButtons(pressed, edge, now);
         padBackup = std && focused && pressed(PAD.CREATE);
+        padRbrk = std && focused && pressed(PAD.L3);
       }
       this.prevBtn = pad.buttons.map((b) => !!(b && b.pressed));
     } else {
@@ -387,6 +411,8 @@ export class Input {
     this.kbdPulse = false;
     if (!focused) this.backupKey = false;
     this._backupHold(this.backupKey || padBackup, now);
+    if (!focused) this.rbrkKey = false;
+    this._rbrkHold(this.rbrkKey || padRbrk, now);
     // wait for the lever sync and the first status after connecting
     if (focused && !this.syncPending && this.statusSeen && (!native || this.kbdDriving)) this._send();
     this.changed = true;

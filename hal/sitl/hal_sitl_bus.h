@@ -87,7 +87,7 @@ typedef struct {
     hal_sitl_fifo_t ccdl_tx;                         /**< CCDL UART transmit FIFO. */
     hal_sitl_fifo_t ccdl_rx[HAL_LANES];              /**< CCDL UART receive FIFOs, by sending lane. */
     hal_sitl_fifo_t vis_rx;                          /**< Receive FIFO of the UART on the vision computer's RS-422 link. */
-    azos_u8 din;                                     /**< Discrete inputs (BP_DIN_*). */
+    azos_u16 din;                                    /**< Discrete inputs (BP_DIN_*). */
     azos_u8 dout;                                    /**< Discrete outputs (BP_DOUT_*). */
     azos_u32 nr_capture;                             /**< Rotor speed period capture, timer counts. */
     hal_sitl_spi_fn spi;                             /**< SPI controller. */
@@ -221,6 +221,8 @@ typedef struct {
     azos_bool mag_have;                        /**< A good frame was read since start. */
     azos_u8 eng_sw[HAL_ENGINES];               /**< Last valid engine switch positions. */
     azos_u8 sw_both[HAL_ENGINES];              /**< Reads in a row with both contacts closed (saturating). */
+    azos_bool rbrk;                            /**< Last valid rotor brake lever position (applied). */
+    azos_u8 rbrk_bad;                          /**< Reads in a row without a valid lever code (saturating). */
     azos_bool nr_bad;                          /**< Rotor speed signal fault reported. */
     azos_f32 vbus;                             /**< Last good bus voltage, V. */
     azos_u32 page_crc[BP_FRAM_PAGES];          /**< CRC-32 of each NVM page as last learnt. */

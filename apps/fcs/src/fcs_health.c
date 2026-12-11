@@ -22,6 +22,7 @@ enum {
     PS_BACKUP_LINK,
     PS_MON_A, PS_MON_B, PS_MON_C, /* one counter per lane's monitor */
     PS_RELAY,                     /* this lane's engage relay read-back */
+    PS_RBRK_ENG, PS_RBRK_NR,      /* rotor brake misuse */
     PS_COUNT
 };
 
@@ -32,7 +33,7 @@ static const azos_u16 k_persist[PS_COUNT] = {
     HLT_PERSIST_HYD, HLT_PERSIST_HYD, HLT_PERSIST_POWER, HLT_PERSIST_NR_LOW, HLT_PERSIST_NR_HIGH,
     HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT, HLT_PERSIST_ACT,
     HLT_PERSIST_POWER, HLT_PERSIST_POWER, HLT_PERSIST_BACKUP, HLT_PERSIST_MON, HLT_PERSIST_MON, HLT_PERSIST_MON,
-    HLT_PERSIST_RELAY
+    HLT_PERSIST_RELAY, HLT_PERSIST_RBRK, HLT_PERSIST_RBRK
 };
 
 /**
@@ -602,6 +603,34 @@ static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
 }
 
 /**
+ * @brief Rotor brake misuse monitors.
+ *
+ * @llr LLR-FCS-HLT-408 rbrk_faults shall, with the voted rotor brake lever applied, report FLT_RBRK_START for each engine whose switch is not OFF while it is OFF, FLT_RBRK_ENG_RUN for each engine starting, running or relighting once any is for HLT_PERSIST_RBRK, and FLT_RBRK_NR_HIGH when the rotor speed is above HLT_RBRK_NR_MAX or the aircraft is airborne for HLT_PERSIST_RBRK.
+ * @trace HLR-FCS-408
+ */
+static void rbrk_faults(fcs_p2_t *p2, const msg_fcs_status_t *s)
+{
+    azos_bool on = s->rbrk_sw;
+    azos_bool run[HAL_ENGINES];
+    azos_bool any = false;
+    azos_bool eng_conf;
+    azos_u8 e;
+    for (e = 0u; e < HAL_ENGINES; e++) {
+        azos_u8 st = p2->eng.state[e];
+        run[e] = p2->eng_ok && (st >= (azos_u8)ENG_CRANK) && (st <= (azos_u8)ENG_RELIGHT);
+        any = any || run[e];
+    }
+    eng_conf = persist(p2, PS_RBRK_ENG, on && any);
+    for (e = 0u; e < HAL_ENGINES; e++) {
+        FCS_FAULT_IF(p2, FLT_RBRK_START, e,
+                     on && p2->eng_ok && (s->eng_sw[e] != HAL_ENG_SW_OFF) && (p2->eng.state[e] == (azos_u8)ENG_OFF));
+        FCS_FAULT_IF(p2, FLT_RBRK_ENG_RUN, e, eng_conf && run[e]);
+    }
+    FCS_FAULT_IF(p2, FLT_RBRK_NR_HIGH, 0u,
+                 persist(p2, PS_RBRK_NR, on && ((s->nr > HLT_RBRK_NR_MAX) || !s->on_ground)));
+}
+
+/**
  * @brief Continuous BIT process (80 Hz, alternate minor frames).
  *
  * @llr LLR-FCS-HLT-008 CBIT shall read the engine status port and, with FCS status available,
@@ -641,7 +670,8 @@ static void pwr_faults(fcs_p2_t *p2, const msg_fcs_status_t *s, azos_u8 lane)
  *      (fms_faults) and the CCDL message rejections (ccdl_faults).
  * @llr LLR-FCS-HLT-840 With FCS status available, CBIT shall report the lane monitor faults
  *      (mon_faults) and the read-back of this lane's engage relay (relay_faults).
- * @trace HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197,
+ * @llr LLR-FCS-HLT-409 With FCS status available, CBIT shall report the rotor brake misuse faults (rbrk_faults).
+ * @trace HLR-FCS-408, HLR-FCS-061, HLR-FCS-063, HLR-FCS-103, HLR-FCS-112, HLR-FCS-166, HLR-FCS-179, HLR-FCS-197,
  *        HLR-FCS-211, HLR-FCS-213, HLR-FCS-270, HLR-FCS-275, HLR-FCS-279, HLR-FCS-280, HLR-FCS-330,
  *        HLR-FCS-331, HLR-FCS-337
  */
@@ -713,6 +743,7 @@ void fcs_proc_cbit(void *arg)
         vis_faults(p2, &s->vis);
         fcs_tail_cbit(p2, s);
         ccdl_faults(p2, s);
+        rbrk_faults(p2, s);
     }
     fcs_elec_cbit(l);
     if (p2->eng_ok) {
@@ -808,7 +839,8 @@ static azos_bool eng_starting(azos_u8 st)
  *      OUT shall not be shown while the flight computers command the engines to idle.
  * @llr LLR-FCS-CAS-352 HEIGHT INVALID shall be on while FLT_HGT_INVALID is active with any
  *      detail; FLT_RA_NO_TRACK shall raise no alert.
- * @trace HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
+ * @llr LLR-FCS-CAS-408 ROTOR BRAKE shall be on while FLT_RBRK_START, FLT_RBRK_ENG_RUN or FLT_RBRK_NR_HIGH is active.
+ * @trace HLR-FCS-408, HLR-FCS-072, HLR-FCS-073, HLR-FCS-164, HLR-FCS-180, HLR-FCS-181, HLR-FCS-213,
  *        HLR-FCS-147, HLR-FCS-148, HLR-FCS-149, HLR-FCS-241, HLR-FCS-270, HLR-FCS-277, HLR-FCS-232,
  *        HLR-FCS-235, HLR-FCS-279, HLR-FCS-280, HLR-FCS-307, HLR-FCS-308, HLR-FCS-330, HLR-FCS-331,
  *        HLR-FCS-342, HLR-FCS-352, HLR-FCS-361, HLR-FCS-363, HLR-FCS-402, HLR-FCS-403, HLR-FCS-404, HLR-FCS-405
@@ -914,6 +946,9 @@ static void evaluate_cas(const fcs_lane_t *l, fcs_p2_t *p2, azos_bool cond[CAS_C
     cond[CAS_VISION_FAIL] = fault_active(p2, FLT_VIS_FAIL, FCS_DETAIL_ANY);
     cond[CAS_HGT_INVALID] = fault_active(p2, FLT_HGT_INVALID, FCS_DETAIL_ANY);
     cond[CAS_LIDAR_FAIL] = fault_active(p2, FLT_VIS_LIDAR, FCS_DETAIL_ANY) && !fault_active(p2, FLT_VIS_NO_REPORT, FCS_DETAIL_ANY);
+    cond[CAS_ROTOR_BRAKE] = fault_active(p2, FLT_RBRK_START, FCS_DETAIL_ANY) ||
+                            fault_active(p2, FLT_RBRK_ENG_RUN, FCS_DETAIL_ANY) ||
+                            fault_active(p2, FLT_RBRK_NR_HIGH, FCS_DETAIL_ANY);
 }
 
 /**
@@ -1062,7 +1097,8 @@ static void cas_alerting(const fcs_lane_t *l, fcs_p2_t *p2, const azos_bool cond
  * @llr LLR-FCS-HLT-016 The process shall write at most one queued fault record to the fault log
  *      and publish the health telemetry, with the unacknowledged alerts, the master lamps and the
  *      aural alert.
- * @trace HLR-FCS-061, HLR-FCS-062, HLR-FCS-072, HLR-FCS-074, HLR-FCS-090, HLR-FCS-336
+ * @llr LLR-FCS-HLT-410 The health telemetry shall carry the voted rotor brake lever (0 without FCS status).
+ * @trace HLR-FCS-061, HLR-FCS-062, HLR-FCS-072, HLR-FCS-074, HLR-FCS-090, HLR-FCS-336, HLR-FCS-407
  */
 void fcs_proc_faults(void *arg)
 {
@@ -1113,6 +1149,7 @@ void fcs_proc_faults(void *arg)
     t.master_warning = p2->annunc.master_warning ? 1u : 0u;
     t.master_caution = p2->annunc.master_caution ? 1u : 0u;
     t.aural = p2->annunc.aural;
+    t.rbrk = (p2->fcs_ok && p2->fcs.rbrk_sw) ? 1u : 0u;
     fcs_elec_tlm(&p2->elec, &t.elec);
     t.pbit = (azos_u8)p2->pbit;
     t.ibit = (azos_u8)p2->ibit;

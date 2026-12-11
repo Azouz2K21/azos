@@ -456,7 +456,11 @@ export class Panels {
       th: field(kv, 'THRUST kN'),
       tr: field(kv, 'TAIL ROTOR kN'),
       hyd: field(kv, 'HYD 1 / 2 bar'),
+      rbrk: field(kv, 'ROTOR BRAKE'),
+      disc: field(kv, 'BRAKE DISC °C'),
     };
+    // rotor brake lever: apply below 50 % NR with both engines off (K or L3 held 1 s)
+    this.ui.rbrkSw = seg(['OFF', 'ON'], (v) => this.send(`sw rbrk ${v}`));
     // drive train, engine oil and fuel, as the flight computer reads them
     const dtCanvas = h('canvas', { class: 'dt-canvas' });
     this.dtDisp = new DrivetrainDisplay(dtCanvas, this.store);
@@ -473,13 +477,16 @@ export class Panels {
         btn('SET', setLoad, 'sm', 'Put this much fuel on board now; also used at the next start (env fuel)'),
         h('span', { class: 'hint' }, 'Full: 560 kg (main 500, supply tanks 2 × 30). Red marks: FCS limits.'))));
     grid.append(card('Rotor', kv,
+      h('div', { class: 'row', title: 'Rotor brake lever (sw rbrk ON|OFF; K or L3 held 1 s). Apply it only below 50 % NR with both engines off.' },
+        h('label', null, 'ROTOR BRAKE'), this.ui.rbrkSw),
       h('ol', { class: 'hint', style: 'margin:8px 0 0;padding-left:18px;line-height:1.5' },
         h('li', null, 'Engine 1 switch to ', h('b', null, 'IDLE'), '; the FADEC runs CRANK, LIGHTOFF, ACCEL, then IDLE.'),
         h('li', null, 'Engine 2 the same.'),
         h('li', null, 'Both switches to ', h('b', null, 'FLY'), '.'),
         h('li', null, 'Wait for NR in the green arc (97–103 %).'),
         h('li', null, 'Raise the collective above 0.5 (R) to lift off.'),
-        h('li', null, 'Shut down: collective down, switches IDLE, then OFF.')),
+        h('li', null, 'Shut down: collective down, switches IDLE, then OFF.'),
+        h('li', null, 'Below 50 % NR, rotor brake ', h('b', null, 'ON'), ' (K held 1 s): the rotor stops in 20 to 40 s.')),
       h('p', { class: 'hint', style: 'line-height:1.35' }, 'A hot, hung or unlit start aborts and dry-motors the engine for 10 s (MOTOR), then waits in ABORT for the switch to OFF. A flame-out in flight starts an automatic RELIGHT; without a relight in 10 s the engine is FAILED.')));
   }
 
@@ -1154,6 +1161,12 @@ export class Panels {
     setText(R.th, fmt(g('sim.thrust_kn'), 2));
     setText(R.tr, fmt(g('sim.tr_thrust_kn'), 2));
     setText(R.hyd, `${fmt(g('sim.hyd1'), 0)} / ${fmt(g('sim.hyd2'), 0)}`);
+    const lever = g('sim.rbrk_lever');
+    this.ui.rbrkSw.set(isNum(lever) ? (lever >= 0.5 ? 'ON' : 'OFF') : undefined);
+    const bad = g('sim.rbrk_failed') >= 0.5 ? 'FAILED' : (g('sim.rbrk_damaged') >= 0.5 ? 'DAMAGED' : '');
+    setText(R.rbrk, isNum(lever) ? `${lever >= 0.5 ? 'ON' : 'OFF'}${bad ? ' · ' + bad : ''}` : '---');
+    setClass(R.rbrk, 'fv ' + (bad ? 'c-red' : (lever >= 0.5 ? 'c-amber' : 'c-dim')));
+    setText(R.disc, fmt(g('sim.rbrk_disc_temp'), 0));
 
     // autopilot
     const m = s.modes || {};
