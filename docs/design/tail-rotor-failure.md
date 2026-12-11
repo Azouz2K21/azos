@@ -106,10 +106,10 @@ it is low. Confirmed low, it is also a fault of its own (`FLT_TR_SPEED_LOW`, 242
 TAIL ROTOR.
 
 **Yaw response.** P0 keeps a reference of the voted tail servo position that follows the servo
-with a 2 s time constant while the yaw rate is within 8 deg/s of its command, and is held
+with a 2 s time constant while the yaw rate is within 4 deg/s of its command, and is held
 otherwise. The yaw "does not answer" while
 
-- the yaw rate is more than 8 deg/s above the yaw-rate command (`TRF_YAW_ERR`; nose right), and
+- the yaw rate is more than 4 deg/s above the yaw-rate command (`TRF_YAW_ERR`; nose right), and
 - the tail servo stands more than 0.12 of its travel on the nose-left side of the reference
   (`TRF_PED_DELTA`), or beyond 0.9 on that side (`TRF_PED_STOP`),
 

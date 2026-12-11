@@ -3198,7 +3198,7 @@ described in `docs/design/noise-models.md`.
 - **Requirement:** Each lane shall detect a tail rotor drive failure in flight from two
   independent kinds of evidence together: the tail gearbox output speed more than 15 % below
   the rotor speed (transmission sensors of the lane, 100 ms persistence), and the yaw not
-  answering: the yaw rate more than 8 deg/s above its command while the tail servo stands more
+  answering: the yaw rate more than 4 deg/s above its command while the tail servo stands more
   than 0.12 of its travel on the opposing side of its trim position, or at its stop, for
   100 ms. When the tail gearbox speed is not monitored (sensors invalid), the yaw evidence alone
   shall detect it with 15 deg/s, 0.4 of travel and 400 ms. Speed evidence alone shall raise
@@ -3206,7 +3206,9 @@ described in `docs/design/noise-models.md`.
   suspected.
 - **Rationale:** The response is drastic (in the hover, engines to idle), so one kind of
   evidence is not enough: a failed speed pick-up must not start it, and a gust yaws the aircraft
-  against the pedal for a moment. The failure itself shows in both within 0.3 s.
+  against the pedal for a moment. The failure itself shows in both within 0.3 s in the hover;
+  in cruise, where the cambered fin carries most of the anti-torque, the yaw peaks near 6 deg/s
+  and shows within 0.7 s.
 - **Allocation:** P1 (speed monitor), P0 (yaw monitor, detection)
 - **DAL:** A
 

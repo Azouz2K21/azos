@@ -1498,7 +1498,8 @@ static void s_tail_rotor_drive_failure(void)
         double t0 = W.heli.tr_thrust;
         fly(0.3, &wt);
         UT_ASSERT(W.heli.tr_spd < 0.5); /* the fan runs down behind the broken shaft */
-        UT_ASSERT(W.heli.r > 0.1);      /* the nose yaws right */
+        /* the nose yaws right, gently: the cambered fin carries most of the cruise anti-torque */
+        UT_ASSERT(W.heli.r > 0.02);
         fly(1.7, &wt);
         UT_ASSERT(W.heli.tr_spd < 0.01);
         UT_ASSERT(fabs(W.heli.tr_thrust) < 0.02 * fabs(t0) + 5.0);

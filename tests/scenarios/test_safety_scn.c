@@ -664,8 +664,8 @@ static void s_tr_cruise(void)
     UT_ASSERT(sim_command(&W, "fault tr drive"));
     t_fail = W.heli.t;
     fly_trf(3.0, false, t_fail, &r);
-    /* detected from both kinds of evidence, voted, within half a second or so */
-    UT_ASSERT(r.t_latch > 0.0 && r.t_latch < 0.6);
+    /* both kinds of evidence, voted, within a second: the fin offloads the fan, so the yaw builds slowly */
+    UT_ASSERT(r.t_latch > 0.0 && r.t_latch < 1.0);
     for (i = 0; i < (int)HAL_LANES; i++) {
         UT_ASSERT((p0(i)->tail.flags & (TLB_EV_SPD | TLB_FAIL)) == (TLB_EV_SPD | TLB_FAIL));
         UT_ASSERT(has_cas(i, CAS_TAIL_ROTOR));
