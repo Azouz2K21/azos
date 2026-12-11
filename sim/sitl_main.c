@@ -59,6 +59,7 @@ static app_host_t g_app; /* the AZOS desktop app: app windows, the IG it starts,
 static bit_track_t g_bit; /* BIT view of the lanes (sim/bit_json.c) */
 static volatile sig_atomic_t g_quit = 0;
 static bool g_paused = false;
+static const char *g_pause_by = ""; /* who paused: ground_station, controller or command */
 static double g_speed = 1.0;
 static uint32_t g_ev_read = 0, g_rep_read = 0;
 static uint32_t g_miscompares[HAL_LANES];
@@ -192,8 +193,9 @@ static void jb_str(jbuf_t *b, const char *s)
 
 static void jb_num(jbuf_t *b, double v)
 {
-    if (isfinite(v)) jb_add(b, "%.6g", v);
-    else jb_add(b, "null");
+    if (!isfinite(v)) jb_add(b, "null");
+    else if (fabs(v) >= ST_NUM_FIXED_ABOVE) jb_add(b, "%.2f", v); /* positions far from the origin, to the cm */
+    else jb_add(b, "%.6g", v);
 }
 
 static void send_buf(int client, const jbuf_t *b)
@@ -506,6 +508,7 @@ static void signals(sigctx_t *s)
     S("sim.pos_e", "m", h->pos[VEC_Y]);
     S("sim.alt", "m", heli_height(h));
     S("sim.agl", "m", world_agl(&W));
+    S("sim.ground", "m", world_ground(&W, h->pos[VEC_X], h->pos[VEC_Y]));
     S("sim.vn", "m/s", h->vel_ned[VEC_X]);
     S("sim.ve", "m/s", h->vel_ned[VEC_Y]);
     S("sim.vd", "m/s", h->vel_ned[VEC_Z]);
@@ -586,6 +589,13 @@ static void signals(sigctx_t *s)
         S("sim.vib_1r", "in/s", d->vib_1r);
         S("sim.vib_nr", "in/s", d->vib_nr);
         S("sim.vib_tr", "in/s", d->vib_tr);
+        S("sim.rbrk_lever", "", W.ck.rbrk ? 1.0 : 0.0);
+        S("sim.rbrk_apply", "", d->rbrk_apply);
+        S("sim.rbrk_torque", "N m", d->rbrk_nm);
+        S("sim.rbrk_disc_temp", "degC", d->rbrk_temp);
+        S("sim.rbrk_energy", "J", d->rbrk_energy_j);
+        S("sim.rbrk_damaged", "", d->rbrk_damaged ? 1.0 : 0.0);
+        S("sim.rbrk_failed", "", d->rbrk_failed ? 1.0 : 0.0);
     }
 
     grp = "Actuators (truth)";
@@ -727,6 +737,7 @@ static void signals(sigctx_t *s)
         S("fcs.mgb_oil_temp", "degC", ok ? d->mgb_temp : X);
         S("fcs.tgb_oil_temp", "degC", ok ? d->tgb_temp : X);
         S("fcs.mgb_tq", "%", ok ? d->mgb_tq : X);
+        S("fcs.rotor_brake", "", ok ? (double)hl->rbrk : X);
         S("fcs.vib_1r", "in/s", ok ? d->vib[VIB_1R] : X);
         S("fcs.vib_nr", "in/s", ok ? d->vib[VIB_NR] : X);
         S("fcs.vib_tr", "in/s", ok ? d->vib[VIB_TR] : X);
@@ -1077,6 +1088,10 @@ static void send_status(void)
     jb_add(b, "{\"type\":\"status\",\"t\":%.2f,\"paused\":%s,\"speed\":%g,\"crashed\":%s,\"crash_reason\":",
            sim_t(), g_paused ? "true" : "false", g_speed, W.heli.crashed ? "true" : "false");
     jb_str(b, W.heli.crashed ? W.heli.crash_reason : "");
+    {
+        const char *by = ig_host_pause_by(&g_ig);
+        jb_add(b, ",\"pause\":{\"by\":\"%s\"}", g_paused ? ((by != NULL) ? by : g_pause_by) : "");
+    }
     jb_add(b, ",\"phase\":\"%s\",\"law\":\"%s\"", ok ? name_of(k_phase, N_OF(k_phase), f->phase) : "---",
            ok ? name_of(k_law, N_OF(k_law), f->law) : "---");
     jb_add(b, ",\"modes\":{\"pitch\":\"%s\",\"roll\":\"%s\",\"yaw\":\"%s\",\"heave\":\"%s\",\"ap\":[",
@@ -1439,6 +1454,7 @@ static void command(int client, const char *text)
                 geo_start_reset(&W, g_spot_file, m); /* on the airport's start spot, when the origin has one */
             }
         } else if (strcmp(tok[1], "pause") == 0 && n == CMD_WORDS_NOARG) {
+            if (!g_paused) g_pause_by = (client >= 0) ? "ground_station" : "command";
             g_paused = true;
             ok = true;
         } else if (strcmp(tok[1], "resume") == 0 && n == CMD_WORDS_NOARG) {
@@ -1724,6 +1740,7 @@ int main(int argc, char **argv)
         printf("Start spot: %s, %.0f m from the reference point (%s)\n", sp->name, hypot(sp->n, sp->e), g_spot_file);
     }
     ig_host_init(&g_ig);
+    g_ig.pid = (uint32_t)g_app.pid; /* told to the IG: which simulator it shows */
     aural_init(&g_aural);
     advice_init(&g_advice);
     if (ig_addr != NULL) {
@@ -1815,6 +1832,7 @@ int main(int argc, char **argv)
                     ig_host_menu_toggle(&g_ig); /* OPTIONS opens the IG's menu, which pauses */
                 } else {
                     g_paused = !g_paused;
+                    g_pause_by = "controller";
                 }
             }
             pn = pad_sim_message(pm, sizeof(pm), t);
@@ -1862,6 +1880,7 @@ int main(int argc, char **argv)
                 command(-1, ic); /* the IG's requests: pause, resume, ui open, btn ... */
             }
         }
+        g_app.clients = (unsigned)server_clients();
         app_host_poll(&g_app, &W, &g_ig, t);
         sim_terrain_poll(&W, t); /* grids being built for the MISSION tab (terrain build) */
         app_close_pages();

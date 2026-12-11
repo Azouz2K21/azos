@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-03<!--/n--> it holds <!--n:hlr-->420<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->48<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->239<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->315<!--/n--> at DAL A, <!--n:hlr_dal:B-->70<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-11<!--/n--> it holds <!--n:hlr-->424<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->49<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->242<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->318<!--/n--> at DAL A, <!--n:hlr_dal:B-->71<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -5340,4 +5340,65 @@ for comparison).
   hold the rotor by itself (rotor 94.4 %, 21.7 m lost after a 0.5 s pull). Decided by the project
   lead.
 - **Allocation:** P0, P1
+- **DAL:** A
+
+## 28 Rotor brake
+
+The rotor brake is a caliper on a disc of the main rotor drive, worked from a lever in the
+cockpit. The model, the limits and their sources are in docs/design/control-law-design.md
+section 8.7.1.
+
+### HLR-HAL-103 Rotor brake lever discrete
+
+- **Requirement:** The lane HAL shall read the rotor brake lever from two discrete contacts, one
+  closed with the lever released and one closed with the lever away from released, and give the
+  lever as applied or released. Any other code shall keep the last valid position (released at
+  power-up) and, once it has lasted BP_DIN_RBRK_BAD_READS reads (1 s), be reported once as
+  BP_FLT_DIN_RBRK with the contacts read.
+- **Rationale:** With two contacts a broken wire or a stuck contact gives an invalid code, not a
+  wrong position. Both contacts are open while the lever travels, hence the 1 s. CS 27.1151(b)
+  asks for a means to warn the crew when the brake is not completely released before takeoff;
+  some types prevent a start with the brake on through a switch in the lever (AAIB bulletin
+  3/2019, AW109SP G-FRRN).
+- **Allocation:** `hal/sitl` (hal_sitl_bus.c)
+- **DAL:** A
+
+### HLR-FCS-407 Rotor brake lever vote
+
+- **Requirement:** Each lane shall send its reading of the rotor brake lever to the other lanes
+  in the sensor message; P0 shall take the majority of the lanes' readings as for the other
+  cockpit switches (HLR-FCS-013), accept a change only after VOT_SWITCH_DEBOUNCE (HLR-FCS-335),
+  and publish the voted lever to P2 every minor frame.
+- **Rationale:** One lane's lever switch or wiring must not raise the caution or inhibit a start
+  alone.
+- **Allocation:** P0 (P2 receives it)
+- **DAL:** A
+
+### HLR-FCS-408 ROTOR BRAKE caution
+
+- **Requirement:** With the voted rotor brake lever applied, P2 shall report FLT_RBRK_START for
+  an engine whose switch is not OFF while the engine is OFF (a start asked for), FLT_RBRK_ENG_RUN
+  for an engine starting, running or relighting for HLT_PERSIST_RBRK (0.5 s), and
+  FLT_RBRK_NR_HIGH when the rotor speed is above HLT_RBRK_NR_MAX (50 %) or the aircraft is not on
+  the ground for HLT_PERSIST_RBRK. While any of them is active the caution ROTOR BRAKE shall be
+  shown.
+- **Rationale:** The brake shall be applied only with both engines shut down (Airbus Helicopters
+  SIN 2868-S-00, EC135/635) and below 50 % rotor speed (AAIB bulletin AAIB-28975, EC175 B
+  G-MCSH, flight manual of an Airbus rotor brake); CS 27.1151(b) asks for a warning when it is
+  not released before takeoff. A start with the brake on burnt a brake (AAIB bulletin 3/2019).
+  A brake applied above 50 % needs a maintenance assessment (AAIB-28975): the faults stay in the
+  fault log.
+- **Allocation:** P2
+- **DAL:** B
+
+### HLR-FCS-409 Engine start inhibit by the rotor brake
+
+- **Requirement:** While the voted rotor brake lever is applied and the aircraft is on the
+  ground, P2 shall inhibit the engine starts: P1 shall not start an engine at OFF and the start
+  inhibit shall be sent to the engine control units (HLR-FCS-400). In flight the lever shall not
+  inhibit a start.
+- **Rationale:** A start against the brake overheats it and loads the drive train (AAIB bulletin
+  3/2019). In flight a relight must stay possible whatever the lever switch reads; the caution
+  of HLR-FCS-408 tells the crew.
+- **Allocation:** P2 (P1 and the engine control units act on it)
 - **DAL:** A

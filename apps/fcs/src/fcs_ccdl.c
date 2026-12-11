@@ -75,7 +75,7 @@ static fcs_ccdl_result_t check_frame(const azos_u8 *b, azos_u16 len, azos_u16 si
  *      torque and oil pressure; the magnetic field; the servo positions; the hydraulic pressures;
  *      the bus voltage; the three cockpit selections (heading, altitude, speed) and the selected
  *      waypoint (latitude and longitude codes); the buttons; weight on wheels, the engine
- *      switches, maintenance and direct-law switches, raw flags and route status (one byte each);
+ *      switches, maintenance and direct-law switches, rotor brake lever, raw flags and route status (one byte each);
  *      the route upload number and CRC; then the CRC-32. It shall return the length written,
  *      FCS_CCDL_SENS_BYTES.
  * @trace HLR-FCS-210, HLR-FCS-253
@@ -142,6 +142,7 @@ azos_u16 fcs_ccdl_sens_encode(const ccdl_sensor_msg_t *m, azos_u8 out[FCS_CCDL_S
     }
     fcs_wr_u8(&w, m->maint_sw);
     fcs_wr_u8(&w, m->direct_sw);
+    fcs_wr_u8(&w, m->rbrk_sw);
     fcs_wr_u8(&w, m->raw_ok);
     fcs_wr_u8(&w, m->route_stat);
     fcs_wr_u32(&w, m->route_id);
@@ -227,6 +228,7 @@ fcs_ccdl_result_t fcs_ccdl_sens_decode(const azos_u8 *b, azos_u16 len, azos_u8 f
         }
         m->maint_sw = fcs_rd_u8(&r);
         m->direct_sw = fcs_rd_u8(&r);
+        m->rbrk_sw = fcs_rd_u8(&r);
         m->raw_ok = fcs_rd_u8(&r);
         m->route_stat = fcs_rd_u8(&r);
         m->route_id = fcs_rd_u32(&r);

@@ -96,7 +96,13 @@ powershell -ExecutionPolicy Bypass -File ig\unreal\build.ps1   # optional: stand
 In the IG: Esc (or the controller's OPTIONS) opens the menu and pauses the simulation: Resume,
 View, Engines, Autopilot, Controls and help, Advice of the alerts, Open telemetry window, Open
 ground station, Sound and volume, Show status text, Show route, Vision camera, Quit
-(mouse, arrows and Enter, or the controller's D-pad, cross and circle). Keys: 1 cockpit, 2 chase,
+(mouse, arrows and Enter, or the controller's D-pad, cross and circle). Quit gives the pause back,
+as closing the menu does; so does an IG that closes or stays silent for 10 s with its menu open.
+Paused outside the menu (the ground station's PAUSE), the IG shows "SIMULATION PAUSED" with the
+simulator's web port and PID, the same as the ground station's top bar (SIM). The IG follows one
+simulator at a time: another one sending meanwhile is ignored and named on the picture; on one
+computer the simulator pointed at the IG last takes it from the other
+([gs-ig-sync.md](design/gs-ig-sync.md)). Keys: 1 cockpit, 2 chase,
 3 orbit, 4 tower, 5 free, 0 back to the simulator's view, mouse to look, wheel to zoom, P glance
 at the panel (cockpit), C back to the resting look, WASD/QE to fly the free camera, M acknowledge
 the warning or caution, I the vision camera's picture (also the controller's R3), H status text

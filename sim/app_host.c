@@ -971,8 +971,24 @@ bool app_host_command(app_host_t *a, world_t *w, ig_host_t *ig, const char *line
 
 /* ---- Periodic work, status, endpoint ----------------------------------------------------------- */
 
+/** An app simulator nobody watches (no window, no ground station, no IG) quits after APP_ORPHAN_QUIT_S. */
+static void orphan_service(app_host_t *a, world_t *w, const ig_host_t *ig, double now_s)
+{
+    bool watched = (a->clients > 0u) || a->ig.running || ((ig != NULL) && ig->enabled && ig->connected);
+    if (!a->by_app || a->quit) return;
+    if (watched || (a->alone_t0 <= 0.0)) {
+        a->alone_t0 = now_s;
+        return;
+    }
+    if (now_s - a->alone_t0 >= APP_ORPHAN_QUIT_S) {
+        say(a, w, "INFO", "AZOS quits: no window, ground station or IG for %.0f s (the AZOS app starts a new one)", APP_ORPHAN_QUIT_S);
+        a->quit = true;
+    }
+}
+
 void app_host_poll(app_host_t *a, world_t *w, ig_host_t *ig, double now_s)
 {
+    orphan_service(a, w, ig, now_s);
     if (now_s >= a->next_mon_t) {
         a->next_mon_t = now_s + APP_MONITOR_POLL_S;
         if (!a->no_windows) list_monitors(a);

@@ -43,6 +43,7 @@ PS5 names first, Xbox names in brackets.
 | D-pad up | Each engine switch one step up (OFF, IDLE, FLY) |
 | D-pad down held 1 s | On the ground only: each engine switch one step down |
 | Create [View] held 2 s | Guarded BACKUP FCS switch (`bcu sw on`): the backup control unit takes the actuators. The hold stands for the guard. One way: the switch is opened, and the unit reset on the ground, on the FCS tab |
+| L3 [LS] (left stick click) held 1 s | Rotor brake lever (`sw rbrk ON` / `OFF`): applied if released, released if applied. The hold stands for the release button of the lever. Apply it only on the ground, below 50 % NR, both engines off (keyboard: K held 1 s) |
 
 **In the image generator's menu** (open: the controller does not fly; stick, pedals and lever
 hold): D-pad up / down move, D-pad left / right change a value (view, volume), ✕ [A] selects,
@@ -83,8 +84,9 @@ menu it changes a value; the menu is open then and the controller does not fly).
 BACKUP FCS switch therefore sits on Create [View], held 2 s: a button no other action uses, so
 the hold cannot also step the autopilot. R3 [RS], the right stick click, shows the image
 generator's vision camera picture: a press that does not fly, away from R1 + right stick (look
-round, which moves the stick but does not click it). L3, the touchpad and the PS button stay
-unused.
+round, which moves the stick but does not click it). L3 [LS], held 1 s, moves the rotor brake
+lever: a hold, so that a stick pressed while flying does not move it (CS 27.1151 asks that the
+brake cannot be applied inadvertently in flight). The touchpad and the PS button stay unused.
 
 A controller that has just appeared ignores the buttons already held. With `pad set coll r2`
 the native controller flies the lever with R2 (absolute position, an adaptive trigger) and the

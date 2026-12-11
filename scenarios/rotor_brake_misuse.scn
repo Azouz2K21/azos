@@ -1,0 +1,8 @@
+name Rotor brake applied at 100 % NR
+category Systems
+order 74
+desc On the pad, rotor at 100 %, engines at FLY. The rotor brake is applied at 3 s: ROTOR BRAKE comes
+desc on, the engines hold the rotor against the brake and the disc overheats, damaged after about
+desc 13 s and the pads destroyed after about 25 s. Release the brake and shut the engines down.
+start ground_run
+at 3 sw rbrk ON

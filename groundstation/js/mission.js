@@ -1247,7 +1247,9 @@ export class MissionPanel {
     const e = this.store.get('sim.pos_e');
     if (!isNum(n) || !isNum(e)) return null;
     const g = geo.toGeo(n, e);
-    return { lat: g.lat, lon: g.lon, n, e, psi: this.store.get('sim.psi') };
+    const psi = this.store.get('sim.psi');
+    // drawn on true north: the simulator's heading plus the grid convergence (as the IG shows it)
+    return { lat: g.lat, lon: g.lon, n, e, psi: isNum(psi) ? psi + geo.gridConvergence(n, e) : psi };
   }
 
   tick(now) {

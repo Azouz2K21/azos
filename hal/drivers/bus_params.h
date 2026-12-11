@@ -3373,6 +3373,31 @@
 #define BP_DIN_RELAY 0x80u
 
 /**
+ * Input: rotor brake lever released contact (closed with the lever fully released).
+ *
+ * two contacts, one per end position, so that a broken wire or a stuck contact gives an invalid
+ * code. Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
+ */
+#define BP_DIN_RBRK_OFF 0x100u
+
+/**
+ * Input: rotor brake lever applied contact (closed with the lever away from released).
+ *
+ * Source: icd: docs/icd/avionics-buses.md section 7. Status: imported.
+ */
+#define BP_DIN_RBRK_ON 0x200u
+
+/**
+ * Consecutive reads of the rotor brake lever with neither or both contacts closed before
+ * BP_FLT_DIN_RBRK is reported (1 s at the lanes' 160 Hz), reads.
+ *
+ * both contacts open is normal while the lever travels; the last valid position is kept at once.
+ * Valid range 1 .. 255 reads. Source: design: docs/design/robustness.md section 6. Status:
+ * imported.
+ */
+#define BP_DIN_RBRK_BAD_READS 160u
+
+/**
  * Consecutive reads of an engine switch with both its IDLE and FLY contacts closed before
  * BP_FLT_DIN_SWITCH is reported (100 ms at the lanes' 160 Hz), reads.
  *
@@ -4493,6 +4518,7 @@ AZOS_STATIC_ASSERT((BP_MCE_LINK_BACKUP) <= 65535u, prm_BP_MCE_LINK_BACKUP);
 AZOS_STATIC_ASSERT((BP_MCE_LINK_BK_LINK) <= 65535u, prm_BP_MCE_LINK_BK_LINK);
 AZOS_STATIC_ASSERT((BP_MCE_LINK_MON_OK) <= 65535u, prm_BP_MCE_LINK_MON_OK);
 AZOS_STATIC_ASSERT((BP_MCE_LINK_MON_TRIP) <= 65535u, prm_BP_MCE_LINK_MON_TRIP);
+AZOS_STATIC_ASSERT(((BP_DIN_RBRK_BAD_READS) >= 1u) && ((BP_DIN_RBRK_BAD_READS) <= 255u), prm_BP_DIN_RBRK_BAD_READS);
 AZOS_STATIC_ASSERT(((BP_DIN_BOTH_READS) >= 1u) && ((BP_DIN_BOTH_READS) <= 255u), prm_BP_DIN_BOTH_READS);
 AZOS_STATIC_ASSERT((BP_ENG1_F_N1) <= 2u, prm_BP_ENG1_F_N1);
 AZOS_STATIC_ASSERT((BP_ENG1_F_TOT) <= 2u, prm_BP_ENG1_F_TOT);

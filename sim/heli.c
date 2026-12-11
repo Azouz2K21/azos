@@ -1301,7 +1301,7 @@ void heli_step(heli_t *h, const heli_in_t *in, double dt)
     {
         double om = (h->omega > 1.0) ? h->omega : 1.0;
         double q_load = (a.P_rotor + a.P_tr + a.P_acc) / om;
-        double q_fric = HELI_Q_FRIC0 + HELI_Q_FRIC_K * h->omega;
+        double q_fric = HELI_Q_FRIC0 + HELI_Q_FRIC_K * h->omega + in->rotor_brake_nm; /* brake: Coulomb friction */
         double dom;
         if (h->omega < HELI_OMEGA_STOP && a.Q_eng < q_fric) {
             q_load = 0.0;

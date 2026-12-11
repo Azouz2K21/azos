@@ -1,0 +1,9 @@
+name Engine start with the rotor brake on
+category Systems
+order 72
+desc Rotor stopped, rotor brake applied. Engine 1 goes to IDLE at 3 s: the start is inhibited and
+desc ROTOR BRAKE comes on. The brake is released at 15 s and the start goes on.
+start ground
+at 1 sw rbrk ON
+at 3 sw eng1 IDLE
+at 15 sw rbrk OFF

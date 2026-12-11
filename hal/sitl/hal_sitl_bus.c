@@ -2283,7 +2283,8 @@ hal_status_t hal_sitl_power_read(void *ctx, hal_power_t *out)
  *      when they stay closed for BP_DIN_BOTH_READS reads in a row, report BP_FLT_DIN_SWITCH once
  *      (detail: the engine). The buttons and selections shall be copied from the control panel
  *      register and the latched buttons cleared; it shall return HAL_OK.
- * @trace HLR-HAL-002, HLR-HAL-004, HLR-HAL-031, HLR-HAL-035
+ * @llr LLR-HAL-BUS-164 hal_sitl_cockpit_read shall give the rotor brake lever as applied (applied contact only) or released (released contact only); another code shall keep the last valid position (released at start) and, after BP_DIN_RBRK_BAD_READS reads in a row, report BP_FLT_DIN_RBRK once with the contacts read.
+ * @trace HLR-HAL-002, HLR-HAL-004, HLR-HAL-031, HLR-HAL-035, HLR-HAL-103
  */
 hal_status_t hal_sitl_cockpit_read(void *ctx, hal_cockpit_t *out)
 {
@@ -2296,7 +2297,9 @@ hal_status_t hal_sitl_cockpit_read(void *ctx, hal_cockpit_t *out)
         HAL_FAULT_SITL(d, &r->hw, BP_FLT_NULL_COCKPIT, BP_SEV_WARNING, BP_SRC_HAL, 0u);
         st = HAL_E_PARAM;
     } else {
-        azos_u8 din = r->hw.din;
+        azos_u32 din = (azos_u32)r->hw.din;
+        azos_bool rb_off = (din & BP_DIN_RBRK_OFF) != 0u;
+        azos_bool rb_on = (din & BP_DIN_RBRK_ON) != 0u;
         azos_u8 e;
         hal_sitl_bus_service(r);
         *out = r->cockpit;
@@ -2320,6 +2323,19 @@ hal_status_t hal_sitl_cockpit_read(void *ctx, hal_cockpit_t *out)
             }
             out->eng_switch[e] = d->eng_sw[e];
         }
+        if (rb_on != rb_off) {
+            d->rbrk_bad = 0u;
+            d->rbrk = rb_on;
+        } else {
+            if (d->rbrk_bad < AZOS_U8_MAX) {
+                d->rbrk_bad++;
+            }
+            if ((azos_u32)d->rbrk_bad == BP_DIN_RBRK_BAD_READS) {
+                HAL_FAULT_SITL(d, &r->hw, BP_FLT_DIN_RBRK, BP_SEV_WARNING, BP_SRC_DIO,
+                               din & (BP_DIN_RBRK_OFF | BP_DIN_RBRK_ON));
+            }
+        }
+        out->rotor_brake = d->rbrk;
         st = HAL_OK;
     }
     return st;

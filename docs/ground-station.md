@@ -23,7 +23,9 @@ chip lights and rotor and tail shaft vibration, each against the flight software
 engine 2's freewheel slipped: its N2 ran to the 118 % trip, the FADEC cut its fuel and N2 runs
 down below NR, while a tail gearbox chip and a failed transfer pump are lit. The NR dial carries
 the two N2 needles, and FUEL LOW on the CAS shows the endurance in minutes. A stopped engine
-has no oil pressure, so its OIL P bar is grey rather than red.
+has no oil pressure, so its OIL P bar is grey rather than red. ROTOR BRK lights when the lanes
+read the rotor brake lever applied, with the disc temperature beside it (DAMAGED or FAILED in red
+after an overheat). The Rotor card has the ROTOR BRAKE OFF / ON lever (also K or L3 held 1 s).
 
 ![ENGINES tab: drive train, oil and fuel synoptic](images/drivetrain.png)
 
@@ -96,7 +98,7 @@ strokes per second is in the backup's hands 0.34 s after it starts, with 1.1 deg
 deg when a pilot closes BACKUP FCS after 1.5 s), and the slow one of 0.05 per second after 1.48 s
 with 7.6 deg. A drift slower than the trim or a frozen command still needs the pilot. A trip is
 latched until MON RESET on the ground; a monitor that fails says so (MON FAIL) and never cuts its
-lane off. No monitor trips a correct lane in any of the <!--n:cases-->681<!--/n--> test cases. The FCS tab shows the three monitors;
+lane off. No monitor trips a correct lane in any of the <!--n:cases-->690<!--/n--> test cases. The FCS tab shows the three monitors;
 try the scenario "Fast runaway in the cruise, lane monitors" or FAULTS, 3 LANES RUNAWAY. Design,
 margins and what the band cannot catch:
 [design/lane-monitor.md](design/lane-monitor.md).
@@ -178,6 +180,14 @@ its articulated nodes, pivots, cockpit and display surfaces and the signals that
 `display.html?d=pfd` (or `nd`, `eng`, `cas`) on the simulator's port shows one live display full
 window, for a renderer that puts web pages on those surfaces
 (`docs/icd/ground-station-protocol.md`).
+
+**The same flight as the IG.** The top bar's SIM item names the simulator the page shows (web
+port and PID); the Unreal IG shows the same pair. When the simulation is paused a PAUSED banner
+says who paused it (the IG's menu, a page, the controller) with a RESUME button; when another
+simulator has taken the IG, a banner names it with OPEN THAT ONE and TAKE IT BACK. The 3D view
+draws the aircraft at the simulator's height above the ground it flies on (`sim.ground`, the IG's
+terrain), and the mission map turns the aircraft symbol to its true heading, as the IG does
+([gs-ig-sync.md](design/gs-ig-sync.md)).
 
 ![Orbit camera, hovering at 28 m over Seattle-Tacoma, HIGH quality](images/view-hover.png)
 

@@ -166,12 +166,12 @@ code.
 | System safety assessment: hazard assessment, fault trees, FMEA, common cause analysis, each failure condition against its test | [docs/safety/](docs/safety/README.md) |
 | Interface control documents: avionics buses, engine bus, ground-station protocol, image-generator link | [docs/icd/](docs/icd/) |
 
-On <!--n:date-->2026-12-11<!--/n-->: <!--n:hlr-->420<!--/n--> high-level and
-<!--n:llr-->1686<!--/n--> low-level requirements, every one traced; <!--n:cases-->681<!--/n-->
-test cases (<!--n:cases_unit-->463<!--/n--> unit cases and <!--n:cases_scn-->218<!--/n-->
+On <!--n:date-->2026-12-11<!--/n-->: <!--n:hlr-->424<!--/n--> high-level and
+<!--n:llr-->1695<!--/n--> low-level requirements, every one traced; <!--n:cases-->690<!--/n-->
+test cases (<!--n:cases_unit-->469<!--/n--> unit cases and <!--n:cases_scn-->221<!--/n-->
 closed-loop scenarios that fly the lanes against the helicopter model),
-<!--n:tagged-->519<!--/n--> of them tagged with the requirements they verify;
-<!--n:llr_tested-->1444<!--/n--> of the low-level requirements are named by a test. These counts
+<!--n:tagged-->524<!--/n--> of them tagged with the requirements they verify;
+<!--n:llr_tested-->1451<!--/n--> of the low-level requirements are named by a test. These counts
 are rewritten from the sources by `make counts`, and CI fails when one is out of date.
 
 - **Every pull request, and every push to `main` or `develop`,** builds on Windows (MinGW
@@ -194,12 +194,12 @@ How to build and run each of these: [docs/building.md](docs/building.md).
 
 | Part | Built with | Lines |
 |---|---|---|
-| Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 524<!--/n--> |
-| Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->57 096<!--/n--> |
-| Tests (`tests/`) | C99 | <!--n:loc_tests sp-->52 008<!--/n--> |
-| Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 312<!--/n--> |
-| Image generator | C++ for Unreal Engine 5.8, Cesium for Unreal | <!--n:loc_ig sp-->13 568<!--/n--> |
-| Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->15 900<!--/n--> |
+| Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 584<!--/n--> |
+| Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->57 633<!--/n--> |
+| Tests (`tests/`) | C99 | <!--n:loc_tests sp-->52 453<!--/n--> |
+| Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 446<!--/n--> |
+| Image generator | C++ for Unreal Engine 5.8, Cesium for Unreal | <!--n:loc_ig sp-->13 619<!--/n--> |
+| Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->16 445<!--/n--> |
 
 Builds with GNU make and gcc on Windows (MinGW-w64) and Linux. CI is GitHub Actions on a
 self-hosted runner. The backup control unit, the lane monitors, the engine control units and the
@@ -208,13 +208,13 @@ vision computer are C99 as well.
 ## Status
 
 - **Version.** Release 1.1.0 (tag `v1.1.0`, branch `main`) is the last baseline. This page
-  describes `develop`, which has added <!--n:hlr_added-->334<!--/n--> high-level requirements
+  describes `develop`, which has added <!--n:hlr_added-->338<!--/n--> high-level requirements
   since then and is not yet a baseline ([SCI.md](docs/do178c/SCI.md) section 2.7).
 - **Not certified.** A personal demonstration project: DO-178C in method, with no authority
   review, no qualified tools and no independent review of the work.
 - **Host only.** It runs on a desktop computer through the host port. There is no flight
   hardware, so no memory protection unit and no worst-case execution time analysis.
-- **Assumed data.** <!--n:params_assumed-->1273<!--/n--> of the <!--n:params-->4764<!--/n-->
+- **Assumed data.** <!--n:params_assumed-->1284<!--/n--> of the <!--n:params-->4791<!--/n-->
   parameters are assumed, because no public document gives them for this aircraft. Each is
   marked, with its rationale ([assumed-data.md](docs/design/assumed-data.md)).
 - **Known limits.** The cameras look ahead only; the lane monitors miss slow drifts; a tail

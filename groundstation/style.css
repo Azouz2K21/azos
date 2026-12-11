@@ -138,6 +138,20 @@ html, body {
   background: repeating-linear-gradient(45deg, #070a0d 0 14px, #0a0e12 14px 28px);
 }
 #gl-msg[hidden], #crash-banner[hidden] { display: none; }
+/* paused and IG owner banners: under the top bar, over every layout */
+#sim-banners {
+  position: fixed; left: 50%; top: 40px; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 6px; z-index: 20; pointer-events: none;
+}
+#pause-banner, #owner-banner {
+  display: flex; align-items: center; gap: 12px; pointer-events: auto;
+  background: rgba(60, 44, 0, .94); border: 2px solid var(--amber); color: #fff;
+  padding: 6px 14px; border-radius: 4px; box-shadow: 0 0 18px rgba(255, 190, 0, .3);
+}
+#owner-banner { background: rgba(70, 20, 0, .94); }
+.pb-title { font: 700 18px var(--sans); letter-spacing: .15em; color: var(--amber); }
+.pb-why { font: 13px var(--mono); }
+#pause-banner[hidden], #owner-banner[hidden] { display: none; }
 
 /* ---------- right column: FMA, PFD, engines, CAS ---------- */
 #right {

@@ -469,7 +469,7 @@ static void t_bus_load(void)
     UT_EQ(bus_a429_bps(BP_A429_CH_AHRS), 100000u);
     UT_NEAR(bus_a429_load_pct(BP_A429_CH_AHRS), (2.0 * 100.0 + 50.0) * 36.0 / 1000.0, 1e-3);
     UT_NEAR(bus_a429_load_pct(BP_A429_CH_RA), 50.0 * 36.0 / 125.0, 1e-3);
-    UT_NEAR(bus_ccdl_load_pct(k_ccdl, 1u, 1000000u), 520.0 * 10.0 / 100000.0, 1e-4);
+    UT_NEAR(bus_ccdl_load_pct(k_ccdl, 1u, 1000000u), 522.0 * 10.0 / 100000.0, 1e-4);
     UT_NEAR(bus_ccdl_load_pct(k_ccdl, 0u, 6250u), 0.0, 1e-9);
     UT_NEAR(bus_ccdl_load_pct(k_ccdl, 2u, 0u), 0.0, 1e-9);
     UT_EQ(bus_can_bps(BP_CAN_A), 1000000u);
@@ -497,7 +497,7 @@ static void t_bus_load(void)
     pct = bus_ccdl_load_pct(k_ccdl, (uint8_t)UT_COUNT(k_ccdl), BP_CCDL_PERIOD_US) +
           bus_ccdl_load_pct(k_ccdl_vis, (uint8_t)UT_COUNT(k_ccdl_vis), AZOS_MAJOR_US);
     printf("    CCDL (per lane)  %5.1f %%\n", (double)pct);
-    UT_NEAR(pct, ((520.0 + 362.0) * 160.0 + 526.0 * 40.0) * 10.0 / 100000.0, 1e-3);
+    UT_NEAR(pct, ((522.0 + 362.0) * 160.0 + 526.0 * 40.0) * 10.0 / 100000.0, 1e-3);
     UT_ASSERT(pct <= (float)BP_BUS_LOAD_MAX_PCT);
 }
 
@@ -631,6 +631,45 @@ static void t_sitl_engine_switch(void)
     UT_EQ(ck.eng_switch[1], HAL_ENG_SW_IDLE);
 }
 
+/* @verifies LLR-HAL-BUS-164 HLR-HAL-103 */
+static void t_sitl_rotor_brake_lever(void)
+{
+    static hal_sitl_io_t io;
+    static hal_t hal;
+    const hal_ops_t *o;
+    hal_cockpit_t ck;
+    uint32_t i;
+    memset(&io, 0, sizeof(io));
+    hal_sitl_bind(&hal, &io);
+    o = hal.ops;
+    io.hw.time_us = 1000u;
+    /* released at power-up, then each valid code as it reads */
+    io.hw.din = BP_DIN_RBRK_OFF;
+    UT_EQ(o->cockpit_read(hal.ctx, &ck), HAL_OK);
+    UT_EQ(ck.rotor_brake, false);
+    io.hw.din = BP_DIN_RBRK_ON;
+    UT_EQ(o->cockpit_read(hal.ctx, &ck), HAL_OK);
+    UT_EQ(ck.rotor_brake, true);
+    /* in transit (neither contact) the last valid position is kept, nothing reported */
+    io.hw.din = 0u;
+    for (i = 0u; i + 1u < BP_DIN_RBRK_BAD_READS; i++) {
+        (void)o->cockpit_read(hal.ctx, &ck);
+        UT_EQ(ck.rotor_brake, true);
+    }
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_DIN_RBRK), 0u);
+    io.hw.din = BP_DIN_RBRK_OFF;
+    (void)o->cockpit_read(hal.ctx, &ck);
+    UT_EQ(ck.rotor_brake, false);
+    /* both contacts for BP_DIN_RBRK_BAD_READS reads: reported once with the contacts, held */
+    io.hw.din = BP_DIN_RBRK_OFF | BP_DIN_RBRK_ON;
+    for (i = 0u; i < 3u * BP_DIN_RBRK_BAD_READS; i++) {
+        (void)o->cockpit_read(hal.ctx, &ck);
+        UT_EQ(ck.rotor_brake, false);
+    }
+    UT_EQ(hal_sitl_fault_count(&io.drv, BP_FLT_DIN_RBRK), 1u);
+    UT_EQ(io.drv.log[(io.drv.log_head + BP_FLT_LOG - 1u) % BP_FLT_LOG].detail, BP_DIN_RBRK_OFF | BP_DIN_RBRK_ON);
+}
+
 void suite_buses(void);
 void suite_buses(void)
 {
@@ -648,6 +687,7 @@ void suite_buses(void)
         { "buses: worst-case load of every bus within 50 %", t_bus_load },
         { "buses: SITL HAL argument checks and BIT failures recorded", t_sitl_argument_faults },
         { "buses: SITL engine switch, both contacts closed held and reported after a persistence", t_sitl_engine_switch },
+        { "buses: SITL rotor brake lever, invalid codes held and reported after a persistence", t_sitl_rotor_brake_lever },
     };
     (void)ut_run("Avionics bus drivers", cases, UT_COUNT(cases));
 }

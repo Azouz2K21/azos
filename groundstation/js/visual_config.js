@@ -561,8 +561,7 @@ export const SCENE = {
   INTERP_DELAY_MS: 50, // render this far behind the newest 30 Hz frame to interpolate the pose
   SNAPS: 8, // pose frames kept for interpolation
   TELEPORT_M: 200, // a jump larger than this between frames is a reset (no interpolation)
-  // drawn ground vs the simulator's ground: on the ground, the sim's skid height above the drawn ground
-  // is learned when within RANGE (m) and, beyond the skid compression, taken off the drawn height (RATE 1/s)
+  // without sim.ground (older simulators): on the ground, skid height within RANGE (m) learned at RATE (1/s)
   GROUND_FIT: { RANGE: [-2.6, 1.4], RATE: 3 },
   SIGNAL_RATE: 25, // 1/s, smoothing of the rotor and actuator signals between frames
   FRAME_DT_SMOOTH: 0.1, // smoothing of the frame time used as the rotor-blur exposure

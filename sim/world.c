@@ -701,6 +701,8 @@ bool world_start(world_t *w, const heli_start_t *s)
         w->fmu_hold[i] = w->hin.wf[i];
     }
     w->fmu_reversion = false;
+    w->ck.rbrk = false;
+    drivetrain_rotor_brake(&w->dt, false);
     drivetrain_start(&w->dt, &w->heli, &w->hin);
     memset(w->hyd_fail, 0, sizeof(w->hyd_fail));
     memset(w->eng_flameout, 0, sizeof(w->eng_flameout));
@@ -899,6 +901,7 @@ static void lane_sensors(world_t *w, uint8_t i)
     io->cockpit.eng_switch[0] = w->ck.eng_sw[0];
     io->cockpit.eng_switch[1] = w->ck.eng_sw[1];
     io->cockpit.maint_switch = w->ck.maint_sw;
+    io->cockpit.rotor_brake = w->ck.rbrk;
     io->cockpit.direct_law = w->ck.direct_sw;
     io->cockpit.buttons = buttons;
     io->cockpit.sel_hdg = (float)(fmod(w->ck.sel_hdg_deg + PHYS_DEG_REV, PHYS_DEG_REV) * PHYS_D2R);
@@ -1252,6 +1255,22 @@ uint8_t world_fcs_lane(const world_t *w)
     return 0;
 }
 
+/** World events of the rotor brake: applied above its limit, overheated, failed. */
+static void rbrk_events(world_t *w, bool on, bool dmg, bool fail)
+{
+    const drivetrain_t *d = &w->dt;
+    if (!on && (d->rbrk_apply > DT_RBRK_APPLIED) && (d->rbrk_nr_applied > DT_RBRK_NR_LIMIT)) {
+        world_event(w, "WARN", "Rotor brake applied at %.0f %% NR (limit %.0f %%)", d->rbrk_nr_applied,
+                    DT_RBRK_NR_LIMIT);
+    }
+    if (!dmg && d->rbrk_damaged) {
+        world_event(w, "WARN", "Rotor brake overheated (%.0f deg C): disc and pads damaged", d->rbrk_temp);
+    }
+    if (!fail && d->rbrk_failed) {
+        world_event(w, "WARN", "Rotor brake failed: pads destroyed, no braking");
+    }
+}
+
 void world_step(world_t *w)
 {
     uint8_t i;
@@ -1326,8 +1345,15 @@ void world_step(world_t *w)
     memcpy(w->hin.act_fault, w->act_fault, sizeof(w->hin.act_fault));
     env_step(w);
     act_sys_step(&w->acts, &w->heli, &w->hin, (double)WORLD_STEP_US * PHYS_S_PER_US);
-    drivetrain_step(&w->dt, &w->heli, &w->hin, (double)WORLD_STEP_US * PHYS_S_PER_US);
-    drivetrain_apply(&w->dt, &w->hin);
+    {
+        bool rb_on = w->dt.rbrk_apply > DT_RBRK_APPLIED;
+        bool rb_dmg = w->dt.rbrk_damaged;
+        bool rb_fail = w->dt.rbrk_failed;
+        drivetrain_rotor_brake(&w->dt, w->ck.rbrk);
+        drivetrain_step(&w->dt, &w->heli, &w->hin, (double)WORLD_STEP_US * PHYS_S_PER_US);
+        drivetrain_apply(&w->dt, &w->hin);
+        rbrk_events(w, rb_on, rb_dmg, rb_fail);
+    }
     if (w->terrain.loaded) {
         bool out = !terrain_inside(&w->terrain, w->heli.pos[AX_X], w->heli.pos[AX_Y]);
         if (out != w->off_grid) {

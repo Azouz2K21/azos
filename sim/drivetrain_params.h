@@ -736,6 +736,107 @@
  */
 #define DT_RNG_SEED 0x5EED1234u
 
+/* ---- Rotor brake ----------------------------------------------------------------------------- */
+
+/**
+ * Rotor brake torque on the main rotor shaft, lever fully applied, cold disc, N m.
+ *
+ * Sized with HELI_I_ROTOR so that the rotor stops in 20 to 40 s once the brake is applied at 50 %
+ * NR, the run-down the maintenance manual of an Airbus rotor brake gives (AAIB bulletin AAIB-28975,
+ * EC175 B G-MCSH, 2025); the H135 brake torque itself is not published. Valid range 0.0 .. 20000.0
+ * N m. Source: assumed: AAIB-28975 run-down time, torque from analysis. Status: assumed.
+ */
+#define DT_RBRK_Q_MAX_NM 900.0
+
+/**
+ * Time constant of the brake pads following the lever (cable and spring box), s.
+ *
+ * The lever on the cabin roof works a caliper at the main gearbox through a flexible cable and a
+ * spring box (AAIB-28975); the time is not published. Valid range 0.05 .. 5.0 s. Source: assumed.
+ * Status: assumed.
+ */
+#define DT_RBRK_APPLY_TAU_S 0.5
+
+/**
+ * Heat capacity of the brake disc and pads, J/K.
+ *
+ * A steel disc of about 3 kg (assumed) times 460 J/(kg K), the specific heat of steel. Valid range
+ * 100.0 .. 100000.0 J/K. Source: assumed. Status: assumed.
+ */
+#define DT_RBRK_DISC_J_PER_K 1380.0
+
+/**
+ * Time constant of the brake disc cooling to the outside air, s.
+ *
+ * Valid range 10.0 .. 10000.0 s. Source: assumed. Status: assumed.
+ */
+#define DT_RBRK_COOL_TAU_S 600.0
+
+/**
+ * Disc temperature above which the brake starts to fade, deg C.
+ *
+ * Order of the fade onset of organic and sintered pads; not published for this brake. Valid range
+ * 0.0 .. 2000.0 deg C. Source: assumed. Status: assumed.
+ */
+#define DT_RBRK_T_FADE 400.0
+
+/**
+ * Disc temperature at which the fade reaches DT_RBRK_FADE_MIN, deg C.
+ *
+ * Valid range 0.0 .. 2000.0 deg C. Source: assumed. Status: assumed.
+ */
+#define DT_RBRK_T_FADE_END 700.0
+
+/**
+ * Fraction of the brake torque left when fully faded.
+ *
+ * Valid range 0.0 .. 1.0. Source: assumed. Status: assumed.
+ */
+#define DT_RBRK_FADE_MIN 0.3
+
+/**
+ * Disc temperature at which the disc and pads are damaged (latched until repaired), deg C.
+ *
+ * Model choice: braking from 50 % NR stays well below it, braking from 100 % NR or against the
+ * engines reaches it, as maintenance must assess a brake applied above 50 % NR (AAIB-28975) and a
+ * start with the brake on damaged a brake (AAIB bulletin 3/2019, AW109SP G-FRRN). Valid range 0.0
+ * .. 2000.0 deg C. Source: assumed: AAIB-28975, AAIB 3/2019. Status: assumed.
+ */
+#define DT_RBRK_T_DAMAGE 350.0
+
+/**
+ * Fraction of the brake torque left once the disc and pads are damaged (glazed).
+ *
+ * The worn brake of G-MCSH slowed the rotor at 0.6 to 1.4 %/s against 1.25 %/s for a sound one
+ * (AAIB-28975). Valid range 0.0 .. 1.0. Source: assumed: AAIB-28975. Status: assumed.
+ */
+#define DT_RBRK_DAMAGED_FRAC 0.6
+
+/**
+ * Disc temperature at which the pads are destroyed: the brake gives no torque, deg C.
+ *
+ * Valid range 0.0 .. 2000.0 deg C. Source: assumed. Status: assumed.
+ */
+#define DT_RBRK_T_FAIL 650.0
+
+/**
+ * Highest rotor speed at which the brake may be applied in normal use (event when above), %.
+ *
+ * Airbus rotor brake: apply only with the engines shut down and the rotor below 50 % NR
+ * (AAIB-28975, EC175 flight manual); EC135: apply only with both engines shut down (Airbus
+ * Helicopters SIN 2868-S-00, EC135/635 ground rescue booklet). Valid range 0.0 .. 100.0 %. Source:
+ * datasheet: AAIB-28975 (EC175 flight manual); Airbus Helicopters SIN 2868-S-00 (EC135). Status:
+ * imported.
+ */
+#define DT_RBRK_NR_LIMIT 50.0
+
+/**
+ * Pad application above which the brake counts as applied (events, signals).
+ *
+ * Valid range 0.0 .. 1.0. Source: design: model choice. Status: imported.
+ */
+#define DT_RBRK_APPLIED 0.05
+
 /* ---- Model thresholds, sizes and sensor calibration ------------------------------------------ */
 
 /**

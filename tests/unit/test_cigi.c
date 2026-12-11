@@ -773,6 +773,7 @@ static void t_frame_content(void)
     ig_host_init(&ig);
     UT_ASSERT(ig_host_command(&ig, &W, "ig origin 52.3105 4.7683 -3"));
     UT_ASSERT(ig_host_command(&ig, &W, "ig date 2026-06-21"));
+    W.epoch_ms = 2000u; /* the simulation (re)started 2 s after the process */
 
     /* frame 0: everything but the components and HOT (env and view are sent at once on start) */
     n = ig_host_build_frame(&ig, &W, 1.0, buf, sizeof(buf));
@@ -780,7 +781,7 @@ static void t_frame_content(void)
     UT_ASSERT(!ig.frame_overflow);
     decode_frame(buf, n, &f);
     UT_EQ(f.igc.host_frame, 0);
-    UT_EQ(f.igc.timestamp, 500000u); /* 5 s in 10 us ticks */
+    UT_EQ(f.igc.timestamp, 300000u); /* sim time 3 s in 10 us ticks: the ground station's clock */
     UT_EQ(f.igc.ig_mode, CIGI_IG_MODE_OPERATE);
     UT_ASSERT(f.igc.timestamp_valid && f.igc.extrapolation);
     UT_EQ(f.ent.entity_id, IG_OWNSHIP_ID);
@@ -932,6 +933,7 @@ static void t_web_port(void)
         UT_ASSERT(find_comp(&f, CIGI_CLASS_SYSTEM, IG_COMP_SYS_WEB) == NULL); /* no web server known */
     }
     ig.http_port = 8090u;
+    ig.pid = 18456u;
     for (i = 0; i < 2u * IG_WEB_EVERY; i++) {
         const cigi_component_ctrl_t *c;
         size_t n = ig_host_build_frame(&ig, &W, 1.0 + (double)i / 60.0, buf, sizeof(buf));
@@ -943,6 +945,7 @@ static void t_web_port(void)
             UT_EQ(c->instance_id, 0);
             UT_EQ(c->component_state, 1);
             UT_EQ(c->data[IG_WORD_A], 8090u);
+            UT_EQ(c->data[IG_WORD_B], 18456u); /* the simulator's PID */
         }
     }
     UT_EQ(seen, 2u);
@@ -1212,20 +1215,24 @@ static void t_ig_state(void)
     ig_host_receive(&ig, &W, in, n, 1.6);
     ig_host_service(&ig, &W);
     UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
-    /* quitting from the menu keeps the pause */
+    /* quitting from the menu gives the pause back */
     ig.paused = false;
     n = ig_state_message(in, sizeof(in), 4, avail | IG_EVT_MENU_OPEN, req(5, IG_REQ_NONE), false, 0.0);
     ig_host_receive(&ig, &W, in, n, 1.7);
     ig_host_service(&ig, &W);
     UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
     ig.paused = true;
+    UT_ASSERT((ig_host_pause_by(&ig) != NULL) && (strcmp(ig_host_pause_by(&ig), "ig_menu") == 0));
     n = ig_state_message(in, sizeof(in), 4, avail | IG_EVT_MENU_OPEN, req(6, IG_REQ_QUIT), false, 0.0);
     ig_host_receive(&ig, &W, in, n, 1.8);
     n = ig_state_message(in, sizeof(in), 4, avail, req(6, IG_REQ_QUIT), false, 0.0);
     ig_host_receive(&ig, &W, in, n, 1.9);
     ig_host_service(&ig, &W);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim resume") == 0);
     UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
-    UT_ASSERT(strstr(last_event(), "stays paused") != NULL);
+    UT_ASSERT(strstr(last_event(), "goes on") != NULL);
+    UT_ASSERT(ig_host_pause_by(&ig) == NULL);
+    ig.paused = false;
     /* OPTIONS opens the menu: the Menu Input component counts it at once */
     ig_host_menu_toggle(&ig);
     ig.menu_count[IG_MENU_KEY_DOWN] = 2;
@@ -1406,6 +1413,132 @@ static void t_ig_state(void)
         }
     }
     W.ground_ig = false;
+}
+
+/** Connect ig to a UDP port nobody answers on (127.0.0.1). */
+static bool connect_quiet(ig_host_t *ig, uint16_t port)
+{
+    char addr[32];
+    snprintf(addr, sizeof(addr), "127.0.0.1:%u", (unsigned)port);
+    return ig_host_connect(ig, &W, addr, 0u);
+}
+
+/** The IG falls silent: its ground is kept; with its menu open, the menu's pause is given back. */
+static void t_silent_ig(void)
+{
+    static ig_host_t ig;
+    uint8_t buf[IG_MSG_MAX_BYTES], in[128];
+    char cmd[IG_CMD_MAX];
+    const uint32_t avail = IG_EVT_MENU_AVAIL;
+    frame_t f;
+    size_t n;
+    uint32_t i;
+    set_state();
+    W.geo_lat = 52.3105;
+    W.geo_lon = 4.7683;
+    W.geo_elev = -3.0;
+    ig_host_init(&ig);
+    UT_ASSERT(connect_quiet(&ig, 47191u));
+    ig_host_poll(&ig, &W, 1.0, false, 1.0); /* the geo origin followed */
+    n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, avail, req(1, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.0);
+    for (i = 0; i < 12; i++) {
+        n = ig_host_build_frame(&ig, &W, 1.0 + i / 60.0, buf, sizeof(buf));
+        decode_frame(buf, n, &f);
+        if (f.n_hot > 0) break;
+    }
+    n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, avail, req(1, IG_REQ_NONE), true, 9.5);
+    ig_host_receive(&ig, &W, in, n, 1.3);
+    ig_host_poll(&ig, &W, 1.3, false, 1.0);
+    UT_ASSERT(ig.connected && W.ground_ig);
+    /* the menu opens: paused */
+    n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, avail | IG_EVT_MENU_OPEN, req(1, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 1.4);
+    ig_host_poll(&ig, &W, 1.4, false, 1.0);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    /* silent: disconnected, the IG's ground kept, still paused */
+    ig_host_poll(&ig, &W, 1.4 + IG_LINK_TIMEOUT_S + 0.1, true, 1.0);
+    UT_ASSERT(!ig.connected);
+    UT_ASSERT(W.ground_ig);
+    UT_NEAR(W.ground_ig_corr, 12.5, 1e-9);
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    /* silent for IG_MENU_RELEASE_S: resumed, once */
+    ig_host_poll(&ig, &W, 1.4 + IG_MENU_RELEASE_S + 0.1, true, 1.0);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim resume") == 0);
+    UT_ASSERT(strstr(last_event(), "silent with its menu open") != NULL);
+    ig_host_poll(&ig, &W, 1.4 + IG_MENU_RELEASE_S + 0.2, false, 1.0);
+    UT_ASSERT(!ig_host_pop_command(&ig, cmd, sizeof(cmd)));
+    /* the link closed with the menu's pause held: resumed */
+    n = ig_state_message(in, sizeof(in), ig.host_frame - 1u, avail | IG_EVT_MENU_OPEN, req(1, IG_REQ_NONE), false, 0.0);
+    ig_host_receive(&ig, &W, in, n, 20.0);
+    ig_host_poll(&ig, &W, 20.0, false, 1.0);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim pause") == 0);
+    ig_host_disconnect(&ig, &W);
+    UT_ASSERT(ig_host_pop_command(&ig, cmd, sizeof(cmd)) && strcmp(cmd, "sim resume") == 0);
+    UT_ASSERT(!W.ground_ig || !ig.enabled);
+    W.ground_ig = false;
+}
+
+/** One simulator per IG on this computer: the last one pointed at it takes it, the other lets go. */
+static void t_one_host_per_ig(void)
+{
+    static ig_host_t a, b;
+    char json[IG_STATUS_JSON_MAX];
+    double t;
+    set_state();
+    ig_host_init(&a);
+    ig_host_init(&b);
+    a.http_port = 8150u;
+    a.pid = 1111u;
+    b.http_port = 8151u;
+    b.pid = 2222u;
+    UT_ASSERT(connect_quiet(&a, 47192u));
+    UT_ASSERT(a.own);
+    ig_host_status_json(&a, &W, 0.0, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"owner\":true,\"taken_by\":null") != NULL);
+    UT_ASSERT(connect_quiet(&b, 47192u));
+    UT_ASSERT(!b.own && b.own_wait); /* asked a to let go, sends nothing meanwhile */
+    for (t = 0.0; t < 1.0 && !b.own; t += 0.05) {
+        ig_host_poll(&a, &W, t, false, 1.0);
+        ig_host_poll(&b, &W, t + 0.01, false, 1.0);
+    }
+    UT_ASSERT(b.own);
+    UT_ASSERT(!a.enabled);
+    UT_ASSERT(a.taken);
+    UT_EQ(a.taken_port, 8151u);
+    UT_EQ(a.taken_pid, 2222u);
+    ig_host_status_json(&a, &W, t, json, sizeof(json));
+    UT_ASSERT(strstr(json, "\"taken_by\":{\"port\":8151,\"pid\":2222,\"addr\":\"127.0.0.1:47192\"}") != NULL);
+    /* a takes it back */
+    UT_ASSERT(connect_quiet(&a, 47192u));
+    UT_ASSERT(!a.taken);
+    for (t = 2.0; t < 3.0 && !a.own; t += 0.05) {
+        ig_host_poll(&b, &W, t, false, 1.0);
+        ig_host_poll(&a, &W, t + 0.01, false, 1.0);
+    }
+    UT_ASSERT(a.own && !b.enabled && b.taken);
+    UT_EQ(b.taken_port, 8150u);
+    /* a holder that does not answer (hung): sent anyway after IG_OWNER_WAIT_S */
+    UT_ASSERT(connect_quiet(&b, 47192u));
+    UT_ASSERT(b.own_wait);
+    for (t = 4.0; (t < 4.0 + IG_OWNER_WAIT_S + 0.2) && b.own_wait; t += 0.05) {
+        ig_host_poll(&b, &W, t, false, 1.0);
+    }
+    UT_ASSERT(!b.own_wait && !b.own);
+    UT_ASSERT(strstr(last_event(), "sending anyway") != NULL);
+    /* a closed link frees the IG at once */
+    ig_host_disconnect(&a, &W);
+    ig_host_poll(&b, &W, 6.0, false, 1.0);
+    UT_ASSERT(b.own);
+    /* another IG with the same port number (another address) is not taken from b */
+    UT_ASSERT(ig_host_connect(&a, &W, "127.0.0.2:47192", 0u));
+    for (t = 7.0; t < 7.5; t += 0.05) {
+        ig_host_poll(&b, &W, t, false, 1.0);
+        ig_host_poll(&a, &W, t + 0.01, false, 1.0);
+    }
+    UT_ASSERT(b.enabled && b.own && !b.taken);
+    ig_host_disconnect(&a, &W);
+    ig_host_disconnect(&b, &W);
 }
 
 static void t_commands(void)
@@ -3024,6 +3157,8 @@ void suite_cigi(void)
         { "IG host: the cockpit view's resting look and glance", t_glance },
         { "IG host: Start of Frame, HOT answers and failure reports", t_receive_hot },
         { "IG host: IG state, menu, requests, views, look, aural, ground", t_ig_state },
+        { "IG host: a silent IG keeps its ground and gives the menu's pause back", t_silent_ig },
+        { "IG host: one simulator per IG on this computer", t_one_host_per_ig },
         { "IG host: commands", t_commands },
         { "IG host: lights, weather, UTC date and pause", t_lights_and_weather },
         { "IG host: the origin follows the geo origin", t_follow_geo },

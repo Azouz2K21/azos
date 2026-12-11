@@ -2280,6 +2280,32 @@ rotor speed falls to 60 to 70 % in 2 to 3 s (section 3 of
 *freewheel*: engines can drive the rotor but never brake it. Its reaction yaws the fuselage, which
 the tail rotor balances.
 
+#### 8.7.1 Rotor brake
+
+A caliper on a disc of the main rotor drive, worked from a lever in the cockpit
+(`sim/drivetrain.c`, `rbrk_step`; constants `DT_RBRK_*` in `params/sim_drivetrain.ini`). The
+brake torque adds to the friction term above, so it slows the rotor and, once stopped, holds it
+against any engine torque below it:
+
+$$Q_{brk} = Q_{max}\,a\,f(T)\,(0.6	ext{ if damaged}), \qquad C\,\dot T = Q_{brk}\,\Omega - C\,rac{T - T_{oat}}{	au_c}$$
+
+- $a$, the pad application, follows the lever with a 0.5 s lag; $Q_{max}$ = 900 N m on the main
+  rotor shaft.
+- $f(T)$ fades linearly from 1 at 400 °C to 0.3 at 700 °C; the disc and pads ($C$ = 1380 J/K,
+  $	au_c$ = 600 s) are damaged at 350 °C (a latch, cleared by `fault clear`) and destroyed at
+  650 °C (no torque).
+- With both engines off and the brake applied at 45 % NR the rotor stops 25 s later, the disc at
+  about 150 °C; free, the rotor takes 74 s from 100 % to 10 %. Airbus gives 20 to 40 s from 50 %
+  NR (AAIB bulletin AAIB-28975).
+- Applied at 100 % NR with the engines at FLY, the governor holds the rotor against the brake:
+  the disc is damaged after 13 s and the pads destroyed after about 25 s.
+- The reaction of the brake on the fuselage (a yaw moment) is not modelled.
+
+The lever reaches the lanes as two contacts (released, applied: HLR-HAL-103); the lanes vote it
+(HLR-FCS-407), raise ROTOR BRAKE when it is applied with an engine switched on or running, above
+50 % NR or in flight (HLR-FCS-408), and inhibit the engine starts while it is applied on the
+ground (HLR-FCS-409; the engine control units take the same inhibit, HLR-FCS-400).
+
 ### 8.8 Engines
 
 `sim/heli.c:engines_step` models each engine on *corrected* parameters, so that the same map works

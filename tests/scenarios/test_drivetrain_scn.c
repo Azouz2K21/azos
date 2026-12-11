@@ -13,6 +13,7 @@
 #include "commands.h"
 #include "drivetrain_params.h"
 #include "fcs_drivetrain_params.h"
+#include "fcs_health_params.h"
 #include "fcs_internal.h"
 #include "ut.h"
 #include "world.h"
@@ -25,7 +26,7 @@ static const fcs_cas_t k_dt_cas[] = {
     CAS_ENG2_OVSPD, CAS_ENG1_OIL_TEMP, CAS_ENG2_OIL_TEMP, CAS_ENG1_CHIP, CAS_ENG2_CHIP, CAS_MGB_CHIP,
     CAS_TGB_CHIP, CAS_TGB_OIL_TEMP, CAS_FUEL_LOW, CAS_FUEL1_PRESS, CAS_FUEL2_PRESS, CAS_FUEL1_FILTER,
     CAS_FUEL2_FILTER, CAS_FUEL1_PUMP, CAS_FUEL2_PUMP, CAS_XFER_PUMP, CAS_FUEL_LEAK, CAS_VIBRATION,
-    CAS_SENSOR_DEGRADED,
+    CAS_SENSOR_DEGRADED, CAS_ROTOR_BRAKE,
 };
 
 static void run(double s)
@@ -393,6 +394,128 @@ static void d_vibration(void)
     UT_ASSERT(W.dt.tr_shaft_failed && W.hin.tr_drive_fail);
 }
 
+
+/** ROTOR BRAKE shown by no lane. */
+static bool no_rbrk_cas(void)
+{
+    int i;
+    for (i = 0; i < (int)HAL_LANES; i++) {
+        if (has_cas(i, CAS_ROTOR_BRAKE)) return false;
+    }
+    return true;
+}
+
+/** Engines off at 100 % NR; returns the time to NR below lim, -1 if not within max_s. */
+static double run_down_to(double lim, double max_s)
+{
+    double t = 0.0;
+    while (t < max_s && nr() >= lim) {
+        run(0.05);
+        t += 0.05;
+    }
+    return (nr() < lim) ? t : -1.0;
+}
+
+/* @verifies HLR-FCS-407 HLR-FCS-408 LLR-FCS-HLT-408 LLR-FCS-OUT-407 LLR-FCS-HLT-410 */
+static void d_rotor_brake_shutdown(void)
+{
+    double t_free, t_brk, t;
+    int i;
+    /* free run-down from 100 % after both engines are shut down */
+    boot(HELI_RESET_GROUND);
+    UT_ASSERT(cmd("start ground_run"));
+    run(5.0);
+    UT_ASSERT(cmd("sw eng1 OFF") && cmd("sw eng2 OFF"));
+    t_free = run_down_to(DT_NR_STOPPED, 200.0);
+    /* the same with the brake applied below the limit */
+    boot(HELI_RESET_GROUND);
+    UT_ASSERT(cmd("start ground_run"));
+    run(5.0);
+    UT_ASSERT(cmd("sw eng1 OFF") && cmd("sw eng2 OFF"));
+    t = run_down_to(HLT_RBRK_NR_MAX - 5.0, 100.0);
+    UT_ASSERT(t > 0.0);
+    UT_ASSERT(cmd("sw rbrk ON"));
+    t_brk = 0.0;
+    while (t_brk < 60.0 && nr() > 0.0) {
+        UT_ASSERT(no_rbrk_cas());
+        run(0.05);
+        t_brk += 0.05;
+    }
+    printf("    free run-down to %.0f %%: %.1f s; brake at %.0f %% NR after %.1f s: stopped %.1f s later, disc %.0f deg C\n",
+           DT_NR_STOPPED, t_free, W.dt.rbrk_nr_applied, t, t_brk, W.dt.rbrk_temp);
+    /* AAIB-28975: 20 to 40 s from 50 % NR to a stop */
+    UT_ASSERT(t_brk >= 20.0 && t_brk <= 40.0);
+    UT_ASSERT(t + t_brk < t_free);
+    UT_ASSERT(!W.dt.rbrk_damaged && W.dt.rbrk_temp < DT_RBRK_T_DAMAGE);
+    /* the rotor stays still, every lane sees the lever, no alert, no fault */
+    run(10.0);
+    UT_NEAR(nr(), 0.0, 1e-9);
+    for (i = 0; i < (int)HAL_LANES; i++) UT_EQ(W.lane[i].tlm.health.rbrk, 1u);
+    UT_ASSERT(no_rbrk_cas());
+    UT_ASSERT(!fault_seen(FLT_RBRK_NR_HIGH, 0u) && !fault_seen(FLT_RBRK_ENG_RUN, 0u) && !fault_seen(FLT_RBRK_ENG_RUN, 1u));
+}
+
+/* @verifies HLR-FCS-408 HLR-FCS-409 LLR-FCS-HLT-408 LLR-FCS-CAS-408 LLR-FCS-BIT-409 LLR-ECU-FCS-001 */
+static void d_rotor_brake_start(void)
+{
+    double t;
+    boot(HELI_RESET_GROUND);
+    UT_ASSERT(cmd("sw rbrk ON"));
+    run(1.0);
+    UT_ASSERT(no_rbrk_cas());
+    /* a start with the brake on: inhibited, ROTOR BRAKE */
+    UT_ASSERT(cmd("sw eng1 IDLE"));
+    t = time_to_cas(CAS_ROTOR_BRAKE, 3.0);
+    printf("    ROTOR BRAKE %.2f s after ENG 1 IDLE with the brake on\n", t);
+    UT_ASSERT(t >= 0.0 && t < 1.0);
+    UT_ASSERT(fault_seen(FLT_RBRK_START, 0u));
+    run(5.0);
+    UT_EQ(W.lane[0].tlm.eng.state[0], (uint8_t)ENG_OFF);
+    UT_ASSERT(W.lane[0].fcs.p1.health.inhibit_start);
+    UT_ASSERT(W.heli.eng[0].n1 < 1.0);
+    UT_NEAR(nr(), 0.0, 1e-9);
+    /* released: the start goes on and the caution goes out */
+    UT_ASSERT(cmd("sw rbrk OFF"));
+    run(2.0);
+    UT_ASSERT(W.lane[0].tlm.eng.state[0] != (uint8_t)ENG_OFF);
+    run(2.0); /* CAS_OFF_DELAY is 1 s */
+    UT_ASSERT(no_rbrk_cas());
+    run(30.0);
+    UT_EQ(W.lane[0].tlm.eng.state[0], (uint8_t)ENG_IDLE);
+    UT_ASSERT(!fault_seen(FLT_RBRK_ENG_RUN, 0u));
+}
+
+/* @verifies HLR-FCS-408 HLR-FCS-409 LLR-FCS-HLT-408 LLR-FCS-CAS-408 LLR-FCS-BIT-409 */
+static void d_rotor_brake_misuse(void)
+{
+    double t;
+    /* applied at 100 % NR with both engines flying: caution, faults, the disc overheats */
+    boot(HELI_RESET_GROUND);
+    UT_ASSERT(cmd("start ground_run"));
+    run(5.0);
+    UT_ASSERT(cmd("sw rbrk ON"));
+    t = time_to_cas(CAS_ROTOR_BRAKE, 3.0);
+    printf("    ROTOR BRAKE %.2f s after the brake at %.0f %% NR\n", t, nr());
+    UT_ASSERT(t >= 0.0 && t < 1.0);
+    UT_ASSERT(fault_seen(FLT_RBRK_NR_HIGH, 0u) && fault_seen(FLT_RBRK_ENG_RUN, 0u) && fault_seen(FLT_RBRK_ENG_RUN, 1u));
+    t = 0.0;
+    while (t < 60.0 && !W.dt.rbrk_damaged) {
+        run(0.1);
+        t += 0.1;
+    }
+    printf("    disc damaged %.1f s after, NR %.1f %%\n", t, nr());
+    UT_ASSERT(W.dt.rbrk_damaged && t < 30.0);
+    UT_ASSERT(nr() > 95.0); /* the engines hold the rotor against the brake */
+    run(30.0);
+    UT_ASSERT(W.dt.rbrk_failed);
+    UT_NEAR(W.hin.rotor_brake_nm, 0.0, 1e-12);
+    /* in the hover the brake does not inhibit a start, but ROTOR BRAKE is shown */
+    boot(HELI_RESET_HOVER);
+    UT_ASSERT(cmd("sw rbrk ON"));
+    UT_ASSERT(time_to_cas(CAS_ROTOR_BRAKE, 3.0) >= 0.0);
+    UT_ASSERT(!W.lane[0].fcs.p1.health.inhibit_start);
+}
+
 void suite_drivetrain_scenarios(void);
 void suite_drivetrain_scenarios(void)
 {
@@ -407,6 +530,9 @@ void suite_drivetrain_scenarios(void)
         { "low fuel: FUEL LOW and endurance", d_low_fuel },
         { "fuel leak detection", d_fuel_leak },
         { "rotor and tail shaft vibration", d_vibration },
+        { "rotor brake: normal shut-down, the rotor stops and stays still", d_rotor_brake_shutdown },
+        { "rotor brake: start inhibited with the brake on, ROTOR BRAKE", d_rotor_brake_start },
+        { "rotor brake: applied at 100 % NR with the engines on, overheat and failure", d_rotor_brake_misuse },
     };
     (void)ut_run("Closed-loop drive train, engine oil and fuel", cases, UT_COUNT(cases));
 }

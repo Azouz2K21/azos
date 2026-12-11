@@ -70,6 +70,7 @@ typedef struct {
     double mass;                 /**< Aircraft mass, kg (0 = the reference HELI_MASS); fuel burn. */
     bool drive_lost[HELI_ENGINES]; /**< Engine power not reaching the rotor (freewheel slipping,
                                         main gearbox failed); its torque reads zero. */
+    double rotor_brake_nm;       /**< Rotor brake torque on the main rotor shaft, N m (drivetrain.c). */
     const terrain_t *terrain;    /**< Ground heights about the origin; NULL: flat ground at height 0. */
 } heli_in_t;
 

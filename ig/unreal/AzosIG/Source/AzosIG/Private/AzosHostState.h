@@ -99,6 +99,7 @@ struct FAzosHostState
 	AzosScene::FHullSegment Hull[AzosScene::MaxHullSegments] = {};
 	int32 HullCount = 0; // highest Segment ID received + 1
 	int32 HttpPort = 0; // the host's web server (cockpit display pages), 0 = not given
+	uint32 SimPid = 0;  // the simulator's process ID, 0 = not given
 
 	// View mode component
 	bool bHaveViewMode = false;
