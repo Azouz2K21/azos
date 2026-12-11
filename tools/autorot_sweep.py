@@ -10,6 +10,7 @@ bounds of the scenario suite and the power-off rotor speed limits of the type ce
     python tools/autorot_sweep.py --fail tr        # tail rotor drive failures
     python tools/autorot_sweep.py --csv out.csv --markdown
     python tools/autorot_sweep.py --check          # exit 1 if a case of the safe envelope fails
+    python tools/autorot_sweep.py --load out.csv --markdown   # tables of an earlier run
 """
 import argparse
 import concurrent.futures
@@ -106,19 +107,32 @@ def main():
     ap.add_argument("--csv", help="write every case to this file")
     ap.add_argument("--markdown", action="store_true", help="tables as markdown")
     ap.add_argument("--check", action="store_true", help="exit 1 if a case of the safe envelope fails")
+    ap.add_argument("--load", help="read the cases of an earlier --csv instead of flying them")
     a = ap.parse_args()
-    if not os.path.exists(PROBE):
-        sys.exit("build the probe first: make fdm")
-    hs, vs = grids(a.grid)
-    if a.heights:
-        hs = [float(x) for x in a.heights.split(",")]
-    if a.speeds:
-        vs = [float(x) for x in a.speeds.split(",")]
-    fuels = {"heavy": [FUEL_HEAVY], "light": [FUEL_LIGHT], "both": [FUEL_HEAVY, FUEL_LIGHT]}[a.mass]
-    winds = a.wind.split(",")
-    cases = [(a.fail, h, v, f, w) for f in fuels for w in winds for h in hs for v in vs]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        res = list(ex.map(lambda c: run_case(*c), cases))
+    if a.load:
+        with open(a.load, newline="") as f:
+            res = list(csv.DictReader(f))
+        for r in res:
+            for k in ("height", "speed", "fuel"):
+                r[k] = float(r[k])
+        a.fail = res[0]["fail"]
+        hs = sorted({r["height"] for r in res})
+        vs = sorted({r["speed"] for r in res})
+        fuels = sorted({r["fuel"] for r in res}, reverse=True)
+        winds = [w for w in WINDS if any(r["wind"] == w for r in res)]
+    else:
+        if not os.path.exists(PROBE):
+            sys.exit("build the probe first: make fdm")
+        hs, vs = grids(a.grid)
+        if a.heights:
+            hs = [float(x) for x in a.heights.split(",")]
+        if a.speeds:
+            vs = [float(x) for x in a.speeds.split(",")]
+        fuels = {"heavy": [FUEL_HEAVY], "light": [FUEL_LIGHT], "both": [FUEL_HEAVY, FUEL_LIGHT]}[a.mass]
+        winds = a.wind.split(",")
+        cases = [(a.fail, h, v, f, w) for f in fuels for w in winds for h in hs for v in vs]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as ex:
+            res = list(ex.map(lambda c: run_case(*c), cases))
     for r in res:
         r["verdict"] = verdict(r)
         r["nr"] = nr_verdict(r)
@@ -133,7 +147,8 @@ def main():
         for wd in winds:
             sub = [r for r in res if r["fuel"] == f and r["wind"] == wd]
             mass = sub[0].get("mass", "?")
-            print("\n%s, %s kg, wind %s: touchdown sink m/s / ground speed m/s, or why it failed" % (a.fail, mass, wd))
+            print("\n%s, %s kg, wind %s: touchdown sink m/s / ground speed m/s, or why it failed; in brackets (~) "
+                  "outside the safe envelope" % (a.fail, mass, wd))
             head = ["height \\ speed"] + ["%g m/s" % v for v in vs]
             lines = [head]
             for h in hs:
@@ -146,6 +161,8 @@ def main():
                         cell = "**%s**" % r["verdict"] if a.markdown else "X " + r["verdict"]
                     if r["nr"] not in ("ok", "-"):
                         cell += " (%s)" % r["nr"]
+                    if not in_safe_envelope(r):
+                        cell = "(" + cell + ")" if a.markdown else cell + " ~"
                     row.append(cell)
                 lines.append(row)
             if a.markdown:
@@ -157,7 +174,7 @@ def main():
                 for ln in lines:
                     print("  ".join("%-22s" % c for c in ln))
     if a.check:
-        for r in res:
+        for r in res:  # outside the envelope a case may fail: the avoid area
             if in_safe_envelope(r) and (r["verdict"] != "pass" or r["nr"] not in ("ok", "-")):
                 print("FAIL %s %gm %gm/s fuel %g %s: %s, %s" % (r["fail"], r["height"], r["speed"], r["fuel"], r["wind"],
                                                              r["verdict"], r["nr"]))
@@ -166,9 +183,33 @@ def main():
     return 1 if failed else 0
 
 
+# Speed bands (m/s, from, below) at the failure and the least height (m) above ground in each, by
+# wind; below the height, and outside every band, is the avoid area of the height-velocity
+# diagram (docs/design/autorotation-envelope.md).
+ENVELOPE = {
+    "eng": {
+        "calm": [(30.0, 99.0, 150.0), (20.0, 30.0, 300.0), (0.0, 20.0, 500.0)],
+        "head8": [(30.0, 99.0, 150.0), (20.0, 30.0, 300.0), (0.0, 20.0, 500.0)],
+        "cross8": [(30.0, 99.0, 150.0), (20.0, 30.0, 300.0), (0.0, 20.0, 500.0)],
+        "tail5": [(30.0, 99.0, 300.0), (20.0, 30.0, 400.0)],
+    },
+    # tail rotor drive: from 40 m/s on the aircraft flies on, on the fin (tail-rotor-failure.md)
+    "tr": {
+        "calm": [(30.0, 40.0, 100.0), (20.0, 30.0, 200.0), (0.0, 20.0, 500.0)],
+        "head8": [(30.0, 40.0, 100.0), (20.0, 30.0, 200.0)],
+        "cross8": [(30.0, 40.0, 50.0)],
+        "tail5": [(0.0, 20.0, 300.0)],
+    },
+}
+
+
 def in_safe_envelope(r):
-    """The entries outside the avoid area of the height-velocity diagram (placeholder: all)."""
-    return True
+    """True for an entry outside the avoid area: in a speed band of its wind, high enough."""
+    v, h = float(r["speed"]), float(r["height"])
+    for v_lo, v_hi, h_min in ENVELOPE.get(r["fail"], {}).get(r["wind"], []):
+        if v_lo - 0.5 <= v < v_hi - 0.5:
+            return h >= h_min - 0.5
+    return False
 
 
 if __name__ == "__main__":

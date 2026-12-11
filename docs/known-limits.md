@@ -57,10 +57,10 @@ Each gap of the safety assessment is listed with what is proposed for it in
 - It runs on a desktop computer through the host port, not on flight hardware: no memory
   protection unit, no worst-case execution time analysis, the same compiler for the lanes and the
   backup (G9). The tools are not qualified and nothing has had an independent review.
-- <!--n:llr_untested-->243<!--/n--> of the <!--n:llr-->1696<!--/n--> low-level requirements are not
+- <!--n:llr_untested-->243<!--/n--> of the <!--n:llr-->1701<!--/n--> low-level requirements are not
   named by a test (every high-level requirement is). Structural coverage was last measured on
   2026-12-01 and never for the backup unit, the lane monitors and the vision computer.
-- <!--n:params_assumed-->1284<!--/n--> of the <!--n:params-->4791<!--/n--> parameters and the
+- <!--n:params_assumed-->1283<!--/n--> of the <!--n:params-->4818<!--/n--> parameters and the
   severity of <!--n:faults_assumed-->169<!--/n--> of the <!--n:faults-->460<!--/n--> fault codes are
   assumed: no document gives them ([assumed-data.md](design/assumed-data.md)).
 - The AZOS app and the Unreal image generator are Windows only. GOOGLE 3D scenery is billed per

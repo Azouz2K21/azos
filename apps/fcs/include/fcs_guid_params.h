@@ -673,6 +673,19 @@
 #define GUI_AR_ENTRY_RATE 3.0f
 
 /**
+ * Predicted rotor speed above the reference that ends the entry before the rotor has drooped, %.
+ *
+ * When the flight computers idle the engines (tail rotor drive failure) the rotor speed is still at
+ * the reference when AUTOROTATION begins: ending the entry there left the cruise collective in the
+ * integral part and the glide 4 % slow, with 0.5 to 0.8 m/s more ground speed at the touchdown. The
+ * entry now waits for the droop and its recovery; if the rotor speed rises instead (power still
+ * coming), 2 % above the reference hands over to the rotor speed law, well inside the 106 %
+ * power-off maximum (UK CAA TCDS UK.TC.R.00064 III.9). Valid range 0.5 .. 6 %. Source: analysis:
+ * tests/scenarios/test_safety_scn.c s_tr_climb_out, s_tr_cruise, s_tr_mission.
+ */
+#define GUI_AR_ENTRY_NR_OVER 2.0f
+
+/**
  * Time ahead at the present rotor speed rate for the rotor speed the autorotation collective
  * governs (the predicted rotor speed), s.
  *
@@ -794,22 +807,25 @@
 #define GUI_AR_ENTRY_FLARE (15.0f * FCS_D2R)
 
 /**
- * Rotor speed the autorotation collective holds in the flare, until the cushion, %.
+ * Rotor speed the autorotation collective holds after the flare begins, at the glide speed, %.
  *
  * The flare loads the disc and the rotor speed rises: it is let rise to store energy for the
- * cushion (FAA-H-8083-21B chapter 11, the flare), 2 % below the power-off maximum of the type
- * certificate (UK CAA TCDS UK.TC.R.00064 III.9: 106 %) for the overshoot. Valid range 100 .. 106 %.
- * Source: datasheet: UK CAA TCDS UK.TC.R.00064 III.9; design: control-law-design.md 5.7.
+ * cushion (FAA-H-8083-21B chapter 11, the flare), within the power-off maximum of the type
+ * certificate (UK CAA TCDS UK.TC.R.00064 III.9: 106 %). Less collective in the flare is also less
+ * deceleration: with 104 % the touchdowns were softer (2.2 to 2.4 m/s) but faster (13.5 to 14.7
+ * m/s), with 100 % slower (12.3 to 13.1 m/s) but harder (2.4 to 3.0 m/s); 102 % keeps both about
+ * 0.5 m/s inside the bounds of the scenario suite (2.8 and 14 m/s). Valid range 100 .. 106 %.
+ * Source: datasheet: UK CAA TCDS UK.TC.R.00064 III.9; analysis: tools/autorot_sweep.py.
  */
-#define GUI_AR_NR_FLARE 104.0f
+#define GUI_AR_NR_FLARE 102.0f
 
 /**
  * Ground speed above the glide speed over which the flare rotor speed falls back to CLAW_NR_REF,
  * m/s.
  *
  * A flare from above the glide speed loads the rotor hard and its rotor speed overshoots: from 45
- * m/s at 80 to 150 m it reached 107 to 108.5 % with the flare rotor speed held at 104 %, 104.5 to
- * 105.8 % with 100 %. Valid range 1 .. 50 m/s. Source: analysis: closed-loop entry sweep
+ * m/s at 80 to 150 m it reached 107 to 108.5 % with a flare rotor speed of 104 % at every speed,
+ * 104.5 to 105.8 % with 100 %. Valid range 1 .. 50 m/s. Source: analysis: closed-loop entry sweep
  * (tools/autorot_sweep.py).
  */
 #define GUI_AR_NR_FLARE_DV 15.0f

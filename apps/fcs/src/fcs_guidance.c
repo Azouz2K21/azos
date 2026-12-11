@@ -295,7 +295,9 @@ static void low_speed(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat, azos_f32 ext)
  *      velocity command shall be the present ground speed; the longitudinal cyclic shall change
  *      it as in LLR-FCS-GUI-008.
  * @llr LLR-FCS-GUI-263 In GLIDE of the automatic autorotative landing after the entry, with the
- *      lateral cyclic centred, the tail rotor drive failure not latched, valid true airspeed,
+ *      lateral cyclic centred, no HDG or NAV autopilot mode or flight-management lateral command
+ *      (the crew's or the mission's heading prevails), the tail rotor drive failure not
+ *      latched, valid true airspeed,
  *      velocity and height above ground, the height above GUI_AR_TURN_AGL and the estimated wind
  *      above GUI_AR_WIND_MIN, heading hold shall be engaged (its reference the heading if it was
  *      off) and the heading reference shall move toward the direction the wind comes from at
@@ -391,6 +393,7 @@ static void forward(fcs_p0_t *p0, azos_f32 lon, azos_f32 lat)
         /* pilot heading */
     }
     if ((p0->arl.stage == (azos_u8)ARL_GLIDE) && !p0->arl.entry && (lat == 0.0f) && !p0->tail.fail &&
+        ((p0->ap & (AP_HDG | AP_NAV)) == 0u) && !fms_lat(p0) &&
         n->tas_ok && n->vel_ok && n->agl_ok && (n->agl > GUI_AR_TURN_AGL) &&
         (((n->wind_n * n->wind_n) + (n->wind_e * n->wind_e)) > (GUI_AR_WIND_MIN * GUI_AR_WIND_MIN))) {
         /* autorotative glide: turn into the wind, the turn done by GUI_AR_TURN_AGL */
@@ -652,7 +655,8 @@ static azos_f32 coll_now(const fcs_p0_t *p0)
  *      shall begin and the integral part be the present collective. During the entry the
  *      collective shall fall at GUI_AR_ENTRY_RATE from the last landing collective (not below
  *      0); the entry shall end when the predicted rotor speed (rotor speed plus GUI_AR_NR_LEAD
- *      times its filtered rate) reaches CLAW_NR_REF, the integral part then taking the
+ *      times its filtered rate) reaches the reference after being below it in the entry, or
+ *      reaches the reference plus GUI_AR_ENTRY_NR_OVER, the integral part then taking the
  *      collective of that frame.
  * @llr LLR-FCS-GUI-261 Outside the entry the integral part shall integrate GUI_AR_KI_NR times
  *      the predicted rotor speed error (0 to 1) and the collective shall be the integral part
@@ -670,6 +674,7 @@ static azos_f32 ar_rotor_collective(fcs_p0_t *p0, azos_f32 c_now)
     if (!a->gov) {
         a->gov = true;
         a->entry = true;
+        a->droop = false;
         a->c_int = c_now;
         a->c_last = c_now;
         a->nr_ref = CLAW_NR_REF;
@@ -684,7 +689,9 @@ static azos_f32 ar_rotor_collective(fcs_p0_t *p0, azos_f32 c_now)
     e = (p0->v.nr + (GUI_AR_NR_LEAD * p0->pl.nr_dot)) - a->nr_ref;
     if (a->entry) {
         c = fcs_clamp(a->c_last - (GUI_AR_ENTRY_RATE * FCS_DT), 0.0f, 1.0f);
-        if (e >= 0.0f) {
+        a->droop = a->droop || (e < 0.0f);
+        /* engines spooling down: the rotor has not drooped yet */
+        if ((a->droop && (e >= 0.0f)) || (e >= GUI_AR_ENTRY_NR_OVER)) {
             a->entry = false;
             a->c_int = c;
         }

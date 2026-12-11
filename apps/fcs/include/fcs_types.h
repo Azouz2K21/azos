@@ -398,6 +398,7 @@ typedef struct {
     azos_u16 slide_n;   /**< Frames of the slide. */
     azos_bool entry;    /**< Entry: the collective down, the attitude held, until the rotor speed is back. */
     azos_bool gov;      /**< The autorotation collective law runs (NORMAL and DEGRADED law). */
+    azos_bool droop;    /**< The predicted rotor speed has been below the reference in the entry. */
     azos_f32 c_int;     /**< Integral part of the rotor-speed collective. */
     azos_f32 theta_hold; /**< Pitch attitude at the entry: the least pitch command of the entry, rad. */
     azos_f32 nr_ref;    /**< Rotor speed the autorotation collective holds, %. */

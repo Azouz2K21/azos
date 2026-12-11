@@ -1169,6 +1169,39 @@ static void t_autorotation_entry_collective(void)
         fcs_proc_guidance(&L);
         UT_ASSERT(ar_coll() < c - (GUI_AR_KP_NR * 3.0f));
     }
+    /* engines idled by the computers: the rotor speed still at the reference, the entry waits for the droop */
+    {
+        unsigned m;
+        for (m = 0u; m < 2u; m++) {
+            airborne(55.0f, 55.0f);
+            L.p0.fwd_mode = true;
+            L.p0.nav.agl = 300.0f;
+            L.p0.phase = PH_AUTOROTATION;
+            L.p0.v.nr = 100.5f;
+            L.p0.pl.nr_dot = 1.0f;
+            ar_servos(0.6f);
+            fcs_proc_guidance(&L);
+            UT_ASSERT(L.p0.arl.entry && !L.p0.arl.droop);
+            ar_servos(ar_coll());
+            fcs_proc_guidance(&L);
+            UT_ASSERT(L.p0.arl.entry); /* at the reference, not yet drooped */
+            if (m == 0u) {
+                L.p0.v.nr = 97.0f;
+                L.p0.pl.nr_dot = -3.0f;
+                ar_servos(ar_coll());
+                fcs_proc_guidance(&L);
+                UT_ASSERT(L.p0.arl.entry && L.p0.arl.droop);
+                L.p0.v.nr = 99.5f;
+                L.p0.pl.nr_dot = 1.0f; /* back at the reference */
+            } else {
+                L.p0.v.nr = 100.0f + GUI_AR_ENTRY_NR_OVER + 0.1f; /* power still coming: hand over */
+                L.p0.pl.nr_dot = 0.0f;
+            }
+            ar_servos(ar_coll());
+            fcs_proc_guidance(&L);
+            UT_ASSERT(!L.p0.arl.entry);
+        }
+    }
     /* DIRECT law: the lever, no entry */
     airborne(55.0f, 55.0f);
     L.p0.law = LAW_DIRECT;

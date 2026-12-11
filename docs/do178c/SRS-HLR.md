@@ -20,8 +20,8 @@ This document holds the high-level requirements (HLR) of the AZOS airborne softw
 - the lane monitor beside each lane, which makes each lane a command/monitor pair
   (`apps/monitor/`, section 25).
 
-On <!--n:date-->2026-12-11<!--/n--> it holds <!--n:hlr-->424<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->49<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->242<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
-and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->318<!--/n--> at DAL A, <!--n:hlr_dal:B-->71<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
+On <!--n:date-->2026-12-11<!--/n--> it holds <!--n:hlr-->427<!--/n--> HLRs: <!--n:hlr_pre:AZOS-->50<!--/n--> HLR-AZOS, <!--n:hlr_pre:HAL-->49<!--/n--> HLR-HAL, <!--n:hlr_pre:FCS-->245<!--/n--> HLR-FCS, <!--n:hlr_pre:BCU-->16<!--/n--> HLR-BCU, <!--n:hlr_pre:MON-->16<!--/n--> HLR-MON
+and <!--n:hlr_pre:VIS-->29<!--/n--> HLR-VIS; <!--n:hlr_dal:A-->321<!--/n--> at DAL A, <!--n:hlr_dal:B-->71<!--/n--> at DAL B, <!--n:hlr_dal:C-->31<!--/n--> at DAL C and <!--n:hlr_dal:D-->4<!--/n--> at DAL D (`python tools/trace.py
 --check` prints the totals).
 
 The HLRs state what the software does, as seen from outside each component. How it is done is
@@ -3330,8 +3330,8 @@ described in `docs/design/noise-models.md`.
   held from the start below 6 m. In autorotation the control laws shall add no pedal for the
   collective. After the touchdown the attitude shall be held level while the aircraft slides
   faster than 2 m/s, for 8 s at most, the collective coming down at 0.25 per second. Above 60 m
-  with more than 3 m/s of wind and the tail rotor working, the glide shall turn into the wind at
-  6 deg/s at most. In the flare the rotor speed shall be let rise to 104 % at the glide speed
+  with more than 3 m/s of wind, the tail rotor working and no lateral autopilot or flight
+  management mode, the glide shall turn into the wind at 6 deg/s at most. In the flare the rotor speed shall be let rise to 102 % at the glide speed
   (100 % from 15 m/s above it). From 30 m/s at 200 m and from 45 m/s at 150 m the touchdown
   shall be below 2.8 m/s of descent and 14 m/s of ground speed with less than 8 deg of bank and
   pitch; over the safe envelope of autorotation-envelope.md (heights, speeds, masses and winds
@@ -3492,13 +3492,14 @@ described in `docs/design/noise-models.md`.
 ### HLR-FCS-248 Autorotation entry
 
 - **Requirement:** On entering AUTOROTATION in flight in NORMAL or DEGRADED law, the FCS shall
-  lower the collective at 2 per second (the full range in 0.5 s) until the rotor speed predicted
-  0.8 s ahead is back at 100 %. In NORMAL law in forward flight with the cyclic centred it shall
+  lower the collective at 3 per second (the full range in a third of a second) until the rotor
+  speed predicted 0.8 s ahead has drooped below 100 % and is back at it, or is 2 % above it
+  (engines idled by the FCS, the rotor not yet drooped). In NORMAL law in forward flight with the cyclic centred it shall
   at the same time command aft cyclic: the pitch attitude of the entry plus 1 deg per m/s of
   airspeed above the glide speed (at most 15 deg), then the pitch that keeps the load factor at
   1 g x (rotor speed / 100 %)^2 (within +-20 deg), and at the end of the entry hand over to the
   speed loop without a step, which brings the airspeed to the glide speed (30 m/s, the least
-  rate of descent) at 2.5 m/s2. In DIRECT law there shall be no entry.
+  rate of descent) at 2.5 m/s2 down and 1.5 m/s2 up. In DIRECT law there shall be no entry.
 - **Rationale:** FAA-H-8083-21B chapter 11, p. 11-3: "immediately apply simultaneous down
   collective, aft cyclic"; as the collective comes down at cruise the nose pitches down and the
   disc unloads, and the rotor then loses more speed than the collective alone recovers (at

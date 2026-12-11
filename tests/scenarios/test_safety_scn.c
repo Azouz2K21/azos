@@ -716,7 +716,7 @@ static void s_tr_cruise(void)
     print_td("then AUTO LAND", &r);
     UT_ASSERT(r.touched && !W.heli.crashed);
     UT_ASSERT(r.td_sink < 2.8); /* rotor of the AAIB data: 2.5 m/s, the skids bottom near 2.9 */
-    UT_ASSERT(r.td_gs < 12.0);
+    UT_ASSERT(r.td_gs < 14.0); /* the bound of every autorotative landing (autorotation-envelope.md) */
     UT_ASSERT(r.td_r < 30.0);
     UT_ASSERT(r.td_att < 8.0);
     UT_ASSERT(r.max_r < 45.0 && r.max_att < 30.0);
@@ -808,7 +808,7 @@ static void s_tr_climb_out(void)
     UT_ASSERT(r.touched);
     UT_ASSERT(!W.heli.crashed || strcmp(W.heli.crash_reason, "Fuselage or tail strike") == 0);
     UT_ASSERT(r.td_sink < 3.5);
-    UT_ASSERT(r.td_gs < 12.0);
+    UT_ASSERT(r.td_gs < 14.0); /* the bound of every autorotative landing (autorotation-envelope.md) */
     UT_ASSERT(r.td_att < 8.0);
     UT_ASSERT(r.td_r < 30.0);
     UT_ASSERT(r.max_r < 40.0);
@@ -847,7 +847,7 @@ static void s_tr_mission(void)
     printf("    touchdown %.0f m from the landing point (%.0f m along, %.0f m across)\n", d, r.td_e - 14000.0, r.td_n);
     UT_ASSERT(r.touched && !W.heli.crashed);
     UT_ASSERT(r.td_sink < 2.8); /* rotor of the AAIB data: 2.5 m/s, the skids bottom near 2.9 */
-    UT_ASSERT(r.td_gs < 12.0);
+    UT_ASSERT(r.td_gs < 14.0); /* the bound of every autorotative landing (autorotation-envelope.md) */
     UT_ASSERT(r.td_r < 30.0);
     UT_ASSERT(d < 250.0);
     UT_ASSERT(fabs(r.td_n) < 40.0); /* on the centre line of the final leg */

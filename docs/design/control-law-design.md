@@ -1386,20 +1386,90 @@ $s^3 + 1.72 s^2 + 1.67 s + 0.53 = 0$: a pair at ωn 1.03 rad/s, ζ 0.59, and a r
 
 When no engine delivers power in flight, the phase is AUTOROTATION: after a failure of both
 engines, or when the flight computers have commanded the engines to idle after a tail rotor
-drive failure (section 6.4). The heave mode is then `HV_NR_GOV` in any law except DIRECT: the
-collective governs rotor speed to 100 % (section 3.2), the lever adds 1.2 × (lever − 0.55) above
-the detent, so the pilot can still pull collective, and the rotor-droop collective limit is not
-applied (section 5.8). In this mode the control laws add no pedal for the collective.
+drive failure (section 6.4). The phase is also entered on the power loss below, ahead of the
+engine states. The heave mode is then `HV_NR_GOV` in any law except DIRECT: guidance sets the
+collective through the bias of the lanes' governor (section 3.2), the lever adds 1.2 × (lever −
+0.55) above the detent, so the pilot can still pull collective, and the rotor-droop collective
+limit is not applied (section 5.8). In this mode the control laws add no pedal for the
+collective. DIRECT law has none of this: the lever is the collective.
+
+**Power loss of both engines** (`fcs_modes.c:power_loss`, HLR-FCS-247). The engine states
+confirm a flame-out when N1 has been below 55 % for 0.3 s, about 1.5 s after it. A rotor at
+cruise power loses 23 % per second (flight-model-validation.md), so by then it was below the
+85 % power-off minimum of the type certificate and, above about 55 m/s, lost. P0 therefore
+declares the power loss from what it sees at once:
+
+| Condition (all, for 0.05 s) | Value | Why |
+|---|---|---|
+| larger voted engine torque | below 5 % | a flamed-out engine reads 0 at once (the freewheel overruns) |
+| voted rotor speed and its rate (filtered 0.05 s) | below 98 % and falling faster than 2 %/s, or below 99.5 % and falling faster than 6 %/s | governed, the rotor stays within 99.9 to 100.3 %; without power it falls 10 to 23 %/s |
+
+It clears on the ground, when an engine torque exceeds 20 %, when the engine states have
+confirmed it and an engine delivers again, or after 3 s without that confirmation. Flown with
+the simulator without a failure (lever from full down to full up in the hover and at 40 and
+65 m/s, full aft cyclic at 40 and 65 m/s, one engine out at 2700 kg in the hover and at 40 and
+65 m/s, the hover ceiling pull), the larger torque never fell below 24.6 % with the rotor below
+98 %, and the rotor never fell faster than 1.45 %/s with both torques below 15 % and the rotor
+below 100 %. One transient comes closer: after the lever is put fully down at 65 m/s and back
+to the detent, the collective and the engine governors fall into a 4.5 s oscillation of torque
+(10 to 90 %) and rotor speed (85 to 104 %) that was there before this work; its torque minimum,
+9.7 %, sets the 5 %. From cruise the power loss is declared 0.06 to 0.11 s after the flame-out
+(`s_autorotation_entry`); `s_power_loss_no_nuisance` flies one engine out at 65 m/s and in the
+hover and the lever fully down at 40 m/s without it.
+
+**Entry** (`fcs_guidance.c:ar_rotor_collective`, `autorotation`, HLR-FCS-248). The FAA
+procedure is "simultaneous down collective, aft cyclic" (FAA-H-8083-21B chapter 11, p. 11-3); the
+EC135 checklist keeps the rotor speed within limits with the collective and flies 60 KIAS for
+the least rate of descent (AAIB 3/2015 appendix A). In NORMAL and DEGRADED law the collective
+falls at `GUI_AR_ENTRY_RATE` (the full range in a third of a second) until the rotor speed
+predicted `GUI_AR_NR_LEAD` ahead has drooped and is back at 100 %. When the flight computers idle
+the engines (a tail rotor drive failure) the rotor speed is still at 100 % as AUTOROTATION
+begins; the entry waits for the droop, or hands over at `GUI_AR_ENTRY_NR_OVER` above the
+reference if the rotor speed rises instead. Ending it at once left the cruise collective in the
+integral part: the collective came down over 2 s instead of at once and the glide flew at 96 %.
+In NORMAL law in forward flight with the cyclic centred
+the pitch command at the same time steps up by `GUI_AR_ENTRY_KV` per m/s above the glide speed
+(at most `GUI_AR_ENTRY_FLARE`) and then integrates toward the load factor 1 g × (NR/100)², the
+blade loading of the trim: as the collective goes the nose tucks and the disc unloads (0.3 g at
+65 m/s), and an unloaded rotor does not recover. Below the glide speed it does not pitch up
+(there is no airspeed to trade). At the end of the entry the speed loop takes over without a
+step (its integrator is set to the attitude) and brings the airspeed down to the glide speed at
+`GUI_AR_SPD_RATE` (up at the autopilot's 1.5 m/s²: a dive costs height).
+
+**Rotor speed** (HLR-FCS-249). After the entry the collective is a proportional-integral law on
+the predicted rotor speed (`GUI_AR_KP_NR`, `GUI_AR_KI_NR`), the integral starting from the
+collective at the end of the entry. The governor it replaces worked on the present rotor speed
+and its integrator wound down to 0 during the entry, so the rotor came back with no collective
+and overshot: 110 % after the 40 m/s entry, against the 106 % power-off maximum of the TCDS
+(UK.TC.R.00064 III.9). After a flare the reference rises to `GUI_AR_NR_FLARE` (102 %) at the
+glide speed, staying at 100 % from `GUI_AR_NR_FLARE_DV` above it, at `GUI_AR_NR_REF_RATE`: the
+stored rotor speed is the energy of the cushion, and a fast flare loads the rotor enough on its
+own (at 104 % the touchdowns were softer but up to 14.7 m/s over the ground, at 100 % slower
+but up to 3.0 m/s down). Entries at 2700 kg, calm air (`s_autorotation_entry`; NR from 0.5 s after the failure to
+the cushion):
+
+| Entry | Power loss after | NR min | NR max | Touchdown |
+|---|---|---|---|---|
+| 400 m, 20 m/s | 0.08 s | 89.8 % | 103.0 % | 2.40 m/s, 13.2 m/s |
+| 400 m, 40 m/s | 0.10 s | 90.7 % | 103.2 % | 2.40 m/s, 13.1 m/s |
+| 400 m, 55 m/s | 0.07 s | 89.1 % | 103.1 % | 2.39 m/s, 13.3 m/s |
+| 400 m, 65 m/s | 0.06 s | 85.3 % | 104.1 % | 2.41 m/s, 13.1 m/s |
+| hover, 150 m | 0.07 s | 87.2 % | 102.8 % | in the avoid area ([autorotation-envelope.md](autorotation-envelope.md)) |
+| hover, 300 m | 0.07 s | 87.2 % | 102.9 % | in the avoid area |
+| hover, 500 m | 0.07 s | 87.3 % | 103.0 % | 2.37 m/s, 13.4 m/s |
+
+Before: NR 70 to 82 % at the bottom of the entry and 107 to 111 % on the way back; the 60 and
+65 m/s entries were lost.
 
 **NORMAL law: the automatic autorotative landing** (`fcs_guidance.c:autorotation`, HLR-FCS-039,
 HLR-FCS-238). With the cyclic centred the flight computers fly the landing in four stages:
 
 | Stage | From | What is flown |
 |---|---|---|
-| GLIDE | entry | 30 m/s of airspeed (the present airspeed when slower and below 120 m); the collective governs rotor speed; the track is held |
+| GLIDE | entry | the entry above, then 30 m/s of airspeed (the present airspeed when slower and below 120 m); the collective governs rotor speed; the heading is held, or above `GUI_AR_TURN_AGL` with more than `GUI_AR_WIND_MIN` of wind (and the tail rotor working) turned into the wind at `GUI_AR_TURN_RATE` |
 | FLARE | height below `GUI_AR_FLARE_T` of the present rate of descent (at most `GUI_AR_FLARE_AGL`), ground speed above `GUI_AR_FLARE_VX` | tilt back against the ground velocity to the tilt whose deceleration, g tan θ, brings the ground speed to `GUI_AR_FLARE_VX` by `GUI_AR_LEVEL_AGL` at the present rate of descent (at most `GUI_AR_FLARE_THETA`); the collective follows a profile of rate of descent against height that ends `GUI_AR_FLOOR` above the ground |
 | LEVEL | ground speed below `GUI_AR_FLARE_VX`, or height below `GUI_AR_LEVEL_AGL` | `GUI_AR_LAND_THETA` nose up, reached at `GUI_AR_THETA_RATE_DN`; the profile is taken down to the ground at `GUI_AR_V_FINAL` at most, `GUI_AR_TD_SINK` at the ground |
-| Slide | on the skids faster than 2 m/s | attitude held level by the closed attitude loops, for 8 s at most |
+| Slide | on the skids faster than 2 m/s | attitude held level by the closed attitude loops, for 8 s at most; the collective comes down at `GUI_AR_SLIDE_COLL_RATE` |
 
 The *cushion* is the collective law of the last two stages: the profile is the rate of descent
 √(v² + 2 a h) at the height h above its floor, with a = `GUI_AR_DECEL` after a flare or in
@@ -1425,15 +1495,31 @@ cruise AUTO LAND), with the values in `params/fcs_guid.ini`. The numbers and the
 the first design are in [tail-rotor-failure.md](tail-rotor-failure.md) section 6.
 
 Measured (`s_autorotative_landing`, both engines failed at 30 m/s and 200 m, and at 45 m/s and
-150 m): touchdown at 2.4 and 2.5 m/s of descent and 13 m/s over the ground, within 4° of level,
-NR 73 %, the nose dipping to 11° in the run-on (1.8 and 1.9 m/s and 9 m/s with the rotor of
-2000 kg m² and the first tuning). The same law flown on the old rotor inertia lands at 2.2 m/s and
-12 m/s: the difference is the rotor energy the cushion has. Where the law does not land the
-aircraft (other entries, the high hover, a double engine failure above about 55 m/s) is listed in
-[tail-rotor-failure.md](tail-rotor-failure.md) section 9.
+150 m): touchdown at 2.45 and 2.64 m/s of descent and 13.1 and 12.5 m/s over the ground, within
+4.1° of level, NR 73 and 71 %, the nose dipping to 6.8 and 8.3° in the run-on (2.4 and 2.5 m/s,
+13 m/s and 11° before this work). Over heights, speeds, masses and winds
+(`tools/autorot_sweep.py`) every entry of the safe envelope lands and keeps the rotor speed in
+its limits; the entries it cannot land, the avoid area of the height-velocity diagram, are in
+[autorotation-envelope.md](autorotation-envelope.md).
 
-**DEGRADED law** keeps the earlier, simpler law: below 5 m above ground a further +0.35 of
-collective is added, and the pilot flies the flare.
+**Into the wind.** A tail wind adds to the ground speed at the touchdown and a cross wind drifts
+the aircraft: in calm air the law touches down at 12 to 14 m/s over the ground, so 5 m/s of tail
+wind or 8 m/s across put every landing above the 14 m/s bound. The landing is made into the
+wind, the turn completed by 200 ft (FAA-H-8083-21B chapter 11): above `GUI_AR_TURN_AGL` the
+heading reference turns toward the wind at twice the standard rate (18° of bank at the glide
+speed). A 90° turn takes 15 s, about 180 m of height; a 180° turn 30 s. With the tail rotor
+failed the nose is where the fin puts it, and there is no turn; with HDG, NAV or a mission
+engaged the crew's or the mission's heading is kept.
+
+**Run-on.** At the touchdown the lanes' heave mode used to change to GROUND and the collective
+fell from the cushion to flat pitch in 0.4 s. The skids then carried the whole weight at 12 m/s,
+and their friction below the centre of gravity pitched the nose down 10 to 14° (a fuselage strike
+at 14°). In the slide the collective now comes down at `GUI_AR_SLIDE_COLL_RATE`: 1 to 3° less
+nose-down.
+
+**DEGRADED law** has the entry collective and the rotor speed law above (no pitch: the pilot
+flies the cyclic), and below 5 m above ground a further +0.35 of collective; the pilot flies the
+flare.
 
 ### 5.8 Envelope protections
 
