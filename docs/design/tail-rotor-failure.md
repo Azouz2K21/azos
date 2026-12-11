@@ -346,6 +346,7 @@ The same law on the old inertia lands at 2.2 m/s and 12 m/s. Probe runs of the r
 |---|---|
 | Both engines, 200 m at 30 m/s; 150 m at 45 m/s (scenario) | 2.4 and 2.5 m/s, 13 m/s |
 | Both engines, 100 m at 25 m/s | tail strike |
+| Both engines at 40 m/s (900 m) | entry flown, NR 81 to 110 %: the governor retuned for the landings lets the rotor overshoot the 106 % power-off maximum of the TCDS on the way back |
 | Both engines at 45, 50 and 55 m/s (400 m) | entry flown, NR down to 76, 73 and 69 % |
 | Both engines at 60 and 65 m/s | **lost**: NR below the 75 % the AAIB gives as the least recoverable, retreating-blade stall at the high advance ratio, the rotor stops |
 | Tail rotor drive, climb-out 90 m at 25 m/s (scenario) | 2.9 m/s, tail strike |
