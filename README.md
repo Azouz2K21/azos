@@ -195,7 +195,7 @@ How to build and run each of these: [docs/building.md](docs/building.md).
 | Part | Built with | Lines |
 |---|---|---|
 | Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 584<!--/n--> |
-| Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->57 633<!--/n--> |
+| Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->57 635<!--/n--> |
 | Tests (`tests/`) | C99 | <!--n:loc_tests sp-->52 453<!--/n--> |
 | Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 446<!--/n--> |
 | Image generator | C++ for Unreal Engine 5.8, Cesium for Unreal | <!--n:loc_ig sp-->13 619<!--/n--> |

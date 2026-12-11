@@ -743,10 +743,11 @@
  *
  * Sized with HELI_I_ROTOR so that the rotor stops in 20 to 40 s once the brake is applied at 50 %
  * NR, the run-down the maintenance manual of an Airbus rotor brake gives (AAIB bulletin AAIB-28975,
- * EC175 B G-MCSH, 2025); the H135 brake torque itself is not published. Valid range 0.0 .. 20000.0
- * N m. Source: assumed: AAIB-28975 run-down time, torque from analysis. Status: assumed.
+ * EC175 B G-MCSH, 2025); the H135 brake torque itself is not published. 900 N m with the assumed
+ * 2000 kg m^2; 350 N m (23 s from 45 % NR) with the 1150 kg m^2 of the AAIB data. Valid range 0.0
+ * .. 20000.0 N m. Source: assumed: AAIB-28975 run-down time, torque from analysis. Status: assumed.
  */
-#define DT_RBRK_Q_MAX_NM 900.0
+#define DT_RBRK_Q_MAX_NM 350.0
 
 /**
  * Time constant of the brake pads following the lever (cable and spring box), s.
@@ -760,10 +761,11 @@
 /**
  * Heat capacity of the brake disc and pads, J/K.
  *
- * A steel disc of about 3 kg (assumed) times 460 J/(kg K), the specific heat of steel. Valid range
- * 100.0 .. 100000.0 J/K. Source: assumed. Status: assumed.
+ * A steel disc of about 1.2 kg (assumed) times 460 J/(kg K), the specific heat of steel; scaled
+ * with DT_RBRK_Q_MAX_NM (3 kg for 900 N m) so that a disc held at 100 % NR overheats as fast. Valid
+ * range 100.0 .. 100000.0 J/K. Source: assumed. Status: assumed.
  */
-#define DT_RBRK_DISC_J_PER_K 1380.0
+#define DT_RBRK_DISC_J_PER_K 540.0
 
 /**
  * Time constant of the brake disc cooling to the outside air, s.

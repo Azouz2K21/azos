@@ -9159,9 +9159,9 @@ Generated from 225 files: every `#define` at file level (include guards and macr
 | `DT_SN_QTY` | `0.3` |  | kg | Fuel quantity probe noise (1 sigma) |
 | `DT_SB_QTY` | `0.01` |  | fraction of reading | Fuel quantity probe calibration error per lane (1 sigma) |
 | `DT_RNG_SEED` | `0x5EED1234u` | `1592594996` |  | Random-number seed of the model's own sensor noise |
-| `DT_RBRK_Q_MAX_NM` | `900.0` |  | N m | Rotor brake torque on the main rotor shaft, lever fully applied, cold disc |
+| `DT_RBRK_Q_MAX_NM` | `350.0` |  | N m | Rotor brake torque on the main rotor shaft, lever fully applied, cold disc |
 | `DT_RBRK_APPLY_TAU_S` | `0.5` |  | s | Time constant of the brake pads following the lever (cable and spring box) |
-| `DT_RBRK_DISC_J_PER_K` | `1380.0` |  |  | Heat capacity of the brake disc and pads, J/K |
+| `DT_RBRK_DISC_J_PER_K` | `540.0` |  |  | Heat capacity of the brake disc and pads, J/K |
 | `DT_RBRK_COOL_TAU_S` | `600.0` |  | s | Time constant of the brake disc cooling to the outside air |
 | `DT_RBRK_T_FADE` | `400.0` |  | deg C | Disc temperature above which the brake starts to fade |
 | `DT_RBRK_T_FADE_END` | `700.0` |  | deg C | Disc temperature at which the fade reaches DT_RBRK_FADE_MIN |

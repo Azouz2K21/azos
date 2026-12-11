@@ -3567,9 +3567,9 @@ Header `sim/drivetrain_params.h`; domain simulator; 110 parameters. Constants of
 | `DT_SN_QTY` | `0.3` |  | double | kg | any | design | imported | Fuel quantity probe noise (1 sigma) |
 | `DT_SB_QTY` | `0.01` |  | double | fraction of reading | any | design | imported | Fuel quantity probe calibration error per lane (1 sigma) |
 | `DT_RNG_SEED` | `0x5EED1234u` | 1592594996 | unsigned | - | (type) | analysis: Random-number seed of the model's own sensor noise, - | imported | Random-number seed of the model's own sensor noise |
-| `DT_RBRK_Q_MAX_NM` | `900.0` |  | double | N m | 0.0 .. 20000.0 | assumed: AAIB-28975 run-down time, torque from analysis | assumed | Rotor brake torque on the main rotor shaft, lever fully applied, cold disc |
+| `DT_RBRK_Q_MAX_NM` | `350.0` |  | double | N m | 0.0 .. 20000.0 | assumed: AAIB-28975 run-down time, torque from analysis | assumed | Rotor brake torque on the main rotor shaft, lever fully applied, cold disc |
 | `DT_RBRK_APPLY_TAU_S` | `0.5` |  | double | s | 0.05 .. 5.0 | assumed | assumed | Time constant of the brake pads following the lever (cable and spring box) |
-| `DT_RBRK_DISC_J_PER_K` | `1380.0` |  | double | J/K | 100.0 .. 100000.0 | assumed | assumed | Heat capacity of the brake disc and pads |
+| `DT_RBRK_DISC_J_PER_K` | `540.0` |  | double | J/K | 100.0 .. 100000.0 | assumed | assumed | Heat capacity of the brake disc and pads |
 | `DT_RBRK_COOL_TAU_S` | `600.0` |  | double | s | 10.0 .. 10000.0 | assumed | assumed | Time constant of the brake disc cooling to the outside air |
 | `DT_RBRK_T_FADE` | `400.0` |  | double | deg C | 0.0 .. 2000.0 | assumed | assumed | Disc temperature above which the brake starts to fade |
 | `DT_RBRK_T_FADE_END` | `700.0` |  | double | deg C | 0.0 .. 2000.0 | assumed | assumed | Disc temperature at which the fade reaches DT_RBRK_FADE_MIN |

@@ -2287,15 +2287,15 @@ A caliper on a disc of the main rotor drive, worked from a lever in the cockpit
 brake torque adds to the friction term above, so it slows the rotor and, once stopped, holds it
 against any engine torque below it:
 
-$$Q_{brk} = Q_{max}\,a\,f(T)\,(0.6	ext{ if damaged}), \qquad C\,\dot T = Q_{brk}\,\Omega - C\,rac{T - T_{oat}}{	au_c}$$
+$$Q_{brk} = Q_{max}\,a\,f(T)\,(0.6\text{ if damaged}), \qquad C\,\dot T = Q_{brk}\,\Omega - C\,\frac{T - T_{oat}}{\tau_c}$$
 
-- $a$, the pad application, follows the lever with a 0.5 s lag; $Q_{max}$ = 900 N m on the main
+- $a$, the pad application, follows the lever with a 0.5 s lag; $Q_{max}$ = 350 N m on the main
   rotor shaft.
-- $f(T)$ fades linearly from 1 at 400 °C to 0.3 at 700 °C; the disc and pads ($C$ = 1380 J/K,
-  $	au_c$ = 600 s) are damaged at 350 °C (a latch, cleared by `fault clear`) and destroyed at
+- $f(T)$ fades linearly from 1 at 400 °C to 0.3 at 700 °C; the disc and pads ($C$ = 540 J/K,
+  $\tau_c$ = 600 s) are damaged at 350 °C (a latch, cleared by `fault clear`) and destroyed at
   650 °C (no torque).
-- With both engines off and the brake applied at 45 % NR the rotor stops 25 s later, the disc at
-  about 150 °C; free, the rotor takes 74 s from 100 % to 10 %. Airbus gives 20 to 40 s from 50 %
+- With both engines off and the brake applied at 45 % NR the rotor stops 23 s later, the disc at
+  about 136 °C; free, the rotor takes 43 s from 100 % to 10 %. Airbus gives 20 to 40 s from 50 %
   NR (AAIB bulletin AAIB-28975).
 - Applied at 100 % NR with the engines at FLY, the governor holds the rotor against the brake:
   the disc is damaged after 13 s and the pads destroyed after about 25 s.
