@@ -1,0 +1,5 @@
+state/
+gauges
+nano/build/
+wiring/*.html
+!wiring/page.html

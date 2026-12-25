@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pi Copilot</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10161c;color:#e8eef3;font:16px system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:14px}h1{font-size:20px;margin:0 0 10px}h2{font-size:14px;color:#a9b7c4;margin:16px 0 6px;font-weight:600}
+#now{font-size:22px;font-weight:600;min-height:30px}#warn{color:#ff8a7a;min-height:22px;margin:4px 0}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.nums div{background:#1b242d;border-radius:8px;padding:8px;text-align:center;font-size:12px;color:#a9b7c4}
+.nums b{display:block;font-size:20px;color:#fff}canvas{width:100%;background:#1b242d;border-radius:8px;display:block;touch-action:manipulation}
+.b{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.b.two{grid-template-columns:1fr 1fr}.b.three{grid-template-columns:repeat(3,1fr)}
+button{font:600 15px system-ui;padding:13px 4px;border:0;border-radius:8px;background:#2c3a47;color:#fff}
+button:active{filter:brightness(1.4)}.go{grid-column:1/-1;background:#1f7a4d;font-size:17px}.bad button{background:#7c2f27}.bad .fix{background:#1f7a4d}
+button.on{outline:2px solid #ffd257;color:#ffd257}#hint{font-size:13px;color:#a9b7c4;margin:6px 0}
+#log{font:13px ui-monospace,monospace;color:#b9c6d1;white-space:pre-wrap;margin-top:14px}
+</style></head><body><main>
+<h1>Pi Copilot</h1><div id="now">Connecting...</div><div id="warn"></div>
+<div class="nums"><div><b id="alt">-</b>height m</div><div><b id="mph">-</b>mph</div>
+<div><b id="togo">-</b>m to go</div><div><b id="done">-</b>delivered</div></div>
+<canvas id="map" width="1000" height="800"></canvas><div id="hint">Tap the map to send the helicopter there.</div>
+<div class="b two"><button class="go" data-b="start">Start delivery</button>
+<button data-b="hover">Stop and hover</button><button data-b="land">Land right here</button></div>
+<h2>Go to</h2><div class="b three"><button data-b="customer">Customer</button><button data-b="home">Home</button><button data-b="safe">Safe field</button></div>
+<div class="b two"><button class="go" style="background:#2c3a47" data-b="repeat">Keep delivering</button><button class="go" style="background:#2c3a47" data-b="sound">Buzzer</button></div>
+<h2>Flying height</h2><div class="b three"><button data-b="low">60 m</button><button data-b="mid">100 m</button><button data-b="high">150 m</button></div>
+<h2>Flying speed</h2><div class="b three"><button data-b="slow">45 mph</button><button data-b="cruise">67 mph</button><button data-b="quick">85 mph</button></div>
+<h2>Weather</h2><div class="b"><button data-b="calm">Calm</button><button data-b="breezy">Breezy</button><button data-b="gusty">Gusty</button><button data-b="storm">Storm</button>
+<button data-b="fog">Fog</button><button data-b="night">Night</button><button data-b="cold">Icy</button><button data-b="hot_high">Hot</button></div>
+<h2>Break something</h2><div class="b bad"><button data-b="engine">Engine 1</button><button data-b="engine2">Engine 2</button><button data-b="hyd">Hydraulics</button><button data-b="gen">Generator</button>
+<button data-b="lane">Computer</button><button data-b="gps">GPS</button><button data-b="leak">Fuel leak</button><button data-b="tail">Tail</button></div>
+<div class="b two bad"><button data-b="surprise">Surprise me</button><button class="fix" data-b="fix">Fix everything</button></div>
+<h2>Time</h2><div class="b three"><button data-b="half">Half</button><button data-b="normal">Normal</button><button data-b="fast">2x</button>
+<button data-b="faster">4x</button><button data-b="pause">Pause</button><button data-b="resume">Go on</button></div>
+<div id="log"></div></main>
+<script>
+const $=i=>document.getElementById(i),c=$('map').getContext('2d');let trail=[],lastJob='',area=[-500,1500,-700,1800];
+const names={idle:'Ready',reset:'Starting the rotor',load:'Planning the route',engage:'Handing the route to AZOS',
+ fly:'Flying to ',drop:'Dropping the box',refill:'Loading the next box',landing:'Landing right here',manual:'You are flying',done:'Landed'};
+const press=b=>fetch('/press/'+b,{method:'POST',headers:{'X-Panel':'1'}}).catch(()=>{});
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>press(b.dataset.b));
+const xy=(n,e)=>[1000*(e-area[2])/(area[3]-area[2]),800*(area[1]-n)/(area[1]-area[0])];
+$('map').onclick=v=>{const r=$('map').getBoundingClientRect(),n=area[1]-(v.clientY-r.top)/r.height*(area[1]-area[0]),
+ e=area[2]+(v.clientX-r.left)/r.width*(area[3]-area[2]);press('goto/'+Math.round(n)+','+Math.round(e))};
+function draw(s){c.clearRect(0,0,1000,800);if(!s.pads)return;c.textAlign='center';
+ c.strokeStyle='#5fb4ff';c.lineWidth=4;c.beginPath();trail.forEach((p,i)=>c[i?'lineTo':'moveTo'](...xy(...p)));c.stroke();
+ for(const [k,p] of Object.entries(s.pads)){const [x,y]=xy(...p);c.fillStyle=k==(s.dest||s.target)?'#ffd257':'#7d8d9b';
+  c.beginPath();c.arc(x,y,16,0,7);c.fill();c.font='600 28px system-ui';c.fillText(k,x,y+48)}
+ if(s.pos){const [x,y]=xy(...s.pos);c.save();c.translate(x,y);c.rotate((s.hdg||0)*Math.PI/180);
+  c.fillStyle=s.emergency?'#ff6b57':'#fff';c.beginPath();c.moveTo(0,-26);c.lineTo(17,20);c.lineTo(0,10);c.lineTo(-17,20);c.fill();c.restore()}}
+async function tick(){try{const s=await(await fetch('/state')).json();
+ if(s.offline){$('now').textContent='The Pi is on. Waiting for AZOS on the PC...'}else{area=s.map;
+ if(s.job=='reset'&&lastJob!='reset')trail=[];lastJob=s.job;
+ if(s.pos&&s.job!='reset'){const q=trail[trail.length-1];if(!q||Math.hypot(q[0]-s.pos[0],q[1]-s.pos[1])>8)trail.push(s.pos)}
+ $('now').textContent=s.job=='idle'&&s.crashed?'Crashed. Press Start delivery':names[s.job]+(s.job=='fly'?s.dest:'');
+ $('warn').textContent=s.job=='idle'||s.job=='reset'?'':s.warn.join(' · ');
+ $('alt').textContent=s.alt;$('mph').textContent=s.mph;$('togo').textContent=s.togo??'-';$('done').textContent=s.done;
+ const on=[s.height,s.speed,s.weather,s.repeat&&'repeat',s.sound&&'sound'];
+ document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',on.includes(b.dataset.b)));
+ $('log').textContent=s.log.slice().reverse().join('\n');draw(s)}}
+ catch(e){$('now').textContent='Cannot reach the Pi'}setTimeout(tick,400)}tick();
+</script></body></html>
