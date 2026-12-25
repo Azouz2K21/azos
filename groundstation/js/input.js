@@ -107,12 +107,14 @@ export class Input {
     // On (re)connect take the lever position the FCS already has, so opening the page on a
     // flying simulator does not slam the collective down.
     this.syncPending = false;
+    this.sentCentred = ''; // the last message, when it had the stick and pedals centred
     this.statusSeen = false; // the first status says whether the simulator reads the controller
     this.kbdDriving = false; // native controller: the keyboard flies until stick and pedals are centred
     this.kbdPulse = false; // native controller: send once (C: lever to the detent)
     net.on('state', (s) => {
       if (s === 'open') {
         this.syncPending = true;
+        this.sentCentred = '';
         this.statusSeen = false;
       }
     });
@@ -134,11 +136,13 @@ export class Input {
   /** Called when this page resets the simulation, so the lever matches the new condition. */
   onReset(cond) {
     this.coll = cond === 'ground' ? 0 : 0.5;
+    this.sentCentred = '';
     this.changed = true;
   }
 
   centreCollective() {
     this.coll = 0.5;
+    this.sentCentred = '';
     this.kbdPulse = true;
     this.changed = true;
   }
@@ -431,9 +435,15 @@ export class Input {
     this.coll = v('fcs.pilot_coll', 0, 1, this.coll);
   }
 
+  /** The last writer wins in the simulator, so centred controls are sent once and not on every
+   *  tick: otherwise a page nobody is flying cancels the stick of another client. */
   _send() {
     if (!this.net.open) return;
-    this.net.send(`in ${f4(this.lon)} ${f4(this.lat)} ${f4(this.coll)} ${f4(this.ped)}`);
+    const msg = `in ${f4(this.lon)} ${f4(this.lat)} ${f4(this.coll)} ${f4(this.ped)}`;
+    const centred = this.lon === 0 && this.lat === 0 && this.ped === 0;
+    if (centred && msg === this.sentCentred) return;
+    this.sentCentred = centred ? msg : '';
+    this.net.send(msg);
   }
 
   /** Small cyclic / pedal / collective indicator. Filled = sent, hollow = what the FCS received. */

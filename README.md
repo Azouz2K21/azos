@@ -72,6 +72,9 @@ shows HOVER DECEL, and the charts show the altitude held while the nose comes up
   scenarios and live signal charts. It flies with the keyboard or a game controller.
 - **AZOS app** (`tools/app/`, Windows): a Start-menu entry that starts the simulator and opens
   a launcher and a telemetry window.
+- **Pi Copilot** ([tools/pi_copilot/](tools/pi_copilot/README.md), optional): a Raspberry Pi that
+  plans deliveries and flies them in the simulator, with a phone page, HDMI gauges and an Arduino
+  cockpit panel.
 - **Unreal Engine image generator** (`ig/unreal/`, optional): Unreal Engine 5.8 draws the
   helicopter, cockpit and weather over Cesium world terrain or Google Photorealistic 3D Tiles,
   driven by the simulator over CIGI 3.3.
@@ -166,7 +169,7 @@ code.
 | System safety assessment: hazard assessment, fault trees, FMEA, common cause analysis, each failure condition against its test | [docs/safety/](docs/safety/README.md) |
 | Interface control documents: avionics buses, engine bus, ground-station protocol, image-generator link | [docs/icd/](docs/icd/) |
 
-On <!--n:date-->2026-12-11<!--/n-->: <!--n:hlr-->427<!--/n--> high-level and
+On <!--n:date-->2026-12-25<!--/n-->: <!--n:hlr-->427<!--/n--> high-level and
 <!--n:llr-->1701<!--/n--> low-level requirements, every one traced; <!--n:cases-->700<!--/n-->
 test cases (<!--n:cases_unit-->472<!--/n--> unit cases and <!--n:cases_scn-->228<!--/n-->
 closed-loop scenarios that fly the lanes against the helicopter model),
@@ -197,9 +200,9 @@ How to build and run each of these: [docs/building.md](docs/building.md).
 | Kernel, host port, HAL drivers and flight control software of the lanes (hand-written) | C99 | <!--n:loc_lanes sp-->33 784<!--/n--> |
 | Simulator (`sim/`) | C99 | <!--n:loc:sim sp-->57 635<!--/n--> |
 | Tests (`tests/`) | C99 | <!--n:loc_tests sp-->53 231<!--/n--> |
-| Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 449<!--/n--> |
+| Ground station | JavaScript, HTML and CSS, three.js for the 3D view | <!--n:loc_gs sp-->25 459<!--/n--> |
 | Image generator | C++ for Unreal Engine 5.8, Cesium for Unreal | <!--n:loc_ig sp-->13 619<!--/n--> |
-| Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->16 661<!--/n--> |
+| Tools: trace, coding rules, generators, scenario runner, terrain and airport builders, the app | Python 3, standard library only | <!--n:loc_py sp-->18 041<!--/n--> |
 
 Builds with GNU make and gcc on Windows (MinGW-w64) and Linux. CI is GitHub Actions on a
 self-hosted runner. The backup control unit, the lane monitors, the engine control units and the
@@ -263,7 +266,7 @@ vision computer are C99 as well.
 | `robustness/` | Robustness database: every input check and monitor with its debounce, latch and reset rule, and the fault codes it covers ([docs/design/robustness.md](docs/design/robustness.md)) |
 | `tests/` | Unit tests, closed-loop scenario tests and the tests of the tools (`tests/tools/`) |
 | `docs/` | The pages listed under [Documentation](#documentation); pictures in `docs/images/` |
-| `tools/` | Traceability tool, coding-rule checker, document counts, scenario runner, obstacle sweep, glossary, parameter, fault catalogue, alert advice, aural and robustness generators and importers, airport and terrain builders, mock ground-station server and IG, the AZOS app (`tools/app/`) |
+| `tools/` | Traceability tool, coding-rule checker, document counts, scenario runner, obstacle sweep, glossary, parameter, fault catalogue, alert advice, aural and robustness generators and importers, airport and terrain builders, mock ground-station server and IG, the AZOS app (`tools/app/`), the Raspberry Pi copilot (`tools/pi_copilot/`) |
 
 ## Licence
 
